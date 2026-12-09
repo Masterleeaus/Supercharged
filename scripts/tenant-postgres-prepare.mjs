@@ -51,6 +51,8 @@ export async function prepareTenantPostgres(connectionString) {
     try {
       // Test-only stub so the membership foreign key has a target. Not created when the real table exists.
       await client.query('CREATE TABLE IF NOT EXISTS users (id varchar PRIMARY KEY)');
+      // Test-only stub so migration 0026 can ALTER website_widgets. The base schema (0000) is not applied in this job.
+      await client.query('CREATE TABLE IF NOT EXISTS website_widgets (id varchar PRIMARY KEY, user_id varchar)');
       await client.query(websiteWidgetsDefinition());
       for (const file of MIGRATIONS) await client.query(readFileSync(file, 'utf8'));
       await client.query('GRANT USAGE ON SCHEMA public TO desk_app');
