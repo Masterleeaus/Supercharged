@@ -61,23 +61,7 @@
       "file": "server/routes/core/provider-webhook-routes.ts",
       "receiver": "app",
       "method": "POST",
-      "path": "/api/webhooks/elevenlabs/appointment/:token/:agentId",
-      "reason": "Provider webhook: ElevenLabs signature verified inside the handler (401 on failure), or URL token validated inside the handler.",
-      "approvedBy": "owner approved 2026-11-18 (issue #320)"
-    },
-    {
-      "file": "server/routes/core/provider-webhook-routes.ts",
-      "receiver": "app",
-      "method": "POST",
       "path": "/api/webhooks/elevenlabs/form/:token/:formId/:agentId",
-      "reason": "Provider webhook: ElevenLabs signature verified inside the handler (401 on failure), or URL token validated inside the handler.",
-      "approvedBy": "owner approved 2026-11-18 (issue #320)"
-    },
-    {
-      "file": "server/routes/core/provider-webhook-routes.ts",
-      "receiver": "app",
-      "method": "POST",
-      "path": "/api/elevenlabs/tools/play-audio/:token/:agentId",
       "reason": "Provider webhook: ElevenLabs signature verified inside the handler (401 on failure), or URL token validated inside the handler.",
       "approvedBy": "owner approved 2026-11-18 (issue #320)"
     },
@@ -87,7 +71,7 @@
       "method": "POST",
       "path": "/api/elevenlabs/tools/play-audio/:agentId",
       "reason": "Provider webhook (issue #343): X-Appointment-Webhook-Secret header checked inside the handler by isAppointmentToolAuthorized (constant-time compare; 401 on failure; fail closed when no secret is configured). Same pattern as the owner-approved appointment header route. No secret in the path.",
-      "approvedBy": "pending owner sign-off (issue #343)"
+      "approvedBy": "owner decision 2026-11-18 (issues #343, #472): secrets move from URLs to the header; legacy URL-token routes removed"
     },
     {
       "file": "server/routes/core/stream-widget-routes.ts",

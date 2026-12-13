@@ -81,24 +81,9 @@ test('a valid path token is ignored when a wrong header is also sent', () => {
   assert.equal(r.via, 'header');
 });
 
-test('legacy URL token is refused by default (off unless explicitly enabled)', () => {
-  assert.deepEqual(
-    authenticateAppointmentRequest({ pathToken: FAKE_SECRET }, FAKE_SECRET, {}),
-    { ok: false, via: null },
-  );
-  assert.equal(svc.isLegacyAppointmentUrlTokenAllowed({}), false);
-  assert.equal(svc.isLegacyAppointmentUrlTokenAllowed({ APPOINTMENT_WEBHOOK_ALLOW_URL_TOKEN: 'false' }), false);
-  assert.equal(svc.isLegacyAppointmentUrlTokenAllowed({ APPOINTMENT_WEBHOOK_ALLOW_URL_TOKEN: 'TRUE' }), false);
-});
-
-test('legacy URL token works only when APPOINTMENT_WEBHOOK_ALLOW_URL_TOKEN is exactly "true"', () => {
-  const env = { APPOINTMENT_WEBHOOK_ALLOW_URL_TOKEN: 'true' };
-  assert.deepEqual(
-    authenticateAppointmentRequest({ pathToken: FAKE_SECRET }, FAKE_SECRET, env),
-    { ok: true, via: 'url' },
-  );
-  assert.equal(authenticateAppointmentRequest({ pathToken: 'wrong' }, FAKE_SECRET, env).ok, false);
-  assert.equal(authenticateAppointmentRequest({ headerToken: FAKE_SECRET }, FAKE_SECRET, env).ok, true);
+test('a URL token alone is always refused (legacy route removed, issue #343)', () => {
+  assert.deepEqual(authenticateAppointmentRequest({ pathToken: FAKE_SECRET }, FAKE_SECRET), { ok: false, via: null });
+  assert.equal(svc.isLegacyAppointmentUrlTokenAllowed, undefined, 'legacy flag helper should be gone');
 });
 
 test('timing-safe matcher rejects empty, wrong-length and wrong values', () => {
@@ -128,10 +113,10 @@ test('replay key ignores phone formatting only', () => {
   assert.equal(appointmentReplayKey(base), appointmentReplayKey({ ...base, phone: '+61400000000' }));
 });
 
-test('route wiring: header route is registered and the legacy route is gated', () => {
+test('route wiring: header route is registered and the legacy token route is gone', () => {
   const routes = read('server/routes/core/provider-webhook-routes.ts');
   assert.match(routes, /"\/api\/webhooks\/elevenlabs\/appointment\/:agentId"/);
-  assert.match(routes, /"\/api\/webhooks\/elevenlabs\/appointment\/:token\/:agentId"/);
+  assert.doesNotMatch(routes, /"\/api\/webhooks\/elevenlabs\/appointment\/:token\/:agentId"/);
 });
 
 test('route wiring: replay check runs before the appointment insert and the cross-company guard exists', () => {

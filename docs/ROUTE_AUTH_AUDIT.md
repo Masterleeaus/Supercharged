@@ -19,7 +19,7 @@ Counts come from an AST pass over `server/` (TypeScript compiler from `node_modu
 
 The draft (before #126) was out of date. These items were stale or wrong:
 
-- **HIGH play-audio (POST /api/elevenlabs/tools/play-audio/:agentId): stale.** The route now is `/api/elevenlabs/tools/play-audio/:token/:agentId`. The handler checks the URL token with `validateAppointmentWebhookToken` before any work, and it checks that `audioUrl` is https on this app's own host (`server/routes/core/provider-webhook-routes.ts:53`). `tests/security/play-audio-secret.test.mjs` covers it. Not a gap.
+- **HIGH play-audio (POST /api/elevenlabs/tools/play-audio/:agentId): stale.** Since 2026-12-13 (issue #343) the only route is `/api/elevenlabs/tools/play-audio/:agentId`, and the secret is checked from the `X-Appointment-Webhook-Secret` header before any work, and it checks that `audioUrl` is https on this app's own host (`server/routes/core/provider-webhook-routes.ts:53`). `tests/security/play-audio-secret.test.mjs` covers it. Not a gap.
 - **Plivo GET `/api/plivo/voice/transfer` and GET `/api/plivo/incoming` "unsigned": wrong.** Both carry `verifyPlivo` (`server/engines/plivo/routes/plivo-webhooks.ts:675, 702, 720`).
 - **Line references moved.** `server/routes.ts` is now 218 lines and only calls `registerXRoutes()` functions in `server/routes/core/`. The inline routes, the `/api` hybrid gate (now `stream-widget-routes.ts:47`) and the stream upgrade proxies (now WebSocket handlers, section 2) are in those files.
 - **Plivo-ElevenLabs webhooks: the draft said "not read". Read now. Live and unsigned. See section 3, item 1.**
@@ -952,7 +952,7 @@ Columns: line in the file, method, route, auth middleware (as in the code), perm
 | 44 | POST | `/api/webhooks/elevenlabs/rag-tool/:agentId` | URL token or x-rag-token header: validateRAGWebhookToken in handler | none | checked | Own verification. Legacy header variant also checked. |
 | 46 | POST | `/api/webhooks/elevenlabs/appointment/:token/:agentId` | URL token: validateAppointmentWebhookToken / validateFormWebhookToken in handler | none | checked | Own verification. |
 | 48 | POST | `/api/webhooks/elevenlabs/form/:token/:formId/:agentId` | URL token: validateAppointmentWebhookToken / validateFormWebhookToken in handler | none | checked | Own verification. |
-| 53 | POST | `/api/elevenlabs/tools/play-audio/:token/:agentId` | URL token: validateAppointmentWebhookToken (inline, before any work); then audioUrl host check | none | checked | The #126 audit HIGH finding was stale. Token check is present. tests/security/play-audio-secret.test.mjs covers it. |
+| 53 | POST | `/api/elevenlabs/tools/play-audio/:agentId` | Header secret: isAppointmentToolAuthorized (before any work; token route removed 2026-12-13, #343); then audioUrl host check | none | checked | The #126 audit HIGH finding was stale. Token check is present. tests/security/play-audio-secret.test.mjs covers it. |
 
 ### `server/routes/core/user-limits-routes.ts`
 
