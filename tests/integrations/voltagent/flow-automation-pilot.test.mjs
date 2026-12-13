@@ -31,6 +31,7 @@ function tool(outcomes) {
 }
 
 function flowStep(name, t) {
+  t.name = `${name}.tool`;
   return { name, toolId: `${name}.tool`, params: { step: name }, tool: t };
 }
 

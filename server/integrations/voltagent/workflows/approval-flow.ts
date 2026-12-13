@@ -80,6 +80,9 @@ export async function runStep(options: {
   actor: BridgeActor;
 }): Promise<StepResult> {
   const companyId = requireCompanyId(options.companyId);
+  // G5 review (#389): the saved step must name the tool that actually ran. A mismatch would store an
+  // approval under another tool id, so it is refused before anything runs.
+  if (options.tool.name !== options.toolId) return { status: 'refused', reason: 'step_tool_mismatch' };
   const key = scopedStepKey(companyId, options.key);
   const existing = await options.store.get(key);
   if (existing) return { status: 'refused', reason: `step_already_${existing.status}` };
