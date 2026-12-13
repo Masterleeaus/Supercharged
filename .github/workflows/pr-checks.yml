@@ -23,6 +23,20 @@ jobs:
       - name: Record explicit any baseline
         run: node scripts/check-any-ratchet.mjs --count | tee -a "$GITHUB_STEP_SUMMARY"
 
+  any-ratchet:
+    # Gating (issue #15): lines a PR adds under server/, shared/ or client/src/ may not use explicit `any`.
+    # Existing `any` is only counted, so the total can only go down. Escape hatch: `ratchet-allow-any` on the line.
+    name: Explicit any ratchet
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node scripts/check-any-ratchet.mjs "origin/${{ github.base_ref }}"
+
   licence-gate:
     # Gating (issue #388, gate G1). Uses only git and node; no npm install is needed.
     name: VoltAgent licence gate
@@ -90,12 +104,9 @@ jobs:
       - run: node scripts/typecheck-area.mjs "${{ matrix.area }}"
 
   typecheck:
-    name: Typecheck (informational)
+    name: Typecheck (full)
     runs-on: ubuntu-latest
-    # Informational only until the existing type errors are fixed (issue #15).
-    # The job still runs and its output stays visible in the log; it does not
-    # block merges while continue-on-error is true. Remove this line once #15 is done.
-    continue-on-error: true
+    # Gating (issue #122): the whole-repo tsc reached 0 errors on main (2026-12-13), so it now fails the PR.
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -104,6 +115,8 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npx tsc --noEmit
+      # Issues #122 and #323: files listed in tsconfig.strict.json must have no strict-mode errors.
+      - run: node --max-old-space-size=6144 scripts/typecheck-strict-scope.mjs
 
   marketing-postgres:
     name: Marketing PostgreSQL tenant isolation
@@ -293,6 +306,16 @@ jobs:
       - run: npm ci
       - name: Verify pgvector store, tenant scope and HNSW plan on real PostgreSQL
         run: node --test --experimental-transform-types tests/integrations/voltagent/vector-pg.test.mjs
+      # Issue #386 (W12): the candidate storage migrations must apply to a clean database and keep tenants apart.
+      - name: Apply VoltAgent storage candidates to a clean database and check tenant isolation
+        env:
+          PGPASSWORD: ci-only-throwaway-password
+          TENANT_PG_DISPOSABLE: 'true'
+          TEST_DATABASE_URL: postgres://postgres:ci-only-throwaway-password@localhost:5432/voltagent_candidates
+        run: |
+          createdb -h localhost -U postgres voltagent_candidates
+          node --test --experimental-transform-types tests/integrations/voltagent/storage-candidates-pg.test.mjs 2>&1 | tee /tmp/candidates.log
+          if grep -qE '^# skipped [1-9]' /tmp/candidates.log; then echo "storage candidate tests skipped" >&2; exit 1; fi
 
   boot-fresh-db:
     # Gating (issue #124). Applies the base schema and every manifest migration, in order,

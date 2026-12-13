@@ -22,9 +22,10 @@ function memoryStore() {
   };
 }
 
-function tool(outcome) {
+function tool(outcome, name = 'jobs.lookup') {
   const calls = [];
   return {
+    name,
     calls,
     async execute(args) { calls.push(args); return typeof outcome === 'function' ? outcome() : outcome; },
   };
@@ -210,3 +211,11 @@ test('an engine that throws on resume ends the step as failed with a fixed reaso
   assert.equal(eng.calls.length, 1);
 });
 
+test('a tool whose name differs from the step toolId is refused before it runs (G5 review, #389)', async () => {
+  const store = memoryStore();
+  const t = tool(SUSPEND, 'jobs.delete');
+  const res = await runStep({ tool: t, key: 'step-1', store, companyId: 7, runId: 'run-1', toolId: 'jobs.lookup', params: PARAMS, actor: ACTOR });
+  assert.deepEqual(res, { status: 'refused', reason: 'step_tool_mismatch' });
+  assert.equal(t.calls.length, 0);
+  assert.equal(await store.get('7:step-1'), null);
+});

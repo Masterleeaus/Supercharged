@@ -85,16 +85,16 @@ function world(options) {
   return { store, model, sent, conversations, turns, widget, receipts };
 }
 
-function receipt({ text = "Do you fix taps?", contentKind = "text", externalMessageId = "m-100", externalThreadId = "chat-9", accountId = "bot-1" } = {}) {
+function receipt({ text = "Do you fix taps?", contentKind = "text", externalMessageId = "m-100", externalThreadId = "chat-9", accountId = "bot-1", channel = "telegram" } = {}) {
   return {
     ok: true,
-    channel: "telegram",
+    channel,
     accountId,
     events: [
       {
         kind: "message",
         message: {
-          channel: "telegram",
+          channel,
           accountId,
           externalThreadId,
           externalMessageId,
@@ -158,6 +158,26 @@ test("channel: a telegram text message is answered and the reply is queued to th
   assert.equal(message.text, "We can help with that.");
   assert.match(message.idempotencyKey, /^reply:/);
 });
+
+// Issue #22: with the channel flags on, a text message on each channel gets a reply queued to the same thread.
+for (const [channel, accountId, thread] of [
+  ["whatsapp", "whatsapp:+61400000001", "whatsapp:+61400000002"],
+  ["messenger", "page-1", "psid-7"],
+  ["instagram", "ig-1", "igsid-7"],
+]) {
+  test(`channel: a ${channel} text message is answered and the reply is queued to the same thread`, async () => {
+    const w = world({ reply: "We can help with that." });
+    await w.receipts(COMPANY_A, receipt({ channel, accountId, externalThreadId: thread }));
+    assert.equal(w.model.calls.length, 1);
+    assert.equal(w.sent.length, 1);
+    const { companyId, message } = w.sent[0];
+    assert.equal(companyId, COMPANY_A);
+    assert.equal(message.channel, channel);
+    assert.equal(message.accountId, accountId);
+    assert.equal(message.recipient, thread);
+    assert.equal(message.text, "We can help with that.");
+  });
+}
 
 test("channel: a redelivered webhook does not store a second customer message or a second reply", async () => {
   const w = world();

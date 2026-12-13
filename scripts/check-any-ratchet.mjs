@@ -4,6 +4,8 @@
 // Existing `any` is not checked here: it is counted and reported only.
 // Usage: node scripts/check-any-ratchet.mjs [baseRef=origin/main] [--count]
 // Escape hatch for a justified line: add the comment `ratchet-allow-any` on the same line.
+// Moved code is not new: an added line whose trimmed text matches a line removed in the same
+// change (one for one) does not count, so splitting a file does not trip the ratchet.
 import { execFileSync } from "node:child_process";
 
 const args = process.argv.slice(2);
@@ -23,6 +25,12 @@ if (countOnly) {
 }
 
 const diff = git(["diff", "-U0", "--no-color", `${base}...HEAD`, "--", ...SCOPE]);
+const removed = new Map();
+for (const raw of diff.split("\n")) {
+  if (!raw.startsWith("-") || raw.startsWith("---")) continue;
+  const key = raw.slice(1).trim();
+  if (ANY.test(key)) removed.set(key, (removed.get(key) ?? 0) + 1);
+}
 const failures = [];
 let file = null;
 let lineNo = 0;
@@ -39,7 +47,10 @@ for (const raw of diff.split("\n")) {
   if (!raw.startsWith("+") || raw.startsWith("+++")) continue;
   const text = raw.slice(1);
   if (file && EXT.test(file) && ANY.test(text) && !text.includes("ratchet-allow-any")) {
-    failures.push(`${file}:${lineNo}: ${text.trim()}`);
+    const key = text.trim();
+    const moved = removed.get(key) ?? 0;
+    if (moved > 0) removed.set(key, moved - 1);
+    else failures.push(`${file}:${lineNo}: ${key}`);
   }
   lineNo += 1;
 }

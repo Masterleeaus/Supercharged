@@ -5,9 +5,10 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { WIDGET_ROUTES, readWidgetRouteSources } from './widget-route-sources.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
-const read = (rel) => fs.readFileSync(path.join(ROOT, rel), 'utf-8');
+const read = (rel) => (rel === WIDGET_ROUTES ? readWidgetRouteSources() : fs.readFileSync(path.join(ROOT, rel), 'utf-8'));
 
 const ID_FILES = [
   'server/engines/plivo-elevenlabs/services/outbound-call.service.ts',

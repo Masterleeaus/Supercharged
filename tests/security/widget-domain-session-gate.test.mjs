@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { widgetRequestDomain, isWidgetDomainAllowed } from '../../server/modules/widget/domain-gate.ts';
+import { readWidgetRouteSources } from './widget-route-sources.mjs';
 
 // Browser origin/referer is a defence-in-depth allowlist, not a cryptographic
 // client authentication mechanism. Direct API callers can forge these headers.
@@ -38,7 +39,7 @@ test('exact, www and wildcard allowed domains match without suffix-lookalike byp
 });
 
 test('session/start checks header-derived origin before credit or token allocation', () => {
-  const src = readFileSync(new URL('../../server/modules/widget/public-widget-routes.ts', import.meta.url), 'utf8');
+  const src = readWidgetRouteSources();
   const start = src.indexOf("router.post('/widget/session/start'");
   const end = src.indexOf("router.post('/widget/session/:sessionId/connect'", start);
   assert.ok(start >= 0 && end > start);

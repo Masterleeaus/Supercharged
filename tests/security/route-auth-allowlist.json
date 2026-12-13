@@ -466,7 +466,7 @@
       "approvedBy": "owner approved 2026-11-18 (issue #320)"
     },
     {
-      "file": "server/modules/widget/public-widget-routes.ts",
+      "file": "server/modules/widget/widget-session-routes.ts",
       "receiver": "router",
       "method": "POST",
       "path": "/widget/session/start",
@@ -474,7 +474,7 @@
       "approvedBy": "owner approved 2026-11-18 (issue #320)"
     },
     {
-      "file": "server/modules/widget/public-widget-routes.ts",
+      "file": "server/modules/widget/widget-session-routes.ts",
       "receiver": "router",
       "method": "POST",
       "path": "/widget/session/:sessionId/connect",
@@ -482,7 +482,7 @@
       "approvedBy": "owner approved 2026-11-18 (issue #320)"
     },
     {
-      "file": "server/modules/widget/public-widget-routes.ts",
+      "file": "server/modules/widget/widget-session-routes.ts",
       "receiver": "router",
       "method": "POST",
       "path": "/widget/session/:sessionId/end",
@@ -490,7 +490,7 @@
       "approvedBy": "owner approved 2026-11-18 (issue #320)"
     },
     {
-      "file": "server/modules/widget/public-widget-routes.ts",
+      "file": "server/modules/widget/widget-session-routes.ts",
       "receiver": "router",
       "method": "POST",
       "path": "/widget/session/:sessionId/heartbeat",
@@ -498,7 +498,7 @@
       "approvedBy": "owner approved 2026-11-18 (issue #320)"
     },
     {
-      "file": "server/modules/widget/public-widget-routes.ts",
+      "file": "server/modules/widget/widget-session-tool-routes.ts",
       "receiver": "router",
       "method": "POST",
       "path": "/widget/session/:sessionId/ephemeral-token",
@@ -506,7 +506,7 @@
       "approvedBy": "owner approved 2026-11-18 (issue #320)"
     },
     {
-      "file": "server/modules/widget/public-widget-routes.ts",
+      "file": "server/modules/widget/widget-session-tool-routes.ts",
       "receiver": "router",
       "method": "POST",
       "path": "/widget/session/:sessionId/book-appointment",
@@ -514,7 +514,7 @@
       "approvedBy": "owner approved 2026-11-18 (issue #320)"
     },
     {
-      "file": "server/modules/widget/public-widget-routes.ts",
+      "file": "server/modules/widget/widget-session-tool-routes.ts",
       "receiver": "router",
       "method": "POST",
       "path": "/widget/session/:sessionId/knowledge-lookup",

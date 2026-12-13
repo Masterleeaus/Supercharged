@@ -49,7 +49,7 @@ const approvalFor = (status, over = {}) => ({
 
 test('replay approvals: a wait suspends, an approval resumes once, a second resume is refused', async () => {
   const store = memoryStore();
-  const suspendTool = { calls: 0, async execute() { this.calls += 1; return { status: 'awaiting_approval', approvalId: 'ap-1' }; } };
+  const suspendTool = { name: 'jobs.lookup', calls: 0, async execute() { this.calls += 1; return { status: 'awaiting_approval', approvalId: 'ap-1' }; } };
   const first = await runStep({ tool: suspendTool, key: 'step-1', store, companyId: Number(TEST_COMPANY), runId: 'run-1', toolId: 'jobs.lookup', params: PARAMS, actor: ACTOR });
   assert.deepEqual(first, { status: 'suspended', approvalId: 'ap-1' });
   assert.equal(suspendTool.calls, 1);
@@ -67,7 +67,7 @@ test('replay approvals: a wait suspends, an approval resumes once, a second resu
 
 test('replay approvals: a rejected approval ends the step and makes no engine call', async () => {
   const store = memoryStore();
-  const tool = { async execute() { return { status: 'awaiting_approval', approvalId: 'ap-1' }; } };
+  const tool = { name: 'jobs.lookup', async execute() { return { status: 'awaiting_approval', approvalId: 'ap-1' }; } };
   await runStep({ tool, key: 'step-2', store, companyId: Number(TEST_COMPANY), runId: 'run-2', toolId: 'jobs.lookup', params: PARAMS, actor: ACTOR });
   const eng = engine({ ok: true, tool: { outcome: 'executed', output: {}, truncated: false } });
   const approvals = { async readApproval() { return approvalFor('rejected'); } };

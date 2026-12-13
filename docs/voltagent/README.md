@@ -26,21 +26,36 @@ Nothing mounts a route from these flags yet.
 
 ## Modules
 
-| Path | What it does | Mounted |
-| --- | --- | --- |
-| `agents/bridge.ts`, `agents/voltagent-tools.ts` | Agent bridge and tool mapping | No |
-| `workflows/approval-flow.ts` | Approval suspend and resume flow | No |
-| `rag/chunker.ts`, `rag/knowledge-port.ts`, `rag/vector-store.ts` | RAG chunking and ports | No |
-| `vector-pg/pg-vector-store.ts`, `vector-pg/sql.ts` | pgvector store | No |
-| `rerank/cohere-reranker.ts` | Cohere reranker | No |
-| `model/adapter.ts` | Model adapter | No |
-| `guardrails/adapter.ts`, `citations/adapter.ts`, `evals/adapter.ts`, `mcp/tools.ts`, `voice/spike.ts` | Adapters and spike code | No |
+| Path | What it does | Workstream | Mounted |
+| --- | --- | --- | --- |
+| `agents/bridge.ts`, `agents/voltagent-tools.ts` | Agent bridge: allowlisted registry tools, every call through `engine.callTool`; strict argument schemas | W1 (#375) | No |
+| `workflows/approval-flow.ts`, `workflows/approval-step.ts` | Approval waits as suspend and resume, bound to the approved tool and params hash | W2 (#376) | No |
+| `workflows/flow-automation-pilot.ts` | One flow-automation flow run step by step through approval waits | W2 (#376) | No |
+| `model/adapter.ts`, `model/chat-provider.ts` | Model adapter and chat provider | W3 | No |
+| `rag/chunker.ts`, `rag/knowledge-port.ts`, `rag/vector-store.ts`, `rag/retrieval-adapter.ts`, `rag/governance.ts` | RAG chunking, ports, retrieval adapter and chunk governance | W4 (#378) | No |
+| `vector-pg/pg-vector-store.ts`, `vector-pg/sql.ts` | pgvector store with an HNSW index (Gate G7) | W5 (#379) | No |
+| `rerank/cohere-reranker.ts` | Cohere reranker | W6 (#380) | No |
+| `evals/adapter.ts`, `evals/scorers.ts` | Eval score mapping and scorers | W8 (#382) | No |
+| `mcp/tools.ts` | Internal MCP registry: read tools only; write tools need an approval | W9 (#383) | No |
+| `guardrails/adapter.ts`, `citations/adapter.ts` | Guardrails (fail closed) and citations | W10 (#384) | No |
+| `voice/spike.ts` | Voice spike | W11 (#385) | No |
+| `flags.ts`, `guard.ts` | Flags (all off) and the VoltOps key guard, run from `server/pre-boot.ts` | Foundation (#393) | Guard only |
+
+Telemetry for W7 (#381) lives in `server/infrastructure/telemetry/` (`spans.ts`, `receipt.ts`, `run-telemetry.ts`, `telemetry-redact.ts`, `otel.ts`).
 
 "No" means no route or boot path reaches the module. Tests cover the modules directly.
 
+## Gates
+
+| Gate | What it checks | Where |
+| --- | --- | --- |
+| R1 licence (#388) | No `/ee/` paths or `@mastra` imports, attribution present, NOTICE lists every source file, provenance scan | CI job `licence-gate`; `tests/integrations/voltagent/licence-gate.test.mjs`, `provenance.test.mjs` |
+| G5 security (#389) | Tenancy, secrets, redaction and approval bypass in W1, W2, W9 | `docs/security/VOLTAGENT_G5_REVIEW.md` |
+| G7 plan (#379) | The HNSW index is used for vector search | CI job `voltagent-pgvector` |
+
 ## Migrations
 
-`migrations/candidates/voltagent_0001_runs_evals.sql` is a candidate. It is not applied.
+`migrations/candidates/voltagent_0001_runs_evals.sql` is a candidate (W12, #386). It is not applied. CI applies it to a clean PostgreSQL database and checks tenant isolation in the `voltagent-pgvector` job (`tests/integrations/voltagent/storage-candidates-pg.test.mjs`). Promotion needs review in the staging rollout (#392).
 
 ## Licence
 
