@@ -17,7 +17,10 @@ The owner asked for earlier answers to be found before anything is asked again. 
 - B15 (`hasHumanAgents`): defaults to allow (owner, 2026-11-08).
 - B13 (Cal.com versions, O-10): checked against Cal.com's own API docs on 2026-12-13. List bookings must send `2026-05-01`; create and cancel use `2026-02-25`. The code matches.
 - B12 (voice credit rate, O-05): decided on 2026-12-13 for review. The rate is the admin setting `credits_per_minute` (default 1), editable without a code change.
-- B14 (public webhook URL, O-24): decided on 2026-12-13 for review. Webhooks use the deployed `APP_URL`. The app goes on a subdomain of superchargedat.work (owner), so the owner sets `APP_URL` to that address at deploy.
+- B14 (public webhook URL, O-24): the app runs at https://app.superchargedat.work, matching app.scheduledat.work, app.sortedat.work and app.skilledat.work (owner, 2026-12-13). Set `APP_URL` to it; webhooks are built from `APP_URL`. Central signs in at titanzero.pro. The desk-mode host list includes app.superchargedat.work and app.syncedat.work.
+- #395 (counsel review of the Apache NOTICE for copied Mastra files): done about a month before 2026-12-13 (owner, 2026-12-13: "Lawyers check is done a month ago"). #395 closes on that.
+- #383 (MCP server): internal-only at first. Read-only tools first; write tools only through the approval gate; gate G5 security review before anything wider (owner, Mastra integration plan chat). The route stays behind `VOLTAGENT_MCP_ENABLED` and is not public.
+- #553 (contact consent): consent is stored per company in `comms_consent_events` (migration 0033, append-only, row-level security). A customer who gives an email address when booking is recorded as an email opt-in for booking messages. The inbox and reminder gates read durable suppression and consent from PostgreSQL (decided 2026-12-13 to proceed).
 - AI provider and hosting: Supercharged handles all AI requests for the platform, and the AI service is hosted in the US and Australia (owner).
 
 ## Count

@@ -9,10 +9,14 @@
 
 import { buildModeConfig, resolveDeskMode, type DeskMode, type DeskModeConfig } from './mode-resolver.ts';
 
-/** Production hosts. A host is listed for one mode only (buildModeConfig throws otherwise). */
+/**
+ * Production hosts. A host is listed for one mode only (buildModeConfig throws otherwise).
+ * The app runs on the app. subdomain (owner, 2026-12-13: app.superchargedat.work, matching
+ * app.scheduledat.work, app.sortedat.work and app.skilledat.work); the bare domains stay listed.
+ */
 export const DEFAULT_DESK_MODE_CONFIG: DeskModeConfig = buildModeConfig({
-  workforceHosts: 'superchargedat.work',
-  commsHosts: 'syncedat.work',
+  workforceHosts: 'app.superchargedat.work,superchargedat.work',
+  commsHosts: 'app.syncedat.work,syncedat.work',
 });
 
 export const WORKFORCE_DEFAULT_MODE: DeskMode = 'workforce';

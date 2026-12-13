@@ -523,3 +523,39 @@ test('health: reports ok only when the probe passes and configuration is present
   assert.equal(bad.checks.database, false);
   assert.equal(JSON.stringify(bad).includes('password'), false);
 });
+
+// ---------- contact consent (#553) ----------
+
+test('consent: a booking with an email records an email opt-in for that company', async () => {
+  const recorded = [];
+  const storage = createMemoryBookingStorage();
+  const consent = { record: async (input) => void recorded.push(input) };
+  const service = createBookingService({ storage, now: () => NOW, enabled: true, consent });
+  const cal = await makeCalendar(service, CO_A);
+  await service.book(CO_A, bookingBody(cal.id, MON_10AM_NY));
+  assert.equal(recorded.length, 1);
+  assert.equal(recorded[0].companyId, CO_A);
+  assert.equal(recorded[0].channel, 'email');
+  assert.equal(recorded[0].address, 'alex@example.com');
+  assert.equal(recorded[0].action, 'opt_in');
+  assert.equal(recorded[0].source, 'contact');
+});
+
+test('consent: a recorder failure does not undo the booking', async () => {
+  const storage = createMemoryBookingStorage();
+  const consent = { record: async () => { throw new Error('db down'); } };
+  const service = createBookingService({ storage, now: () => NOW, enabled: true, consent });
+  const cal = await makeCalendar(service, CO_A);
+  const booked = await service.book(CO_A, bookingBody(cal.id, MON_10AM_NY));
+  assert.equal(booked.status, 'confirmed');
+});
+
+test('consent: a waitlist entry records no opt-in', async () => {
+  const recorded = [];
+  const storage = createMemoryBookingStorage();
+  const consent = { record: async (input) => void recorded.push(input) };
+  const service = createBookingService({ storage, now: () => NOW, enabled: true, consent });
+  const cal = await makeCalendar(service, CO_A);
+  await service.waitlist(CO_A, bookingBody(cal.id, MON_10AM_NY));
+  assert.equal(recorded.length, 0);
+});
