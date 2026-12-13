@@ -576,6 +576,54 @@
       "path": "<CALLBACK_PATH>",
       "reason": "Central OIDC callback; must be unauthenticated. Validates state and the signed ID token in the flow; fails closed until the entitlement check (#194) is configured.",
       "approvedBy": "owner approved 2026-11-18 (#425 central SSO)"
+    },
+    {
+      "file": "server/routes/core/central-sso-routes.ts",
+      "receiver": "app",
+      "method": "GET",
+      "path": "<STATUS_PATH>",
+      "reason": "Answers only {enabled:true|false} so the login page knows whether to show the Central button. No user, tenant or secret data.",
+      "approvedBy": "pending owner sign-off (Central login and Front Desk connection PR)"
+    },
+    {
+      "file": "server/routes/core/central-sso-routes.ts",
+      "receiver": "app",
+      "method": "GET",
+      "path": "<TITAN_START_PATH>",
+      "reason": "Central's product sign-in start path (/auth/titan/desk/start); same handler as <START_PATH>. Mounted only when CENTRAL_SSO_ENABLED=true.",
+      "approvedBy": "pending owner sign-off (Central login and Front Desk connection PR)"
+    },
+    {
+      "file": "server/routes/core/central-sso-routes.ts",
+      "receiver": "app",
+      "method": "GET",
+      "path": "<TITAN_CALLBACK_PATH>",
+      "reason": "Central's product OIDC callback (/auth/titan/desk/callback), the Logto redirect URI; same handler as <CALLBACK_PATH>. State cookie, PKCE, verified ID token and Central's access check guard it. Mounted only when CENTRAL_SSO_ENABLED=true.",
+      "approvedBy": "pending owner sign-off (Central login and Front Desk connection PR)"
+    },
+    {
+      "file": "server/routes/core/central-sso-routes.ts",
+      "receiver": "app",
+      "method": "GET",
+      "path": "<TITAN_LOGOUT_PATH>",
+      "reason": "Sign-out: revokes the refresh token in the caller's own cookie, clears it and redirects to Logto end-session. Reads no other data. Mounted only when CENTRAL_SSO_ENABLED=true.",
+      "approvedBy": "pending owner sign-off (Central login and Front Desk connection PR)"
+    },
+    {
+      "file": "server/routes/core/front-desk-routes.ts",
+      "receiver": "app",
+      "method": "POST",
+      "path": "<TZFD_PAIR_PATH>",
+      "reason": "Front Desk plugin pairing (central-pairing/1). Server-to-server from WordPress; guarded by a single-use hashed pairing code with a 24-hour expiry, rate limited per IP. The answer is signed with the per-site secret.",
+      "approvedBy": "pending owner sign-off (Central login and Front Desk connection PR)"
+    },
+    {
+      "file": "server/routes/core/front-desk-routes.ts",
+      "receiver": "app",
+      "method": "POST",
+      "path": "<TZFD_AI_PATH>",
+      "reason": "Front Desk plugin hosted AI (tzfd-ai/1). Server-to-server from WordPress; every request needs a valid HMAC-SHA256 signature with the per-site secret, a fresh timestamp and a single-use nonce for an active site connection.",
+      "approvedBy": "pending owner sign-off (Central login and Front Desk connection PR)"
     }
   ]
 }

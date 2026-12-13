@@ -30,7 +30,7 @@ test('operator-only Central SSO migrations are present but never auto-applied', 
   const root = fileURLToPath(new URL('../../', import.meta.url));
   const runner = readFileSync(new URL('../../scripts/run-safe-migration.mjs', import.meta.url), 'utf8');
   const applied = listedMigrations(runner).map(entry => entry.file);
-  for (const file of ['0018_central_sso_company_links.sql', '0019_central_sso_pending_logins.sql']) {
+  for (const file of ['0018_central_sso_company_links.sql', '0019_central_sso_pending_logins.sql', '0029_central_login_links.sql']) {
     assert.ok(existsSync(new URL(`../../migrations/${file}`, import.meta.url)), `${file} must remain available for operator-reviewed deployment`);
     assert.ok(!applied.includes(file), `${file} must not run unattended`);
   }

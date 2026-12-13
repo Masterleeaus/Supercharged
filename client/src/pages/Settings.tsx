@@ -19,6 +19,8 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Save, Loader2, Trash2, AlertTriangle, LogOut, Globe, Download, Clock, ShieldCheck, Upload, FileCheck, FilePlus, X, CheckCircle2, XCircle, AlertCircle, Key, ExternalLink, Users, MapPin, RefreshCw, Plus, Mail } from "lucide-react";
 import { ApiKeysTab } from "@/components/api-keys/ApiKeysTab";
+import { TitanCentralConnect } from "@/components/settings/TitanCentralConnect";
+import { FrontDeskConnections } from "@/components/settings/FrontDeskConnections";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { useMemo, useState, useEffect, Suspense } from "react";
 import { usePluginRegistry } from "@/contexts/plugin-registry";
@@ -411,6 +413,12 @@ export default function Settings() {
               {tab.label}
             </TabsTrigger>
           ))}
+          {user?.role === "admin" && (
+            <TabsTrigger value="front-desk" data-testid="tab-front-desk">
+              <Globe className="h-4 w-4 mr-2" />
+              {t('settings.frontDesk.tab', 'Front Desk')}
+            </TabsTrigger>
+          )}
           {/* Notifications tab hidden */}
           <TabsTrigger value="account" data-testid="tab-account">{t('settings.account')}</TabsTrigger>
         </TabsList>
@@ -568,6 +576,8 @@ export default function Settings() {
                   </div>
                 </div>
               </div>
+
+              <TitanCentralConnect />
             </div>
           </Card>
         </TabsContent>
@@ -609,6 +619,12 @@ export default function Settings() {
             </Suspense>
           </TabsContent>
         ))}
+
+        {user?.role === "admin" && (
+          <TabsContent value="front-desk" className="space-y-6">
+            <FrontDeskConnections />
+          </TabsContent>
+        )}
 
         {/* Notifications tab content hidden */}
 

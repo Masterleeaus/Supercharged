@@ -2,7 +2,9 @@
  * Rows are keyed by SHA-256 of the state, so the state value itself is not stored.
  * take() is one DELETE ... RETURNING, so a pending login is consumed exactly once
  * across all processes, and an expired row is never returned.
- * The table is created by migrations/0019_central_sso_pending_logins.sql.
+ * The table is created by migrations/0019_central_sso_pending_logins.sql. The link columns
+ * (link mode: a signed-in user connecting their Central identity) come from
+ * migrations/0029_central_login_links.sql.
  */
 import {createHash} from 'node:crypto';
 import type {PendingLogin, PendingStore} from './oidc-flow.ts';
@@ -28,24 +30,28 @@ export function createDatabasePendingStore({db, maxEntries = PENDING_MAX_ENTRIES
    await db.query(`DELETE FROM ${PENDING_TABLE} WHERE expires_at <= now()`);
    // Cap the table size. The count and insert are not one lock, so the cap is approximate under heavy concurrency.
    const inserted = await db.query(
-    `INSERT INTO ${PENDING_TABLE} (state_hash, code_verifier, nonce, expires_at)
-     SELECT $1, $2, $3, now() + ($4::int * interval '1 millisecond')
+    `INSERT INTO ${PENDING_TABLE} (state_hash, code_verifier, nonce, expires_at, link_user_id, link_company_id)
+     SELECT $1, $2, $3, now() + ($4::int * interval '1 millisecond'), $6, $7::uuid
      WHERE (SELECT count(*) FROM ${PENDING_TABLE}) < $5
      ON CONFLICT (state_hash) DO NOTHING
      RETURNING state_hash`,
-    [pendingStateHash(state), record.codeVerifier, record.nonce, ttl, maxEntries],
+    [pendingStateHash(state), record.codeVerifier, record.nonce, ttl, maxEntries,
+     record.link?.userId ?? null, record.link?.companyId ?? null],
    );
    return inserted.rows.length === 1;
   },
   async take(state: string): Promise<PendingLogin | null> {
    const res = await db.query(
     `DELETE FROM ${PENDING_TABLE} WHERE state_hash = $1
-     RETURNING code_verifier, nonce, (expires_at > now()) AS live`,
+     RETURNING code_verifier, nonce, link_user_id, link_company_id::text AS link_company_id, (expires_at > now()) AS live`,
     [pendingStateHash(state)],
    );
    const row = res.rows[0];
    if (!row || row.live !== true) return null;
-   return {codeVerifier: row.code_verifier, nonce: row.nonce};
+   const record: PendingLogin = {codeVerifier: row.code_verifier, nonce: row.nonce};
+   if (typeof row.link_user_id === 'string' && typeof row.link_company_id === 'string')
+    record.link = {userId: row.link_user_id, companyId: row.link_company_id};
+   return record;
   },
  };
 }

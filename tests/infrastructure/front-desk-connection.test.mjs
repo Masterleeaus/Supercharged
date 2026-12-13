@@ -1,0 +1,238 @@
+// Front Desk (WordPress plugin) connection: central-pairing/1 and tzfd-ai/1 as the plugin speaks them.
+// Secrets here are generated at run time; nothing is a real credential.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {createHmac, randomBytes} from 'node:crypto';
+import {createFrontDeskService} from '../../server/infrastructure/front-desk/service.ts';
+import {
+ sign, generatePairingCode, generateSiteSecret, pairingCodeHash, verifyRequestSignature, AI_CONTRACT, PAIRING_CONTRACT, CONSENT_VERSION,
+} from '../../server/infrastructure/front-desk/contract.ts';
+import {createOpenAiFrontDeskModel} from '../../server/infrastructure/front-desk/openai-model.ts';
+
+const COMPANY = '00000000-0000-4000-8000-000000000001';
+const OTHER = '00000000-0000-4000-8000-000000000002';
+const SITE = 'a'.repeat(32);
+const FEATURE = 'https://superchargedat.work/api/tzfd/v1/ai';
+const hex = (n) => randomBytes(n).toString('hex');
+
+function memoryStore() {
+ const rows = new Map();
+ const nonces = new Set();
+ return {
+  rows,
+  async createConnection(r) { rows.set(r.id, {...r, status: 'pending', siteId: null}); },
+  async listConnections(c) { return [...rows.values()].filter((r) => r.companyId === c).map((r) => ({id: r.id, status: r.status})); },
+  async setPairingCode(c, id, h) { const r = rows.get(id); if (!r || r.companyId !== c || r.status === 'revoked') return false; r.pairingCodeHash = h; return true; },
+  async revokeConnection(c, id) { const r = rows.get(id); if (!r || r.companyId !== c) return false; r.status = 'revoked'; return true; },
+  async claimPairing(h, site) {
+   const r = [...rows.values()].find((x) => x.pairingCodeHash === h && x.status !== 'revoked');
+   if (!r) return {ok: false, reason: 'unknown_code'};
+   const holder = [...rows.values()].find((x) => x.status === 'active' && x.siteId === site && x.id !== r.id);
+   if (holder && holder.companyId !== r.companyId) return {ok: false, reason: 'site_in_use'};
+   if (holder) holder.status = 'revoked';
+   r.status = 'active'; r.siteId = site; r.pairingCodeHash = null;
+   return {ok: true, connection: {id: r.id, companyId: r.companyId, secretCiphertext: r.secretCiphertext}};
+  },
+  async findActiveBySite(site) {
+   const r = [...rows.values()].find((x) => x.status === 'active' && x.siteId === site);
+   return r ? {id: r.id, companyId: r.companyId, secretCiphertext: r.secretCiphertext} : null;
+  },
+  async useNonce(site, n) { const k = `${site}:${n}`; if (nonces.has(k)) return false; nonces.add(k); return true; },
+  async touch() {},
+ };
+}
+
+function setup({model, allowRequest, now = () => Date.now()} = {}) {
+ const store = memoryStore();
+ const service = createFrontDeskService({
+  store,
+  crypto: {encrypt: (x) => `enc:${x}`, decrypt: (x) => x.slice(4)},
+  model: model === undefined ? {
+   answer: async ({question}) => ({text: `Answer: ${question}`, tokensIn: 5, tokensOut: 3}),
+   embed: async () => ({embedding: [0.1234567, 1], tokens: 2}),
+  } : model,
+  featureEndpoint: FEATURE, clock: now, allowRequest,
+ });
+ return {store, service};
+}
+
+const pairBody = (code, nonce = hex(16), site = SITE) => JSON.stringify({contract: PAIRING_CONTRACT, site, nonce, code});
+
+// The plugin's own check (TZFD_Central_Tenant::sign): "sha256=" + HMAC-SHA256 hex over "<ts>.<nonce>.<body>".
+const phpSign = (secret, ts, nonce, body) => `sha256=${createHmac('sha256', secret).update(`${ts}.${nonce}.${body}`).digest('hex')}`;
+
+async function paired(opts) {
+ const s = setup(opts);
+ const c = await s.service.createConnection(COMPANY, 'user-1', 'Main site');
+ const r = await s.service.pair(pairBody(c.pairingCode), {'X-TZFD-Contract': PAIRING_CONTRACT});
+ assert.equal(r.status, 200);
+ return {...s, secret: c.siteSecret, conn: c};
+}
+
+function aiRequest(secret, {feature = 'faq.answer', payload = {question: 'Open on Sunday?', lang: 'en'}, scopes = ['faq.read'], site = SITE, ts, nonce = hex(16), contract = AI_CONTRACT, bodySite} = {}) {
+ const body = JSON.stringify({contract: AI_CONTRACT, site: bodySite ?? site, feature, consent: {version: CONSENT_VERSION, scopes}, payload});
+ const t = String(ts ?? Math.floor(Date.now() / 1000));
+ return {body, nonce, headers: {
+  'Content-Type': 'application/json', 'X-TZFD-Contract': contract, 'X-TZFD-Site': site,
+  'X-TZFD-Timestamp': t, 'X-TZFD-Nonce': nonce, 'X-TZFD-Signature': phpSign(secret, t, nonce, body),
+ }};
+}
+
+// ---- contract helpers ----
+
+test('signature format matches the plugin', () => {
+ const secret = hex(32);
+ assert.equal(sign(secret, '1700000000', 'n'.repeat(32), '{}'), phpSign(secret, '1700000000', 'n'.repeat(32), '{}'));
+ assert.match(generateSiteSecret(), /^[0-9a-f]{64}$/);
+ assert.match(generatePairingCode(), /^TZFD(-[A-HJ-NP-Z2-9]{4}){4}$/);
+ assert.equal(pairingCodeHash(' tzfd-abcd '), pairingCodeHash('TZFD-ABCD'));
+});
+
+test('request signatures outside five minutes or with a bad nonce are refused', () => {
+ const secret = hex(32);
+ const now = 1_800_000_000;
+ const ok = aiRequest(secret, {ts: now});
+ const lower = Object.fromEntries(Object.entries(ok.headers).map(([k, v]) => [k.toLowerCase(), v]));
+ assert.equal(verifyRequestSignature(secret, lower, ok.body, now).ok, true);
+ assert.deepEqual(verifyRequestSignature(secret, lower, ok.body, now + 301), {ok: false, reason: 'stale'});
+ assert.deepEqual(verifyRequestSignature(secret, {...lower, 'x-tzfd-nonce': 'zz'}, ok.body, now), {ok: false, reason: 'nonce_invalid'});
+ assert.deepEqual(verifyRequestSignature(hex(32), lower, ok.body, now), {ok: false, reason: 'bad_signature'});
+});
+
+// ---- pairing ----
+
+test('pairing answers the eight signed fields with the nonce echoed', async () => {
+ const s = setup();
+ const c = await s.service.createConnection(COMPANY, 'user-1', 'Main\u0000 site');
+ assert.equal(c.label, 'Main site');
+ const nonce = hex(16);
+ const r = await s.service.pair(pairBody(c.pairingCode, nonce), {'x-tzfd-contract': PAIRING_CONTRACT});
+ assert.equal(r.status, 200);
+ const body = JSON.parse(r.body);
+ assert.deepEqual(Object.keys(body), ['contract', 'site', 'company_uuid', 'operations', 'nonce', 'issued_at', 'expires_at', 'feature_endpoint']);
+ assert.equal(body.company_uuid, COMPANY);
+ assert.equal(body.site, SITE);
+ assert.equal(body.nonce, nonce);
+ assert.deepEqual(body.operations, ['hosted.request']);
+ assert.equal(body.feature_endpoint, FEATURE);
+ assert.ok(body.expires_at - body.issued_at <= 3600 && body.expires_at > body.issued_at);
+ assert.equal(r.headers['X-TZFD-Nonce'], nonce);
+ assert.equal(r.headers['X-TZFD-Signature'], phpSign(c.siteSecret, r.headers['X-TZFD-Timestamp'], nonce, r.body));
+});
+
+test('a pairing code works once, and bad input is refused', async () => {
+ const s = setup();
+ const c = await s.service.createConnection(COMPANY, 'u', 'x');
+ assert.equal((await s.service.pair(pairBody(c.pairingCode), {})).status, 200);
+ assert.equal((await s.service.pair(pairBody(c.pairingCode), {})).status, 404);
+ assert.equal((await s.service.pair('', {})).status, 400);
+ assert.equal((await s.service.pair('not json', {})).status, 400);
+ assert.equal((await s.service.pair(pairBody('bad code!'), {})).status, 400);
+ assert.equal((await s.service.pair(JSON.stringify({contract: 'other/1', site: SITE, nonce: hex(16), code: 'ABCDEF'}), {})).status, 400);
+ assert.equal((await s.service.pair(pairBody('ABCDEFG'), {'x-tzfd-contract': 'other/1'})).status, 400);
+});
+
+test('a site already paired to another company cannot be taken over', async () => {
+ const s = setup();
+ const a = await s.service.createConnection(COMPANY, 'u', 'a');
+ const b = await s.service.createConnection(OTHER, 'u', 'b');
+ assert.equal((await s.service.pair(pairBody(a.pairingCode), {})).status, 200);
+ const r = await s.service.pair(pairBody(b.pairingCode), {});
+ assert.equal(r.status, 409);
+ assert.deepEqual(JSON.parse(r.body), {error: 'site_in_use'});
+});
+
+test('a revoked connection stops answering, and a new code re-pairs it', async () => {
+ const {service, conn, secret} = await paired();
+ assert.equal(await service.revokeConnection(OTHER, conn.id), false);
+ assert.equal(await service.revokeConnection(COMPANY, conn.id), true);
+ const q = aiRequest(secret);
+ assert.equal((await service.handleAi(q.body, q.headers)).status, 401);
+ assert.equal(await service.newPairingCode(COMPANY, conn.id), null);
+});
+
+// ---- AI calls ----
+
+test('faq.answer returns a signed ok the plugin can verify', async () => {
+ const {service, secret} = await paired();
+ const q = aiRequest(secret);
+ const r = await service.handleAi(Buffer.from(q.body), q.headers);
+ assert.equal(r.status, 200);
+ const body = JSON.parse(r.body);
+ assert.equal(body.contract, AI_CONTRACT);
+ assert.equal(body.site, SITE);
+ assert.equal(body.status, 'ok');
+ assert.deepEqual(body.data, {answer: 'Answer: Open on Sunday?'});
+ assert.equal(body.usage.tokens_in, 5);
+ assert.equal(r.headers['X-TZFD-Nonce'], q.nonce);
+ assert.equal(r.headers['X-TZFD-Signature'], phpSign(secret, r.headers['X-TZFD-Timestamp'], q.nonce, r.body));
+});
+
+test('faq.embed_query returns a rounded vector', async () => {
+ const {service, secret} = await paired();
+ const q = aiRequest(secret, {feature: 'faq.embed_query', payload: {text: 'hours'}});
+ assert.deepEqual(JSON.parse((await service.handleAi(q.body, q.headers)).body).data, {embedding: [0.123457, 1]});
+});
+
+test('replay, stale time, wrong key, unknown site and header/body site mismatch are unauthorised', async () => {
+ const {service, secret} = await paired();
+ const q = aiRequest(secret);
+ assert.equal((await service.handleAi(q.body, q.headers)).status, 200);
+ assert.equal((await service.handleAi(q.body, q.headers)).status, 401);
+ const stale = aiRequest(secret, {ts: Math.floor(Date.now() / 1000) - 600});
+ assert.equal((await service.handleAi(stale.body, stale.headers)).status, 401);
+ const forged = aiRequest(hex(32));
+ assert.equal((await service.handleAi(forged.body, forged.headers)).status, 401);
+ const unknown = aiRequest(secret, {site: 'b'.repeat(32)});
+ assert.equal((await service.handleAi(unknown.body, unknown.headers)).status, 401);
+ const mismatch = aiRequest(secret, {bodySite: 'c'.repeat(32)});
+ assert.equal((await service.handleAi(mismatch.body, mismatch.headers)).status, 401);
+});
+
+test('a forged request does not burn a real nonce', async () => {
+ const {service, secret} = await paired();
+ const real = aiRequest(secret);
+ const forged = {...real, headers: {...real.headers, 'X-TZFD-Signature': phpSign(hex(32), real.headers['X-TZFD-Timestamp'], real.nonce, real.body)}};
+ assert.equal((await service.handleAi(forged.body, forged.headers)).status, 401);
+ assert.equal((await service.handleAi(real.body, real.headers)).status, 200);
+});
+
+test('contract, scope, budget and model problems answer signed statuses', async () => {
+ const statusOf = async (s, q) => JSON.parse((await s.service.handleAi(q.body, q.headers)).body).status;
+ let s = await paired();
+ assert.equal(await statusOf(s, aiRequest(s.secret, {contract: 'tzfd-ai/2'})), 'contract_unsupported');
+ assert.equal(await statusOf(s, aiRequest(s.secret, {scopes: []})), 'service_error');
+ assert.equal(await statusOf(s, aiRequest(s.secret, {feature: 'agent.run', scopes: ['booking.read', 'booking.write', 'customer.read']})), 'service_error');
+ assert.equal(await statusOf(s, aiRequest(s.secret, {payload: {question: ''}})), 'service_error');
+ s = await paired({allowRequest: () => false});
+ assert.equal(await statusOf(s, aiRequest(s.secret)), 'allowance_exhausted');
+ s = await paired({model: null});
+ assert.equal(await statusOf(s, aiRequest(s.secret)), 'service_error');
+ s = await paired({model: {answer: async () => { throw new Error('down'); }, embed: async () => ({embedding: []})}});
+ assert.equal(await statusOf(s, aiRequest(s.secret)), 'service_error');
+});
+
+test('oversized and empty requests are refused before any lookup', async () => {
+ const {service} = setup();
+ assert.equal((await service.handleAi('x'.repeat(16385), {})).status, 413);
+ assert.equal((await service.handleAi('', {})).status, 400);
+});
+
+// ---- model ----
+
+test('the hosted model is off without an OpenAI key', () => {
+ assert.equal(createOpenAiFrontDeskModel({env: {}}), null);
+ assert.equal(typeof createOpenAiFrontDeskModel({env: {OPENAI_API_KEY: 'test-only'}})?.answer, 'function');
+});
+
+test('the hosted model sends the question and reads the answer', async () => {
+ const calls = [];
+ const model = createOpenAiFrontDeskModel({env: {OPENAI_API_KEY: 'test-only'}, fetchImpl: async (url, init) => {
+  calls.push({url, body: JSON.parse(init.body)});
+  return new Response(JSON.stringify({choices: [{message: {content: ' We open at 8. '}}], usage: {prompt_tokens: 9, completion_tokens: 4}}), {status: 200});
+ }});
+ const out = await model.answer({question: 'When do you open?', lang: 'en'});
+ assert.equal(out.text.trim(), 'We open at 8.');
+ assert.match(calls[0].url, /\/chat\/completions$/);
+ assert.ok(JSON.stringify(calls[0].body.messages).includes('When do you open?'));
+});

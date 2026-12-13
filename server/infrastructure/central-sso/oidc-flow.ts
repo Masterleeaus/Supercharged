@@ -2,6 +2,14 @@
  * Produces a VerifiedDeskCentralSelection only after the real callback has
  * exchanged the code and verified the ID token. Browser input is never trusted
  * as authority. Disabled unless the config has enabled:true.
+ *
+ * Logto conventions (Central's identity provider):
+ * - The ID token audience is the OIDC client id.
+ * - The authorization and token requests carry resource=TITAN_DESK_AUDIENCE, so the access token is
+ *   a JWT for Supercharged's API resource. That token is used once, server side, for Central's access
+ *   check (GET /v1/access/check) and is never stored or sent to the browser.
+ * - The company comes from a configured verified claim, or else from the account being connected
+ *   (link mode), or else from the user's single verified Supercharged link.
  */
 import type {CentralSsoConfig} from './config.ts';
 import type {FetchLike, OidcMetadata, Jwk} from './discovery.ts';
@@ -14,7 +22,10 @@ export const TXN_COOKIE = '__Host-central_sso_txn';
 const PENDING_TTL_MS = 10 * 60 * 1000;
 const MAX_PARAM = 2048;
 
-export type PendingLogin = {codeVerifier: string; nonce: string};
+/** Link mode: a signed-in Supercharged user connecting their Central identity. Set by the server only. */
+export type LinkIntent = {userId: string; companyId: string};
+export type PendingLogin = {codeVerifier: string; nonce: string; link?: LinkIntent | null};
+export const CENTRAL_SCOPES = 'openid profile email';
 
 export interface PendingStore {
  /** Returns false when the record could not be stored (store full). The caller must not redirect then. */
@@ -45,12 +56,21 @@ export function createMemoryPendingStore({clock = Date.now, maxEntries = 1000}: 
 
 export type FlowFailure =
  | 'disabled' | 'provider_error' | 'bad_request' | 'state_mismatch' | 'unknown_state'
- | 'metadata' | 'token_exchange' | 'id_token' | 'company_claim' | 'session_unavailable';
+ | 'metadata' | 'token_exchange' | 'id_token' | 'company_claim' | 'session_unavailable'
+ | 'company_mismatch' | 'company_selection_required' | 'no_local_account';
 
 export type FlowStart = {ok: true; redirectUrl: string; state: string} | {ok: false; reason: FlowFailure};
-export type FlowComplete = {ok: true; selection: VerifiedDeskCentralSelection} | {ok: false; reason: FlowFailure | IdTokenFailure};
+export type FlowComplete =
+ | {ok: true; selection: VerifiedDeskCentralSelection; accessToken: string; link: LinkIntent | null}
+ | {ok: false; reason: FlowFailure | IdTokenFailure};
 
-export function createCentralOidcFlow({config, discovery, jwksKeys, pending, fetchImpl = fetch as FetchLike, clock = Date.now, random}: {
+function isLinkIntent(value: unknown): value is LinkIntent {
+ if (!value || typeof value !== 'object') return false;
+ const v = value as Record<string, unknown>;
+ return typeof v.userId === 'string' && /^[^\s\x00-\x1f\x7f]{1,255}$/u.test(v.userId) && isCompanyId(v.companyId);
+}
+
+export function createCentralOidcFlow({config, discovery, jwksKeys, pending, fetchImpl = fetch as FetchLike, clock = Date.now, random, findLinkedCompanies}: {
  config: CentralSsoConfig;
  discovery: () => Promise<OidcMetadata>;
  jwksKeys: (kid: string) => Promise<Jwk | null>;
@@ -58,10 +78,13 @@ export function createCentralOidcFlow({config, discovery, jwksKeys, pending, fet
  fetchImpl?: FetchLike;
  clock?: () => number;
  random?: RandomBytes;
+ /** Companies where this Central identity has a verified Supercharged link. Used when no company claim is configured. */
+ findLinkedCompanies?: (issuer: string, subject: string) => Promise<string[]>;
 }) {
  return {
-  async start(): Promise<FlowStart> {
+  async start(options: {link?: LinkIntent} = {}): Promise<FlowStart> {
    if (!config.enabled) return {ok: false, reason: 'disabled'};
+   if (options.link !== undefined && !isLinkIntent(options.link)) return {ok: false, reason: 'bad_request'};
    let meta: OidcMetadata;
    try {
     meta = await discovery();
@@ -71,14 +94,17 @@ export function createCentralOidcFlow({config, discovery, jwksKeys, pending, fet
    const pkce = createPkce(random);
    const state = randomToken(random);
    const nonce = randomToken(random);
-   const stored = await pending.put(state, {codeVerifier: pkce.codeVerifier, nonce}, PENDING_TTL_MS);
+   const record: PendingLogin = {codeVerifier: pkce.codeVerifier, nonce};
+   if (options.link) record.link = {userId: options.link.userId, companyId: options.link.companyId};
+   const stored = await pending.put(state, record, PENDING_TTL_MS);
    if (stored === false) return {ok: false, reason: 'session_unavailable'};
    const url = new URL(meta.authorizationEndpoint);
    url.search = new URLSearchParams({
     response_type: 'code',
     client_id: config.clientId,
     redirect_uri: config.redirectUri,
-    scope: 'openid',
+    scope: CENTRAL_SCOPES,
+    resource: config.audience,
     state,
     nonce,
     code_challenge: pkce.codeChallenge,
@@ -108,6 +134,7 @@ export function createCentralOidcFlow({config, discovery, jwksKeys, pending, fet
    }
 
    let idToken: unknown;
+   let accessToken: unknown;
    try {
     const res = await fetchImpl(meta.tokenEndpoint, {
      method: 'POST',
@@ -119,22 +146,27 @@ export function createCentralOidcFlow({config, discovery, jwksKeys, pending, fet
       client_id: config.clientId,
       client_secret: config.clientSecret,
       code_verifier: record.codeVerifier,
+      resource: config.audience,
      }),
      redirect: 'error',
      signal: AbortSignal.timeout(5000),
     });
     if (!res.ok) return {ok: false, reason: 'token_exchange'};
-    const body = (await res.json()) as {id_token?: unknown};
+    const body = (await res.json()) as {id_token?: unknown; access_token?: unknown};
     idToken = body.id_token;
+    accessToken = body.access_token;
    } catch {
     return {ok: false, reason: 'token_exchange'};
    }
    if (typeof idToken !== 'string') return {ok: false, reason: 'token_exchange'};
+   // The access token is needed for Central's access check. It is kept in memory for this request only.
+   if (typeof accessToken !== 'string' || accessToken === '' || accessToken.length > 8192) return {ok: false, reason: 'token_exchange'};
 
    const now = clock();
    const verified = await verifyIdToken(idToken, {
     issuer: config.issuer,
-    audience: config.audience,
+    // OIDC Core 3.1.3.7: the ID token's audience is this client. Logto issues it that way.
+    audience: config.clientId,
     clientId: config.clientId,
     nonce: record.nonce,
     getKey: jwksKeys,
@@ -142,20 +174,44 @@ export function createCentralOidcFlow({config, discovery, jwksKeys, pending, fet
    });
    if (verified.ok === false) return {ok: false, reason: verified.reason};
 
-   // The company must come from a verified claim, never from email or the query string.
-   const companyId = verified.claims[config.companyClaim];
-   if (!isCompanyId(companyId)) return {ok: false, reason: 'company_claim'};
+   const subject = verified.claims.sub as string;
+   const link = isLinkIntent(record.link) ? record.link : null;
+
+   // The company comes from a verified claim, the server-stored link intent, or the user's single
+   // verified link. Never from email, the browser or the query string.
+   let companyId: unknown;
+   if (config.companyClaim) {
+    companyId = verified.claims[config.companyClaim];
+    if (!isCompanyId(companyId)) return {ok: false, reason: 'company_claim'};
+    if (link && link.companyId !== companyId) return {ok: false, reason: 'company_mismatch'};
+   } else if (link) {
+    companyId = link.companyId;
+   } else {
+    if (typeof findLinkedCompanies !== 'function') return {ok: false, reason: 'company_claim'};
+    let companies: string[];
+    try {
+     companies = [...new Set(await findLinkedCompanies(config.issuer, subject))];
+    } catch {
+     return {ok: false, reason: 'no_local_account'};
+    }
+    if (companies.length === 0) return {ok: false, reason: 'no_local_account'};
+    if (companies.length > 1) return {ok: false, reason: 'company_selection_required'};
+    companyId = companies[0];
+    if (!isCompanyId(companyId)) return {ok: false, reason: 'no_local_account'};
+   }
 
    return {
     ok: true,
     selection: {
      issuer: config.issuer,
-     subject: verified.claims.sub as string,
-     companyId,
+     subject,
+     companyId: companyId as string,
      audience: 'supercharged',
      authority: 'central-verified',
      verifiedAt: new Date(now).toISOString(),
     },
+    accessToken,
+    link,
    };
   },
  };
@@ -173,4 +229,17 @@ export function clearTxnCookieHeader(): string {
 /** Global logout target from config only. Central's logout parameters are not in the repo contract. */
 export function globalLogoutUrl(config: CentralSsoConfig): string | null {
  return config.enabled && config.globalLogoutUrl ? config.globalLogoutUrl : null;
+}
+
+/** Where to send the browser after a local sign-out: CENTRAL_GLOBAL_LOGOUT_URL when set, else the
+ * issuer's end_session_endpoint with client_id and post_logout_redirect_uri (Logto's RP-initiated logout).
+ * Returns null when neither is available, so the caller falls back to the local landing page. */
+export function centralLogoutRedirect(config: CentralSsoConfig, meta: OidcMetadata | null): string | null {
+ if (!config.enabled) return null;
+ if (config.globalLogoutUrl) return config.globalLogoutUrl;
+ if (!meta?.endSessionEndpoint) return null;
+ const url = new URL(meta.endSessionEndpoint);
+ url.searchParams.set('client_id', config.clientId);
+ url.searchParams.set('post_logout_redirect_uri', config.postLogoutRedirectUri);
+ return url.href;
 }

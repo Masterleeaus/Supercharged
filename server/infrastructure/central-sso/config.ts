@@ -17,13 +17,20 @@ export type CentralSsoConfig =
    redirectUri: string;
    /** Supercharged's per-app audience (TITAN_DESK_AUDIENCE). Value comes from the Central operator. */
    audience: string;
-   /** Name of the verified ID-token claim that carries the Supercharged company id. Required; no default. */
-   companyClaim: string;
+   /** Optional name of a verified ID-token claim that carries the company id. When unset, the company
+    *  comes from the user's verified Supercharged link (one link) or the account being connected. */
+   companyClaim?: string;
    serviceClientId?: string;
    serviceClientSecret?: string;
-   apiBaseUrl?: string;
+   /** Central control API base URL. Required: every sign-in runs Central's access check (#194). */
+   apiBaseUrl: string;
    globalLogoutUrl?: string;
+   /** Where Logto sends the browser after sign-out: the origin of the redirect URI plus '/'. */
+   postLogoutRedirectUri: string;
  };
+
+/** Central's legacy application id for Supercharged (Central: LEGACY_TO_PRODUCT desk -> supercharged). */
+export const CENTRAL_APPLICATION_ID = 'desk';
 
 type Env = Record<string, string | undefined>;
 
@@ -71,8 +78,9 @@ export function loadCentralSsoConfig(env: Env = process.env): CentralSsoConfig {
  if (!redirectUri || !(isHttpsUrl(redirectUri) || isLocalDevRedirect(redirectUri)))
   throw new Error('central-sso: CENTRAL_OIDC_REDIRECT_URI must be https (http allowed for localhost only)');
  if (!audience) throw new Error('central-sso: TITAN_DESK_AUDIENCE is required');
- if (!companyClaim) throw new Error('central-sso: CENTRAL_COMPANY_CLAIM is required; the company must come from a verified claim');
- if (apiBaseUrl !== undefined && !isHttpsUrl(apiBaseUrl)) throw new Error('central-sso: CENTRAL_API_BASE_URL must be https');
+ if (companyClaim !== undefined && !/^[A-Za-z0-9_:./-]{1,128}$/.test(companyClaim))
+  throw new Error('central-sso: CENTRAL_COMPANY_CLAIM must be a plain claim name');
+ if (!isHttpsUrl(apiBaseUrl)) throw new Error('central-sso: CENTRAL_API_BASE_URL is required and must be https (Central access check)');
  if (globalLogoutUrl !== undefined && !isHttpsUrl(globalLogoutUrl)) throw new Error('central-sso: CENTRAL_GLOBAL_LOGOUT_URL must be https');
  if ((serviceClientId === undefined) !== (serviceClientSecret === undefined))
   throw new Error('central-sso: service client id and secret must be set together');
@@ -89,5 +97,6 @@ export function loadCentralSsoConfig(env: Env = process.env): CentralSsoConfig {
   serviceClientSecret,
   apiBaseUrl,
   globalLogoutUrl,
+  postLogoutRedirectUri: `${new URL(redirectUri).origin}/`,
  };
 }

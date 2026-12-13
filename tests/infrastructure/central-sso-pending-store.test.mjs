@@ -113,7 +113,7 @@ const COMPANY = '00000000-0000-4000-8000-000000000001';
 const META = {issuer: ISSUER, authorizationEndpoint: 'https://central.example/authorize', tokenEndpoint: 'https://central.example/token', jwksUri: 'https://central.example/jwks'};
 const config = {
  enabled: true, issuer: ISSUER, clientId: 'desk-client-test', clientSecret: 'test-only-client-secret',
- redirectUri: 'https://desk.example/auth/central/callback', audience: 'desk-audience-test', companyClaim: 'company_id',
+ redirectUri: 'https://desk.example/auth/central/callback', audience: 'desk-audience-test', companyClaim: 'company_id', apiBaseUrl: 'https://central-api.example',
 };
 const rsa = generateKeyPairSync('rsa', {modulusLength: 2048});
 const rsaJwk = {...rsa.publicKey.export({format: 'jwk'}), kid: 'rsa-1', alg: 'RS256', use: 'sig'};
@@ -121,7 +121,7 @@ const b64u = (x) => Buffer.from(x).toString('base64url');
 function makeIdToken(nonce) {
  const now = Math.floor(Date.now() / 1000);
  const h = b64u(JSON.stringify({alg: 'RS256', kid: 'rsa-1', typ: 'JWT'}));
- const p = b64u(JSON.stringify({iss: ISSUER, aud: config.audience, sub: 'central-user-1', iat: now, exp: now + 300, nonce, company_id: COMPANY}));
+ const p = b64u(JSON.stringify({iss: ISSUER, aud: config.clientId, sub: 'central-user-1', iat: now, exp: now + 300, nonce, company_id: COMPANY}));
  const sig = cryptoSign('sha256', Buffer.from(`${h}.${p}`), rsa.privateKey);
  return `${h}.${p}.${sig.toString('base64url')}`;
 }
