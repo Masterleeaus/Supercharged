@@ -88,7 +88,7 @@ Files in the W5 and W6 scope:
 - `server/integrations/voltagent/vector-pg/pg-vector-store.ts` (issue #379). Written from scratch.
 - `server/integrations/voltagent/vector-pg/sql.ts` (issue #379). Written from scratch. The file header says the Mastra sql-builder was not fetched.
 - `server/integrations/voltagent/rerank/cohere-reranker.ts` (issue #380). Written from the public Cohere rerank API shape. Compared with `packages/rag/src/rerank/relevance/cohere/index.ts`. The two share the endpoint and the response field names, which are the public API. No code is shared.
-- `server/integrations/voltagent/rag/*.ts` (W5 RAG). Written from scratch.
+- The files in `server/integrations/voltagent/rag/` (W5 RAG). Written from scratch.
 
 ### Reproducible baseline
 

@@ -1,5 +1,7 @@
 /**
  * RAG retrieval adapter (W4).
+ * Licence: original TitanZero code. It copies no Mastra or VoltAgent source. See source/mastra-apache-only/README.md.
+ *
  *
  * Chunks documents with VoltAgent's SentenceChunker (@voltagent/rag), then ranks the chunks with the
  * existing keyword retrieval in server/services/ai-runtime/retrieval.ts. The output is that module's

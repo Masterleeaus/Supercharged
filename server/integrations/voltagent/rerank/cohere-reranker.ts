@@ -1,5 +1,8 @@
 /**
  * Cohere reranker (Phase 1, W6, issue #380; Mastra gap 2).
+ * Licence: original TitanZero code under the repository licence. It follows the public Cohere rerank API shape and copies no
+ * Mastra source; see docs/mastra-attribution.md (Apache-2.0 reference, Copyright (c) 2025 Kepler Software, Inc.).
+ *
  *
  * Calls a Cohere-style rerank endpoint and returns the documents ordered by relevance. The fetch function is
  * injected, so tests use a mock and no network call is made in tests.

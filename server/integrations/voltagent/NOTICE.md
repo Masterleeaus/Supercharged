@@ -1,6 +1,6 @@
 # NOTICE: VoltAgent integration
 
-Status: original TitanZero code. Checked 2026-11-18 against Mastra commit `b9d38c73982210c6564ee8a33d992a238e29a20b`. No Mastra or VoltAgent source is copied. Attribution rules and the scan method are in `docs/mastra-attribution.md`.
+Status: original TitanZero code. Checked 2026-11-18, and again on 2026-12-13 after the Phase 1 merges (23 files, 0 verbatim lines), against Mastra commit `b9d38c73982210c6564ee8a33d992a238e29a20b`. No Mastra or VoltAgent source is copied. Attribution rules and the scan method are in `docs/mastra-attribution.md`.
 
 Counsel review is still required before the paid launch of Desk (issue #395, owner-only item).
 
@@ -12,19 +12,25 @@ Each file below is original code. Its header says so, and the provenance scan fo
 - agents/voltagent-tools.ts
 - citations/adapter.ts
 - evals/adapter.ts
+- evals/scorers.ts
 - flags.ts
 - guard.ts
 - guardrails/adapter.ts
 - mcp/tools.ts
 - model/adapter.ts
+- model/chat-provider.ts
 - rag/chunker.ts
+- rag/governance.ts
 - rag/knowledge-port.ts
+- rag/retrieval-adapter.ts
 - rag/vector-store.ts
 - rerank/cohere-reranker.ts
 - vector-pg/pg-vector-store.ts
 - vector-pg/sql.ts
 - voice/spike.ts
 - workflows/approval-flow.ts
+- workflows/approval-step.ts
+- workflows/flow-automation-pilot.ts
 
 ## Rules
 
