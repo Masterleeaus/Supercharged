@@ -61,9 +61,10 @@ export function createPostgresFreeAiBudgetStore({pool, inTenant}: {pool: PgPool;
    const ids = scopeIds(r);
    await q(
     `INSERT INTO tzfd_ai_budget_ledger (period, scope, scope_id, company_id)
-     VALUES ($1, 'company', $2, $2::uuid), ($1, 'global', '*', NULL), ($1, 'site', $3, $2::uuid)
+     VALUES ($1, 'company', $2, $4::uuid), ($1, 'global', '*', NULL), ($1, 'site', $3, $4::uuid)
      ON CONFLICT (period, scope, scope_id) DO NOTHING`,
-    [r.period, r.companyId, r.siteId],
+    // The company id goes in twice: as the text scope id and as the uuid column (one parameter cannot be both).
+    [r.period, r.companyId, r.siteId, r.companyId],
    );
    const locked = await q(
     `SELECT scope, scope_id, company_id::text AS company_id, reserved_micro, spent_micro, requests
