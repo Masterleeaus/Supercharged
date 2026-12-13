@@ -17,6 +17,7 @@ import {
 } from './sms-transport.ts';
 import { normalizePhone } from './contact-dedupe.ts';
 import type { SuppressionList } from './suppression.ts';
+import type { PreSendBlockReason, PreSendGate, PreSendSurface } from './presend-gate.ts';
 import {
   NO_SEND_AUDIT,
   openSendAudit,
@@ -70,10 +71,18 @@ export interface SmsProviderAdapterOptions {
   suppression?: SuppressionList;
   /** Optional comms audit sink. When absent, a send is still made and nothing is recorded. */
   auditSink?: CommsEventSink;
+  /**
+   * Shared pre-send gate (issue #554). When wired, every send is checked by the same gate the inbox
+   * and marketing paths use, right before the provider is called, and a block is recorded through
+   * gate.recordBlock. Production wiring must pass it.
+   */
+  gate?: PreSendGate;
+  /** Surface recorded with a gate block. Defaults to 'inbox'. */
+  gateSurface?: PreSendSurface;
 }
 
 /** Every refusal is in the typed list in sms-transport.ts, plus 'suppressed' for the suppression list. */
-export type SmsAdapterSendFailureReason = SmsSendFailureReason | 'suppressed' | 'audit_unavailable';
+export type SmsAdapterSendFailureReason = SmsSendFailureReason | 'suppressed' | 'audit_unavailable' | 'gate_error';
 
 /** Results of a send that reached the audit gate carry auditRecorded. Earlier refusals do not. */
 export type SmsAdapterSendResult = (
@@ -92,6 +101,23 @@ export interface SmsProviderAdapter {
 }
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/** Maps a pre-send gate block to the adapter's refusal list. Anything unexpected fails closed as gate_error. */
+function adapterReasonForGateBlock(reason: PreSendBlockReason): SmsAdapterSendFailureReason {
+  switch (reason) {
+    case 'suppressed':
+    case 'no_consent':
+    case 'channel_not_consented':
+    case 'opted_out':
+    case 'quiet_hours':
+    case 'invalid_contact':
+      return reason;
+    case 'invalid_address':
+      return 'invalid_number';
+    default:
+      return 'gate_error';
+  }
+}
 
 function basicAuth(accountId: string, authToken: string): string {
   return `Basic ${Buffer.from(`${accountId}:${authToken}`, 'utf8').toString('base64')}`;
@@ -221,6 +247,34 @@ export function createSmsProviderAdapter(options: SmsProviderAdapterOptions): Sm
         quietHours: policy.quietHours,
       });
       if (decision.allowed === false) return { ok: false, reason: decision.reason };
+
+      // The shared pre-send gate has the last word before the provider is called.
+      if (options.gate) {
+        const surface = options.gateSurface ?? 'inbox';
+        const actorId = typeof input.actorId === 'string' && input.actorId.trim() !== '' ? input.actorId : 'system';
+        let gateDecision;
+        try {
+          gateDecision = await options.gate.check({
+            companyId,
+            channel: 'sms',
+            address: to,
+            surface,
+            actorId,
+            quietHours: policy.quietHours,
+          });
+        } catch {
+          return { ok: false, reason: 'gate_error' };
+        }
+        if (gateDecision.allowed !== true) {
+          const reason = gateDecision.allowed === false ? gateDecision.reason : 'gate_error';
+          try {
+            await options.gate.recordBlock({ companyId, channel: 'sms', surface, actorId }, reason);
+          } catch {
+            return { ok: false, reason: 'gate_error' };
+          }
+          return { ok: false, reason: adapterReasonForGateBlock(reason) };
+        }
+      }
 
       // Plivo takes E.164 digits without the leading '+' in src and dst.
       const url = `${baseUrl}/Account/${encodeURIComponent(accountId)}/Message/`;
