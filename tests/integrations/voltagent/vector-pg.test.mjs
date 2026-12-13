@@ -109,15 +109,26 @@ describe('pgvector store against real Postgres (gate G7)', { skip: SKIP }, () =>
     }
     await store.upsert(rows);
     await client.query(`ANALYZE "${table}"`);
-    await client.query('SET enable_seqscan = off');
+    // For one tenant's slice the planner may still pick a btree on (company_id, owner_user_id) plus a sort, which is
+    // a valid and exact plan, so the scope index and the natural-key unique index are hidden inside a rolled-back
+    // transaction. What G7 checks is that the HNSW index is
+    // built and serves the ordered search when an index is needed; the rollback leaves the scope index in place.
+    await client.query('BEGIN');
     try {
+      await client.query('SET LOCAL enable_seqscan = off');
+      await client.query(`DROP INDEX "${table}_scope_idx"`);
+      await client.query(`ALTER TABLE "${table}" DROP CONSTRAINT "${table}_natural_key"`);
       const plan = await store.explainSearch({ companyId: '9', ownerUserId: 'g7', vector: [1, 0, 0], limit: 5 });
       const text = JSON.stringify(plan);
       assert.ok(text.includes('Index Scan'), `expected an index scan node; plan: ${text.slice(0, 2000)}`);
       assert.ok(text.includes(`${table}_embedding_hnsw`), `expected the HNSW index in the plan; plan: ${text.slice(0, 2000)}`);
     } finally {
-      await client.query('RESET enable_seqscan');
+      await client.query('ROLLBACK');
     }
+    const scope = await client.query(`SELECT 1 FROM pg_indexes WHERE tablename = $1 AND indexname = $2`, [table, `${table}_scope_idx`]);
+    assert.equal(scope.rowCount, 1, 'the scope index must still exist after the check');
+    const natural = await client.query(`SELECT 1 FROM pg_indexes WHERE tablename = $1 AND indexname = $2`, [table, `${table}_natural_key`]);
+    assert.equal(natural.rowCount, 1, 'the natural-key index must still exist after the check');
   });
 
   test('a table name that is not a plain identifier is refused at construction', () => {
