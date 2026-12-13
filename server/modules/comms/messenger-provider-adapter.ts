@@ -19,7 +19,9 @@
 // The HTTP client is injected. The access token goes only to sendMeta and never to a refusal or
 // error result. This module never throws.
 
-import { buildMetaMessageRequest, sendMeta, type MetaHttpClient, type MetaBuildFailure } from './meta-send.ts';
+import { buildMetaMessageRequest, sendMeta, type MetaHttpClient, type MetaBuildFailure, type MetaSendChannel } from './meta-send.ts';
+import type { PreSendBlockReason } from './presend-gate.ts';
+import { runAdapterPreSendGate, type AdapterGateOptions } from './adapter-presend-gate.ts';
 import { checkConsent, type Contact, type QuietHours } from './consent.ts';
 import { canSendFreeForm, type WindowTime } from './whatsapp-window.ts';
 import {
@@ -33,7 +35,10 @@ import {
 /** 'marketing' needs a recorded Messenger opt-in. 'transactional' (the default) does not. */
 export type MessengerMessagePurpose = 'marketing' | 'transactional';
 
-export interface MessengerSendInput {
+/** gate (shared pre-send gate, #552) needs companyId; without one a gated send is refused. */
+export interface MessengerSendInput extends AdapterGateOptions {
+  /** 'messenger' (default) or 'instagram'. Both use the Meta Send API and the same rules. */
+  channel?: MetaSendChannel;
   accessToken: string;
   recipientId: string;
   text: string;
@@ -64,6 +69,12 @@ export type MessengerRefusal =
   | 'clock_skew'
   | 'invalid_time'
   | 'audit_unavailable'
+  | 'invalid_channel'
+  | 'invalid_company'
+  | 'suppressed'
+  | 'no_consent'
+  | 'channel_not_consented'
+  | 'gate_error'
   | 'provider_error';
 
 /** Results of a send that reached the audit gate carry auditRecorded. Earlier refusals do not. */
@@ -73,6 +84,24 @@ export type MessengerSendResult = (
 ) &
   Partial<CommsSendAuditOutcome>;
 
+/** Maps a pre-send gate block to this adapter's refusals. Anything unexpected fails closed as gate_error. */
+function gateRefusal(reason: PreSendBlockReason): MessengerRefusal {
+  switch (reason) {
+    case 'suppressed':
+    case 'no_consent':
+    case 'channel_not_consented':
+    case 'opted_out':
+    case 'quiet_hours':
+      return reason;
+    case 'invalid_contact':
+      return 'contact_invalid';
+    case 'invalid_address':
+      return 'invalid_recipient';
+    default:
+      return 'gate_error';
+  }
+}
+
 function isUsableTime(value: WindowTime): boolean {
   const ms = value instanceof Date ? value.getTime() : value;
   return typeof ms === 'number' && Number.isFinite(ms);
@@ -81,6 +110,8 @@ function isUsableTime(value: WindowTime): boolean {
 export async function sendMessengerReply(input: MessengerSendInput): Promise<MessengerSendResult> {
   try {
     const { accessToken, recipientId, text, contact, lastInboundAt, now, http } = input;
+    const channel = input.channel ?? 'messenger';
+    if (channel !== 'messenger' && channel !== 'instagram') return { ok: false, reason: 'invalid_channel' };
     const purpose = input.purpose ?? 'transactional';
     if (purpose !== 'marketing' && purpose !== 'transactional') {
       return { ok: false, reason: 'invalid_purpose' };
@@ -88,7 +119,7 @@ export async function sendMessengerReply(input: MessengerSendInput): Promise<Mes
 
     // Purpose, contact and window inputs go to the builder too, so its marketing gate applies on this path.
     const built = buildMetaMessageRequest({
-      channel: 'messenger',
+      channel,
       recipientId,
       text,
       purpose,
@@ -106,8 +137,8 @@ export async function sendMessengerReply(input: MessengerSendInput): Promise<Mes
     }
     // Quiet hours are read in the contact's own timezone (contact.timezone), not the company's.
     const consent = checkConsent({
-      channel: 'messenger',
-      contact: { ...contact, handles: { ...(contact.handles ?? {}), messenger: recipientId } },
+      channel,
+      contact: { ...contact, handles: { ...(contact.handles ?? {}), [channel]: recipientId } },
       now,
       quietHours: input.quietHours,
     });
@@ -132,13 +163,26 @@ export async function sendMessengerReply(input: MessengerSendInput): Promise<Mes
       return { ok: false, reason: window.reason };
     }
 
+    // The shared pre-send gate (#552) has the last word before the audit and the provider call.
+    if (input.gate) {
+      if (typeof input.companyId !== 'string' || input.companyId === '') return { ok: false, reason: 'invalid_company' };
+      const gated = await runAdapterPreSendGate(input, {
+        companyId: input.companyId,
+        channel,
+        address: recipientId,
+        actorId: input.actorId,
+        quietHours: input.quietHours,
+      });
+      if (gated.ok === false) return { ok: false, reason: gateRefusal(gated.reason) };
+    }
+
     // The pending audit event is written before the provider is called. If it cannot be written, nothing is sent.
     let audit: CommsSendAudit | null;
     try {
       audit = await openSendAudit(input.auditSink, {
         companyId: input.companyId ?? '',
         actorId: input.actorId,
-        channel: 'messenger',
+        channel,
         now: () => now,
       });
     } catch {

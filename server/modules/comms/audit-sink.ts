@@ -349,7 +349,7 @@ export function recordCommsEvent(
 // result is still returned, with auditRecorded false and auditError 'post_send_write_failed'.
 // Both events share one correlation id as their target id.
 
-export type CommsSendChannel = 'sms' | 'telegram' | 'whatsapp' | 'email' | 'messenger';
+export type CommsSendChannel = 'sms' | 'telegram' | 'whatsapp' | 'email' | 'messenger' | 'instagram';
 
 export interface CommsSendAuditOutcome {
   /** True only when the pending event and the outcome event were both written. */

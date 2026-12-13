@@ -22,6 +22,8 @@ import type {
 import type { ReminderChannel } from "../bookings/types.ts";
 import { sendTwilioWhatsapp } from "../channels/whatsapp/outbound.ts";
 import type { ReminderAttemptLog } from "./reminder-attempt-log.ts";
+import { runAdapterPreSendGate, type AdapterGateOptions } from "../../comms/adapter-presend-gate.ts";
+import type { Channel } from "../../comms/consent.ts";
 
 export const REMINDER_EMAIL_SUBJECT = "Appointment reminder";
 
@@ -43,11 +45,35 @@ function escapeHtml(text: string): string {
     .replace(/'/g, "&#39;");
 }
 
-/** Email goes through the existing EmailService. A failed send is retryable: the message was not accepted. */
-export function createEmailReminderSender(send: ReminderEmailSend): ReminderSender {
+/**
+ * Runs the shared pre-send gate (#551, #553) for a reminder. A block is recorded and the reminder fails without a
+ * retry; a gate error fails closed and may be retried, because every retry is checked again.
+ */
+async function gateReminder(
+  options: AdapterGateOptions,
+  channel: Channel,
+  request: ReminderRequest,
+): Promise<ReminderSendResult | null> {
+  const gated = await runAdapterPreSendGate(options, {
+    companyId: request.companyId,
+    channel,
+    address: request.recipient,
+    actorId: "system",
+  });
+  if (gated.ok === true) return null;
+  return { status: "failed", retryable: gated.reason === "gate_error", reason: gated.reason === "gate_error" ? "gate_error" : `gate_${gated.reason}` };
+}
+
+/**
+ * Email goes through the existing EmailService. A failed send is retryable: the message was not accepted.
+ * When options.gate is wired, the shared pre-send gate runs before the send.
+ */
+export function createEmailReminderSender(send: ReminderEmailSend, options: AdapterGateOptions = {}): ReminderSender {
   return {
     channel: "email",
     async send(request: ReminderRequest): Promise<ReminderSendResult> {
+      const blocked = await gateReminder(options, "email", request);
+      if (blocked) return blocked;
       const result = await send({
         to: request.recipient,
         subject: REMINDER_EMAIL_SUBJECT,
@@ -61,7 +87,7 @@ export function createEmailReminderSender(send: ReminderEmailSend): ReminderSend
   };
 }
 
-export interface WhatsappReminderDeps {
+export interface WhatsappReminderDeps extends AdapterGateOptions {
   /** The company's WhatsApp channel account id. Null when the company has none. */
   resolveAccountId(companyId: string): Promise<string | null> | string | null;
   /** Loads and decrypts the account credentials. Null when they are missing. */
@@ -79,6 +105,10 @@ export function createWhatsappReminderSender(deps: WhatsappReminderDeps): Remind
   return {
     channel: "whatsapp",
     async send(request: ReminderRequest, http: HttpClient): Promise<ReminderSendResult> {
+      // The shared pre-send gate runs before any account or credential is read.
+      const blocked = await gateReminder(deps, "whatsapp", request);
+      if (blocked) return blocked;
+
       const accountId = await deps.resolveAccountId(request.companyId);
       if (!accountId) return { status: "failed", retryable: false, reason: "account_not_wired" };
 
