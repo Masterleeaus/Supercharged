@@ -15,6 +15,7 @@ import { buildBridgeWiring } from "../../connectors/bridge/wiring.ts";
 import { createPostgresBridgeRowStore } from "../../connectors/bridge/bridge-pg.ts";
 import { pinnedFetch, setBridgeEventSink } from "../../connectors/bridge/event-bus.ts";
 import { createPostgresLeadInboxStore } from "../../connectors/leads/intake-lead-pg.ts";
+import { setLeadInbox } from "../../connectors/leads/lead-capture.ts";
 
 /**
  * Connector admin API (#351, #353). Off unless CONNECTORS_ENABLED is on. Admin only, company from the verified
@@ -43,10 +44,11 @@ export function registerConnectorRoutes(app: Express): void {
 
     // Zapier, Make and n8n bridges (#359). The inbound address takes signed requests only; the rest is admin only.
     const http = createPinnedHttpClient({ resolve: systemWebhookResolver, maxBodyBytes: 65_536 });
+    const leadInbox = createPostgresLeadInboxStore({ pool: pool as unknown as TenantPool });
     const bridges = buildBridgeWiring({
       rows: createPostgresBridgeRowStore({ pool: pool as unknown as TenantPool }),
       box: deps.box,
-      leads: createPostgresLeadInboxStore({ pool: pool as unknown as TenantPool }),
+      leads: leadInbox,
       registry: deps.registry,
       resolveCredentials: deps.credentialsFor,
       audit: createConnectorAuditSink(logAuditEvent),
@@ -67,6 +69,8 @@ export function registerConnectorRoutes(app: Express): void {
     // Public, signed requests only (owner approved 2026-12-13, #359). See inbound-route.ts.
     app.use(createBridgeInboundRouter(bridges.routeDeps));
     setBridgeEventSink(bridges.sink);
+    // Widget bookings and Google Business Profile enquiries land in the same lead inbox (#358).
+    setLeadInbox(leadInbox);
     logger.info(`[Connectors] admin API mounted, ${deps.registry.registered().length} connector(s) registered, ${deps.oauthConfigured.size} with OAuth`);
   } catch (error) {
     // A missing or bad secret keyring must not stop the server. The connectors stay off.

@@ -71,3 +71,21 @@ test('the lead inbox stores a source reference once and keeps companies apart', 
     await f.close();
   }
 });
+
+test('the lead inbox keeps the origin and links the same customer to their first lead (#358)', { skip: !enabled }, async () => {
+  const f = fixture();
+  try {
+    const a = randomUUID();
+    const leads = createPostgresLeadInboxStore({ pool: f.pool });
+    const first = await leads.save(a, { source: 'widget', sourceRef: 'appt_1', name: 'Jo', phone: '0400111222', message: 'Booked', receivedAt: '2026-12-13T01:00:00.000Z' });
+    const second = await leads.save(a, { source: 'bridge', sourceRef: 'zap-9', origin: 'airtasker', name: 'Jo', phone: '0400111222', message: 'Quote', receivedAt: '2026-12-13T02:00:00.000Z' });
+    assert.equal(first.customerLeadId, null);
+    assert.equal(second.customerLeadId, first.leadId);
+    const listed = await leads.list(a, 10);
+    assert.equal(listed[0].origin, 'airtasker');
+    assert.equal(listed[0].customerLeadId, first.leadId);
+    assert.equal(listed[1].customerLeadId, null);
+  } finally {
+    await f.close();
+  }
+});

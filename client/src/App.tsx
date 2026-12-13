@@ -79,6 +79,7 @@ import IntegrationsPage from "@/pages/IntegrationsPage";
 import Approvals from "@/pages/Approvals";
 import ConnectorsPage from "@/pages/ConnectorsPage";
 import FollowUpSchedulesPage from "@/pages/FollowUpSchedulesPage";
+import LeadInboxPage from "@/pages/LeadInboxPage";
 import ConnectorCallbackPage from "@/pages/ConnectorCallbackPage";
 import ChatbotBuilder from "@/pages/ChatbotBuilder";
 import ChatbotWizard from "@/pages/chatbot-builder/wizard-shell";
@@ -364,6 +365,7 @@ function UserRouter() {
                 <Route path="/app/connectors/callback" component={ConnectorCallbackPage} />
                 <Route path="/app/connectors" component={ConnectorsPage} />
                 <Route path="/app/follow-ups" component={FollowUpSchedulesPage} />
+                <Route path="/app/lead-inbox" component={LeadInboxPage} />
                 <Route path="/app/modes/marketing">{() => <ModeRouteGuard mode="marketing"><MarketingHome /></ModeRouteGuard>}</Route>
                 <Route path="/app/modes/inbox">{() => <ModeRouteGuard mode="inbox"><InboxHome /></ModeRouteGuard>}</Route>
                 <Route path="/app/chatbot-builder">{() => <ModeRouteGuard mode="chatbot"><ChatbotBuilder /></ModeRouteGuard>}</Route>

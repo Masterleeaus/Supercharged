@@ -1,0 +1,108 @@
+/**
+ * Typed helpers for the lead inbox and the Zapier and Make links (#358, #359).
+ *
+ * Server contract (server/connectors/bridge/routes.ts), admin only, on when connected apps are switched on:
+ *   GET    /api/connectors/lead-inbox            -> { leads }
+ *   GET    /api/connectors/bridges               -> { bridges } (never the secret)
+ *   POST   /api/connectors/bridges               -> { bridge, secret, address } (the secret is shown once)
+ *   DELETE /api/connectors/bridges/:bridgeId     -> 204
+ */
+import { ApiError, apiRequest } from "@/lib/queryClient";
+
+export interface InboxLead {
+  id: string;
+  source: "web_form" | "widget" | "google_business_profile" | "bridge";
+  origin?: string;
+  name: string;
+  email?: string;
+  phone?: string;
+  message: string;
+  receivedAt: string;
+  customerLeadId: string | null;
+}
+
+export interface BridgeSummary {
+  bridgeId: string;
+  label: string;
+  connectorId: string;
+  allowedActions: string[];
+  outboundUrl: string | null;
+  outboundEvents: string[];
+  createdAt: string;
+}
+
+export interface CreatedBridge {
+  bridge: BridgeSummary;
+  secret: string;
+  address: string;
+}
+
+export const leadInboxQueryKey = ["/api/connectors/lead-inbox"] as const;
+export const bridgesQueryKey = ["/api/connectors/bridges"] as const;
+
+export async function getLeadInbox(): Promise<InboxLead[]> {
+  const res = await apiRequest("GET", "/api/connectors/lead-inbox?limit=100");
+  return ((await res.json()) as { leads: InboxLead[] }).leads;
+}
+
+export async function getBridges(): Promise<BridgeSummary[]> {
+  const res = await apiRequest("GET", "/api/connectors/bridges");
+  return ((await res.json()) as { bridges: BridgeSummary[] }).bridges;
+}
+
+/** A link that can create leads, and optionally receives each new booking at an https address. */
+export async function createLeadBridge(input: { label: string; outboundUrl: string }): Promise<CreatedBridge> {
+  const outboundUrl = input.outboundUrl.trim();
+  const res = await apiRequest("POST", "/api/connectors/bridges", {
+    label: input.label.trim(),
+    connectorId: "supercharged",
+    allowedActions: ["lead.create"],
+    ...(outboundUrl ? { outboundUrl, outboundEvents: ["booking.created"] } : {}),
+  });
+  return (await res.json()) as CreatedBridge;
+}
+
+export async function removeBridge(bridgeId: string): Promise<void> {
+  await apiRequest("DELETE", `/api/connectors/bridges/${encodeURIComponent(bridgeId)}`);
+}
+
+const SOURCE_LABEL: Record<InboxLead["source"], string> = {
+  web_form: "Website form",
+  widget: "Website widget",
+  google_business_profile: "Google Business Profile",
+  bridge: "Zapier or Make",
+};
+
+const ORIGIN_LABEL: Record<string, string> = {
+  website: "Website",
+  hipages: "hipages",
+  oneflare: "Oneflare",
+  airtasker: "Airtasker",
+  google: "Google",
+  facebook: "Facebook",
+  instagram: "Instagram",
+  referral: "Referral",
+  other: "Other",
+};
+
+/** "Zapier or Make, from hipages" style label for where a lead came from. */
+export function leadSourceText(lead: Pick<InboxLead, "source" | "origin">): string {
+  const source = SOURCE_LABEL[lead.source] ?? lead.source;
+  const origin = lead.origin ? ORIGIN_LABEL[lead.origin] ?? lead.origin : null;
+  return origin && origin !== "Website" ? `${source}, from ${origin}` : source;
+}
+
+/** The server's list of problems in plain words, never a raw code. */
+export function bridgeErrorText(err: unknown): string {
+  if (err instanceof ApiError) {
+    const data = (err.data ?? {}) as { error?: unknown; errors?: unknown };
+    if (data.error === "bridge_limit_reached") return "You already have the most links allowed (20). Remove one first.";
+    if (Array.isArray(data.errors)) {
+      const messages = data.errors
+        .map((e) => (e && typeof e === "object" && typeof (e as { message?: unknown }).message === "string" ? (e as { message: string }).message : null))
+        .filter((m): m is string => m !== null);
+      if (messages.length > 0) return messages.join(". ");
+    }
+  }
+  return "Something went wrong. Please try again.";
+}

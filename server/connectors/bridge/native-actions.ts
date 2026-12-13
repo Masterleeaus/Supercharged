@@ -39,7 +39,7 @@ export function createNativeBridgeActions(deps: { leads: LeadInboxStore; now?: (
         const result = normalizeLead('bridge', raw, now());
         if (result.ok === false) throw new NativeActionValidationError(result.errors);
         const saved = await deps.leads.save(companyId, result.lead);
-        return { leadId: saved.leadId, created: saved.created };
+        return { leadId: saved.leadId, created: saved.created, customerLeadId: saved.customerLeadId };
       },
     },
   };
