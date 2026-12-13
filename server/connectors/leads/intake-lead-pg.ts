@@ -1,0 +1,70 @@
+/**
+ * PostgreSQL lead inbox (#359), over intake_leads in migration 0036. Every query runs inside withTenant for the
+ * lead's company, so row-level security applies, and the company id is also filtered on explicitly.
+ */
+import { withTenant, type TenantPool } from '../../infrastructure/database/tenant-context.ts';
+import type { CanonicalLead, LeadSource } from './lead-intake.ts';
+import { clampLimit, leadDedupeKey, type LeadInboxStore, type StoredLead } from './intake-lead-store.ts';
+
+interface LeadRow {
+  id: string;
+  company_id: string;
+  source: string;
+  source_ref: string | null;
+  name: string;
+  email: string | null;
+  phone: string | null;
+  message: string;
+  received_at: Date | string;
+}
+
+function toLead(row: LeadRow): StoredLead {
+  const lead: StoredLead = {
+    id: row.id,
+    companyId: row.company_id,
+    source: row.source as LeadSource,
+    name: row.name,
+    message: row.message,
+    receivedAt: (row.received_at instanceof Date ? row.received_at : new Date(row.received_at)).toISOString(),
+  };
+  if (row.source_ref !== null) lead.sourceRef = row.source_ref;
+  if (row.email !== null) lead.email = row.email;
+  if (row.phone !== null) lead.phone = row.phone;
+  return lead;
+}
+
+export function createPostgresLeadInboxStore(options: { pool: TenantPool }): LeadInboxStore {
+  const pool = options?.pool;
+  if (!pool || typeof pool.connect !== 'function') throw new TypeError('pool_required');
+
+  return {
+    async save(companyId: string, lead: CanonicalLead) {
+      return withTenant(pool, companyId, async (client) => {
+        const inserted = await client.query<{ id: string }>(
+          `INSERT INTO intake_leads (company_id, source, source_ref, name, email, phone, message, dedupe_key, received_at)
+           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+           ON CONFLICT (company_id, source, source_ref) WHERE source_ref IS NOT NULL DO NOTHING
+           RETURNING id`,
+          [companyId, lead.source, lead.sourceRef ?? null, lead.name, lead.email ?? null, lead.phone ?? null, lead.message, leadDedupeKey(lead), lead.receivedAt],
+        );
+        if (inserted.rows[0]) return { leadId: inserted.rows[0].id, created: true };
+        const existing = await client.query<{ id: string }>(
+          `SELECT id FROM intake_leads WHERE company_id = $1 AND source = $2 AND source_ref = $3`,
+          [companyId, lead.source, lead.sourceRef ?? null],
+        );
+        if (!existing.rows[0]) throw new Error('lead_not_saved');
+        return { leadId: existing.rows[0].id, created: false };
+      });
+    },
+    async list(companyId: string, limit: number) {
+      return withTenant(pool, companyId, async (client) => {
+        const result = await client.query<LeadRow>(
+          `SELECT id, company_id, source, source_ref, name, email, phone, message, received_at
+             FROM intake_leads WHERE company_id = $1 ORDER BY received_at DESC LIMIT $2`,
+          [companyId, clampLimit(limit)],
+        );
+        return result.rows.map(toLead);
+      });
+    },
+  };
+}

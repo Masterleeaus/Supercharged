@@ -93,6 +93,8 @@ const MIGRATIONS = [
   { file: '0034_connectors.sql', required: true },
   // Issue #361: per-company follow-up schedules.
   { file: '0035_follow_up_schedules.sql', required: true },
+  // Issue #359: Zapier, Make and n8n bridges, and the company lead inbox.
+  { file: '0036_bridges_and_intake_leads.sql', required: true },
 ];
 
 const migrationPath = (file) => resolve(rootDir, 'migrations', file);

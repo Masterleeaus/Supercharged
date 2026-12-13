@@ -10,6 +10,7 @@ import { webhookDeliveryService } from "../../services/webhook-delivery";
 import { createCalendarEvent, updateCalendarEvent, deleteCalendarEvent } from "../../services/google-calendar/google-calendar.service";
 import { logger } from "../../utils/logger";
 import { companyForRead, APPOINTMENT_EDITABLE_FIELDS, pickEditableFields, validateWorkingHours } from "./shared";
+import { emitBridgeEvent } from "../../connectors/bridge/event-bus.ts";
 
 export function registerAppointmentRoutes(router: Router): void {
   router.get("/appointments", async (req: AuthRequest, res: Response) => {
@@ -126,6 +127,18 @@ export function registerAppointmentRoutes(router: Router): void {
         })
         .returning();
 
+      // Zapier, Make and n8n bridges that asked for booking.created get it signed (#359). Never blocks the reply.
+      emitBridgeEvent(companyId, "booking.created", {
+        bookingId: newAppointment.id,
+        date: newAppointment.appointmentDate,
+        time: newAppointment.appointmentTime,
+        durationMinutes: newAppointment.duration,
+        serviceName: newAppointment.serviceName,
+        status: newAppointment.status,
+        customerName: newAppointment.contactName,
+        customerEmail: newAppointment.contactEmail,
+        customerPhone: newAppointment.contactPhone,
+      });
       res.json(newAppointment);
     } catch (error: any) {
       logger.error("Error creating appointment:", error);

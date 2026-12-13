@@ -9,7 +9,8 @@
  *   4. per-bridge rate limit (fixed one-minute window)
  *   5. body is JSON, names no company (the bridge's own company is the only scope), and the
  *      action is on the bridge's allowlist
- *   6. the connector is registered and enabled for the bridge's company (fails closed)
+ *   6. the connector is registered and enabled for the bridge's company (fails closed), or, for a bridge whose
+ *      connector is "supercharged", the action is one of the app's own (native-actions.ts)
  * Then the shared runner runs the action with the company's credentials and writes one audit record.
  *
  * Pure apart from the injected ports.
@@ -20,6 +21,8 @@ import { runAction } from '../sdk/runner.ts';
 import type { AuditSink } from '../sdk/audit.ts';
 import type { ConnectorRegistry } from '../registry.ts';
 import { verifyDelivery, DEFAULT_TOLERANCE_SECONDS } from './signing.ts';
+import { buildAuditRecord } from '../sdk/audit.ts';
+import { NATIVE_BRIDGE_CONNECTOR_ID, NativeActionValidationError, type NativeBridgeActions } from './native-actions.ts';
 
 export interface BridgeConfig {
   bridgeId: string;
@@ -53,6 +56,8 @@ export interface BridgeHandlerDeps {
   maxPerMinute?: number;
   toleranceSeconds?: number;
   timeoutMs?: number;
+  /** Supercharged's own actions, for bridges whose connector is "supercharged" (#359). */
+  nativeActions?: NativeBridgeActions;
 }
 
 const MAX_BODY_BYTES = 64 * 1024;
@@ -83,6 +88,43 @@ export function createBridgeHandler(deps: BridgeHandlerDeps) {
     if (win.count >= maxPerMinute) return false;
     win.count += 1;
     return true;
+  }
+
+  async function runNative(bridge: BridgeConfig, action: string, input: unknown, requestId: string | undefined): Promise<BridgeResponse> {
+    const native = deps.nativeActions?.[action];
+    if (!native) return deny(403, 'connector_unavailable');
+    if (requestId === undefined) return deny(400, 'request_id_required');
+    const started = Date.now();
+    const record = async (outcome: 'success' | 'failure', errorCode?: string) => {
+      try {
+        await deps.audit(buildAuditRecord({
+          companyId: bridge.companyId,
+          connector: NATIVE_BRIDGE_CONNECTOR_ID,
+          action,
+          idempotencyKey: `${bridge.bridgeId}:${requestId}`,
+          outcome,
+          ...(errorCode ? { errorCode } : {}),
+          attempts: 1,
+          durationMs: Date.now() - started,
+          payload: { bridgeId: bridge.bridgeId },
+          now: deps.now ? deps.now() : new Date(),
+        }));
+      } catch {
+        // An audit write failure must not change the caller's answer.
+      }
+    };
+    try {
+      const value = await native.run(bridge.companyId, input, requestId);
+      await record('success');
+      return { status: 200, body: { ok: true, result: value } };
+    } catch (err) {
+      if (err instanceof NativeActionValidationError) {
+        await record('failure', 'validation');
+        return { status: 400, body: { ok: false, error: 'validation', errors: err.errors } };
+      }
+      await record('failure', 'unknown');
+      return deny(502, 'unknown');
+    }
   }
 
   async function handle(req: BridgeRequest): Promise<BridgeResponse> {
@@ -127,6 +169,8 @@ export function createBridgeHandler(deps: BridgeHandlerDeps) {
     if (requestId !== undefined && (typeof requestId !== 'string' || !REQUEST_ID.test(requestId))) {
       return deny(400, 'invalid_request_id');
     }
+
+    if (bridge.connectorId === NATIVE_BRIDGE_CONNECTOR_ID) return runNative(bridge, action, body.input ?? {}, requestId as string | undefined);
 
     let registered;
     try {
