@@ -104,12 +104,9 @@ jobs:
       - run: node scripts/typecheck-area.mjs "${{ matrix.area }}"
 
   typecheck:
-    name: Typecheck (informational)
+    name: Typecheck (full)
     runs-on: ubuntu-latest
-    # Informational only until the existing type errors are fixed (issue #15).
-    # The job still runs and its output stays visible in the log; it does not
-    # block merges while continue-on-error is true. Remove this line once #15 is done.
-    continue-on-error: true
+    # Gating (issue #122): the whole-repo tsc reached 0 errors on main (2026-12-13), so it now fails the PR.
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
