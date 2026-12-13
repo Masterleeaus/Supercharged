@@ -72,7 +72,8 @@ export type AuditAction =
   | "comms.human_override"
   | "comms.send_blocked"
   | "connector.action"
-  | "follow_up_schedule.changed";
+  | "follow_up_schedule.changed"
+  | "connector_bridge.changed";
 
 export interface AuditLogEntry {
   action: AuditAction;

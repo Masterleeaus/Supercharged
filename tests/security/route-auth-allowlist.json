@@ -616,6 +616,14 @@
       "path": "<TZFD_AI_PATH>",
       "reason": "Front Desk plugin hosted AI (tzfd-ai/1). Server-to-server from WordPress; every request needs a valid HMAC-SHA256 signature with the per-site secret, a fresh timestamp and a single-use nonce for an active site connection.",
       "approvedBy": "pending owner sign-off (Central login and Front Desk connection PR)"
+    },
+    {
+      "file": "server/connectors/bridge/inbound-route.ts",
+      "receiver": "router",
+      "method": "POST",
+      "path": "/api/bridge/:companyId/:bridgeId",
+      "reason": "Zapier, Make and n8n bridge inbound (#359). Signed only: createBridgeHandler in server/connectors/bridge/inbound.ts checks an HMAC-SHA256 signature over the raw body and a timestamp inside a five-minute window, refuses a replayed signature, rate limits per bridge, and looks the bridge up only inside the company in the path. Unsigned, stale, replayed or unknown requests all get 401.",
+      "approvedBy": "owner approved 2026-12-13 (issue #359), signed requests only"
     }
   ]
 }

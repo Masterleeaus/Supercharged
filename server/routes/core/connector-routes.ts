@@ -9,6 +9,12 @@ import { createPinnedHttpClient } from "../../modules/chatbot/knowledge/pinned-h
 import { systemWebhookResolver } from "../../modules/chatbot/events/ssrf.ts";
 import { createConnectorAdminRouter } from "../../connectors/admin/routes.ts";
 import { buildConnectorRouteDeps, connectorsEnabled, createConnectorAuditSink } from "../../connectors/wiring.ts";
+import { createBridgeRouter } from "../../connectors/bridge/routes.ts";
+import { createBridgeInboundRouter } from "../../connectors/bridge/inbound-route.ts";
+import { buildBridgeWiring } from "../../connectors/bridge/wiring.ts";
+import { createPostgresBridgeRowStore } from "../../connectors/bridge/bridge-pg.ts";
+import { pinnedFetch, setBridgeEventSink } from "../../connectors/bridge/event-bus.ts";
+import { createPostgresLeadInboxStore } from "../../connectors/leads/intake-lead-pg.ts";
 
 /**
  * Connector admin API (#351, #353). Off unless CONNECTORS_ENABLED is on. Admin only, company from the verified
@@ -34,6 +40,33 @@ export function registerConnectorRoutes(app: Express): void {
       requireAdmin: requireRole("admin") as unknown as RequestHandler,
       requireCompanyScope: requireCompanyScope(),
     }));
+
+    // Zapier, Make and n8n bridges (#359). The inbound address takes signed requests only; the rest is admin only.
+    const http = createPinnedHttpClient({ resolve: systemWebhookResolver, maxBodyBytes: 65_536 });
+    const bridges = buildBridgeWiring({
+      rows: createPostgresBridgeRowStore({ pool: pool as unknown as TenantPool }),
+      box: deps.box,
+      leads: createPostgresLeadInboxStore({ pool: pool as unknown as TenantPool }),
+      registry: deps.registry,
+      resolveCredentials: deps.credentialsFor,
+      audit: createConnectorAuditSink(logAuditEvent),
+      fetch: pinnedFetch(http),
+      routeAudit: (entry) => logAuditEvent({
+        action: "connector_bridge.changed",
+        resourceType: "connector_bridge",
+        resourceId: entry.bridgeId,
+        metadata: { companyId: entry.companyId, change: entry.change, actorId: entry.actorId },
+      }),
+    });
+    // The admin routes in this router name these guards on every route; the inbound address is signed only.
+    app.use(createBridgeRouter(bridges.routeDeps, {
+      authenticate: authenticateToken as unknown as RequestHandler,
+      requireAdmin: requireRole("admin") as unknown as RequestHandler,
+      requireCompanyScope: requireCompanyScope(),
+    }));
+    // Public, signed requests only (owner approved 2026-12-13, #359). See inbound-route.ts.
+    app.use(createBridgeInboundRouter(bridges.routeDeps));
+    setBridgeEventSink(bridges.sink);
     logger.info(`[Connectors] admin API mounted, ${deps.registry.registered().length} connector(s) registered, ${deps.oauthConfigured.size} with OAuth`);
   } catch (error) {
     // A missing or bad secret keyring must not stop the server. The connectors stay off.
