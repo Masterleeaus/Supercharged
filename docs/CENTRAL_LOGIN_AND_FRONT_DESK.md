@@ -31,8 +31,32 @@ Background on the earlier SSO pieces is in `CENTRAL_SUPERCHARGED_SSO.md`. This f
 A signed-in user opens **Settings > Profile > Connect Titan Central**. That runs the same Logto sign-in in
 "link mode" and records the link for that user and company. After that, "Sign in with Titan Central" works.
 
-Central also keeps its own link. Central answers `link_missing` until its operator provisions it
-(`POST /v1/admin/provision` in Central, see Central's `docs/LINKING.md`). That step is not automated yet.
+Central also keeps its own link. Central answers `link_missing` until its operator creates it with
+`POST /v1/admin/provision` (Central's `docs/LINKING.md`). By Central's design that step stays an
+operator action, but Supercharged supplies everything it needs with `scripts/central-link-request.mjs`:
+
+1. Once, and after each key rotation: generate an Ed25519 key, set `CENTRAL_LINK_SIGNING_KEY` (PKCS8 PEM)
+   and `CENTRAL_LINK_SIGNING_KID` on the Supercharged server, then send Central's operator the public part.
+
+   [admin]
+   ```
+   openssl genpkey -algorithm ed25519 -out central-link.pem
+   node --experimental-transform-types scripts/central-link-request.mjs public-key
+   ```
+
+   The operator adds that entry to Central's `TITAN_LINK_KEYS_FILE` and restarts Central.
+
+2. For each user: make the provision body. The assertion in it is valid for 5 minutes and works once.
+
+   [admin]
+   ```
+   node --experimental-transform-types scripts/central-link-request.mjs link \
+     --subject <Logto user id> --org <Logto organisation id> \
+     --user <Supercharged user id> --company <Supercharged company id> \
+     --identity <Central identity uuid> --organisation <Central organisation uuid>
+   ```
+
+   The operator posts the `body` to Central's `POST /v1/admin/provision` with their operator token.
 
 ### Logto (in Central's Logto admin)
 
@@ -67,7 +91,8 @@ are not applied yet, then grant as the header of `migrations/0029_central_login_
 
 ### How it works
 
-- An admin creates a connection in Supercharged: `POST /api/front-desk/connections` with `{"label": "..."}`.
+- An admin creates a connection in Supercharged under **Settings > Front Desk** (or
+  `POST /api/front-desk/connections` with `{"label": "..."}`).
   The answer holds, once only, the site secret, a single-use pairing code (valid 24 hours) and the two
   `wp-config.php` lines to paste.
 - In WordPress, the site owner pastes those lines and enters the pairing code on **Front Desk > AI Services**.
