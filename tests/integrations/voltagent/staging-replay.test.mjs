@@ -4,8 +4,12 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { resumeStep, runStep } from '../../../server/integrations/voltagent/workflows/approval-flow.ts';
-import { toVoltGuardrail } from '../../../server/integrations/voltagent/guardrails/adapter.ts';
+import { toVoltGuardrail, VOLTAGENT_COMPANY_KEY } from '../../../server/integrations/voltagent/guardrails/adapter.ts';
+
+// VoltAgent 2.11.1 input guardrail shape (#384): { inputText, context: OperationContext }.
+const gIn = (text) => ({ inputText: text, context: { context: new Map([[VOLTAGENT_COMPANY_KEY, TEST_COMPANY]]) } });
 import { createBlockedTermGuardrail } from '../../../server/services/ai-runtime/guardrail.ts';
+import { hashToolParams } from '../../../server/workforce/runtime/tool-registry.ts';
 import { createBudgetLedger, reserve, release } from '../../../server/workforce/runtime/budgets.ts';
 import { createInMemoryVectorStoreForTests } from '../../../server/integrations/voltagent/rag/vector-store.ts';
 import { createKnowledgeSearchPort } from '../../../server/integrations/voltagent/rag/knowledge-port.ts';
@@ -40,7 +44,7 @@ function engine(result) {
 const ACTOR = { kind: 'agent', agentId: 'a1', roleId: 'r1' };
 const PARAMS = { jobId: 'j1' };
 const approvalFor = (status, over = {}) => ({
-  id: 'ap-1', companyId: TEST_COMPANY, action: 'jobs.lookup', status, decidedBy: 'owner-1', paramsSha256: 'h', executed: false, ...over,
+  id: 'ap-1', companyId: TEST_COMPANY, action: 'jobs.lookup', status, decidedBy: 'owner-1', paramsSha256: hashToolParams(PARAMS), executed: false, ...over,
 });
 
 test('replay approvals: a wait suspends, an approval resumes once, a second resume is refused', async () => {
@@ -95,17 +99,18 @@ test('replay budgets: spend over the run cap is refused with spend_limit', () =>
 
 test('replay refusals: a blocked term is refused with a reason, and clean text passes', async () => {
   const guard = toVoltGuardrail(createBlockedTermGuardrail({ blocked_terms: ['wire money'] }));
-  const refused = await guard({ companyId: TEST_COMPANY, text: 'please wire money now' });
+  const refused = await guard(gIn('please wire money now'));
   assert.equal(refused.pass, false);
-  assert.equal(typeof refused.reason, 'string');
-  assert.deepEqual(await guard({ companyId: TEST_COMPANY, text: 'book a clean on Friday' }), { pass: true });
+  assert.equal(refused.action, 'block');
+  assert.equal(typeof refused.message, 'string');
+  assert.deepEqual(await guard(gIn('book a clean on Friday')), { pass: true, action: 'allow' });
 });
 
 test('replay refusals: a guardrail that errors or returns a malformed verdict blocks (fail closed)', async () => {
   const broken = toVoltGuardrail({ evaluate: () => { throw new Error('boom'); } });
-  await assert.rejects(broken({ companyId: TEST_COMPANY, text: 'hi' }));
+  assert.equal((await broken(gIn('hi'))).pass, false);
   const malformed = toVoltGuardrail({ evaluate: () => ({ pass: 'yes' }) });
-  assert.equal((await malformed({ companyId: TEST_COMPANY, text: 'hi' })).pass, false);
+  assert.equal((await malformed(gIn('hi'))).pass, false);
 });
 
 // ---- retrieval, with and without the reranker -----------------------------------------------------------

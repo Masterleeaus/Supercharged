@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { resumeFlowAutomationPilot, runFlowAutomationPilot } from '../../../server/integrations/voltagent/workflows/flow-automation-pilot.ts';
+import { hashToolParams } from '../../../server/workforce/runtime/tool-registry.ts';
 
 const ACTOR = { kind: 'agent', agentId: 'a1', roleId: 'r1' };
 const RUN = 'run-9';
@@ -35,7 +36,8 @@ function flowStep(name, t) {
 
 const EXECUTED = { status: 'executed', output: { ok: true }, truncated: false };
 const SUSPEND = { status: 'awaiting_approval', approvalId: 'ap-7' };
-const APPROVED = { id: 'ap-7', companyId: '7', action: 'x', status: 'approved', decidedBy: 'u9', paramsSha256: 'h', executed: false };
+// Approvals are bound to the exact tool and params of the suspended step (#389), here step 'a'.
+const APPROVED = { id: 'ap-7', companyId: '7', action: 'a.tool', status: 'approved', decidedBy: 'u9', paramsSha256: hashToolParams({ step: 'a' }), executed: false };
 
 function engine(result) {
   const calls = [];
@@ -60,7 +62,7 @@ test('an approval wait suspends the flow and later steps do not run', async () =
   const res = await runFlowAutomationPilot([flowStep('a', a), flowStep('b', b)], { store, companyId: 7, runId: RUN, actor: ACTOR });
   assert.deepEqual(res, { status: 'suspended', completed: [], suspendedStep: 'a', approvalId: 'ap-7' });
   assert.equal(b.calls.length, 0);
-  assert.equal(store.rows.get(`${RUN}:a`).status, 'suspended');
+  assert.equal(store.rows.get(`7:${RUN}:a`).status, 'suspended');
 });
 
 test('an approved suspended step resumes once, then the remaining steps run in order', async () => {
