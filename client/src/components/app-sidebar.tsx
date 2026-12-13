@@ -9,7 +9,7 @@
  * Copyright (c) Titan Zero.
  * ============================================================
  */
-import { Users, BookOpen, Mic, Link as LinkIcon, Phone, Settings, ChevronsUpDown, Plus, BarChart3, Home, Target, LogOut, Coins, Shield, CreditCard, TrendingUp, UserCheck, Workflow, Webhook, ClipboardList, ClipboardCheck, Calendar, Layout, FileText, Wrench, Globe, Bot, ContactRound, MessageSquare } from "lucide-react";
+import { Users, BookOpen, Mic, Link as LinkIcon, Phone, Settings, ChevronsUpDown, Plus, BarChart3, Home, Target, LogOut, Coins, Shield, CreditCard, TrendingUp, UserCheck, Workflow, Webhook, ClipboardList, ClipboardCheck, Calendar, Layout, FileText, Wrench, Globe, Bot, ContactRound, MessageSquare, Plug } from "lucide-react";
 import { usePluginStatus } from "@/hooks/use-plugin-status";
 import {
   Sidebar,
@@ -334,6 +334,19 @@ export function AppSidebar() {
                     <Link href="/app/approvals" onClick={handleNavClick}>
                       <ClipboardCheck className="h-4 w-4 text-amber-600" />
                       <span>{t('nav.approvals', 'Approvals')}</span>
+                    </Link>
+                  </SidebarMenuButton>
+                </SidebarMenuItem>
+                <SidebarMenuItem>
+                  <SidebarMenuButton
+                    asChild
+                    isActive={location.startsWith("/app/connectors")}
+                    tooltip={t('nav.connectors', 'Connected apps')}
+                    data-testid="link-connectors"
+                  >
+                    <Link href="/app/connectors" onClick={handleNavClick}>
+                      <Plug className="h-4 w-4" />
+                      <span>{t('nav.connectors', 'Connected apps')}</span>
                     </Link>
                   </SidebarMenuButton>
                 </SidebarMenuItem>

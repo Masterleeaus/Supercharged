@@ -19,7 +19,10 @@ export interface OAuthProviderConfig {
   /** Read from the environment by the caller. Never sent in a URL and never logged. */
   clientSecret: string;
   redirectUri: string;
+  /** Sent as one space-separated scope parameter. Empty means no scope parameter (Jobber sets scopes on the app). */
   scopes: string[];
+  /** Fixed extra authorize parameters, for example Google's access_type=offline. Never secrets. */
+  authorizeParams?: Record<string, string>;
 }
 
 export interface FormPostResult {
@@ -31,7 +34,7 @@ export interface FormPoster {
   postForm(url: string, form: Record<string, string>): Promise<FormPostResult>;
 }
 
-interface PendingConnect {
+export interface PendingConnect {
   companyId: string;
   connectorId: string;
   verifier: string;
@@ -40,7 +43,11 @@ interface PendingConnect {
 
 export interface PendingStore {
   put(state: string, row: PendingConnect): Promise<void>;
-  take(state: string): Promise<PendingConnect | null>;
+  /**
+   * Removes and returns the pending connect for this state. When companyId is given, a row for another
+   * company is not returned (the database store reads inside that company's tenant session).
+   */
+  take(state: string, companyId?: string): Promise<PendingConnect | null>;
 }
 
 export function createMemoryPendingStore(): PendingStore {
@@ -49,8 +56,9 @@ export function createMemoryPendingStore(): PendingStore {
     async put(state, row) {
       rows.set(state, row);
     },
-    async take(state) {
+    async take(state, companyId) {
       const row = rows.get(state) ?? null;
+      if (row && companyId !== undefined && row.companyId !== companyId) return null;
       rows.delete(state);
       return row;
     },
@@ -111,10 +119,11 @@ export function createOAuthFlow(options: OAuthFlowOptions) {
       await options.pending.put(state, { companyId, connectorId, verifier, expiresAt: now() + PENDING_TTL_MS });
       const url = new URL(p.authorizeUrl);
       url.search = new URLSearchParams({
+        ...(p.authorizeParams ?? {}),
         response_type: 'code',
         client_id: p.clientId,
         redirect_uri: p.redirectUri,
-        scope: p.scopes.join(' '),
+        ...(p.scopes.length > 0 ? { scope: p.scopes.join(' ') } : {}),
         state,
         code_challenge: challenge,
         code_challenge_method: 'S256',
@@ -122,13 +131,22 @@ export function createOAuthFlow(options: OAuthFlowOptions) {
       return { url: url.toString() };
     },
 
-    /** Callback. The company comes from the server-side pending record, never from the request. */
-    async completeConnect(state: string, code: string): Promise<{ companyId: string; connectorId: string; expiresAt: number | null }> {
+    /**
+     * Callback. The company comes from the server-side pending record, never from the request. When the
+     * signed-in company is passed, a connect started by another company is treated as unknown.
+     */
+    async completeConnect(
+      state: string,
+      code: string,
+      companyId?: string,
+    ): Promise<{ companyId: string; connectorId: string; expiresAt: number | null }> {
       if (typeof state !== 'string' || typeof code !== 'string' || !CODE_PATTERN.test(code)) {
         throw new ConnectorError('validation', 'callback is missing a valid code or state');
       }
-      const pending = await options.pending.take(state);
-      if (!pending || pending.expiresAt <= now()) throw new ConnectorError('auth', 'connect request is unknown or expired');
+      const pending = await options.pending.take(state, companyId);
+      if (!pending || pending.expiresAt <= now() || (companyId !== undefined && pending.companyId !== companyId)) {
+        throw new ConnectorError('auth', 'connect request is unknown or expired');
+      }
       const p = provider(pending.connectorId);
       const res = await options.poster.postForm(
         p.tokenUrl,

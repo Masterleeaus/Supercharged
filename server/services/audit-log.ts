@@ -70,7 +70,8 @@ export type AuditAction =
   | "comms.campaign_changed"
   | "comms.provider_event"
   | "comms.human_override"
-  | "comms.send_blocked";
+  | "comms.send_blocked"
+  | "connector.action";
 
 export interface AuditLogEntry {
   action: AuditAction;

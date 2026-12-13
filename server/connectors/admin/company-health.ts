@@ -5,8 +5,8 @@
  * Credentials are never read here: the caller passes `isConnected` (for example, a vault presence check) and
  * optional `tokenExpiresAt` and `deadLetterCount` lookups. Nothing in this file returns or logs a secret.
  *
- * Gap (kept on #353): no production deadLetterCount or tokenExpiresAt source is wired yet. Callers that do not
- * pass them get 0 and null, which the health view reports as "no dead letters" and "no expiry".
+ * The admin API (routes.ts) passes tokenExpiresAt from the vault. Gap (kept on #353): no production
+ * deadLetterCount source is wired until the sync engine runs in production, so the count reads 0.
  */
 import type { ConnectorRegistry } from '../registry.ts';
 import type { SettingsStore } from '../registry.ts';

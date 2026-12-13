@@ -232,6 +232,13 @@
       "when": 1795500000000,
       "tag": "0033_comms_consent_events",
       "breakpoints": true
+    },
+    {
+      "idx": 33,
+      "version": "7",
+      "when": 1795600000000,
+      "tag": "0034_connectors",
+      "breakpoints": true
     }
   ]
 }

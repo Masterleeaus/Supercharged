@@ -94,6 +94,7 @@ jobs:
           - server/integrations
           - server/scripts
           - server/workforce
+          - server/connectors
           - shared
     steps:
       - uses: actions/checkout@v4

@@ -77,6 +77,8 @@ import PricingPage from "@/pages/PricingPage";
 import UseCasesPage from "@/pages/UseCasesPage";
 import IntegrationsPage from "@/pages/IntegrationsPage";
 import Approvals from "@/pages/Approvals";
+import ConnectorsPage from "@/pages/ConnectorsPage";
+import ConnectorCallbackPage from "@/pages/ConnectorCallbackPage";
 import ChatbotBuilder from "@/pages/ChatbotBuilder";
 import ChatbotWizard from "@/pages/chatbot-builder/wizard-shell";
 import ChatbotInboxPage from "@/pages/chatbot-inbox/inbox-page";
@@ -358,6 +360,8 @@ function UserRouter() {
                 <Route path="/app/flows/:id" component={FlowBuilderPage} />
                 <Route path="/app/flows" component={FlowsPage} />
                 <Route path="/app/approvals" component={Approvals} />
+                <Route path="/app/connectors/callback" component={ConnectorCallbackPage} />
+                <Route path="/app/connectors" component={ConnectorsPage} />
                 <Route path="/app/modes/marketing">{() => <ModeRouteGuard mode="marketing"><MarketingHome /></ModeRouteGuard>}</Route>
                 <Route path="/app/modes/inbox">{() => <ModeRouteGuard mode="inbox"><InboxHome /></ModeRouteGuard>}</Route>
                 <Route path="/app/chatbot-builder">{() => <ModeRouteGuard mode="chatbot"><ChatbotBuilder /></ModeRouteGuard>}</Route>

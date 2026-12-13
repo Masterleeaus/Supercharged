@@ -59,6 +59,7 @@ import { registerNotificationAdminRoutes } from "./routes/core/notification-admi
 import { registerPromptTemplateRoutes } from "./routes/core/prompt-template-routes";
 import { registerAdminCommsRoutes } from "./routes/core/admin-comms-routes";
 import { registerWorkforceCommsRoutes } from "./routes/core/workforce-comms-routes";
+import { registerConnectorRoutes } from "./routes/core/connector-routes";
 import { registerAdminCampaignRoutes } from "./routes/core/admin-campaign-routes";
 import { logger } from "./utils/logger";
 
@@ -202,6 +203,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   // Routes: workforce and comms campaign mounts, see server/routes/core/workforce-comms-routes.ts
   await registerWorkforceCommsRoutes(app, { commsAudit });
+
+  // Routes: connector admin API (off unless CONNECTORS_ENABLED), see server/routes/core/connector-routes.ts
+  registerConnectorRoutes(app);
 
   // Routes: admin campaign views and call user migration, see server/routes/core/admin-campaign-routes.ts
   registerAdminCampaignRoutes(app);

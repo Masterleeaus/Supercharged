@@ -39,6 +39,7 @@ export const AREAS = {
   'server/modules': 'server/modules',
   'server/engines': 'server/engines',
   'server/workforce': 'server/workforce',
+  'server/connectors': 'server/connectors',
   'client/src/hooks': 'client/src/hooks',
   'client/src/contexts': 'client/src/contexts',
   'client/src/lib': 'client/src/lib',
