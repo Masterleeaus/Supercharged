@@ -85,6 +85,8 @@ const MIGRATIONS = [
   { file: '0026_website_widgets_company_id.sql', required: true },
   { file: '0027_comms_suppressions.sql', required: true },
   { file: '0030_tzfd_site_connections.sql', required: true },
+  // Issues #127, #566 to #579: RLS on company-scoped tables (owner decision 2026-12-13).
+  { file: '0031_tenant_rls_company_tables.sql', required: true },
 ];
 
 const migrationPath = (file) => resolve(rootDir, 'migrations', file);
