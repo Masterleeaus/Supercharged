@@ -1,5 +1,7 @@
 /**
  * Local scorers for the VoltAgent evals integration (issue #382).
+ * Licence: original TitanZero code. It copies no Mastra or VoltAgent source. See source/mastra-apache-only/README.md.
+ *
  *
  * Each scorer is a thin, named view over the scoring rules in
  * server/services/ai-runtime/evaluator.ts. They add no scoring logic of their own, so

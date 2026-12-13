@@ -1,5 +1,7 @@
 /**
  * Approval wait as a workflow step (W2).
+ * Licence: original TitanZero code. It copies no Mastra or VoltAgent source. See source/mastra-apache-only/README.md.
+ *
  *
  * The step calls the workforce run engine and nothing else. When the engine answers awaiting_approval, the step
  * reports 'suspended' and the tool handler has not run. Resume goes back through engine.resumeAfterApproval with the

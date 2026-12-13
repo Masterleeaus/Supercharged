@@ -1,5 +1,7 @@
 /**
  * VoltAgent model adapter for the AI runtime. Implements ChatProviderContract by calling a
+ * Licence: original TitanZero code. It copies no Mastra or VoltAgent source. See source/mastra-apache-only/README.md.
+ *
  * VoltAgent-compatible LanguageModel (a Vercel AI SDK model object) that the caller has already built.
  *
  * - No API key is read here. The caller builds the model with its own key and passes the model in.
