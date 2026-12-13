@@ -1,5 +1,8 @@
 import type { Express, RequestHandler } from "express";
-import { db } from "../../db";
+import { db, pool } from "../../db";
+import type { TenantPool } from "../../infrastructure/database/tenant-context.ts";
+import { createPostgresPreSendGate } from "../../modules/comms/production-presend-gate.ts";
+import { logAuditEvent } from "../../services/audit-log";
 import { requireRole } from "../../middleware/auth";
 import { registerChatbotModule } from "../../modules/chatbot/index.ts";
 import { mountChatbotModule, WIRING_FLAGS } from "../../modules/chatbot/wiring/mount.ts";
@@ -44,8 +47,12 @@ export function registerChatbotWiringRoutes(app: Express, deps: { routeContext: 
   const replyStack = replyOn && chatbotSecretBox
     ? createChatbotReplyStack({ db, env: process.env, secretBox: chatbotSecretBox })
     : undefined;
+  // One pre-send gate over PostgreSQL for booking consent and reminders (#553): durable suppression and consent.
+  // Building it touches no table; each check reads through withTenant.
+  const commsGate = createPostgresPreSendGate({ pool: pool as unknown as TenantPool, write: logAuditEvent });
   const chatbotWiring = mountChatbotModule(app, {
     db,
+    bookingConsent: commsGate.consent,
     env: process.env,
     authenticate: routeContext.authenticateHybrid as unknown as import('express').RequestHandler,
     requireCompanyScope: requireCompanyScope(),
@@ -71,7 +78,7 @@ export function registerChatbotWiringRoutes(app: Express, deps: { routeContext: 
   // Chatbot background workers. Off unless CHATBOT_WORKERS_ENABLED is exactly "true"; then only the services whose own
   // flag is on are built and passed in (see workers/boot.ts). The voice-call service is built with fail-closed ports
   // (no provider or ledger yet), and takes its demo options from the mount result.
-  startChatbotWorkersFromEnv({ db, env: process.env, secretBox: chatbotSecretBox, voiceCall: chatbotWiring.voiceCall });
+  startChatbotWorkersFromEnv({ db, env: process.env, secretBox: chatbotSecretBox, voiceCall: chatbotWiring.voiceCall, reminderGate: commsGate });
   // Chatbot module (port of the Clean-Hub Chatbot extension). Authenticated, company-scoped.
   // Tables are DRAFT (migrations/DRAFT_chatbot.sql); requests fail until the draft is applied.
   // A request that matches no route mounted above falls through to this core route unchanged.

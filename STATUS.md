@@ -1,8 +1,21 @@
 # Desk module status
 
-Date: 15 November 2026. Refreshed from code reads and grep against origin/main at 41d034a. Nothing was run, built, installed or type-checked.
+Date: 13 December 2026. Refreshed against origin/main at ce12b00 (PR #600). The "Changes since 15 November" section below was checked by reading code and by the CI run on that commit (40 of 40 checks passed). Sections after it are carried over from the 15 November refresh at 41d034a: their file line numbers may have moved, and anything there that conflicts with the new section is out of date.
 
-This file is the single source of truth for what is live, mounted, fail-closed or draft in this bundle. It must be kept in step with the code. When a mount, env flag, migration or gate changes, update the matching line here in the same change. Where this file and the code disagree, the code is right and this file is wrong. Claims marked UNVERIFIED were not confirmed in code.
+This file describes code, not a deployment. Nothing here certifies that a feature works in production, that a flag is set, or that a migration has been applied to a live database. Where this file and the code disagree, the code is right.
+
+## Changes since 15 November (checked 13 December 2026 at ce12b00)
+
+- [verified] Migrations: numbered files now run to 0033. 0010a_inbox.sql, 0010b_approvals.sql and 0010c_chatbot.sql promote the inbox, approvals and chatbot tables that were drafts on 15 November. migrations/meta/_journal.json has 33 entries (idx 0 to 32) and scripts/run-safe-migration.mjs names the same chain. 0032 is still a candidate (migrations/candidates/0032_legacy_company_id_not_null.sql). The drafts in migrations/archive/ that remain are not promoted.
+- [verified] Tenant isolation: 0031_tenant_rls_company_tables.sql enables and forces row-level security on 172 company tables. Queries reach them through withTenant, which sets app.company_id and the desk_app role per transaction. CI runs tests/postgres/tenant-rls-company-tables.test.mjs against it on PostgreSQL.
+- [verified] Comms suppression is durable: 0027_comms_suppressions.sql, read and written through withTenant. CI job suppression-postgres runs it on PostgreSQL.
+- [verified] Contact consent is durable: 0033_comms_consent_events.sql (append-only, forced RLS). A booking with an email records an email opt-in. createPostgresPreSendGate (server/modules/comms/production-presend-gate.ts) reads durable suppression and consent; the inbox send path and the chatbot email reminder sender use it. No record means no send.
+- [verified] Inbox: RLS is migrations/0024_inbox_tenant_rls.sql. Staff sends now pass the pre-send gate, so the 15 November note that they bypass suppression and consent is out of date. The outbound worker (server/modules/inbox/outbound-worker.ts) runs only when COMMS_INBOX_ENABLED and COMMS_INBOX_OUTBOUND_ENABLED are both exactly true. [untested] whether either is set anywhere.
+- [verified] Desk modes: an unknown host gets 404 (tests/modules/desk-session-mode.test.mjs). The default host list is app.superchargedat.work and superchargedat.work for workforce, app.syncedat.work and syncedat.work for comms (server/modules/desk-modes/session-mode.ts).
+- [verified] Webhooks: the legacy URL-token appointment and play-audio routes and the APPOINTMENT_WEBHOOK_ALLOW_URL_TOKEN flag are removed (PR #598). Secrets go in headers.
+- [verified] CI gates: 40 checks on every PR, including a full typecheck, area typechecks (client/src, shared and the server folders), the explicit-any ratchet and ceiling (scripts/any-ceiling.json), the licence gate and the PostgreSQL jobs.
+- [verified] VoltAgent: Phase 1 is on main and nothing is mounted. The MCP registry is internal-only and a test keeps it off public routes (#383). The counsel review (#395) is done. The staging rollout (#392) is the owner's.
+- [untested] Which migrations are applied on any live database, which flags are set in production, and whether any provider credentials are present.
 
 Status labels used below:
 - LIVE: mounted or imported by live code, with no mount-level gate.
@@ -18,7 +31,7 @@ Line numbers. `server/routes.ts` is now 218 lines and mostly calls register func
 
 COMMS flags are NO-GO. Per docs/records/COMMS-FLAGS-GO-LIVE-REVIEW.md, both `COMMS_INBOX_ENABLED` and `COMMS_MARKETING_ENABLED` must stay off in production, and `COMMS_CAMPAIGNS_ENABLED` must stay unset. That review is on branch docs/comms-go-live-review (commit c8c2ec8) and is not on main yet. Its base was 749b7bb, not the current main.
 
-## Modules in server/modules (11 folders, _template excluded)
+## Modules in server/modules (as of 15 November; 12 folders now, starter-packs added since)
 
 - [verified] agent-embed: NOT MOUNTED. No file outside its own folder imports it. server/modules/desk-modes/mode-modules.ts lists it by name only. No env flag and no migration. Needs wiring before it can run.
 - [verified] approvals: DRAFT, MOUNTED. registerApprovalModule is called at server/routes/core/chatbot-wiring-routes.ts:55 (/api/approvals), and that file is called from server/routes.ts:173. The mount is not flag-gated. Its tables come only from migrations/archive/DRAFT_approvals.sql, DRAFT_approvals_one_pending.sql and DRAFT_approvals_resubmit_guard.sql, and none is promoted. Whether the live database has the tables is UNVERIFIED.
@@ -90,11 +103,7 @@ COMMS flags are NO-GO. Per docs/records/COMMS-FLAGS-GO-LIVE-REVIEW.md, both `COM
 - DRAFT_workforce_runs.sql: workforce runs, tasks, tool calls and audit events. Not promoted.
 - DRAFT_workforce_tier_migration.sql: workforce tier migration. Not promoted.
 
-Numbered migrations and runner facts:
-- [untested] The numbered files present are 0000 to 0007, 0010, 0011 and 0013, plus 0001_add_missing_columns.sql and an unnumbered add_missing_columns.sql.
-- [untested] migrations/meta/_journal.json lists only 0000 to 0006. Its 0006 tag (0006_cultured_purifiers) does not match the file name 0006_add_default_campaign_type.sql.
-- [untested] The safe runner, scripts/run-safe-migration.mjs at lines 53 to 62, names 0001 to 0007, 008, 009 and 0010. Files 008 and 009 do not exist in migrations/. The runner does not name 0011 or 0013. Which set a live database runs is UNVERIFIED.
-- [untested] Migration 0013 stops with an error if the approvals table is missing, so DRAFT_approvals.sql must be applied before it.
+Numbered migrations and runner facts: superseded. See "Changes since 15 November" at the top of this file.
 
 ## Open decisions
 

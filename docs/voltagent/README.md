@@ -37,6 +37,7 @@ Nothing mounts a route from these flags yet.
 | `rerank/cohere-reranker.ts` | Cohere reranker | W6 (#380) | No |
 | `evals/adapter.ts`, `evals/scorers.ts` | Eval score mapping and scorers | W8 (#382) | No |
 | `mcp/tools.ts` | Internal MCP registry: read tools only; write tools need an approval | W9 (#383) | No |
+| `mcp/read-tools.ts` | First read tools (pending approvals, connector health, agent roster) and the single-use approval check | W9 (#383) | No |
 | `guardrails/adapter.ts`, `citations/adapter.ts` | Guardrails (fail closed) and citations | W10 (#384) | No |
 | `voice/spike.ts` | Voice spike | W11 (#385) | No |
 | `flags.ts`, `guard.ts` | Flags (all off) and the VoltOps key guard, run from `server/pre-boot.ts` | Foundation (#393) | Guard only |

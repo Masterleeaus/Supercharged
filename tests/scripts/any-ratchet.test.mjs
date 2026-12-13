@@ -91,3 +91,28 @@ test('--count reports the total and never fails', () => {
     rmSync(dir, { recursive: true, force: true });
   }
 });
+
+test('the ceiling: at or below passes, above fails, a broken ceiling file fails', () => {
+  const dir = repo({ 'server/b.ts': 'export const two: any = 2;\n' });
+  try {
+    const ceiling = (n) => {
+      writeFileSync(path.join(dir, 'ceiling.json'), JSON.stringify({ ceiling: n }));
+      return run(dir, '--count', '--ceiling', 'ceiling.json');
+    };
+    assert.equal(ceiling(2).status, 0);
+    const lower = ceiling(3);
+    assert.equal(lower.status, 0);
+    assert.match(lower.stdout, /Lower the ceiling to 2/);
+    const above = ceiling(1);
+    assert.equal(above.status, 1);
+    assert.match(above.stderr, /above the ceiling of 1/);
+    assert.equal(ceiling('many').status, 1);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('the repository stays at or below its recorded ceiling', () => {
+  const out = spawnSync(process.execPath, [script, '--count', '--ceiling', 'scripts/any-ceiling.json'], { encoding: 'utf8' });
+  assert.equal(out.status, 0, out.stderr);
+});

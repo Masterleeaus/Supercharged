@@ -87,6 +87,10 @@ const MIGRATIONS = [
   { file: '0030_tzfd_site_connections.sql', required: true },
   // Issues #127, #566 to #579: RLS on company-scoped tables (owner decision 2026-12-13).
   { file: '0031_tenant_rls_company_tables.sql', required: true },
+  // Issue #553: durable contact consent for the pre-send gate.
+  { file: '0033_comms_consent_events.sql', required: true },
+  // Issues #351, #353: connector settings, sealed credentials, admin state and OAuth connects.
+  { file: '0034_connectors.sql', required: true },
 ];
 
 const migrationPath = (file) => resolve(rootDir, 'migrations', file);

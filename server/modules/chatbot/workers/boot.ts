@@ -60,6 +60,7 @@ import {
   unconfiguredQuota,
 } from "../voice-call/unconfigured.ts";
 import { createSsePublisher } from "../realtime/sse-publisher.ts";
+import type { PreSendGate } from "../../comms/presend-gate.ts";
 import {
   CHATBOT_WORKERS_FLAG,
   startChatbotWorkers,
@@ -86,6 +87,11 @@ export interface ChatbotBootDeps {
   channelRegistry?: ChannelRegistry;
   logger?: WorkerLogger;
   clock?: () => Date;
+  /**
+   * The shared pre-send gate for reminders (#553), built over PostgreSQL by createPostgresPreSendGate. When it is
+   * passed, every email reminder is checked for suppression, consent and quiet hours before it is sent.
+   */
+  reminderGate?: PreSendGate;
   /** Passed from mountChatbotModule(...).voiceCall. Only the demo cap options are read. */
   voiceCall?: { demoMode: boolean; demoSecondsLimit?: number };
 }
@@ -228,7 +234,7 @@ function buildReminderService(
   });
 
   const senders: Partial<Record<ReminderChannel, ReminderSender>> = {
-    email: createEmailReminderSender(lazyEmailSend()),
+    email: createEmailReminderSender(lazyEmailSend(), { gate: deps.reminderGate, gateSurface: "reminder" }),
     sms: createNotWiredReminderSender("sms"),
   };
   if (deps.secretBox) {

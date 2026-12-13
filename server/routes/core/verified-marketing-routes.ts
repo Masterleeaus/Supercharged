@@ -16,7 +16,7 @@ import { createVerifiedInboxService } from '../../modules/inbox/production-servi
 import { createCanonicalInboxApprovalService } from '../../modules/inbox/canonical-production-approval.ts';
 import type { CanonicalApprovalPortSource } from '../../modules/inbox/approval-port.ts';
 import type { PreSendGate } from '../../modules/comms/presend-gate.ts';
-import { createProductionPreSendGate } from '../../modules/comms/production-presend-gate.ts';
+import { createPostgresPreSendGate } from '../../modules/comms/production-presend-gate.ts';
 import type { AuditWriter } from '../../modules/comms/audit-sink.ts';
 import type { SuppressionList } from '../../modules/comms/suppression.ts';
 import type { OptOutReplySender } from '../../modules/inbox/inbound-optout.ts';
@@ -57,9 +57,11 @@ export async function registerVerifiedCommsRoutes(app:Pick<Express,'use'>,deps:V
  }) : undefined;
  // Both enabled backends verify before any route is mounted.
  let compliance:PreSendGate|undefined=deps.compliance;
- if(inboxEnabled&&!compliance){
+ // No pool: leave the gate unset so createVerifiedInboxService refuses with its PostgreSQL pool error.
+ if(inboxEnabled&&!compliance&&deps.pool){
   if(typeof deps.auditWrite!=='function')throw new Error('comms: inbox requires a pre-send gate or an audit writer');
-  compliance=createProductionPreSendGate({write:deps.auditWrite});
+  // Durable suppression and consent (comms_consent_events, #553), both read through withTenant.
+  compliance=createPostgresPreSendGate({pool:deps.pool,write:deps.auditWrite});
  }
  const inbox=inboxEnabled?await createVerifiedInboxService({
   pool:deps.pool,schemaProbe:deps.schemaProbe,

@@ -3,6 +3,28 @@
 Date: 2026-11-15
 Status: list only. No decision is made here. Each item waits for the owner.
 
+## Answers found on 2026-12-13
+
+The owner asked for earlier answers to be found before anything is asked again. These come from the owner's own messages in earlier chats and in this file. Each is applied in code or on its issue.
+
+- B1 and #133 (history rewrite): no history purge. Rotate, don't rewrite (owner, 2026-11-18, same as the Scheduled repo). #133 closes without a rewrite.
+- C1 and #2 (webhook secrets): rotated (owner, 2026-11-15). The files are untracked and the secret scan runs in CI.
+- #319 (Plivo routing): close on the local route tests, no Plivo sandbox (owner, 2026-11-18).
+- #324 (widget config with no Origin): keep closed on the existing fix and tests (owner, 2026-11-18).
+- #343 and #472 (appointment secrets in URLs): stop using URL-secret routes and remove the legacy URL-token routes now (owner, 2026-11-18). Done on 2026-12-13: the appointment and play-audio token routes and the `APPOINTMENT_WEBHOOK_ALLOW_URL_TOKEN` flag are gone.
+- A1 (company_id on shared tables): database rules, PostgreSQL row-level security (owner, 2026-12-13). Migration 0031 covers 172 tables.
+- C2 (demo call cap): 30 seconds (owner, 2026-11-15). `DEFAULT_DEMO_SECONDS_LIMIT = 30`.
+- B15 (`hasHumanAgents`): defaults to allow (owner, 2026-11-08).
+- B13 (Cal.com versions, O-10): checked against Cal.com's own API docs on 2026-12-13. List bookings must send `2026-05-01`; create and cancel use `2026-02-25`. The code matches.
+- B12 (voice credit rate, O-05): decided on 2026-12-13 for review. The rate is the admin setting `credits_per_minute` (default 1), editable without a code change.
+- B14 (public webhook URL, O-24): the app runs at https://app.superchargedat.work, matching app.scheduledat.work, app.sortedat.work and app.skilledat.work (owner, 2026-12-13). Set `APP_URL` to it; webhooks are built from `APP_URL`. Central signs in at titanzero.pro. The desk-mode host list includes app.superchargedat.work and app.syncedat.work.
+- #395 (counsel review of the Apache NOTICE for copied Mastra files): done about a month before 2026-12-13 (owner, 2026-12-13: "Lawyers check is done a month ago"). #395 closes on that.
+- #383 (MCP server): internal-only at first. Read-only tools first; write tools only through the approval gate; gate G5 security review before anything wider (owner, Mastra integration plan chat). The route stays behind `VOLTAGENT_MCP_ENABLED` and is not public.
+- #556 opt-out scope (decided by Claude, 13 December 2026, for review): a STOP by SMS, WhatsApp or on a call suppresses that number on all three phone channels, as the issue asks, replacing the earlier per-channel rule. A START still lifts only the channel it came in on. An escalation (a person asked for, urgent, or a complaint) opens a handoff for the thread, and no automated callback or booking goes ahead until a person closes it.
+- #383 read tool set (decided by Claude, 13 December 2026, for review): the first read tools are `approvals.pending`, `connectors.health` and `workforce.agents`. Each returns fixed fields only, never approval parameters or sealed credentials, at most 100 rows. Write tools need an approval record for `mcp:<tool>` that is approved, unexpired, bound to the same parameters hash and company, and it is used up on the first call.
+- #553 (contact consent): consent is stored per company in `comms_consent_events` (migration 0033, append-only, row-level security). A customer who gives an email address when booking is recorded as an email opt-in for booking messages. The inbox and reminder gates read durable suppression and consent from PostgreSQL (decided 2026-12-13 to proceed).
+- AI provider and hosting: Supercharged handles all AI requests for the platform, and the AI service is hosted in the US and Australia (owner).
+
 ## Count
 
 - Total open decisions: 25

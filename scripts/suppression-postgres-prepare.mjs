@@ -1,12 +1,17 @@
 /**
  * CI-only PostgreSQL fixture for the durable suppression tests.
  * Creates the restricted desk_app role (test-only; the app does not create roles), then applies
- * migration 0027 unchanged. Never run against a persistent database.
+ * migrations 0027, 0033 and 0034 unchanged. Never run against a persistent database.
  */
 import { readFileSync } from 'node:fs';
 import pg from 'pg';
 
-const MIGRATION = new URL('../migrations/0027_comms_suppressions.sql', import.meta.url);
+const MIGRATIONS = [
+  new URL('../migrations/0027_comms_suppressions.sql', import.meta.url),
+  // Issue #553: consent events, read by the same pre-send gate.
+  new URL('../migrations/0033_comms_consent_events.sql', import.meta.url),
+  new URL('../migrations/0034_connectors.sql', import.meta.url),
+];
 
 export async function prepareSuppressionPostgres(connectionString) {
   if (process.env.SUPPRESSION_PG_DISPOSABLE !== 'true') {
@@ -26,7 +31,7 @@ export async function prepareSuppressionPostgres(connectionString) {
     await client.query('GRANT USAGE ON SCHEMA public TO desk_app');
     await client.query('BEGIN');
     try {
-      await client.query(readFileSync(MIGRATION, 'utf8'));
+      for (const migration of MIGRATIONS) await client.query(readFileSync(migration, 'utf8'));
       await client.query('COMMIT');
     } catch (error) {
       await client.query('ROLLBACK');
@@ -39,5 +44,5 @@ export async function prepareSuppressionPostgres(connectionString) {
 
 if (process.argv[1] && import.meta.url === new URL('file://' + process.argv[1]).href) {
   await prepareSuppressionPostgres(process.env.SUPPRESSION_PG_INTEGRATION_URL);
-  console.log('Disposable suppression PostgreSQL schema prepared (migration 0027).');
+  console.log('Disposable suppression PostgreSQL schema prepared (migrations 0027, 0033 and 0034).');
 }

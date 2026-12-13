@@ -95,10 +95,20 @@ export function createBookingAgent(deps: BookingAgentDeps): BookingAgent {
           message: 'Booking failed. Please verify the slot is still available and try again.',
         };
       }
-      await deps.store.recordBooking(
-        companyId,
-        buildRecord(companyId, uid, 'scheduled', input.slot, input)
-      );
+      try {
+        await deps.store.recordBooking(
+          companyId,
+          buildRecord(companyId, uid, 'scheduled', input.slot, input)
+        );
+      } catch {
+        // #557: never leave a half booking. The provider holds the slot but there is no local record, so
+        // release it at the provider. If that also fails, reconciliation finds it (see PORT-MAP.md).
+        await deps.calendar.cancelBooking(companyId, uid, 'local record could not be saved').catch(() => false);
+        return {
+          outcome: 'failed',
+          message: 'Booking failed. Nothing was booked. Please try again.',
+        };
+      }
       return {
         outcome: 'executed',
         bookingUid: uid,

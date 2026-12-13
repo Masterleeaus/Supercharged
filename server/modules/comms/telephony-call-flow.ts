@@ -15,8 +15,19 @@
  * - A provider timeout ends the automated part of the call. It never retries a contact.
  * - A booking request is handed to Scheduled only when the customer has confirmed it in this call. The
  *   Scheduled booking engine commits it, not this module.
+ * - With the receptionist rules wired (#556): an opt-out said on the call suppresses the number on every
+ *   phone-keyed channel and ends the automated call; an escalation (a person asked for, urgent, or a
+ *   complaint) opens a handoff record for the call's thread, and while it is open no callback is queued and
+ *   no booking is handed on by automation.
  */
 import type { PreSendBlockReason, PreSendDecision, PreSendGate } from './presend-gate.ts';
+import {
+  automatedReplyAllowed,
+  recordPhoneOptOut,
+  type EscalationReason,
+  type HandoffStore,
+} from './receptionist-rules.ts';
+import type { SuppressionList } from './suppression.ts';
 
 export const CALL_EVENTS = [
   'call_answered',
@@ -26,6 +37,8 @@ export const CALL_EVENTS = [
   'urgent_reported',
   'provider_timeout',
   'booking_requested',
+  'opt_out_requested',
+  'complaint_reported',
 ] as const;
 export type CallEvent = (typeof CALL_EVENTS)[number];
 
@@ -44,6 +57,8 @@ export interface CallFlowInput {
   /** Whether a person is free to take a transfer right now. */
   humanAvailable: boolean;
   actorId: string;
+  /** The call's conversation thread. Needed for handoff records when the receptionist rules are wired. */
+  threadId?: string;
 }
 
 export type CallAction =
@@ -58,14 +73,27 @@ export type CallAction =
       slotStartIso: string;
       receiptId: string;
     }
-  | { type: 'end_automated_call'; tenantId: string; reason: 'provider_timeout' }
+  | { type: 'end_automated_call'; tenantId: string; reason: 'provider_timeout' | 'opted_out' }
+  | { type: 'record_opt_out'; tenantId: string; channels: readonly string[] }
+  | { type: 'open_handoff'; tenantId: string; handoffId: string; reason: EscalationReason }
   | { type: 'none'; tenantId: string };
 
 export type CallFlowRefusal =
   | 'wrong_tenant'
   | 'booking_not_confirmed'
   | 'booking_details_missing'
-  | 'unknown_event';
+  | 'unknown_event'
+  | 'rules_unavailable'
+  | 'thread_required'
+  | 'opt_out_failed'
+  | 'handed_off';
+
+/** Receptionist rules (#556). Optional so the plain call flow keeps working without them. */
+export interface ReceptionistRuleDeps {
+  suppression: SuppressionList;
+  handoffs: HandoffStore;
+  now?: () => Date;
+}
 
 export interface CallFlowDeps {
   gate: PreSendGate;
@@ -77,6 +105,20 @@ export interface CallFlowDeps {
     slotStartIso: string;
     actorId: string;
   }) => Promise<{ receiptId: string }>;
+  rules?: ReceptionistRuleDeps;
+}
+
+const ESCALATION_FOR: Partial<Record<CallEvent, EscalationReason>> = {
+  human_requested: 'person_requested',
+  urgent_reported: 'urgent',
+  complaint_reported: 'complaint',
+};
+
+/** True when the thread has an open handoff, or when that cannot be told (fail closed). */
+async function handedOff(deps: CallFlowDeps, tenantId: string, threadId: string | undefined): Promise<boolean> {
+  if (!deps.rules || !threadId) return false;
+  const decision = await automatedReplyAllowed(deps.rules.handoffs, tenantId, threadId);
+  return !decision.allowed;
 }
 
 export type CallFlowOutcome =
@@ -96,6 +138,8 @@ export async function decideCallFlow(input: CallFlowInput, deps: CallFlowDeps): 
     case 'call_missed':
     case 'voicemail_left': {
       const actions: CallAction[] = [{ type: 'record_voicemail', tenantId, callerPhone: input.callerPhone }];
+      // A person has the thread, so automation queues nothing.
+      if (await handedOff(deps, tenantId, input.threadId)) return { ok: true, actions, blocked: null };
       // A callback is a new outbound contact, so it needs a fresh gate check on the sms channel.
       const decision = await deps.gate.check({
         companyId: tenantId,
@@ -117,11 +161,33 @@ export async function decideCallFlow(input: CallFlowInput, deps: CallFlowDeps): 
     }
 
     case 'human_requested':
-    case 'urgent_reported': {
-      if (input.humanAvailable) return { ok: true, actions: [{ type: 'offer_transfer', tenantId }], blocked: null };
+    case 'urgent_reported':
+    case 'complaint_reported': {
+      const actions: CallAction[] = [];
+      if (deps.rules) {
+        if (!input.threadId) return { ok: false, reason: 'thread_required' };
+        const reason = ESCALATION_FOR[input.event] as EscalationReason;
+        const record = await deps.rules.handoffs.open(tenantId, input.threadId, reason, (deps.rules.now ?? (() => new Date()))());
+        actions.push({ type: 'open_handoff', tenantId, handoffId: record.id, reason });
+      }
+      actions.push(
+        input.humanAvailable
+          ? { type: 'offer_transfer', tenantId }
+          : { type: 'record_voicemail', tenantId, callerPhone: input.callerPhone },
+      );
+      return { ok: true, actions, blocked: null };
+    }
+
+    case 'opt_out_requested': {
+      if (!deps.rules) return { ok: false, reason: 'rules_unavailable' };
+      const result = recordPhoneOptOut(deps.rules.suppression, tenantId, input.callerPhone, input.actorId);
+      if (!result.ok) return { ok: false, reason: 'opt_out_failed' };
       return {
         ok: true,
-        actions: [{ type: 'record_voicemail', tenantId, callerPhone: input.callerPhone }],
+        actions: [
+          { type: 'record_opt_out', tenantId, channels: result.channels },
+          { type: 'end_automated_call', tenantId, reason: 'opted_out' },
+        ],
         blocked: null,
       };
     }
@@ -132,6 +198,7 @@ export async function decideCallFlow(input: CallFlowInput, deps: CallFlowDeps): 
     case 'booking_requested': {
       if (input.customerConfirmed !== true) return { ok: false, reason: 'booking_not_confirmed' };
       if (!input.booking?.serviceId || !input.booking.slotStartIso) return { ok: false, reason: 'booking_details_missing' };
+      if (await handedOff(deps, tenantId, input.threadId)) return { ok: false, reason: 'handed_off' };
       const receipt = await deps.handoffToScheduled({
         tenantId,
         callerPhone: input.callerPhone,

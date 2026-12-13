@@ -1,0 +1,42 @@
+import type { Express, RequestHandler } from "express";
+import { authenticateToken, requireRole } from "../../middleware/auth";
+import { requireCompanyScope } from "../../middleware/company-scope";
+import { pool } from "../../db";
+import type { TenantPool } from "../../infrastructure/database/tenant-context";
+import { logAuditEvent } from "../../services/audit-log";
+import { logger } from "../../utils/logger";
+import { createPinnedHttpClient } from "../../modules/chatbot/knowledge/pinned-http.ts";
+import { systemWebhookResolver } from "../../modules/chatbot/events/ssrf.ts";
+import { createConnectorAdminRouter } from "../../connectors/admin/routes.ts";
+import { buildConnectorRouteDeps, connectorsEnabled, createConnectorAuditSink } from "../../connectors/wiring.ts";
+
+/**
+ * Connector admin API (#351, #353). Off unless CONNECTORS_ENABLED is on. Admin only, company from the verified
+ * session. When it is off, or the database or secret keyring is missing, nothing is mounted and the app page
+ * reports that connectors are not set up.
+ *
+ * The pool is only handed to createPostgresConnectorStores, which runs every query inside withTenant() for the
+ * signed-in company, so row-level security applies.
+ */
+export function registerConnectorRoutes(app: Express): void {
+  if (!connectorsEnabled()) return;
+  try {
+    const deps = buildConnectorRouteDeps({
+      pool: pool as unknown as TenantPool,
+      repoRoot: process.cwd(),
+      http: createPinnedHttpClient({ resolve: systemWebhookResolver, maxBodyBytes: 1_048_576 }),
+      fetch: globalThis.fetch.bind(globalThis),
+      audit: createConnectorAuditSink(logAuditEvent),
+    });
+    if (!deps) return;
+    app.use(createConnectorAdminRouter(deps, {
+      authenticate: authenticateToken as unknown as RequestHandler,
+      requireAdmin: requireRole("admin") as unknown as RequestHandler,
+      requireCompanyScope: requireCompanyScope(),
+    }));
+    logger.info(`[Connectors] admin API mounted, ${deps.registry.registered().length} connector(s) registered, ${deps.oauthConfigured.size} with OAuth`);
+  } catch (error) {
+    // A missing or bad secret keyring must not stop the server. The connectors stay off.
+    logger.error(`[Connectors] not mounted: ${error instanceof Error ? error.name : "error"}`);
+  }
+}

@@ -38,7 +38,7 @@ export type PreSendBlockReason = (typeof PRESEND_BLOCK_REASONS)[number];
 export type PreSendDecision = { allowed: true } | { allowed: false; reason: PreSendBlockReason };
 
 /** Which send path asked. Recorded with a block so the audit trail says where it came from. */
-export type PreSendSurface = 'inbox' | 'marketing';
+export type PreSendSurface = 'inbox' | 'marketing' | 'reminder';
 
 export interface PreSendCheck {
   companyId: string;
