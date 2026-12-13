@@ -274,6 +274,11 @@ async function getAgentEngineType(agentId: string | null): Promise<{ engine: 'el
 
 router.get('/widget/config/:token', async (req: Request, res: Response) => {
   try {
+    // The answer depends on the caller's Origin and on live state (hours, credits, call slots), so no cache may
+    // store it or hand one site's answer to another (#324).
+    res.set('Cache-Control', 'no-store');
+    res.vary('Origin');
+    res.vary('Referer');
     const widget = await widgetService.getWidgetByToken(req.params.token);
     
     if (!widget) {
