@@ -91,6 +91,8 @@ const MIGRATIONS = [
   { file: '0033_comms_consent_events.sql', required: true },
   // Issues #351, #353: connector settings, sealed credentials, admin state and OAuth connects.
   { file: '0034_connectors.sql', required: true },
+  // Issue #361: per-company follow-up schedules.
+  { file: '0035_follow_up_schedules.sql', required: true },
 ];
 
 const migrationPath = (file) => resolve(rootDir, 'migrations', file);
