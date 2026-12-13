@@ -211,13 +211,15 @@ export function createFrontDeskService({store, crypto, model, meter, featureEndp
       siteId: site, companyId: bound.companyId, connectionId: bound.id, feature, nonce: requestNonce,
       attempt, model: name, inputTokensBound: inputBound, outputTokensBound: outputBound,
      }, call);
-     if (last.ok || last.reason !== 'call_failed' || !last.retryable) return last;
+     if (last.ok === true) return last;
+     const failed = last as {ok: false; reason: string; retryable?: boolean};
+     if (failed.reason !== 'call_failed' || failed.retryable !== true) return last;
     }
     return last;
    }
    const refused = (r: MeterResult<unknown>): HttpAnswer => {
-    if (r.ok) return answer('service_error');
-    const reason = EXHAUSTED_REASON[r.reason as RefusalReason];
+    if (r.ok === true) return answer('service_error');
+    const reason = EXHAUSTED_REASON[(r as {reason: string}).reason as RefusalReason];
     return reason ? answer('allowance_exhausted', {reason}) : answer('service_error');
    };
 
@@ -230,7 +232,7 @@ export function createFrontDeskService({store, crypto, model, meter, featureEndp
       const out = await m.answer({question, lang});
       return {value: out, usage: {inputTokens: out.tokensIn, outputTokens: out.tokensOut, modelVersion: out.modelVersion, requestId: out.requestId}};
      });
-     if (!r.ok) return refused(r);
+     if (r.ok !== true) return refused(r);
      const text = typeof r.value.text === 'string' ? r.value.text.trim().slice(0, MAX_TEXT) : '';
      if (text === '') return answer('service_error');
      return answer('ok', {answer: text}, {...NO_USAGE, tokens_in: safeInt(r.value.tokensIn), tokens_out: safeInt(r.value.tokensOut)});
@@ -243,7 +245,7 @@ export function createFrontDeskService({store, crypto, model, meter, featureEndp
       const out = await m.embed(text);
       return {value: out, usage: {inputTokens: out.tokens, outputTokens: 0, modelVersion: out.modelVersion, requestId: out.requestId}};
      });
-     if (!r.ok) return refused(r);
+     if (r.ok !== true) return refused(r);
      const out = r.value;
      if (!Array.isArray(out.embedding) || out.embedding.length === 0 || out.embedding.length > 3072) return answer('service_error');
      const embedding = out.embedding.map((n) => (Number.isFinite(n) ? Math.round(n * 1e6) / 1e6 : 0));
