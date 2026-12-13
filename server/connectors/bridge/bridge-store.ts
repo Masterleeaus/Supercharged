@@ -8,7 +8,7 @@
  */
 import { randomBytes } from 'node:crypto';
 import type { BridgeConfig } from './inbound.ts';
-import { isBridgeEvent, type BridgeEvent } from './events.ts';
+import { isBridgeEvent, isLiveBridgeEvent, type BridgeEvent } from './events.ts';
 import { validateSubscriptionUrl, type Subscription, type SubscriptionStore } from './outbound.ts';
 
 export interface BridgeRow {
@@ -104,8 +104,10 @@ export function validateNewBridge(
   if (!Array.isArray(eventsRaw)) errors.push({ path: 'outboundEvents', message: 'outboundEvents must be a list' });
   else {
     for (const event of eventsRaw) {
-      if (isBridgeEvent(event)) {
+      if (isLiveBridgeEvent(event)) {
         if (!events.includes(event)) events.push(event);
+      } else if (isBridgeEvent(event)) {
+        errors.push({ path: 'outboundEvents', message: `"${event}" is not available yet: Supercharged does not raise it` });
       } else errors.push({ path: 'outboundEvents', message: `unknown event "${String(event)}"` });
     }
   }

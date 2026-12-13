@@ -254,6 +254,10 @@ test('bridge settings are checked before saving', () => {
   assert.equal(validateNewBridge({ ...leadBridge, outboundUrl: null }, known).ok, false, 'events need an address');
   assert.equal(validateNewBridge({ ...leadBridge, secret: 'mine' }, known).ok, false, 'no caller-chosen secret');
   assert.equal(validateNewBridge(leadBridge, known).ok, true);
+  assert.equal(validateNewBridge({ ...leadBridge, outboundEvents: ['booking.created', 'message.received'] }, known).ok, true);
+  const notYet = validateNewBridge({ ...leadBridge, outboundEvents: ['job.completed'] }, known);
+  assert.equal(notYet.ok, false, 'events Supercharged never raises cannot be subscribed to');
+  assert.ok(notYet.errors.some((e) => /not available yet/.test(e.message)));
 });
 
 test('emitBridgeEvent never throws and never waits, whatever the sink does', async () => {
