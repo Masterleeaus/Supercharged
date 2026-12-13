@@ -115,6 +115,8 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npx tsc --noEmit
+      # Issues #122 and #323: files listed in tsconfig.strict.json must have no strict-mode errors.
+      - run: node --max-old-space-size=6144 scripts/typecheck-strict-scope.mjs
 
   marketing-postgres:
     name: Marketing PostgreSQL tenant isolation
