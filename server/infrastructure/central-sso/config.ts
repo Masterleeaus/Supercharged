@@ -17,6 +17,10 @@ export type CentralSsoConfig =
    redirectUri: string;
    /** Supercharged's per-app audience (TITAN_DESK_AUDIENCE). Value comes from the Central operator. */
    audience: string;
+   /** The Logto API resource sent as `resource` at sign-in, so the access token is a JWT for
+    *  Central's access check. Central's supercharged.env sets it as TITAN_OIDC_RESOURCE
+    *  (urn:titan-central:app:supercharged). Falls back to `audience` when unset. */
+   resource?: string;
    /** Optional name of a verified ID-token claim that carries the company id. When unset, the company
     *  comes from the user's verified Supercharged link (one link) or the account being connected. */
    companyClaim?: string;
@@ -67,6 +71,10 @@ export function loadCentralSsoConfig(env: Env = process.env): CentralSsoConfig {
  const clientSecret = text(env, 'CENTRAL_OIDC_CLIENT_SECRET');
  const redirectUri = text(env, 'CENTRAL_OIDC_REDIRECT_URI');
  const audience = text(env, 'TITAN_DESK_AUDIENCE');
+ // Central's settings file (tools/logto-provision, supercharged.env) writes the sign-in resource as
+ // TITAN_OIDC_RESOURCE and sets TITAN_DESK_AUDIENCE to the client id. CENTRAL_OIDC_RESOURCE wins
+ // when both are set. Without either, the older single-variable setup (resource = audience) applies.
+ const resource = text(env, 'CENTRAL_OIDC_RESOURCE') ?? text(env, 'TITAN_OIDC_RESOURCE') ?? audience;
  const companyClaim = text(env, 'CENTRAL_COMPANY_CLAIM');
  const apiBaseUrl = text(env, 'CENTRAL_API_BASE_URL');
  const globalLogoutUrl = text(env, 'CENTRAL_GLOBAL_LOGOUT_URL');
@@ -78,6 +86,10 @@ export function loadCentralSsoConfig(env: Env = process.env): CentralSsoConfig {
  if (!redirectUri || !(isHttpsUrl(redirectUri) || isLocalDevRedirect(redirectUri)))
   throw new Error('central-sso: CENTRAL_OIDC_REDIRECT_URI must be https (http allowed for localhost only)');
  if (!audience) throw new Error('central-sso: TITAN_DESK_AUDIENCE is required');
+ if (resource === clientId)
+  throw new Error('central-sso: the sign-in resource is the client id. Set TITAN_OIDC_RESOURCE (from Central\'s supercharged.env) to urn:titan-central:app:supercharged');
+ if (!resource || !/^[\x21-\x7e]{1,512}$/.test(resource))
+  throw new Error('central-sso: the sign-in resource must be a plain resource indicator');
  if (companyClaim !== undefined && !/^[A-Za-z0-9_:./-]{1,128}$/.test(companyClaim))
   throw new Error('central-sso: CENTRAL_COMPANY_CLAIM must be a plain claim name');
  if (!isHttpsUrl(apiBaseUrl)) throw new Error('central-sso: CENTRAL_API_BASE_URL is required and must be https (Central access check)');
@@ -92,6 +104,7 @@ export function loadCentralSsoConfig(env: Env = process.env): CentralSsoConfig {
   clientSecret,
   redirectUri,
   audience,
+  resource,
   companyClaim,
   serviceClientId,
   serviceClientSecret,

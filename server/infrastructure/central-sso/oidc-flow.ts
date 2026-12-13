@@ -5,7 +5,7 @@
  *
  * Logto conventions (Central's identity provider):
  * - The ID token audience is the OIDC client id.
- * - The authorization and token requests carry resource=TITAN_DESK_AUDIENCE, so the access token is
+ * - The authorization and token requests carry resource (TITAN_OIDC_RESOURCE, else TITAN_DESK_AUDIENCE), so the access token is
  *   a JWT for Supercharged's API resource. That token is used once, server side, for Central's access
  *   check (GET /v1/access/check) and is never stored or sent to the browser.
  * - The company comes from a configured verified claim, or else from the account being connected
@@ -104,7 +104,7 @@ export function createCentralOidcFlow({config, discovery, jwksKeys, pending, fet
     client_id: config.clientId,
     redirect_uri: config.redirectUri,
     scope: CENTRAL_SCOPES,
-    resource: config.audience,
+    resource: config.resource ?? config.audience,
     state,
     nonce,
     code_challenge: pkce.codeChallenge,
@@ -146,7 +146,7 @@ export function createCentralOidcFlow({config, discovery, jwksKeys, pending, fet
       client_id: config.clientId,
       client_secret: config.clientSecret,
       code_verifier: record.codeVerifier,
-      resource: config.audience,
+      resource: config.resource ?? config.audience,
      }),
      redirect: 'error',
      signal: AbortSignal.timeout(5000),
