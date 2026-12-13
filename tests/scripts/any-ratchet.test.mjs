@@ -1,0 +1,76 @@
+// Issue #15: the explicit-any ratchet fails only on `any` that a change adds, and honours the escape hatch.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { execFileSync, spawnSync } from 'node:child_process';
+import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+
+const script = path.resolve('scripts/check-any-ratchet.mjs');
+
+function repo(files) {
+  const dir = mkdtempSync(path.join(tmpdir(), 'any-ratchet-'));
+  const git = (...args) => execFileSync('git', args, { cwd: dir, stdio: 'pipe' });
+  git('init', '-q', '-b', 'main');
+  git('config', 'user.email', 'test@example.invalid');
+  git('config', 'user.name', 'test');
+  mkdirSync(path.join(dir, 'server'), { recursive: true });
+  writeFileSync(path.join(dir, 'server/a.ts'), 'export const old: any = 1;\n');
+  git('add', '.');
+  git('commit', '-qm', 'base');
+  git('branch', 'base');
+  for (const [name, text] of Object.entries(files)) {
+    mkdirSync(path.dirname(path.join(dir, name)), { recursive: true });
+    writeFileSync(path.join(dir, name), text);
+  }
+  git('add', '.');
+  git('commit', '-qm', 'change');
+  return dir;
+}
+
+function run(dir, ...args) {
+  return spawnSync(process.execPath, [script, ...args], { cwd: dir, encoding: 'utf8' });
+}
+
+test('a change that adds explicit any fails the ratchet', () => {
+  const dir = repo({ 'server/b.ts': 'export function f(x: any) { return x as any; }\n' });
+  try {
+    const out = run(dir, 'base');
+    assert.equal(out.status, 1);
+    assert.match(out.stderr, /server\/b\.ts:1/);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('existing any is not counted against a change that adds none', () => {
+  const dir = repo({ 'server/b.ts': 'export function f(x: unknown) { return x; }\n' });
+  try {
+    assert.equal(run(dir, 'base').status, 0);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('the ratchet-allow-any comment lets a justified line through, and files outside scope are ignored', () => {
+  const dir = repo({
+    'server/b.ts': 'export const v = JSON.parse("1") as any; // ratchet-allow-any: third-party payload\n',
+    'scripts/c.ts': 'export const w: any = 2;\n',
+  });
+  try {
+    assert.equal(run(dir, 'base').status, 0);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('--count reports the total and never fails', () => {
+  const dir = repo({ 'server/b.ts': 'export const v: any = 2;\n' });
+  try {
+    const out = run(dir, '--count');
+    assert.equal(out.status, 0);
+    assert.match(out.stdout, /explicit any occurrences .*: 2/);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});

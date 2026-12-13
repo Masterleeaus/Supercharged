@@ -23,6 +23,20 @@ jobs:
       - name: Record explicit any baseline
         run: node scripts/check-any-ratchet.mjs --count | tee -a "$GITHUB_STEP_SUMMARY"
 
+  any-ratchet:
+    # Gating (issue #15): lines a PR adds under server/, shared/ or client/src/ may not use explicit `any`.
+    # Existing `any` is only counted, so the total can only go down. Escape hatch: `ratchet-allow-any` on the line.
+    name: Explicit any ratchet
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node scripts/check-any-ratchet.mjs "origin/${{ github.base_ref }}"
+
   licence-gate:
     # Gating (issue #388, gate G1). Uses only git and node; no npm install is needed.
     name: VoltAgent licence gate
