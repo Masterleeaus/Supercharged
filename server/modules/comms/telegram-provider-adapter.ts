@@ -27,7 +27,16 @@ import {
   type TelegramSendRefusal,
 } from './telegram-send.ts';
 
-export type TelegramAdapterRefusal = ConsentReason | TelegramSendRefusal | 'suppressed' | 'audit_unavailable';
+import { runAdapterPreSendGate, type AdapterGateOptions } from './adapter-presend-gate.ts';
+
+export type TelegramAdapterRefusal =
+  | ConsentReason
+  | TelegramSendRefusal
+  | 'suppressed'
+  | 'audit_unavailable'
+  | 'invalid_company'
+  | 'invalid_address'
+  | 'gate_error';
 
 export class TelegramAdapterRefusedError extends Error {
   readonly reason: TelegramAdapterRefusal;
@@ -40,7 +49,8 @@ export class TelegramAdapterRefusedError extends Error {
   }
 }
 
-export interface TelegramProviderAdapterConfig {
+/** gate (shared pre-send gate, #552) needs input.companyId; without one a gated send is refused. */
+export interface TelegramProviderAdapterConfig extends AdapterGateOptions {
   token: string;
   http: TelegramHttp;
   /** Company suppression list. When wired, a suppressed chat or a missing companyId is refused. */
@@ -112,6 +122,24 @@ export function createTelegramProviderAdapter(
           throw new TelegramAdapterRefusedError(reason);
         }
         return { ok: false, reason: 'provider_error' };
+      }
+
+      // The shared pre-send gate (#552) has the last word before the audit and the provider call.
+      if (config.gate) {
+        if (typeof input.companyId !== 'string' || input.companyId === '') {
+          throw new TelegramAdapterRefusedError('invalid_company');
+        }
+        const gated = await runAdapterPreSendGate(config, {
+          companyId: input.companyId,
+          channel: 'telegram',
+          address: String(input.chatId),
+          actorId: input.actorId,
+          quietHours: input.quietHours,
+        });
+        if (gated.ok === false) {
+          const reason = gated.reason === 'unsupported_channel' ? 'gate_error' : gated.reason;
+          throw new TelegramAdapterRefusedError(reason);
+        }
       }
 
       // The pending audit event is written before the provider is called. If it cannot be written, nothing is sent.

@@ -22,13 +22,15 @@ import {
   type CommsSendAudit,
   type CommsSendAuditOutcome,
 } from './audit-sink.ts';
+import { runAdapterPreSendGate, type AdapterGateOptions } from './adapter-presend-gate.ts';
 
 /** The sender returns the base result plus auditRecorded once a send has reached the audit gate. */
 export type EmailSenderWithAudit = (
   message: EmailSenderMessage,
 ) => Promise<EmailSenderResult & Partial<CommsSendAuditOutcome>>;
 
-export interface EmailProviderAdapterOptions {
+/** gate is the shared pre-send gate (#553). It runs after the local checks and before the audit and send. */
+export interface EmailProviderAdapterOptions extends AdapterGateOptions {
   /** Company whose suppression list and contacts apply. One adapter serves one company. */
   companyId: string;
   suppression: SuppressionList;
@@ -125,6 +127,16 @@ export function createEmailProviderAdapter(options: EmailProviderAdapterOptions)
       if (!isSafeHttpUrl(url)) return refuse('unsubscribe_unavailable');
 
       prepared = appendUnsubscribe(message, url);
+
+      // The shared pre-send gate (#553) has the last word. A block is recorded; a gate failure blocks too.
+      const gated = await runAdapterPreSendGate(options, {
+        companyId,
+        channel: 'email',
+        address,
+        actorId: options.actorId,
+        quietHours: options.quietHours,
+      });
+      if (gated.ok === false) return refuse(gated.reason === 'gate_error' ? 'gate_error' : `gate_${gated.reason}`);
     } catch {
       // Any failure in the checks blocks the send. The error text is fixed and carries no address.
       return refuse('guard_error');

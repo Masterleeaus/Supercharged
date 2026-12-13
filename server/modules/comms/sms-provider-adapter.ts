@@ -18,6 +18,7 @@ import {
 import { normalizePhone } from './contact-dedupe.ts';
 import type { SuppressionList } from './suppression.ts';
 import type { PreSendBlockReason, PreSendGate, PreSendSurface } from './presend-gate.ts';
+import { runAdapterPreSendGate } from './adapter-presend-gate.ts';
 import {
   NO_SEND_AUDIT,
   openSendAudit,
@@ -249,32 +250,10 @@ export function createSmsProviderAdapter(options: SmsProviderAdapterOptions): Sm
       if (decision.allowed === false) return { ok: false, reason: decision.reason };
 
       // The shared pre-send gate has the last word before the provider is called.
-      if (options.gate) {
-        const surface = options.gateSurface ?? 'inbox';
-        const actorId = typeof input.actorId === 'string' && input.actorId.trim() !== '' ? input.actorId : 'system';
-        let gateDecision;
-        try {
-          gateDecision = await options.gate.check({
-            companyId,
-            channel: 'sms',
-            address: to,
-            surface,
-            actorId,
-            quietHours: policy.quietHours,
-          });
-        } catch {
-          return { ok: false, reason: 'gate_error' };
-        }
-        if (gateDecision.allowed !== true) {
-          const reason = gateDecision.allowed === false ? gateDecision.reason : 'gate_error';
-          try {
-            await options.gate.recordBlock({ companyId, channel: 'sms', surface, actorId }, reason);
-          } catch {
-            return { ok: false, reason: 'gate_error' };
-          }
-          return { ok: false, reason: adapterReasonForGateBlock(reason) };
-        }
-      }
+      const gated = await runAdapterPreSendGate(options, {
+        companyId, channel: 'sms', address: to, actorId: input.actorId, quietHours: policy.quietHours,
+      });
+      if (gated.ok === false) return { ok: false, reason: adapterReasonForGateBlock(gated.reason) };
 
       // Plivo takes E.164 digits without the leading '+' in src and dst.
       const url = `${baseUrl}/Account/${encodeURIComponent(accountId)}/Message/`;

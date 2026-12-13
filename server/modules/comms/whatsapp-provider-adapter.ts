@@ -16,6 +16,8 @@ import { decideWhatsAppSend, type WindowTime } from './whatsapp-window.ts';
 import { buildWhatsAppRequest, sendWhatsApp, type WhatsAppBuildFailureReason, type WhatsAppHttp, type WhatsAppSendFailureReason } from './whatsapp-send.ts';
 import { renderTemplate, type RenderRefusalReason, type Template } from './template-rules.ts';
 import type { SuppressionList } from './suppression.ts';
+import type { PreSendBlockReason } from './presend-gate.ts';
+import { runAdapterPreSendGate, type AdapterGateOptions } from './adapter-presend-gate.ts';
 import {
   NO_SEND_AUDIT,
   openSendAudit,
@@ -24,7 +26,8 @@ import {
   type CommsSendAuditOutcome,
 } from './audit-sink.ts';
 
-export interface WhatsAppAdapterConfig {
+/** gate (shared pre-send gate, #551) needs companyId; without one a gated send is refused. */
+export interface WhatsAppAdapterConfig extends AdapterGateOptions {
   phoneNumberId: string;
   accessToken: string;
   http: WhatsAppHttp;
@@ -90,6 +93,9 @@ export type WhatsAppAdapterRefusalReason =
   | 'invalid_token'
   | 'invalid_request'
   | 'audit_unavailable'
+  | 'no_consent'
+  | 'channel_not_consented'
+  | 'gate_error'
   | 'provider_error';
 
 /** Results of a send that reached the audit gate carry auditRecorded. Earlier refusals do not. */
@@ -112,6 +118,23 @@ const RENDER_REFUSAL_REASONS: Record<RenderRefusalReason, WhatsAppAdapterRefusal
   link_not_allowed: 'template_rejected',
   contact_not_allowed: 'template_rejected',
 };
+
+/** Maps a pre-send gate block to this adapter's refusals. Anything unexpected fails closed as gate_error. */
+function gateRefusal(reason: PreSendBlockReason): WhatsAppAdapterRefusalReason {
+  switch (reason) {
+    case 'suppressed':
+    case 'no_consent':
+    case 'channel_not_consented':
+    case 'opted_out':
+    case 'quiet_hours':
+    case 'invalid_contact':
+      return reason;
+    case 'invalid_address':
+      return 'invalid_recipient';
+    default:
+      return 'gate_error';
+  }
+}
 
 function refuse(reason: WhatsAppAdapterRefusalReason, names?: string[]): WhatsAppAdapterResult {
   return names && names.length > 0 ? { ok: false, reason, names } : { ok: false, reason };
@@ -203,6 +226,19 @@ export function createWhatsAppProviderAdapter(config: WhatsAppAdapterConfig): Wh
           contact: message.contact,
         });
         if (build.ok === false) return refuse(build.reason);
+
+        // The shared pre-send gate (#551) has the last word before the audit and the provider call.
+        if (config.gate) {
+          if (typeof config.companyId !== 'string') return refuse('invalid_company');
+          const gated = await runAdapterPreSendGate(config, {
+            companyId: config.companyId,
+            channel: 'whatsapp',
+            address: message.to,
+            actorId: message.actorId,
+            quietHours: message.quietHours,
+          });
+          if (gated.ok === false) return refuse(gateRefusal(gated.reason));
+        }
 
         // The pending audit event is written before the provider is called. If it cannot be written, nothing is sent.
         let audit: CommsSendAudit | null;
