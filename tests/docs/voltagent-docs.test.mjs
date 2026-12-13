@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync, existsSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { execFileSync } from 'node:child_process';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const read = (p) => readFileSync(resolve(root, p), 'utf8');
@@ -44,3 +45,13 @@ test('attribution doc states no Mastra code is copied and names the licence gate
   assert.match(doc, /MASTRA_LICENSE_KEY/);
 });
 
+
+test('the VoltAgent index lists every source file under server/integrations/voltagent (#390)', () => {
+  const doc = read('docs/voltagent/README.md');
+  const files = execFileSync('git', ['ls-files', 'server/integrations/voltagent'], { cwd: root, encoding: 'utf8' })
+    .split('\n')
+    .filter((f) => f.endsWith('.ts'))
+    .map((f) => f.slice('server/integrations/voltagent/'.length));
+  assert.ok(files.length > 10, `expected VoltAgent sources, found ${files.length}`);
+  for (const f of files) assert.ok(doc.includes(`\`${f}\``), `docs/voltagent/README.md does not list ${f}`);
+});
