@@ -1,7 +1,7 @@
 // Per-company follow-up schedule overrides (#361). Stores only schedules that pass parseSchedule.
 // Missing company overrides fall back to DEFAULT_SCHEDULES. A rejected save changes nothing.
-// Decision (2026-11-18): the store is a port with an in-memory adapter. No admin route is added
-// here, because route allowlists and auth guards are owner-controlled.
+// The store is a port. createMemoryScheduleStore is for tests; follow-up-schedule-pg.ts is the
+// PostgreSQL store behind the signed-in admin API in follow-up-schedule-routes.ts.
 
 import {
   DEFAULT_SCHEDULES,
@@ -13,7 +13,9 @@ import {
 
 export interface ScheduleOverrideStore {
   get(companyId: string, kind: FollowUpKind): Promise<FollowUpSchedule | null>;
-  put(companyId: string, schedule: FollowUpSchedule): Promise<void>;
+  put(companyId: string, schedule: FollowUpSchedule, actorId?: string | null): Promise<void>;
+  /** Removes the company's edit for this kind, so the default applies again. */
+  remove(companyId: string, kind: FollowUpKind): Promise<void>;
 }
 
 export type SaveScheduleResult =
@@ -31,6 +33,9 @@ export function createMemoryScheduleStore(): ScheduleOverrideStore {
     async put(companyId, schedule) {
       data.set(key(companyId, schedule.kind), structuredClone(schedule));
     },
+    async remove(companyId, kind) {
+      data.delete(key(companyId, kind));
+    },
   };
 }
 
@@ -39,11 +44,12 @@ export async function saveScheduleOverride(
   companyId: string,
   kind: FollowUpKind,
   raw: unknown,
+  actorId: string | null = null,
 ): Promise<SaveScheduleResult> {
   if (!companyId) return { ok: false, errors: ['companyId is required'] };
   const parsed = parseSchedule(kind, raw);
   if (!parsed.ok) return parsed;
-  await store.put(companyId, parsed.schedule);
+  await store.put(companyId, parsed.schedule, actorId);
   return { ok: true, schedule: parsed.schedule };
 }
 

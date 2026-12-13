@@ -1,7 +1,7 @@
 /**
  * CI-only PostgreSQL fixture for the durable suppression tests.
  * Creates the restricted desk_app role (test-only; the app does not create roles), then applies
- * migrations 0027, 0033 and 0034 unchanged. Never run against a persistent database.
+ * migrations 0027, 0033, 0034 and 0035 unchanged. Never run against a persistent database.
  */
 import { readFileSync } from 'node:fs';
 import pg from 'pg';
@@ -11,6 +11,7 @@ const MIGRATIONS = [
   // Issue #553: consent events, read by the same pre-send gate.
   new URL('../migrations/0033_comms_consent_events.sql', import.meta.url),
   new URL('../migrations/0034_connectors.sql', import.meta.url),
+  new URL('../migrations/0035_follow_up_schedules.sql', import.meta.url),
 ];
 
 export async function prepareSuppressionPostgres(connectionString) {
@@ -44,5 +45,5 @@ export async function prepareSuppressionPostgres(connectionString) {
 
 if (process.argv[1] && import.meta.url === new URL('file://' + process.argv[1]).href) {
   await prepareSuppressionPostgres(process.env.SUPPRESSION_PG_INTEGRATION_URL);
-  console.log('Disposable suppression PostgreSQL schema prepared (migrations 0027, 0033 and 0034).');
+  console.log('Disposable suppression PostgreSQL schema prepared (migrations 0027, 0033, 0034 and 0035).');
 }
