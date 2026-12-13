@@ -29,7 +29,7 @@ test('migration 0026 documents its rollback', () => {
   assert.match(sql, /ALTER TABLE website_widgets DROP COLUMN IF EXISTS company_id;/);
 });
 
-test('runner and journal register 0026 after 0024 and 0025, with 0027 last', () => {
+test('runner and journal register 0026 after 0024 and 0025, then 0027, with only later migrations after it', () => {
   assert.match(runner, /\{ file: '0026_website_widgets_company_id\.sql', required: true \}/);
   const tags = journal.entries.map((e) => e.tag);
   const i24 = tags.indexOf('0024_inbox_tenant_rls');
@@ -37,7 +37,8 @@ test('runner and journal register 0026 after 0024 and 0025, with 0027 last', () 
   assert.equal(tags[i24 + 1], '0025_central_link_nonces');
   assert.equal(tags[i24 + 2], '0026_website_widgets_company_id');
   assert.equal(tags[i24 + 3], '0027_comms_suppressions');
-  assert.equal(tags.length, i24 + 4, '0027 is the last journal entry');
+  // Later migrations (0029 Central login links, 0030 Front Desk connections) may follow 0027, in order.
+  for (const later of tags.slice(i24 + 4)) assert.ok(Number(later.slice(0, 4)) > 27, `${later} comes after 0027`);
 });
 
 test('createWidget sets company_id from the server-side owner, after the request spread', () => {

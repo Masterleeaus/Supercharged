@@ -38,6 +38,7 @@ const entries = [...runnerSource.matchAll(/\{ file: '([^']+)', required: (true|f
 const OPERATOR_ONLY_MIGRATIONS = [
   '0018_central_sso_company_links.sql',
   '0019_central_sso_pending_logins.sql',
+  '0029_central_login_links.sql',
 ];
 const NOT_RUN_BY_RUNNER = new Set(['0000_damp_spectrum.sql', ...OPERATOR_ONLY_MIGRATIONS]);
 

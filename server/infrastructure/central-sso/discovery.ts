@@ -8,6 +8,8 @@ export type OidcMetadata = {
  authorizationEndpoint: string;
  tokenEndpoint: string;
  jwksUri: string;
+ /** RP-initiated logout endpoint, when the issuer publishes one (Logto does). */
+ endSessionEndpoint?: string;
 };
 
 export type Jwk = Record<string, unknown> & {kty?: string; kid?: string; alg?: string; use?: string};
@@ -49,7 +51,8 @@ export function createDiscoveryClient({issuer, fetchImpl = fetch as FetchLike, c
   for (const v of Object.values(endpoints)) {
    if (!isHttpsUrl(v)) throw new Error('central-sso: discovery endpoint is not https');
   }
-  const value: OidcMetadata = {issuer, ...(endpoints as Omit<OidcMetadata, 'issuer'>)};
+  const value: OidcMetadata = {issuer, ...(endpoints as Omit<OidcMetadata, 'issuer' | 'endSessionEndpoint'>)};
+  if (isHttpsUrl(doc.end_session_endpoint)) value.endSessionEndpoint = doc.end_session_endpoint;
   cached = {at: now, value};
   return value;
  };

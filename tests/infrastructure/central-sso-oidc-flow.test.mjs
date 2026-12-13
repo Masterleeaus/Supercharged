@@ -27,6 +27,8 @@ const config = {
  redirectUri: 'https://desk.example/auth/central/callback',
  audience: 'desk-audience-test',
  companyClaim: 'company_id',
+ apiBaseUrl: 'https://central-api.example',
+ postLogoutRedirectUri: 'https://desk.example/',
 };
 
 const rsa = generateKeyPairSync('rsa', {modulusLength: 2048});
@@ -46,7 +48,7 @@ function signJwt(header, payload, {privateKey, hash, ieee}) {
 function makeIdToken(overrides = {}, {nonce, alg = 'RS256', drop = []} = {}) {
  const now = Math.floor(Date.now() / 1000);
  const payload = {
-  iss: ISSUER, aud: config.audience, sub: 'central-user-1', iat: now, exp: now + 300,
+  iss: ISSUER, aud: config.clientId, sub: 'central-user-1', iat: now, exp: now + 300,
   nonce, [config.companyClaim]: COMPANY, ...overrides,
  };
  for (const k of drop) delete payload[k];
@@ -101,7 +103,7 @@ test('enabled config refuses missing or unsafe values without echoing secrets', 
  const good = {
   CENTRAL_SSO_ENABLED: 'true', CENTRAL_OIDC_ISSUER: ISSUER, CENTRAL_OIDC_CLIENT_ID: 'c',
   CENTRAL_OIDC_CLIENT_SECRET: 'sekrit-value-xyz', CENTRAL_OIDC_REDIRECT_URI: config.redirectUri,
-  TITAN_DESK_AUDIENCE: 'aud', CENTRAL_COMPANY_CLAIM: 'company_id',
+  TITAN_DESK_AUDIENCE: 'aud', CENTRAL_COMPANY_CLAIM: 'company_id', CENTRAL_API_BASE_URL: 'https://central-api.example',
  };
  assert.equal(loadCentralSsoConfig(good).enabled, true);
  for (const patch of [
@@ -109,7 +111,9 @@ test('enabled config refuses missing or unsafe values without echoing secrets', 
   {CENTRAL_OIDC_ISSUER: 'https://user:pw@central.example'},
   {CENTRAL_OIDC_REDIRECT_URI: 'http://desk.example/cb'},
   {TITAN_DESK_AUDIENCE: ''},
-  {CENTRAL_COMPANY_CLAIM: undefined},
+  {CENTRAL_COMPANY_CLAIM: 'bad claim!'},
+  {CENTRAL_API_BASE_URL: undefined},
+  {CENTRAL_API_BASE_URL: 'http://central-api.example'},
   {CENTRAL_OIDC_CLIENT_SECRET: undefined},
   {CENTRAL_SERVICE_CLIENT_ID: 'only-id'},
  ]) {
@@ -124,6 +128,7 @@ test('http redirect is allowed only for localhost', () => {
  const base = {
   CENTRAL_SSO_ENABLED: 'true', CENTRAL_OIDC_ISSUER: ISSUER, CENTRAL_OIDC_CLIENT_ID: 'c',
   CENTRAL_OIDC_CLIENT_SECRET: 's', TITAN_DESK_AUDIENCE: 'aud', CENTRAL_COMPANY_CLAIM: 'company_id',
+  CENTRAL_API_BASE_URL: 'https://central-api.example',
  };
  assert.equal(loadCentralSsoConfig({...base, CENTRAL_OIDC_REDIRECT_URI: 'http://localhost:3000/cb'}).enabled, true);
 });
@@ -245,19 +250,19 @@ test('wrong issuer and nonce mismatch are refused', async () => {
 test('alg none and HS256 are refused, and a tampered payload fails the signature', async () => {
  assert.equal(await reasonFor((ctx) => {
   const h = b64u(JSON.stringify({alg: 'none', kid: 'rsa-1'}));
-  const p = b64u(JSON.stringify({iss: ISSUER, aud: config.audience, sub: 's', exp: 9999999999, nonce: nonceOf(ctx), company_id: COMPANY}));
+  const p = b64u(JSON.stringify({iss: ISSUER, aud: config.clientId, sub: 's', exp: 9999999999, nonce: nonceOf(ctx), company_id: COMPANY}));
   return `${h}.${p}.`;
  }), 'alg_not_allowed');
  assert.equal(await reasonFor((ctx) => {
   const h = b64u(JSON.stringify({alg: 'HS256', kid: 'rsa-1'}));
-  const p = b64u(JSON.stringify({iss: ISSUER, aud: config.audience, sub: 's', exp: 9999999999, nonce: nonceOf(ctx), company_id: COMPANY}));
+  const p = b64u(JSON.stringify({iss: ISSUER, aud: config.clientId, sub: 's', exp: 9999999999, nonce: nonceOf(ctx), company_id: COMPANY}));
   const sig = createHash('sha256').update(`${h}.${p}`).digest('base64url');
   return `${h}.${p}.${sig}`;
  }), 'alg_not_allowed');
  assert.equal(await reasonFor((ctx) => {
   const good = makeIdToken({}, {nonce: nonceOf(ctx)});
   const [h, , s] = good.split('.');
-  const forged = b64u(JSON.stringify({iss: ISSUER, aud: config.audience, sub: 'someone-else', exp: 9999999999, nonce: nonceOf(ctx), company_id: COMPANY}));
+  const forged = b64u(JSON.stringify({iss: ISSUER, aud: config.clientId, sub: 'someone-else', exp: 9999999999, nonce: nonceOf(ctx), company_id: COMPANY}));
   return `${h}.${forged}.${s}`;
  }), 'bad_signature');
 });
@@ -275,8 +280,8 @@ test('ES256 ID token from a published key verifies', async () => {
 });
 
 test('multi-audience token needs azp to equal the client id', async () => {
- assert.equal(await reasonFor((ctx) => makeIdToken({aud: [config.audience, 'other-app']}, {nonce: nonceOf(ctx)})), 'audience');
- assert.equal(await reasonFor((ctx) => makeIdToken({aud: [config.audience, 'other-app'], azp: config.clientId}, {nonce: nonceOf(ctx)})), 'ok');
+ assert.equal(await reasonFor((ctx) => makeIdToken({aud: [config.clientId, 'other-app']}, {nonce: nonceOf(ctx)})), 'audience');
+ assert.equal(await reasonFor((ctx) => makeIdToken({aud: [config.clientId, 'other-app'], azp: config.clientId}, {nonce: nonceOf(ctx)})), 'ok');
 });
 
 // ---- company (tenant) claim ----
@@ -386,9 +391,10 @@ test('sign-in issues a native session only for a linked, active local account', 
    issued.push(args);
    return 'n'.repeat(64);
   },
+  checkAccess: async () => ({allowed: true, role: 'admin'}),
  });
  const {state} = await startLogin(flow, ctx);
- assert.deepEqual(await signIn({query: {code: 'c', state}, cookieState: state}), {ok: true, token: 'n'.repeat(64), account: {userId: 'local-user-9', companyId: COMPANY, role: 'admin', revision: 3}});
+ assert.deepEqual(await signIn({query: {code: 'c', state}, cookieState: state}), {ok: true, mode: 'signed_in', token: 'n'.repeat(64), account: {userId: 'local-user-9', companyId: COMPANY, role: 'admin', revision: 3}});
  assert.deepEqual(issued, [['local-user-9', 'admin', COMPANY]]);
 });
 
@@ -406,6 +412,7 @@ test('sign-in with no local link or a revoked entitlement issues nothing', async
    issued.push(1);
    return 'n'.repeat(64);
   },
+  checkAccess: async () => ({allowed: true, role: 'admin'}),
  });
  const {state} = await startLogin(flow, ctx);
  assert.deepEqual(await signIn({query: {code: 'c', state}, cookieState: state}), {ok: false, reason: 'no_local_account'});

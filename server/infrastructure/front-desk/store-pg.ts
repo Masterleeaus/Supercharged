@@ -1,0 +1,130 @@
+/** Postgres store for Front Desk site connections (migrations/0030_tzfd_site_connections.sql).
+ * Admin reads and writes always filter by company_id. The pairing and AI paths find a row by
+ * code hash or site id, before the company is known.
+ */
+import type {ActiveConnection, ClaimResult, ConnectionSummary, FrontDeskStore} from './service.ts';
+
+export interface PgClient {
+ query(text: string, values?: unknown[]): Promise<{rows: any[]; rowCount?: number | null}>;
+ release(err?: unknown): void;
+}
+export interface PgPool {
+ query(text: string, values?: unknown[]): Promise<{rows: any[]; rowCount?: number | null}>;
+ connect(): Promise<PgClient>;
+}
+
+const iso = (v: unknown): string | null => (v instanceof Date ? v.toISOString() : typeof v === 'string' ? v : null);
+
+export function createPostgresFrontDeskStore(pool: PgPool): FrontDeskStore {
+ return {
+  async createConnection(row) {
+   await pool.query(
+    `INSERT INTO tzfd_site_connections (id, company_id, label, secret_ciphertext, status, pairing_code_hash, pairing_expires_at, created_by)
+     VALUES ($1, $2::uuid, $3, $4, 'pending', $5, $6, $7)`,
+    [row.id, row.companyId, row.label, row.secretCiphertext, row.pairingCodeHash, row.pairingExpiresAt, row.createdBy],
+   );
+  },
+
+  async listConnections(companyId) {
+   const res = await pool.query(
+    `SELECT id::text, label, status, site_id, created_at, paired_at, last_used_at,
+            CASE WHEN pairing_expires_at > now() THEN pairing_expires_at END AS pairing_expires_at
+     FROM tzfd_site_connections WHERE company_id = $1::uuid ORDER BY created_at DESC LIMIT 100`,
+    [companyId],
+   );
+   return res.rows.map((r): ConnectionSummary => ({
+    id: r.id, label: r.label, status: r.status, siteId: r.site_id ?? null,
+    createdAt: iso(r.created_at) ?? '', pairedAt: iso(r.paired_at), lastUsedAt: iso(r.last_used_at), pairingExpiresAt: iso(r.pairing_expires_at),
+   }));
+  },
+
+  async setPairingCode(companyId, id, codeHash, expiresAt) {
+   const res = await pool.query(
+    `UPDATE tzfd_site_connections SET pairing_code_hash = $3, pairing_expires_at = $4
+     WHERE company_id = $1::uuid AND id = $2::uuid AND status <> 'revoked'`,
+    [companyId, id, codeHash, expiresAt],
+   );
+   return (res.rowCount ?? 0) === 1;
+  },
+
+  async revokeConnection(companyId, id) {
+   const res = await pool.query(
+    `UPDATE tzfd_site_connections SET status = 'revoked', revoked_at = now(), pairing_code_hash = NULL, pairing_expires_at = NULL
+     WHERE company_id = $1::uuid AND id = $2::uuid AND status <> 'revoked'`,
+    [companyId, id],
+   );
+   return (res.rowCount ?? 0) === 1;
+  },
+
+  async claimPairing(codeHash, siteId): Promise<ClaimResult> {
+   const client = await pool.connect();
+   try {
+    await client.query('BEGIN');
+    const found = await client.query(
+     `SELECT id::text, company_id::text AS company_id, secret_ciphertext, site_id FROM tzfd_site_connections
+      WHERE pairing_code_hash = $1 AND pairing_expires_at > now() AND status <> 'revoked' FOR UPDATE`,
+     [codeHash],
+    );
+    const row = found.rows[0];
+    if (!row) {
+     await client.query('ROLLBACK');
+     return {ok: false, reason: 'unknown_code'};
+    }
+    if (row.site_id && row.site_id !== siteId) {
+     await client.query('ROLLBACK');
+     return {ok: false, reason: 'site_mismatch'};
+    }
+    const holder = await client.query(
+     `SELECT id::text, company_id::text AS company_id FROM tzfd_site_connections
+      WHERE site_id = $1 AND status = 'active' AND id <> $2::uuid FOR UPDATE`,
+     [siteId, row.id],
+    );
+    for (const other of holder.rows) {
+     if (other.company_id !== row.company_id) {
+      await client.query('ROLLBACK');
+      return {ok: false, reason: 'site_in_use'};
+     }
+     // Same company re-connecting the same site: the newer connection replaces the older one.
+     await client.query(`UPDATE tzfd_site_connections SET status = 'revoked', revoked_at = now() WHERE id = $1::uuid`, [other.id]);
+    }
+    await client.query(
+     `UPDATE tzfd_site_connections
+      SET site_id = $2, status = 'active', paired_at = now(), pairing_code_hash = NULL, pairing_expires_at = NULL
+      WHERE id = $1::uuid`,
+     [row.id, siteId],
+    );
+    await client.query('COMMIT');
+    return {ok: true, connection: {id: row.id, companyId: row.company_id, secretCiphertext: row.secret_ciphertext}};
+   } catch (error) {
+    await client.query('ROLLBACK').catch(() => undefined);
+    throw error;
+   } finally {
+    client.release();
+   }
+  },
+
+  async findActiveBySite(siteId): Promise<ActiveConnection | null> {
+   const res = await pool.query(
+    `SELECT id::text, company_id::text AS company_id, secret_ciphertext FROM tzfd_site_connections
+     WHERE site_id = $1 AND status = 'active' LIMIT 1`,
+    [siteId],
+   );
+   const r = res.rows[0];
+   return r ? {id: r.id, companyId: r.company_id, secretCiphertext: r.secret_ciphertext} : null;
+  },
+
+  async useNonce(siteId, nonce, expiresAt) {
+   await pool.query('DELETE FROM tzfd_request_nonces WHERE expires_at <= now()');
+   const res = await pool.query(
+    `INSERT INTO tzfd_request_nonces (site_id, nonce, expires_at) VALUES ($1, $2, $3)
+     ON CONFLICT (site_id, nonce) DO NOTHING RETURNING nonce`,
+    [siteId, nonce, expiresAt],
+   );
+   return res.rows.length === 1;
+  },
+
+  async touch(id) {
+   await pool.query(`UPDATE tzfd_site_connections SET last_used_at = now() WHERE id = $1::uuid`, [id]);
+  },
+ };
+}

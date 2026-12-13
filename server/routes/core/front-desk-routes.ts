@@ -1,0 +1,165 @@
+/** Titan Zero Front Desk (WordPress plugin) connection routes. See docs/CENTRAL_LOGIN_AND_FRONT_DESK.md.
+ *
+ * Plugin-facing (no user session; each is guarded by its own contract):
+ *   POST /api/tzfd/pair    central-pairing/1: single-use code in, signed eight-field pairing out.
+ *   POST /api/tzfd/v1/ai   tzfd-ai/1: HMAC-signed request in, HMAC-signed answer out.
+ * Company admin (signed in, admin role, company from the verified token):
+ *   GET    /api/front-desk/connections                  list this company's connected sites (no secrets)
+ *   POST   /api/front-desk/connections                  new connection: site secret and pairing code, shown once
+ *   POST   /api/front-desk/connections/:id/pairing-code new single-use pairing code for that connection
+ *   DELETE /api/front-desk/connections/:id              disconnect the site (its requests are refused at once)
+ */
+import type { Express, Request, RequestHandler, Response } from "express";
+import { pool } from "../../db";
+import { authenticateToken, requireRole, type AuthRequest } from "../../middleware/auth";
+import { requireCompanyScope, getCompanyScope } from "../../middleware/company-scope.ts";
+import { apiRateLimiter, createRateLimiter } from "../../middleware/rateLimiter";
+import { decryptCredentialValue, encryptCredentialValue } from "../../utils/credential-crypto";
+import { createFrontDeskService, type HttpAnswer } from "../../infrastructure/front-desk/service.ts";
+import { createPostgresFrontDeskStore, type PgPool } from "../../infrastructure/front-desk/store-pg.ts";
+import { createOpenAiFrontDeskModel } from "../../infrastructure/front-desk/openai-model.ts";
+import { logger } from "../../utils/logger";
+
+export const TZFD_PAIR_PATH = "/api/tzfd/pair";
+export const TZFD_AI_PATH = "/api/tzfd/v1/ai";
+export const FRONT_DESK_CONNECTIONS_PATH = "/api/front-desk/connections";
+const DEFAULT_FEATURE_ENDPOINT = "https://superchargedat.work/api/tzfd/v1/ai";
+const ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const SITE_REQUESTS_PER_MINUTE = 60;
+
+function httpsUrl(value: string | undefined, fallback: string): string {
+  const raw = value?.trim() || fallback;
+  try {
+    const u = new URL(raw);
+    if (u.protocol === "https:" && !u.username && !u.password && !u.port) return u.href;
+  } catch {
+    // fall through
+  }
+  logger.warn("Front Desk: endpoint setting is not a plain https URL; using the default", undefined, "FrontDesk");
+  return fallback;
+}
+
+/** A small per-site budget, in memory. The plugin also keeps its own monthly allowance. */
+function createSiteBudget(clock: () => number = Date.now) {
+  const windows = new Map<string, { start: number; count: number }>();
+  return (siteId: string): boolean => {
+    const now = clock();
+    const w = windows.get(siteId);
+    if (!w || now - w.start >= 60_000) {
+      if (windows.size > 10_000) windows.clear();
+      windows.set(siteId, { start: now, count: 1 });
+      return true;
+    }
+    w.count += 1;
+    return w.count <= SITE_REQUESTS_PER_MINUTE;
+  };
+}
+
+function send(res: Response, answer: HttpAnswer): void {
+  for (const [name, value] of Object.entries(answer.headers)) res.setHeader(name, value);
+  // The signature covers these exact bytes, so they are sent as-is (no JSON re-encoding).
+  res.status(answer.status).send(answer.body);
+}
+
+function rawBodyOf(req: Request): string | null {
+  const raw = (req as Request & { rawBody?: unknown }).rawBody;
+  return Buffer.isBuffer(raw) ? raw.toString("utf8") : null;
+}
+
+export function registerFrontDeskRoutes(app: Express): void {
+  const featureEndpoint = httpsUrl(process.env.TZFD_FEATURE_ENDPOINT, DEFAULT_FEATURE_ENDPOINT);
+  const pairingEndpoint = httpsUrl(process.env.TZFD_PAIRING_ENDPOINT, new URL(TZFD_PAIR_PATH, featureEndpoint).href);
+  const service = createFrontDeskService({
+    store: createPostgresFrontDeskStore(pool as unknown as PgPool),
+    // Site secrets use the same key as other stored credentials (CREDENTIAL_ENCRYPTION_KEY). Missing key: 503.
+    crypto: { encrypt: (plain) => encryptCredentialValue(plain), decrypt: (stored) => decryptCredentialValue(stored) },
+    model: createOpenAiFrontDeskModel(),
+    featureEndpoint,
+    allowRequest: createSiteBudget(),
+  });
+
+  const pairLimiter = createRateLimiter({ windowMs: 15 * 60 * 1000, maxRequests: 20, keyGenerator: (req) => `tzfd-pair:${req.ip}` });
+  const aiLimiter = createRateLimiter({ windowMs: 60 * 1000, maxRequests: 600, keyGenerator: (req) => `tzfd-ai:${req.ip}` });
+
+  app.post(TZFD_PAIR_PATH, pairLimiter, async (req: Request, res: Response) => {
+    try {
+      const raw = rawBodyOf(req);
+      if (raw === null) return send(res, { status: 400, headers: { "Content-Type": "application/json" }, body: '{"error":"bad_request"}' });
+      send(res, await service.pair(raw, req.headers as Record<string, unknown>));
+    } catch (error) {
+      logger.error("Front Desk pairing failed", error, "FrontDesk");
+      res.status(503).json({ error: "unavailable" });
+    }
+  });
+
+  app.post(TZFD_AI_PATH, aiLimiter, async (req: Request, res: Response) => {
+    try {
+      const raw = rawBodyOf(req);
+      if (raw === null) return send(res, { status: 400, headers: { "Content-Type": "application/json" }, body: '{"error":"bad_request"}' });
+      send(res, await service.handleAi(raw, req.headers as Record<string, unknown>));
+    } catch (error) {
+      logger.error("Front Desk AI request failed", error, "FrontDesk");
+      res.status(503).json({ error: "unavailable" });
+    }
+  });
+
+  // Same chain as the company controls routes: authenticate, admin role, company scope, rate limit.
+  const requireAdmin = requireRole("admin") as unknown as RequestHandler;
+  const companyScope = requireCompanyScope();
+
+  app.get(FRONT_DESK_CONNECTIONS_PATH, authenticateToken, requireAdmin, companyScope, apiRateLimiter, async (req: Request, res: Response) => {
+    try {
+      res.setHeader("Cache-Control", "no-store");
+      res.json({ connections: await service.listConnections(getCompanyScope(req)), pairingEndpoint, featureEndpoint });
+    } catch (error) {
+      logger.error("Front Desk: list connections failed", error, "FrontDesk");
+      res.status(503).json({ error: "unavailable" });
+    }
+  });
+
+  app.post(FRONT_DESK_CONNECTIONS_PATH, authenticateToken, requireAdmin, companyScope, apiRateLimiter, async (req: Request, res: Response) => {
+    try {
+      const companyId = getCompanyScope(req);
+      const created = await service.createConnection(companyId, String((req as AuthRequest).userId ?? ""), req.body?.label);
+      res.setHeader("Cache-Control", "no-store");
+      res.status(201).json({
+        ...created,
+        pairingEndpoint,
+        featureEndpoint,
+        // For the site's wp-config.php. The secret is shown here once and cannot be read back later.
+        wpConfig: [
+          `define( 'TZFD_CENTRAL_SITE_SECRET', '${created.siteSecret}' );`,
+          `define( 'TZFD_AI_PAIRING_ENDPOINT', '${pairingEndpoint}' );`,
+        ].join("\n"),
+      });
+    } catch (error) {
+      logger.error("Front Desk: create connection failed", error, "FrontDesk");
+      res.status(503).json({ error: "unavailable" });
+    }
+  });
+
+  app.post(`${FRONT_DESK_CONNECTIONS_PATH}/:id/pairing-code`, authenticateToken, requireAdmin, companyScope, apiRateLimiter, async (req: Request, res: Response) => {
+    try {
+      if (!ID.test(req.params.id)) return res.status(404).json({ error: "not_found" });
+      const code = await service.newPairingCode(getCompanyScope(req), req.params.id);
+      if (!code) return res.status(404).json({ error: "not_found" });
+      res.setHeader("Cache-Control", "no-store");
+      res.json(code);
+    } catch (error) {
+      logger.error("Front Desk: new pairing code failed", error, "FrontDesk");
+      res.status(503).json({ error: "unavailable" });
+    }
+  });
+
+  app.delete(`${FRONT_DESK_CONNECTIONS_PATH}/:id`, authenticateToken, requireAdmin, companyScope, apiRateLimiter, async (req: Request, res: Response) => {
+    try {
+      if (!ID.test(req.params.id)) return res.status(404).json({ error: "not_found" });
+      const ok = await service.revokeConnection(getCompanyScope(req), req.params.id);
+      if (!ok) return res.status(404).json({ error: "not_found" });
+      res.json({ revoked: true });
+    } catch (error) {
+      logger.error("Front Desk: revoke connection failed", error, "FrontDesk");
+      res.status(503).json({ error: "unavailable" });
+    }
+  });
+}
