@@ -91,3 +91,8 @@ test('invalid ports never establish a verified session mode', () => {
 test('invalid DNS labels cannot yield a host-verified session',()=>{
  for(const host of ['-syncedat.work','syncedat-.work','a'.repeat(64)+'.work']) assert.equal(sessionDeskMode(host,config).source,'default');
 });
+
+test('the app. subdomains resolve to their modes by default (owner, 2026-12-13)', () => {
+  assert.deepEqual(sessionDeskMode('app.superchargedat.work', DEFAULT_DESK_MODE_CONFIG), { mode: 'workforce', source: 'host' });
+  assert.deepEqual(sessionDeskMode('app.syncedat.work', DEFAULT_DESK_MODE_CONFIG), { mode: 'comms', source: 'host' });
+});

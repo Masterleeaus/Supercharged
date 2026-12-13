@@ -56,6 +56,15 @@ export interface BookingServiceDeps {
   /** Defaults to the CHATBOT_BOOKINGS_ENABLED flag. Tests pass it explicitly. */
   enabled?: boolean;
   events?: BookingEventSink;
+  /**
+   * Records that a customer who books and gives an email may get email about that booking (#553). The pre-send gate
+   * reads these records. A failure is logged by the caller's recorder and never fails the booking.
+   */
+  consent?: BookingConsentRecorder;
+}
+
+export interface BookingConsentRecorder {
+  record(input: { companyId: string; channel: "email"; address: string; action: "opt_in"; source: "contact"; at: Date }): Promise<void>;
 }
 
 export interface BookingService {
@@ -117,6 +126,17 @@ export function createBookingService(deps: BookingServiceDeps): BookingService {
 
   const emit = async (companyId: string, name: BookingEventName, payload: Record<string, unknown>) => {
     await events.emit(companyId, createBookingEvent(name, payload, now()));
+  };
+
+  /** The customer gave this email to book, so booking messages to it are allowed. An opt-out still wins. */
+  const recordBookingConsent = async (scope: string, record: AppointmentRecord): Promise<void> => {
+    const email = record.customerEmail;
+    if (!deps.consent || typeof email !== "string" || email.trim() === "") return;
+    try {
+      await deps.consent.record({ companyId: scope, channel: "email", address: email, action: "opt_in", source: "contact", at: now() });
+    } catch {
+      // The booking stands. Without the record the reminder is refused as no_consent, which errs on the side of not sending.
+    }
   };
 
   /** Shared path for book() and waitlist(). Validates, checks working hours, then writes. */
@@ -229,6 +249,7 @@ export function createBookingService(deps: BookingServiceDeps): BookingService {
       const scope = requireCompanyId(companyId);
       ensureEnabled();
       const record = await createAppointment(scope, input, "confirmed");
+      await recordBookingConsent(scope, record);
       await emit(scope, "appointment.booked", summarise(record));
       return record;
     },

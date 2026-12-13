@@ -1,7 +1,7 @@
 # InterServer release and deployment boundary
 
 **Repository class:** saas  
-**Live destination:** superchargedat.work
+**Live destination:** app.superchargedat.work (the app; superchargedat.work stays the landing page)
 
 Node/Vite application with existing multi-stage Dockerfile; deploy an immutable container to its own VPS service.
 
@@ -24,7 +24,7 @@ Node/Vite application with existing multi-stage Dockerfile; deploy an immutable 
 ## InterServer inventory to confirm
 - Actual DirectAdmin domain document root, account username and whether SSH/symlinks are permitted.
 - VPS IP/SSH host key, application runtime (systemd, Docker Compose or other), isolated service paths and ports.
-- Actual SaaS domain routing: `scheduledat.work`, `sortedat.work`, `skilledat.work`, `superchargedat.work`. Central's host name is unconfirmed.
+- Actual SaaS domain routing: `scheduledat.work`, `sortedat.work`, `skilledat.work`, `superchargedat.work`. The apps run on app. subdomains (app.superchargedat.work, app.syncedat.work, app.scheduledat.work, app.sortedat.work, app.skilledat.work), and Central signs in at titanzero.pro (owner, 2026-12-13).
 - Database engine/owners, exact migration chain, backup restore point, proxy/TLS configuration, health endpoints and queue/job worker stop/start order.
 
 ## Rollback

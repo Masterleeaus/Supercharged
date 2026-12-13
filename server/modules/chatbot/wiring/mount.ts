@@ -124,6 +124,8 @@ export type ChatbotWiringDb = NodePgDatabase<any>;
 export interface ChatbotWiringDeps {
   /** Desk database handle (db in server/db.ts). Every storage is bound to it. */
   db: ChatbotWiringDb;
+  /** Durable consent store (#553). A booking with an email records an email opt-in for that customer. */
+  bookingConsent?: import("../bookings/booking-service.ts").BookingConsentRecorder;
   /** Environment for every flag. Pass process.env in production. */
   env: Record<string, string | undefined>;
   /** Verifies the caller for the authenticated surfaces (builder, bookings, content). Answers 401 when unauthenticated. */
@@ -292,7 +294,7 @@ export function mountChatbotModule(app: Pick<Express, "use">, deps: ChatbotWirin
   if (readFlag(WIRING_FLAGS.BOOKINGS, env)) {
     const secretBox = requireDep(deps.secretBox, WIRING_FLAGS.BOOKINGS, "secretBox");
     const storage = createDrizzleBookingStorage({ db: deps.db, secretBox: secretBox as unknown as Parameters<typeof createDrizzleBookingStorage>[0]["secretBox"], now: clock });
-    const service = createBookingService({ storage, now: clock, enabled: true });
+    const service = createBookingService({ storage, now: clock, enabled: true, consent: deps.bookingConsent });
     const router = createBookingRouter({
       service: createBookingRoutesService({ service, storage }),
       authenticate: deps.authenticate,
