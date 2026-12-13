@@ -3,6 +3,7 @@
  * the Plivo SMS route (comms/inbound-optout.ts), so one keyword means the same thing on both paths.
  * Pure orchestration: the suppression list and the reply sender are injected.
  */
+import { recordPhoneOptOut } from '../comms/receptionist-rules.ts';
 import { handleInboundOptOut } from '../comms/inbound-optout.ts';
 import { parseOptOutKeyword } from '../comms/consent.ts';
 import type { SuppressionList } from '../comms/suppression.ts';
@@ -68,6 +69,9 @@ export async function applyInboundKeyword(input: InboundKeywordInput): Promise<'
   const result = handleInboundOptOut({ companyId, channel: optOutChannel, from: address, body, suppression, now });
   if (result.action === 'not_changed' && result.reason !== 'not_opt_out') return 'failed';
   if (result.action === 'none' || result.action === 'not_changed') return 'none';
+
+  // #556: a STOP on one phone-keyed channel covers the caller's number on all of them (sms, whatsapp, phone).
+  if (result.action === 'suppressed' && !recordPhoneOptOut(suppression, companyId, address).ok) return 'failed';
 
   const kind = result.action === 'suppressed' ? 'stop' : 'start';
   await sendReply({

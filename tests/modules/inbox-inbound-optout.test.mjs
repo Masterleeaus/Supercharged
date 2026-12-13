@@ -143,13 +143,12 @@ test('inbox: when the confirmation cannot be handed over, the delivery fails and
   assert.deepEqual(ctx.replies.map((r) => r.kind), ['stop']);
 });
 
-test('inbox: opt-out is per channel, so an SMS STOP does not block WhatsApp to the same number', async () => {
+test('inbox: an SMS STOP covers the same number on WhatsApp too (#556)', async () => {
   const ctx = build();
   await ctx.service.recordInbound(CO_A, inbound('STOP', 'ext-1'));
   const wa = await ctx.service.recordInbound(CO_A, inbound('hello', 'wa-1', { channel: 'whatsapp' }));
-  const sent = await ctx.service.sendAsStaff(CO_A, HUMAN, wa.thread.id, 'Hello');
 
-  assert.equal(sent.status, 'queued');
+  await assert.rejects(() => ctx.service.sendAsStaff(CO_A, HUMAN, wa.thread.id, 'Hello'), { code: 'forbidden' });
 });
 
 test('inbox: a STOP for company A does not block company B', async () => {
