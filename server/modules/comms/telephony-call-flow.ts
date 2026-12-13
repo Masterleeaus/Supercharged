@@ -16,7 +16,7 @@
  * - A booking request is handed to Scheduled only when the customer has confirmed it in this call. The
  *   Scheduled booking engine commits it, not this module.
  */
-import type { PreSendBlockReason, PreSendGate } from './presend-gate.ts';
+import type { PreSendBlockReason, PreSendDecision, PreSendGate } from './presend-gate.ts';
 
 export const CALL_EVENTS = [
   'call_answered',
@@ -111,9 +111,9 @@ export async function decideCallFlow(input: CallFlowInput, deps: CallFlowDeps): 
       // The gate's check does not write the audit record. The caller must, so the block is never silent.
       await deps.gate.recordBlock(
         { companyId: tenantId, channel: 'sms', surface: 'inbox', actorId: input.actorId },
-        decision.reason,
+        (decision as Extract<PreSendDecision, { allowed: false }>).reason,
       );
-      return { ok: true, actions, blocked: decision.reason };
+      return { ok: true, actions, blocked: (decision as Extract<PreSendDecision, { allowed: false }>).reason };
     }
 
     case 'human_requested':

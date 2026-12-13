@@ -32,6 +32,9 @@ import { ElevenLabsPoolService } from "./elevenlabs-pool";
 import { getAppointmentToolForAgent } from "./appointment-elevenlabs-tool";
 import { logger } from "../utils/logger";
 import { tryGetRAGWebhookSecret, getRAGWebhookSecret, validateRAGWebhookToken } from "./rag-webhook-secret";
+// Named re-exports keep the old import path working (server/routes/webhook-modules/tool-webhooks.ts imports
+// validateRAGWebhookToken from this module by name).
+export { getRAGWebhookSecret, validateRAGWebhookToken };
 
 // Webhook tool configuration for ElevenLabs
 export interface RAGWebhookToolConfig {

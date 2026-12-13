@@ -14,7 +14,9 @@
  * route.
  */
 import { readVoltAgentFlags } from '../flags.ts';
-import type { RunEngine, RunRecord, RunToolCall } from '../../../workforce/runtime/run.ts';
+import type { RunEngine, RunRecord, RunToolCall, RunToolResult } from '../../../workforce/runtime/run.ts';
+
+type RunToolFailure = Extract<RunToolResult, { ok: false }>;
 
 export type WorkflowEngine = Pick<RunEngine, 'callTool' | 'resumeAfterApproval'>;
 
@@ -62,7 +64,7 @@ export function createApprovalStep(options: { engine: WorkflowEngine; env?: Node
     async start({ companyId, runId, call }) {
       assertEnabled(env);
       const res = await engine.callTool(companyId, runId, call);
-      if (!res.ok) return { status: 'failed', runId, reason: res.reason };
+      if (!res.ok) return { status: 'failed', runId, reason: (res as RunToolFailure).reason };
 
       const tool = res.tool;
       if (tool.outcome === 'executed') {
@@ -79,12 +81,13 @@ export function createApprovalStep(options: { engine: WorkflowEngine; env?: Node
       const res = await engine.resumeAfterApproval(companyId, runId, call);
 
       if (!res.ok) {
+        const failure = res as RunToolFailure;
         // The engine refuses without side effects when the wait is already settled, so nothing runs twice and the
         // stored run is left as it is. Report where the run stands instead.
-        if (res.reason === 'run_not_awaiting_approval' || res.reason === 'no_pending_approval') {
+        if (failure.reason === 'run_not_awaiting_approval' || failure.reason === 'no_pending_approval') {
           return { status: 'already_resolved', runId, runStatus: res.run?.status ?? 'unknown' };
         }
-        return { status: 'failed', runId, reason: res.reason };
+        return { status: 'failed', runId, reason: failure.reason };
       }
 
       if (res.run.status === 'failed') {

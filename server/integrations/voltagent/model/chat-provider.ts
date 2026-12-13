@@ -60,7 +60,8 @@ class VoltAgentChatProvider implements ChatProviderContract {
     const started = Date.now();
     const converted = toModelMessages(input?.messages);
     if (!converted.ok) {
-      return failure(this.name, converted.error, null, false, started);
+      // tsconfig is not strict, so the boolean discriminant does not narrow; read the error branch explicitly.
+      return failure(this.name, (converted as Extract<Converted, { ok: false }>).error, null, false, started);
     }
 
     const signal = input.options?.abortSignal instanceof AbortSignal ? input.options.abortSignal : undefined;

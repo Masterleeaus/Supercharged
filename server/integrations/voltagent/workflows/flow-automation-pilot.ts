@@ -104,7 +104,8 @@ export async function resumeFlowAutomationPilot(
     return { status: 'suspended', completed, suspendedStep, approvalId: res.approvalId };
   }
   if (res.status !== 'completed') {
-    const reason = res.status === 'refused' || res.status === 'failed' ? res.reason : res.status;
+    // Only refused and failed are left here; both carry a reason.
+    const reason = res.reason;
     return { status: res.status === 'failed' ? 'failed' : 'refused', completed, failedStep: suspendedStep, reason };
   }
   completed.push(suspendedStep);
