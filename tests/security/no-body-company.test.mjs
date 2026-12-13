@@ -20,7 +20,9 @@ const FILES = [
   ...FLOW_FILES,
   'server/routes/template-routes.ts',
   'server/routes/incoming-connections-routes.ts',
+  'server/routes/incoming-connections-diagnostics-routes.ts',
   'server/routes/crm-routes.ts',
+  'server/routes/crm-lead-ops-routes.ts',
   'server/modules/chatbot/chatbot-routes.ts',
 ];
 const DIRS = ['server/modules/booking-agent'];

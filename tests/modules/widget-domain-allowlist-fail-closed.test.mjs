@@ -8,6 +8,7 @@ import { readFileSync } from "node:fs";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { widgetRequestDomain, isWidgetDomainAllowed } from "../../server/modules/widget/domain-gate.ts";
+import { readWidgetRouteSources } from "../security/widget-route-sources.mjs";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const ROOT = join(HERE, "..", "..");
@@ -41,7 +42,7 @@ test("empty or missing allowlist keeps the open behaviour, with or without heade
 });
 
 test("the config route calls the helper and no longer skips the check on an empty domain", () => {
-  const src = readFileSync(join(ROOT, "server/modules/widget/public-widget-routes.ts"), "utf8");
+  const src = readWidgetRouteSources();
   assert.ok(src.includes("isWidgetDomainAllowed(widget.allowedDomains, domain)"));
   assert.ok(!src.includes("if (domain && !widgetService.validateDomain(widget, domain))"));
 });
@@ -58,7 +59,7 @@ test("session-start rejects absent Origin/Referer even when client claims an all
 });
 
 test("session-start checks observed domain before credit or session allocation", () => {
-  const src = readFileSync(join(ROOT, "server/modules/widget/public-widget-routes.ts"), "utf8");
+  const src = readWidgetRouteSources();
   const start = src.indexOf("router.post('/widget/session/start'");
   const end = src.indexOf("router.post('/widget/session/:sessionId/connect'", start);
   assert.ok(start >= 0 && end > start, "session route section must remain present");

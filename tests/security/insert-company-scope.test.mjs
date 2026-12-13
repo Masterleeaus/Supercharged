@@ -7,12 +7,13 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { WEBHOOK_BARREL, readWebhookRouteSources } from './webhook-route-sources.mjs';
+import { WIDGET_ROUTES, readWidgetRouteSources } from './widget-route-sources.mjs';
 
 // Silence logging: these modules log on use, and test output must not reach stdout.
 for (const m of ['log', 'info', 'warn', 'error']) console[m] = () => {};
 
 const ROOT = new URL('../../', import.meta.url);
-const read = (rel) => (rel === WEBHOOK_BARREL ? readWebhookRouteSources() : fs.readFileSync(new URL(rel, ROOT), 'utf8'));
+const read = (rel) => (rel === WEBHOOK_BARREL ? readWebhookRouteSources() : rel === WIDGET_ROUTES ? readWidgetRouteSources() : fs.readFileSync(new URL(rel, ROOT), 'utf8'));
 
 const FILES = {
   webhook: WEBHOOK_BARREL, // barrel plus server/routes/webhook-modules/*, see readWebhookRouteSources

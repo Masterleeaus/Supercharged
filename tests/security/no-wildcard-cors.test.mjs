@@ -8,8 +8,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import { WIDGET_ROUTES, readWidgetRouteSources } from './widget-route-sources.mjs';
 
-const read = (rel) => fs.readFileSync(new URL('../../' + rel, import.meta.url), 'utf8');
+const read = (rel) => (rel === WIDGET_ROUTES ? readWidgetRouteSources() : fs.readFileSync(new URL('../../' + rel, import.meta.url), 'utf8'));
 
 const FILES = [
   'server/routes/public-routes.ts',

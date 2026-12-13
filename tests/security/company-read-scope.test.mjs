@@ -36,11 +36,18 @@ const FLOW_FILES = [
     .map((f) => `server/routes/flow-automation/${f}`),
 ];
 const flowSource = FLOW_FILES.map(read).join('\n');
-const sourceOf = (rel) => (FLOW_FILES.includes(rel) ? flowSource : read(rel));
+// The incoming-connections routes are split too (issue #17): the entry file defines companyForRead
+// and passes it to the diagnostics module.
+const CONNECTION_FILES = [
+  'server/routes/incoming-connections-routes.ts',
+  'server/routes/incoming-connections-diagnostics-routes.ts',
+];
+const connectionSource = CONNECTION_FILES.map(read).join('\n');
+const sourceOf = (rel) => (FLOW_FILES.includes(rel) ? flowSource : CONNECTION_FILES.includes(rel) ? connectionSource : read(rel));
 
 const ROUTE_FILES = [
   ...FLOW_FILES,
-  'server/routes/incoming-connections-routes.ts',
+  ...CONNECTION_FILES,
   'server/engines/twilio-openai/routes/twilio-openai-incoming-connections.ts',
 ];
 
