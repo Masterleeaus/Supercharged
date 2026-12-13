@@ -64,6 +64,23 @@ test('the ratchet-allow-any comment lets a justified line through, and files out
   }
 });
 
+test('moved lines are not new: moving an any line to another file passes, adding a second copy fails', () => {
+  const moved = repo({ 'server/a.ts': 'export const keep = 1;\n', 'server/b.ts': 'export const old: any = 1;\n' });
+  try {
+    assert.equal(run(moved, 'base').status, 0);
+  } finally {
+    rmSync(moved, { recursive: true, force: true });
+  }
+  const copied = repo({ 'server/a.ts': 'export const keep = 1;\n', 'server/b.ts': 'export const old: any = 1;\nexport const old: any = 1;\n' });
+  try {
+    const out = run(copied, 'base');
+    assert.equal(out.status, 1);
+    assert.match(out.stderr, /1 new explicit any/);
+  } finally {
+    rmSync(copied, { recursive: true, force: true });
+  }
+});
+
 test('--count reports the total and never fails', () => {
   const dir = repo({ 'server/b.ts': 'export const v: any = 2;\n' });
   try {
