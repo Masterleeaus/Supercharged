@@ -46,10 +46,9 @@ import { findCallForWebhook } from '../../services/call-matcher';
  * - Stores both AI-collected and verified phone numbers for discrepancy detection
  * 
  * Security: The secret is read from the X-Appointment-Webhook-Secret header and compared in constant time.
- * The legacy URL-token route is accepted only when APPOINTMENT_WEBHOOK_ALLOW_URL_TOKEN is exactly "true" (off by default).
+ * The legacy URL-token route was removed (issue #343, owner decision 2026-11-18).
  *
- * Endpoints: POST /api/webhooks/elevenlabs/appointment/:elevenLabsAgentId (header auth)
- *            POST /api/webhooks/elevenlabs/appointment/:token/:elevenLabsAgentId (legacy, time-bounded)
+ * Endpoint: POST /api/webhooks/elevenlabs/appointment/:elevenLabsAgentId (header auth)
  */
 export async function handleAppointmentToolWebhook(req: Request, res: Response) {
   // CRITICAL: Log immediately on entry - before ANY async operations
@@ -58,7 +57,7 @@ export async function handleAppointmentToolWebhook(req: Request, res: Response) 
   logger.info(`📅 [Appointment Webhook] ===== WEBHOOK HIT =====`);
   logger.info(`📅 [Appointment Webhook] Timestamp: ${new Date().toISOString()}`);
 
-  const { token: urlToken, agentId: elevenLabsAgentId } = req.params;
+  const { agentId: elevenLabsAgentId } = req.params;
   const { callId } = req.query;
 
   logger.info(`📅 [Appointment Webhook] Agent: ${elevenLabsAgentId}, CallId: ${callId || 'none'}`);
@@ -67,13 +66,12 @@ export async function handleAppointmentToolWebhook(req: Request, res: Response) 
     // NOTE: Using static imports (at top of file) instead of dynamic imports
     // Dynamic imports added 200-500ms latency causing ElevenLabs timeouts
 
-    // Secret travels in the X-Appointment-Webhook-Secret header. The legacy URL token is honoured only
-    // only when APPOINTMENT_WEBHOOK_ALLOW_URL_TOKEN is exactly "true" (off by default, time-bounded migration).
+    // Secret travels in the X-Appointment-Webhook-Secret header only.
     const rawHeaderToken = req.get(APPOINTMENT_WEBHOOK_SECRET_HEADER);
-    let auth: { ok: boolean; via: 'header' | 'url' | null };
+    let auth: { ok: boolean; via: 'header' | null };
     try {
       auth = authenticateAppointmentRequest(
-        { headerToken: rawHeaderToken, pathToken: urlToken },
+        { headerToken: rawHeaderToken },
         getAppointmentWebhookSecret(),
       );
     } catch {
@@ -85,9 +83,6 @@ export async function handleAppointmentToolWebhook(req: Request, res: Response) 
         success: false,
         error: "Unauthorized: Invalid authentication token"
       });
-    }
-    if (auth.via === 'url') {
-      logger.warn(`📅 [Appointment Webhook] Legacy URL-token auth used; migrate this tool to the header`);
     }
 
     logger.info(`📅 [Appointment Webhook] Authentication successful`);

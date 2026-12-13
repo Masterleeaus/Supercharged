@@ -44,7 +44,6 @@ export function registerProviderWebhookRoutes(app: Express): void {
   app.post("/api/webhooks/elevenlabs/rag-tool/:agentId", handleRAGToolWebhook); // Legacy: header auth
   // Appointment booking tool webhook - called by ElevenLabs when appointment node executes
   app.post("/api/webhooks/elevenlabs/appointment/:agentId", handleAppointmentToolWebhook); // Secret in X-Appointment-Webhook-Secret header
-  app.post("/api/webhooks/elevenlabs/appointment/:token/:agentId", handleAppointmentToolWebhook); // Legacy URL token: off unless APPOINTMENT_WEBHOOK_ALLOW_URL_TOKEN="true" (see isLegacyAppointmentUrlTokenAllowed)
   // Form submission tool webhook - called by ElevenLabs when form node executes
   app.post("/api/webhooks/elevenlabs/form/:token/:formId/:agentId", handleFormSubmissionWebhook);
   // Play audio tool webhook - called by ElevenLabs when play_audio node executes
@@ -95,16 +94,11 @@ export function registerProviderWebhookRoutes(app: Express): void {
     }
     next();
   };
-  // Secret in the X-Appointment-Webhook-Secret header (issue #343). The token path route is kept only as a
-  // time-bounded bridge and answers 401 unless APPOINTMENT_WEBHOOK_ALLOW_URL_TOKEN="true".
+  // Secret in the X-Appointment-Webhook-Secret header only (issue #343). The legacy token path routes were removed.
   app.post("/api/elevenlabs/tools/play-audio/:agentId", playAudioAuthorize, handlePlayAudioToolWebhook);
-  app.post("/api/elevenlabs/tools/play-audio/:token/:agentId", playAudioAuthorize, handlePlayAudioToolWebhook);
 }
 
-/**
- * Header-first check for appointment-family tool calls. The path token counts only while the legacy
- * URL-token flag allows it (see authenticateAppointmentRequest). Fails closed when no secret is configured.
- */
+/** Header check for appointment-family tool calls. Fails closed when no secret is configured. */
 function isAppointmentToolAuthorized(req: Request): boolean {
   let secret: string;
   try {
@@ -113,7 +107,7 @@ function isAppointmentToolAuthorized(req: Request): boolean {
     return false;
   }
   return authenticateAppointmentRequest(
-    { headerToken: req.get(APPOINTMENT_WEBHOOK_SECRET_HEADER), pathToken: req.params.token },
+    { headerToken: req.get(APPOINTMENT_WEBHOOK_SECRET_HEADER) },
     secret,
   ).ok;
 }

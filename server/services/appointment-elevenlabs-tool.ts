@@ -76,15 +76,6 @@ export function getAppointmentWebhookSecret(): string {
 /** Header that carries the shared secret on tool calls. The secret never appears in a URL. */
 export const APPOINTMENT_WEBHOOK_SECRET_HEADER = 'x-appointment-webhook-secret';
 
-/**
- * Legacy URL-token route (/appointment/:token/:agentId) is OFF by default (issue #343). It is accepted only
- * when APPOINTMENT_WEBHOOK_ALLOW_URL_TOKEN is exactly "true", as a temporary bridge for tools configured
- * before the header cutover. Remove the flag and the route once those tools are re-synced.
- */
-export function isLegacyAppointmentUrlTokenAllowed(env: NodeJS.ProcessEnv = process.env): boolean {
-  return env.APPOINTMENT_WEBHOOK_ALLOW_URL_TOKEN === 'true';
-}
-
 /** Constant-time comparison of a presented token against the configured secret. */
 export function appointmentTokenMatches(providedToken: string | undefined, secret: string): boolean {
   if (!providedToken || !secret) {
@@ -99,19 +90,15 @@ export function appointmentTokenMatches(providedToken: string | undefined, secre
 }
 
 /**
- * Decide whether a booking request is authenticated. The header is preferred. The URL token is
- * accepted only while the legacy flag allows it, and a request presenting both must match on the header.
+ * Decide whether a booking request is authenticated. Only the X-Appointment-Webhook-Secret header counts.
  */
 export function authenticateAppointmentRequest(
-  input: { headerToken?: string; pathToken?: string },
+  input: { headerToken?: string },
   secret: string,
-  env: NodeJS.ProcessEnv = process.env,
-): { ok: boolean; via: 'header' | 'url' | null } {
+): { ok: boolean; via: 'header' | null } {
+  // Header only. The legacy URL-token routes were removed on the owner's decision of 2026-11-18 (issue #343).
   if (input.headerToken !== undefined) {
     return { ok: appointmentTokenMatches(input.headerToken, secret), via: 'header' };
-  }
-  if (input.pathToken !== undefined && isLegacyAppointmentUrlTokenAllowed(env)) {
-    return { ok: appointmentTokenMatches(input.pathToken, secret), via: 'url' };
   }
   return { ok: false, via: null };
 }

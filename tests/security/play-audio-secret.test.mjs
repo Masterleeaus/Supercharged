@@ -21,9 +21,9 @@ test('play-audio header route exists and runs the shared authorizer before the h
   assert.match(body, /res\.status\(401\)/, 'unauthorized requests must get 401');
 });
 
-test('legacy token path route stays behind the same authorizer (flag-gated)', () => {
+test('legacy token path route is removed and auth reads only the header', () => {
   const src = read(ROUTES);
-  assert.ok(src.includes(LEGACY_ROUTE), 'legacy token route must use the same authorizer');
+  assert.ok(!src.includes(LEGACY_ROUTE), 'legacy token route must stay removed (issue #343)');
   assert.match(src, /authenticateAppointmentRequest\(/);
   assert.match(src, /headerToken: req\.get\(APPOINTMENT_WEBHOOK_SECRET_HEADER\)/);
 });

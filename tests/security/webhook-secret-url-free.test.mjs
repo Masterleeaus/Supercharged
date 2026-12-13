@@ -29,7 +29,6 @@ register('data:text/javascript,' + encodeURIComponent(RESOLVE_HOOK), import.meta
 const FAKE_SECRET = 'fake-appointment-secret-for-tests-0002';
 process.env.APPOINTMENT_WEBHOOK_SECRET = FAKE_SECRET;
 process.env.NODE_ENV = 'test';
-delete process.env.APPOINTMENT_WEBHOOK_ALLOW_URL_TOKEN;
 
 const { APPOINTMENT_WEBHOOK_SECRET_HEADER, authenticateAppointmentRequest } = await import('../../server/services/appointment-elevenlabs-tool.ts');
 const { getPlayAudioWebhookTool } = await import('../../server/services/play-audio-elevenlabs-tool.ts');
@@ -60,14 +59,21 @@ test('header-first authentication: missing, wrong and right header', () => {
   assert.equal(authenticateAppointmentRequest({ headerToken: FAKE_SECRET, pathToken: undefined }, FAKE_SECRET, {}).ok, true);
 });
 
-test('URL token is refused when the legacy flag is off, even when correct', () => {
-  assert.equal(authenticateAppointmentRequest({ headerToken: undefined, pathToken: FAKE_SECRET }, FAKE_SECRET, {}).ok, false);
-  assert.equal(authenticateAppointmentRequest({ headerToken: undefined, pathToken: FAKE_SECRET }, FAKE_SECRET, { APPOINTMENT_WEBHOOK_ALLOW_URL_TOKEN: 'true' }).ok, true);
+test('a URL token is never accepted, even when correct and even with the old flag set', () => {
+  process.env.APPOINTMENT_WEBHOOK_ALLOW_URL_TOKEN = 'true';
+  try {
+    assert.equal(authenticateAppointmentRequest({ headerToken: undefined, pathToken: FAKE_SECRET }, FAKE_SECRET).ok, false);
+    assert.equal(authenticateAppointmentRequest({ headerToken: 'not-the-secret-value-xxxxxxxxxxxx', pathToken: FAKE_SECRET }, FAKE_SECRET).ok, false);
+  } finally {
+    delete process.env.APPOINTMENT_WEBHOOK_ALLOW_URL_TOKEN;
+  }
 });
 
-test('a request with a wrong header is refused even if the URL token is correct and the flag is on', () => {
-  assert.equal(
-    authenticateAppointmentRequest({ headerToken: 'not-the-secret-value-xxxxxxxxxxxx', pathToken: FAKE_SECRET }, FAKE_SECRET, { APPOINTMENT_WEBHOOK_ALLOW_URL_TOKEN: 'true' }).ok,
-    false,
-  );
+test('no route or code path reads an appointment secret from the URL', () => {
+  const routes = read('server/routes/core/provider-webhook-routes.ts');
+  assert.ok(!routes.includes('/api/webhooks/elevenlabs/appointment/:token/'), 'legacy appointment token route is back');
+  assert.ok(!routes.includes('/api/elevenlabs/tools/play-audio/:token/'), 'legacy play-audio token route is back');
+  for (const rel of ['server/services/appointment-elevenlabs-tool.ts', 'server/routes/webhook-modules/appointment-tool-webhook.ts', 'server/routes/core/provider-webhook-routes.ts']) {
+    assert.ok(!read(rel).includes('APPOINTMENT_WEBHOOK_ALLOW_URL_TOKEN'), `${rel} still reads the legacy flag`);
+  }
 });

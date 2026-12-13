@@ -117,15 +117,12 @@ curl -s -o /dev/null -w "%{http_code}\n" -X POST "https://<host>/api/webhooks/el
 
 ## Appointment webhook URL-token cutover (issue #343)
 
-The legacy route `POST /api/webhooks/elevenlabs/appointment/:token/:agentId` is off by default. It answers only when `APPOINTMENT_WEBHOOK_ALLOW_URL_TOKEN` is exactly `true`. Current tools send the secret in the `X-Appointment-Webhook-Secret` header. Access logs redact the token segment of legacy paths.
+The legacy routes `POST /api/webhooks/elevenlabs/appointment/:token/:agentId` and `POST /api/elevenlabs/tools/play-audio/:token/:agentId` were removed on 2026-12-13, with the `APPOINTMENT_WEBHOOK_ALLOW_URL_TOKEN` flag (owner decision 2026-11-18: remove the legacy URL-token routes now). Tools send the secret only in the `X-Appointment-Webhook-Secret` header. Access logs still redact the token segment of any old path that is called.
 
 Owner steps, in order:
 
-1. Find tools still on the URL token. The server logs `Legacy URL-token auth used; migrate this tool to the header` for each such call. Note the agents named in those lines.
-2. Re-sync every affected agent so its book_appointment tool is rebuilt with the header. Do this for all agents, not only those in step 1.
-3. Rotate `APPOINTMENT_WEBHOOK_SECRET` on production. Any URL that carried the old secret may already sit in provider dashboards, proxy logs or earlier traces. Rotation makes those values useless. Set the new value in the environment, then re-sync (step 2) so the header carries it.
-4. Leave `APPOINTMENT_WEBHOOK_ALLOW_URL_TOKEN` unset. Set it to `true` only as a short bridge if a tool cannot be re-synced in time, and unset it again afterwards.
-5. Once the warning no longer appears, a follow-up change should remove the legacy route and the flag. This is tracked in #343.
+1. Re-sync every agent so its book_appointment and play_audio tools are rebuilt with the header. A tool still on the old URL now gets 404.
+2. Rotate `APPOINTMENT_WEBHOOK_SECRET` on production. Any URL that carried the old secret may already sit in provider dashboards, proxy logs or earlier traces. Rotation makes those values useless. Set the new value in the environment, then re-sync (step 1) so the header carries it.
 
 Do not paste the secret into an issue, PR, chat or CI output.
 
@@ -141,6 +138,5 @@ Decisions (2026-11-18):
 
 Owner-only items (not done in code):
 
-- Rotate `APPOINTMENT_WEBHOOK_SECRET` in production and re-sync every book_appointment tool. Steps 1-5 above. Earlier URLs may already sit in provider dashboards and proxy logs.
-- Run the provider sandbox or live ElevenLabs tool-call test against a real agent. Needs a live account and credentials.
-- Remove the legacy URL-token route and `APPOINTMENT_WEBHOOK_ALLOW_URL_TOKEN` after the warning stops appearing.
+- Rotate `APPOINTMENT_WEBHOOK_SECRET` in production and re-sync every book_appointment tool. Steps 1-2 above. Earlier URLs may already sit in provider dashboards and proxy logs.
+- A live ElevenLabs tool-call test is optional. The owner accepted local route tests in place of provider sandbox runs (2026-11-18, same decision as #319).
