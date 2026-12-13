@@ -1,0 +1,6 @@
+{
+  "issue": "#15",
+  "note": "Lines with explicit any under server/, shared/ and client/src/. CI fails above this number. Lower it whenever a change removes any. It was 2,881 when #15 was opened.",
+  "ceiling": 1487,
+  "updated": "2026-12-13"
+}
