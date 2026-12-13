@@ -19,6 +19,20 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm test
+      # Issue #15: record the explicit-any baseline on every PR (count only, never fails).
+      - name: Record explicit any baseline
+        run: node scripts/check-any-ratchet.mjs --count | tee -a "$GITHUB_STEP_SUMMARY"
+
+  licence-gate:
+    # Gating (issue #388, gate G1). Uses only git and node; no npm install is needed.
+    name: VoltAgent licence gate
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node scripts/check-voltagent-licence.mjs
 
   build:
     name: Build
@@ -251,6 +265,35 @@ jobs:
       - name: Verify company isolation of approvals and rules on real PostgreSQL
         run: node --test --experimental-transform-types tests/postgres/approvals-postgres-tenant.test.mjs
 
+  voltagent-pgvector:
+    # Issue #379. Runs the pgvector store against real PostgreSQL with the vector extension, including the
+    # G7 EXPLAIN check. Without the URL the test file skips, so this job sets it and the run must not skip.
+    name: VoltAgent pgvector store on PostgreSQL (G7)
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: pgvector/pgvector:pg16
+        env:
+          POSTGRES_PASSWORD: ci-only-throwaway-password
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      VOLTAGENT_TEST_DATABASE_URL: postgres://postgres:ci-only-throwaway-password@localhost:5432/postgres
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Verify pgvector store, tenant scope and HNSW plan on real PostgreSQL
+        run: node --test --experimental-transform-types tests/integrations/voltagent/vector-pg.test.mjs
+
   boot-fresh-db:
     # Gating (issue #124). Applies the base schema and every manifest migration, in order,
     # to an empty native PostgreSQL 16, then boots the built server until /health answers.
@@ -344,6 +387,33 @@ jobs:
       JWT_SECRET: ci-only-placeholder-jwt-secret-not-real
     steps:
       - uses: actions/checkout@v4
+      # The container refuses to start (fatal, exit 1) unless the database has the migrated schema and the
+      # restricted desk_app role. Prepare the throwaway database the same way the boot job does before the
+      # container starts, so the smoke test checks the app and not an empty database.
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - name: Prepare restricted application role for the smoke database
+        run: |
+          node --input-type=module <<'NODE'
+          import pg from 'pg';
+          const client = new pg.Client({ connectionString: process.env.DATABASE_URL });
+          await client.connect();
+          try {
+            const { rowCount } = await client.query("SELECT 1 FROM pg_roles WHERE rolname = 'desk_app'");
+            if (rowCount === 0) await client.query('CREATE ROLE desk_app NOLOGIN');
+          } finally {
+            await client.end();
+          }
+          NODE
+      - name: Apply migrations to the throwaway smoke database
+        env:
+          BOOT_PG_DISPOSABLE: 'true'
+          BOOT_PG_URL: ${{ env.DATABASE_URL }}
+        run: npm run boot:check
       - name: Build image
         run: docker build -t supercharged-ci .
       - name: Start container
