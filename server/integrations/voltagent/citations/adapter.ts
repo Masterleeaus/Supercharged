@@ -5,6 +5,8 @@
  * Checked against @voltagent/core 2.11.1 (dist/index.d.ts): that release declares no citation type, so
  * the output shape here is app-local, not a VoltAgent contract. Tenant check: chunks are loaded for the
  * tenant and any chunk whose company_id differs is dropped (see citation.ts).
+ *
+ * Licence: original TitanZero code. It copies no Mastra or VoltAgent source. See source/mastra-apache-only/README.md.
  */
 import { attachCitations, type ChunkRecord, type Citation } from '../../../services/ai-runtime/citation.ts';
 import type { RetrievalResult } from '../../../services/ai-runtime/retrieval.ts';

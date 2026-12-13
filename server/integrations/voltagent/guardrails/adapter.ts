@@ -12,6 +12,8 @@
  *
  * Fail closed: a missing or invalid tenant, a verdict that is not exactly { pass: true }, or a thrown
  * error all return { pass: false, action: 'block' }.
+ *
+ * Licence: original TitanZero code. It copies no Mastra or VoltAgent source. See source/mastra-apache-only/README.md.
  */
 import type { GuardrailContract, GuardrailVerdict } from '../../../services/ai-runtime/guardrail.ts';
 import { tryCompanyId } from '../../../services/ai-runtime/company.ts';
