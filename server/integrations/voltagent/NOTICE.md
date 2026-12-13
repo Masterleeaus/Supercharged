@@ -17,6 +17,7 @@ Each file below is original code. Its header says so, and the provenance scan fo
 - guard.ts
 - guardrails/adapter.ts
 - mcp/tools.ts
+- mcp/read-tools.ts
 - model/adapter.ts
 - model/chat-provider.ts
 - rag/chunker.ts
