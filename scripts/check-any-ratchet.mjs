@@ -2,15 +2,20 @@
 // Ratchet for explicit `any` (issue #15).
 // Fails when lines ADDED in this change (vs a base ref) use `any` in server/, shared/ or client/src/.
 // Existing `any` is not checked here: it is counted and reported only.
-// Usage: node scripts/check-any-ratchet.mjs [baseRef=origin/main] [--count]
+// Usage: node scripts/check-any-ratchet.mjs [baseRef=origin/main] [--count [--ceiling file.json]]
+// With --ceiling, the count fails when it is above the recorded ceiling, so the total can never
+// rise between releases. Lower the ceiling in the same change that removes `any`.
 // Escape hatch for a justified line: add the comment `ratchet-allow-any` on the same line.
 // Moved code is not new: an added line whose trimmed text matches a line removed in the same
 // change (one for one) does not count, so splitting a file does not trip the ratchet.
 import { execFileSync } from "node:child_process";
+import { readFileSync } from "node:fs";
 
 const args = process.argv.slice(2);
 const countOnly = args.includes("--count");
-const base = args.find((a) => !a.startsWith("--")) ?? "origin/main";
+const ceilingIndex = args.indexOf("--ceiling");
+const ceilingFile = ceilingIndex >= 0 ? args[ceilingIndex + 1] : null;
+const base = args.find((a, i) => !a.startsWith("--") && (ceilingIndex < 0 || i !== ceilingIndex + 1)) ?? "origin/main";
 const SCOPE = ["server", "shared", "client/src"];
 const EXT = /\.(ts|tsx|mts|cts)$/;
 const ANY = /(:\s*any\b(?!\s*=>)|\bas\s+any\b|<any>|\bany\[\])/;
@@ -20,7 +25,20 @@ const git = (argv) => execFileSync("git", argv, { encoding: "utf8", maxBuffer: 1
 if (countOnly) {
   const out = git(["grep", "-c", "-E", ":\\s*any\\b|\\bas\\s+any\\b", "--", ...SCOPE]);
   const total = out.split("\n").filter(Boolean).reduce((n, l) => n + Number(l.split(":").pop()), 0);
-  console.log(`explicit any occurrences (baseline count, not a failure): ${total}`);
+  if (!ceilingFile) {
+    console.log(`explicit any occurrences (baseline count, not a failure): ${total}`);
+    process.exit(0);
+  }
+  const ceiling = Number(JSON.parse(readFileSync(ceilingFile, "utf8")).ceiling);
+  if (!Number.isInteger(ceiling) || ceiling < 0) {
+    console.error(`any-ceiling: ${ceilingFile} has no whole-number "ceiling".`);
+    process.exit(1);
+  }
+  if (total > ceiling) {
+    console.error(`any-ceiling: ${total} lines with explicit any, above the ceiling of ${ceiling} in ${ceilingFile}.`);
+    process.exit(1);
+  }
+  console.log(`explicit any: ${total} lines, ceiling ${ceiling}.${total < ceiling ? ` Lower the ceiling to ${total} in ${ceilingFile}.` : ""}`);
   process.exit(0);
 }
 
