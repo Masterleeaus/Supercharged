@@ -12,8 +12,13 @@
 import {createHash, createHmac, randomBytes, timingSafeEqual} from 'node:crypto';
 
 export const AI_CONTRACT = 'tzfd-ai/1';
+/** The plugin renamed its contract with the Scheduling & Enquiries Manager rename (Front Desk #539): same wire format,
+ * new name. Both are accepted, and each answer carries the contract name its request used. */
+export const AI_CONTRACT_SEM = 'tzsem-ai/1';
+export const AI_CONTRACTS: readonly string[] = Object.freeze([AI_CONTRACT, AI_CONTRACT_SEM]);
 export const PAIRING_CONTRACT = 'central-pairing/1';
 export const CONSENT_VERSION = 'tzfd-ai-consent-1';
+export const CONSENT_VERSIONS: readonly string[] = Object.freeze([CONSENT_VERSION, 'tzsem-ai-consent-1']);
 export const HOSTED_OPERATION = 'hosted.request';
 export const SIGNATURE_WINDOW_S = 300;
 export const MAX_AI_REQUEST_BYTES = 16384;
@@ -82,12 +87,12 @@ export function lowerHeaders(headers: Record<string, unknown>): Record<string, s
 }
 
 /** Response headers for a signed answer. The nonce is the request's nonce, echoed. */
-export function signedHeaders(secret: string, nonce: string, body: string, nowSeconds: number): Record<string, string> {
+export function signedHeaders(secret: string, nonce: string, body: string, nowSeconds: number, contract: string = AI_CONTRACT): Record<string, string> {
  const timestamp = String(Math.floor(nowSeconds));
  return {
   'Content-Type': 'application/json',
   'Cache-Control': 'no-store',
-  'X-TZFD-Contract': AI_CONTRACT,
+  'X-TZFD-Contract': contract,
   'X-TZFD-Timestamp': timestamp,
   'X-TZFD-Nonce': nonce,
   'X-TZFD-Signature': sign(secret, timestamp, nonce, body),
@@ -122,8 +127,8 @@ export function pairingAssertionBody(input: {site: string; companyId: string; no
  });
 }
 
-export function aiResponseBody(site: string, status: AiStatus, data: Record<string, unknown> = {}, usage: Usage = NO_USAGE): string {
- return JSON.stringify({contract: AI_CONTRACT, site, status, data, usage});
+export function aiResponseBody(site: string, status: AiStatus, data: Record<string, unknown> = {}, usage: Usage = NO_USAGE, contract: string = AI_CONTRACT): string {
+ return JSON.stringify({contract: AI_CONTRACTS.includes(contract) ? contract : AI_CONTRACT, site, status, data, usage});
 }
 
 /** True when every scope the feature needs was granted by the site administrator. */

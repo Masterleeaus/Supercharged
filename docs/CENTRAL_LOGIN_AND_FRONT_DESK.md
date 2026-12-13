@@ -107,6 +107,11 @@ are not applied yet, then grant as the header of `migrations/0029_central_login_
 
 Secrets are stored encrypted with `CREDENTIAL_ENCRYPTION_KEY`. Pairing codes are stored only as hashes.
 
+Every hosted AI call is metered against a monthly Free AI cap per site, per company and for the whole
+service. At a cap the site gets a signed `allowance_exhausted`. See `docs/FRONT_DESK_FREE_AI_BUDGET.md`.
+The endpoint accepts both contract names, `tzfd-ai/1` and the renamed plugin's `tzsem-ai/1`, and echoes the
+one it was sent.
+
 ### Environment
 
 ```
@@ -123,7 +128,7 @@ the `tzfd_ai_feature_hosts` filter.
 
 ### Database
 
-Migration **0030** (`tzfd_site_connections`, `tzfd_request_nonces`) runs with the normal migration runner.
+Migrations **0030** (`tzfd_site_connections`, `tzfd_request_nonces`) and **0036** (Free AI ledger, receipts, kill switch) run with the normal migration runner.
 The company admin routes run in `withTenant()` as `desk_app`, behind the
 `tzfd_site_connections_tenant_boundary` row-level security policy, so the `desk_app` role must exist
 when 0030 runs (the admin routes fail closed without it). The pairing and AI endpoints look the site up

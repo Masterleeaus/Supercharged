@@ -9,14 +9,20 @@
  * - An AI request is trusted only after its HMAC, timestamp window and single-use nonce check out,
  *   for an active connection found by site id. Errors before that point are unsigned and say nothing.
  * - Secrets are stored encrypted and shown once, when the connection is created.
+ * - Free AI spending cap (Front Desk #542): every model call goes through the meter (free-ai-budget.ts). It reserves
+ *   the most the call could cost against the site, company and global monthly caps before the provider is contacted.
+ *   The site and company come from the stored connection, never from the request. At a cap the answer is a signed
+ *   allowance_exhausted, so the plugin carries on with local answers.
  */
 import {randomUUID} from 'node:crypto';
 import {
- AI_CONTRACT, CONSENT_VERSION, CODE_PATTERN, FEATURE_SCOPES, MAX_AI_REQUEST_BYTES, MAX_PAIRING_REQUEST_BYTES,
+ AI_CONTRACT, AI_CONTRACTS, CONSENT_VERSIONS, CODE_PATTERN, FEATURE_SCOPES, MAX_AI_REQUEST_BYTES, MAX_PAIRING_REQUEST_BYTES,
  NONCE_PATTERN, PAIRING_CODE_TTL_MS, PAIRING_CONTRACT, SIGNATURE_WINDOW_S, SITE_PATTERN, NO_USAGE,
  aiResponseBody, generatePairingCode, generateSiteSecret, lowerHeaders, pairingAssertionBody, pairingCodeHash,
  scopesGranted, signedHeaders, verifyRequestSignature, type AiStatus, type Usage,
 } from './contract.ts';
+import {chatInputBound, embeddingInputBound, type FreeAiMeter, type MeterResult, type RefusalReason} from './free-ai-budget.ts';
+import {answerMessages, FRONT_DESK_EMBEDDING_MODEL, FRONT_DESK_MAX_OUTPUT_TOKENS} from './openai-model.ts';
 
 export type ActiveConnection = {id: string; companyId: string; secretCiphertext: string};
 export type ConnectionSummary = {
@@ -38,10 +44,20 @@ export interface FrontDeskStore {
  touch(id: string): Promise<void>;
 }
 
+export type ModelInfo = {provider: string; chatModel: string; embeddingModel: string; maxOutputTokens: number};
 export interface FrontDeskModel {
- answer(input: {question: string; lang: string}): Promise<{text: string; tokensIn: number; tokensOut: number}>;
- embed(text: string): Promise<{embedding: number[]; tokens: number}>;
+ /** Which models run and the output ceiling, so the spending meter can reserve before the call. */
+ info?: ModelInfo;
+ answer(input: {question: string; lang: string}): Promise<{text: string; tokensIn?: number; tokensOut?: number; modelVersion?: string | null; requestId?: string | null}>;
+ embed(text: string): Promise<{embedding: number[]; tokens?: number; modelVersion?: string | null; requestId?: string | null}>;
 }
+
+const DEFAULT_MODEL_INFO: ModelInfo = {provider: 'openai', chatModel: 'gpt-4o-mini', embeddingModel: FRONT_DESK_EMBEDDING_MODEL, maxOutputTokens: FRONT_DESK_MAX_OUTPUT_TOKENS};
+
+/** Signed data sent with allowance_exhausted, so the plugin can tell a cap from a pause. No amounts. */
+const EXHAUSTED_REASON: Partial<Record<RefusalReason, string>> = {
+ paused: 'paused', site_cap: 'site_cap', company_cap: 'company_cap', global_cap: 'service_cap', site_requests: 'site_requests',
+};
 
 export type Crypto = {encrypt(plain: string): string; decrypt(stored: string): string};
 export type HttpAnswer = {status: number; headers: Record<string, string>; body: string};
@@ -52,10 +68,12 @@ const json = (status: number, value: unknown): HttpAnswer => ({
 const MAX_TEXT = 2000;
 const LANG = /^[a-z]{2,3}(?:[-_][A-Za-z0-9]{2,8})?$/;
 
-export function createFrontDeskService({store, crypto, model, featureEndpoint, clock = Date.now, allowRequest = () => true}: {
+export function createFrontDeskService({store, crypto, model, meter, featureEndpoint, clock = Date.now, allowRequest = () => true}: {
  store: FrontDeskStore;
  crypto: Crypto;
  model: FrontDeskModel | null;
+ /** The Free AI spending meter (Front Desk #542). Every model call goes through it; without it no model is called. */
+ meter: FreeAiMeter | null;
  /** https URL of the AI endpoint, sent to the plugin inside the signed pairing answer. */
  featureEndpoint: string;
  clock?: () => number;
@@ -147,16 +165,20 @@ export function createFrontDeskService({store, crypto, model, featureEndpoint, c
    const now = nowSeconds();
    const check = verifyRequestSignature(secret, h, body, now);
    if (check.ok === false) return json(401, {error: 'unauthorised'});
+   const requestNonce = check.nonce;
+   const bound = connection;
    // The nonce is spent only after the signature is good, so a forger cannot burn a real nonce.
    const fresh = await store.useNonce(site, check.nonce, new Date((now + SIGNATURE_WINDOW_S + 60) * 1000));
    if (!fresh) return json(401, {error: 'unauthorised'});
 
+   const headerContract = h['x-tzfd-contract'] ?? '';
+   const contract = AI_CONTRACTS.includes(headerContract) ? headerContract : AI_CONTRACT;
    const answer = (status: AiStatus, data: Record<string, unknown> = {}, usage: Usage = NO_USAGE): HttpAnswer => {
-    const out = aiResponseBody(site, status, data, usage);
-    return {status: 200, headers: signedHeaders(secret, check.nonce, out, nowSeconds()), body: out};
+    const out = aiResponseBody(site, status, data, usage, contract);
+    return {status: 200, headers: signedHeaders(secret, check.nonce, out, nowSeconds(), contract), body: out};
    };
 
-   if (h['x-tzfd-contract'] !== AI_CONTRACT) return answer('contract_unsupported');
+   if (!AI_CONTRACTS.includes(headerContract)) return answer('contract_unsupported');
    let req: Record<string, unknown>;
    try {
     const parsed = JSON.parse(body);
@@ -165,34 +187,64 @@ export function createFrontDeskService({store, crypto, model, featureEndpoint, c
    } catch {
     return answer('service_error');
    }
-   if (req.contract !== AI_CONTRACT) return answer('contract_unsupported');
+   if (req.contract !== contract) return answer('contract_unsupported');
    // The signed body must name the same site as the header.
    if (req.site !== site) return json(401, {error: 'unauthorised'});
    const consent = req.consent as Record<string, unknown> | undefined;
    const feature = typeof req.feature === 'string' ? req.feature : '';
-   if (!consent || consent.version !== CONSENT_VERSION || !FEATURE_SCOPES[feature] || !scopesGranted(feature, consent.scopes))
+   if (!consent || !CONSENT_VERSIONS.includes(String(consent.version)) || !FEATURE_SCOPES[feature] || !scopesGranted(feature, consent.scopes))
     return answer('service_error');
    const payload = req.payload && typeof req.payload === 'object' && !Array.isArray(req.payload) ? req.payload as Record<string, unknown> : {};
 
    await store.touch(connection.id).catch(() => undefined);
-   if (!allowRequest(site)) return answer('allowance_exhausted');
-   if (!model) return answer('service_error');
+   if (!allowRequest(site)) return answer('allowance_exhausted', {reason: 'rate_limited'});
+   if (!model || !meter) return answer('service_error');
+   const m = model;
+   const fm = meter;
+   const info = m.info ?? DEFAULT_MODEL_INFO;
+
+   /** Runs one metered model call, with bounded retries. Each attempt is reserved before it is sent. */
+   async function metered<T>(name: string, inputBound: number, outputBound: number, call: () => Promise<{value: T; usage: {inputTokens?: number; outputTokens?: number; modelVersion?: string | null; requestId?: string | null}}>): Promise<MeterResult<T>> {
+    let last: MeterResult<T> = {ok: false, reason: 'paused'};
+    for (let attempt = 1; attempt <= fm.config.maxAttempts; attempt++) {
+     last = await fm.run({
+      siteId: site, companyId: bound.companyId, connectionId: bound.id, feature, nonce: requestNonce,
+      attempt, model: name, inputTokensBound: inputBound, outputTokensBound: outputBound,
+     }, call);
+     if (last.ok || last.reason !== 'call_failed' || !last.retryable) return last;
+    }
+    return last;
+   }
+   const refused = (r: MeterResult<unknown>): HttpAnswer => {
+    if (r.ok) return answer('service_error');
+    const reason = EXHAUSTED_REASON[r.reason as RefusalReason];
+    return reason ? answer('allowance_exhausted', {reason}) : answer('service_error');
+   };
 
    try {
     if (feature === 'faq.answer') {
      const question = typeof payload.question === 'string' ? payload.question.trim() : '';
      const lang = typeof payload.lang === 'string' && LANG.test(payload.lang) ? payload.lang : 'en';
      if (question === '' || question.length > MAX_TEXT) return answer('service_error');
-     const out = await model.answer({question, lang});
-     const text = typeof out.text === 'string' ? out.text.trim().slice(0, MAX_TEXT) : '';
+     const r = await metered(info.chatModel, chatInputBound(answerMessages(question, lang)), info.maxOutputTokens, async () => {
+      const out = await m.answer({question, lang});
+      return {value: out, usage: {inputTokens: out.tokensIn, outputTokens: out.tokensOut, modelVersion: out.modelVersion, requestId: out.requestId}};
+     });
+     if (!r.ok) return refused(r);
+     const text = typeof r.value.text === 'string' ? r.value.text.trim().slice(0, MAX_TEXT) : '';
      if (text === '') return answer('service_error');
-     return answer('ok', {answer: text}, {...NO_USAGE, tokens_in: safeInt(out.tokensIn), tokens_out: safeInt(out.tokensOut)});
+     return answer('ok', {answer: text}, {...NO_USAGE, tokens_in: safeInt(r.value.tokensIn), tokens_out: safeInt(r.value.tokensOut)});
     }
     if (feature === 'faq.embed_query') {
      const raw = typeof payload.text === 'string' ? payload.text : typeof payload.question === 'string' ? payload.question : '';
      const text = raw.trim();
      if (text === '' || text.length > MAX_TEXT) return answer('service_error');
-     const out = await model.embed(text);
+     const r = await metered(info.embeddingModel, embeddingInputBound(text), 0, async () => {
+      const out = await m.embed(text);
+      return {value: out, usage: {inputTokens: out.tokens, outputTokens: 0, modelVersion: out.modelVersion, requestId: out.requestId}};
+     });
+     if (!r.ok) return refused(r);
+     const out = r.value;
      if (!Array.isArray(out.embedding) || out.embedding.length === 0 || out.embedding.length > 3072) return answer('service_error');
      const embedding = out.embedding.map((n) => (Number.isFinite(n) ? Math.round(n * 1e6) / 1e6 : 0));
      return answer('ok', {embedding}, {...NO_USAGE, embedding_tokens: safeInt(out.tokens)});

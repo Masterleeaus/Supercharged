@@ -93,6 +93,8 @@ const MIGRATIONS = [
   { file: '0034_connectors.sql', required: true },
   // Issue #361: per-company follow-up schedules.
   { file: '0035_follow_up_schedules.sql', required: true },
+  // Front Desk issue #542: Free hosted AI spending cap (ledger, receipts, kill switch).
+  { file: '0036_tzfd_free_ai_budget.sql', required: true },
 ];
 
 const migrationPath = (file) => resolve(rootDir, 'migrations', file);
