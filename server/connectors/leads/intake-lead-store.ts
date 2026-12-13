@@ -11,12 +11,16 @@ import { dedupeKey, type CanonicalLead } from './lead-intake.ts';
 export interface StoredLead extends CanonicalLead {
   id: string;
   companyId: string;
+  /** The company's first lead for the same customer, or null when this is that first lead (#358). */
+  customerLeadId: string | null;
 }
 
 export interface SaveLeadResult {
   leadId: string;
   /** False when a lead with the same source and source reference already existed. */
   created: boolean;
+  /** The company's first lead for the same customer from any source, or null when this lead is the first. */
+  customerLeadId: string | null;
 }
 
 export interface LeadInboxStore {
@@ -42,11 +46,18 @@ export function createMemoryLeadInboxStore(): LeadInboxStore & { all(): StoredLe
     async save(companyId, lead) {
       if (lead.sourceRef !== undefined) {
         const existing = rows.find((r) => r.companyId === companyId && r.source === lead.source && r.sourceRef === lead.sourceRef);
-        if (existing) return { leadId: existing.id, created: false };
+        if (existing) return { leadId: existing.id, created: false, customerLeadId: existing.customerLeadId };
       }
+      const key = leadDedupeKey(lead);
+      const first = key === null
+        ? undefined
+        : rows
+          .filter((r) => r.companyId === companyId && leadDedupeKey(r) === key)
+          .sort((a, b) => a.receivedAt.localeCompare(b.receivedAt))[0];
+      const customerLeadId = first ? (first.customerLeadId ?? first.id) : null;
       const id = randomUUID();
-      rows.push({ ...lead, id, companyId });
-      return { leadId: id, created: true };
+      rows.push({ ...lead, id, companyId, customerLeadId });
+      return { leadId: id, created: true, customerLeadId };
     },
     async list(companyId, limit) {
       return rows

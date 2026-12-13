@@ -3,7 +3,7 @@
  * lead's company, so row-level security applies, and the company id is also filtered on explicitly.
  */
 import { withTenant, type TenantPool } from '../../infrastructure/database/tenant-context.ts';
-import type { CanonicalLead, LeadSource } from './lead-intake.ts';
+import type { CanonicalLead, LeadOrigin, LeadSource } from './lead-intake.ts';
 import { clampLimit, leadDedupeKey, type LeadInboxStore, type StoredLead } from './intake-lead-store.ts';
 
 interface LeadRow {
@@ -11,6 +11,8 @@ interface LeadRow {
   company_id: string;
   source: string;
   source_ref: string | null;
+  origin: string | null;
+  customer_lead_id: string | null;
   name: string;
   email: string | null;
   phone: string | null;
@@ -26,8 +28,10 @@ function toLead(row: LeadRow): StoredLead {
     name: row.name,
     message: row.message,
     receivedAt: (row.received_at instanceof Date ? row.received_at : new Date(row.received_at)).toISOString(),
+    customerLeadId: row.customer_lead_id,
   };
   if (row.source_ref !== null) lead.sourceRef = row.source_ref;
+  if (row.origin !== null) lead.origin = row.origin as LeadOrigin;
   if (row.email !== null) lead.email = row.email;
   if (row.phone !== null) lead.phone = row.phone;
   return lead;
@@ -40,26 +44,47 @@ export function createPostgresLeadInboxStore(options: { pool: TenantPool }): Lea
   return {
     async save(companyId: string, lead: CanonicalLead) {
       return withTenant(pool, companyId, async (client) => {
+        if (lead.sourceRef !== undefined) {
+          const existing = await client.query<{ id: string; customer_lead_id: string | null }>(
+            `SELECT id, customer_lead_id FROM intake_leads WHERE company_id = $1 AND source = $2 AND source_ref = $3`,
+            [companyId, lead.source, lead.sourceRef],
+          );
+          const row = existing.rows[0];
+          if (row) return { leadId: row.id, created: false, customerLeadId: row.customer_lead_id };
+        }
+        const key = leadDedupeKey(lead);
+        let customerLeadId: string | null = null;
+        if (key !== null) {
+          const first = await client.query<{ id: string; customer_lead_id: string | null }>(
+            `SELECT id, customer_lead_id FROM intake_leads WHERE company_id = $1 AND dedupe_key = $2
+              ORDER BY received_at, created_at LIMIT 1`,
+            [companyId, key],
+          );
+          const row = first.rows[0];
+          if (row) customerLeadId = row.customer_lead_id ?? row.id;
+        }
         const inserted = await client.query<{ id: string }>(
-          `INSERT INTO intake_leads (company_id, source, source_ref, name, email, phone, message, dedupe_key, received_at)
-           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+          `INSERT INTO intake_leads (company_id, source, source_ref, origin, customer_lead_id, name, email, phone, message, dedupe_key, received_at)
+           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
            ON CONFLICT (company_id, source, source_ref) WHERE source_ref IS NOT NULL DO NOTHING
            RETURNING id`,
-          [companyId, lead.source, lead.sourceRef ?? null, lead.name, lead.email ?? null, lead.phone ?? null, lead.message, leadDedupeKey(lead), lead.receivedAt],
+          [companyId, lead.source, lead.sourceRef ?? null, lead.origin ?? null, customerLeadId, lead.name, lead.email ?? null,
+            lead.phone ?? null, lead.message, key, lead.receivedAt],
         );
-        if (inserted.rows[0]) return { leadId: inserted.rows[0].id, created: true };
-        const existing = await client.query<{ id: string }>(
-          `SELECT id FROM intake_leads WHERE company_id = $1 AND source = $2 AND source_ref = $3`,
+        if (inserted.rows[0]) return { leadId: inserted.rows[0].id, created: true, customerLeadId };
+        // Another request stored the same reference between the check and the insert.
+        const raced = await client.query<{ id: string; customer_lead_id: string | null }>(
+          `SELECT id, customer_lead_id FROM intake_leads WHERE company_id = $1 AND source = $2 AND source_ref = $3`,
           [companyId, lead.source, lead.sourceRef ?? null],
         );
-        if (!existing.rows[0]) throw new Error('lead_not_saved');
-        return { leadId: existing.rows[0].id, created: false };
+        if (!raced.rows[0]) throw new Error('lead_not_saved');
+        return { leadId: raced.rows[0].id, created: false, customerLeadId: raced.rows[0].customer_lead_id };
       });
     },
     async list(companyId: string, limit: number) {
       return withTenant(pool, companyId, async (client) => {
         const result = await client.query<LeadRow>(
-          `SELECT id, company_id, source, source_ref, name, email, phone, message, received_at
+          `SELECT id, company_id, source, source_ref, origin, customer_lead_id, name, email, phone, message, received_at
              FROM intake_leads WHERE company_id = $1 ORDER BY received_at DESC LIMIT $2`,
           [companyId, clampLimit(limit)],
         );
