@@ -99,6 +99,11 @@ the `tzfd_ai_feature_hosts` filter.
 ### Database
 
 Migration **0030** (`tzfd_site_connections`, `tzfd_request_nonces`) runs with the normal migration runner.
+The company admin routes run in `withTenant()` as `desk_app`, behind the
+`tzfd_site_connections_tenant_boundary` row-level security policy, so the `desk_app` role must exist
+when 0030 runs (the admin routes fail closed without it). The pairing and AI endpoints look the site up
+before the company is known, so they run as the app's owning login role, which RLS does not bind
+(enabled, not forced).
 
 ### WordPress
 

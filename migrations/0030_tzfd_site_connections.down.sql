@@ -4,6 +4,7 @@
 -- connected again with a new secret and pairing code. Verified backup first.
 -- ============================================================
 BEGIN;
+DROP POLICY IF EXISTS tzfd_site_connections_tenant_boundary ON tzfd_site_connections;
 DROP TABLE IF EXISTS tzfd_request_nonces;
 DROP TABLE IF EXISTS tzfd_site_connections;
 COMMIT;

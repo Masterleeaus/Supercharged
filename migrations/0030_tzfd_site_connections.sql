@@ -8,11 +8,16 @@
 -- The secret is stored only as AES-256-GCM ciphertext (CREDENTIAL_ENCRYPTION_KEY, see
 -- server/utils/credential-crypto.ts). The pairing code is stored only as a SHA-256 hash.
 --
--- Product-global tables, like central_link_issued_nonces (0025): the pairing and AI endpoints find
--- the row by site id before the company is known, so there is no row-level security here. Every
--- admin query filters by company_id in code. No foreign key: there is no companies table on every deploy.
+-- Row-level security: the company admin routes run in withTenant() as desk_app, and the
+-- tzfd_site_connections_tenant_boundary policy limits them to rows of app.company_id (they also
+-- filter by company_id in code). The pairing and AI endpoints find the row by code hash or site id
+-- before the company is known, so they run as the owning login role. RLS is ENABLEd but not
+-- FORCEd for that reason: the owner is not bound by it, desk_app always is. If desk_app does not
+-- exist, the admin routes fail closed. tzfd_request_nonces has no company_id: product-global,
+-- like central_link_issued_nonces (0025), owner only.
+-- No foreign key: there is no companies table on every deploy.
 --
--- Idempotent (IF NOT EXISTS). Reversal: 0030_tzfd_site_connections.down.sql.
+-- Idempotent (IF NOT EXISTS / DROP POLICY IF EXISTS). Reversal: 0030_tzfd_site_connections.down.sql.
 -- ============================================================
 BEGIN;
 
@@ -50,5 +55,21 @@ CREATE INDEX IF NOT EXISTS tzfd_request_nonces_expiry_idx ON tzfd_request_nonces
 
 REVOKE ALL ON tzfd_site_connections FROM PUBLIC;
 REVOKE ALL ON tzfd_request_nonces FROM PUBLIC;
+
+ALTER TABLE tzfd_site_connections ENABLE ROW LEVEL SECURITY;
+
+DO $tenant$
+BEGIN
+  IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'desk_app') THEN
+    DROP POLICY IF EXISTS tzfd_site_connections_tenant_boundary ON tzfd_site_connections;
+    CREATE POLICY tzfd_site_connections_tenant_boundary ON tzfd_site_connections
+      FOR ALL TO desk_app
+      USING (company_id = nullif(current_setting('app.company_id', true), '')::uuid)
+      WITH CHECK (company_id = nullif(current_setting('app.company_id', true), '')::uuid);
+    GRANT SELECT, INSERT, UPDATE ON tzfd_site_connections TO desk_app;
+  ELSE
+    RAISE NOTICE 'desk_app role not found: Front Desk tenant policy not created; the admin routes stay closed until it exists';
+  END IF;
+END $tenant$;
 
 COMMIT;

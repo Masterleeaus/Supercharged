@@ -1,6 +1,7 @@
 /** Postgres store for Front Desk site connections (migrations/0030_tzfd_site_connections.sql).
- * Admin reads and writes always filter by company_id. The pairing and AI paths find a row by
- * code hash or site id, before the company is known.
+ * Admin reads and writes run inside the tenant (withTenant: restricted role, app.company_id set,
+ * row-level security) and also filter by company_id. The pairing and AI paths find a row by code
+ * hash or site id before the company is known, so they run on the owner pool (`pool`).
  */
 import type {ActiveConnection, ClaimResult, ConnectionSummary, FrontDeskStore} from './service.ts';
 
@@ -15,23 +16,29 @@ export interface PgPool {
 
 const iso = (v: unknown): string | null => (v instanceof Date ? v.toISOString() : typeof v === 'string' ? v : null);
 
-export function createPostgresFrontDeskStore(pool: PgPool): FrontDeskStore {
+/** Runs fn inside the company's tenant transaction. The route binds this to withTenant(pool, companyId, fn). */
+export type InTenant = <T>(companyId: string, fn: (client: PgQuery) => Promise<T>) => Promise<T>;
+export interface PgQuery {
+ query(text: string, values?: unknown[]): Promise<{rows: any[]; rowCount?: number | null}>;
+}
+
+export function createPostgresFrontDeskStore({pool, inTenant}: {pool: PgPool; inTenant: InTenant}): FrontDeskStore {
  return {
   async createConnection(row) {
-   await pool.query(
+   await inTenant(row.companyId, (db) => db.query(
     `INSERT INTO tzfd_site_connections (id, company_id, label, secret_ciphertext, status, pairing_code_hash, pairing_expires_at, created_by)
      VALUES ($1, $2::uuid, $3, $4, 'pending', $5, $6, $7)`,
     [row.id, row.companyId, row.label, row.secretCiphertext, row.pairingCodeHash, row.pairingExpiresAt, row.createdBy],
-   );
+   ));
   },
 
   async listConnections(companyId) {
-   const res = await pool.query(
+   const res = await inTenant(companyId, (db) => db.query(
     `SELECT id::text, label, status, site_id, created_at, paired_at, last_used_at,
             CASE WHEN pairing_expires_at > now() THEN pairing_expires_at END AS pairing_expires_at
      FROM tzfd_site_connections WHERE company_id = $1::uuid ORDER BY created_at DESC LIMIT 100`,
     [companyId],
-   );
+   ));
    return res.rows.map((r): ConnectionSummary => ({
     id: r.id, label: r.label, status: r.status, siteId: r.site_id ?? null,
     createdAt: iso(r.created_at) ?? '', pairedAt: iso(r.paired_at), lastUsedAt: iso(r.last_used_at), pairingExpiresAt: iso(r.pairing_expires_at),
@@ -39,20 +46,20 @@ export function createPostgresFrontDeskStore(pool: PgPool): FrontDeskStore {
   },
 
   async setPairingCode(companyId, id, codeHash, expiresAt) {
-   const res = await pool.query(
+   const res = await inTenant(companyId, (db) => db.query(
     `UPDATE tzfd_site_connections SET pairing_code_hash = $3, pairing_expires_at = $4
      WHERE company_id = $1::uuid AND id = $2::uuid AND status <> 'revoked'`,
     [companyId, id, codeHash, expiresAt],
-   );
+   ));
    return (res.rowCount ?? 0) === 1;
   },
 
   async revokeConnection(companyId, id) {
-   const res = await pool.query(
+   const res = await inTenant(companyId, (db) => db.query(
     `UPDATE tzfd_site_connections SET status = 'revoked', revoked_at = now(), pairing_code_hash = NULL, pairing_expires_at = NULL
      WHERE company_id = $1::uuid AND id = $2::uuid AND status <> 'revoked'`,
     [companyId, id],
-   );
+   ));
    return (res.rowCount ?? 0) === 1;
   },
 

@@ -17,6 +17,7 @@ import { apiRateLimiter, createRateLimiter } from "../../middleware/rateLimiter"
 import { decryptCredentialValue, encryptCredentialValue } from "../../utils/credential-crypto";
 import { createFrontDeskService, type HttpAnswer } from "../../infrastructure/front-desk/service.ts";
 import { createPostgresFrontDeskStore, type PgPool } from "../../infrastructure/front-desk/store-pg.ts";
+import { withTenant, type TenantPool } from "../../infrastructure/database/tenant-context.ts";
 import { createOpenAiFrontDeskModel } from "../../infrastructure/front-desk/openai-model.ts";
 import { logger } from "../../utils/logger";
 
@@ -70,7 +71,11 @@ export function registerFrontDeskRoutes(app: Express): void {
   const featureEndpoint = httpsUrl(process.env.TZFD_FEATURE_ENDPOINT, DEFAULT_FEATURE_ENDPOINT);
   const pairingEndpoint = httpsUrl(process.env.TZFD_PAIRING_ENDPOINT, new URL(TZFD_PAIR_PATH, featureEndpoint).href);
   const service = createFrontDeskService({
-    store: createPostgresFrontDeskStore(pool as unknown as PgPool),
+    // Admin queries run in the company's tenant (row-level security); pairing and AI lookups use the owner pool.
+    store: createPostgresFrontDeskStore({
+      pool: pool as unknown as PgPool,
+      inTenant: (companyId, fn) => withTenant(pool as unknown as TenantPool, companyId, fn),
+    }),
     // Site secrets use the same key as other stored credentials (CREDENTIAL_ENCRYPTION_KEY). Missing key: 503.
     crypto: { encrypt: (plain) => encryptCredentialValue(plain), decrypt: (stored) => decryptCredentialValue(stored) },
     model: createOpenAiFrontDeskModel(),
