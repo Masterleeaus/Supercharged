@@ -6,14 +6,15 @@
 
 ## Mission
 
-Implement Supercharged's platform foundations: native identity and tenancy, shared AI runtime, connector infrastructure, security controls and stable module contracts.
+Implement MVP platform foundations: native identity and tenancy, security controls and stable module contracts. The minimal reactive Assistant is optional; general connector infrastructure is Post-MVP.
 
 ## Default issue lane
 
 Start with the dependencies and acceptance criteria in:
 - [#471 — Supercharged-native authentication and tenancy](https://github.com/Masterleeaus/Supercharged/issues/471)
-- [#474 — shared AI runtime](https://github.com/Masterleeaus/Supercharged/issues/474)
-- [#476 — connector platform](https://github.com/Masterleeaus/Supercharged/issues/476)
+- [#194 — internal service authentication](https://github.com/Masterleeaus/Supercharged/issues/194)
+- [#250–#254 — schema, tenant boundary and migration foundation](https://github.com/Masterleeaus/Supercharged/issues/250)
+- [#474 — optional minimal reactive Assistant](https://github.com/Masterleeaus/Supercharged/issues/474)
 
 These are candidate work areas, **not automatic assignments**. Claim one issue at a time in its GitHub comments and record exact branch and file ownership before coding. Respect existing open PRs and active claims.
 
@@ -22,8 +23,8 @@ These are candidate work areas, **not automatic assignments**. Claim one issue a
 - Inventory the current implementation before proposing replacements.
 - Implement native registration/login/session/recovery and company membership only within #471's agreed scope.
 - Establish secure, versioned internal module/service contracts and tenant context.
-- Build shared AI provider/runtime interfaces, bounded execution, structured context, usage receipts, budgets and deterministic fallbacks under #474.
-- Implement per-company external OAuth/credential vault and webhook/sync safeguards under #476.
+- Only if non-blocking, deliver the minimal reactive Assistant slice under #474; advanced runtime capabilities are Post-MVP.
+- Do not implement #476's general connector platform during MVP; it is explicitly Post-MVP (#637).
 - Coordinate shared schema and migration changes with the coordinator before editing.
 - Provide tests for success, denial, cross-company access, revoked permissions, retries/replay, provider failure and budget exhaustion as relevant.
 - Document actual implementation state; never claim an unmounted route, stub or untested provider is live.
