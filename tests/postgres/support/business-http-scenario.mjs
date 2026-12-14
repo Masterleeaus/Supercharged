@@ -16,7 +16,7 @@ try{
  await db.query(`CREATE TABLE users(id varchar PRIMARY KEY,name text NOT NULL DEFAULT '',is_active boolean NOT NULL DEFAULT true,is_deleted boolean NOT NULL DEFAULT false);
  CREATE TABLE audit_logs(id varchar PRIMARY KEY DEFAULT gen_random_uuid()::text,user_id varchar REFERENCES users(id),company_id uuid,
  action text NOT NULL,resource_type text,resource_id varchar,metadata jsonb,severity text NOT NULL DEFAULT 'info',created_at timestamp NOT NULL DEFAULT now());`);
- for(const m of ['0010c_chatbot','0014_workforce_tool_tables','0017_user_company_memberships','0041_company_invitations','0044_clients_properties','0046_business_services','0047_quote_job_foundation','0048_service_invoices','0049_job_visits','0050_business_api_authority','0051_quote_price_snapshots','0052_chatbot_booking_tables','0053_chatbot_booking_service_link','0054_booking_quote_link'])await db.query(readMigration(m));
+ for(const m of ['0010c_chatbot','0014_workforce_tool_tables','0017_user_company_memberships','0041_company_invitations','0044_clients_properties','0046_business_services','0047_quote_job_foundation','0048_service_invoices','0049_job_visits','0050_business_api_authority','0051_quote_price_snapshots','0052_chatbot_booking_tables','0053_chatbot_booking_service_link','0054_booking_quote_link','0056_chatbot_booking_staff_hours'])await db.query(readMigration(m));
  await db.query("INSERT INTO companies(id,name) VALUES($1,'Alpha'),($2,'Beta')",[A,B]);
  await db.query("INSERT INTO users(id) VALUES('a-owner'),('b-owner'),('a-member'),('suspended'),('revoked'),($1),($2)",[U,X]);
  await db.query("UPDATE users SET is_active=false WHERE id='suspended'");
@@ -219,8 +219,10 @@ try{
  async function changeBooking(method,path,key,body,expected,auth=owner){
   const result=await fetch(bookingUrl+path,{method,headers:{authorization:'Bearer '+auth,
     'content-type':'application/json','idempotency-key':key},body:JSON.stringify(body)});
+  const type=result.headers.get('content-type')??'';
+  assert.match(type,/application\/json/i,method+' '+path+' returned HTTP '+result.status+' (expected JSON)');
   const parsed=await result.json();
-  assert.equal(result.status,expected,JSON.stringify(parsed));
+  assert.equal(result.status,expected,method+' '+path+' '+JSON.stringify(parsed));
   return parsed;
  }
  const movedStart='2027-01-08T02:00:00Z',movedEnd='2027-01-08T03:30:00Z';
