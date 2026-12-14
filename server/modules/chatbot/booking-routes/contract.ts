@@ -131,7 +131,31 @@ export interface BookingWriteContext {
   expectedVersion?: number;
 }
 
+export interface CalendarView {
+  id: number;
+  name: string;
+  timezone: string;
+}
+export interface AvailabilityQuery {
+  calendar_id: number;
+  from: string;
+  to: string;
+  service_id: string;
+  staff_user_id?: string;
+  duration_minutes?: number;
+}
+export interface AvailabilityView {
+  calendarId: number;
+  timezone: string;
+  durationMinutes: number;
+  from: string;
+  to: string;
+  slots: Array<{ start: string; end: string }>;
+}
+
 export interface BookingService {
+  listCalendars?(companyId: string): Promise<CalendarView[]>;
+  getAvailability?(companyId: string, query: AvailabilityQuery): Promise<AvailabilityView>;
   listBookings(companyId: string, query: BookingListQuery): Promise<BookingView[]>;
   getBooking(companyId: string, id: string): Promise<BookingView | null>;
   createBooking(companyId: string, input: NewBookingInput, write?: BookingWriteContext): Promise<BookingView>;
@@ -158,6 +182,8 @@ export interface BookingRouteDef {
 
 /** Mounted paths relative to the mount base (for example /api/chatbot). Kept next to the router. */
 export const BOOKING_ROUTES: readonly BookingRouteDef[] = [
+  { method: "GET", path: "/calendars" },
+  { method: "GET", path: "/availability" },
   { method: "GET", path: "/bookings" },
   { method: "POST", path: "/bookings" },
   { method: "GET", path: "/bookings/:id" },

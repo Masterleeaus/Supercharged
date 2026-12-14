@@ -67,6 +67,22 @@ export const cancelBookingBody = z
   })
   .strict();
 
+// Query values arrive as strings; reject arrays, empty values and implicit coercions.
+const positiveQueryInt = (max: number) => z.string().regex(/^[1-9][0-9]*$/)
+  .transform(Number).pipe(z.number().int().min(1).max(max));
+
+export const availabilityQuery = z.object({
+  calendar_id: positiveQueryInt(Number.MAX_SAFE_INTEGER),
+  from: isoInstant,
+  to: isoInstant,
+  service_id: z.string().uuid(),
+  staff_user_id: z.string().regex(/^[A-Za-z0-9._:@-]{1,128}$/).optional(),
+  duration_minutes: positiveQueryInt(480).pipe(z.number().min(5)).optional(),
+}).strict().refine(value => {
+  const span = Date.parse(value.to) - Date.parse(value.from);
+  return span > 0 && span <= 31 * 24 * 60 * 60 * 1000;
+}, { message: "Availability range must be positive and at most 31 days" });
+
 export const listBookingsQuery = z
   .object({
     calendar_id: z.coerce.number().int().positive().optional(),
