@@ -124,3 +124,23 @@ The current login works, but #471 asks for more before it is the only one:
 5. Tests for sign-up, login, logout, session rotation and revoke, recovery, MFA, several companies, role changes,
    cross-company denial, cookies, CORS, CSRF, rate limits and service tokens.
 6. A staged cutover with a rollback.
+
+## 9. Removal plan (owner answer, 14 December 2026: nobody signs in through Central)
+
+No accounts need moving, so this is a straight removal. One pull request per step, each with its own rollback.
+
+1. **Front Desk plan answer.** Add `GET /api/tzfd/entitlements` to Supercharged, signed and checked the same way
+   as `/api/tzfd/v1/ai`, answering `free`, `assistant` or `agent_team` for a paired site. Default: the level is a
+   per-company setting that a company admin or platform admin sets, Free unless set, until billing is wired. The
+   Pro plan seed is not used for this, because the pricing proposal says it has no owner decision.
+2. **Move the signed event checker** from `central-oidc/signed-events.ts` to a neutral folder and update the
+   Scheduled booking mirror. No change in behaviour.
+3. **Remove Central sign-in:** the login button and its messages, the settings card, the routes and their mount,
+   the three server folders, the script, the tests, the CI workflow, the allowlist entries and the env lines.
+4. **Drop the Central tables** with a new numbered migration that has a tested down path, and update the migration
+   runner's required list and the migration tests.
+5. **Update the documents** in section 6.
+6. **Front Desk plugin:** rename Central to Supercharged in names and text. The address stays titanzero.pro, and the
+   old constant `TZSEM_CENTRAL_URL` keeps working as a fallback so existing sites don't break.
+7. **Native login work in #471:** locked-down auth schema, several companies per user, invitations, MFA and the
+   tests listed in section 8. This is the larger piece and gets its own plan.
