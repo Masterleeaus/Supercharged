@@ -16,7 +16,10 @@ test("customer and property endpoints require authentication and verified compan
 
 test("every endpoint uses the pinned restricted tenant transaction, not the global Drizzle handle", () => {
   assert.match(source, /withTenant\(pool, companyId/);
-  assert.match(tenantContext, /SET LOCAL ROLE desk_app/);
+  assert.match(tenantContext, /DEFAULT_APP_ROLE = "desk_app"/);
+  assert.ok(tenantContext.includes('SET LOCAL ROLE "${role}"'));
+  assert.match(tenantContext, /resolveAppRole\(options\)/);
+  assert.match(tenantContext, /SELECT set_config\(\$1, \$2, true\)/);
   assert.doesNotMatch(source, /import \{ db \} from/);
   assert.equal((source.match(/withTenant\(pool, companyId/g) || []).length, 9);
 });

@@ -190,13 +190,18 @@ test('customer mutation and canonical audit receipt commit or roll back together
     const { recordCustomerMutation } = await import('../../server/routes/core/customer-audit.ts');
     await client.query('INSERT INTO companies (id, name) VALUES ($1, $2), ($3, $4)', [A, 'Alpha', B, 'Beta']);
     await client.query(readMigration('0044_clients_properties'));
-    // Minimal canonical audit schema fixture. Run the actual 0031 policy migration.
+    // Legacy audit shape from 0000 (no company_id). Exercise the actual skip and upgrade migrations.
     await client.query(`CREATE TABLE audit_logs (
-      id varchar PRIMARY KEY DEFAULT gen_random_uuid(), company_id uuid, user_id varchar,
+      id varchar PRIMARY KEY DEFAULT gen_random_uuid(), user_id varchar,
       action text NOT NULL, resource_type text, resource_id varchar, metadata jsonb,
       severity text NOT NULL DEFAULT 'info', created_at timestamp NOT NULL DEFAULT now()
     )`);
+    await client.query("INSERT INTO audit_logs (action, resource_type) VALUES ('user.login', 'legacy')");
     await client.query(readMigration('0031_tenant_rls_company_tables'));
+    assert.equal((await client.query("SELECT column_name FROM information_schema.columns WHERE table_schema='public' AND table_name='audit_logs' AND column_name='company_id'")).rows.length, 0);
+    await client.query(readMigration('0044a_audit_company_scope'));
+    await client.query(readMigration('0044a_audit_company_scope'));
+    assert.equal((await client.query("SELECT company_id FROM audit_logs WHERE action='user.login'")).rows[0].company_id, null);
     const insert = async (tenant, name) => (await tenant.query(
       'INSERT INTO clients (company_id, name) VALUES ($1, $2) RETURNING id', [A, name])).rows[0];
     const saved = await withTenant(tenantPool, A, async tenant =>
@@ -212,6 +217,15 @@ test('customer mutation and canonical audit receipt commit or roll back together
       recordCustomerMutation(tenant, 'actor-a', B, 'client.create', await insert(tenant, 'Must roll back')),
       { appRole: 'desk_app' }), /Customer mutation audit failed/);
     assert.equal((await client.query("SELECT id FROM clients WHERE name='Must roll back'")).rows.length, 0);
-    assert.equal((await client.query('SELECT count(*)::int AS n FROM audit_logs')).rows[0].n, 1);
+    assert.equal((await client.query('SELECT count(*)::int AS n FROM audit_logs')).rows[0].n, 2);
+    // Rollback preserves both receipts and tenant attribution; RLS stays enabled.
+    await client.query(readMigration('0044a_audit_company_scope', 'down'));
+    const retained = await client.query('SELECT action, company_id::text AS company FROM audit_logs ORDER BY action');
+    assert.deepEqual(retained.rows, [{ action: 'client.create', company: A }, { action: 'user.login', company: null }]);
+    const afterDown = await withTenant(tenantPool, A, tenant => tenant.query('SELECT id FROM audit_logs'), { appRole: 'desk_app' });
+    assert.equal(afterDown.rows.length, 0);
+    await client.query(readMigration('0044a_audit_company_scope'));
+    const afterUp = await withTenant(tenantPool, A, tenant => tenant.query('SELECT id FROM audit_logs'), { appRole: 'desk_app' });
+    assert.equal(afterUp.rows.length, 1);
   });
 });
