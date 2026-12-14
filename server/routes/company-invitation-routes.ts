@@ -5,8 +5,12 @@
 // - POST   /api/invitations/accept       a signed-in user whose email matches accepts.
 // - PUT    /api/admin/companies/:companyId/members/:userId/role  a platform admin sets an existing member's role.
 //          This is how owners are named: migration 0041 makes every existing membership a member.
+//          The company's last owner cannot be demoted (409 LAST_OWNER).
+// - POST   /api/admin/companies/:companyId/transfer-ownership  a platform admin hands ownership from the
+//          current owner to another member in one transaction; the old owner becomes admin.
 // Every route needs a signed-in user. There is no public invitation route.
-// Accepting and role changes each run in one transaction on a dedicated client: ./company-membership-store.ts.
+// All invitation and membership SQL lives in ./company-membership-store.ts and runs on a dedicated client,
+// scoped to the company passed in (the caller's active company for the /api/company routes).
 
 import { Router, Response } from "express";
 import { sql } from "drizzle-orm";
@@ -14,7 +18,15 @@ import { RouteContext, AuthRequest } from "./common";
 import { logger } from "../utils/logger";
 import { normaliseCompanyId } from "./active-company";
 import { logAuditEvent } from "../services/audit-log";
-import { acceptInvitationAtomically, setCompanyRoleAudited, type AcceptResult, type QueryClient, type RoleChangeResult } from "./company-membership-store";
+import {
+  acceptInvitationAtomically,
+  cancelInvitation,
+  createInvitation,
+  listOpenInvitations,
+  setCompanyRoleAudited,
+  transferCompanyOwnership,
+  type QueryClient,
+} from "./company-membership-store";
 import {
   acceptDecision,
   canManageInvitations,
@@ -60,6 +72,15 @@ function invitationEmailHtml(params: { companyName: string; inviterName: string;
 <p>If you weren't expecting this, you can ignore this email.</p>`;
 }
 
+async function withClient<T>(db: Db, work: (client: QueryClient) => Promise<T>): Promise<T> {
+  const client = await db.$client.connect();
+  try {
+    return await work(client as unknown as QueryClient);
+  } finally {
+    client.release();
+  }
+}
+
 export function registerCompanyInvitationRoutes(router: Router, ctx: RouteContext): void {
   const { db, storage, authenticateToken, requireRole, strictRateLimiter, emailService } = ctx;
 
@@ -93,19 +114,12 @@ export function registerCompanyInvitationRoutes(router: Router, ctx: RouteContex
         return res.status(409).json({ error: "That person is already in this company", code: "ALREADY_MEMBER" });
       }
 
-      // Sending again replaces the open invite for this email, so only the newest link works.
-      await db.execute(sql`
-        UPDATE company_invitations SET revoked_at = now()
-        WHERE company_id = ${manager.companyId}::uuid AND email = ${email}
-          AND accepted_at IS NULL AND revoked_at IS NULL`);
-
+      // Sending again replaces the open invite for this email (same transaction), so only the newest link works.
       const { token, hash } = issueInvitationToken();
       const expiresAt = invitationExpiry(new Date());
-      const inserted = await db.execute(sql`
-        INSERT INTO company_invitations (company_id, email, role, token_hash, invited_by, expires_at)
-        VALUES (${manager.companyId}::uuid, ${email}, ${role}, ${hash}, ${req.userId!}, ${expiresAt})
-        RETURNING id`);
-      const id = rows<{ id: string }>(inserted)[0]?.id;
+      const { id } = await withClient(db, (client) =>
+        createInvitation(client, { companyId: manager.companyId, email, role, tokenHash: hash, invitedBy: req.userId!, expiresAt }),
+      );
 
       const url = invitationUrl(process.env.APP_URL || "", token);
       const inviter = await storage.getUser(req.userId!);
@@ -135,13 +149,8 @@ export function registerCompanyInvitationRoutes(router: Router, ctx: RouteContex
     try {
       const manager = await managerContext(req, res);
       if (!manager) return;
-      const result = await db.execute(sql`
-        SELECT id, email, role, expires_at AS "expiresAt", created_at AS "createdAt"
-        FROM company_invitations
-        WHERE company_id = ${manager.companyId}::uuid
-          AND accepted_at IS NULL AND revoked_at IS NULL AND expires_at > now()
-        ORDER BY created_at DESC`);
-      res.json({ invitations: rows(result) });
+      const invitations = await withClient(db, (client) => listOpenInvitations(client, manager.companyId));
+      res.json({ invitations });
     } catch (error) {
       logger.error("List invitations error", error, "Auth");
       res.status(500).json({ error: "Could not load invitations" });
@@ -154,12 +163,8 @@ export function registerCompanyInvitationRoutes(router: Router, ctx: RouteContex
       if (!manager) return;
       const id = String(req.params.id || "");
       if (!normaliseCompanyId(id)) return res.status(400).json({ error: "Unknown invitation" });
-      const result = await db.execute(sql`
-        UPDATE company_invitations SET revoked_at = now()
-        WHERE id = ${id}::uuid AND company_id = ${manager.companyId}::uuid
-          AND accepted_at IS NULL AND revoked_at IS NULL
-        RETURNING id`);
-      if (rows(result).length === 0) return res.status(404).json({ error: "Unknown invitation" });
+      const cancelled = await withClient(db, (client) => cancelInvitation(client, { companyId: manager.companyId, invitationId: id }));
+      if (!cancelled) return res.status(404).json({ error: "Unknown invitation" });
       res.json({ success: true });
     } catch (error) {
       logger.error("Cancel invitation error", error, "Auth");
@@ -187,14 +192,11 @@ export function registerCompanyInvitationRoutes(router: Router, ctx: RouteContex
       if (!decision.ok) return res.status(decision.status).json({ error: decision.error, code: decision.code });
       const invitation = found!;
 
-      // Claim and join in one transaction: a failed insert leaves the invitation open.
-      const client = await db.$client.connect();
-      let outcome: AcceptResult;
-      try {
-        outcome = await acceptInvitationAtomically(client as unknown as QueryClient, { invitationId: invitation.id, userId: user.id });
-      } finally {
-        client.release();
-      }
+      // Claim and join in one transaction: a failed insert leaves the invitation open. The claim also checks
+      // the email again, so only the invited address can ever join.
+      const outcome = await withClient(db, (client) =>
+        acceptInvitationAtomically(client, { invitationId: invitation.id, userId: user.id, email: user.email }),
+      );
       if (outcome.status === "used") {
         return res.status(410).json({ error: "This invitation has already been used", code: "INVITATION_USED" });
       }
@@ -222,20 +224,17 @@ export function registerCompanyInvitationRoutes(router: Router, ctx: RouteContex
           return res.status(400).json({ error: "A valid company and user are required" });
         }
         // Role change and its company_role_changes record commit together.
-        const client = await db.$client.connect();
-        let outcome: RoleChangeResult;
-        try {
-          outcome = await setCompanyRoleAudited(client as unknown as QueryClient, {
-            actorUserId: req.userId!,
-            companyId,
-            targetUserId: userId,
-            newRole: req.body.role,
-          });
-        } finally {
-          client.release();
-        }
+        const outcome = await withClient(db, (client) =>
+          setCompanyRoleAudited(client, { actorUserId: req.userId!, companyId, targetUserId: userId, newRole: req.body.role }),
+        );
         if (outcome.status === "not_member") {
           return res.status(404).json({ error: "That user is not a member of that company", code: "NOT_A_MEMBER" });
+        }
+        if (outcome.status === "last_owner") {
+          return res.status(409).json({
+            error: "This is the company's only owner. Make another member owner first, or transfer ownership.",
+            code: "LAST_OWNER",
+          });
         }
         void logAuditEvent({
           action: "admin.user_update",
@@ -251,6 +250,48 @@ export function registerCompanyInvitationRoutes(router: Router, ctx: RouteContex
       } catch (error) {
         logger.error("Set company role error", error, "Auth");
         res.status(500).json({ error: "Could not change the role" });
+      }
+    },
+  );
+
+  router.post(
+    "/api/admin/companies/:companyId/transfer-ownership",
+    authenticateToken,
+    requireRole("admin"),
+    strictRateLimiter,
+    async (req: AuthRequest, res: Response) => {
+      try {
+        if (req.userRole !== "admin") return res.status(403).json({ error: "Only a platform admin can transfer ownership" });
+        const companyId = normaliseCompanyId(req.params.companyId);
+        const fromUserId = typeof req.body?.fromUserId === "string" ? req.body.fromUserId.trim() : "";
+        const toUserId = typeof req.body?.toUserId === "string" ? req.body.toUserId.trim() : "";
+        if (!companyId || !fromUserId || !toUserId || fromUserId.length > 255 || toUserId.length > 255) {
+          return res.status(400).json({ error: "A valid company, current owner and new owner are required" });
+        }
+        const outcome = await withClient(db, (client) =>
+          transferCompanyOwnership(client, { actorUserId: req.userId!, companyId, fromUserId, toUserId }),
+        );
+        if (outcome.status === "same_user") return res.status(400).json({ error: "Choose a different member as the new owner" });
+        if (outcome.status === "not_member") {
+          return res.status(404).json({ error: "Both people must be members of that company", code: "NOT_A_MEMBER" });
+        }
+        if (outcome.status === "not_owner") {
+          return res.status(409).json({ error: "The current owner you named is not an owner of that company", code: "NOT_OWNER" });
+        }
+        void logAuditEvent({
+          action: "admin.user_update",
+          userId: req.userId,
+          targetUserId: toUserId,
+          resourceType: "company_membership",
+          resourceId: companyId,
+          ipAddress: req.ip,
+          metadata: { change: "company_ownership_transfer", fromUserId, toUserId, recordIds: outcome.recordIds },
+        });
+        logger.info(`Platform admin ${req.userId} moved ownership of company ${companyId} from ${fromUserId} to ${toUserId}`, undefined, "Auth");
+        res.json({ success: true, companyId, ownerUserId: toUserId, previousOwnerRole: "admin" });
+      } catch (error) {
+        logger.error("Transfer ownership error", error, "Auth");
+        res.status(500).json({ error: "Could not transfer ownership" });
       }
     },
   );
