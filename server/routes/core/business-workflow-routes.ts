@@ -8,7 +8,7 @@ import { businessHandler, BusinessHttpError } from "../../modules/business/busin
 import { listServices, createService, replaceService } from "../../modules/business/service-catalogue.mjs";
 import { planQuoteTransition } from "../../modules/business/quote-lifecycle.mjs";
 import { createCatalogueQuote, quoteProjection } from "../../modules/business/quote-create-store.mjs";
-import { createJobFromApprovedQuote } from "../../modules/business/quote-job-store.mjs";
+import { createQuoteForBooking, createJobWithBookingVisit } from "../../modules/business/booking-quote-store.mjs";
 import { createJobVisit, assignJobVisit, changeJobVisit, changeWorkOrder } from "../../modules/business/job-visit-store.mjs";
 import { createServiceInvoice, changeServiceInvoice, recordServicePayment } from "../../modules/business/service-invoice-store.mjs";
 
@@ -44,7 +44,7 @@ const quoteId = z.object({quoteId:uuid}).strict();
 const jobId = z.object({jobId:uuid}).strict();
 const visitId = z.object({jobId:uuid,visitId:uuid}).strict();
 const invoiceId = z.object({invoiceId:uuid}).strict();
-const quoteColumns = quoteProjection;
+const quoteColumns = quoteProjection + ',booking_id AS "bookingId",booking_version AS "bookingVersion",booking_starts_at AS "bookingStartsAt",booking_ends_at AS "bookingEndsAt",booking_staff_user_id AS "bookingStaffUserId",booking_visit_id AS "bookingVisitId"';
 const jobColumns = 'id,company_id AS "companyId",client_id AS "clientId",property_id AS "propertyId",title,status,total_cents AS "totalCents",currency,completed_at AS "completedAt"';
 const visitColumns = 'id,company_id AS "companyId",work_order_id AS "workOrderId",assigned_user_id AS "assignedUserId",status,scheduled_start AS "scheduledStart",scheduled_end AS "scheduledEnd",arrived_at AS "arrivedAt",completed_at AS "completedAt",tech_notes AS "techNotes"';
 const invoiceColumns = 'id,company_id AS "companyId",quote_id AS "quoteId",work_order_id AS "workOrderId",client_id AS "clientId",status,currency,subtotal_cents AS "subtotalCents",tax_cents AS "taxCents",total_cents AS "totalCents",paid_cents AS "paidCents",due_at AS "dueAt",issued_at AS "issuedAt",paid_at AS "paidAt"';
@@ -70,9 +70,14 @@ export function registerBusinessWorkflowRoutes(app: Express): void {
   register("post","/quotes",input(empty,z.object({
     clientId:uuid,propertyId:uuid.nullable().optional(),serviceId:uuid,
     durationMinutes:z.number().int().min(5).max(480),taxRateBps:z.number().int().min(0).max(10000),
-    creationKey:z.string().regex(/^[A-Za-z0-9_-]{1,128}$/),
+    creationKey:z.string().regex(/^[A-Za-z0-9_-]{1,128}$/).refine(v=>!v.startsWith("booking_")),
     notes:z.string().max(4000).nullable().optional(),expiresAt:date.nullable().optional(),
   }).strict()),(c,co,i)=>createCatalogueQuote(c,co,i),"business.quote.create",data=>data.quote.id);
+  register("post","/bookings/:bookingId/quote",input(z.object({bookingId:z.string().regex(/^[A-Za-z0-9._:-]{1,128}$/)}).strict(),z.object({
+    clientId:uuid,propertyId:uuid.nullable().optional(),serviceId:uuid,
+    taxRateBps:z.number().int().min(0).max(10000),
+    notes:z.string().max(4000).nullable().optional(),expiresAt:date.nullable().optional(),
+  }).strict()),(c,co,{bookingId,...i})=>createQuoteForBooking(c,co,bookingId,i),"business.quote.create",data=>data.quote.id);
   register("get","/quotes",input(empty),async(c,co)=>(await c.query('SELECT '+quoteColumns+' FROM estimates WHERE company_id=$1 ORDER BY updated_at DESC,id DESC LIMIT 100',[co])).rows);
   register("patch","/quotes/:quoteId/status",input(quoteId,z.object({status:quoteStatus}).strict()),async(c,co,i)=>{
     const q=(await c.query('SELECT '+quoteColumns+',now() AS "transactionTime" FROM estimates WHERE company_id=$1 AND id=$2 FOR UPDATE',[co,i.quoteId])).rows[0];
@@ -81,7 +86,7 @@ export function registerBusinessWorkflowRoutes(app: Express): void {
     if(!plan){const {transactionTime,...row}=q;return row;}
     return (await c.query('UPDATE estimates SET status=$3,sent_at=$4,updated_at=now() WHERE company_id=$1 AND id=$2 RETURNING '+quoteColumns,[co,i.quoteId,plan.status,plan.sentAt??q.sentAt])).rows[0]??null;
   },"business.quote.transition");
-  register("post","/quotes/:quoteId/job",input(quoteId,z.object({title:z.string().trim().min(1).max(200)}).strict()),(c,co,i)=>createJobFromApprovedQuote(c,co,i.quoteId,i.title),"business.job.create");
+  register("post","/quotes/:quoteId/job",input(quoteId,z.object({title:z.string().trim().min(1).max(200)}).strict()),(c,co,i)=>createJobWithBookingVisit(c,co,i.quoteId,i.title),"business.job.create");
   register("get","/jobs",input(empty),async(c,co)=>(await c.query('SELECT '+jobColumns+' FROM work_orders WHERE company_id=$1 ORDER BY updated_at DESC,id DESC LIMIT 100',[co])).rows);
   register("patch","/jobs/:jobId/status",input(jobId,z.object({status:jobStatus}).strict()),(c,co,i)=>changeWorkOrder(c,co,i.jobId,i.status),"business.job.transition");
   register("get","/jobs/:jobId/visits",input(jobId),async(c,co,i)=>(await c.query('SELECT '+visitColumns+' FROM visits WHERE company_id=$1 AND work_order_id=$2 ORDER BY scheduled_start,id LIMIT 100',[co,i.jobId])).rows);
