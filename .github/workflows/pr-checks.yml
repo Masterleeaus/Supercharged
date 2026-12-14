@@ -382,6 +382,8 @@ jobs:
   boot-fresh-db:
     # Gating (issue #124). Applies the base schema and every manifest migration, in order,
     # to an empty native PostgreSQL 16, then boots the built server until /health answers.
+    # Issue #696: it also fails when shared/schema.ts declares a table, column or index the migrations
+    # do not create, when the sign-in tables lack row-level security, or when a seeded user cannot sign in.
     name: Boot against fresh PostgreSQL
     runs-on: ubuntu-latest
     services:
@@ -527,6 +529,13 @@ jobs:
           done
           echo "No HTTP response from http://localhost:5000/health within 60s."
           exit 1
+      # Issue #696: /health only proves the process started. Sign in a seeded user against the container
+      # and make one company-scoped request, on the database the boot check just migrated.
+      - name: Sign in against the container
+        env:
+          SMOKE_PG_DISPOSABLE: 'true'
+          SMOKE_PG_URL: ${{ env.DATABASE_URL }}
+        run: node scripts/smoke-sign-in.mjs http://localhost:5000
       - name: Dump container logs on failure
         if: failure()
         run: docker logs app || true

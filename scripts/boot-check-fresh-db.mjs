@@ -5,7 +5,9 @@
  *   1. Refuse unless BOOT_PG_DISPOSABLE=true and BOOT_PG_URL points at an EMPTY database.
  *   2. Apply the base schema migrations/0000_damp_spectrum.sql (the manifest does not include it).
  *   3. Run scripts/run-safe-migration.mjs, which applies the manifest in its listed order.
- *   4. Start the built server (dist/index.js) and wait for "serving on port" and HTTP 200 on /health.
+ *   4. Check that every table, column and index in shared/schema.ts exists (scripts/check-schema-drift.mjs, #696).
+ *   5. Start the built server (dist/index.js) and wait for "serving on port" and HTTP 200 on /health.
+ *   6. Sign in a seeded user and make one company-scoped request (scripts/smoke-sign-in.mjs, #696).
  *
  * Needs `npm run build` to have produced dist/index.js first.
  * The database URL and secrets are never printed; only the masked host and the outcome are logged.
@@ -19,6 +21,8 @@ import { createServer } from 'node:net';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import pg from 'pg';
+import { compareSchema, declaredTables, liveSchema } from './check-schema-drift.mjs';
+import { runSignInSmoke } from './smoke-sign-in.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const BASE_SCHEMA = resolve(root, 'migrations/0000_damp_spectrum.sql');
@@ -82,6 +86,53 @@ async function applyManifest(url) {
   console.log(`OK   manifest migrations applied in order: ${applied} file(s)`);
 }
 
+async function checkDrift(url) {
+  const client = new pg.Client({ connectionString: url });
+  await client.connect();
+  let result;
+  try {
+    result = compareSchema(await declaredTables(), await liveSchema(client));
+  } finally {
+    await client.end();
+  }
+  const missing = [
+    ...result.missingTables.map((t) => `table ${t}`),
+    ...result.missingColumns.map((c) => `column ${c}`),
+    ...result.missingIndexes.map((i) => `index ${i}`),
+  ];
+  if (missing.length) {
+    console.error(missing.slice(0, 40).join('\n'));
+    fail(`${missing.length} table(s), column(s) or index(es) in shared/schema.ts are not created by the migration chain`);
+  }
+  console.log('OK   every table, column and index in shared/schema.ts exists after the migrations');
+  await checkAuthTableRls(url);
+}
+
+// Sign-in and account tables that 0031 used to skip on a fresh database (no company_id column then).
+// users is not here on purpose: one person can belong to several companies, so 0031 does not put the
+// identity table itself under a single-company policy.
+export const MVP_AUTH_RLS_TABLES = ['refresh_tokens', 'otp_verifications', 'user_subscriptions', 'notifications', 'payment_webhook_queue'];
+
+async function checkAuthTableRls(url) {
+  const client = new pg.Client({ connectionString: url });
+  await client.connect();
+  try {
+    const { rows } = await client.query(
+      `SELECT c.relname, c.relrowsecurity,
+              EXISTS (SELECT 1 FROM pg_policy p WHERE p.polrelid = c.oid AND p.polname = c.relname || '_tenant_boundary') AS has_policy
+         FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
+        WHERE n.nspname = 'public' AND c.relname = ANY($1::text[])`,
+      [MVP_AUTH_RLS_TABLES],
+    );
+    const ok = new Set(rows.filter((r) => r.relrowsecurity && r.has_policy).map((r) => r.relname));
+    const missing = MVP_AUTH_RLS_TABLES.filter((t) => !ok.has(t));
+    if (missing.length) fail(`row-level security is not on for: ${missing.join(', ')}`);
+  } finally {
+    await client.end();
+  }
+  console.log(`OK   row-level security and the tenant policy are on for ${MVP_AUTH_RLS_TABLES.join(', ')}`);
+}
+
 async function bootServer(url) {
   const distEntry = resolve(root, 'dist/index.js');
   if (!existsSync(distEntry)) fail('dist/index.js is missing. Run `npm run build` first.', 2);
@@ -104,6 +155,7 @@ async function bootServer(url) {
   const started = Date.now();
   let ready = false;
   let healthy = false;
+  let smokeError = null;
   try {
     while (Date.now() - started < BOOT_TIMEOUT_MS) {
       if (child.exitCode !== null) break;
@@ -121,6 +173,14 @@ async function bootServer(url) {
       }
       await new Promise((r) => setTimeout(r, 1000));
     }
+    if (ready && healthy) {
+      console.log(`OK   server ready on port ${port} and /health returned 200 in ${Math.round((Date.now() - started) / 1000)}s`);
+      try {
+        await runSignInSmoke(`http://127.0.0.1:${port}`, url);
+      } catch (error) {
+        smokeError = error;
+      }
+    }
   } finally {
     child.kill('SIGTERM');
   }
@@ -128,7 +188,10 @@ async function bootServer(url) {
     console.error(log.split('\n').slice(-40).join('\n'));
     fail(`server did not reach ready within ${BOOT_TIMEOUT_MS / 1000}s (ready=${ready}, health=${healthy}, exit=${child.exitCode})`);
   }
-  console.log(`OK   server ready on port ${port} and /health returned 200 in ${Math.round((Date.now() - started) / 1000)}s`);
+  if (smokeError) {
+    console.error(log.split('\n').slice(-40).join('\n'));
+    fail(`sign-in on the fresh database failed: ${smokeError.message}`);
+  }
 }
 
 async function main() {
@@ -146,6 +209,7 @@ async function main() {
     await client.end();
   }
   await applyManifest(url);
+  await checkDrift(url);
   await bootServer(url);
   console.log('PASS boot check on a fresh database');
 }

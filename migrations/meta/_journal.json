@@ -386,6 +386,13 @@
       "when": 1797150000000,
       "tag": "0054_booking_quote_link",
       "breakpoints": true
+    },
+    {
+      "idx": 55,
+      "version": "7",
+      "when": 1797250000000,
+      "tag": "0055_fresh_install_schema_parity",
+      "breakpoints": true
     }
   ]
 }
