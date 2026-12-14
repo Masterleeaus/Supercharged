@@ -1,0 +1,95 @@
+// The server owns availability, prices, booking versions and collision checks.
+export const bookingBase = "/api/chatbot/bookings";
+export const bookingsPath = bookingBase + "/bookings";
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const ID = /^[A-Za-z0-9-]{1,64}$/;
+export type Calendar = { id: number; name: string; timezone: string };
+export type Slot = { start: string; end: string };
+export type Booking = { id: string; calendarId: number; startsAt: string; endsAt: string; status: "confirmed" | "waitlisted" | "cancelled"; version: number; staffUserId: string | null; serviceId: string | null; serviceVersion: number | null; priceCents: number | null; currency: string | null };
+export type Selection = { calendarId: number; serviceId: string; staffUserId: string; from: string; to: string; durationMinutes: number };
+export type Availability = { calendarId: number; timezone: string; durationMinutes: number; from: string; to: string; slots: Slot[] };
+export type Operation = { method: "POST" | "PATCH"; path: string; body: Record<string, unknown>; key: string };
+function validId(id: string) { return UUID.test(id); }
+function validCalendar(id: number) { return Number.isSafeInteger(id) && id > 0; }
+function epoch(value: string) {
+  if (typeof value !== "string" || !/T.*(?:Z|[+-]\d{2}:\d{2})$/.test(value) || !Number.isFinite(Date.parse(value))) throw new Error("Invalid timestamp.");
+  return Date.parse(value);
+}
+export function utcDay(value: string) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) throw new Error("Choose a valid UTC date.");
+  const date = new Date(value + "T00:00:00.000Z");
+  if (!Number.isFinite(date.getTime()) || date.toISOString().slice(0,10) !== value) throw new Error("Choose a valid UTC date.");
+  return date.toISOString();
+}
+export function range(from: string, to: string) {
+  const start = utcDay(from), end = utcDay(to);
+  const span = epoch(end) - epoch(start);
+  if (span <= 0 || span > 31 * 86400000) throw new Error("Choose a positive range of at most 31 days.");
+  return { from: start, to: end };
+}
+function validZone(zone: string) {
+  try { new Intl.DateTimeFormat("en", { timeZone: zone }); return typeof zone === "string" && !!zone; } catch { return false; }
+}
+export function calendarRows(rows: Calendar[]) {
+  if (!Array.isArray(rows) || rows.some(c => !c || !validCalendar(c.id) || typeof c.name !== "string" || !validZone(c.timezone)) || new Set(rows.map(c => c.id)).size !== rows.length) throw new Error("Calendar data unavailable.");
+  return rows;
+}
+export function availabilityPath(s: Selection) {
+  if (!validCalendar(s.calendarId) || !validId(s.serviceId) || !validId(s.staffUserId) || !Number.isInteger(s.durationMinutes) || s.durationMinutes < 5 || s.durationMinutes > 480) throw new Error("Select a calendar, service and active staff member.");
+  const span = epoch(s.to) - epoch(s.from);
+  if (span <= 0 || span > 31 * 86400000) throw new Error("Invalid availability range.");
+  return bookingBase + "/availability?" + new URLSearchParams({calendar_id:String(s.calendarId),service_id:s.serviceId,staff_user_id:s.staffUserId,duration_minutes:String(s.durationMinutes),from:s.from,to:s.to});
+}
+export function listPath(calendarId: number, from: string, to: string, offset: number) {
+  if (!validCalendar(calendarId) || !Number.isInteger(offset) || offset < 0 || offset > 1000000) throw new Error("Invalid booking list.");
+  const bounds = range(from,to);
+  return bookingsPath + "?" + new URLSearchParams({calendar_id:String(calendarId),...bounds,status:"all",limit:"100",offset:String(offset)});
+}
+export function checkedAvailability(a: Availability, s: Selection, timezone: string) {
+  availabilityPath(s);
+  if (!a || a.calendarId !== s.calendarId || a.timezone !== timezone || !validZone(a.timezone) || a.durationMinutes !== s.durationMinutes || epoch(a.from) !== epoch(s.from) || epoch(a.to) !== epoch(s.to) || !Array.isArray(a.slots)) throw new Error("Availability changed. Search again.");
+  const seen = new Set<string>();
+  for (const slot of a.slots) {
+    const start = epoch(slot.start), end = epoch(slot.end);
+    const key = String(start);
+    if (start < epoch(s.from) || end > epoch(s.to) || end-start !== s.durationMinutes*60000 || seen.has(key)) throw new Error("Invalid availability slot.");
+    seen.add(key);
+  }
+  return a;
+}
+export function bookingRows(rows: Booking[], calendarId: number) {
+  if (!Array.isArray(rows) || rows.some(b => !b || !ID.test(b.id) || b.calendarId !== calendarId || !Number.isSafeInteger(b.version) || b.version < 1 || !["confirmed","waitlisted","cancelled"].includes(b.status) || epoch(b.endsAt) <= epoch(b.startsAt)) || new Set(rows.map(b=>b.id)).size !== rows.length) throw new Error("Booking list changed. Reload.");
+  return rows;
+}
+export function bookingPath(id: string, cancel = false) {
+  if (!ID.test(id)) throw new Error("Invalid booking identifier.");
+  return bookingsPath + "/" + id + (cancel ? "/cancel" : "");
+}
+export function selectedSlot(a: Availability, s: Selection, timezone: string, start: string) {
+  const slot = checkedAvailability(a,s,timezone).slots.find(x=>x.start===start);
+  if (!slot) throw new Error("Select an available slot from the current results.");
+  return { startsAt:slot.start, endsAt:slot.end };
+}
+function stableOperation(method: Operation["method"], path: string, body: Operation["body"], key: string): Operation {
+  if (!/^[A-Za-z0-9_-]{1,128}$/.test(key)) throw new Error("Invalid retry key.");
+  return Object.freeze({method,path,body:Object.freeze(body),key});
+}
+export function createOperation(a: Availability,s: Selection,timezone: string,start: string,contact: {name:string;email:string;phone:string},key:string) {
+  const name=contact.name.trim(),email=contact.email.trim(),phone=contact.phone.trim();
+  if (!name || name.length>200 || (!email&&!phone) || email.length>254 || phone.length>100 || (email&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))) throw new Error("Enter a customer name and valid email or phone.");
+  const metadata=Object.freeze({customer_name:name,...(email?{customer_email:email}:{}),...(phone?{customer_phone:phone}:{})});
+  return stableOperation("POST",bookingsPath,{calendarId:s.calendarId,serviceId:s.serviceId,staffUserId:s.staffUserId,...selectedSlot(a,s,timezone,start),status:"confirmed",metadata},key);
+}
+export function moveOperation(b:Booking,a:Availability,s:Selection,timezone:string,start:string,key:string) {
+  bookingRows([b],s.calendarId);
+  if (b.status!=="confirmed" || b.serviceId!==s.serviceId || b.staffUserId!==s.staffUserId || epoch(b.endsAt)-epoch(b.startsAt)!==s.durationMinutes*60000) throw new Error("Reload the original booking and choose its service, staff and duration.");
+  return stableOperation("PATCH",bookingPath(b.id),{...selectedSlot(a,s,timezone,start),expectedVersion:b.version},key);
+}
+export function cancelOperation(b:Booking,reason:string,key:string) {
+  bookingRows([b],b.calendarId);
+  if (b.status!=="confirmed" || reason.trim().length>500) throw new Error("Choose a confirmed booking and a valid reason.");
+  return stableOperation("POST",bookingPath(b.id,true),{expectedVersion:b.version,...(reason.trim()?{reason:reason.trim()}:{})},key);
+}
+export function slotLabel(value:string,zone:string) {
+  return new Intl.DateTimeFormat(undefined,{timeZone:zone,dateStyle:"medium",timeStyle:"short"}).format(new Date(epoch(value)));
+}
