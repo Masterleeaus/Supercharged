@@ -165,7 +165,8 @@ export function createBookingRouter(deps: BookingRouterDeps): Router {
 
   router.get(
     "/calendars",
-    ...guard(READ_ROLES, async (_req, res, companyId) => {
+    ...guard(READ_ROLES, async (req, res, companyId) => {
+      if (Object.keys(req.query).length !== 0) { invalidInput(res, [{ message: "Calendar discovery accepts no query parameters" }]); return; }
       if (!service.listCalendars) { res.status(503).json({ error: "Calendar discovery unavailable" }); return; }
       res.json({ data: await service.listCalendars(companyId) });
     }, false),
