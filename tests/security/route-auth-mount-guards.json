@@ -310,6 +310,90 @@
       "approvedBy": "n/a: guarded in code"
     },
     {
+      "file": "server/modules/chatbot/booking-routes/router.ts",
+      "receiver": "router",
+      "method": "GET",
+      "path": "/staff/:userId/hours",
+      "guardedBy": {
+        "file": "server/modules/chatbot/wiring/mount.ts",
+        "needles": [
+          "mountAt(WIRING_PREFIXES.bookings, [deps.authenticate, deps.requireCompanyScope, router]);"
+        ]
+      },
+      "reason": "Bookings mounted behind deps.authenticate and deps.requireCompanyScope; staff hours and time-off routes also run authenticate and an owner or manager role check.",
+      "approvedBy": "n/a: guarded in code"
+    },
+    {
+      "file": "server/modules/chatbot/booking-routes/router.ts",
+      "receiver": "router",
+      "method": "PUT",
+      "path": "/staff/:userId/hours",
+      "guardedBy": {
+        "file": "server/modules/chatbot/wiring/mount.ts",
+        "needles": [
+          "mountAt(WIRING_PREFIXES.bookings, [deps.authenticate, deps.requireCompanyScope, router]);"
+        ]
+      },
+      "reason": "Bookings mounted behind deps.authenticate and deps.requireCompanyScope; staff hours and time-off routes also run authenticate and an owner or manager role check.",
+      "approvedBy": "n/a: guarded in code"
+    },
+    {
+      "file": "server/modules/chatbot/booking-routes/router.ts",
+      "receiver": "router",
+      "method": "DELETE",
+      "path": "/staff/:userId/hours",
+      "guardedBy": {
+        "file": "server/modules/chatbot/wiring/mount.ts",
+        "needles": [
+          "mountAt(WIRING_PREFIXES.bookings, [deps.authenticate, deps.requireCompanyScope, router]);"
+        ]
+      },
+      "reason": "Bookings mounted behind deps.authenticate and deps.requireCompanyScope; staff hours and time-off routes also run authenticate and an owner or manager role check.",
+      "approvedBy": "n/a: guarded in code"
+    },
+    {
+      "file": "server/modules/chatbot/booking-routes/router.ts",
+      "receiver": "router",
+      "method": "GET",
+      "path": "/staff/:userId/time-off",
+      "guardedBy": {
+        "file": "server/modules/chatbot/wiring/mount.ts",
+        "needles": [
+          "mountAt(WIRING_PREFIXES.bookings, [deps.authenticate, deps.requireCompanyScope, router]);"
+        ]
+      },
+      "reason": "Bookings mounted behind deps.authenticate and deps.requireCompanyScope; staff hours and time-off routes also run authenticate and an owner or manager role check.",
+      "approvedBy": "n/a: guarded in code"
+    },
+    {
+      "file": "server/modules/chatbot/booking-routes/router.ts",
+      "receiver": "router",
+      "method": "POST",
+      "path": "/staff/:userId/time-off",
+      "guardedBy": {
+        "file": "server/modules/chatbot/wiring/mount.ts",
+        "needles": [
+          "mountAt(WIRING_PREFIXES.bookings, [deps.authenticate, deps.requireCompanyScope, router]);"
+        ]
+      },
+      "reason": "Bookings mounted behind deps.authenticate and deps.requireCompanyScope; staff hours and time-off routes also run authenticate and an owner or manager role check.",
+      "approvedBy": "n/a: guarded in code"
+    },
+    {
+      "file": "server/modules/chatbot/booking-routes/router.ts",
+      "receiver": "router",
+      "method": "DELETE",
+      "path": "/staff/:userId/time-off/:id",
+      "guardedBy": {
+        "file": "server/modules/chatbot/wiring/mount.ts",
+        "needles": [
+          "mountAt(WIRING_PREFIXES.bookings, [deps.authenticate, deps.requireCompanyScope, router]);"
+        ]
+      },
+      "reason": "Bookings mounted behind deps.authenticate and deps.requireCompanyScope; staff hours and time-off routes also run authenticate and an owner or manager role check.",
+      "approvedBy": "n/a: guarded in code"
+    },
+    {
       "file": "server/modules/chatbot/agent-routes/agent-router.ts",
       "receiver": "router",
       "method": "GET",

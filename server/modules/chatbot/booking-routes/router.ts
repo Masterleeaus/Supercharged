@@ -18,12 +18,17 @@ import {
   type BookingUpdateInput,
   type BookingWriteContext,
   type NewBookingInput,
+  type StaffHoursInput,
 } from "./contract.ts";
 import {
   bookingIdParam,
   cancelBookingBody,
   createBookingBody,
   listBookingsQuery,
+  staffHoursBody,
+  staffUserIdParam,
+  timeOffBody,
+  timeOffQuery,
   updateAssistantSettingsBody,
   updateBookingBody,
 } from "./schemas.ts";
@@ -155,6 +160,11 @@ export function createBookingRouter(deps: BookingRouterDeps): Router {
     return parsed.success ? parsed.data : null;
   }
 
+  function parseStaffId(req: Request): string | null {
+    const parsed = staffUserIdParam.safeParse(req.params.userId);
+    return parsed.success ? parsed.data : null;
+  }
+
   const invalidId = (res: Response) => {
     res.status(400).json({ error: "Invalid id" });
   };
@@ -271,6 +281,87 @@ export function createBookingRouter(deps: BookingRouterDeps): Router {
       }
       res.json(toSettingsResponse(await service.updateAssistantSettings(companyId, parsed.data)));
     }, true),
+  );
+
+  /* ---------- Staff hours and time off (#630). Owners and managers only; staff cannot edit their own yet. ---------- */
+
+  router.get(
+    "/staff/:userId/hours",
+    ...guard(SETTINGS_ROLES, async (req, res, companyId) => {
+      const staffUserId = parseStaffId(req);
+      if (!staffUserId) return invalidId(res);
+      res.json({ hours: await service.getStaffHours(companyId, staffUserId) });
+    }, false),
+  );
+
+  router.put(
+    "/staff/:userId/hours",
+    ...guard(SETTINGS_ROLES, async (req, res, companyId) => {
+      const staffUserId = parseStaffId(req);
+      if (!staffUserId) return invalidId(res);
+      const parsed = staffHoursBody.safeParse(req.body);
+      if (!parsed.success) {
+        invalidInput(res, parsed.error.issues);
+        return;
+      }
+      const { expectedVersion, ...input }: StaffHoursInput & { expectedVersion?: number } = parsed.data;
+      res.json(await service.setStaffHours(companyId, staffUserId, input, expectedVersion));
+    }, true),
+  );
+
+  router.delete(
+    "/staff/:userId/hours",
+    ...guard(SETTINGS_ROLES, async (req, res, companyId) => {
+      const staffUserId = parseStaffId(req);
+      if (!staffUserId) return invalidId(res);
+      if (!(await service.clearStaffHours(companyId, staffUserId))) {
+        res.status(404).json({ error: "Staff hours not found" });
+        return;
+      }
+      res.status(204).end();
+    }, false),
+  );
+
+  router.get(
+    "/staff/:userId/time-off",
+    ...guard(SETTINGS_ROLES, async (req, res, companyId) => {
+      const staffUserId = parseStaffId(req);
+      if (!staffUserId) return invalidId(res);
+      const parsed = timeOffQuery.safeParse(req.query);
+      if (!parsed.success) {
+        invalidInput(res, parsed.error.issues);
+        return;
+      }
+      res.json({ data: await service.listTimeOff(companyId, staffUserId, parsed.data) });
+    }, false),
+  );
+
+  router.post(
+    "/staff/:userId/time-off",
+    ...guard(SETTINGS_ROLES, async (req, res, companyId) => {
+      const staffUserId = parseStaffId(req);
+      if (!staffUserId) return invalidId(res);
+      const parsed = timeOffBody.safeParse(req.body);
+      if (!parsed.success) {
+        invalidInput(res, parsed.error.issues);
+        return;
+      }
+      res.status(201).json(await service.addTimeOff(companyId, staffUserId, parsed.data));
+    }, true),
+  );
+
+  router.delete(
+    "/staff/:userId/time-off/:id",
+    ...guard(SETTINGS_ROLES, async (req, res, companyId) => {
+      const staffUserId = parseStaffId(req);
+      const id = parseId(req);
+      if (!staffUserId || !id) return invalidId(res);
+      if (!(await service.removeTimeOff(companyId, staffUserId, id))) {
+        res.status(404).json({ error: "Time off not found" });
+        return;
+      }
+      res.status(204).end();
+    }, false),
   );
 
   return router;

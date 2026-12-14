@@ -44,6 +44,12 @@ Defined in `contract.ts`. The router depends only on `BookingService`. `BookingS
 | POST | `/bookings/:id/cancel` | write | Optional `reason`. 200 with the cancelled booking. |
 | GET | `/booking-settings` | settings | Returns `hasCalendlyToken` (boolean) and `bookingAssistantConditions`. The token is stripped by the router, whatever the service returns. |
 | PATCH | `/booking-settings` | settings | `calendlyAccessToken` (string or null to clear), `bookingAssistantConditions`. |
+| GET | `/staff/:userId/hours` | settings | `{ hours }`: the staff member's own weekly hours, or null when the calendar's apply (#630). |
+| PUT | `/staff/:userId/hours` | settings | `timezone`, `availability` (weekday names, `enabled`, `start`, `end` as HH:MM), optional `expectedVersion` (409 when stale). |
+| DELETE | `/staff/:userId/hours` | settings | 204, or 404 when none stored. The calendar's hours apply again. |
+| GET | `/staff/:userId/time-off` | settings | Query `from`, `to` (at most 366 days). `{ data }`. |
+| POST | `/staff/:userId/time-off` | settings | `startsAt`, `endsAt`, optional `reason`. 201 with `{ timeOff, overlappingBookingIds }`. |
+| DELETE | `/staff/:userId/time-off/:id` | settings | 204, or 404 when it is not that staff member's in this company. |
 
 Order inside each route: authenticate (401), company scope (403), role (403), JSON body (16 kB limit), then the handler.
 
@@ -57,6 +63,8 @@ Order inside each route: authenticate (401), company scope (403), role (403), JS
 6. **Calendly token is write-only.** The GET never returns it, and PATCH responses never echo it. The router removes `calendlyAccessToken` from whatever the service returns and reports `hasCalendlyToken` instead (fix pass 2026-11-08, H3; the old field `calendlyAccessTokenSet` is no longer sent). Storage holds it in plaintext in this contract. **Still open, owner decision:** encryption at rest for the token. Not changed in the fix pass.
 7. **Booking-assistant settings scope.** The endpoint carries company-level settings only: the Calendly token and the conditions list. `is_booking_assistant` and `booking_assistant_iframe` stay on the chatbot record, which belongs to the chatbot module. `booking_assistant_conditions` is assumed to be a `string[]`. The PHP only reads it as a truthy array, so its shape is unverified.
 8. **Metadata.** Free-form JSON, capped at 8 kB serialised. PHP has `metadata` as an array cast, so this matches.
+9. **Staff hours and time off are owner and manager only (#630).** They use the settings roles, so an `agent` cannot read or change anyone's hours or time off, including their own. Letting staff enter their own leave can come later. The reason for time off is shown on these routes only, never in availability.
+10. **Time off over existing bookings (#630).** Adding time off never cancels or moves a booking. The response lists the ids of confirmed bookings in that time, so the settings screen can prompt the owner to move them.
 
 ## Not ported
 

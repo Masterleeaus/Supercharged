@@ -19,7 +19,7 @@ import { ChatbotError } from "../chatbot-scope.ts";
 import type { BookingService as SliceBookingService } from "../bookings/booking-service.ts";
 import type { BookingStorage } from "../bookings/booking-storage.ts";
 import type { BookingSettingsStore, CalendarNumbering } from "../bookings/drizzle-booking-storage.ts";
-import type { AppointmentRecord } from "../bookings/types.ts";
+import type { AppointmentRecord, StaffHoursRecord, TimeOffRecord } from "../bookings/types.ts";
 import type {
   AssistantSettingsUpdate,
   AssistantSettingsView,
@@ -29,6 +29,8 @@ import type {
   BookingWriteContext,
   BookingView,
   NewBookingInput,
+  StaffHoursView,
+  TimeOffView,
 } from "./contract.ts";
 
 export type BookingsAdapterStorage = BookingStorage & BookingSettingsStore & CalendarNumbering;
@@ -56,6 +58,27 @@ function splitCustomer(metadata: Record<string, unknown>): {
     else rest[key] = value;
   }
   return { customer, rest };
+}
+
+function staffHoursView(record: StaffHoursRecord): StaffHoursView {
+  return {
+    staffUserId: record.staffUserId,
+    timezone: record.timezone,
+    availability: record.availability,
+    version: record.version,
+    updatedAt: record.updatedAt.toISOString(),
+  };
+}
+
+function timeOffView(record: TimeOffRecord): TimeOffView {
+  return {
+    id: record.id,
+    staffUserId: record.staffUserId,
+    startsAt: record.startsAt.toISOString(),
+    endsAt: record.endsAt.toISOString(),
+    reason: record.reason,
+    createdAt: record.createdAt.toISOString(),
+  };
 }
 
 export function createBookingRoutesService(deps: BookingsAdapterDeps): BookingService {
@@ -226,6 +249,45 @@ export function createBookingRoutesService(deps: BookingsAdapterDeps): BookingSe
         calendlyAccessTokenSet: saved.hasCalendlyToken,
         bookingAssistantConditions: saved.bookingAssistantConditions,
       };
+    },
+
+    async getStaffHours(companyId, staffUserId) {
+      const record = await service.getStaffHours(companyId, staffUserId);
+      return record ? staffHoursView(record) : null;
+    },
+
+    async setStaffHours(companyId, staffUserId, input, expectedVersion) {
+      const record = await service.setStaffHours(
+        companyId,
+        staffUserId,
+        { timezone: input.timezone, availability: input.availability },
+        { expectedVersion },
+      );
+      return staffHoursView(record);
+    },
+
+    clearStaffHours(companyId, staffUserId) {
+      return service.clearStaffHours(companyId, staffUserId);
+    },
+
+    async listTimeOff(companyId, staffUserId, range) {
+      return (await service.listTimeOff(companyId, staffUserId, { from: range.from, to: range.to })).map(timeOffView);
+    },
+
+    async addTimeOff(companyId, staffUserId, input) {
+      const result = await service.addTimeOff(companyId, staffUserId, {
+        starts_at: input.startsAt,
+        ends_at: input.endsAt,
+        reason: input.reason,
+      });
+      return {
+        timeOff: timeOffView(result.timeOff),
+        overlappingBookingIds: result.overlappingBookings.map((booking) => booking.id),
+      };
+    },
+
+    removeTimeOff(companyId, staffUserId, id) {
+      return service.removeTimeOff(companyId, staffUserId, id);
     },
   };
 }

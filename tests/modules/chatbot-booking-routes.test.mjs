@@ -242,7 +242,7 @@ test("flag off by default: every booking route answers 404 without running auth"
     assert.equal(create.status, 404);
     assert.equal(service.calls.length, 0);
   });
-  assert.equal(BOOKING_ROUTES.length, 7);
+  assert.equal(BOOKING_ROUTES.length, 13);
 });
 
 test("unauthenticated GET is rejected with 401 and the service is never called", async () => {

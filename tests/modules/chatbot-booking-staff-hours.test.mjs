@@ -3,6 +3,10 @@
 // No database, no network. Storage is the in-memory implementation, seeded with staff.
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { once } from 'node:events';
+import express from 'express';
+import { createBookingRoutesService } from '../../server/modules/chatbot/booking-routes/bookings-adapter.ts';
+import { createBookingRouter } from '../../server/modules/chatbot/booking-routes/router.ts';
 import { createBookingService, createMemoryBookingStorage } from '../../server/modules/chatbot/bookings/index.ts';
 import { intersectWindows } from '../../server/modules/chatbot/bookings/availability.ts';
 
@@ -317,4 +321,132 @@ test('intersectWindows keeps only the shared parts', () => {
   );
   assert.deepEqual(out, [{ start: d(4), end: d(6) }, { start: d(8), end: d(10) }]);
   assert.deepEqual(intersectWindows([{ start: d(0), end: d(2) }], [{ start: d(2), end: d(4) }]), []);
+});
+
+/* ---------- HTTP routes for the owner's settings (#630) ---------- */
+
+async function startHttp(role = 'admin') {
+  const h = harness();
+  const base = h.storage;
+  const numbers = new Map();
+  const insertCalendar = base.insertCalendar;
+  base.insertCalendar = async (companyId, input, now) => {
+    const record = await insertCalendar(companyId, input, now);
+    numbers.set(`${companyId}:${record.id}`, numbers.size + 1);
+    return record;
+  };
+  base.calendarNumberOf = async (companyId, id) => numbers.get(`${companyId}:${id}`) ?? null;
+  base.calendarIdForNumber = async (companyId, n) => {
+    for (const [key, value] of numbers) {
+      if (value === n && key.startsWith(`${companyId}:`)) return key.slice(companyId.length + 1);
+    }
+    return null;
+  };
+  const adapter = createBookingRoutesService({ service: h.service, storage: base });
+  const app = express();
+  const authenticate = (req, res, next) => {
+    res.locals.companyId = CO_A;
+    req.user = { id: 'owner-1', role };
+    next();
+  };
+  const requireRole = (...roles) => (req, res, next) =>
+    roles.includes(req.user.role) ? next() : res.status(403).json({ error: 'Forbidden' });
+  app.use('/api/chatbot', createBookingRouter({
+    service: adapter,
+    authenticate,
+    requireRole,
+    env: { ENABLE_CHATBOT_BOOKING_ROUTES: 'true' },
+  }));
+  const server = app.listen(0, '127.0.0.1');
+  await once(server, 'listening');
+  const url = `http://127.0.0.1:${server.address().port}/api/chatbot`;
+  await calendar(h.service);
+  const call = async (method, path, payload) => {
+    const res = await fetch(`${url}${path}`, {
+      method,
+      headers: { 'content-type': 'application/json' },
+      body: payload === undefined ? undefined : JSON.stringify(payload),
+    });
+    const text = await res.text();
+    return { status: res.status, json: text ? JSON.parse(text) : null };
+  };
+  return { ...h, call, close: () => new Promise((resolve) => server.close(resolve)) };
+}
+
+test('HTTP: an owner sets, reads, updates and clears a staff member\'s hours', async () => {
+  const s = await startHttp();
+  try {
+    assert.deepEqual((await s.call('GET', '/staff/user-ana/hours')).json, { hours: null });
+    const set = await s.call('PUT', '/staff/user-ana/hours', ANA_TUESDAY);
+    assert.equal(set.status, 200, JSON.stringify(set.json));
+    assert.equal(set.json.version, 1);
+    assert.deepEqual(set.json.availability, ANA_TUESDAY.availability);
+    const stale = await s.call('PUT', '/staff/user-ana/hours', { ...ANA_TUESDAY, expectedVersion: 7 });
+    assert.equal(stale.status, 409);
+    const next = await s.call('PUT', '/staff/user-ana/hours', { ...ANA_TUESDAY, expectedVersion: 1 });
+    assert.equal(next.json.version, 2);
+    // The hours now shape bookings made through the routes.
+    const evening = await s.call('POST', '/bookings', {
+      calendarId: 1, startsAt: EVENING, endsAt: plusMinutes(EVENING, 60), staffUserId: 'user-ana',
+      metadata: { customer_name: 'Sam', customer_email: 'sam@example.com' },
+    });
+    assert.equal(evening.status, 422);
+    assert.equal((await s.call('DELETE', '/staff/user-ana/hours')).status, 204);
+    assert.equal((await s.call('DELETE', '/staff/user-ana/hours')).status, 404);
+  } finally {
+    await s.close();
+  }
+});
+
+test('HTTP: time off is added, listed with bookings it covers, and removed', async () => {
+  const s = await startHttp();
+  try {
+    const booked = await s.call('POST', '/bookings', {
+      calendarId: 1, startsAt: NOON, endsAt: plusMinutes(NOON, 60), staffUserId: 'user-ana',
+      metadata: { customer_name: 'Sam', customer_email: 'sam@example.com' },
+    });
+    assert.equal(booked.status, 201, JSON.stringify(booked.json));
+    const added = await s.call('POST', '/staff/user-ana/time-off', {
+      startsAt: '2026-12-15T00:00:00.000Z', endsAt: '2026-12-15T06:00:00.000Z', reason: 'Sick day',
+    });
+    assert.equal(added.status, 201, JSON.stringify(added.json));
+    assert.deepEqual(added.json.overlappingBookingIds, [booked.json.id]);
+    assert.equal(added.json.timeOff.reason, 'Sick day');
+    const list = await s.call('GET', `/staff/user-ana/time-off?from=${encodeURIComponent(DAY.from)}&to=${encodeURIComponent(DAY.to)}`);
+    assert.equal(list.status, 200);
+    assert.equal(list.json.data.length, 1);
+    const id = added.json.timeOff.id;
+    assert.equal((await s.call('DELETE', `/staff/user-ben/time-off/${id}`)).status, 404);
+    assert.equal((await s.call('DELETE', `/staff/user-ana/time-off/${id}`)).status, 204);
+    assert.equal((await s.call('DELETE', `/staff/user-ana/time-off/${id}`)).status, 404);
+  } finally {
+    await s.close();
+  }
+});
+
+test('HTTP: staff hours routes refuse bad input, other companies\' staff and non-managers', async () => {
+  const s = await startHttp();
+  try {
+    assert.equal((await s.call('PUT', '/staff/user-ana/hours', { ...ANA_TUESDAY, companyId: CO_B })).status, 400);
+    assert.equal((await s.call('PUT', '/staff/user-ana/hours', {
+      timezone: 'Australia/Melbourne', availability: { tuesday: { enabled: true, start: '9am', end: '17:00' } },
+    })).status, 400);
+    assert.equal((await s.call('PUT', '/staff/user-ana/hours', {
+      timezone: 'Australia/Melbourne', availability: { funday: { enabled: true, start: '09:00', end: '17:00' } },
+    })).status, 400);
+    assert.equal((await s.call('PUT', '/staff/user-zoe/hours', ANA_TUESDAY)).status, 422);
+    assert.equal((await s.call('PUT', '/staff/bad%20id/hours', ANA_TUESDAY)).status, 400);
+    assert.equal((await s.call('POST', '/staff/user-ana/time-off', { startsAt: NOON, endsAt: NOON })).status, 400);
+    assert.equal((await s.call('GET', '/staff/user-ana/time-off')).status, 400);
+  } finally {
+    await s.close();
+  }
+  const agent = await startHttp('agent');
+  try {
+    assert.equal((await agent.call('GET', '/staff/user-ana/hours')).status, 403);
+    assert.equal((await agent.call('PUT', '/staff/user-ana/hours', ANA_TUESDAY)).status, 403);
+    assert.equal((await agent.call('POST', '/staff/user-ana/time-off', { startsAt: NOON, endsAt: plusMinutes(NOON, 60) })).status, 403);
+  } finally {
+    await agent.close();
+  }
 });

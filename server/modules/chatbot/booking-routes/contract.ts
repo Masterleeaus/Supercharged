@@ -76,6 +76,42 @@ export interface BookingUpdateInput {
   metadata?: Record<string, unknown>;
 }
 
+/** Weekday names as the calendars use them: "sunday" to "saturday". Times are "HH:MM", 24-hour. */
+export type WeeklyHoursView = Partial<
+  Record<"sunday" | "monday" | "tuesday" | "wednesday" | "thursday" | "friday" | "saturday", { enabled: boolean; start: string; end: string }>
+>;
+
+/** One staff member's own weekly hours (#630). With these stored, bookings with them must fit both these and the calendar's. */
+export interface StaffHoursView {
+  staffUserId: string;
+  timezone: string;
+  availability: WeeklyHoursView;
+  /** Send back as expectedVersion to refuse a stale edit. */
+  version: number;
+  updatedAt: string;
+}
+
+export interface StaffHoursInput {
+  timezone: string;
+  availability: WeeklyHoursView;
+}
+
+/** Leave, a day off or other blocked time for one staff member (#630). */
+export interface TimeOffView {
+  id: string;
+  staffUserId: string;
+  startsAt: string;
+  endsAt: string;
+  reason: string | null;
+  createdAt: string;
+}
+
+export interface TimeOffInput {
+  startsAt: string;
+  endsAt: string;
+  reason?: string;
+}
+
 export interface AssistantSettingsView {
   /** The token itself is never returned. Only whether one is stored. */
   calendlyAccessTokenSet: boolean;
@@ -149,10 +185,26 @@ export interface BookingService {
   ): Promise<BookingView | null>;
   getAssistantSettings(companyId: string): Promise<AssistantSettingsView>;
   updateAssistantSettings(companyId: string, patch: AssistantSettingsUpdate): Promise<AssistantSettingsView>;
+
+  /** Null when the staff member has no hours of their own (the calendar's hours apply) (#630). */
+  getStaffHours(companyId: string, staffUserId: string): Promise<StaffHoursView | null>;
+  /** 409 when expectedVersion no longer matches. 422 when the user is not active staff of the company. */
+  setStaffHours(companyId: string, staffUserId: string, input: StaffHoursInput, expectedVersion?: number): Promise<StaffHoursView>;
+  /** False when no hours were stored. */
+  clearStaffHours(companyId: string, staffUserId: string): Promise<boolean>;
+  listTimeOff(companyId: string, staffUserId: string, range: { from: string; to: string }): Promise<TimeOffView[]>;
+  /** Bookings already confirmed in that time stay; their ids come back so the owner can move them. */
+  addTimeOff(
+    companyId: string,
+    staffUserId: string,
+    input: TimeOffInput,
+  ): Promise<{ timeOff: TimeOffView; overlappingBookingIds: string[] }>;
+  /** False when no such time off belongs to this staff member in the company. */
+  removeTimeOff(companyId: string, staffUserId: string, id: string): Promise<boolean>;
 }
 
 export interface BookingRouteDef {
-  method: "GET" | "POST" | "PATCH";
+  method: "GET" | "POST" | "PATCH" | "PUT" | "DELETE";
   path: string;
 }
 
@@ -165,4 +217,10 @@ export const BOOKING_ROUTES: readonly BookingRouteDef[] = [
   { method: "POST", path: "/bookings/:id/cancel" },
   { method: "GET", path: "/booking-settings" },
   { method: "PATCH", path: "/booking-settings" },
+  { method: "GET", path: "/staff/:userId/hours" },
+  { method: "PUT", path: "/staff/:userId/hours" },
+  { method: "DELETE", path: "/staff/:userId/hours" },
+  { method: "GET", path: "/staff/:userId/time-off" },
+  { method: "POST", path: "/staff/:userId/time-off" },
+  { method: "DELETE", path: "/staff/:userId/time-off/:id" },
 ];

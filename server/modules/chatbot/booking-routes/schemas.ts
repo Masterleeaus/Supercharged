@@ -86,6 +86,43 @@ export const updateAssistantSettingsBody = z
   .strict()
   .refine((value) => Object.keys(value).length > 0, { message: "at least one field is required" });
 
+/** users.id of a staff member in the path (#630). Same characters the bookings module accepts. */
+export const staffUserIdParam = z.string().regex(/^[A-Za-z0-9._:@-]{1,128}$/);
+
+const timeOfDay = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, "must be HH:MM");
+const dayHours = z.object({ enabled: z.boolean(), start: timeOfDay, end: timeOfDay }).strict();
+
+/** A staff member's weekly hours (#630). The bookings module checks the timezone and that each day ends after it starts. */
+export const staffHoursBody = z
+  .object({
+    timezone: z.string().trim().min(1).max(64),
+    availability: z
+      .object({
+        sunday: dayHours.optional(),
+        monday: dayHours.optional(),
+        tuesday: dayHours.optional(),
+        wednesday: dayHours.optional(),
+        thursday: dayHours.optional(),
+        friday: dayHours.optional(),
+        saturday: dayHours.optional(),
+      })
+      .strict(),
+    /** The version last read. Hours changed since then are refused with 409. */
+    expectedVersion: z.number().int().min(1).optional(),
+  })
+  .strict();
+
+export const timeOffBody = z
+  .object({
+    startsAt: isoInstant,
+    endsAt: isoInstant,
+    reason: z.string().trim().min(1).max(500).optional(),
+  })
+  .strict()
+  .refine(endAfterStart, endAfterStartMessage);
+
+export const timeOffQuery = z.object({ from: isoInstant, to: isoInstant }).strict();
+
 export type CreateBookingBody = z.infer<typeof createBookingBody>;
 export type UpdateBookingBody = z.infer<typeof updateBookingBody>;
 export type CancelBookingBody = z.infer<typeof cancelBookingBody>;
