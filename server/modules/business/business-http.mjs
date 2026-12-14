@@ -2,6 +2,18 @@
 // Every operation and its audit receipt share the restricted transaction.
 const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const validId=v=>typeof v==='string'&&UUID.test(v);
+const conflicts=new Set([
+ 'Quote must be approved','Quote already expired','Invalid quote transition',
+ 'Quote requires verified totals and currency','Job closed','Visit cannot be assigned',
+ 'Active company membership required','Invalid visit transition','Staff assignment required',
+ 'Invalid job transition','Scheduled visit required','Active assigned visit required',
+ 'Cancel outstanding visits first','Finish all visits and complete at least one',
+ 'Completion evidence required','Required completion criteria outstanding',
+ 'Approved quote and linked job required','Completed matching job required',
+ 'Only draft invoices can be issued','Due date precedes issue date','Invoice is not overdue',
+ 'Recorded payments require reconciliation before voiding','Payment idempotency conflict',
+ 'Invoice is not payable','Payment exceeds remaining balance',
+]);
 export class BusinessHttpError extends Error {
  constructor(status,message){super(message);this.status=status;}
 }
@@ -29,9 +41,10 @@ export function businessHandler({transact,parse,run,action=null,resource=null,lo
   }catch(error){
    if(error instanceof BusinessHttpError)return res.status(error.status).json({error:error.message});
    if(error instanceof TypeError||error instanceof RangeError)return res.status(400).json({error:'Invalid business request'});
+   if(conflicts.has(error?.message))return res.status(409).json({error:'Business record conflict'});
    if(['23503','23505','23514','40001','40P01'].includes(error?.code))return res.status(409).json({error:'Business record conflict'});
    if(error?.code==='42501')return res.status(403).json({error:'Business action denied'});
-   log(error);
+   log({name:error?.name??'Error',code:error?.code??null});
    return res.status(500).json({error:'Business operation failed'});
   }
  };
