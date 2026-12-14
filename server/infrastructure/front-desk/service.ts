@@ -12,10 +12,11 @@
  */
 import {randomUUID} from 'node:crypto';
 import {
- AI_CONTRACT, CONSENT_VERSION, CODE_PATTERN, FEATURE_SCOPES, MAX_AI_REQUEST_BYTES, MAX_PAIRING_REQUEST_BYTES,
+ AI_CONTRACT, CONSENT_VERSION, CODE_PATTERN, ENTITLEMENTS_CONTRACT, FEATURE_SCOPES, MAX_AI_REQUEST_BYTES, MAX_PAIRING_REQUEST_BYTES,
  NONCE_PATTERN, PAIRING_CODE_TTL_MS, PAIRING_CONTRACT, SIGNATURE_WINDOW_S, SITE_PATTERN, NO_USAGE,
- aiResponseBody, generatePairingCode, generateSiteSecret, lowerHeaders, pairingAssertionBody, pairingCodeHash,
- scopesGranted, signedHeaders, verifyRequestSignature, type AiStatus, type Usage,
+ SITE_SECRET_PATTERN, aiResponseBody, entitlementsBody, freshTimestamp, generatePairingCode, generateSiteSecret, isPlanLevel,
+ lowerHeaders, pairingAssertionBody, pairingCodeHash, safeEqualString, scopesGranted, signedHeaders, verifyRequestSignature,
+ type AiStatus, type PlanLevel, type Usage,
 } from './contract.ts';
 
 export type ActiveConnection = {id: string; companyId: string; secretCiphertext: string};
@@ -38,6 +39,13 @@ export interface FrontDeskStore {
  touch(id: string): Promise<void>;
 }
 
+/** Hosted plan level per company (migrations/0038_tzfd_company_plans.sql). Set only by a platform admin. */
+export interface FrontDeskPlanStore {
+ /** The stored level, or null when the company has none (which reads as free). */
+ planLevel(companyId: string): Promise<string | null>;
+ setPlanLevel(companyId: string, level: PlanLevel, updatedBy: string): Promise<void>;
+}
+
 export interface FrontDeskModel {
  answer(input: {question: string; lang: string}): Promise<{text: string; tokensIn: number; tokensOut: number}>;
  embed(text: string): Promise<{embedding: number[]; tokens: number}>;
@@ -52,8 +60,10 @@ const json = (status: number, value: unknown): HttpAnswer => ({
 const MAX_TEXT = 2000;
 const LANG = /^[a-z]{2,3}(?:[-_][A-Za-z0-9]{2,8})?$/;
 
-export function createFrontDeskService({store, crypto, model, featureEndpoint, clock = Date.now, allowRequest = () => true}: {
+export function createFrontDeskService({store, plans = null, crypto, model, featureEndpoint, clock = Date.now, allowRequest = () => true}: {
  store: FrontDeskStore;
+ /** Plan levels for tzfd-entitlements/1. Null: the plan check answers 503 and the site keeps its cached level. */
+ plans?: FrontDeskPlanStore | null;
  crypto: Crypto;
  model: FrontDeskModel | null;
  /** https URL of the AI endpoint, sent to the plugin inside the signed pairing answer. */
@@ -126,6 +136,49 @@ export function createFrontDeskService({store, crypto, model, featureEndpoint, c
    const signed = signedHeaders(secret, nonce, body, now);
    signed['X-TZFD-Contract'] = PAIRING_CONTRACT;
    return {status: 200, headers: signed, body};
+  },
+
+  /** GET plan check (tzfd-entitlements/1). Unsigned answer; the bearer secret and single-use nonce are the proof. */
+  async entitlements(headers: Record<string, unknown>): Promise<HttpAnswer> {
+   const h = lowerHeaders(headers);
+   if (h['x-tzfd-contract'] !== ENTITLEMENTS_CONTRACT) return json(400, {error: 'contract_unsupported'});
+   const site = h['x-tzfd-site'] ?? '';
+   const bearer = /^Bearer ([0-9a-f]{64})$/.exec(h['authorization'] ?? '');
+   if (!SITE_PATTERN.test(site) || !bearer) return json(401, {error: 'unauthorised'});
+   const connection = await store.findActiveBySite(site);
+   if (!connection) return json(401, {error: 'unauthorised'});
+   let secret: string;
+   try {
+    secret = crypto.decrypt(connection.secretCiphertext);
+   } catch {
+    return json(503, {error: 'unavailable'});
+   }
+   if (!SITE_SECRET_PATTERN.test(secret) || !safeEqualString(secret, bearer[1])) return json(401, {error: 'unauthorised'});
+   const now = nowSeconds();
+   // 400, not 401: the plugin ends the pairing on a 401, and a clock or nonce fault must not do that.
+   if (!freshTimestamp(h['x-tzfd-timestamp'] ?? '', now)) return json(400, {error: 'stale'});
+   const nonce = h['x-tzfd-nonce'] ?? '';
+   if (!NONCE_PATTERN.test(nonce)) return json(400, {error: 'nonce_invalid'});
+   if (!(await store.useNonce(site, nonce, new Date((now + SIGNATURE_WINDOW_S + 60) * 1000)))) return json(409, {error: 'replayed'});
+   if (!plans) return json(503, {error: 'unavailable'});
+   const stored = await plans.planLevel(connection.companyId);
+   const level: PlanLevel = isPlanLevel(stored) ? stored : 'free';
+   await store.touch(connection.id).catch(() => undefined);
+   return {status: 200, headers: {'Content-Type': 'application/json', 'Cache-Control': 'no-store'}, body: entitlementsBody(site, level)};
+  },
+
+  /** Platform admin: a company's Front Desk plan level. */
+  async getPlanLevel(companyId: string): Promise<PlanLevel | null> {
+   if (!plans) return null;
+   const stored = await plans.planLevel(companyId);
+   return isPlanLevel(stored) ? stored : 'free';
+  },
+
+  /** Platform admin: set a company's Front Desk plan level. False when the level is not one of the three. */
+  async setPlanLevel(companyId: string, level: unknown, updatedBy: string): Promise<boolean> {
+   if (!plans || !isPlanLevel(level)) return false;
+   await plans.setPlanLevel(companyId, level, updatedBy);
+   return true;
   },
 
   /** POST AI endpoint (tzfd-ai/1). */

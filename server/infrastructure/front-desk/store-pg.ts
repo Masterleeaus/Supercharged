@@ -3,7 +3,7 @@
  * row-level security) and also filter by company_id. The pairing and AI paths find a row by code
  * hash or site id before the company is known, so they run on the owner pool (`pool`).
  */
-import type {ActiveConnection, ClaimResult, ConnectionSummary, FrontDeskStore} from './service.ts';
+import type {ActiveConnection, ClaimResult, ConnectionSummary, FrontDeskPlanStore, FrontDeskStore} from './service.ts';
 
 export interface PgClient {
  query(text: string, values?: unknown[]): Promise<{rows: any[]; rowCount?: number | null}>;
@@ -132,6 +132,24 @@ export function createPostgresFrontDeskStore({pool, inTenant}: {pool: PgPool; in
 
   async touch(id) {
    await pool.query(`UPDATE tzfd_site_connections SET last_used_at = now() WHERE id = $1::uuid`, [id]);
+  },
+ };
+}
+
+/** Owner-pool store for Front Desk plan levels (migrations/0038_tzfd_company_plans.sql). Platform admin and plan check only. */
+export function createPostgresFrontDeskPlanStore({pool}: {pool: PgQuery}): FrontDeskPlanStore {
+ return {
+  async planLevel(companyId) {
+   const res = await pool.query(`SELECT plan_level FROM tzfd_company_plans WHERE company_id = $1::uuid`, [companyId]);
+   const level = res.rows[0]?.plan_level;
+   return typeof level === 'string' ? level : null;
+  },
+  async setPlanLevel(companyId, level, updatedBy) {
+   await pool.query(
+    `INSERT INTO tzfd_company_plans (company_id, plan_level, updated_by, updated_at) VALUES ($1::uuid, $2, $3, now())
+     ON CONFLICT (company_id) DO UPDATE SET plan_level = EXCLUDED.plan_level, updated_by = EXCLUDED.updated_by, updated_at = now()`,
+    [companyId, level, updatedBy],
+   );
   },
  };
 }
