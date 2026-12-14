@@ -7,7 +7,7 @@ import type { SmartTask, SmartTaskDefinition } from './types.ts';
 
 const BASE = { version: '1.0.0', timeoutMs: 10 * 60_000, maxAttempts: 3 } as const;
 
-export const SMART_TASK_TEMPLATES: readonly SmartTaskDefinition[] = Object.freeze([
+const TEMPLATES: SmartTaskDefinition[] = [
   {
     ...BASE,
     id: 'new-enquiry-routing',
@@ -119,7 +119,9 @@ export const SMART_TASK_TEMPLATES: readonly SmartTaskDefinition[] = Object.freez
       { id: 'notify', kind: 'action', action: 'notify.managers', input: { kind: { literal: 'low-stock' }, itemRef: { fact: 'item.ref' }, onHand: { fact: 'reading' } } },
     ],
   },
-] satisfies SmartTaskDefinition[]);
+];
+
+export const SMART_TASK_TEMPLATES: readonly SmartTaskDefinition[] = Object.freeze(TEMPLATES);
 
 export function getTemplate(id: string): SmartTaskDefinition | undefined {
   return SMART_TASK_TEMPLATES.find((t) => t.id === id);
