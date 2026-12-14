@@ -280,6 +280,36 @@ jobs:
       - name: Verify suppression survives a restart and blocks sends on real PostgreSQL
         run: node --test --experimental-transform-types tests/postgres/suppression-postgres-*.test.mjs
 
+  tzfd-free-ai-postgres:
+    name: Front Desk Free AI cap on PostgreSQL (concurrency, receipts, RLS)
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: ci-only-throwaway-password
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      TZFD_PG_DISPOSABLE: 'true'
+      TZFD_PG_INTEGRATION_URL: postgres://postgres:ci-only-throwaway-password@localhost:5432/postgres
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Build disposable Front Desk schema (migrations 0030 and 0041)
+        run: node scripts/tzfd-free-ai-postgres-prepare.mjs
+      - name: Verify the Free AI cap holds under concurrent load on real PostgreSQL
+        run: node --test --experimental-transform-types tests/postgres/tzfd-free-ai-budget-postgres.test.mjs
+
   approvals-postgres:
     name: Approvals PostgreSQL tenant isolation
     runs-on: ubuntu-latest

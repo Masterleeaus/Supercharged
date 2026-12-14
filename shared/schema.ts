@@ -614,6 +614,8 @@ export const companyQuietHours = pgTable("company_quiet_hours", {
 export const userCompanyMemberships = pgTable("user_company_memberships", {
   userId: varchar("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
   companyId: uuid("company_id").notNull(),
+  // owner, admin or member (migration 0041, #471 phase 3).
+  role: varchar("role", { length: 16 }).notNull().default("member"),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 }, (table) => ({
   pk: primaryKey({ columns: [table.userId, table.companyId] }),

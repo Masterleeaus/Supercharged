@@ -20,6 +20,7 @@ import { useToast } from "@/hooks/use-toast";
 import { useBranding } from "@/components/BrandingProvider";
 import { apiRequest } from "@/lib/queryClient";
 import { AuthStorage } from "@/lib/auth-storage";
+import { isTwoStepChallenge, startTwoStep } from "@/lib/two-step";
 import { AILoadingAnimation } from "@/components/landing/AILoadingAnimation";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import {
@@ -28,6 +29,16 @@ import {
 } from "lucide-react";
 import { Link } from "wouter";
 import { useDemoMode } from "@/components/DemoModeBanner";
+
+// #471 phase 3: after signing in from an invitation link, go back to accept it.
+function pendingInviteRedirect(): string | null {
+  try {
+    const token = sessionStorage.getItem("pendingInviteToken");
+    return token && /^[0-9a-f]{64}$/.test(token) ? `/invite/${token}` : null;
+  } catch {
+    return null;
+  }
+}
 
 type ViewType = "login" | "register" | "register-otp" | "forgot-password" | "reset-password";
 
@@ -166,13 +177,20 @@ export default function LoginPage() {
         throw new Error(result.error || "Login failed");
       }
 
+      // #471 phase 4: a code from the authenticator app is needed first.
+      if (isTwoStepChallenge(result)) {
+        startTwoStep(result);
+        return;
+      }
+
       AuthStorage.setAuthData(result.token, result.user, result.refreshToken, result.expiresIn);
       setUserName(result.user.name || result.user.email.split('@')[0]);
 
       toast({ title: t("loginPage.toasts.welcomeBack"), description: t("loginPage.toasts.loginSuccess") });
 
       // Show loading animation then redirect based on user role
-      const redirectPath = (result.user.role === 'admin' || result.user.role === 'super_admin') ? "/admin" : "/app";
+      const roleRedirect = (result.user.role === 'admin' || result.user.role === 'super_admin') ? "/admin" : "/app";
+      const redirectPath = pendingInviteRedirect() ?? roleRedirect;
       setPendingRedirect(redirectPath);
       setShowLoadingAnimation(true);
     } catch (error: unknown) {
@@ -313,7 +331,8 @@ export default function LoginPage() {
       });
 
       // Show loading animation then redirect based on user role
-      const redirectPath = result.user.role === 'admin' ? "/admin" : "/app";
+      const roleRedirect = result.user.role === 'admin' ? "/admin" : "/app";
+      const redirectPath = pendingInviteRedirect() ?? roleRedirect;
       setPendingRedirect(redirectPath);
       setShowLoadingAnimation(true);
     } catch (error: unknown) {

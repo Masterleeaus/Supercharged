@@ -281,6 +281,34 @@
       "when": 1796250000000,
       "tag": "0040_backfill_user_company_memberships",
       "breakpoints": true
+    },
+    {
+      "idx": 40,
+      "version": "7",
+      "when": 1796300000000,
+      "tag": "0041_tzfd_free_ai_budget",
+      "breakpoints": true
+    },
+    {
+      "idx": 41,
+      "version": "7",
+      "when": 1796310000000,
+      "tag": "0041_company_invitations",
+      "breakpoints": true
+    },
+    {
+      "idx": 42,
+      "version": "7",
+      "when": 1796320000000,
+      "tag": "0041a_company_registry",
+      "breakpoints": true
+    },
+    {
+      "idx": 43,
+      "version": "7",
+      "when": 1796350000000,
+      "tag": "0042_user_two_step",
+      "breakpoints": true
     }
   ]
 }

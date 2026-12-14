@@ -26,12 +26,17 @@ import {
   refreshCompanyDecision,
   type MembershipRow,
 } from "./active-company";
+import { registerCompanyInvitationRoutes } from "./company-invitation-routes";
 
 type Db = RouteContext["db"];
 
 export async function loadMemberships(db: Db, userId: string): Promise<MembershipRow[]> {
   return db
-    .select({ companyId: userCompanyMemberships.companyId, createdAt: userCompanyMemberships.createdAt })
+    .select({
+      companyId: userCompanyMemberships.companyId,
+      role: userCompanyMemberships.role,
+      createdAt: userCompanyMemberships.createdAt,
+    })
     .from(userCompanyMemberships)
     .where(eq(userCompanyMemberships.userId, userId));
 }
@@ -92,9 +97,15 @@ export function registerAuthCompanyRoutes(router: Router, ctx: RouteContext): vo
         for (const row of rows) names.set(String(row.id).toLowerCase(), row.name);
       }
 
+      const roles = new Map<string, string>();
+      for (const row of memberships) {
+        const id = normaliseCompanyId(row.companyId);
+        if (id && typeof row.role === "string") roles.set(id, row.role);
+      }
+
       res.json({
         activeCompanyId: normaliseCompanyId(req.user?.companyId),
-        companies: ids.map((id) => ({ id, name: names.get(id) ?? null })),
+        companies: ids.map((id) => ({ id, name: names.get(id) ?? null, role: roles.get(id) ?? null })),
       });
     } catch (error) {
       logger.error("List companies error", error, "Auth");
@@ -155,4 +166,6 @@ export function registerAuthCompanyRoutes(router: Router, ctx: RouteContext): vo
       res.status(500).json({ error: "Could not switch company" });
     }
   });
+
+  registerCompanyInvitationRoutes(router, ctx);
 }

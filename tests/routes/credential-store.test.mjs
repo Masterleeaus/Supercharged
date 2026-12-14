@@ -150,7 +150,13 @@ test('every value goes in as a parameter, never into the SQL text', async () => 
 });
 
 test('the auth routes reach login secrets only through the store', () => {
-  for (const rel of ['server/routes/auth-routes.ts', 'server/routes/auth-account-routes.ts', 'server/routes/auth-company-routes.ts']) {
+  for (const rel of [
+    'server/routes/auth-routes.ts',
+    'server/routes/auth-account-routes.ts',
+    'server/routes/auth-company-routes.ts',
+    'server/routes/auth-session.ts',
+    'server/routes/two-step-routes.ts',
+  ]) {
     const src = read(rel);
     assert.ok(!/\brefreshTokens\b/.test(src), `${rel} still uses the refresh_tokens table directly`);
     assert.ok(!/\botpVerifications\b/.test(src), `${rel} still uses the otp_verifications table directly`);

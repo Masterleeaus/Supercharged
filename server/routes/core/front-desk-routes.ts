@@ -9,9 +9,13 @@
  *   POST   /api/front-desk/connections                  new connection: site secret and pairing code, shown once
  *   POST   /api/front-desk/connections/:id/pairing-code new single-use pairing code for that connection
  *   DELETE /api/front-desk/connections/:id              disconnect the site (its requests are refused at once)
+ *   GET    /api/front-desk/ai-usage                     this month's Free AI model spend per site and for the company
+ *
  * Platform admin (billing.plans permission), so a company cannot raise its own plan:
  *   GET    /api/admin/front-desk/plans/:companyId       that company's Front Desk plan level (free when unset)
  *   PUT    /api/admin/front-desk/plans/:companyId       set it: {"plan_level":"free"|"assistant"|"agent_team"}
+ *
+ * Free AI spending cap (Front Desk #542): docs/FRONT_DESK_FREE_AI_BUDGET.md. Settings TZFD_FREE_AI_*, TZFD_AI_*.
  */
 import type { Express, Request, RequestHandler, Response } from "express";
 import { pool } from "../../db";
@@ -24,6 +28,8 @@ import { createPostgresFrontDeskPlanStore, createPostgresFrontDeskStore, type Pg
 import { checkAdminOrTeamMember, requireAdminPermission, type AdminRequest } from "../../middleware/admin-auth";
 import { withTenant, type TenantPool } from "../../infrastructure/database/tenant-context.ts";
 import { createOpenAiFrontDeskModel } from "../../infrastructure/front-desk/openai-model.ts";
+import { createFreeAiMeter, formatAud, monthPeriod, readFreeAiConfig } from "../../infrastructure/front-desk/free-ai-budget.ts";
+import { createPostgresFreeAiBudgetStore } from "../../infrastructure/front-desk/budget-store-pg.ts";
 import { logger } from "../../utils/logger";
 
 export const TZFD_PAIR_PATH = "/api/tzfd/pair";
@@ -31,6 +37,7 @@ export const TZFD_AI_PATH = "/api/tzfd/v1/ai";
 export const TZFD_ENTITLEMENTS_PATH = "/api/tzfd/entitlements";
 export const FRONT_DESK_PLANS_PATH = "/api/admin/front-desk/plans";
 export const FRONT_DESK_CONNECTIONS_PATH = "/api/front-desk/connections";
+export const FRONT_DESK_AI_USAGE_PATH = "/api/front-desk/ai-usage";
 const DEFAULT_FEATURE_ENDPOINT = "https://superchargedat.work/api/tzfd/v1/ai";
 const ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const SITE_REQUESTS_PER_MINUTE = 60;
@@ -77,6 +84,17 @@ function rawBodyOf(req: Request): string | null {
 export function registerFrontDeskRoutes(app: Express): void {
   const featureEndpoint = httpsUrl(process.env.TZFD_FEATURE_ENDPOINT, DEFAULT_FEATURE_ENDPOINT);
   const pairingEndpoint = httpsUrl(process.env.TZFD_PAIRING_ENDPOINT, new URL(TZFD_PAIR_PATH, featureEndpoint).href);
+  const freeAiConfig = readFreeAiConfig();
+  for (const warning of freeAiConfig.warnings) logger.warn(`Front Desk Free AI: ${warning}`, undefined, "FrontDesk");
+  const budgetStore = createPostgresFreeAiBudgetStore({
+    pool: pool as unknown as PgPool,
+    inTenant: (companyId, fn) => withTenant(pool as unknown as TenantPool, companyId, fn),
+  });
+  const meter = createFreeAiMeter({
+    store: budgetStore,
+    config: freeAiConfig,
+    onWarning: (message, detail) => logger.warn(`Front Desk Free AI: ${message}`, detail, "FrontDesk"),
+  });
   const service = createFrontDeskService({
     // Admin queries run in the company's tenant (row-level security); pairing and AI lookups use the owner pool.
     store: createPostgresFrontDeskStore({
@@ -88,6 +106,7 @@ export function registerFrontDeskRoutes(app: Express): void {
     // Site secrets use the same key as other stored credentials (CREDENTIAL_ENCRYPTION_KEY). Missing key: 503.
     crypto: { encrypt: (plain) => encryptCredentialValue(plain), decrypt: (stored) => decryptCredentialValue(stored) },
     model: createOpenAiFrontDeskModel(),
+    meter,
     featureEndpoint,
     allowRequest: createSiteBudget(),
   });
@@ -186,6 +205,33 @@ export function registerFrontDeskRoutes(app: Express): void {
       });
     } catch (error) {
       logger.error("Front Desk: create connection failed", error, "FrontDesk");
+      res.status(503).json({ error: "unavailable" });
+    }
+  });
+
+  app.get(FRONT_DESK_AI_USAGE_PATH, authenticateToken, requireAdmin, companyScope, apiRateLimiter, async (req: Request, res: Response) => {
+    try {
+      const companyId = getCompanyScope(req);
+      const period = monthPeriod(Date.now());
+      const rows = await budgetStore.ledger(period, companyId);
+      const company = rows.find((r) => r.scope === "company");
+      res.setHeader("Cache-Control", "no-store");
+      res.json({
+        period,
+        timeZone: "Australia/Melbourne",
+        // Model spend only. Hosting, storage, monitoring and support are not in these figures.
+        costKind: "model_tokens",
+        freeAiEnabled: freeAiConfig.enabled,
+        siteCap: formatAud(freeAiConfig.siteCapMicro),
+        companyCap: formatAud(freeAiConfig.companyCapMicro),
+        siteRequestsPerMonth: freeAiConfig.siteRequestsPerMonth,
+        company: { spent: formatAud(company?.spentMicro ?? 0), reserved: formatAud(company?.reservedMicro ?? 0) },
+        sites: rows.filter((r) => r.scope === "site").map((r) => ({
+          siteId: r.scopeId, spent: formatAud(r.spentMicro), reserved: formatAud(r.reservedMicro), requests: r.requests,
+        })),
+      });
+    } catch (error) {
+      logger.error("Front Desk: AI usage read failed", error, "FrontDesk");
       res.status(503).json({ error: "unavailable" });
     }
   });
