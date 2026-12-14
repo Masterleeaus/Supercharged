@@ -26,6 +26,7 @@ import type {
   BookingListQuery,
   BookingService,
   BookingUpdateInput,
+  BookingWriteContext,
   BookingView,
   NewBookingInput,
 } from "./contract.ts";
@@ -74,6 +75,13 @@ export function createBookingRoutesService(deps: BookingsAdapterDeps): BookingSe
       status: record.status,
       metadata: record.metadata ?? {},
       cancelReason: record.statusReason,
+      cancelledBy: record.cancelledBy,
+      version: record.version,
+      staffUserId: record.staffUserId,
+      priceCents: record.priceCents,
+      currency: record.currency,
+      serviceId: record.serviceId,
+      serviceVersion: record.serviceVersion,
       createdAt: record.createdAt.toISOString(),
       updatedAt: record.updatedAt.toISOString(),
     };
@@ -95,6 +103,8 @@ export function createBookingRoutesService(deps: BookingsAdapterDeps): BookingSe
       starts_at: input.startsAt,
       ends_at: input.endsAt,
       metadata: Object.keys(rest).length > 0 ? rest : undefined,
+      service_id: input.serviceId,
+      staff_user_id: input.staffUserId,
     };
   };
 
@@ -135,22 +145,44 @@ export function createBookingRoutesService(deps: BookingsAdapterDeps): BookingSe
 
     getBooking,
 
-    async createBooking(companyId, input: NewBookingInput) {
+    async createBooking(companyId, input: NewBookingInput, write?: BookingWriteContext) {
       const calendarId = await calendarIdFor(companyId, input.calendarId);
       const payload = toSliceInput(calendarId, input);
+      const options = { idempotencyKey: write?.idempotencyKey, actor: write?.actor };
       const record =
         input.status === "waitlisted"
-          ? await service.waitlist(companyId, payload)
-          : await service.book(companyId, payload);
+          ? await service.waitlist(companyId, payload, options)
+          : await service.book(companyId, payload, options);
       return viewOf(companyId, record);
     },
 
-    async updateBooking(companyId, id, patch: BookingUpdateInput) {
-      if (patch.startsAt !== undefined || patch.endsAt !== undefined || patch.metadata !== undefined) {
-        throw new ChatbotError("Changing the time or metadata of a booking is not supported yet. Cancel and rebook.", 422);
+    async updateBooking(companyId, id, patch: BookingUpdateInput, write?: BookingWriteContext) {
+      if (patch.metadata !== undefined) {
+        throw new ChatbotError("Changing the metadata of a booking is not supported yet.", 422);
+      }
+      if (patch.startsAt !== undefined || patch.endsAt !== undefined) {
+        // Reschedule (#630): both times, and no status change in the same request.
+        if (patch.startsAt === undefined || patch.endsAt === undefined || patch.status !== undefined) {
+          throw new ChatbotError("To move a booking, send startsAt and endsAt together, without status.", 422);
+        }
+        try {
+          const record = await service.reschedule(
+            companyId,
+            id,
+            { starts_at: patch.startsAt, ends_at: patch.endsAt },
+            { idempotencyKey: write?.idempotencyKey, actor: write?.actor, expectedVersion: write?.expectedVersion },
+          );
+          return viewOf(companyId, record);
+        } catch (err) {
+          if (isNotFound(err)) return null;
+          throw err;
+        }
       }
       if (patch.status === undefined) {
         return getBooking(companyId, id);
+      }
+      if (write?.idempotencyKey !== undefined || write?.expectedVersion !== undefined) {
+        throw new ChatbotError("Idempotency-Key and expectedVersion apply to moving or cancelling a booking.", 422);
       }
       try {
         const record =
@@ -164,9 +196,15 @@ export function createBookingRoutesService(deps: BookingsAdapterDeps): BookingSe
       }
     },
 
-    async cancelBooking(companyId, id, reason) {
+    async cancelBooking(companyId, id, reason, write?: BookingWriteContext) {
       try {
-        const record = await service.cancel(companyId, id, reason ?? null);
+        // Staff cancel through these routes, so the booking records the owner side as the canceller.
+        const record = await service.cancel(companyId, id, reason ?? null, {
+          by: "owner",
+          idempotencyKey: write?.idempotencyKey,
+          actor: write?.actor,
+          expectedVersion: write?.expectedVersion,
+        });
         return viewOf(companyId, record);
       } catch (err) {
         if (isNotFound(err)) return null;

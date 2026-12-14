@@ -11,33 +11,92 @@
 import { ChatbotError, requireCompanyId } from "../chatbot-scope.ts";
 import { emitBridgeEvent } from "../../../connectors/bridge/event-bus.ts";
 import { coveredByWindows, generateSlots, workingWindows } from "./availability.ts";
-import type { BookingStorage, OverlapGuard } from "./booking-storage.ts";
+import type { BookingRequestEntry, BookingStorage, OverlapGuard } from "./booking-storage.ts";
+import {
+  assertIdempotencyKey,
+  decideReplay,
+  requestFingerprint,
+  type IdempotentOperation,
+} from "./idempotency.ts";
 import { isBookingsEnabled } from "./flags.ts";
 import { assertTransition } from "./state-machine.ts";
 import {
   validateAppointmentInput,
   validateCalendarInput,
+  validateAvailabilityQuery,
   validateRangeQuery,
   validateReason,
   validateReminderInput,
+  validateRescheduleInput,
   type AppointmentInput,
 } from "./validation.ts";
+import { resolveLocalStart } from "./local-time.ts";
+import { priceForBooking, type BookingPrice } from "./pricing.ts";
+import { assertReschedulable } from "./reschedule-policy.ts";
 import {
   NOOP_EVENT_SINK,
   createBookingEvent,
   type BookingEventName,
   type BookingEventSink,
 } from "./webhooks.ts";
-import type {
-  AppointmentRecord,
-  AppointmentStatus,
-  CalendarRecord,
-  Interval,
-  NewCalendar,
-  ReminderRecord,
+import {
+  CANCEL_ACTORS,
+  type AppointmentRecord,
+  type AppointmentStatus,
+  type CalendarRecord,
+  type CancelActor,
+  type Interval,
+  type NewCalendar,
+  type ReminderRecord,
 } from "./types.ts";
 
 const MINUTE_MS = 60_000;
+
+/**
+ * Repeat-request options for a write (#630). With idempotencyKey set, the same key from the same actor for the same
+ * request returns the booking it made the first time (no second write, no second event). The same key with a
+ * different request is a 409. The actor is who sent it, such as "user:<id>", and names its own key space.
+ */
+export interface BookingWriteOptions {
+  idempotencyKey?: string;
+  actor?: string;
+}
+
+export interface CancelOptions extends BookingWriteOptions {
+  /** Who cancelled. Defaults to owner. */
+  by?: CancelActor;
+  /** The version the caller read. A booking that changed since then is refused with 409. */
+  expectedVersion?: number;
+}
+
+export interface RescheduleOptions extends BookingWriteOptions {
+  expectedVersion?: number;
+}
+
+const ACTOR_PATTERN = /^[A-Za-z0-9._:@-]{1,128}$/;
+
+function assertActor(actor: unknown): string {
+  if (typeof actor !== "string" || !ACTOR_PATTERN.test(actor)) {
+    throw new ChatbotError("Validation failed: a repeat-request key needs a valid actor", 422);
+  }
+  return actor;
+}
+
+function assertVersion(value: unknown): number | null {
+  if (value === undefined || value === null) return null;
+  if (typeof value !== "number" || !Number.isInteger(value) || value < 1) {
+    throw new ChatbotError("Validation failed: expected version must be a whole number from 1", 422);
+  }
+  return value;
+}
+
+function assertCancelActor(value: unknown): CancelActor {
+  if (value === undefined) return "owner";
+  if (typeof value !== "string" || !(CANCEL_ACTORS as readonly string[]).includes(value)) {
+    throw new ChatbotError("Validation failed: cancelled by must be customer, owner or system", 422);
+  }
+  return value as CancelActor;
+}
 
 export interface AvailabilityResult {
   calendarId: string;
@@ -73,8 +132,8 @@ export interface BookingService {
   listCalendars(companyId: string): Promise<CalendarRecord[]>;
   getAvailability(companyId: string, calendarId: string, query: unknown): Promise<AvailabilityResult>;
   listAppointments(companyId: string, calendarId: string, query: unknown): Promise<AppointmentRecord[]>;
-  book(companyId: string, input: unknown): Promise<AppointmentRecord>;
-  waitlist(companyId: string, input: unknown): Promise<AppointmentRecord>;
+  book(companyId: string, input: unknown, options?: BookingWriteOptions): Promise<AppointmentRecord>;
+  waitlist(companyId: string, input: unknown, options?: BookingWriteOptions): Promise<AppointmentRecord>;
   /** Moves an appointment to a new status, following the state machine. */
   transition(
     companyId: string,
@@ -82,7 +141,19 @@ export interface BookingService {
     to: AppointmentStatus,
     reason?: unknown,
   ): Promise<AppointmentRecord>;
-  cancel(companyId: string, appointmentId: string, reason?: unknown): Promise<AppointmentRecord>;
+  /** Cancels. Records who cancelled (default owner); refuses a stale expected version (#630). */
+  cancel(companyId: string, appointmentId: string, reason?: unknown, options?: CancelOptions): Promise<AppointmentRecord>;
+  /**
+   * Moves a confirmed appointment to a new time (#630). Body: starts_at and ends_at, or local_start in
+   * the calendar's timezone (keeps the length). The new time must be in the future, within 366 days,
+   * inside working hours and free of other confirmed appointments.
+   */
+  reschedule(
+    companyId: string,
+    appointmentId: string,
+    input: unknown,
+    options?: RescheduleOptions,
+  ): Promise<AppointmentRecord>;
   /** Promotes a waitlisted appointment to confirmed. Fails with 409 if its slot is now taken. */
   promote(companyId: string, appointmentId: string): Promise<AppointmentRecord>;
   scheduleReminder(companyId: string, appointmentId: string, input: unknown): Promise<ReminderRecord>;
@@ -100,6 +171,11 @@ function summarise(record: AppointmentRecord): Record<string, unknown> {
     status: record.status,
     starts_at: toIso(record.startsAt),
     ends_at: toIso(record.endsAt),
+    staff_user_id: record.staffUserId,
+    price_cents: record.priceCents,
+    currency: record.currency,
+    service_id: record.serviceId,
+    service_version: record.serviceVersion,
   };
 }
 
@@ -114,6 +190,11 @@ export function bookingEventData(record: AppointmentRecord): Record<string, unkn
     customerName: record.customerName,
     customerEmail: record.customerEmail,
     customerPhone: record.customerPhone,
+    staffUserId: record.staffUserId,
+    priceCents: record.priceCents,
+    currency: record.currency,
+    serviceId: record.serviceId,
+    serviceVersion: record.serviceVersion,
   };
 }
 
@@ -139,6 +220,28 @@ export function createBookingService(deps: BookingServiceDeps): BookingService {
     return appointment;
   };
 
+  /** The staff member must be an active member of this company (#630). The database trigger checks it again. */
+  const requireActiveStaff = async (scope: string, staffUserId: string | null): Promise<void> => {
+    if (staffUserId === null) return;
+    if (!(await storage.isActiveStaff(scope, staffUserId))) {
+      throw new ChatbotError("That staff member is not available for this business", 422);
+    }
+  };
+
+  /** Price from this company's service catalogue (#630). Never from the caller. */
+  const priceFromCatalogue = async (
+    scope: string,
+    serviceId: string | null,
+    startsAt: Date,
+    endsAt: Date,
+  ): Promise<(BookingPrice & { serviceId: string; serviceVersion: number }) | null> => {
+    if (serviceId === null) return null;
+    const row = await storage.findService(scope, serviceId);
+    if (!row) throw new ChatbotError("Service not found", 404);
+    // The booking keeps which service and version priced it (migration 0053), for the quote handoff (#668).
+    return { ...priceForBooking(row, startsAt, endsAt), serviceId: row.id, serviceVersion: row.version };
+  };
+
   const emit = async (companyId: string, name: BookingEventName, payload: Record<string, unknown>) => {
     await events.emit(companyId, createBookingEvent(name, payload, now()));
   };
@@ -154,12 +257,48 @@ export function createBookingService(deps: BookingServiceDeps): BookingService {
     }
   };
 
+  /**
+   * Runs a write under a repeat-request key, when one is given (#630). Returns the stored booking when the same
+   * request was already done (replayed true), so the caller skips its events. A race that loses to an identical
+   * request at the storage step replays too.
+   */
+  const withRepeatKey = async (
+    scope: string,
+    operation: IdempotentOperation,
+    options: BookingWriteOptions | undefined,
+    request: unknown,
+    write: (entry: BookingRequestEntry | null) => Promise<AppointmentRecord | "duplicate_request">,
+  ): Promise<{ record: AppointmentRecord; replayed: boolean }> => {
+    if (options?.idempotencyKey === undefined) {
+      const record = await write(null);
+      if (record === "duplicate_request") throw new ChatbotError("Duplicate request", 409);
+      return { record, replayed: false };
+    }
+    const key = assertIdempotencyKey(options.idempotencyKey);
+    const actor = assertActor(options.actor);
+    const hash = requestFingerprint(scope, operation, actor, request);
+    const replay = async (): Promise<AppointmentRecord | null> => {
+      const stored = await storage.findBookingRequest(scope, operation, actor, key);
+      const decision = decideReplay(stored ? { fingerprint: stored.requestHash, result: stored.appointmentId } : null, hash);
+      if (decision.kind === "new") return null;
+      return requireAppointment(scope, decision.result);
+    };
+    const earlier = await replay();
+    if (earlier) return { record: earlier, replayed: true };
+    const record = await write({ operation, actor, key, hash });
+    if (record !== "duplicate_request") return { record, replayed: false };
+    const raced = await replay();
+    if (!raced) throw new ChatbotError("Duplicate request", 409);
+    return { record: raced, replayed: true };
+  };
+
   /** Shared path for book() and waitlist(). Validates, checks working hours, then writes. */
   const createAppointment = async (
     scope: string,
     input: unknown,
     status: "confirmed" | "waitlisted",
-  ): Promise<AppointmentRecord> => {
+    options?: BookingWriteOptions,
+  ): Promise<{ record: AppointmentRecord; replayed: boolean }> => {
     const now0 = now();
     const value: AppointmentInput = validateAppointmentInput(input, now0);
     const calendar = await requireCalendar(scope, value.calendarId);
@@ -168,6 +307,8 @@ export function createBookingService(deps: BookingServiceDeps): BookingService {
     if (!coveredByWindows(windows, value.startsAt, value.endsAt)) {
       throw new ChatbotError("Requested time is outside working hours", 422);
     }
+    await requireActiveStaff(scope, value.staffUserId);
+    const price = await priceFromCatalogue(scope, value.serviceId, value.startsAt, value.endsAt);
 
     const guard: OverlapGuard | null =
       status === "confirmed"
@@ -176,32 +317,93 @@ export function createBookingService(deps: BookingServiceDeps): BookingService {
             startsAt: value.startsAt,
             endsAt: value.endsAt,
             bufferMs: calendar.bufferMinutes * MINUTE_MS,
+            staffUserId: value.staffUserId,
           }
         : null;
 
-    const result = await storage.insertAppointment(
-      scope,
-      {
-        calendarId: calendar.id,
-        conversationId: value.conversationId,
-        customerName: value.customerName,
-        customerEmail: value.customerEmail,
-        customerPhone: value.customerPhone,
-        startsAt: value.startsAt,
-        endsAt: value.endsAt,
-        status,
-        metadata: value.metadata,
-      },
-      guard,
-      now0,
-    );
-    if (result.ok === false) {
-      if (result.reason === "calendar_not_found") throw new ChatbotError("Calendar not found", 404);
-      throw new ChatbotError("That time is no longer available", 409);
-    }
+    const done = await withRepeatKey(scope, "create", options, { status, value }, async (entry) => {
+      const result = await storage.insertAppointment(
+        scope,
+        {
+          calendarId: calendar.id,
+          conversationId: value.conversationId,
+          customerName: value.customerName,
+          customerEmail: value.customerEmail,
+          customerPhone: value.customerPhone,
+          startsAt: value.startsAt,
+          endsAt: value.endsAt,
+          status,
+          metadata: value.metadata,
+          staffUserId: value.staffUserId,
+          priceCents: price?.priceCents ?? null,
+          currency: price?.currency ?? null,
+          serviceId: price?.serviceId ?? null,
+          serviceVersion: price?.serviceVersion ?? null,
+        },
+        guard,
+        now0,
+        entry,
+      );
+      if (result.ok === false) {
+        if (result.reason === "duplicate_request") return "duplicate_request";
+        if (result.reason === "calendar_not_found") throw new ChatbotError("Calendar not found", 404);
+        throw new ChatbotError("That time is no longer available", 409);
+      }
+      return result.record;
+    });
     // Zapier, Make and n8n bridges that asked for booking.created get it signed (#359). Never blocks the booking.
-    emitBridgeEvent(scope, "booking.created", bookingEventData(result.record));
-    return result.record;
+    if (!done.replayed) emitBridgeEvent(scope, "booking.created", bookingEventData(done.record));
+    return done;
+  };
+
+  /** Status change shared by transition(), cancel() and promote(). */
+  const changeStatus = async (
+    scope: string,
+    appointmentId: string,
+    to: AppointmentStatus,
+    reason: unknown,
+    extra: { by?: CancelActor; options?: CancelOptions } = {},
+  ): Promise<AppointmentRecord> => {
+    const statusReason = validateReason(reason);
+    const expectedVersion = assertVersion(extra.options?.expectedVersion);
+    const current = await requireAppointment(scope, appointmentId);
+
+    const request = { appointmentId, to, reason: statusReason, by: extra.by ?? null, expectedVersion };
+    const done = await withRepeatKey(scope, "cancel", to === "cancelled" ? extra.options : undefined, request, async (entry) => {
+      assertTransition(current.status, to);
+      let guard: OverlapGuard | null = null;
+      if (to === "confirmed") {
+        const calendar = await requireCalendar(scope, current.calendarId);
+        await requireActiveStaff(scope, current.staffUserId);
+        guard = {
+          calendarId: calendar.id,
+          startsAt: current.startsAt,
+          endsAt: current.endsAt,
+          bufferMs: calendar.bufferMinutes * MINUTE_MS,
+          staffUserId: current.staffUserId,
+        };
+      }
+      const result = await storage.transitionAppointment(
+        scope,
+        appointmentId,
+        { from: current.status, to, reason: statusReason, guard, expectedVersion, cancelledBy: extra.by ?? null, request: entry },
+        now(),
+      );
+      if (result.ok === false) {
+        if (result.reason === "duplicate_request") return "duplicate_request";
+        if (result.reason === "not_found") throw new ChatbotError("Appointment not found", 404);
+        if (result.reason === "overlap") throw new ChatbotError("That time is no longer available", 409);
+        throw new ChatbotError("Appointment status changed, reload and try again", 409);
+      }
+      return result.record;
+    });
+    if (!done.replayed) {
+      await emit(scope, "appointment.status_changed", {
+        ...summarise(done.record),
+        previous_status: current.status,
+      });
+    }
+    return done.record;
   };
 
   const service: BookingService = {
@@ -221,9 +423,20 @@ export function createBookingService(deps: BookingServiceDeps): BookingService {
     async getAvailability(companyId, calendarId, query) {
       const scope = requireCompanyId(companyId);
       ensureEnabled();
-      const range = validateRangeQuery(query);
+      const range = validateAvailabilityQuery(query);
       const calendar = await requireCalendar(scope, calendarId);
       const current = now();
+      // A service sets the slot length (#630). A different duration_minutes for a fixed service is refused.
+      if (range.serviceId !== null) {
+        const row = await storage.findService(scope, range.serviceId);
+        if (!row) throw new ChatbotError("Service not found", 404);
+        if (!row.active) throw new ChatbotError("That service is not available for booking", 422);
+        if (range.durationGiven && row.pricingMode === "fixed" && range.durationMinutes !== row.durationMinutes) {
+          throw new ChatbotError(`This service takes ${row.durationMinutes} minutes`, 422);
+        }
+        if (!range.durationGiven) range.durationMinutes = row.durationMinutes;
+      }
+      await requireActiveStaff(scope, range.staffUserId);
       const durationMs = range.durationMinutes * MINUTE_MS;
       const bufferMs = calendar.bufferMinutes * MINUTE_MS;
 
@@ -238,7 +451,19 @@ export function createBookingService(deps: BookingServiceDeps): BookingService {
           to: new Date(range.to.getTime() + bufferMs),
         })
       ).filter((a) => a.status === "confirmed");
-      const busy: Interval[] = booked.map((a) => ({ start: a.startsAt, end: a.endsAt }));
+      // The staff member's bookings on other calendars block their time too (#630), with this calendar's buffer.
+      const staffBooked =
+        range.staffUserId === null
+          ? []
+          : (
+              await storage.listStaffAppointments(scope, range.staffUserId, {
+                from: new Date(range.from.getTime() - bufferMs),
+                to: new Date(range.to.getTime() + bufferMs),
+              })
+            ).filter((a) => a.calendarId !== calendar.id);
+      const busy: Interval[] = [...booked, ...staffBooked]
+        .map((a) => ({ start: a.startsAt, end: a.endsAt }))
+        .sort((x, y) => x.start.getTime() - y.start.getTime());
 
       const slots = generateSlots(windows, busy, durationMs, bufferMs, current).filter(
         (s) => s.start.getTime() >= range.from.getTime() && s.end.getTime() <= range.to.getTime(),
@@ -262,19 +487,21 @@ export function createBookingService(deps: BookingServiceDeps): BookingService {
       return storage.listAppointments(scope, calendarId, { from: range.from, to: range.to });
     },
 
-    async book(companyId, input) {
+    async book(companyId, input, options) {
       const scope = requireCompanyId(companyId);
       ensureEnabled();
-      const record = await createAppointment(scope, input, "confirmed");
+      const { record, replayed } = await createAppointment(scope, input, "confirmed", options);
+      if (replayed) return record;
       await recordBookingConsent(scope, record);
       await emit(scope, "appointment.booked", summarise(record));
       return record;
     },
 
-    async waitlist(companyId, input) {
+    async waitlist(companyId, input, options) {
       const scope = requireCompanyId(companyId);
       ensureEnabled();
-      const record = await createAppointment(scope, input, "waitlisted");
+      const { record, replayed } = await createAppointment(scope, input, "waitlisted", options);
+      if (replayed) return record;
       await emit(scope, "appointment.waitlisted", summarise(record));
       return record;
     },
@@ -282,41 +509,82 @@ export function createBookingService(deps: BookingServiceDeps): BookingService {
     async transition(companyId, appointmentId, to, reason) {
       const scope = requireCompanyId(companyId);
       ensureEnabled();
-      const statusReason = validateReason(reason);
-      const current = await requireAppointment(scope, appointmentId);
-      assertTransition(current.status, to);
-
-      let guard: OverlapGuard | null = null;
-      if (to === "confirmed") {
-        const calendar = await requireCalendar(scope, current.calendarId);
-        guard = {
-          calendarId: calendar.id,
-          startsAt: current.startsAt,
-          endsAt: current.endsAt,
-          bufferMs: calendar.bufferMinutes * MINUTE_MS,
-        };
-      }
-
-      const result = await storage.transitionAppointment(
-        scope,
-        appointmentId,
-        { from: current.status, to, reason: statusReason, guard },
-        now(),
-      );
-      if (result.ok === false) {
-        if (result.reason === "not_found") throw new ChatbotError("Appointment not found", 404);
-        if (result.reason === "overlap") throw new ChatbotError("That time is no longer available", 409);
-        throw new ChatbotError("Appointment status changed, reload and try again", 409);
-      }
-      await emit(scope, "appointment.status_changed", {
-        ...summarise(result.record),
-        previous_status: current.status,
-      });
-      return result.record;
+      return changeStatus(scope, appointmentId, to, reason, to === "cancelled" ? { by: "owner" } : {});
     },
 
-    async cancel(companyId, appointmentId, reason) {
-      return service.transition(companyId, appointmentId, "cancelled", reason);
+    async cancel(companyId, appointmentId, reason, options) {
+      const scope = requireCompanyId(companyId);
+      ensureEnabled();
+      const by = assertCancelActor(options?.by);
+      return changeStatus(scope, appointmentId, "cancelled", reason, { by, options });
+    },
+
+    async reschedule(companyId, appointmentId, input, options) {
+      const scope = requireCompanyId(companyId);
+      ensureEnabled();
+      const body = validateRescheduleInput(input);
+      const expectedVersion = assertVersion(options?.expectedVersion);
+      const current = await requireAppointment(scope, appointmentId);
+      const calendar = await requireCalendar(scope, current.calendarId);
+
+      let startsAt: Date;
+      let endsAt: Date;
+      if (body.kind === "local") {
+        startsAt = resolveLocalStart(body.localStart, calendar.timezone);
+        endsAt = new Date(startsAt.getTime() + (current.endsAt.getTime() - current.startsAt.getTime()));
+      } else {
+        startsAt = body.startsAt;
+        endsAt = body.endsAt;
+      }
+      const now0 = now();
+      assertReschedulable({ status: current.status, newStart: startsAt, newEnd: endsAt, now: now0 });
+      // A priced booking keeps its length, so the stored price still matches what is booked (#630).
+      if (current.priceCents !== null && endsAt.getTime() - startsAt.getTime() !== current.endsAt.getTime() - current.startsAt.getTime()) {
+        throw new ChatbotError("A priced booking keeps its length when it moves. Cancel and book again to change it", 422);
+      }
+      await requireActiveStaff(scope, current.staffUserId);
+
+      const windows = workingWindows(calendar, startsAt, endsAt);
+      if (!coveredByWindows(windows, startsAt, endsAt)) {
+        throw new ChatbotError("Requested time is outside working hours", 422);
+      }
+
+      const request = { appointmentId, body, expectedVersion };
+      const done = await withRepeatKey(scope, "reschedule", options, request, async (entry) => {
+        const result = await storage.rescheduleAppointment(
+          scope,
+          appointmentId,
+          {
+            expectedStartsAt: current.startsAt,
+            startsAt,
+            endsAt,
+            guard: {
+              calendarId: calendar.id,
+              startsAt,
+              endsAt,
+              bufferMs: calendar.bufferMinutes * MINUTE_MS,
+              staffUserId: current.staffUserId,
+            },
+            expectedVersion,
+            request: entry,
+          },
+          now0,
+        );
+        if (result.ok === false) {
+          if (result.reason === "duplicate_request") return "duplicate_request";
+          if (result.reason === "not_found") throw new ChatbotError("Appointment not found", 404);
+          if (result.reason === "overlap") throw new ChatbotError("That time is no longer available", 409);
+          throw new ChatbotError("Appointment changed, reload and try again", 409);
+        }
+        return result.record;
+      });
+      if (done.replayed) return done.record;
+      await emit(scope, "appointment.rescheduled", {
+        ...summarise(done.record),
+        previous_starts_at: toIso(current.startsAt),
+        previous_ends_at: toIso(current.endsAt),
+      });
+      return done.record;
     },
 
     async promote(companyId, appointmentId) {
