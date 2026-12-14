@@ -178,7 +178,7 @@ export function createFrontDeskService({store, plans = null, crypto, model, mete
    if (!freshTimestamp(h['x-tzfd-timestamp'] ?? '', now)) return json(400, {error: 'stale'});
    const nonce = h['x-tzfd-nonce'] ?? '';
    if (!NONCE_PATTERN.test(nonce)) return json(400, {error: 'nonce_invalid'});
-   if (!(await store.useNonce(site, nonce, new Date((now + SIGNATURE_WINDOW_S + 60) * 1000)))) return json(409, {error: 'replayed'});
+   if (!(await store.useNonce(site, nonce, new Date((now + 2 * SIGNATURE_WINDOW_S + 60) * 1000)))) return json(409, {error: 'replayed'});
    if (!plans) return json(503, {error: 'unavailable'});
    const stored = await plans.planLevel(connection.companyId);
    const level: PlanLevel = isPlanLevel(stored) ? stored : 'free';
@@ -222,7 +222,8 @@ export function createFrontDeskService({store, plans = null, crypto, model, mete
    const requestNonce = check.nonce;
    const bound = connection;
    // The nonce is spent only after the signature is good, so a forger cannot burn a real nonce.
-   const fresh = await store.useNonce(site, check.nonce, new Date((now + SIGNATURE_WINDOW_S + 60) * 1000));
+   // Future-skewed timestamps remain valid for up to two signature windows after receipt.
+   const fresh = await store.useNonce(site, check.nonce, new Date((now + 2 * SIGNATURE_WINDOW_S + 60) * 1000));
    if (!fresh) return json(401, {error: 'unauthorised'});
 
    const headerContract = h['x-tzfd-contract'] ?? '';

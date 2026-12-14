@@ -392,6 +392,8 @@ export function createBookingService(deps: BookingServiceDeps): BookingService {
       if (result.ok === false) {
         if (result.reason === "duplicate_request") return "duplicate_request";
         if (result.reason === "not_found") throw new ChatbotError("Appointment not found", 404);
+        if (result.reason === "visit_review") throw new ChatbotError("Staff must review this booking change. No change was made.", 409);
+        if (result.reason === "visit_busy") throw new ChatbotError("The linked visit is being updated. Reload and try again.", 409);
         if (result.reason === "overlap") throw new ChatbotError("That time is no longer available", 409);
         throw new ChatbotError("Appointment status changed, reload and try again", 409);
       }
@@ -573,6 +575,8 @@ export function createBookingService(deps: BookingServiceDeps): BookingService {
         if (result.ok === false) {
           if (result.reason === "duplicate_request") return "duplicate_request";
           if (result.reason === "not_found") throw new ChatbotError("Appointment not found", 404);
+          if (result.reason === "visit_review") throw new ChatbotError("Staff must review this booking change. No change was made.", 409);
+          if (result.reason === "visit_busy") throw new ChatbotError("The linked visit is being updated. Reload and try again.", 409);
           if (result.reason === "overlap") throw new ChatbotError("That time is no longer available", 409);
           throw new ChatbotError("Appointment changed, reload and try again", 409);
         }

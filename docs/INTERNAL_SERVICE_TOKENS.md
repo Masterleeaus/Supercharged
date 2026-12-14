@@ -39,7 +39,7 @@ The checks run in this order, and the first failure decides:
 2. The signature matches. Nothing else in the payload is used before this.
 3. The claims are well formed. Unknown fields are refused.
 4. The audience is this service.
-5. The token is not from the future, has not expired, and lives 5 minutes or less.
+5. The verifier clock and signed timestamps must be positive, safe integer Unix seconds with room for lifetime/skew arithmetic. Invalid clocks fail closed before replay state changes. The token is not from the future, has not expired, and lives 5 minutes or less.
 6. The policy still grants every scope in the token to that issuer for this audience.
 7. The token has the scope the route needs.
 8. The token id has not been used before. It is recorded only after checks 1 to 7 pass, so a

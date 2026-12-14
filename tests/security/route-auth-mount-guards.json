@@ -215,6 +215,34 @@
       "file": "server/modules/chatbot/booking-routes/router.ts",
       "receiver": "router",
       "method": "GET",
+      "path": "/calendars",
+      "guardedBy": {
+        "file": "server/modules/chatbot/wiring/mount.ts",
+        "needles": [
+          "mountAt(WIRING_PREFIXES.bookings, [deps.authenticate, deps.requireCompanyScope, router]);"
+        ]
+      },
+      "reason": "Bookings mounted behind deps.authenticate and deps.requireCompanyScope; routes also run authenticate and a role check.",
+      "approvedBy": "n/a: guarded in code"
+    },
+    {
+      "file": "server/modules/chatbot/booking-routes/router.ts",
+      "receiver": "router",
+      "method": "GET",
+      "path": "/availability",
+      "guardedBy": {
+        "file": "server/modules/chatbot/wiring/mount.ts",
+        "needles": [
+          "mountAt(WIRING_PREFIXES.bookings, [deps.authenticate, deps.requireCompanyScope, router]);"
+        ]
+      },
+      "reason": "Bookings mounted behind deps.authenticate and deps.requireCompanyScope; routes also run authenticate and a role check.",
+      "approvedBy": "n/a: guarded in code"
+    },
+    {
+      "file": "server/modules/chatbot/booking-routes/router.ts",
+      "receiver": "router",
+      "method": "GET",
       "path": "/bookings",
       "guardedBy": {
         "file": "server/modules/chatbot/wiring/mount.ts",

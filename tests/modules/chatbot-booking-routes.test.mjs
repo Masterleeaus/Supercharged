@@ -167,12 +167,12 @@ const requireRole = (...roles) => (req, res, next) =>
 
 const getCompanyId = (req) => req.authCompanyId;
 
-function buildApp({ env = ENABLED, storage = createFakeStorage(), service: serviceOverride, withRoles = true } = {}) {
+function buildApp({ env = ENABLED, storage = createFakeStorage(), service: serviceOverride, withRoles = true, base = BASE } = {}) {
   const service = serviceOverride ?? createFakeService(storage);
   const app = express();
   const deps = { service, authenticate, getCompanyId, env };
   if (withRoles) deps.requireRole = requireRole;
-  app.use(BASE, createBookingRouter(deps));
+  app.use(base, createBookingRouter(deps));
   return { app, storage, service };
 }
 
@@ -192,7 +192,7 @@ async function withServer(opts, fn) {
       headers["content-type"] = "application/json";
       payload = JSON.stringify(body);
     }
-    const res = await fetch(`http://127.0.0.1:${port}${BASE}${path}`, { method, headers, body: payload });
+    const res = await fetch(`http://127.0.0.1:${port}${opts.base ?? BASE}${path}`, { method, headers, body: payload });
     const text = await res.text();
     let json = null;
     try {
@@ -242,7 +242,7 @@ test("flag off by default: every booking route answers 404 without running auth"
     assert.equal(create.status, 404);
     assert.equal(service.calls.length, 0);
   });
-  assert.equal(BOOKING_ROUTES.length, 7);
+  assert.equal(BOOKING_ROUTES.length, 9);
 });
 
 test("unauthenticated GET is rejected with 401 and the service is never called", async () => {
@@ -490,5 +490,64 @@ test("settings: an empty PATCH is rejected with 400, and an agent role cannot wr
     });
     assert.equal(empty.status, 400);
     assert.equal(agent.status, 403);
+  });
+});
+
+
+test("calendar discovery and availability use the mounted booking prefix and caller company", async () => {
+  const base = "/api/chatbot/bookings";
+  const service = createFakeService(createFakeStorage());
+  const { createBookingRoutesService } = await import("../../server/modules/chatbot/booking-routes/bookings-adapter.ts");
+  const calendarA = "calendar-a";
+  const calendarB = "calendar-b";
+  const calls = [];
+  const adapter = createBookingRoutesService({
+    storage: {
+      async calendarNumberOf(company, id) { return company === CO_A && id === calendarA ? 7 : company === CO_B && id === calendarB ? 8 : null; },
+      async calendarIdForNumber(company, id) { return company === CO_A && id === 7 ? calendarA : company === CO_B && id === 8 ? calendarB : null; },
+    },
+    service: {
+      async listCalendars(company) {
+        return [{ id: company === CO_A ? calendarA : calendarB, name: "Test calendar", timezone: "Australia/Melbourne", companyId: company, secret: "not public" }];
+      },
+      async getAvailability(company, calendar, query) {
+        calls.push({ company, calendar, query });
+        return { calendarId: calendar, timezone: "Australia/Melbourne", durationMinutes: 60, from: query.from, to: query.to, slots: [{ start: query.from, end: query.to, customer: "not public" }], busy: [{ start: query.from, end: query.to }] };
+      },
+    },
+  });
+  const serviceId = "33333333-3333-4333-8333-333333333333";
+  const query = new URLSearchParams({ calendar_id: "7", from: "2027-01-11T09:00:00+11:00", to: "2027-01-11T10:00:00+11:00", service_id: serviceId, duration_minutes: "60", staff_user_id: CO_A });
+  const url = "/availability?" + query;
+  await withServer({ base, service: { ...service, listCalendars: adapter.listCalendars, getAvailability: adapter.getAvailability } }, async ({ request }) => {
+    const calendars = await request("GET", "/calendars", { user: ADMIN_A });
+    assert.equal(calendars.status, 200);
+    assert.deepEqual(calendars.json.data, [{ id: 7, name: "Test calendar", timezone: "Australia/Melbourne" }]);
+    assert.equal((await request("GET", "/calendars?companyId=" + CO_B, { user: ADMIN_A })).status, 400);
+    const slots = await request("GET", url, { user: ADMIN_A });
+    assert.equal(slots.status, 200);
+    assert.deepEqual(slots.json.slots, [{ start: query.get("from"), end: query.get("to") }]);
+    assert.equal("busy" in slots.json, false);
+    assert.deepEqual(calls, [{ company: CO_A, calendar: calendarA, query: { from: query.get("from"), to: query.get("to"), service_id: serviceId, duration_minutes: 60, staff_user_id: CO_A } }]);
+    assert.equal((await request("GET", url, { user: ADMIN_B })).status, 404);
+    assert.equal((await request("GET", url)).status, 401);
+    assert.equal((await request("GET", url, { user: { companyId: CO_A, role: "viewer" } })).status, 403);
+    assert.equal((await request("GET", url + "&companyId=" + CO_B, { user: ADMIN_A })).status, 400);
+    assert.equal((await request("GET", url + "&calendar_id=8", { user: ADMIN_A })).status, 400);
+    assert.equal((await request("GET", "/availability", { user: ADMIN_A })).status, 400);
+    assert.equal(calls.length, 1);
+  });
+});
+
+test("availability fails closed when its port is absent or the range is invalid", async () => {
+  const query = new URLSearchParams({ calendar_id: "7", from: "2027-01-11T09:00:00Z", to: "2027-01-11T10:00:00Z", service_id: "33333333-3333-4333-8333-333333333333" });
+  await withServer({}, async ({ request }) => {
+    assert.equal((await request("GET", "/availability?" + query, { user: ADMIN_A })).status, 503);
+    assert.equal((await request("GET", "/calendars", { user: ADMIN_A })).status, 503);
+    query.set("to", "2027-03-11T09:00:00Z");
+    assert.equal((await request("GET", "/availability?" + query, { user: ADMIN_A })).status, 400);
+  });
+  await withServer({ env: {} }, async ({ request }) => {
+    assert.equal((await request("GET", "/calendars", { user: ADMIN_A })).status, 404);
   });
 });

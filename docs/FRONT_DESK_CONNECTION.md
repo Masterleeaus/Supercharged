@@ -33,14 +33,35 @@ until the cap resets. See `docs/FRONT_DESK_FREE_AI_BUDGET.md`. The endpoint acce
 ```
 OPENAI_API_KEY=<key>                 # without it, AI calls answer service_error
 CREDENTIAL_ENCRYPTION_KEY=<base64 32 bytes>   # already used elsewhere
-# optional
+# optional model
 TZFD_AI_MODEL=gpt-4o-mini
-TZFD_FEATURE_ENDPOINT=https://superchargedat.work/api/tzfd/v1/ai
-TZFD_PAIRING_ENDPOINT=https://superchargedat.work/api/tzfd/pair
+# canonical target, only after the client compatibility preflight below
+TZFD_FEATURE_ENDPOINT=https://titanzero.pro/api/tzfd/v1/ai
+TZFD_PAIRING_ENDPOINT=https://titanzero.pro/api/tzfd/pair
 ```
 
-The plugin accepts a feature endpoint only on `superchargedat.work` unless the site adds the host with
-the `tzfd_ai_feature_hosts` filter.
+## Canonical domain cutover preflight (#477, #615)
+
+The sole application host is `titanzero.pro`; `titanzero.io` is the public website, not a pairing or hosted API origin. The legacy server default in `server/routes/core/front-desk-routes.ts` still advertises `superchargedat.work` unless the endpoint settings above are supplied. Do not change the default independently of the WordPress client: the plugin's pairing URL already defaults to `titanzero.pro`, but `TZSEM_AI_Pairing::feature_hosts()` currently defaults to `superchargedat.work` and `app.superchargedat.work`. The signed `feature_endpoint` returned by pairing must pass that exact-host check. Consequently a canonical server response is rejected by an unmodified older client.
+
+Before enabling the canonical endpoints:
+
+1. Update the plugin's default exact-host allowlist to include `titanzero.pro` or, on an administered staging site, explicitly append that host via the **`tzsem_ai_feature_hosts`** filter. Preserve the existing trusted entries until migration is verified; never allow arbitrary hosts or wildcards. The `tzfd_ai_feature_hosts` name is not the filter used by the current plugin class.
+2. Configure both server URLs above together and verify HTTPS routing at `titanzero.pro`. Do not use the public marketing host. Keep the existing secret, wire contract names and site binding; do not create another tenant or booking writer.
+3. Pair a disposable WordPress site using a new single-use code. Verify the signed assertion names the canonical feature endpoint, valid hosted calls work, replay and wrong-site/tenant requests fail, revocation works, and Free local booking remains usable with the hosted endpoint unavailable. Test both updated and legacy-client paths before release.
+4. Record plugin and server commit IDs, the staging URL and test evidence in #477/#473. Only then change the server's legacy fallback and remove retired host compatibility when all supported clients have migrated.
+
+For an administered staging site running the existing plugin, a temporary exact-host addition (not a substitute for releasing the compatible plugin) is:
+
+```php
+add_filter( 'tzsem_ai_feature_hosts', static function ( $hosts ) {
+    if ( ! is_array( $hosts ) ) { return $hosts; }
+    $hosts[] = 'titanzero.pro';
+    return array_values( array_unique( $hosts ) );
+} );
+```
+
+Rollback: restore the last verified pair of endpoint settings and the matching plugin allowlist, then re-pair the disposable site if its assertion was replaced. Do not disable signature, nonce or tenant verification to recover connectivity. No production deployment or canonical-host staging pass is asserted by this document.
 
 ## Database
 
@@ -55,9 +76,9 @@ before the company is known, so they run as the app's owning login role, which R
 ## WordPress
 
 ```php
-// wp-config.php (values from the create-connection answer)
+// wp-config.php (values from the create-connection answer after the cutover preflight)
 define( 'TZSEM_CENTRAL_SITE_SECRET', '<site secret>' );
-define( 'TZSEM_AI_PAIRING_ENDPOINT', 'https://superchargedat.work/api/tzfd/pair' );
+define( 'TZSEM_AI_PAIRING_ENDPOINT', 'https://titanzero.pro/api/tzfd/pair' );
 ```
 
 To let the answer box use the hosted answer when the local FAQ has none, add to a small must-use plugin:
