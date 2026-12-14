@@ -8,6 +8,7 @@ import { logger } from "../../utils/logger";
 import { createPinnedHttpClient } from "../../modules/chatbot/knowledge/pinned-http.ts";
 import { systemWebhookResolver } from "../../modules/chatbot/events/ssrf.ts";
 import { createConnectorAdminRouter } from "../../connectors/admin/routes.ts";
+import { createCompanyHealthLister, setCompanyHealthLister } from "../../connectors/admin/health-source.ts";
 import { buildConnectorRouteDeps, connectorsEnabled, createConnectorAuditSink } from "../../connectors/wiring.ts";
 import { createBridgeRouter } from "../../connectors/bridge/routes.ts";
 import { createBridgeInboundRouter } from "../../connectors/bridge/inbound-route.ts";
@@ -36,6 +37,8 @@ export function registerConnectorRoutes(app: Express): void {
       audit: createConnectorAuditSink(logAuditEvent),
     });
     if (!deps) return;
+    // The internal MCP tool connectors.health (#383) reads the same rows as the admin screen.
+    setCompanyHealthLister(createCompanyHealthLister(deps));
     app.use(createConnectorAdminRouter(deps, {
       authenticate: authenticateToken as unknown as RequestHandler,
       requireAdmin: requireRole("admin") as unknown as RequestHandler,

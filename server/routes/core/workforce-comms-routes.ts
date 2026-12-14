@@ -44,6 +44,31 @@ export async function registerWorkforceCommsRoutes(app: Express, deps: { commsAu
     getRuns: async (companyId: string) => agentRunsFromRecords(await adminRunStore.listRuns(companyId)),
     isRosterAgent: async (companyId: string, agentId: string) => (await adminRoster?.getAgent(companyId, agentId)) !== undefined,
   }, { authenticate: authenticateToken as unknown as import('express').RequestHandler, requireAdmin: requireRole("admin") as unknown as import('express').RequestHandler, requireManager: requireRole("admin", "manager") as unknown as import('express').RequestHandler, requireCompanyScope: requireCompanyScope() }));
+  // Internal MCP route (#383): read tools for the signed-in company's admins, mounted only when
+  // VOLTAGENT_MCP_ENABLED is exactly "true". Not public: every call runs authenticate, admin role and company scope.
+  {
+    const { mountInternalMcp } = await import("../../integrations/voltagent/mcp/mount.ts");
+    const { ApprovalService, poolTenantRunner } = await import("../../modules/approvals/index.ts");
+    const { companyHealthLister } = await import("../../connectors/admin/health-source.ts");
+    const mcpApprovals = new ApprovalService({ tenant: poolTenantRunner });
+    const mounted = mountInternalMcp(app, {
+      sources: {
+        approvals: { listPending: (companyId: string, limit: number) => mcpApprovals.listApprovals(companyId, { status: "pending", limit }) },
+        connectors: {
+          list: async (companyId: string) => {
+            const lister = companyHealthLister();
+            return lister ? lister(companyId) : [];
+          },
+        },
+        roster: adminRoster ? { listAgents: (companyId: string) => adminRoster.listAgents(companyId) } : undefined,
+      },
+      approvals: {
+        getApproval: (companyId: string, id: string) => mcpApprovals.getApproval(companyId, id),
+        markExecuted: (companyId: string, id: string, actorId: string | null) => mcpApprovals.markExecuted(companyId, id, actorId),
+      },
+    }, { authenticate: authenticateToken as unknown as RequestHandler, requireAdmin: requireRole("admin") as unknown as RequestHandler, requireCompanyScope: requireCompanyScope() });
+    if (mounted) logger.info("internal MCP route mounted", undefined, "VoltAgent");
+  }
   app.use((await import("../../workforce/runtime/shadow-routes.ts")).createShadowRouterForProduction((await import("../../db")).pool as unknown as import("../../workforce/runtime/shadow-routes.ts").ShadowPool, { authenticate: authenticateToken as unknown as import('express').RequestHandler, requireCompanyScope: requireCompanyScope(), requireApprover: requireRole("admin", "manager") as unknown as import('express').RequestHandler }));
   app.use(createTaskBoardRouter({ store: createPgRunStore((await import("../../db")).pool as unknown as SqlExecutor) }, { authenticate: authenticateToken as unknown as import('express').RequestHandler, requireCompanyScope: requireCompanyScope(), requireAdminOrManager: requireRole("admin", "manager") as unknown as import('express').RequestHandler }));
   app.use(createCompanyControlsRouter({}, { authenticate: authenticateToken as unknown as import('express').RequestHandler, requireAdmin: requireRole("admin") as unknown as import('express').RequestHandler, requireCompanyScope: requireCompanyScope() }));
