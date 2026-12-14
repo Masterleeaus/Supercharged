@@ -1,3 +1,5 @@
+> **ARCHIVED SOURCE CHECKPOINT — 14 December 2026.** This is a historical Desk/AgentLabs backup and bridge-source handoff, not the current Supercharged application architecture or deployment guide. Do not treat Titan Desk as a separate current product or deploy this checkpoint as the current app. Current authority: [root README](../README.md), [master roadmap #615](https://github.com/Masterleeaus/Supercharged/issues/615), and [unified workspace architecture](../docs/UNIFIED_WORKSPACE_ARCHITECTURE.md). Donor source migration work is tracked in [#629](https://github.com/Masterleeaus/Supercharged/issues/629), [#630](https://github.com/Masterleeaus/Supercharged/issues/630), [#631](https://github.com/Masterleeaus/Supercharged/issues/631) and [#632](https://github.com/Masterleeaus/Supercharged/issues/632).
+
 # Titan Desk (AgentLabs) — Pass 7 cumulative source checkpoint
 
 Contains the **actual original supplied Desk v5.4.5 backup source** plus

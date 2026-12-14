@@ -16,7 +16,7 @@ test("the admin branding form displays the active product identity", () => {
 });
 
 test("the root README identifies the product and distinguishes inherited capabilities", () => {
-  assert.match(readme, /^# SuperchargedAt\.Work — communications, AI workforce and business connectors/m);
+  assert.match(readme, /^# Supercharged — the unified Titan Zero business platform/m);
   assert.match(readme, /\*\*Readiness:\*\*/);
   assert.match(readme, /does not certify a working end-to-end capability/i);
   assert.match(readme, /#317/);
