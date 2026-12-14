@@ -8,7 +8,7 @@
 - [PR #635](https://github.com/Masterleeaus/Supercharged/pull/635) adds company invitations and the missing canonical company registry migration (`0041a_company_registry`). It is open; the PR checks are queued, so it is not yet mergeable for release.
 - [PR #638](https://github.com/Masterleeaus/Supercharged/pull/638) adds optional two-step login and is stacked on #635.
 - [PR #650](https://github.com/Masterleeaus/Supercharged/pull/650) adds the active SQL schema, composite tenant FK and RLS for `clients` and `properties`. It is stacked after #638; PostgreSQL CI is pending.
-- [PR #643](https://github.com/Masterleeaus/Supercharged/pull/643) contains the first customer/property API implementation. It remains blocked: it uses the global Drizzle handle instead of the approved restricted tenant transaction path, has no audit writes, and its only new test is static source matching. It also depended on tables not yet present in the active migration chain; #650 addresses the schema half, not the route-security/test gaps.
+- [PR #643](https://github.com/Masterleeaus/Supercharged/pull/643) was closed as superseded. Its replacement, [PR #652](https://github.com/Masterleeaus/Supercharged/pull/652), uses the restricted `withTenant()` helper for all customer/property endpoints, adds audit events and exercises two-company isolation through the real helper. Route-level HTTP tests remain a follow-up.
 
 These PRs are integration progress, not a claim that the MVP customer/property workflow is deployed. Keep #629 open until schema migrations, route tenant enforcement, audit coverage, PostgreSQL two-company tests and staging evidence are complete.
 
