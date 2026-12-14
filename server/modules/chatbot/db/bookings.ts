@@ -1,8 +1,8 @@
 /*
  * Drizzle tables for the chatbot bookings slice.
  *
- * Not added to shared/schema.ts. migrations/0045_chatbot_booking_tables.sql creates every table here (issue #630); keep
- * the two in step. Parent tables (chatbots, chatbot_conversations) are imported from shared/schema.ts.
+ * Not added to shared/schema.ts. migrations/0045_chatbot_booking_tables.sql creates every table here (issue #630), and
+ * 0053_chatbot_booking_service_link.sql adds service_id and service_version; keep them in step. Parent tables (chatbots, chatbot_conversations) are imported from shared/schema.ts.
  *
  * Every table carries company_id. Child tables use composite foreign keys on (company_id, id), so a row cannot point
  * at another company's calendar, appointment or conversation.
@@ -91,11 +91,14 @@ export const chatbotAppointments = pgTable(
     status: varchar("status", { length: 16 }).notNull().default("confirmed"), // confirmed | waitlisted | cancelled
     statusReason: varchar("status_reason", { length: 500 }),
     metadata: jsonb("metadata").$type<Record<string, unknown>>(),
-    // Issue #630 (migration 0044). The staff member (users.id) the booking is with; null for a calendar-only booking.
+    // Issue #630 (migration 0045). The staff member (users.id) the booking is with; null for a calendar-only booking.
     staffUserId: varchar("staff_user_id"),
-    // Price worked out on the server, in cents. Both null or both set (CHECK in 0044).
+    // Price worked out on the server, in cents. Both null or both set (CHECK in 0045).
     priceCents: integer("price_cents"),
     currency: varchar("currency", { length: 3 }),
+    // Migration 0053: the catalogue service and its version that priced the booking. Both null or both set; fixed once set.
+    serviceId: uuid("service_id"),
+    serviceVersion: integer("service_version"),
     // Goes up on every change, so a stale cancel or reschedule can be refused.
     version: integer("version").notNull().default(1),
     cancelledBy: varchar("cancelled_by", { length: 16 }), // customer | owner | system, only when cancelled

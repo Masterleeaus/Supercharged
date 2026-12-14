@@ -174,6 +174,8 @@ function summarise(record: AppointmentRecord): Record<string, unknown> {
     staff_user_id: record.staffUserId,
     price_cents: record.priceCents,
     currency: record.currency,
+    service_id: record.serviceId,
+    service_version: record.serviceVersion,
   };
 }
 
@@ -191,6 +193,8 @@ export function bookingEventData(record: AppointmentRecord): Record<string, unkn
     staffUserId: record.staffUserId,
     priceCents: record.priceCents,
     currency: record.currency,
+    serviceId: record.serviceId,
+    serviceVersion: record.serviceVersion,
   };
 }
 
@@ -230,11 +234,12 @@ export function createBookingService(deps: BookingServiceDeps): BookingService {
     serviceId: string | null,
     startsAt: Date,
     endsAt: Date,
-  ): Promise<BookingPrice | null> => {
+  ): Promise<(BookingPrice & { serviceId: string; serviceVersion: number }) | null> => {
     if (serviceId === null) return null;
     const row = await storage.findService(scope, serviceId);
     if (!row) throw new ChatbotError("Service not found", 404);
-    return priceForBooking(row, startsAt, endsAt);
+    // The booking keeps which service and version priced it (migration 0053), for the quote handoff (#668).
+    return { ...priceForBooking(row, startsAt, endsAt), serviceId: row.id, serviceVersion: row.version };
   };
 
   const emit = async (companyId: string, name: BookingEventName, payload: Record<string, unknown>) => {
@@ -332,6 +337,8 @@ export function createBookingService(deps: BookingServiceDeps): BookingService {
           staffUserId: value.staffUserId,
           priceCents: price?.priceCents ?? null,
           currency: price?.currency ?? null,
+          serviceId: price?.serviceId ?? null,
+          serviceVersion: price?.serviceVersion ?? null,
         },
         guard,
         now0,

@@ -232,7 +232,7 @@ export const bookingQueries = {
   /** One business_services row (migration 0046) for this company, or nothing (#630). */
   serviceById(db: Executor, companyId: string, serviceId: string) {
     return db.execute(
-      sql`select id::text as id, company_id::text as company_id, pricing_mode, rate_cents, currency, duration_minutes, active
+      sql`select id::text as id, company_id::text as company_id, pricing_mode, rate_cents, currency, duration_minutes, active, version
           from business_services where company_id = ${companyId}::uuid and id = ${serviceId}::uuid limit 1`,
     );
   },
@@ -312,6 +312,8 @@ export const bookingQueries = {
         staffUserId: input.staffUserId ?? null,
         priceCents: input.priceCents ?? null,
         currency: input.currency ?? null,
+        serviceId: input.serviceId ?? null,
+        serviceVersion: input.serviceVersion ?? null,
         createdAt: now,
         updatedAt: now,
       })
@@ -512,6 +514,8 @@ function toAppointment(row: typeof appointments.$inferSelect): AppointmentRecord
     staffUserId: row.staffUserId ?? null,
     priceCents: row.priceCents ?? null,
     currency: row.currency ?? null,
+    serviceId: row.serviceId ?? null,
+    serviceVersion: row.serviceVersion ?? null,
     createdAt: row.createdAt,
     updatedAt: row.updatedAt,
   };
@@ -759,6 +763,7 @@ export function createDrizzleBookingStorage(options: DrizzleBookingStorageOption
         currency: String(row.currency),
         durationMinutes: Number(row.duration_minutes),
         active: row.active === true,
+        version: Number(row.version),
       };
     },
 

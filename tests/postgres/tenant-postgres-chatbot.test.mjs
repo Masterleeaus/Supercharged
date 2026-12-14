@@ -24,7 +24,11 @@ const CHATBOT_TABLES = [
 function setup() {
   const pool = new pg.Pool({ connectionString: process.env.TENANT_PG_INTEGRATION_URL, max: 4 });
   const db = drizzle(pool);
-  const reset = () => pool.query(`TRUNCATE ${CHATBOT_TABLES.join(', ')} CASCADE`);
+  // DELETE, child tables first, not TRUNCATE ... CASCADE: a cascade from chatbot_conversations also empties the
+  // booking tables, which tenant-postgres-booking-tables.test.mjs is using at the same time on the shared database.
+  const reset = async () => {
+    for (const table of CHATBOT_TABLES) await pool.query(`DELETE FROM ${table}`);
+  };
   return { pool, db, reset, close: () => pool.end() };
 }
 

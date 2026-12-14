@@ -25,7 +25,7 @@ const RETIRED = 'aaaaaaaa-0000-4000-8000-000000000003';
 const B_ONLY = 'bbbbbbbb-0000-4000-8000-000000000001';
 const SERVICES = [
   { id: FIXED, companyId: CO_A, pricingMode: 'fixed', rateCents: 12000, currency: 'AUD', durationMinutes: 60, active: true },
-  { id: HOURLY, companyId: CO_A, pricingMode: 'hourly', rateCents: 9000, currency: 'AUD', durationMinutes: 60, active: true },
+  { id: HOURLY, companyId: CO_A, pricingMode: 'hourly', rateCents: 9000, currency: 'AUD', durationMinutes: 60, active: true, version: 4 },
   { id: RETIRED, companyId: CO_A, pricingMode: 'fixed', rateCents: 5000, currency: 'AUD', durationMinutes: 30, active: false },
   { id: B_ONLY, companyId: CO_B, pricingMode: 'fixed', rateCents: 1, currency: 'USD', durationMinutes: 60, active: true },
 ];
@@ -71,6 +71,9 @@ test('a fixed service sets the price from the catalogue', async () => {
   const booked = await h.service.book(CO_A, body(cal.id, T1, 60, { service_id: FIXED }));
   assert.equal(booked.priceCents, 12000);
   assert.equal(booked.currency, 'AUD');
+  // The booking keeps which service priced it and that service's version (migration 0053, for the #668 handoff).
+  assert.equal(booked.serviceId, FIXED);
+  assert.equal(booked.serviceVersion, 1);
 });
 
 test('an hourly service is priced by length, rounded to the cent', async () => {
@@ -78,6 +81,8 @@ test('an hourly service is priced by length, rounded to the cent', async () => {
   const cal = await calendar(h.service);
   const booked = await h.service.book(CO_A, body(cal.id, T1, 50, { service_id: HOURLY }));
   assert.equal(booked.priceCents, 7500);
+  assert.equal(booked.serviceId, HOURLY);
+  assert.equal(booked.serviceVersion, 4);
   const svc = SERVICES[1];
   assert.equal(priceForBooking({ ...svc, rateCents: 1 }, new Date(T1), new Date(Date.parse(T1) + 30 * 60_000)).priceCents, 1);
   assert.equal(priceForBooking({ ...svc, rateCents: 1 }, new Date(T1), new Date(Date.parse(T1) + 29 * 60_000)).priceCents, 0);
@@ -90,6 +95,8 @@ test('a booking with no service has no price', async () => {
   assert.equal(booked.priceCents, null);
   assert.equal(booked.currency, null);
   assert.equal(booked.staffUserId, null);
+  assert.equal(booked.serviceId, null);
+  assert.equal(booked.serviceVersion, null);
 });
 
 test('a price sent by the caller is refused', async () => {
@@ -179,6 +186,8 @@ test('a move keeps the staff check and a priced booking keeps its length', async
   });
   assert.equal(moved.priceCents, 12000);
   assert.equal(moved.staffUserId, 'user-ana');
+  assert.equal(moved.serviceId, FIXED);
+  assert.equal(moved.serviceVersion, 1);
 });
 
 test('the repeat key covers the service and staff, so a changed request is a conflict', async () => {
@@ -252,8 +261,11 @@ test('HTTP: a booking with a service and staff shows the server price and staff'
     assert.equal(res.json.priceCents, 12000);
     assert.equal(res.json.currency, 'AUD');
     assert.equal(res.json.staffUserId, 'user-ana');
+    assert.equal(res.json.serviceId, FIXED);
+    assert.equal(res.json.serviceVersion, 1);
     const read = await s.call('GET', `/bookings/${res.json.id}`);
     assert.equal(read.json.priceCents, 12000);
+    assert.equal(read.json.serviceId, FIXED);
   } finally {
     await s.close();
   }

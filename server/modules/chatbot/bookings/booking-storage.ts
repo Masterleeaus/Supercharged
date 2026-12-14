@@ -269,6 +269,8 @@ export function createMemoryBookingStorage(seed: MemoryBookingSeed = {}): Bookin
         staffUserId: input.staffUserId ?? null,
         priceCents: input.priceCents ?? null,
         currency: input.currency ?? null,
+        serviceId: input.serviceId ?? null,
+        serviceVersion: input.serviceVersion ?? null,
         createdAt: now,
         updatedAt: now,
       };
@@ -353,7 +355,8 @@ export function createMemoryBookingStorage(seed: MemoryBookingSeed = {}): Bookin
     async findService(companyId, serviceId) {
       const scope = requireCompanyId(companyId);
       const row = services.find((service) => service.companyId === scope && service.id === serviceId);
-      return row ? copy(row) : null;
+      // Seeds written before services had a version count as version 1.
+      return row ? { ...copy(row), version: row.version ?? 1 } : null;
     },
 
     async isActiveStaff(companyId, userId) {

@@ -128,6 +128,8 @@ const MIGRATIONS = [
   // Issue #629: current membership and atomic business audit authority.
   { file: '0050_business_api_authority.sql', required: true },
   { file: '0051_quote_price_snapshots.sql', required: true },
+  // Issue #630: each booking keeps the catalogue service and version that priced it (for the #668 quote handoff).
+  { file: '0053_chatbot_booking_service_link.sql', required: true },
 ];
 
 const migrationPath = (file) => resolve(rootDir, 'migrations', file);

@@ -33,6 +33,9 @@ export interface BookingView {
   /** Price set on the server from the service catalogue, in cents, or null when no service was named (#630). */
   priceCents: number | null;
   currency: string | null;
+  /** The catalogue service that priced the booking and its version at that time, or null (#630, migration 0053). */
+  serviceId: string | null;
+  serviceVersion: number | null;
   createdAt: string;
   updatedAt: string;
 }

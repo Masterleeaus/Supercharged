@@ -80,6 +80,8 @@ export function createBookingRoutesService(deps: BookingsAdapterDeps): BookingSe
       staffUserId: record.staffUserId,
       priceCents: record.priceCents,
       currency: record.currency,
+      serviceId: record.serviceId,
+      serviceVersion: record.serviceVersion,
       createdAt: record.createdAt.toISOString(),
       updatedAt: record.updatedAt.toISOString(),
     };

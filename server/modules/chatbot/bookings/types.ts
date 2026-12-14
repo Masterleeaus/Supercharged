@@ -69,11 +69,15 @@ export interface AppointmentRecord {
   priceCents: number | null;
   /** ISO 4217 code for priceCents. Set exactly when priceCents is. */
   currency: string | null;
+  /** The catalogue service that priced the booking (business_services.id, migration 0053). Null without a service. */
+  serviceId: string | null;
+  /** The service's version when the booking was made. Set exactly when serviceId is; never changes afterwards. */
+  serviceVersion: number | null;
   createdAt: Date;
   updatedAt: Date;
 }
 
-/** Who cancelled a booking (#630, migration 0044). */
+/** Who cancelled a booking (#630, migration 0045). */
 export const CANCEL_ACTORS = ["customer", "owner", "system"] as const;
 export type CancelActor = (typeof CANCEL_ACTORS)[number];
 
@@ -91,6 +95,8 @@ export interface NewAppointment {
   staffUserId?: string | null;
   priceCents?: number | null;
   currency?: string | null;
+  serviceId?: string | null;
+  serviceVersion?: number | null;
 }
 
 /** One row of the business service catalogue (business_services, migration 0046), as bookings read it (#630). */
@@ -102,6 +108,8 @@ export interface CatalogueService {
   currency: string;
   durationMinutes: number;
   active: boolean;
+  /** business_services.version when it was read. Stored on the booking as serviceVersion. */
+  version: number;
 }
 
 export interface ReminderRecord {

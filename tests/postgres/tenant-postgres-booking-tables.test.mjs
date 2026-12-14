@@ -1,4 +1,4 @@
-// Migration 0045 (issue #630): the booking tables and the Scheduled booking fields, on real PostgreSQL.
+// Migrations 0045 and 0053 (issue #630): the booking tables and the Scheduled booking fields, on real PostgreSQL.
 // Runs only against the disposable database built by scripts/tenant-postgres-prepare.mjs (CI job tenant-postgres).
 // Covers: chatbot_booking_calendars, chatbot_appointments, chatbot_booking_reminders, chatbot_booking_settings,
 // chatbot_booking_requests and chatbot_booking_holds, and the booking service on the Drizzle storage (repeat-request
@@ -465,6 +465,8 @@ test('0045 price: the booking price comes from the company catalogue', { skip: !
     await rejectsStatus(f.service.book(A, priced(cal.id, T3, '2026-12-15T06:00:00.000Z', { service_id: retired })), 422);
     await rejectsStatus(f.service.book(A, priced(cal.id, T3, '2026-12-15T06:00:00.000Z', { service_id: other })), 404);
   } finally {
+    // Bookings name their service (0053), so clear them before the catalogue.
+    await f.pool.query(`TRUNCATE ${TABLES.join(', ')} CASCADE`);
     await f.pool.query('DELETE FROM business_services');
     await f.close();
   }
@@ -520,6 +522,87 @@ test('0045 staff: availability leaves out the staff member\'s bookings on other 
     assert.ok(!staff.slots.some((s) => s.start === T1));
     assert.deepEqual(staff.busy, [{ start: T1, end: T1_END }]);
   } finally {
+    await f.close();
+  }
+});
+
+/* ---------- 0053: the booking keeps its catalogue service and version ---------- */
+
+test('0053: a booking keeps the service and version that priced it, and they never change', { skip: !enabled }, async () => {
+  const f = await serviceSetup();
+  try {
+    await f.pool.query('DELETE FROM business_services');
+    await f.pool.query(
+      'INSERT INTO companies (id, name) VALUES ($1, $2), ($3, $4) ON CONFLICT (id) DO NOTHING', [A, 'Company A', B, 'Company B']);
+    const fixed = await addService(f.pool, A);
+    const other = await addService(f.pool, B);
+    const cal = await serviceCalendar(f.service);
+    const first = await f.service.book(A, priced(cal.id, T1, T1_END, { service_id: fixed }));
+    assert.equal(first.serviceId, fixed);
+    assert.equal(first.serviceVersion, 1);
+    // A later catalogue change is a new version. New bookings carry it; the earlier booking keeps version 1.
+    await f.pool.query('UPDATE business_services SET version = 2 WHERE id = $1', [fixed]);
+    const second = await f.service.book(A, priced(cal.id, T2, '2026-12-15T04:00:00.000Z', { service_id: fixed }));
+    assert.equal(second.serviceVersion, 2);
+    const { rows } = await f.pool.query(
+      'SELECT service_id::text AS service_id, service_version FROM chatbot_appointments WHERE id = $1', [first.id]);
+    assert.deepEqual(rows[0], { service_id: fixed, service_version: 1 });
+
+    // Moving and cancelling still work, and keep the snapshot.
+    const moved = await f.service.reschedule(A, first.id, { starts_at: T3, ends_at: '2026-12-15T06:00:00.000Z' });
+    assert.equal(moved.serviceId, fixed);
+    assert.equal(moved.serviceVersion, 1);
+    const cancelled = await f.service.cancel(A, second.id);
+    assert.equal(cancelled.serviceVersion, 2);
+
+    // The snapshot cannot be edited, and a service cannot be added to a booking afterwards.
+    await rejects(f.pool.query('UPDATE chatbot_appointments SET service_version = 9 WHERE id = $1', [first.id]), '23514');
+    await rejects(f.pool.query('UPDATE chatbot_appointments SET price_cents = 1 WHERE id = $1', [first.id]), '23514');
+    await rejects(f.pool.query('UPDATE chatbot_appointments SET service_id = NULL, service_version = NULL WHERE id = $1', [first.id]), '23514');
+    const plain = await f.service.book(A, priced(cal.id, '2026-12-15T07:00:00.000Z', '2026-12-15T08:00:00.000Z', {}));
+    assert.equal(plain.serviceId, null);
+    await rejects(f.pool.query(
+      `UPDATE chatbot_appointments SET service_id = $2, service_version = 1, price_cents = 12000, currency = 'AUD' WHERE id = $1`,
+      [plain.id, fixed]), '23514');
+
+    // Direct rows: the pair, the price and the company must line up.
+    const raw = await calendar(f.pool, A);
+    const at = (h) => [`2026-12-16T0${h}:00:00Z`, `2026-12-16T0${h}:30:00Z`];
+    await rejects(appointment(f.pool, A, raw, ...at(1), { service_id: fixed, price_cents: 100, currency: 'AUD' }), '23514');
+    await rejects(appointment(f.pool, A, raw, ...at(2), { service_id: fixed, service_version: 1 }), '23514');
+    await rejects(appointment(f.pool, A, raw, ...at(3), { service_id: other, service_version: 1, price_cents: 100, currency: 'AUD' }), '23503');
+    await rejects(appointment(f.pool, A, raw, ...at(4), { service_id: fixed, service_version: 0, price_cents: 100, currency: 'AUD' }), '23514');
+  } finally {
+    await f.pool.query(`TRUNCATE ${TABLES.join(', ')} CASCADE`);
+    await f.pool.query('DELETE FROM business_services');
+    await f.close();
+  }
+});
+
+test('0053: applying it twice changes nothing, and the down file refuses while bookings name a service', { skip: !enabled }, async () => {
+  const f = await setup();
+  const c = await f.pool.connect();
+  try {
+    const up = readFileSync(new URL('../../migrations/0053_chatbot_booking_service_link.sql', import.meta.url), 'utf8');
+    await c.query(up);
+    await f.pool.query(
+      'INSERT INTO companies (id, name) VALUES ($1, $2) ON CONFLICT (id) DO NOTHING', [A, 'Company A']);
+    await f.pool.query('DELETE FROM business_services');
+    const svc = await addService(f.pool, A);
+    const cal = await calendar(f.pool, A);
+    await appointment(f.pool, A, cal, '2026-12-16T01:00:00Z', '2026-12-16T02:00:00Z',
+      { service_id: svc, service_version: 1, price_cents: 12000, currency: 'AUD' });
+    const down = readFileSync(new URL('../../migrations/0053_chatbot_booking_service_link.down.sql', import.meta.url), 'utf8');
+    await rejects(c.query(down), '55000');
+    await c.query('ROLLBACK');
+    const { rows } = await f.pool.query(
+      `SELECT count(*)::int AS n FROM information_schema.columns
+       WHERE table_name = 'chatbot_appointments' AND column_name IN ('service_id', 'service_version')`);
+    assert.equal(rows[0].n, 2);
+  } finally {
+    c.release();
+    await f.pool.query(`TRUNCATE ${TABLES.join(', ')} CASCADE`);
+    await f.pool.query('DELETE FROM business_services');
     await f.close();
   }
 });

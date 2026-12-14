@@ -241,3 +241,26 @@ Open for review. Each was the best option I could see; say if any should change.
   `duration_minutes` is refused (422), an hourly one keeps the length asked for.
 - SP10. **Holds not started.** The Scheduled map leaves "holds in MVP or deferred" to ChatGPT. The table exists in
   0045; the service waits for that call.
+
+## Service link for the quote handoff (#630, #668)
+
+- SL1. **The booking keeps its service and version (replaces SP4).** PR #668 asked for a canonical service id and an
+  immutable price version on the booking, so the quote does not have to match on price. Migration 0053 adds
+  `service_id` (composite key to `business_services (company_id, id)`, so only the same company's service) and
+  `service_version` (the catalogue `version` when the booking was made). Both null or both set, and a booking with a
+  service always has a price.
+- SL2. **Separate migration, 0053.** 0045 runs before 0046, so its key to the catalogue cannot live in 0045. 0052 is
+  taken by #668. The journal and runner order still need the usual reconcile when these merge.
+- SL3. **Fixed once set.** A trigger refuses any change to the service, version, price or currency of a booking that
+  has a service, and refuses adding a service later. A different service or price is a new booking. Moves and
+  cancels still work, because they keep these fields.
+- SL4. **The version is not re-checked at insert.** The service reads the catalogue row and stores the version it
+  priced with. A catalogue edit that lands in between gives the booking the older version, which is still the version
+  that priced it.
+- SL5. **Down refuses while any booking names a service** (55000), so the link is never silently lost.
+- SL6. **Holds deferred for the first release (replaces SP10).** The Scheduled map defers holds unless Front Desk
+  connected mode needs them. #477 asks only for the booking handoff, not a checkout hold, and the scheduling agent is
+  parked. The 0045 table stays unused until someone needs it.
+- SL7. **Test isolation.** `tenant-postgres-chatbot.test.mjs` reset its tables with `TRUNCATE ... CASCADE`, which also
+  emptied the booking tables while the booking test file was running in parallel, and caused deadlocks. It now
+  deletes its own tables, child tables first. Behaviour of the tests is the same.
