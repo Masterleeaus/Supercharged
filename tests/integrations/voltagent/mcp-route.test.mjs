@@ -4,6 +4,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import express from 'express';
+import { readFileSync } from 'node:fs';
+import { customerAccess, CUSTOMER_MEMBERSHIP_SQL } from '../../../server/routes/core/customer-access.ts';
+import { requireCompanyScope } from '../../../server/middleware/company-scope.ts';
 import { mountInternalMcp } from '../../../server/integrations/voltagent/mcp/mount.ts';
 import { MCP_ROUTE_PATH } from '../../../server/integrations/voltagent/mcp/route.ts';
 
@@ -137,4 +140,51 @@ test('the guards run before any tool: signed-out and non-admin callers are refus
     await out.close();
     await staff.close();
   }
+});
+
+test('production MCP mount uses live native membership rather than JWT platform admin', () => {
+  const source = readFileSync(new URL('../../../server/routes/core/workforce-comms-routes.ts', import.meta.url), 'utf8');
+  const mount = source.slice(source.indexOf('const mounted = mountInternalMcp'), source.indexOf('if (mounted) logger.info'));
+  assert.match(mount, /requireAdmin: customerAccess\(pool, true\)/);
+  assert.doesNotMatch(mount, /requireAdmin: requireRole/);
+});
+
+test('mounted MCP denies stale, non-admin and inactive membership and permits current company owner/admin', async () => {
+  const app = express();
+  app.use(express.json());
+  let rows = [];
+  let failure = false;
+  const db = { async query(sql, values) {
+    assert.equal(sql, CUSTOMER_MEMBERSHIP_SQL);
+    assert.deepEqual(values, ['actor', CO1]);
+    if (failure) throw new Error('lookup unavailable');
+    return { rows };
+  } };
+  mountInternalMcp(app, { sources, env: { VOLTAGENT_MCP_ENABLED: 'true' } }, {
+    authenticate: (req, _res, next) => {
+      req.userId = 'actor';
+      req.user = { id: 'actor', role: 'admin', companyId: CO1 };
+      next();
+    },
+    requireAdmin: customerAccess(db, true),
+    requireCompanyScope: requireCompanyScope(),
+  });
+  const server = await new Promise(resolve => { const s = app.listen(0, () => resolve(s)); });
+  const rpc = () => fetch('http://127.0.0.1:' + server.address().port + MCP_ROUTE_PATH, {
+    method: 'POST', headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/list' }),
+  });
+  try {
+    assert.equal((await rpc()).status, 403, 'no current active membership');
+    rows = [{ role: 'member' }];
+    assert.equal((await rpc()).status, 403, 'platform admin is not a company admin');
+    rows = [{ role: 'owner' }];
+    assert.equal((await rpc()).status, 200);
+    rows = [{ role: 'admin' }];
+    assert.equal((await rpc()).status, 200);
+    rows = [];
+    assert.equal((await rpc()).status, 403, 'revocation takes effect on next call');
+    failure = true;
+    assert.equal((await rpc()).status, 500, 'lookup failure denies access');
+  } finally { await new Promise(resolve => server.close(resolve)); }
 });
