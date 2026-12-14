@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { invoicePath, quoteInvoicePath, invoiceCandidates, duePayload, invoiceBalance, invoiceActions, canRecordPayment, paymentPayload, pendingPayment, paymentStorageKey, paymentReceipt } from "../../client/src/lib/business-invoice-form.ts";
+import { invoiceListPath, invoiceDetailPath, verifiedInvoice, invoiceExport, invoicePath, quoteInvoicePath, invoiceCandidates, duePayload, invoiceBalance, invoiceActions, canRecordPayment, paymentPayload, pendingPayment, paymentStorageKey, paymentReceipt } from "../../client/src/lib/business-invoice-form.ts";
 const co="10000000-0000-4000-8000-000000000001", id="10000000-0000-4000-8000-000000000002", q="10000000-0000-4000-8000-000000000003", job="10000000-0000-4000-8000-000000000004", customer="10000000-0000-4000-8000-000000000005";
 const invoice={id,companyId:co,quoteId:q,workOrderId:job,clientId:customer,status:"sent",currency:"AUD",subtotalCents:10000,taxCents:1000,totalCents:11000,paidCents:0,dueAt:null,issuedAt:null,paidAt:null};
 test("invoice routes reject arbitrary path segments",()=>{assert.equal(invoicePath(id,"payments"),"/api/desk/business/invoices/"+id+"/payments");assert.equal(quoteInvoicePath(q),"/api/desk/business/quotes/"+q+"/invoice");assert.throws(()=>invoicePath("../x","status"));});
@@ -10,3 +10,26 @@ test("invoice lifecycle hints refuse paid or invalid balances",()=>{assert.equal
 test("payments use integer cents, strict method, remaining balance and immutable key",()=>{const p=paymentPayload(invoice,"12.34","payid","retry_1");assert.deepEqual(p,{amountCents:1234,currency:"AUD",method:"payid",idempotencyKey:"retry_1"});assert.ok(Object.isFrozen(p));for(const amount of ["0","-1","1e2","1.234","110.01"])assert.throws(()=>paymentPayload(invoice,amount,"cash","a"));assert.throws(()=>paymentPayload(invoice,"1","unknown","a"));});
 test("uncertain payment preserves exact retry even if invoice balance changes",()=>{const p=paymentPayload(invoice,"110","cash","same-key");assert.deepEqual(pendingPayment(JSON.stringify(p),"AUD"),p);assert.throws(()=>pendingPayment(JSON.stringify(p),"USD"));assert.throws(()=>pendingPayment("{}", "AUD"));assert.notEqual(paymentStorageKey(co,id),paymentStorageKey(id,id));});
 test("receipt confirms creation or exact replay, not a foreign invoice",()=>{assert.equal(paymentReceipt({created:false,paymentId:q},invoice),q);assert.equal(paymentReceipt({created:true,paymentId:q,invoice:{...invoice,status:"paid",paidCents:11000}},invoice),q);assert.throws(()=>paymentReceipt({created:true,paymentId:q},invoice));assert.throws(()=>paymentReceipt({created:true,paymentId:q,invoice:{...invoice,companyId:id}},invoice));});
+
+test("bounded invoice pages and exact reference retrieval",()=>{
+ assert.equal(invoiceListPath(100),"/api/desk/business/invoices?limit=50&offset=100");
+ for(const offset of [-1,100001,1.5,NaN])assert.throws(()=>invoiceListPath(offset));
+ assert.equal(invoiceDetailPath(id),"/api/desk/business/invoices/"+id);
+ assert.throws(()=>invoiceDetailPath("../status"));
+ assert.equal(verifiedInvoice(invoice,co,id),invoice);
+ assert.throws(()=>verifiedInvoice(invoice,job,id));
+ assert.throws(()=>verifiedInvoice(invoice,co,q));
+});
+test("printable invoice export uses verified customer and integer server totals",()=>{
+ const client={id:customer,companyId:co,name:"Example Customer"};
+ const result=invoiceExport(invoice,client,new Date("2027-01-01T00:00:00Z"));
+ assert.match(result,/Customer: Example Customer/);
+ assert.match(result,/Total: AUD 110\.00/);
+ assert.match(result,/Outstanding: AUD 110\.00/);
+ assert.match(result,/Not proof of delivery/);
+ assert.match(invoiceExport({...invoice,status:"draft"},client),/^DRAFT SERVICE INVOICE/);
+ assert.match(invoiceExport({...invoice,status:"void"},client),/Outstanding: Not payable/);
+ assert.throws(()=>invoiceExport(invoice,{...client,companyId:job}));
+ assert.throws(()=>invoiceExport(invoice,{...client,id:job}));
+ assert.throws(()=>invoiceExport({...invoice,totalCents:1},client));
+});
