@@ -179,7 +179,7 @@ export function registerAppointmentRoutes(router: Router): void {
           ...editable,
           updatedAt: new Date(),
         })
-        .where(and(eq(appointments.id, id), eq(appointments.userId, userId)))
+        .where(and(eq(appointments.id, id), eq(appointments.userId, userId), eq(appointments.companyId, companyId)))
         .returning();
 
       if (!updatedAppointment) {
@@ -292,7 +292,7 @@ export function registerAppointmentRoutes(router: Router): void {
           if (deleted) {
             await db.update(appointments)
               .set({ googleCalendarEventId: null, updatedAt: new Date() })
-              .where(eq(appointments.id, id));
+              .where(and(eq(appointments.id, id), eq(appointments.userId, userId), eq(appointments.companyId, companyId)));
           } else {
             logger.warn(`[GoogleCalendar] Delete failed for event ${existingEventId} on cancel — keeping ID for retry`);
           }
@@ -346,7 +346,7 @@ export function registerAppointmentRoutes(router: Router): void {
         if (eventId) {
           await db.update(appointments)
             .set({ googleCalendarEventId: eventId, updatedAt: new Date() })
-            .where(eq(appointments.id, id));
+            .where(and(eq(appointments.id, id), eq(appointments.userId, userId), eq(appointments.companyId, companyId)));
         }
       }
 
@@ -414,7 +414,7 @@ export function registerAppointmentRoutes(router: Router): void {
 
       await db
         .delete(appointments)
-        .where(and(eq(appointments.id, id), eq(appointments.userId, userId)));
+        .where(and(eq(appointments.id, id), eq(appointments.userId, userId), eq(appointments.companyId, companyId)));
 
       res.json({ success: true });
     } catch (error: any) {
