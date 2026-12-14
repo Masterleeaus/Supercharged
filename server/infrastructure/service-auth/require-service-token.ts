@@ -91,17 +91,17 @@ export type RequireServiceTokenOptions = {
   receipt?: (entry: ServiceAuthReceipt) => void;
 };
 
-function companyIdsIn(req: ServiceAuthRequest): string[] {
-  const found: string[] = [];
+function companyIdsIn(req: ServiceAuthRequest): unknown[] {
+  const found: unknown[] = [];
   for (const name of COMPANY_HEADERS) {
     const value = req.header(name);
-    if (value !== undefined && value !== '') found.push(value);
+    if (value !== undefined) found.push(value);
   }
   for (const source of [req.query, req.body]) {
     if (!source || typeof source !== 'object' || Array.isArray(source)) continue;
     for (const field of COMPANY_FIELDS) {
       if (Object.prototype.hasOwnProperty.call(source, field)) {
-        found.push(String((source as Record<string, unknown>)[field]));
+        found.push((source as Record<string, unknown>)[field]);
       }
     }
   }
@@ -125,6 +125,8 @@ export function requireServiceToken(options: RequireServiceTokenOptions) {
       res.status(status).json({ error });
     };
     try {
+      // Never let an earlier guard invocation supply authority to this one.
+      delete req.serviceAuth;
       if (!options.config) return refuse(503, 'service_auth_disabled', 'disabled');
       const token = req.header(SERVICE_TOKEN_HEADER);
       if (!token) return refuse(401, 'service_token_invalid', 'missing');
@@ -143,22 +145,23 @@ export function requireServiceToken(options: RequireServiceTokenOptions) {
       if (!result.ok || !result.claims) return refuse(401, 'service_token_invalid', result.reason ?? 'invalid');
       const claims = result.claims;
 
-      if (companyIdsIn(req).some((id) => id.toLowerCase() !== claims.cid)) {
+      const companyId = claims.cid.toLowerCase();
+      if (companyIdsIn(req).some((id) => typeof id !== 'string' || id.toLowerCase() !== companyId)) {
         return refuse(403, 'company_mismatch', 'company_mismatch', claims);
       }
       if (options.requireUser && claims.uid === undefined) return refuse(403, 'user_required', 'user_required', claims);
-      if (claims.uid !== undefined && !(await options.isMember(claims.uid, claims.cid))) {
+      if (claims.uid !== undefined && !(await options.isMember(claims.uid, companyId))) {
         return refuse(403, 'not_a_member', 'not_a_member', claims);
       }
 
       req.serviceAuth = Object.freeze({
         issuer: claims.iss,
-        companyId: claims.cid,
+        companyId,
         ...(claims.uid !== undefined ? { userId: claims.uid } : {}),
-        scopes: claims.scope,
+        scopes: Object.freeze([...claims.scope]),
         tokenId: claims.jti,
       });
-      write({ outcome: 'allowed', reason: 'ok', issuer: claims.iss, companyId: claims.cid, tokenId: claims.jti });
+      write({ outcome: 'allowed', reason: 'ok', issuer: claims.iss, companyId, tokenId: claims.jti });
       return next();
     } catch {
       // A store or membership failure fails closed.
