@@ -15,7 +15,8 @@
 --    No foreign keys to users, so the record outlives a deleted account. PUBLIC gets no access.
 --
 -- Additive except for filling the new role column. Idempotent: safe to re-run.
--- Rollback: 0041_company_invitations.down.sql.
+-- Rollback: 0041_company_invitations.down.sql. It removes only company_invitations and keeps the role column
+-- and company_role_changes, so no role or role history is lost.
 -- ============================================================
 
 ALTER TABLE user_company_memberships ADD COLUMN IF NOT EXISTS role varchar(16);

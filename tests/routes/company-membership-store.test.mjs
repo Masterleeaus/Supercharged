@@ -7,7 +7,16 @@ import assert from 'node:assert/strict';
 import {
   acceptInvitationAtomically,
   setCompanyRoleAudited,
+  transferCompanyOwnership,
+  createInvitation,
+  cancelInvitation,
   CLAIM_INVITATION_SQL,
+  REPLACE_OPEN_INVITATION_SQL,
+  INSERT_INVITATION_SQL,
+  CANCEL_INVITATION_SQL,
+  LIST_OPEN_INVITATIONS_SQL,
+  LOCK_OWNERS_SQL,
+  LOCK_PAIR_SQL,
   ADD_MEMBERSHIP_SQL,
   LOCK_MEMBERSHIP_SQL,
   UPDATE_ROLE_SQL,
@@ -30,23 +39,24 @@ function fakeClient(answers = {}, failOn = null) {
 
 test('accept: claim and membership insert commit together', async () => {
   const client = fakeClient({ [CLAIM_INVITATION_SQL]: [{ companyId: COMPANY, role: 'member' }] });
-  const result = await acceptInvitationAtomically(client, { invitationId: 'inv-1', userId: 'u1' });
+  const result = await acceptInvitationAtomically(client, { invitationId: 'inv-1', userId: 'u1', email: 'one@example.test' });
   assert.deepEqual(result, { status: 'joined', companyId: COMPANY, role: 'member' });
   assert.deepEqual(client.calls, ['BEGIN', CLAIM_INVITATION_SQL, ADD_MEMBERSHIP_SQL, 'COMMIT']);
 });
 
 test('accept: a failed membership insert rolls back the claim and reports the error', async () => {
   const client = fakeClient({ [CLAIM_INVITATION_SQL]: [{ companyId: COMPANY, role: 'admin' }] }, ADD_MEMBERSHIP_SQL);
-  await assert.rejects(acceptInvitationAtomically(client, { invitationId: 'inv-1', userId: 'u1' }), /simulated failure/);
+  await assert.rejects(acceptInvitationAtomically(client, { invitationId: 'inv-1', userId: 'u1', email: 'one@example.test' }), /simulated failure/);
   assert.deepEqual(client.calls, ['BEGIN', CLAIM_INVITATION_SQL, ADD_MEMBERSHIP_SQL, 'ROLLBACK']);
   assert.ok(!client.calls.includes('COMMIT'));
 });
 
 test('accept: an invitation that is used, cancelled or expired is not claimed and nothing is inserted', async () => {
   const client = fakeClient();
-  assert.deepEqual(await acceptInvitationAtomically(client, { invitationId: 'inv-1', userId: 'u1' }), { status: 'used' });
+  assert.deepEqual(await acceptInvitationAtomically(client, { invitationId: 'inv-1', userId: 'u1', email: 'one@example.test' }), { status: 'used' });
   assert.deepEqual(client.calls, ['BEGIN', CLAIM_INVITATION_SQL, 'ROLLBACK']);
   assert.match(CLAIM_INVITATION_SQL, /accepted_at IS NULL AND revoked_at IS NULL AND expires_at > now\(\)/);
+  assert.match(CLAIM_INVITATION_SQL, /email = lower\(\$3\)/, 'the claim only matches the invited email');
 });
 
 test('role change: membership is locked, changed and recorded with old and new role in one transaction', async () => {
@@ -71,5 +81,88 @@ test('role change: a user who is not a member is refused and nothing is written'
   const client = fakeClient();
   const result = await setCompanyRoleAudited(client, { actorUserId: 'admin-1', companyId: COMPANY, targetUserId: 'u9', newRole: 'admin' });
   assert.deepEqual(result, { status: 'not_member' });
-  assert.deepEqual(client.calls, ['BEGIN', LOCK_MEMBERSHIP_SQL, 'ROLLBACK']);
+  assert.deepEqual(client.calls, ['BEGIN', LOCK_OWNERS_SQL, LOCK_MEMBERSHIP_SQL, 'ROLLBACK']);
+});
+
+test('role change: the last owner cannot be demoted and nothing is written', async () => {
+  const client = fakeClient({ [LOCK_OWNERS_SQL]: [{ user_id: 'u1' }], [LOCK_MEMBERSHIP_SQL]: [{ role: 'owner' }] });
+  const result = await setCompanyRoleAudited(client, { actorUserId: 'admin-1', companyId: COMPANY, targetUserId: 'u1', newRole: 'admin' });
+  assert.deepEqual(result, { status: 'last_owner' });
+  assert.deepEqual(client.calls, ['BEGIN', LOCK_OWNERS_SQL, LOCK_MEMBERSHIP_SQL, 'ROLLBACK']);
+  assert.match(LOCK_OWNERS_SQL, /role = 'owner'\s+ORDER BY user_id\s+FOR UPDATE/);
+});
+
+test('role change: an owner can be demoted while another owner remains', async () => {
+  const client = fakeClient({
+    [LOCK_OWNERS_SQL]: [{ user_id: 'u1' }, { user_id: 'u2' }],
+    [LOCK_MEMBERSHIP_SQL]: [{ role: 'owner' }],
+    [RECORD_ROLE_CHANGE_SQL]: [{ id: '8' }],
+  });
+  const result = await setCompanyRoleAudited(client, { actorUserId: 'admin-1', companyId: COMPANY, targetUserId: 'u1', newRole: 'member' });
+  assert.deepEqual(result, { status: 'changed', oldRole: 'owner', newRole: 'member', recordId: '8' });
+  assert.deepEqual(client.calls, ['BEGIN', LOCK_OWNERS_SQL, LOCK_MEMBERSHIP_SQL, UPDATE_ROLE_SQL, RECORD_ROLE_CHANGE_SQL, 'COMMIT']);
+});
+
+test('transfer: new owner promoted and old owner made admin in one transaction, each recorded', async () => {
+  const client = fakeClient({
+    [LOCK_PAIR_SQL]: [{ user_id: 'u1', role: 'owner' }, { user_id: 'u2', role: 'member' }],
+    [RECORD_ROLE_CHANGE_SQL]: [{ id: '9' }],
+  });
+  const result = await transferCompanyOwnership(client, { actorUserId: 'admin-1', companyId: COMPANY, fromUserId: 'u1', toUserId: 'u2' });
+  assert.equal(result.status, 'transferred');
+  assert.deepEqual(client.calls, [
+    'BEGIN', LOCK_OWNERS_SQL, LOCK_PAIR_SQL, UPDATE_ROLE_SQL, RECORD_ROLE_CHANGE_SQL, UPDATE_ROLE_SQL, RECORD_ROLE_CHANGE_SQL, 'COMMIT',
+  ]);
+});
+
+test('transfer: if the second record fails, both role changes roll back', async () => {
+  let records = 0;
+  const client = {
+    calls: [],
+    async query(text) {
+      this.calls.push(text);
+      if (text === LOCK_PAIR_SQL) return { rows: [{ user_id: 'u1', role: 'owner' }, { user_id: 'u2', role: 'admin' }] };
+      if (text === RECORD_ROLE_CHANGE_SQL && ++records === 2) throw new Error('simulated failure');
+      return { rows: [{ id: '1' }] };
+    },
+  };
+  await assert.rejects(
+    transferCompanyOwnership(client, { actorUserId: 'admin-1', companyId: COMPANY, fromUserId: 'u1', toUserId: 'u2' }),
+    /simulated failure/,
+  );
+  assert.equal(client.calls.at(-1), 'ROLLBACK');
+  assert.ok(!client.calls.includes('COMMIT'));
+});
+
+test('transfer: refused when the named owner is not an owner, someone is not a member, or it is the same person', async () => {
+  const notOwner = fakeClient({ [LOCK_PAIR_SQL]: [{ user_id: 'u1', role: 'admin' }, { user_id: 'u2', role: 'member' }] });
+  assert.deepEqual(
+    await transferCompanyOwnership(notOwner, { actorUserId: 'admin-1', companyId: COMPANY, fromUserId: 'u1', toUserId: 'u2' }),
+    { status: 'not_owner' },
+  );
+  assert.equal(notOwner.calls.at(-1), 'ROLLBACK');
+  const missing = fakeClient({ [LOCK_PAIR_SQL]: [{ user_id: 'u1', role: 'owner' }] });
+  assert.deepEqual(
+    await transferCompanyOwnership(missing, { actorUserId: 'admin-1', companyId: COMPANY, fromUserId: 'u1', toUserId: 'u9' }),
+    { status: 'not_member' },
+  );
+  const same = fakeClient();
+  assert.deepEqual(
+    await transferCompanyOwnership(same, { actorUserId: 'admin-1', companyId: COMPANY, fromUserId: 'u1', toUserId: 'u1' }),
+    { status: 'same_user' },
+  );
+  assert.deepEqual(same.calls, []);
+});
+
+test('invitations: create replaces the open invite in one transaction; every query is scoped to one company', async () => {
+  const client = fakeClient({ [INSERT_INVITATION_SQL]: [{ id: 'inv-2' }] });
+  const result = await createInvitation(client, {
+    companyId: COMPANY, email: 'one@example.test', role: 'member', tokenHash: 'h', invitedBy: 'u1', expiresAt: new Date(),
+  });
+  assert.deepEqual(result, { id: 'inv-2' });
+  assert.deepEqual(client.calls, ['BEGIN', REPLACE_OPEN_INVITATION_SQL, INSERT_INVITATION_SQL, 'COMMIT']);
+  for (const q of [REPLACE_OPEN_INVITATION_SQL, LIST_OPEN_INVITATIONS_SQL, CANCEL_INVITATION_SQL]) {
+    assert.match(q, /company_id = \$\d::uuid/);
+  }
+  assert.equal(await cancelInvitation(fakeClient(), { companyId: COMPANY, invitationId: 'inv-9' }), false);
 });
