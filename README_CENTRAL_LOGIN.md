@@ -218,8 +218,8 @@ signs in to Logto once. From then on, **Sign in with Titan Central** works for t
 3. [root, WordPress server] Paste the two lines into `wp-config.php`, above "That's all, stop editing":
 
    ```php
-   define( 'TZFD_CENTRAL_SITE_SECRET', '<site secret from Supercharged>' );
-   define( 'TZFD_AI_PAIRING_ENDPOINT', 'https://app.superchargedat.work/api/tzfd/pair' );
+   define( 'TZSEM_CENTRAL_SITE_SECRET', '<site secret from Supercharged>' );
+   define( 'TZSEM_AI_PAIRING_ENDPOINT', 'https://app.superchargedat.work/api/tzfd/pair' );
    ```
 
 4. [root, WordPress server] The plugin only trusts `superchargedat.work` exactly. Because Supercharged runs on
