@@ -8,7 +8,9 @@ signed with a secret that only the company admin and the automation know.
 1. In the app, as an admin, create a bridge: `POST /api/connectors/bridges` with
    `{ "label": "Zapier leads", "connectorId": "supercharged", "allowedActions": ["lead.create"],
    "outboundUrl": "https://hooks.zapier.com/...", "outboundEvents": ["booking.created"] }`.
-   `outboundUrl` and `outboundEvents` are optional.
+   `outboundUrl` and `outboundEvents` are optional. The events you can receive today are `booking.created`
+   and `message.received` (a customer's own chat message). `job.completed`, `quote.accepted` and
+   `invoice.paid` are refused for now, because Supercharged has no jobs, quotes or customer invoices yet.
 2. The answer holds `address` and `secret`. The secret is shown this once. Put it in the automation's secret
    store, not in a step's plain text.
 3. `GET /api/connectors/bridges` lists bridges without secrets. `DELETE /api/connectors/bridges/<bridge>` removes

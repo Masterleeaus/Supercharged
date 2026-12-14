@@ -11,6 +11,17 @@ export const BRIDGE_EVENTS = [
 ] as const;
 export type BridgeEvent = (typeof BRIDGE_EVENTS)[number];
 
+/**
+ * Events Supercharged raises today. job.completed, quote.accepted and invoice.paid stay in the
+ * catalogue for the job system, but Supercharged has no jobs, quotes or customer invoices yet, so a
+ * bridge cannot subscribe to them: it would wait for events that never come.
+ */
+export const LIVE_BRIDGE_EVENTS: readonly BridgeEvent[] = ['booking.created', 'message.received'];
+
+export function isLiveBridgeEvent(value: unknown): value is BridgeEvent {
+  return typeof value === 'string' && (LIVE_BRIDGE_EVENTS as readonly string[]).includes(value);
+}
+
 export function isBridgeEvent(value: unknown): value is BridgeEvent {
   return typeof value === 'string' && (BRIDGE_EVENTS as readonly string[]).includes(value);
 }

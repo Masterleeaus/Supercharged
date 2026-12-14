@@ -157,7 +157,7 @@ function BridgesCard() {
               <div className="flex-1 min-w-0">
                 <div className="font-medium truncate">{bridge.label}</div>
                 <div className="text-xs text-muted-foreground">
-                  {bridge.outboundEvents.includes("booking.created") ? "Adds enquiries and sends new bookings" : "Adds enquiries"}
+                  {bridgeEventsText(bridge.outboundEvents)}
                 </div>
               </div>
               <Button
@@ -199,6 +199,11 @@ function BridgesCard() {
       </form>
     </Card>
   );
+}
+
+function bridgeEventsText(events: string[]): string {
+  const sent = [events.includes("booking.created") ? "new bookings" : null, events.includes("message.received") ? "new messages" : null].filter(Boolean);
+  return sent.length ? `Adds enquiries and sends ${sent.join(" and ")}` : "Adds enquiries";
 }
 
 export default function LeadInboxPage() {
