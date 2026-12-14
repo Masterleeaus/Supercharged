@@ -52,12 +52,13 @@ export async function runDurableSmartTask(companyId: string, taskId: string, tri
   function owned(row: Checkpoint): boolean {
     return row.companyId === companyId && row.key === runKey && row.taskId === taskId && row.taskVersion === task.version;
   }
-  async function advance(command: CheckpointCommand): Promise<void> {
+  async function advance(command: CheckpointCommand): Promise<Checkpoint> {
     const row = cursor.value;
     if (!row) throw new Error('durable_checkpoint_missing');
     const next = await deps.claims.advance(companyId, runKey, row.revision, command);
     if (!next || !owned(next) || next.revision !== row.revision + 1) throw new Error('durable_checkpoint_conflict');
     cursor.value = next;
+    return next;
   }
   try {
     const result = await runSmartTask(task, trigger, {
@@ -77,19 +78,19 @@ export async function runDurableSmartTask(companyId: string, taskId: string, tri
         async beginStep(index) {
           await guard();
           if (cursor.value?.phase !== 'ready' || cursor.value.nextStep !== index) throw new Error('durable_cursor_mismatch');
-          await advance('begin_step');
-          if (cursor.value?.phase !== 'executing') throw new Error('durable_checkpoint_invalid');
+          const next = await advance('begin_step');
+          if (next.phase !== 'executing' || next.nextStep !== index) throw new Error('durable_checkpoint_invalid');
         },
         async completeStep(index) {
           if (cursor.value?.phase !== 'executing' || cursor.value.nextStep !== index) throw new Error('durable_cursor_mismatch');
-          await advance('step_done');
-          if (cursor.value?.phase !== 'ready' || cursor.value.nextStep !== index + 1) throw new Error('durable_checkpoint_invalid');
+          const next = await advance('step_done');
+          if (next.phase !== 'ready' || next.nextStep !== index + 1) throw new Error('durable_checkpoint_invalid');
         },
       },
       actions: { async perform(request) {
         const row = cursor.value;
         if (!row || row.phase !== 'executing' || request.companyId !== companyId || request.taskId !== taskId ||
-            request.runKey !== runKey || request.approved || actionSpec(request.action)?.risk === 'approval') {
+            request.runKey !== runKey || request.approved || !actionSpec(request.action) || actionSpec(request.action)?.risk === 'approval') {
           throw new Error('durable_action_scope_mismatch');
         }
         await guard(request.action);
