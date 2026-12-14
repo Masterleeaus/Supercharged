@@ -160,33 +160,53 @@ CREATE INDEX IF NOT EXISTS properties_company_id_idx ON public.properties (compa
 CREATE UNIQUE INDEX IF NOT EXISTS properties_company_id_uidx ON public.properties (company_id, id);
 
 DO $foreign_keys$
+DECLARE
+  existing_fk name;
 BEGIN
-  IF NOT EXISTS (
-    SELECT 1 FROM pg_constraint
-    WHERE conrelid='public.clients'::regclass AND confrelid='public.companies'::regclass AND contype='f'
-  ) THEN
+  -- A legacy single-column FK does not establish tenant-safe parent ownership.
+  -- Match the exact ordered columns and validate even pre-existing NOT VALID constraints.
+  SELECT conname INTO existing_fk FROM pg_constraint
+    WHERE conrelid='public.clients'::regclass
+      AND confrelid='public.companies'::regclass AND contype='f'
+      AND conkey=ARRAY[(SELECT attnum FROM pg_attribute WHERE attrelid='public.clients'::regclass AND attname='company_id' AND NOT attisdropped)]
+      AND confkey=ARRAY[(SELECT attnum FROM pg_attribute WHERE attrelid='public.companies'::regclass AND attname='id' AND NOT attisdropped)]
+    ORDER BY convalidated DESC, conname LIMIT 1;
+  IF existing_fk IS NULL THEN
     ALTER TABLE public.clients
       ADD CONSTRAINT clients_company_registry_fk
       FOREIGN KEY (company_id) REFERENCES public.companies(id) ON DELETE CASCADE;
+  ELSE
+    EXECUTE format('ALTER TABLE public.clients VALIDATE CONSTRAINT %I', existing_fk);
   END IF;
 
-  IF NOT EXISTS (
-    SELECT 1 FROM pg_constraint
-    WHERE conrelid='public.properties'::regclass AND confrelid='public.companies'::regclass AND contype='f'
-  ) THEN
+  SELECT conname INTO existing_fk FROM pg_constraint
+    WHERE conrelid='public.properties'::regclass
+      AND confrelid='public.companies'::regclass AND contype='f'
+      AND conkey=ARRAY[(SELECT attnum FROM pg_attribute WHERE attrelid='public.properties'::regclass AND attname='company_id' AND NOT attisdropped)]
+      AND confkey=ARRAY[(SELECT attnum FROM pg_attribute WHERE attrelid='public.companies'::regclass AND attname='id' AND NOT attisdropped)]
+    ORDER BY convalidated DESC, conname LIMIT 1;
+  IF existing_fk IS NULL THEN
     ALTER TABLE public.properties
       ADD CONSTRAINT properties_company_registry_fk
       FOREIGN KEY (company_id) REFERENCES public.companies(id) ON DELETE CASCADE;
+  ELSE
+    EXECUTE format('ALTER TABLE public.properties VALIDATE CONSTRAINT %I', existing_fk);
   END IF;
 
-  IF NOT EXISTS (
-    SELECT 1 FROM pg_constraint
-    WHERE conrelid='public.properties'::regclass AND confrelid='public.clients'::regclass AND contype='f'
-  ) THEN
+  SELECT conname INTO existing_fk FROM pg_constraint
+    WHERE conrelid='public.properties'::regclass
+      AND confrelid='public.clients'::regclass AND contype='f'
+      AND conkey=ARRAY[(SELECT attnum FROM pg_attribute WHERE attrelid='public.properties'::regclass AND attname='company_id' AND NOT attisdropped),
+          (SELECT attnum FROM pg_attribute WHERE attrelid='public.properties'::regclass AND attname='client_id' AND NOT attisdropped)]
+      AND confkey=ARRAY[(SELECT attnum FROM pg_attribute WHERE attrelid='public.clients'::regclass AND attname='company_id' AND NOT attisdropped),
+          (SELECT attnum FROM pg_attribute WHERE attrelid='public.clients'::regclass AND attname='id' AND NOT attisdropped)]
+    ORDER BY convalidated DESC, conname LIMIT 1;
+  IF existing_fk IS NULL THEN
     ALTER TABLE public.properties
       ADD CONSTRAINT properties_client_fk
-      FOREIGN KEY (company_id, client_id)
-      REFERENCES public.clients(company_id, id) ON DELETE CASCADE;
+      FOREIGN KEY (company_id, client_id) REFERENCES public.clients(company_id, id) ON DELETE CASCADE;
+  ELSE
+    EXECUTE format('ALTER TABLE public.properties VALIDATE CONSTRAINT %I', existing_fk);
   END IF;
 END $foreign_keys$;
 
