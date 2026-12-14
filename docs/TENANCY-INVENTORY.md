@@ -1,13 +1,13 @@
 # Desk tenancy inventory
 
 Status: classification for review. Schema columns (`shared/schema.ts`) and the draft `migrations/DRAFT_companies_foundation.sql` add nullable `company_id` and `companies`; nothing is applied and no route is changed.
-Source: `shared/schema.ts`, 132 `pgTable` declarations (rows 1-83 as before, the `company_quiet_hours` table at row 19 created by `migrations/0015_company_quiet_hours.sql`, the three chatbot tables at rows 85-87, the five workforce tables at rows 88-92 (the membership table is row 20, added by migration 0017), and the 39 workforce tool tables at rows 94-132, created by `migrations/0014_workforce_tool_tables.sql`). The check is
+Source: `shared/schema.ts`, 133 `pgTable` declarations (rows 1-83 as before, the `company_quiet_hours` table at row 19 created by `migrations/0015_company_quiet_hours.sql`, the three chatbot tables at rows 85-87, the five workforce tables at rows 88-92 (the membership table is row 20, added by migration 0017), and the 39 workforce tool tables at rows 95-133, created by `migrations/0014_workforce_tool_tables.sql`, and the service catalogue at row 94, created by `migrations/0046_business_services.sql`). The check is
 `tests/infrastructure/tenancy-inventory.test.mjs`. Migration steps are in
 `migrations/DRAFT_company_scope.sql`. The eight tenant tables from `DRAFT_chatbot.sql` and the workforce drafts are protected by row-level security in `migrations/DRAFT_company_scope_extension.sql`. A tenant table counts as covered if either draft protects it (decision 12).
 
 ## Coverage by draft
 
-- Tenant tables (104): all covered. 55 by `DRAFT_company_scope.sql` (its backfill is blocked on decision D1), 8 by `DRAFT_company_scope_extension.sql`, 39 by `migrations/0014_workforce_tool_tables.sql`, 1 by `migrations/0015_company_quiet_hours.sql`, 1 by `migrations/0017_user_company_memberships.sql`. The 39 workforce tool tables are not in any archived draft. Their own migration creates each one with `company_id uuid NOT NULL REFERENCES companies(id)`, so they need no backfill and no STEP A-D work. The coverage test reads 0014 and 0015 for this. `company_quiet_hours` has `company_id` as its primary key, so it also needs no backfill. Row-level security for it is not in 0015; it is still open under the tenancy plan.
+- Tenant tables (105): all accounted for by the draft or numbered migration coverage inventory. 55 by `DRAFT_company_scope.sql` (its backfill is blocked on decision D1), 8 by `DRAFT_company_scope_extension.sql`, 39 by `migrations/0014_workforce_tool_tables.sql`, 1 by `migrations/0015_company_quiet_hours.sql`, 1 by `migrations/0017_user_company_memberships.sql`, and 1 by `migrations/0046_business_services.sql` (active catalogue creation and restricted-role RLS). The 39 workforce tool tables are not in any archived draft. Their own migration creates each one with `company_id uuid NOT NULL REFERENCES companies(id)`, so they need no backfill and no STEP A-D work. The coverage test reads 0014 and 0015 for this. `company_quiet_hours` has `company_id` as its primary key, so it also needs no backfill. Row-level security for it is not in 0015; it is still open under the tenancy plan.
 - Not covered by any draft, by class: the 11 ambiguous tables (`users`, `otp_verifications`, `synced_voices`, `phone_numbers`, `notifications`, `prompt_templates`, `audit_logs`, `payment_webhook_queue`, `plivo_phone_numbers`, `demo_sessions`, `phone_release_retry_queue`) and the 16 global tables. `companies` is the root.
 - Open gap: `users.company_id` is the source for every backfill and its value mapping is still open (D1).
 
@@ -20,11 +20,11 @@ Source: `shared/schema.ts`, 132 `pgTable` declarations (rows 1-83 as before, the
 
 ## Counts
 
-- tenant: 104
+- tenant: 105
 - global: 16
 - ambiguous: 11
 - root: 1 (companies)
-- total: 132
+- total: 133
 
 ## Table classification
 
@@ -123,45 +123,46 @@ Source: `shared/schema.ts`, 132 `pgTable` declarations (rows 1-83 as before, the
 | 91 | workforce_tool_calls | tenant | companies.id via company_id | New table, no backfill. company_id NOT NULL; no FK. |
 | 92 | workforce_audit_events | tenant | companies.id via company_id | New table, no backfill. company_id NOT NULL; append-only; no FK. |
 | 93 | workforce_agents | tenant | companies.id via company_id | New table, no backfill. company_id NOT NULL; PK (company_id, id); no FK. |
-| 94 | clients | tenant | companies.id via company_id | Workforce table (0014). New table, no backfill. company_id NOT NULL; no parent FK. |
-| 95 | client_merge_suggestions | tenant | clients.id via client_id, clients.id via duplicate_client_id | Workforce table (0014). New table, no backfill. Composite FKs to clients. |
-| 96 | properties | tenant | clients.id via client_id | Workforce table (0014). New table, no backfill. Composite FK to clients. |
-| 97 | property_contacts | tenant | properties.id via property_id, clients.id via client_id | Workforce table (0014). New table, no backfill. Composite FKs. |
-| 98 | property_issues | tenant | properties.id via property_id | Workforce table (0014). New table, no backfill. Composite FK to properties. |
-| 99 | work_orders | tenant | clients.id via client_id, properties.id via property_id | Workforce table (0014). New table, no backfill. Composite FKs. |
-| 100 | visits | tenant | work_orders.id via work_order_id | Workforce table (0014). New table, no backfill. Composite FK to work_orders. |
-| 101 | visit_checklist_items | tenant | visits.id via visit_id | Workforce table (0014). New table, no backfill. Composite FK to visits. |
-| 102 | visit_media | tenant | visits.id via visit_id | Workforce table (0014). New table, no backfill. Composite FK to visits. |
-| 103 | job_notes | tenant | work_orders.id via work_order_id, visits.id via visit_id | Workforce table (0014). New table, no backfill. Composite FKs. |
-| 104 | job_signoffs | tenant | visits.id via visit_id | Workforce table (0014). New table, no backfill. Composite FK to visits. |
-| 105 | job_material_lines | tenant | work_orders.id via work_order_id | Workforce table (0014). New table, no backfill. Composite FK to work_orders. |
-| 106 | inventory_items | tenant | companies.id via company_id | Workforce table (0014). New table, no backfill. company_id NOT NULL; no parent FK. |
-| 107 | purchase_orders | tenant | companies.id via company_id | Workforce table (0014). New table, no backfill. company_id NOT NULL; no parent FK. |
-| 108 | supplier_bills | tenant | purchase_orders.id via purchase_order_id | Workforce table (0014). New table, no backfill. Composite FK to purchase_orders. |
-| 109 | end_of_lease_checklists | tenant | properties.id via property_id | Workforce table (0014). New table, no backfill. Composite FK to properties. |
-| 110 | crew_rosters | tenant | companies.id via company_id | Workforce table (0014). New table, no backfill. company_id NOT NULL; no parent FK. |
-| 111 | timesheets | tenant | companies.id via company_id | Workforce table (0014). New table, no backfill. company_id NOT NULL; no parent FK. |
-| 112 | timesheet_flags | tenant | timesheets.id via timesheet_id | Workforce table (0014). New table, no backfill. Composite FK to timesheets. |
-| 113 | staff_tasks | tenant | work_orders.id via work_order_id, visits.id via visit_id | Workforce table (0014). New table, no backfill. Composite FKs. |
-| 114 | business_hours | tenant | companies.id via company_id | Workforce table (0014). New table, no backfill. company_id NOT NULL; no parent FK. |
-| 115 | service_agreements | tenant | clients.id via client_id, properties.id via property_id | Workforce table (0014). New table, no backfill. Composite FKs. |
-| 116 | maintenance_plans | tenant | clients.id via client_id, properties.id via property_id | Workforce table (0014). New table, no backfill. Composite FKs. |
-| 117 | estimates | tenant | clients.id via client_id, properties.id via property_id, work_orders.id via work_order_id | Workforce table (0014). New table, no backfill. Composite FKs. |
-| 118 | quote_requests | tenant | clients.id via client_id | Workforce table (0014). New table, no backfill. Composite FK to clients. |
-| 119 | opportunities | tenant | clients.id via client_id | Workforce table (0014). New table, no backfill. Composite FK to clients. |
-| 120 | disputes | tenant | clients.id via client_id | Workforce table (0014). New table, no backfill. Composite FK to clients. |
-| 121 | collection_notes | tenant | clients.id via client_id | Workforce table (0014). New table, no backfill. Composite FK to clients. |
-| 122 | reviews | tenant | clients.id via client_id | Workforce table (0014). New table, no backfill. Composite FK to clients. |
-| 123 | review_alerts | tenant | reviews.id via review_id | Workforce table (0014). New table, no backfill. Composite FK to reviews. |
-| 124 | feedback_responses | tenant | visits.id via visit_id, clients.id via client_id | Workforce table (0014). New table, no backfill. Composite FKs. |
-| 125 | complaints | tenant | clients.id via client_id, properties.id via property_id, work_orders.id via work_order_id | Workforce table (0014). New table, no backfill. Composite FKs. |
-| 126 | compliance_certificates | tenant | properties.id via property_id | Workforce table (0014). New table, no backfill. Composite FK to properties. |
-| 127 | compliance_documents | tenant | properties.id via property_id | Workforce table (0014). New table, no backfill. Composite FK to properties. |
-| 128 | pool_profiles | tenant | properties.id via property_id | Workforce table (0014). New table, no backfill. Composite FK to properties. |
-| 129 | pool_equipment | tenant | pool_profiles.id via pool_profile_id | Workforce table (0014). New table, no backfill. Composite FK to pool_profiles. |
-| 130 | pool_equipment_faults | tenant | pool_equipment.id via pool_equipment_id | Workforce table (0014). New table, no backfill. Composite FK to pool_equipment. |
-| 131 | water_tests | tenant | pool_profiles.id via pool_profile_id | Workforce table (0014). New table, no backfill. Composite FK to pool_profiles. |
-| 132 | water_test_results | tenant | water_tests.id via water_test_id, pool_profiles.id via pool_profile_id | Workforce table (0014). New table, no backfill. Composite FKs. |
+| 94 | business_services | tenant | companies.id via company_id | Migration 0046. Company FK, NOT NULL tenant ID, scoped RLS, SELECT/INSERT/UPDATE only for desk_app. Archive rather than delete. |
+| 95 | clients | tenant | companies.id via company_id | Workforce table (0014). New table, no backfill. company_id NOT NULL; no parent FK. |
+| 96 | client_merge_suggestions | tenant | clients.id via client_id, clients.id via duplicate_client_id | Workforce table (0014). New table, no backfill. Composite FKs to clients. |
+| 97 | properties | tenant | clients.id via client_id | Workforce table (0014). New table, no backfill. Composite FK to clients. |
+| 98 | property_contacts | tenant | properties.id via property_id, clients.id via client_id | Workforce table (0014). New table, no backfill. Composite FKs. |
+| 99 | property_issues | tenant | properties.id via property_id | Workforce table (0014). New table, no backfill. Composite FK to properties. |
+| 100 | work_orders | tenant | clients.id via client_id, properties.id via property_id | Workforce table (0014). New table, no backfill. Composite FKs. |
+| 101 | visits | tenant | work_orders.id via work_order_id | Workforce table (0014). New table, no backfill. Composite FK to work_orders. |
+| 102 | visit_checklist_items | tenant | visits.id via visit_id | Workforce table (0014). New table, no backfill. Composite FK to visits. |
+| 103 | visit_media | tenant | visits.id via visit_id | Workforce table (0014). New table, no backfill. Composite FK to visits. |
+| 104 | job_notes | tenant | work_orders.id via work_order_id, visits.id via visit_id | Workforce table (0014). New table, no backfill. Composite FKs. |
+| 105 | job_signoffs | tenant | visits.id via visit_id | Workforce table (0014). New table, no backfill. Composite FK to visits. |
+| 106 | job_material_lines | tenant | work_orders.id via work_order_id | Workforce table (0014). New table, no backfill. Composite FK to work_orders. |
+| 107 | inventory_items | tenant | companies.id via company_id | Workforce table (0014). New table, no backfill. company_id NOT NULL; no parent FK. |
+| 108 | purchase_orders | tenant | companies.id via company_id | Workforce table (0014). New table, no backfill. company_id NOT NULL; no parent FK. |
+| 109 | supplier_bills | tenant | purchase_orders.id via purchase_order_id | Workforce table (0014). New table, no backfill. Composite FK to purchase_orders. |
+| 110 | end_of_lease_checklists | tenant | properties.id via property_id | Workforce table (0014). New table, no backfill. Composite FK to properties. |
+| 111 | crew_rosters | tenant | companies.id via company_id | Workforce table (0014). New table, no backfill. company_id NOT NULL; no parent FK. |
+| 112 | timesheets | tenant | companies.id via company_id | Workforce table (0014). New table, no backfill. company_id NOT NULL; no parent FK. |
+| 113 | timesheet_flags | tenant | timesheets.id via timesheet_id | Workforce table (0014). New table, no backfill. Composite FK to timesheets. |
+| 114 | staff_tasks | tenant | work_orders.id via work_order_id, visits.id via visit_id | Workforce table (0014). New table, no backfill. Composite FKs. |
+| 115 | business_hours | tenant | companies.id via company_id | Workforce table (0014). New table, no backfill. company_id NOT NULL; no parent FK. |
+| 116 | service_agreements | tenant | clients.id via client_id, properties.id via property_id | Workforce table (0014). New table, no backfill. Composite FKs. |
+| 117 | maintenance_plans | tenant | clients.id via client_id, properties.id via property_id | Workforce table (0014). New table, no backfill. Composite FKs. |
+| 118 | estimates | tenant | clients.id via client_id, properties.id via property_id, work_orders.id via work_order_id | Workforce table (0014). New table, no backfill. Composite FKs. |
+| 119 | quote_requests | tenant | clients.id via client_id | Workforce table (0014). New table, no backfill. Composite FK to clients. |
+| 120 | opportunities | tenant | clients.id via client_id | Workforce table (0014). New table, no backfill. Composite FK to clients. |
+| 121 | disputes | tenant | clients.id via client_id | Workforce table (0014). New table, no backfill. Composite FK to clients. |
+| 122 | collection_notes | tenant | clients.id via client_id | Workforce table (0014). New table, no backfill. Composite FK to clients. |
+| 123 | reviews | tenant | clients.id via client_id | Workforce table (0014). New table, no backfill. Composite FK to clients. |
+| 124 | review_alerts | tenant | reviews.id via review_id | Workforce table (0014). New table, no backfill. Composite FK to reviews. |
+| 125 | feedback_responses | tenant | visits.id via visit_id, clients.id via client_id | Workforce table (0014). New table, no backfill. Composite FKs. |
+| 126 | complaints | tenant | clients.id via client_id, properties.id via property_id, work_orders.id via work_order_id | Workforce table (0014). New table, no backfill. Composite FKs. |
+| 127 | compliance_certificates | tenant | properties.id via property_id | Workforce table (0014). New table, no backfill. Composite FK to properties. |
+| 128 | compliance_documents | tenant | properties.id via property_id | Workforce table (0014). New table, no backfill. Composite FK to properties. |
+| 129 | pool_profiles | tenant | properties.id via property_id | Workforce table (0014). New table, no backfill. Composite FK to properties. |
+| 130 | pool_equipment | tenant | pool_profiles.id via pool_profile_id | Workforce table (0014). New table, no backfill. Composite FK to pool_profiles. |
+| 131 | pool_equipment_faults | tenant | pool_equipment.id via pool_equipment_id | Workforce table (0014). New table, no backfill. Composite FK to pool_equipment. |
+| 132 | water_tests | tenant | pool_profiles.id via pool_profile_id | Workforce table (0014). New table, no backfill. Composite FK to pool_profiles. |
+| 133 | water_test_results | tenant | water_tests.id via water_test_id, pool_profiles.id via pool_profile_id | Workforce table (0014). New table, no backfill. Composite FKs. |
 
 ## Blockers
 
@@ -212,7 +213,7 @@ Checked on origin/main at a215fe9.
 
 ### Count
 
-- `shared/schema.ts` declares 132 `pgTable` tables. The issue text says 91, which is stale. The 132 rows in the table above (104 tenant, 16 global, 11 ambiguous, 1 root) match the file.
+- `shared/schema.ts` declares 133 `pgTable` tables. The issue text says 91, which is stale. The 133 rows in the table above (105 tenant, 16 global, 11 ambiguous, 1 root) match the file.
 - Module-owned tables outside `shared/schema.ts`: 115 `pgTable` declarations in 27 files under `server/modules/` (26 files under `chatbot/`, 1 file under `approvals/`). No tables in `plugins/` or `packages/`. No name clashes with `shared/schema.ts`.
 - Migrations: 25 top-level `.sql` files in `migrations/`. `migrations/archive/` holds 25 `DRAFT_*.sql` files and a `README.md`. `migrations/candidates/` holds 4 files.
 
@@ -220,7 +221,7 @@ Checked on origin/main at a215fe9.
 
 - 7 of the 115 module tables have a `CREATE TABLE` in a migration: `approval_rules`, `approvals`, `chatbot_booking_reminder_attempts`, `chatbot_booking_reminder_sends`, `chatbot_event_outbox`, `chatbot_webhook_deliveries`, `chatbot_webhook_subscriptions`.
 - The other 108 exist only as Drizzle declarations. Examples: `chatbot_commerce_orders`, `chatbot_carts`, `commerce_payment_intents`, `widget_embed_keys`. No SQL file in `migrations/` or `archive/` creates them. Production refuses `db:push`, so these tables have no reviewed route to production. This must be resolved before #251 can cover them.
-- Of the 132 `shared/schema.ts` tables, 81 have no `CREATE TABLE` in any migration file. The remaining 51 do.
+- At the original inventory snapshot, 81 of 132 schema tables lacked a `CREATE TABLE` in a migration file. This is historical, not a current migration coverage count.
 
 ### Scope of the module tables
 
@@ -242,7 +243,7 @@ Checked on origin/main at a215fe9.
 
 ## Runtime-created tables outside shared/schema.ts (issue #250, 2026-11-18)
 
-The 132-row table above covers only `shared/schema.ts`. The tables below are created at boot or on demand by code that is not a Drizzle declaration, so the registry did not account for them. Each one is listed with its creator. None is classified yet: the class is a proposal for review under D6 and D7, and nothing here is agreed with Central.
+The 133-row table above covers only `shared/schema.ts`. The tables below are created at boot or on demand by code that is not a Drizzle declaration, so the registry did not account for them. Each one is listed with its creator. None is classified yet: the class is a proposal for review under D6 and D7, and nothing here is agreed with Central.
 
 Creators (exact `CREATE TABLE IF NOT EXISTS` statements found by search):
 

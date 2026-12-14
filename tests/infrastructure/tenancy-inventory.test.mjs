@@ -50,13 +50,24 @@ const extensionTables = [...extension
 // with company_id NOT NULL (or as the primary key, which implies NOT NULL). 0017 adds user_company_memberships (issue #130).
 // Those migrations cover them directly: they are not in any archived draft, and they need no
 // backfill because they are new. Only tables whose CREATE block has that column count.
-const ownMigrations = ['migrations/0014_workforce_tool_tables.sql', 'migrations/0015_company_quiet_hours.sql', 'migrations/0017_user_company_memberships.sql']
+const ownMigrations = ['migrations/0014_workforce_tool_tables.sql', 'migrations/0015_company_quiet_hours.sql', 'migrations/0017_user_company_memberships.sql', 'migrations/0046_business_services.sql']
   .map((rel) => read(rel))
   .join('\n');
-const ownMigrationTables = [...ownMigrations.matchAll(/CREATE TABLE IF NOT EXISTS (\w+) \(([\s\S]*?)\n\);/g)]
+const ownMigrationTables = [...ownMigrations.matchAll(/CREATE TABLE IF NOT EXISTS (?:public\.)?(\w+) \(([\s\S]*?)\n\);/g)]
   .filter((m) => /^\s*company_id\s+uuid\s+(?:NOT NULL|PRIMARY KEY)\b/m.test(m[2]))
   .map((m) => m[1])
   .filter((t) => tenantTables.includes(t));
+// Verify the new catalogue's active migration, not merely its inventory label.
+test('business_services has active migration and restricted tenant RLS', () => {
+  const sql = read('migrations/0046_business_services.sql');
+  assert.match(runner, /file: '0046_business_services\.sql', required: true/);
+  assert.ok(ownMigrationTables.includes('business_services'));
+  assert.match(sql, /ALTER TABLE public\.business_services ENABLE ROW LEVEL SECURITY;/);
+  assert.match(sql, /CREATE POLICY business_services_tenant_boundary ON public\.business_services FOR ALL TO desk_app/);
+  assert.match(sql, /USING \(company_id = nullif\(current_setting\('app\.company_id',true\),''\)::uuid\)/);
+  assert.match(sql, /WITH CHECK \(company_id = nullif\(current_setting\('app\.company_id',true\),''\)::uuid\)/);
+  assert.match(sql, /REVOKE DELETE, TRUNCATE ON public\.business_services FROM desk_app;/);
+});
 // Tenant tables that only the original draft must cover (STEP A/B/C/D).
 const companyScopeTenantTables = tenantTables.filter((t) => !extensionTables.includes(t) && !ownMigrationTables.includes(t));
 
@@ -83,14 +94,14 @@ function tablesMatching(pattern) {
   return [...liveSql.matchAll(pattern)].map((m) => m[1]);
 }
 
-test('schema.ts declares 132 tables, all unique', () => {
-  assert.equal(schemaTables.length, 132);
-  assert.equal(new Set(schemaTables).size, 132);
+test('schema.ts declares 133 tables, all unique', () => {
+  assert.equal(schemaTables.length, 133);
+  assert.equal(new Set(schemaTables).size, 133);
 });
 
 test('inventory has exactly one row per schema table, with a valid class', () => {
   const names = rows.map((r) => r.table);
-  assert.equal(rows.length, 132, `expected 132 rows, got ${rows.length}`);
+  assert.equal(rows.length, 133, `expected 133 rows, got ${rows.length}`);
   assert.equal(new Set(names).size, names.length, 'duplicate table row');
   assert.deepEqual([...names].sort(), [...schemaTables].sort(), 'inventory and schema.ts differ');
   for (const r of rows) {
@@ -98,10 +109,10 @@ test('inventory has exactly one row per schema table, with a valid class', () =>
   }
 });
 
-test('row numbers run 1..132 in schema order', () => {
+test('row numbers run 1..133 in schema order', () => {
   assert.deepEqual(
     rows.map((r) => r.n),
-    Array.from({ length: 132 }, (_, i) => i + 1),
+    Array.from({ length: 133 }, (_, i) => i + 1),
   );
   assert.deepEqual(rows.map((r) => r.table), schemaTables);
 });
@@ -122,8 +133,8 @@ test('the counts section matches the rows', () => {
   assert.match(inventory, new RegExp(`- global: ${count('global')}\\n`));
   assert.match(inventory, new RegExp(`- ambiguous: ${count('ambiguous')}\\n`));
   assert.match(inventory, new RegExp(`- root: ${count('root')} \\(companies\\)\\n`));
-  assert.equal(count('tenant') + count('global') + count('ambiguous') + count('root'), 132);
-  assert.match(inventory, /- total: 132\n/);
+  assert.equal(count('tenant') + count('global') + count('ambiguous') + count('root'), 133);
+  assert.match(inventory, /- total: 133\n/);
 });
 
 test('draft adds company_id to exactly the tenant tables, all in STEP A', () => {
