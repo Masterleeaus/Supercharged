@@ -1,6 +1,6 @@
 # Supercharged MVP scope
 
-**Decision date:** 14 December 2026  
+**Decision date:** 15 December 2026  
 **Authority:** Master roadmap [#615](https://github.com/Masterleeaus/Supercharged/issues/615)  
 **Deferred work register:** [#637](https://github.com/Masterleeaus/Supercharged/issues/637)
 
@@ -13,6 +13,10 @@
 - **Central and Logto:** not part of the target architecture. Supercharged owns native identity and tenancy.
 - **Front Desk:** one WordPress plugin. Its Free local booking remains independent of Supercharged.
 
+## Architecture directive
+
+[Unified intelligence architecture](UNIFIED_INTELLIGENCE_ARCHITECTURE.md) governs selective reuse of the owner-authored Decision and Interaction Engines. One native TypeScript application and canonical execution authority. Deterministic first, AI only when needed. #735–#737 own the shared foundation, context routing and measurement; #738 advanced learning is deferred.
+
 ## MVP outcome
 
 A service business can sign in to Supercharged, manage its customers and services, take a booking, turn it into a quote and job, assign staff, record completion, issue an invoice and track payment status — all in one tenant-safe workspace.
@@ -20,6 +24,7 @@ A service business can sign in to Supercharged, manage its customers and service
 ## In scope
 
 1. **Platform foundation**
+   - Plug-and-play first-company onboarding in 2–3 business screens after authentication (#733), industry-aware editable defaults, no mandatory integrations or AI key.
    - Native registration/login, email verification/recovery, secure sessions and logout.
    - Companies, memberships, basic roles/permissions and active-company switching.
    - Server-derived tenant context, company-scoped queries, PostgreSQL RLS, audit and internal service authentication.
@@ -41,7 +46,7 @@ A service business can sign in to Supercharged, manage its customers and service
 4. **AI (added to MVP on 14 December 2026)**
    - One connected model behind the shared workforce runtime, with per-company budgets, redaction and graceful unavailability (#710).
    - A reactive, user-directed Assistant that helps, drafts and summarises within the user's existing permissions (#474).
-   - Smart Tasks with storage, approvals, an operator screen and three templates: booking reminder, quote follow-up and overdue invoice reminder (#613).
+   - Smart Tasks with shared storage, approvals, simple outcome settings and AI-assisted free-text additions (#613/#732). Three original templates (booking reminder, quote follow-up, overdue invoice reminder) plus safe Job Completion core (#722); optional missing dependencies remain disabled. No visual workflow editor.
    - Three Agent Teams working on core workflow records: Sales, Operations and Finance Administration (#489).
    - External communications stay drafts unless an approval or consent policy allows sending; sensitive or irreversible actions need human approval.
    - If the model is unavailable, the core business workflow keeps working.
@@ -53,7 +58,7 @@ A service business can sign in to Supercharged, manage its customers and service
 ## Explicitly out of MVP
 
 - The Growth and Customer Service Agent Teams, and capability domains the three MVP teams do not use.
-- Smart Tasks templates beyond the first three, autonomous agents acting without approval, and always-on monitoring.
+- Grouped Smart Task extensions #720/#721/#723/#724 beyond the three original templates and safe Job Completion core, advanced workflow editors, unverified timesheet/provider integrations, adaptive learning/watches #738, autonomous agents acting without approval, and always-on monitoring.
 - Hosted AI voice receptionist, telephony, call recording, missed-call automation and provider failover.
 - Customer chatbot builder, advanced RAG/knowledge ingestion, multilingual evaluation and human inbox.
 - Campaigns, bulk outbound messaging, reviews, reactivation and attribution.
@@ -66,6 +71,8 @@ Track these in [#637](https://github.com/Masterleeaus/Supercharged/issues/637). 
 
 ## Release acceptance
 
+- Verify #733 first-company defaults with real canonical services/calendar, no manual seeding, and #732 inline custom task settings, including provider outage and unsupported actions.
+
 - A user can register/sign in, recover access and use only companies they belong to.
 - Two-company negative tests prove no cross-tenant reads, writes, background jobs or connector access.
 - The end-to-end business flow passes: customer → service → booking → quote → job → staff assignment → completion → invoice → payment status.
@@ -73,7 +80,7 @@ Track these in [#637](https://github.com/Masterleeaus/Supercharged/issues/637). 
 - Front Desk Free local booking still works with Supercharged unavailable; connected pairing rejects replay and wrong-tenant requests.
 - A fresh disposable PostgreSQL database can bootstrap and migrate cleanly; rollback/recovery procedures are tested.
 - No production auth, business workflow or schema migration depends on Central/Logto.
-- The Assistant, the three Smart Tasks templates and the Sales, Operations and Finance Administration teams run against a real model in staging, inside budgets, with approvals and two-company denial proven.
+- The Assistant, four launch Smart Task outcomes and Sales, Operations and Finance Administration teams operate on real records; supported deterministic paths prove zero model calls and core business works without a provider. Exercise bounded real-model fallback, budgets, approvals, two-company denial and #732/#733 onboarding/settings on staging; #737 records measured evidence.
 - No feature is called live based only on a UI, stub, issue, README or unverified PR.
 
 ## Workstream owners
@@ -83,6 +90,6 @@ Track these in [#637](https://github.com/Masterleeaus/Supercharged/issues/637). 
 - Unified workspace and core workflow: #614, #629, #630.
 - Front Desk contract: #477.
 - Central/Logto dependency retirement: #632.
-- AI: model groundwork #710, Assistant #474, Smart Tasks #613, Sales/Operations/Finance Administration teams #489.
+- AI: #735 intelligence contracts, #736 deterministic routing, #737 benchmarks, model #710, Assistant #474, Smart Tasks #613/#722/#732, teams #489; plug-and-play onboarding #733.
 - CI/release and coordinated execution: #473, #636.
 - All deferred work: #637.
