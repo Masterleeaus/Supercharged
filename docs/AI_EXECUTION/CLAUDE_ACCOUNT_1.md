@@ -29,7 +29,7 @@ Start with the dependencies and acceptance criteria in:
 - [#250–#254 — schema, tenant boundary and migration foundation](https://github.com/Masterleeaus/Supercharged/issues/250)
 - [#474 — optional minimal reactive Assistant](https://github.com/Masterleeaus/Supercharged/issues/474)
 
-These are candidate work areas, **not automatic assignments**. Claim one issue at a time in its GitHub comments and record exact branch and file ownership before coding. Respect existing open PRs and active claims.
+These are your assigned runtime work areas. Record exact branch and file ownership in issue comments before coding. Respect existing open PRs and active claims. Do not edit `shared/schema.ts` or `migrations/**` during the domain migration stream.
 
 ## Responsibilities
 
@@ -47,8 +47,8 @@ These are candidate work areas, **not automatic assignments**. Claim one issue a
 - No Logto, Central OIDC, issuer/JWKS dependency or separate identity application.
 - No separate Sorted, Scheduled or Skilled app/login/database.
 - No second AI runtime or duplicate connector/credential authority.
-- Do not edit Sorted/Scheduled donor repositories or ChatGPT-owned target-domain files without an explicit handoff.
-- Do not change shared schemas, migration ordering, package manifests or lockfiles concurrently with another agent.
+- Do not edit Sorted/Scheduled donor repositories or ChatGPT-owned target-domain, shared schema or SQL migration files without an explicit handoff.
+- Do not edit shared schema declarations or SQL migrations during ChatGPT's #629/#630 work. Do not change package manifests or lockfiles without an explicit handoff.
 
 ## Handoff requirements
 
