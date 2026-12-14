@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {inspectVisitCompletionNotice} from '../../server/modules/business/visit-completion-notice.mjs';
-const co='10000000-0000-4000-8000-000000000001',job='20000000-0000-4000-8000-000000000001',visit='30000000-0000-4000-8000-000000000001';
+const co='aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1',job='bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbb1',visit='cccccccc-cccc-4ccc-8ccc-ccccccccccc1';
 const row={companyId:co,workOrderId:job,id:visit,status:'completed',completedAt:new Date('2026-12-14T01:00:00Z'),transactionTime:new Date('2026-12-14T02:00:00Z'),evidencePresent:true};
 function fixture(rows){
  const calls=[];
@@ -10,12 +10,16 @@ function fixture(rows){
 test('completed visit candidate is internal, minimal, stable and read-only',async()=>{
  const f=fixture([{...row,techNotes:'private',signerName:'private'}]);
  const a=await inspectVisitCompletionNotice(f.client,co,job,visit);
- const b=await inspectVisitCompletionNotice(f.client,co,job,visit);
+ const b=await inspectVisitCompletionNotice(f.client,co.toUpperCase(),job.toUpperCase(),visit.toUpperCase());
  assert.deepEqual(a,b);
  assert.deepEqual(a,{kind:'visit.completed.internal',companyId:co,jobId:job,visitId:visit,completedAt:'2026-12-14T01:00:00.000Z',evidencePresent:true,effectKey:`visit.completed.internal:${co}:${visit}`});
  assert.ok(Object.isFrozen(a));
  assert.deepEqual(f.calls[0].params,[co,job,visit]);
  assert.match(f.calls[0].sql,/^SELECT/);
+ assert.deepEqual(f.calls[1].params,[co,job,visit]);
+ assert.match(f.calls[0].sql,/current_setting\('app\.company_id', true\)/);
+ assert.match(f.calls[0].sql,/FROM public\.job_signoffs/);
+ assert.match(f.calls[0].sql,/FROM public\.visits v JOIN public\.work_orders/);
  assert.match(f.calls[0].sql,/s.company_id=v.company_id AND s.visit_id=v.id/);
  assert.match(f.calls[0].sql,/j.company_id=v.company_id AND j.id=v.work_order_id/);
  assert.match(f.calls[0].sql,/v.company_id=\$1 AND v.work_order_id=\$2 AND v.id=\$3 AND v.status='completed'/);
