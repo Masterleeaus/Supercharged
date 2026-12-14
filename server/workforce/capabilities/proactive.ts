@@ -129,7 +129,7 @@ export function createProactiveTeam(plan: AssignmentPlan, deps: ProactiveDeps): 
       team: teams.get(duty.roleId) as Team,
       budget: { ...plan.limits.runBudget },
     });
-    if (!result.ok) return { status: 'refused', reason: String(result.reason) };
+    if (result.ok !== true) return { status: 'refused', reason: String((result as { reason?: unknown }).reason) };
     await deps.onQueued?.({
       companyId: plan.companyId,
       packId: plan.packId,

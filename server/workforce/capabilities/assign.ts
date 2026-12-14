@@ -224,8 +224,9 @@ export async function applyAssignment(plan: AssignmentPlan, roster: AgentRosterP
   const created: string[] = [];
   for (const agent of toCreate) {
     const result = await roster.createAgent(agent);
-    if (!result.ok) {
-      return { ok: false, reason: 'roster_refused', message: `${agent.agentId}: ${result.message}`, created };
+    if (result.ok !== true) {
+      const message = (result as { message?: unknown }).message;
+      return { ok: false, reason: 'roster_refused', message: `${agent.agentId}: ${String(message)}`, created };
     }
     created.push(agent.agentId);
   }
