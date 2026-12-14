@@ -128,45 +128,56 @@ type RetryStore = Pick<Storage,"getItem"|"setItem"|"removeItem">;
 export function samePayment(a:Payment,b:Payment) {
   return a.idempotencyKey===b.idempotencyKey && a.amountCents===b.amountCents && a.currency===b.currency && a.method===b.method;
 }
-// The journal contains only the immutable retry payload, no card or bank credentials.
-// A legacy same-tab entry is never silently replaced with a different attempt.
-export function readPaymentJournal(i:Invoice,durable:RetryStore,legacy:RetryStore):Payment|null {
+// Keep one company/invoice-wide lock and key. Do not erase uncertain receipts
+// at sign-out or adopt unowned legacy entries: either can cause duplicate writes.
+function ownedPayment(value:string, i:Invoice, actorId:string):Payment {
+  const entry=JSON.parse(value) as {version?:unknown;actorId?:unknown;companyId?:unknown;invoiceId?:unknown;payment?:unknown};
+  if(!entry||entry.version!==1||entry.actorId!==actorId||entry.companyId!==i.companyId||entry.invoiceId!==i.id)
+    throw new Error("A saved payment belongs to another or unverified session. Reconcile with the owner before recording another.");
+  return pendingPayment(JSON.stringify(entry.payment),i.currency);
+}
+function requirePaymentActor(actorId:string) {
+  if(typeof actorId!=="string"||!actorId||actorId.length>128||actorId.trim()!==actorId||/\s/.test(actorId))
+    throw new Error("Your payment session changed. Reload the workspace.");
+}
+export function readPaymentJournal(i:Invoice,actorId:string,durable:RetryStore,legacy:RetryStore):Payment|null {
+  requirePaymentActor(actorId);
   const key=paymentStorageKey(i.companyId,i.id);
   const current=durable.getItem(key),previous=legacy.getItem(key);
-  const a=current===null?null:pendingPayment(current,i.currency);
-  const b=previous===null?null:pendingPayment(previous,i.currency);
-  if(a&&b&&!samePayment(a,b))throw new Error("Conflicting saved payments. Reconcile both receipts before recording another.");
-  return a??b;
+  // Older sessionStorage entries carry no verified actor. Preserve them for manual reconciliation.
+  if(previous!==null)throw new Error("An unverified legacy payment is pending. Reconcile the original receipt before recording another.");
+  return current===null?null:ownedPayment(current,i,actorId);
 }
-export function persistPaymentJournal(i:Invoice,p:Payment,durable:RetryStore,legacy:RetryStore) {
+export function persistPaymentJournal(i:Invoice,actorId:string,p:Payment,durable:RetryStore,legacy:RetryStore) {
   const key=paymentStorageKey(i.companyId,i.id);
   const validated=pendingPayment(JSON.stringify(p),i.currency);
-  const existing=readPaymentJournal(i,durable,legacy);
+  const existing=readPaymentJournal(i,actorId,durable,legacy);
   if(existing&&!samePayment(existing,validated))throw new Error("Another payment is pending. Refresh and reconcile it first.");
-  durable.setItem(key,JSON.stringify(validated));
-  const saved=durable.getItem(key);
-  if(saved===null||!samePayment(pendingPayment(saved,i.currency),validated))throw new Error("Payment retry could not be saved.");
-  // Only remove the old entry after the durable copy is confirmed.
-  legacy.removeItem(key);
+  durable.setItem(key,JSON.stringify({version:1,actorId,companyId:i.companyId,invoiceId:i.id,payment:validated}));
+  const saved=readPaymentJournal(i,actorId,durable,legacy);
+  if(saved===null||!samePayment(saved,validated))throw new Error("Payment retry could not be saved.");
 }
-export function clearPaymentJournal(i:Invoice,p:Payment,durable:RetryStore,legacy:RetryStore) {
-  const existing=readPaymentJournal(i,durable,legacy);
+export function clearPaymentJournal(i:Invoice,actorId:string,p:Payment,durable:RetryStore,legacy:RetryStore) {
+  const existing=readPaymentJournal(i,actorId,durable,legacy);
   if(!existing||!samePayment(existing,p))throw new Error("Saved payment changed. Refresh before recording another.");
-  const key=paymentStorageKey(i.companyId,i.id);
-  legacy.removeItem(key);
-  durable.removeItem(key);
+  durable.removeItem(paymentStorageKey(i.companyId,i.id));
 }
-// Caller must hold an exclusive per-invoice browser lock for this entire operation.
-export async function executePaymentAttempt(i:Invoice,expected:Payment|null,durable:RetryStore,legacy:RetryStore,
+// Caller holds the company/invoice-wide lock and pins the actor on each request.
+export async function executePaymentAttempt(i:Invoice,actorId:string,expected:Payment|null,durable:RetryStore,legacy:RetryStore,
   create:()=>Promise<Payment>,send:(p:Payment)=>Promise<string>) {
-  const pending=readPaymentJournal(i,durable,legacy);
+  const pending=readPaymentJournal(i,actorId,durable,legacy);
   if(expected&&(!pending||!samePayment(expected,pending)))throw new Error("Pending receipt changed in another tab. Refresh before retrying.");
   if(!expected&&pending)throw new Error("Another payment is pending. Review its details and retry explicitly.");
   const p=pending??await create();
-  persistPaymentJournal(i,p,durable,legacy);
-  const receipt=await send(p);
-  clearPaymentJournal(i,p,durable,legacy);
-  return receipt;
+  persistPaymentJournal(i,actorId,p,durable,legacy);
+  const receiptId=await send(p);
+  try {
+    clearPaymentJournal(i,actorId,p,durable,legacy);
+    return {receiptId,warning:null};
+  } catch {
+    // The server already confirmed a receipt. Never report that the write failed.
+    return {receiptId,warning:"Payment recorded, but the saved retry could not be cleared. Reconcile the receipt before recording another."};
+  }
 }
 export function requireFreshPaymentInvoice(previous:Invoice,current:Invoice) {
   verifiedInvoice(current,previous.companyId,previous.id);
