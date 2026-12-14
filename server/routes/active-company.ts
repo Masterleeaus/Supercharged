@@ -13,6 +13,7 @@ const COMPANY_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12
 
 export interface MembershipRow {
   companyId: unknown;
+  role?: unknown;
   createdAt?: Date | string | null;
 }
 
