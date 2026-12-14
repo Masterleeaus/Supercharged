@@ -20,6 +20,7 @@ import { logAuditEvent } from "../../services/audit-log";
 import { deskModeMiddleware } from "../../modules/desk-modes/index.ts";
 import { featureEnabled } from "../../lib/feature-flags";
 import { requireCompanyScope } from "../../middleware/company-scope";
+import { customerAccess } from "./customer-access.ts";
 import { createCockpitRouter, DEFAULT_MODE_CONFIG } from "../../routes/cockpit-routes";
 import type { CommsAuditSink } from "./shared";
 import { logger } from "../../utils/logger";
@@ -67,7 +68,7 @@ export async function registerWorkforceCommsRoutes(app: Express, deps: { commsAu
         getApproval: (companyId: string, id: string) => mcpApprovals.getApproval(companyId, id),
         markExecuted: (companyId: string, id: string, actorId: string | null) => mcpApprovals.markExecuted(companyId, id, actorId),
       },
-    }, { authenticate: authenticateToken as unknown as RequestHandler, requireAdmin: requireRole("admin") as unknown as RequestHandler, requireCompanyScope: requireCompanyScope() });
+    }, { authenticate: authenticateToken as unknown as RequestHandler, requireAdmin: customerAccess(pool, true) as RequestHandler, requireCompanyScope: requireCompanyScope() });
     if (mounted) logger.info("internal MCP route mounted", undefined, "VoltAgent");
   }
   app.use(createTaskBoardRouter({ store: createPgRunStore((await import("../../db")).pool as unknown as SqlExecutor) }, { authenticate: authenticateToken as unknown as import('express').RequestHandler, requireCompanyScope: requireCompanyScope(), requireAdminOrManager: requireRole("admin", "manager") as unknown as import('express').RequestHandler }));

@@ -379,6 +379,13 @@
       "when": 1797100000000,
       "tag": "0053_chatbot_booking_service_link",
       "breakpoints": true
+    },
+    {
+      "idx": 54,
+      "version": "7",
+      "when": 1797150000000,
+      "tag": "0054_booking_quote_link",
+      "breakpoints": true
     }
   ]
 }
