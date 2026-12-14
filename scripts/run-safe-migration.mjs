@@ -132,6 +132,9 @@ const MIGRATIONS = [
   { file: '0053_chatbot_booking_service_link.sql', required: true },
   // Issue #630: retain the verified booking snapshot through quote and visit conversion.
   { file: '0054_booking_quote_link.sql', required: true },
+  // Issue #696: columns, tables and indexes the app reads that no earlier migration created on a fresh
+  // database, plus row-level security for the sign-in tables that 0031 skipped because they had no company_id.
+  { file: '0055_fresh_install_schema_parity.sql', required: true },
 ];
 
 const migrationPath = (file) => resolve(rootDir, 'migrations', file);
