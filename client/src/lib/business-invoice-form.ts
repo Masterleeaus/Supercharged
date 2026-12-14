@@ -90,3 +90,36 @@ export function paymentReceipt(value: unknown, invoice: Invoice) {
   if (p.invoice) invoiceBalance(p.invoice);
   return p.paymentId;
 }
+
+export const invoicePageSize = 50;
+export function invoiceListPath(offset = 0) {
+  if (!Number.isInteger(offset) || offset < 0 || offset > 100000) throw new Error("Invalid invoice page.");
+  return invoicesPath + "?limit=" + invoicePageSize + "&offset=" + offset;
+}
+export function invoiceDetailPath(id: string) {
+  if (!UUID.test(id)) throw new Error("Enter a complete invoice reference.");
+  return invoicesPath + "/" + id.toLowerCase();
+}
+export function verifiedInvoice(value: Invoice, companyId: string, id: string): Invoice {
+  if (!value || value.companyId !== companyId || value.id !== id || !UUID.test(value.clientId)) throw new Error("Invoice or company changed.");
+  invoiceBalance(value);
+  return value;
+}
+export function invoiceExport(i: Invoice, customer: {id:string;companyId:string;name:string}, now = new Date()) {
+  if (customer.companyId !== i.companyId || customer.id !== i.clientId || typeof customer.name !== "string" || !customer.name.trim())
+    throw new Error("Verify the invoice customer before exporting.");
+  const balance=invoiceBalance(i);
+  const amount=(cents:number)=>i.currency+" "+(cents/100).toFixed(2);
+  const date=(v:string|null)=>{if(v===null)return "Not recorded";const d=new Date(v);if(!Number.isFinite(d.getTime()))throw new Error("Invalid invoice date.");return d.toISOString();};
+  const name=customer.name.replace(/[\r\n\t]/g," ").trim();
+  return [
+    i.status==="draft"?"DRAFT SERVICE INVOICE":i.status==="void"?"VOID SERVICE INVOICE":"SERVICE INVOICE — RECORDED DETAILS",
+    "Reference: "+i.id,"Customer: "+name,"Currency: "+i.currency,
+    "Status: "+(i.status==="sent"?"Issued":i.status),
+    "Subtotal: "+amount(i.subtotalCents),"Tax: "+amount(i.taxCents),"Total: "+amount(i.totalCents),
+    "Recorded payments: "+amount(i.paidCents),"Outstanding: "+(i.status==="void"?"Not payable":amount(balance)),
+    "Due (UTC): "+date(i.dueAt),"Issued (UTC): "+date(i.issuedAt),"Settled (UTC): "+date(i.paidAt),
+    "Exported (UTC): "+now.toISOString(),
+    "Manual handoff copy of recorded invoice details. Not proof of delivery or independent bank settlement.",
+  ].join("\n")+"\n";
+}
