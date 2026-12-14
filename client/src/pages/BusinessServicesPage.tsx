@@ -1,0 +1,98 @@
+import { useState, type FormEvent } from "react";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { apiRequest } from "@/lib/queryClient";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import { scopedRows, canRemoveCustomer } from "@/lib/customer-directory";
+import { servicesPath, servicePath, emptyService, serviceFields, servicePayload, rateText, type Service, type ServiceFields } from "@/lib/business-service-form";
+
+type CompanyList = { activeCompanyId: string | null; companies: Array<{ id: string; name: string | null; role: string | null }> };
+type Edit = { id: string; version: number } | null;
+type Save = { edit: Edit; fields: ServiceFields };
+async function read<T>(path: string): Promise<T> { return (await apiRequest("GET", path)).json() as Promise<T>; }
+function ErrorNotice({ error }: { error: unknown }) {
+  return error ? <p role="alert" className="rounded border border-destructive p-3 text-sm text-destructive">{error instanceof Error ? error.message : "Request failed."}</p> : null;
+}
+function ServiceForm({ initial, edit, busy, save, cancel }: { initial: ServiceFields; edit: Edit; busy: boolean; save: (input: Save) => void; cancel: () => void }) {
+  const [fields, setFields] = useState(initial);
+  const [error, setError] = useState<string | null>(null);
+  const change = <K extends keyof ServiceFields>(key: K, value: ServiceFields[K]) => setFields(prev => ({ ...prev, [key]: value }));
+  const submit = (event: FormEvent) => {
+    event.preventDefault(); setError(null);
+    try { servicePayload(fields, edit?.version); if (!busy) save({ edit, fields }); }
+    catch (err) { setError(err instanceof Error ? err.message : "Invalid service"); }
+  };
+  return <form onSubmit={submit} className="space-y-4">
+    <Label className="grid gap-2">Service name<Input className="h-11" required maxLength={200} value={fields.name} onChange={e => change("name",e.target.value)} /></Label>
+    <Label className="grid gap-2">Description<Textarea maxLength={5000} value={fields.description} onChange={e => change("description",e.target.value)} /></Label>
+    <Label className="grid gap-2">Pricing model<select className="h-11 rounded-md border bg-background px-3" value={fields.pricingMode} onChange={e => change("pricingMode", e.target.value === "hourly" ? "hourly" : "fixed")}><option value="fixed">Fixed price</option><option value="hourly">Hourly rate</option></select></Label>
+    <div className="grid gap-4 sm:grid-cols-2">
+      <Label className="grid gap-2">Rate (excluding tax)<Input className="h-11" inputMode="decimal" required value={fields.rate} onChange={e => change("rate",e.target.value)} placeholder="85.00" /></Label>
+      <Label className="grid gap-2">Currency code<Input className="h-11 uppercase" maxLength={3} required value={fields.currency} onChange={e => change("currency",e.target.value)} placeholder="AUD" /></Label>
+    </div>
+    <Label className="grid gap-2">Default duration (minutes)<Input className="h-11" type="number" min={5} max={480} step={1} required value={fields.duration} onChange={e => change("duration",e.target.value)} /></Label>
+    <Label className="flex items-center gap-3"><input type="checkbox" className="h-5 w-5" checked={fields.active} onChange={e => change("active",e.target.checked)} />Available for new bookings and quotes</Label>
+    <p className="text-sm text-muted-foreground">Existing quote snapshots keep their original price. Inactive services stay in your catalogue history.</p>
+    {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+    <div className="flex flex-wrap gap-2"><Button type="submit" disabled={busy}>{busy ? "Saving…" : "Save service"}</Button><Button type="button" variant="outline" disabled={busy} onClick={cancel}>Cancel</Button></div>
+  </form>;
+}
+function Catalogue({ companyId }: { companyId: string }) {
+  const client = useQueryClient();
+  const [editing,setEditing] = useState<"new" | Service | null>(null);
+  const [search,setSearch] = useState("");
+  const [includeInactive,setIncludeInactive] = useState(false);
+  const key = ["business-services",companyId] as const;
+  const query = useQuery({ queryKey:[...key,includeInactive], queryFn:async()=>scopedRows((await read<{data:Service[]}>(servicesPath+"?includeInactive="+String(includeInactive))).data,companyId),retry:false });
+  const mutation = useMutation({
+    mutationFn: async ({edit,fields}:Save) => {
+      const payload = servicePayload(fields,edit?.version);
+      const result = await apiRequest(edit ? "PUT" : "POST",edit ? servicePath(edit.id) : servicesPath,payload,{expectedCompanyId:companyId});
+      const body = await result.json() as {data:Service};
+      scopedRows([body.data],companyId);
+      return body.data;
+    },
+    onSuccess: async()=>{setEditing(null);await client.invalidateQueries({queryKey:key});},
+    retry:false,
+  });
+  const busy=mutation.isPending;
+  const open=(value:"new"|Service|null)=>{mutation.reset();setEditing(value);};
+  const rows=query.isSuccess?query.data.filter(s=>s.name.toLowerCase().includes(search.trim().toLowerCase())):[];
+  return <div className="space-y-5">
+    <header className="flex flex-wrap items-start justify-between gap-4"><div><h1 className="text-2xl font-semibold">Services</h1><p className="text-muted-foreground">One service catalogue for bookings, quotes and jobs.</p></div><Button disabled={busy} onClick={()=>open("new")}>Add service</Button></header>
+    <ErrorNotice error={mutation.error}/>
+    {mutation.isError && <Button variant="outline" disabled={busy} onClick={async()=>{open(null);await client.invalidateQueries({queryKey:key});}}>Reload catalogue and discard unsaved changes</Button>}
+    <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,2fr)_minmax(16rem,1fr)]">
+      <Card className="space-y-4 p-4 md:p-6">
+        <Label className="grid gap-2">Search loaded services<Input className="h-11" value={search} onChange={e=>setSearch(e.target.value)} maxLength={200}/></Label>
+        <Label className="flex items-center gap-3"><input type="checkbox" className="h-5 w-5" checked={includeInactive} onChange={e=>setIncludeInactive(e.target.checked)}/>Include inactive services</Label>
+        {query.isLoading && <p role="status">Loading services…</p>}
+        <ErrorNotice error={query.error}/>
+        {query.isError && <Button variant="outline" onClick={()=>void query.refetch()}>Try again</Button>}
+        {query.isSuccess && rows.length===0 && <p className="text-muted-foreground">No matching services.</p>}
+        {rows.map(service=><article key={service.id} className="space-y-2 rounded-md border p-4">
+          <div className="flex flex-wrap justify-between gap-2"><h2 className="font-semibold break-words">{service.name}</h2><span className="text-sm text-muted-foreground">{service.active?"Active":"Inactive"}</span></div>
+          {service.description && <p className="whitespace-pre-wrap break-words text-sm">{service.description}</p>}
+          <p className="text-sm font-medium">{service.currency} {rateText(service.rateCents)}{service.pricingMode==="hourly"?" / hour":" fixed"} · {service.durationMinutes} min · excluding tax</p>
+          <Button variant="outline" disabled={busy} onClick={()=>open(service)}>Edit service</Button>
+        </article>)}
+        {query.isSuccess && query.data.length===100 && <p className="text-xs text-muted-foreground">Showing the first 100 services. Search filters this loaded list.</p>}
+      </Card>
+      <Card className="space-y-4 p-4 md:p-6">
+        <h2 className="text-lg font-semibold">{editing==="new"?"New service":editing?"Edit service":"Service details"}</h2>
+        {editing ? <ServiceForm key={editing==="new"?"new":editing.id+":"+editing.version} initial={editing==="new"?emptyService():serviceFields(editing)} edit={editing==="new"?null:{id:editing.id,version:editing.version}} busy={busy} save={input=>mutation.mutate(input)} cancel={()=>open(null)}/> : <p className="text-sm text-muted-foreground">Choose a service to edit or add a new one. Deactivate a service rather than deleting its history.</p>}
+      </Card>
+    </div>
+  </div>;
+}
+export default function BusinessServicesPage() {
+  const companies=useQuery({queryKey:["/api/auth/companies"],queryFn:()=>read<CompanyList>("/api/auth/companies"),retry:false,refetchOnMount:"always"});
+  if (companies.isPending) return <p role="status">Checking company…</p>;
+  if (companies.isError) return <div className="space-y-3"><ErrorNotice error={companies.error}/><Button onClick={()=>void companies.refetch()}>Try again</Button></div>;
+  const active=companies.data?.companies.find(c=>c.id===companies.data?.activeCompanyId);
+  if (!active || !canRemoveCustomer(active.role)) return <p role="alert">A company owner or administrator is required to manage services.</p>;
+  return <Catalogue key={active.id} companyId={active.id}/>;
+}
