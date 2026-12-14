@@ -13,7 +13,8 @@
  *
  * Usage:
  *   node scripts/check-lint-baseline.mjs            check against the baseline (CI)
- *   node scripts/check-lint-baseline.mjs --update   rewrite the baseline from the current tree
+ *   node scripts/check-lint-baseline.mjs --update   lower the baseline from the current tree
+ * CI sets LINT_BASE_SHA to the exact target revision; baseline increases are forbidden.
  * Exit 0 when nothing got worse, 1 when something did, 2 when ESLint could not run.
  */
 import { spawnSync } from 'node:child_process';
@@ -73,6 +74,29 @@ export function compare(baseline, current) {
   return { worse: worse.sort(), better: better.sort() };
 }
 
+/** Read the baseline at the trusted CI base revision, never from a user-supplied path. */
+export function readBaseBaseline(sha, cwd = root) {
+  if (!/^[a-f0-9]{40}$/i.test(sha) || /^0{40}$/.test(sha)) {
+    throw new Error('A nonzero full Git commit SHA is required for LINT_BASE_SHA.');
+  }
+  const result = spawnSync('git', ['show', `${sha}:scripts/lint-baseline.json`], {
+    cwd,
+    encoding: 'utf8',
+  });
+  if (result.status !== 0) {
+    throw new Error('Cannot read the lint baseline at the trusted base revision.');
+  }
+  return JSON.parse(result.stdout);
+}
+
+/** Reject new or increased allowances even when the total count decreases. */
+export function assertNoBaselineIncrease(previous, candidate) {
+  const { worse } = compare(previous, candidate);
+  if (worse.length) {
+    throw new Error(`Lint baseline increases are forbidden:\n${worse.join('\n')}`);
+  }
+}
+
 function runEslint() {
   const bin = resolve(root, 'node_modules/eslint/bin/eslint.js');
   const result = spawnSync(process.execPath, [bin, '.', '--quiet', '--format', 'json'], {
@@ -89,7 +113,12 @@ function runEslint() {
 
 function main() {
   let current;
+  let baseline;
   try {
+    baseline = JSON.parse(readFileSync(BASELINE_PATH, 'utf8'));
+    if (process.env.LINT_BASE_SHA !== undefined) {
+      assertNoBaselineIncrease(readBaseBaseline(process.env.LINT_BASE_SHA), baseline);
+    }
     current = countErrors(runEslint());
   } catch (error) {
     console.error(`LINT CHECK COULD NOT RUN: ${error.message}`);
@@ -97,11 +126,17 @@ function main() {
     return;
   }
   if (process.argv.includes('--update')) {
+    try {
+      assertNoBaselineIncrease(baseline, current);
+    } catch (error) {
+      console.error(error.message);
+      process.exitCode = 1;
+      return;
+    }
     writeFileSync(BASELINE_PATH, `${JSON.stringify(current, null, 2)}\n`);
     console.log(`Baseline written: ${total(current)} errors in ${Object.keys(current).length} files.`);
     return;
   }
-  const baseline = JSON.parse(readFileSync(BASELINE_PATH, 'utf8'));
   const { worse, better } = compare(baseline, current);
   console.log(`Lint errors: ${total(current)} now, ${total(baseline)} in the baseline.`);
   if (better.length) {
