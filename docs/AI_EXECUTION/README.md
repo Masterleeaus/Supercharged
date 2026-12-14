@@ -15,8 +15,8 @@ This is an execution model, not a change to product architecture. Supercharged r
 | Agent | Primary responsibility | Initial issue areas |
 |---|---|---|
 | ChatGPT | Programme coordination, architecture decisions, dependency mapping, issue decomposition, independent review, integration and release verification | #615, #636, #473; review all streams; take implementation work only when explicitly assigned |
-| Claude account 1 | Platform foundations: native auth, tenancy, shared AI runtime, connectors, security and platform contracts | #471, #474, #476 and explicitly assigned prerequisites |
-| Claude account 2 | Product/domain consolidation: donor inventory and migration into Supercharged modules | #629 Sorted, #630 Scheduled, #631 Skilled and explicitly assigned module work |
+| Claude account 1 | Platform foundations: native auth, tenancy, shared AI runtime, connectors, security and platform contracts | #471, #194, #250–#254; #474 only if the minimal Assistant is non-blocking; #476 is Post-MVP |
+| Claude account 2 | Product/domain consolidation: donor inventory and migration into Supercharged modules | #629 Sorted and #630 Scheduled MVP slices only; #631 Skilled is Post-MVP |
 
 These are default lanes, not permission to edit every file in a category. Work is assigned at issue and file-boundary level. If a dependency crosses lanes, agree the interface and owner before coding.
 
@@ -73,7 +73,7 @@ Every PR description must include:
 
 1. Stabilise and verify the Supercharged-native identity/tenancy foundation (#471 and dependencies).
 2. Agree canonical module/API and schema ownership before donor code migration (#629–#631).
-3. Build the shared AI runtime and connectors (#474, #476), then connect Agent Teams (#489) and Smart Tasks (#613).
+3. Deliver the optional minimal reactive Assistant only if it does not delay MVP (#474). Defer #476, #489 and #613 to Post-MVP.
 4. Deliver and test the complete commercial journey: enquiry → booking → quote → approval → job → staff assignment → completion/evidence → invoice → payment.
 5. Run cross-module regression, tenant isolation, migration reconciliation, security and production-readiness gates (#473).
 
