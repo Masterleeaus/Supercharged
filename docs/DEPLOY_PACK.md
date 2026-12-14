@@ -1,5 +1,43 @@
-> **SUPERSEDED — 14 December 2026.** This manual DirectAdmin upload/SQL pack predates the single-app deployment boundary. It has not been run and is not an approved release procedure. The target is one Supercharged application at https://titanzero.pro; https://titanzero.io is the separate public website. Do not execute these historical steps without a new owner-approved deployment plan, current migration review and verified host inventory. See [current InterServer deployment architecture](INTERSERVER-DEPLOYMENT.md) and [master roadmap #615](https://github.com/Masterleeaus/Supercharged/issues/615).
+> **The manual pack further down is SUPERSEDED (14 December 2026).** That DirectAdmin upload/SQL pack predates the single-app deployment boundary. It has not been run and is not an approved release procedure. The target is one Supercharged application at https://titanzero.pro; https://titanzero.io is the separate public website. Do not execute these historical steps without a new owner-approved deployment plan, current migration review and verified host inventory. See [current InterServer deployment architecture](INTERSERVER-DEPLOYMENT.md) and [master roadmap #615](https://github.com/Masterleeaus/Supercharged/issues/615).
 
+
+## Current deploy path (deploy.sh), updated 14 December 2026 for issue #702
+
+This section says what actually happens today. It does not change the release rules in [INTERSERVER-DEPLOYMENT.md](INTERSERVER-DEPLOYMENT.md): staging first, a verified backup, and the owner's approval before production.
+
+### Who starts a deploy
+
+- **No workflow in this repository deploys.** Nothing in `.github/workflows` copies code to a server or runs `deploy.sh`. The old first line of `deploy.sh` ("code already synced from GitHub Actions") was not true and has been removed.
+- A deploy is manual. Someone with access to the server puts the reviewed revision in the app folder (for example `git fetch` and `git checkout <reviewed commit SHA>`), then runs `./deploy.sh` from that folder.
+- Not yet confirmed (owner to fill in, see the hosting inventory in INTERSERVER-DEPLOYMENT.md): which server account runs it, the app folder, and how the code gets there today.
+
+### What deploy.sh does, in order
+
+1. Checks Node 22 and that `package-lock.json` exists.
+2. `npm ci`: installs exactly the locked packages that CI tested. It refuses to run when `package.json` and `package-lock.json` disagree. Fix that in a pull request; never run `npm install` on the server.
+3. `npm run build` and `node scripts/build-plugin-backend.js`. A failed build stops here, before the database is touched.
+4. Reads `DATABASE_URL` from the environment, or from `.env` the same way the migration runner does.
+5. Backs up the database with `pg_dump --format=custom` into `$DEPLOY_BACKUP_DIR` (default `~/supercharged-backups`, readable only by the deploy user), then checks the file with `pg_restore --list`. No backup, no migration.
+6. `npm run db:migrate` (`scripts/run-safe-migration.mjs`). Every migration in the runner is idempotent. If one fails, the deploy stops and the app is **not** restarted, so it keeps running the old code against a schema that only gained additive changes.
+7. Restarts the app with PM2 (`agentlabs`, port 5000).
+
+Any step that fails stops the script with a message saying what to do next.
+
+### Things deploy.sh does not do
+
+- It does not pull or choose the code. Check the commit SHA before running it.
+- It does not set up a new database. A brand-new database needs the base schema first (`migrations/0000_damp_spectrum.sql`), then `npm run db:migrate`; see INSTALLATION.md.
+- It does not copy backups off the server. The daily off-host backup in [BACKUP_PLAN.md](BACKUP_PLAN.md) still applies; the pre-deploy dump is a local restore point for this deploy only.
+- It does not roll back. To undo a deploy, check out the previous commit and run `./deploy.sh` again (migrations only add, so older code runs on the newer schema). To undo the database, restore the pre-deploy dump with `pg_restore --clean --if-exists --no-owner --dbname="$DATABASE_URL" <file>`, which replaces everything written since the dump. Rollback limits for individual migrations are tracked in #700.
+
+### Before the first deploy with this script
+
+- Install the PostgreSQL client tools (`pg_dump`, `pg_restore`) on the server, matching or newer than the server's PostgreSQL version.
+- Run it on staging first, as INTERSERVER-DEPLOYMENT.md requires.
+
+### Historical pack (do not run)
+
+Everything below this line is the November 2026 manual pack, kept for the record.
 ---
 
 # Deploy pack: manual upload and SQL run (DirectAdmin, no SSH)
