@@ -127,3 +127,21 @@ test('stop condition finalizes without action and wrong tenant never claims', as
   assert.equal(refused.receipt.outcome,'refused');
   assert.equal(wrong.rows.size,0);
 });
+
+
+test('uncertain escalation after known action failure is never reported as a definite failure or replayed', async () => {
+  for (const lostResponse of [false,true]) {
+    const f = fixture();
+    f.deps.actions.perform = async req => {
+      f.actions.push(req);
+      if (req.stepId !== 'escalation') return {ok:false,error:'known rejection',retryable:false};
+      if (lostResponse) throw new Error('lost escalation response');
+      return {ok:false,error:'escalation timeout',retryable:true};
+    };
+    await assert.rejects(execute(f),/durable_escalation_outcome_uncertain|lost escalation response/);
+    assert.deepEqual(f.actions.map(a=>a.stepId),['draft','escalation']);
+    assert.equal([...f.rows.values()][0].phase,'uncertain');
+    assert.equal((await execute(f)).receipt.outcome,'duplicate');
+    assert.equal(f.actions.length,2);
+  }
+});
