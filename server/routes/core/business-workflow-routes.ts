@@ -107,7 +107,14 @@ export function registerBusinessWorkflowRoutes(app: Express): void {
   register("post","/jobs/:jobId/visits",input(jobId,z.object({start:date,end:date}).strict()),(c,co,i)=>createJobVisit(c,co,i.jobId,i.start,i.end),"business.visit.create");
   register("patch","/jobs/:jobId/visits/:visitId/assignment",input(visitId,z.object({userId:uuid}).strict()),(c,co,i)=>assignJobVisit(c,co,i.jobId,i.visitId,i.userId),"business.visit.assign");
   register("patch","/jobs/:jobId/visits/:visitId/status",input(visitId,z.object({status:visitStatus,completionNote:z.string().trim().min(1).max(4000).nullable().optional()}).strict()),(c,co,i)=>changeJobVisit(c,co,i.jobId,i.visitId,i.status,i.completionNote??null),"business.visit.transition");
-  register("get","/invoices",input(empty),async(c,co)=>(await c.query('SELECT '+invoiceColumns+' FROM service_invoices WHERE company_id=$1 ORDER BY updated_at DESC,id DESC LIMIT 100',[co])).rows);
+  const invoiceListQuery=z.object({
+    limit:z.string().regex(/^(?:[1-9]|[1-9][0-9]|100)$/).transform(Number).optional(),
+    offset:z.string().regex(/^(?:0|[1-9][0-9]{0,4}|100000)$/).transform(Number).optional(),
+  }).strict();
+  register("get","/invoices",req=>checked(invoiceListQuery,req.query),
+    async(c,co,i)=>(await c.query('SELECT '+invoiceColumns+' FROM service_invoices WHERE company_id=$1 ORDER BY updated_at DESC,id DESC LIMIT $2 OFFSET $3',[co,i.limit??100,i.offset??0])).rows);
+  register("get","/invoices/:invoiceId",req=>({...checked(invoiceId,req.params),...checked(empty,req.query)}),
+    async(c,co,i)=>(await c.query('SELECT '+invoiceColumns+' FROM service_invoices WHERE company_id=$1 AND id=$2',[co,i.invoiceId])).rows[0]??null);
   register("post","/quotes/:quoteId/invoice",input(quoteId,z.object({dueAt:date.nullable().optional()}).strict()),(c,co,i)=>createServiceInvoice(c,co,i.quoteId,i.dueAt??null),"business.invoice.create",data=>data.invoice.id,data=>data.created !== false);
   register("patch","/invoices/:invoiceId/status",input(invoiceId,z.object({action:z.enum(["issue","mark_overdue","void"])}).strict()),(c,co,i)=>changeServiceInvoice(c,co,i.invoiceId,i.action),"business.invoice.transition");
   register("post","/invoices/:invoiceId/payments",input(invoiceId,payment),(c,co,{invoiceId,...p})=>recordServicePayment(c,co,invoiceId,p),"business.payment.record",data=>data.paymentId,data=>data.created !== false);

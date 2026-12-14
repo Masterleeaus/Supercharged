@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {range,utcDay,availabilityPath,listPath,checkedAvailability,calendarRows,bookingRows,createOperation,moveOperation,cancelOperation,bookingPath} from '../../client/src/lib/business-booking-form.ts';
+import {range,utcDay,availabilityPath,listPath,checkedAvailability,calendarRows,bookingRows,createOperation,moveOperation,cancelOperation,bookingPath,canDiscardBookingRetry} from '../../client/src/lib/business-booking-form.ts';
 const service='11111111-1111-4111-8111-111111111111', staff='22222222-2222-4222-8222-222222222222';
 const zone='Australia/Melbourne';
 const s={calendarId:7,serviceId:service,staffUserId:staff,...range('2027-01-10','2027-01-11'),durationMinutes:60};
@@ -41,4 +41,13 @@ test('move and cancel keep exact version and immutable retry key',()=>{
  assert.deepEqual(cancelOperation(b,' customer requested ','cancel-1'),{method:'POST',path:'/api/chatbot/bookings/bookings/booking-1/cancel',key:'cancel-1',body:{expectedVersion:2,reason:'customer requested'}});
  assert.throws(()=>moveOperation({...b,staffUserId:'other'},a,s,zone,start,'move-1'));
  assert.throws(()=>cancelOperation({...b,status:'cancelled'},'','cancel-1'));
+});
+
+test('only the exact reviewed retry can be discarded after a successful refresh',()=>{
+ const op=cancelOperation(b,'','cancel-1');
+ const other=cancelOperation(b,'','cancel-2');
+ assert.equal(canDiscardBookingRetry(op,op,false,true),true);
+ for(const [pending,reviewed,busy,fresh] of [[null,null,false,true],[op,null,false,true],[op,other,false,true],[op,{...op},false,true],[op,op,true,true],[op,op,false,false]]) {
+  assert.equal(canDiscardBookingRetry(pending,reviewed,busy,fresh),false);
+ }
 });

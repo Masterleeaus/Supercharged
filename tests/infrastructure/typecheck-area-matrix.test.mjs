@@ -14,7 +14,7 @@ const WORKFLOW = fileURLToPath(new URL('../../.github/workflows/pr-checks.yml', 
 // Read only the required job, then its grouped matrix. Validate every group before flattening.
 function requiredJob() {
   const workflow = readFileSync(WORKFLOW, 'utf8').replace(/\r\n/g, '\n');
-  const job = /^  typecheck-required:\s*\n([\s\S]*?)(?=^  [\w-]+:\s*$|(?![\s\S]))/m.exec(workflow);
+  const job = /^ {2}typecheck-required:\s*\n([\s\S]*?)(?=^ {2}[\w-]+:\s*$|(?![\s\S]))/m.exec(workflow);
   assert.ok(job, 'typecheck-required job is missing from pr-checks.yml');
   return job[1];
 }
