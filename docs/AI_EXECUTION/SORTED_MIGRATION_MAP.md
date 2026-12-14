@@ -56,3 +56,12 @@ This is selective capability migration into the single Supercharged app. Do not 
 - Claude account 2 completes the full source-to-target inventory with exact source paths/commit and licence provenance.
 - Claude account 1 confirms schema, tenant and migration boundaries.
 - ChatGPT implements each target slice in a dedicated PR, runs focused tests plus relevant PostgreSQL two-company tests, and obtains independent review before merge.
+
+## Customer/property integration — 14 December 2026
+
+- #635 and #638 are merged; native auth is retained.
+- #650 supplies the 0044 client/property migration, tenant composite foreign keys and RLS; PostgreSQL and CI verification remain required.
+- #643 was superseded by #652, the tenant-scoped API candidate. #660 adds the catalogue and #663 quote/job persistence; neither is deployed.
+- Reserve 0045 for #649 booking, 0046 for #660 and 0047 for #663. Reconcile the registry on the final chain before merging dependent PRs.
+
+Keep #629 open until the actual workflow acceptance is verified.
