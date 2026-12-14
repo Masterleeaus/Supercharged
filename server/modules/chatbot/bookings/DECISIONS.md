@@ -39,6 +39,8 @@ Items marked **REVIEW** need the owner's decision before this is merged.
 - D6. State machine: confirmed to cancelled; waitlisted to confirmed or cancelled; cancelled is terminal. The PHP never
   checked transitions, so this is new. A transition that is not allowed returns 409.
 - D7. No reschedule operation. The PHP runtime had none. `booking-agent` has a reschedule, but for a remote provider.
+  Update (#630): the reschedule rules from Scheduled are in `reschedule-policy.ts` (confirmed only, future, at most
+  366 days ahead, no conflict with itself). The service operation that uses them comes in a later PR.
 - D8. **REVIEW: overlap rule.** Two intervals conflict when `a.start < b.end + buffer AND b.start < a.end + buffer`.
   This means a gap of at least `buffer_minutes` is required. The buffer is new (the PHP had none); the default is 0.
   The rule is chosen so the DB exclusion constraint can express it (see D16). UNVERIFIED against Postgres: the constraint is a draft and has not been run.
@@ -193,3 +195,16 @@ Files: `../db/bookings.ts` (tables), `drizzle-booking-storage.ts` (storage), `se
 - DZ13. **Not done.** No migration is applied (a draft exists, see DZ3 (b)), no database run, no transaction tested against Postgres (the tests render SQL and
   check the buffer math, but do not execute). The EXCLUDE constraint is not checked. Run the migration against a
   scratch Postgres with `btree_gist` before merge.
+
+## Rules from the Scheduled donor (#630)
+
+Source: Masterleeaus/Scheduled `d0e1539` (MIT, Titan Zero), native engine and booking sidecar. Behaviour only, rewritten.
+Map: `docs/AI_EXECUTION/SCHEDULED_MIGRATION_MAP.md` (PR #642).
+
+- S1. `local-time.ts`: a customer's start is a local time in a place-based IANA zone. Offset names (`UTC+10`,
+  `Etc/GMT-10`) are refused. A start in a DST gap or repeated at fall-back is refused with 422, never guessed.
+  Working-hours windows keep the lenient `zonedWallTimeToInstant`.
+- S2. `idempotency.ts`: keys are 8 to 100 of `A-Z a-z 0-9 . _ : -` (Scheduled native rule). The fingerprint is
+  sha256 of canonical JSON over company, operation, actor and body. Same fingerprint replays the stored result;
+  another fingerprint is 409. Storing the key needs a column, so wiring waits for the canonical booking table decision.
+- S3. `reschedule-policy.ts`: see D7 update.
