@@ -69,15 +69,15 @@ Claude account 1 is the preferred reviewer for auth/tenant/schema/migration safe
 
 ## Ownership register
 
-The issue comment is the live claim record; update it when assignments change.
+The issue comment is the live claim record until atomic coordination is deployed; see ROSTER.md. The table below describes standing ownership, not live session activity. Explicit product-owner delegation recorded in the owning issue may temporarily permit a non-overlapping exception; confirm shared-file handoff before edits.
 
 | Workstream | Owner | Issue/files | Status |
 |---|---|---|---|
-| Sorted target implementation | ChatGPT | #629; `shared/schema.ts`, `migrations/**`, business domain modules | Active; branch and PR #639 started |
-| Scheduled target implementation | ChatGPT | #630; after #629 interfaces are stable | Queued |
-| Auth/tenant runtime | Claude account 1 | #471/#194/#252; auth/session and tenant runtime files | Assigned; handoff/review pending |
-| Donor source mapping | Claude account 2 | #629/#630; donor repositories and mapping docs only | Assigned; target code not owned |
-| Programme/release coordination | ChatGPT | #615/#636/#473 | Active |
+| Sorted target implementation | ChatGPT | #629; `shared/schema.ts`, `migrations/**`, business domain modules | Standing lane; consult #629 and live claims |
+| Scheduled target implementation | ChatGPT | #630; after #629 interfaces are stable | Standing lane; consult #630 and live claims |
+| Auth/tenant runtime | Claude account 1 | #471/#194/#252; auth/session and tenant runtime files | Standing lane; consult #471 and live claims |
+| Donor source mapping | Claude account 2 | #629/#630; donor repositories and mapping docs only | Standing lane; explicit scoped delegation only |
+| Programme/release coordination | ChatGPT | #615/#636/#473 | Standing lane |
 
 Default allocation does not mean an external agent has actually started or completed work. Verify claims, commits and PRs in GitHub.
 

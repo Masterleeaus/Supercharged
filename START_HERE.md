@@ -24,3 +24,11 @@ Prioritise the customer → booking → quote → job → staff assignment → c
 
 ## Commands
 Start/Continue: execute the loop. Audit: inspect and fix verified gaps within ownership. Coordinate: reconcile claims/dependencies and handoffs. Report: report verified outcomes and blockers. Explicit user instructions override defaults, not security/release gates.
+
+## Authority and recovery
+Product owner decisions recorded in #615 and MVP_SCOPE govern scope; #636 and role guides govern allocation; the roster governs current reservations only. Module DECISIONS.md and historical donor documents cannot override these. Resolve contradictions in the owning issue before changing code. Explicit delegated exceptions must name paths, owner and expiry; they do not transfer permanent ownership. Never infer an account from a branch name.
+
+On restart, recover the existing claim, branch, PR and exact head; inspect unmerged commits and review comments before resuming. If a claim expired, obtain a new reservation before writing. Never reset or force-push another session's work. For a superseded PR, link the replacement and verify coverage before closing; do not close the parent issue prematurely.
+
+## Repository-specific checks
+Use Node 22.13+, npm ci, focused tests and scripts/typecheck-area.mjs for changed areas; full typecheck/build and required checks remain CI gates. Read .github/workflows/pr-checks.yml and the other current workflows. CI currently targets main for PR checks: a stacked PR without checks is not green; retarget after its prerequisite merges, inspect the new diff and rerun required checks. Never run migrations against production or use db:push as a shortcut. Check migration SQL pair, journal, runner, schema and real PostgreSQL fresh/upgrade/rollback together. Keep one canonical service catalogue and booking authority. Review Front Desk #477 and retirement #632 alongside the core workflow; optional Assistant #474 cannot block release.

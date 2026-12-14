@@ -24,3 +24,9 @@ Update the claim with heartbeat, PR/head and evidence; renew before expiry if st
 
 ## Automation follow-up
 Implement an atomic claim store with compare-and-swap, expiry/renew/release, conflict checks for paths and issue slices, and a generated active roster. Add scheduled expiry reconciliation and PR/CI event checks. Until implemented, do not claim these are automatic.
+
+## Atomic reservation design (not yet deployed)
+Use a dedicated coordination branch separate from main and application PRs. Store a single JSON roster with unique claim IDs, session IDs, issue/slice keys, normalized repository-relative paths (directory reservations cover descendants), UTC timestamps and revision history. Read branch head, validate all claims and overlaps, create a commit with that exact head as sole parent, then advance the ref without force. A concurrent sibling commit must be rejected; reload and revalidate, never blindly retry. Claim, renew and release all use this protocol. Do not delete an expired reservation while an unresolved active PR or writer is still using its paths; quarantine for coordinator review. Expiry removes it from the active view, not the historical record. Require explicit handoff before another session edits those paths. Use a single roster authority, not independent copies on feature branches. Until the branch and client are deployed and tested, issue claims plus coordinator confirmation remain the fallback.
+
+## Handoff fields
+Record last heartbeat, exact PR head, test commands/results/skips, remaining acceptance criteria, blocking PRs, and next owner or unassigned status. Never put credentials or customer data in roster entries.
