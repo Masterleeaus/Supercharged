@@ -15,6 +15,7 @@ import { createCompanySettingsStore } from "../../modules/settings/company-setti
 import { pool } from "../../db";
 import { withTenant, type TenantPool } from "../../infrastructure/database/tenant-context";
 import { customerCountDefinition, readCustomerCount } from "../../intelligence/assistant-customer-read.ts";
+import { businessCountDefinition, readBusinessCount, JOB_COUNT_TOOL, OVERDUE_COUNT_TOOL } from "../../intelligence/assistant-business-read.ts";
 import { registerAssistantReadRoutes } from "./assistant-read-routes.ts";
 import { createDurableSuppressionList } from "../../modules/comms/suppression.ts";
 import { createPostgresSuppressionPersistence } from "../../modules/comms/suppression-postgres.ts";
@@ -40,6 +41,13 @@ export async function registerWorkforceCommsRoutes(app: Express, deps: { commsAu
       await client.query("SET LOCAL statement_timeout = 3000");
       return readCustomerCount(client, companyId);
     })));
+    for (const tool of [JOB_COUNT_TOOL, OVERDUE_COUNT_TOOL] as const) {
+      assistantRegistry.register(businessCountDefinition(tool, (companyId, actorId, capability, signal) => withTenant(pool, companyId, async client => {
+        if (signal.aborted) throw new Error("Assistant read cancelled");
+        await client.query("SET LOCAL statement_timeout = 3000");
+        return readBusinessCount(client, companyId, actorId, capability);
+      })));
+    }
   }
   registerAssistantReadRoutes(app, { registry: assistantRegistry, authenticate: authenticateToken as RequestHandler, requireMember: customerAccess(pool) as RequestHandler });
   app.get("/api/workforce/health", authenticateToken, requireRole("admin"), workforceHealthHandler);
