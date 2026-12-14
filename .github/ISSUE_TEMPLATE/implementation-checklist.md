@@ -1,30 +1,22 @@
 ---
-name: Implementation task with verified completion
-about: Track actionable engineering tasks with evidence before closure
+name: Implementation task and verification
+about: Track an implementation with scope, acceptance criteria and evidence
 title: ""
 labels: ""
 assignees: ""
 ---
 
 ## Problem and expected outcome
-Describe the current observable behaviour, the desired result and who is affected.
+Describe the current observable behaviour, desired result and who is affected.
 
 ## Scope and dependencies
-Identify repositories, services, API contracts, risks and linked issues or PRs. Do not duplicate an existing authoritative implementation.
+Identify source paths, repositories, APIs, risks and linked issues or PRs. Do not duplicate an existing authoritative implementation.
 
-## Actionable task checklist
-Replace these starter tasks with specific independently verifiable work items. Keep each item unchecked until its work and verification are complete.
-
-- [ ] Inspect the existing implementation and document the failing or missing behaviour
-- [ ] Implement the required source, schema, API, UI and configuration changes
-- [ ] Add or update automated positive, negative, security and regression tests
-- [ ] Run relevant CI, integration and end-to-end tests and record the results
-- [ ] Verify tenancy, permissions, privacy, data migration and rollback where applicable
-- [ ] Update necessary operational documentation and release notes
-- [ ] Link the implementation PR/commit and test evidence; verify all acceptance criteria
+## Optional work plan
+Add specific independently verifiable tasks if they help coordinate this issue. This section is optional and is not a separate closure gate.
 
 ## Acceptance criteria
-State measurable expected behaviour, including edge cases and failure handling.
+State measurable expected behaviour, including relevant edge cases, security, failure handling and regression expectations.
 
 ## Completion evidence
 - Implementation PR/commit:
@@ -32,4 +24,4 @@ State measurable expected behaviour, including edge cases and failure handling.
 - Manual or staging verification:
 - Residual risks / follow-up issues:
 
-**Closure policy:** All Markdown checklist tasks must be marked `[x]` only with credible implementation and verification evidence. Issues closed with unchecked tasks or without any checklist are automatically reopened by the repository's issue-completion guard.
+**Closure policy:** Close when the issue's actual acceptance criteria are verified and sufficient evidence is recorded. Do not require every optional checklist item to be checked. Track deferred or superseded scope separately; do not automatically reopen issues because checkboxes remain unchecked.

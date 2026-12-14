@@ -1,3 +1,9 @@
+# Historical closed-issue review — cancelled 14 December 2026
+
+> This document is retained for audit history only. The owner cancelled the blanket retrospective audit. Do not use this table to reopen issues or require historic checklist completion. Preserve closed states unless current work proves a specific defect; track that defect in a new actionable issue linked to the current roadmap (#615).
+
+---
+
 # Legacy closed-issue evidence review (issue #344)
 
 Reviewed 2026-11-18 by an agent run. Method: every issue number in the #344 list was checked for its state, its own checklist, and merged PRs that name it in the title or body (all 225 closed PRs on the repo were read, 204 merged).

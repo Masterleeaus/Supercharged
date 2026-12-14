@@ -97,6 +97,8 @@ const MIGRATIONS = [
   { file: '0036_bridges_and_intake_leads.sql', required: true },
   // Issue #358: lead origin and same-customer link.
   { file: '0037_intake_lead_origin.sql', required: true },
+  // Issue #471: Front Desk hosted plan level per company (tzfd-entitlements/1).
+  { file: '0038_tzfd_company_plans.sql', required: true },
 ];
 
 const migrationPath = (file) => resolve(rootDir, 'migrations', file);
