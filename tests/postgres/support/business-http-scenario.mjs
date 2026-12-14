@@ -13,13 +13,15 @@ let server,pool,authPool;
 try{
  await db.connect();
  await ensureRestrictedRole(db);
- await db.query(`CREATE TABLE users(id varchar PRIMARY KEY,is_active boolean NOT NULL DEFAULT true,is_deleted boolean NOT NULL DEFAULT false);
+ await db.query(`CREATE TABLE users(id varchar PRIMARY KEY,name text NOT NULL DEFAULT '',is_active boolean NOT NULL DEFAULT true,is_deleted boolean NOT NULL DEFAULT false);
  CREATE TABLE audit_logs(id varchar PRIMARY KEY DEFAULT gen_random_uuid()::text,user_id varchar REFERENCES users(id),company_id uuid,
  action text NOT NULL,resource_type text,resource_id varchar,metadata jsonb,severity text NOT NULL DEFAULT 'info',created_at timestamp NOT NULL DEFAULT now());`);
  for(const m of ['0014_workforce_tool_tables','0017_user_company_memberships','0041_company_invitations','0044_clients_properties','0046_business_services','0047_quote_job_foundation','0048_service_invoices','0049_job_visits','0050_business_api_authority','0051_quote_price_snapshots'])await db.query(readMigration(m));
  await db.query("INSERT INTO companies(id,name) VALUES($1,'Alpha'),($2,'Beta')",[A,B]);
  await db.query("INSERT INTO users(id) VALUES('a-owner'),('b-owner'),('a-member'),('suspended'),('revoked'),($1),($2)",[U,X]);
  await db.query("UPDATE users SET is_active=false WHERE id='suspended'");
+ await db.query("UPDATE users SET name='Alpha Cleaner' WHERE id=$1",[U]);
+ await db.query("UPDATE users SET name='Beta Cleaner' WHERE id=$1",[X]);
  await db.query(`INSERT INTO user_company_memberships(user_id,company_id,role) VALUES
  ('a-owner',$1,'owner'),('b-owner',$2,'owner'),('a-member',$1,'member'),('suspended',$1,'owner'),('revoked',$1,'admin'),($3,$1,'member'),($4,$2,'member')`,[A,B,U,X]);
  const customer=(await db.query("INSERT INTO clients(company_id,name) VALUES($1,'Customer A') RETURNING id",[A])).rows[0].id;
@@ -55,6 +57,13 @@ try{
  await call('GET','/services',revoked);
  await db.query("DELETE FROM user_company_memberships WHERE user_id='revoked' AND company_id=$1",[A]);
  await call('GET','/services',revoked,undefined,403);
+ assert.deepEqual(await call('GET','/staff',owner),[{id:U,name:'Alpha Cleaner',companyId:A,role:'member'}]);
+ assert.deepEqual(await call('GET','/staff?search=cleaner&limit=1',other),[{id:X,name:'Beta Cleaner',companyId:B,role:'member'}]);
+ assert.deepEqual(await call('GET','/staff?search=missing',owner),[]);
+ await call('GET','/staff?limit=101',owner,undefined,400);
+ await call('GET','/staff?companyId='+B,owner,undefined,400);
+ await call('GET','/staff',member,undefined,403);
+ await call('GET','/staff',revoked,undefined,403);
  const serviceInput={name:'Cleaning',pricingMode:'hourly',rateCents:10000,currency:'AUD',durationMinutes:90};
  const s=await call('POST','/services',owner,serviceInput);
  assert.equal(s.companyId,A);

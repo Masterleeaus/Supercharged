@@ -56,6 +56,14 @@ export function registerBusinessWorkflowRoutes(app: Express): void {
     const handler = businessHandler({transact,parse,run,action,resource,shouldAudit,log:error=>logger.error("[Business workflow] request failed",error)});
     app[method](prefix+path,authenticateToken as RequestHandler,handler as RequestHandler);
   };
+  // Only the authenticated actor and company can select current eligible staff.
+  const staffQuery=z.object({
+    search:z.string().trim().max(100).optional(),
+    limit:z.string().regex(/^(?:[1-9]|[1-9][0-9]|100)$/).transform(Number).optional(),
+    offset:z.string().regex(/^(?:0|[1-9][0-9]{0,4}|100000)$/).transform(Number).optional(),
+  }).strict();
+  register("get","/staff",req=>({...checked(staffQuery,req.query),actor:req.user.id}),
+    async(c,co,i)=>(await c.query('SELECT * FROM public.business_list_staff($1,$2,$3,$4,$5)',[co,i.actor,i.search??'',i.limit??100,i.offset??0])).rows);
   register("get","/services",req=>checked(z.object({includeInactive:z.enum(["true","false"]).optional()}).strict(),req.query),
     (c,co,i)=>listServices(c,co,{includeInactive:i.includeInactive==="true"}));
   register("post","/services",input(empty,service),(c,co,i)=>createService(c,co,i),"business.service.create");
