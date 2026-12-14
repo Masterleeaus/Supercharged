@@ -7,11 +7,14 @@ const MAX_INPUT_BYTES = 12000;
 const MAX_OUTPUT_TOKENS = 2048;
 const MAX_ATTEMPTS = 2;
 export type Usage = { inputTokens: number; outputTokens: number; totalTokens: number };
-export type ModelRequest = { companyId: string; runId: string; system: string; prompt: string; maxOutputTokens: number };
-export type Reservation = { companyId: string; runId: string; model: string; attempt: number; maxInputTokens: number; maxOutputTokens: number };
+// The trusted runtime persists one callId per logical model turn before dispatch.
+export type ModelRequest = { companyId: string; runId: string; callId: string; system: string; prompt: string; maxOutputTokens: number };
+export type Reservation = { companyId: string; runId: string; callId: string; model: string; attempt: number; maxInputTokens: number; maxOutputTokens: number };
 export type Receipt = { outcome: 'success' | 'rate_limited' | 'unavailable' | 'invalid_response' | 'usage_exceeded' | 'incomplete'; usage: Usage | null };
 export interface ModelBudgetPort {
-  // Atomically reserve priced worst-case tokens/spend before EACH attempt. Null means denied.
+  // Atomically reserve priced worst-case tokens/spend before EACH attempt. Uniqueness:
+  // (companyId, runId, callId, attempt), including settled attempts. Never issue a second
+  // reservation or settlement handle for an existing key. Null means denied.
   reserve(input: Reservation): Promise<{ settle(receipt: Receipt): Promise<void> } | null>;
 }
 export type ModelFailure = 'invalid_input' | 'redaction_failed' | 'budget_exhausted' | 'budget_unavailable' | 'rate_limited' | 'unavailable' | 'invalid_response' | 'usage_exceeded' | 'incomplete';
@@ -48,8 +51,8 @@ export function createOpenAIModelProvider(env: Record<string, string | undefined
   return Object.freeze({
     version: MODEL_PROVIDER_VERSION, model,
     async complete(request: ModelRequest): Promise<ModelResult> {
-      if (!request || typeof request.companyId !== 'string' || !UUID.test(request.companyId) || typeof request.runId !== 'string' || !/^[A-Za-z0-9._:-]{1,128}$/.test(request.runId) || typeof request.system !== 'string' || typeof request.prompt !== 'string' || !request.prompt.trim() || !count(request.maxOutputTokens) || request.maxOutputTokens < 1 || request.maxOutputTokens > MAX_OUTPUT_TOKENS) return fail('invalid_input');
-      const companyId = request.companyId.toLowerCase(), runId = request.runId, maxOutputTokens = request.maxOutputTokens;
+      if (!request || typeof request.companyId !== 'string' || !UUID.test(request.companyId) || typeof request.callId !== 'string' || !UUID.test(request.callId) || typeof request.runId !== 'string' || !/^[A-Za-z0-9._:-]{1,128}$/.test(request.runId) || typeof request.system !== 'string' || typeof request.prompt !== 'string' || !request.prompt.trim() || !count(request.maxOutputTokens) || request.maxOutputTokens < 1 || request.maxOutputTokens > MAX_OUTPUT_TOKENS) return fail('invalid_input');
+      const companyId = request.companyId.toLowerCase(), runId = request.runId, callId = request.callId.toLowerCase(), maxOutputTokens = request.maxOutputTokens;
       let system: string, prompt: string;
       try { system = await deps.redact(companyId, request.system); prompt = await deps.redact(companyId, request.prompt); }
       catch { return fail('redaction_failed'); }
@@ -61,7 +64,7 @@ export function createOpenAIModelProvider(env: Record<string, string | undefined
       const maxInputTokens = bytes + 256;
       for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
         let reservation: Awaited<ReturnType<ModelBudgetPort['reserve']>>;
-        try { reservation = await deps.budget.reserve({ companyId, runId, model, attempt, maxInputTokens, maxOutputTokens }); }
+        try { reservation = await deps.budget.reserve({ companyId, runId, callId, model, attempt, maxInputTokens, maxOutputTokens }); }
         catch { return fail('budget_unavailable'); }
         if (!reservation) return fail('budget_exhausted');
         if (typeof reservation.settle !== 'function') return fail('budget_unavailable');
