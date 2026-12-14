@@ -32,3 +32,23 @@ test('same-state visit and job transitions are internally marked and perform no 
  assert.equal(jobReplay.calls.length,2);
  assert.equal('transactionTime' in result,false);
 });
+
+test('out-of-order visit writes refuse after parent and child locks without mutation',async()=>{
+ for(const [parent,from,to,reason] of [['draft','scheduled','arrived',/Schedule job/],['scheduled','in_progress','completed',/Start job/]]){
+  const c=db([[job(parent)],[visit(from)]]);
+  await assert.rejects(changeJobVisit(c,A,J,V,to),reason);
+  assert.equal(c.calls.length,2);
+  assert.ok(c.calls.every(x=>x.sql.includes('FOR UPDATE')));
+ }
+});
+test('legacy completed visit reconciles parent through explicit status writes only',async()=>{
+ const v=visit('completed',{techNotes:'Done',completedAt:now});
+ for(const [from,to] of [['draft','scheduled'],['scheduled','in_progress']]){
+  const row={id:J,companyId:A,status:to,completedAt:null};
+  const c=db([[job(from)],[v],[row]]);
+  assert.equal(await changeWorkOrder(c,A,J,to),row);
+  assert.equal(c.calls.length,3);
+  assert.match(c.calls[2].sql,/UPDATE work_orders/);
+  assert.deepEqual(c.calls[2].args,[A,J,to,null]);
+ }
+});
