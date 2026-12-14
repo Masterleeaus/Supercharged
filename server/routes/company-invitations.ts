@@ -56,6 +56,25 @@ export function canManageInvitations(role: unknown): boolean {
   return role === "owner" || role === "admin";
 }
 
+/** The user's role in one company, from their membership rows. Null when they are not a member. */
+export function roleInCompany(
+  memberships: ReadonlyArray<{ companyId: unknown; role?: unknown }>,
+  companyId: unknown,
+): CompanyRole | null {
+  const row = memberships.find((m) => typeof companyId === "string" && m.companyId === companyId);
+  return row && isCompanyRole(row.role) ? row.role : null;
+}
+
+/**
+ * Who may set a company role directly: platform admins only (users.role "admin"). This is how owners are named,
+ * because migration 0041 makes every existing membership a member. Null when allowed, otherwise the reason.
+ */
+export function roleChangeRefusal(platformRole: unknown, newRole: unknown): string | null {
+  if (platformRole !== "admin") return "Only a platform admin can set company roles";
+  if (!isCompanyRole(newRole)) return "Pick owner, admin or member";
+  return null;
+}
+
 export interface InvitationRow {
   email: string;
   tokenHash: string;

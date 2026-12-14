@@ -3,6 +3,8 @@
 // - GET    /api/company/invitations      owner or admin lists open invitations (no tokens).
 // - DELETE /api/company/invitations/:id  owner or admin cancels one.
 // - POST   /api/invitations/accept       a signed-in user whose email matches accepts.
+// - PUT    /api/admin/companies/:companyId/members/:userId/role  a platform admin sets an existing member's role.
+//          This is how owners are named: migration 0041 makes every existing membership a member.
 // Every route needs a signed-in user. There is no public invitation route.
 
 import { Router, Response } from "express";
@@ -21,6 +23,7 @@ import {
   issueInvitationToken,
   looksLikeInvitationToken,
   normaliseEmail,
+  roleChangeRefusal,
   INVITATION_TTL_DAYS,
 } from "./company-invitations";
 
@@ -55,7 +58,7 @@ function invitationEmailHtml(params: { companyName: string; inviterName: string;
 }
 
 export function registerCompanyInvitationRoutes(router: Router, ctx: RouteContext): void {
-  const { db, storage, authenticateToken, strictRateLimiter, emailService } = ctx;
+  const { db, storage, authenticateToken, requireRole, strictRateLimiter, emailService } = ctx;
 
   async function managerContext(req: AuthRequest, res: Response) {
     const companyId = normaliseCompanyId(req.user?.companyId);
@@ -202,4 +205,34 @@ export function registerCompanyInvitationRoutes(router: Router, ctx: RouteContex
       res.status(500).json({ error: "Could not accept the invitation" });
     }
   });
+
+  router.put(
+    "/api/admin/companies/:companyId/members/:userId/role",
+    authenticateToken,
+    requireRole("admin"),
+    strictRateLimiter,
+    async (req: AuthRequest, res: Response) => {
+      try {
+        const refusal = roleChangeRefusal(req.userRole, req.body?.role);
+        if (refusal) return res.status(refusal.startsWith("Only") ? 403 : 400).json({ error: refusal });
+        const companyId = normaliseCompanyId(req.params.companyId);
+        const userId = typeof req.params.userId === "string" ? req.params.userId.trim() : "";
+        if (!companyId || !userId || userId.length > 255) {
+          return res.status(400).json({ error: "A valid company and user are required" });
+        }
+        const updated = await db.execute(sql`
+          UPDATE user_company_memberships SET role = ${req.body.role}
+          WHERE user_id = ${userId} AND company_id = ${companyId}::uuid
+          RETURNING role`);
+        if (rows(updated).length === 0) {
+          return res.status(404).json({ error: "That user is not a member of that company", code: "NOT_A_MEMBER" });
+        }
+        logger.info(`Platform admin ${req.userId} set user ${userId} to ${req.body.role} in company ${companyId}`, undefined, "Auth");
+        res.json({ success: true, companyId, userId, role: req.body.role });
+      } catch (error) {
+        logger.error("Set company role error", error, "Auth");
+        res.status(500).json({ error: "Could not change the role" });
+      }
+    },
+  );
 }

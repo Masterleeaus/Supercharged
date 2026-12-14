@@ -9,6 +9,8 @@ import { readFileSync } from 'node:fs';
 import {
   acceptDecision, canManageInvitations, escapeHtml, hashInvitationToken, invitationExpiry, invitationUrl,
   inviteRefusal, issueInvitationToken, looksLikeInvitationToken, normaliseEmail, INVITATION_TTL_DAYS,
+  roleInCompany,
+  roleChangeRefusal,
 } from '../../server/routes/company-invitations.ts';
 
 const read = (rel) => readFileSync(new URL(`../../${rel}`, import.meta.url), 'utf8');
@@ -119,6 +121,8 @@ test('migration 0041: roles, single-use hashed invitations, one open invite per 
   const sql = read('migrations/0041_company_invitations.sql');
   assert.match(sql, /ADD COLUMN IF NOT EXISTS role varchar\(16\)/);
   assert.match(sql, /CHECK \(role IN \('owner', 'admin', 'member'\)\)/);
+  assert.match(sql, /UPDATE user_company_memberships SET role = 'member' WHERE role IS NULL;/);
+  assert.ok(!/SET role = 'owner'/.test(sql), 'no owner is inferred from a membership row');
   assert.match(sql, /token_hash\s+text NOT NULL UNIQUE/);
   assert.match(sql, /WHERE accepted_at IS NULL AND revoked_at IS NULL/);
   assert.ok(!/\btoken\s+text\b/.test(sql), 'no column holds the raw token');
@@ -136,4 +140,34 @@ test('client: accept page, invite card and the login return path are wired', () 
   const login = read('client/src/pages/LoginPage.tsx');
   assert.equal((login.match(/const redirectPath = pendingInviteRedirect\(\) \?\? roleRedirect;/g) || []).length, 2);
   assert.match(login, /\/\^\[0-9a-f\]\{64\}\$\/\.test\(token\)/);
+});
+
+test('one user can own one company and only be a member of another; rights follow the active company', () => {
+  const A = '11111111-1111-4111-8111-111111111111';
+  const B = '22222222-2222-4222-8222-222222222222';
+  // Both rows start as member after migration 0041; a platform admin then names the user owner of A only.
+  const memberships = [
+    { companyId: A, role: 'owner' },
+    { companyId: B, role: 'member' },
+  ];
+  assert.equal(roleInCompany(memberships, A), 'owner');
+  assert.equal(roleInCompany(memberships, B), 'member');
+  assert.equal(roleInCompany(memberships, '33333333-3333-4333-8333-333333333333'), null);
+  assert.equal(canManageInvitations(roleInCompany(memberships, A)), true);
+  assert.equal(canManageInvitations(roleInCompany(memberships, B)), false);
+  assert.equal(inviteRefusal(roleInCompany(memberships, A), 'admin'), null);
+  assert.ok(inviteRefusal(roleInCompany(memberships, B), 'member'), 'owning A gives no rights in B');
+  assert.equal(roleInCompany([{ companyId: A, role: 'superuser' }], A), null);
+});
+
+test('only a platform admin can set a company role, and only to owner, admin or member', () => {
+  assert.equal(roleChangeRefusal('admin', 'owner'), null);
+  assert.equal(roleChangeRefusal('admin', 'member'), null);
+  assert.ok(roleChangeRefusal('user', 'owner'));
+  assert.ok(roleChangeRefusal(undefined, 'owner'));
+  assert.ok(roleChangeRefusal('admin', 'superuser'));
+  const src = read('server/routes/company-invitation-routes.ts');
+  assert.match(src, /"\/api\/admin\/companies\/:companyId\/members\/:userId\/role",\s*authenticateToken,\s*requireRole\("admin"\)/);
+  assert.match(src, /UPDATE user_company_memberships SET role = [\s\S]*?RETURNING role/);
+  assert.ok(!/INSERT INTO user_company_memberships[^`]*\$\{req\.body\.role\}/.test(src), 'the admin route never creates a membership');
 });

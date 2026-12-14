@@ -2,8 +2,11 @@
 -- Migration 0041: company roles and email invitations (issue #471 phase 3).
 --
 -- 1. user_company_memberships gets a role: owner, admin or member.
---    Existing rows become owner. Each existing row came from a user's own users.company_id
---    (migrations 0017 and 0040), so that user is the company's owner. New rows default to member.
+--    Every existing row becomes member. A membership row does not prove who owns a company (a user can
+--    belong to several), and nothing else in the schema records ownership, so no owner is inferred here.
+--    Owners are set afterwards by a platform admin with
+--    PUT /api/admin/companies/:companyId/members/:userId/role, which only changes an existing membership.
+--    New rows default to member.
 -- 2. company_invitations: one row per invite. Only the SHA-256 hash of the link's token is stored.
 --    Single use (accepted_at), can be cancelled (revoked_at), expires (expires_at, 7 days by default).
 --    At most one open invite per company and email.
@@ -13,7 +16,7 @@
 -- ============================================================
 
 ALTER TABLE user_company_memberships ADD COLUMN IF NOT EXISTS role varchar(16);
-UPDATE user_company_memberships SET role = 'owner' WHERE role IS NULL;
+UPDATE user_company_memberships SET role = 'member' WHERE role IS NULL;
 ALTER TABLE user_company_memberships ALTER COLUMN role SET DEFAULT 'member';
 ALTER TABLE user_company_memberships ALTER COLUMN role SET NOT NULL;
 
