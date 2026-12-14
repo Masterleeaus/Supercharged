@@ -24,6 +24,7 @@
  * Only this module and the injected gate touch approvals. It does not import the approval service or the database.
  */
 import { createHash } from 'node:crypto';
+import { describeScalarRead, type ReadCapabilityDescription } from '../../intelligence/read-catalogue.ts';
 import { isRiskTier, RISK_TIERS, type RiskTier, type ToolAccess } from '../../modules/approvals/authority-ladder.ts';
 import { evaluatePolicy, type ActionCategory, type CompanyPolicy, type PolicyInput } from '../../modules/approvals/policy-evaluator.ts';
 import { DEFAULT_TOOL_TIMEOUT_MS, ToolExecutor, type ToolHandler, type ToolResult } from '../../services/ai-runtime/tools.ts';
@@ -302,6 +303,8 @@ export type ToolInvocationResult =
 export interface ToolRegistry {
   register(definition: ToolDefinition): void;
   has(toolId: string): boolean;
+  /** Metadata only; not proof of handler availability or actor permission. */
+  describeRead?(toolId: string): ReadCapabilityDescription | null;
   list(): Array<{ id: string; risk: RiskTier }>;
   invoke(invocation: ToolInvocation): Promise<ToolInvocationResult>;
 }
@@ -885,6 +888,10 @@ export function createToolRegistry(options: ToolRegistryOptions): ToolRegistry {
 
     has(toolId) {
       return tools.has(toolId);
+    },
+
+    describeRead(toolId) {
+      return describeScalarRead(tools.get(toolId));
     },
 
     list() {
