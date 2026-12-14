@@ -319,3 +319,40 @@ test('guard: a user sign-in token in the service header is refused', async () =>
   const { res } = await run(guard().handler, fakeReq({ token: jwtLike }));
   assert.equal(res.statusCode, 401);
 });
+
+test('guard: rejects empty and non-string tenant selectors instead of coercing them', async () => {
+  for (const field of [
+    { headers: { 'x-company-id': '' } },
+    { query: { companyId: [COMPANY] } },
+    { body: { company_id: { toString: () => COMPANY } } },
+    { body: { tenantId: null } },
+    { body: { companyId: COMPANY, tenant_id: [COMPANY] } },
+  ]) {
+    const r = await run(guard().handler, fakeReq({ token: issue(), ...field }));
+    assert.equal(r.nexted, false);
+    assert.deepEqual([r.res.statusCode, r.res.body.error], [403, 'company_mismatch']);
+    assert.equal(r.req.serviceAuth, undefined);
+  }
+});
+
+test('guard: normalizes signed tenant UUID and freezes the verified scope list', async () => {
+  const company = 'abcdefab-1234-4abc-8def-abcdefabcdef';
+  const token = forge({ ...baseClaims(), cid: company.toUpperCase(), uid: 'user_7' });
+  const { handler } = guard({ isMember: async (userId, companyId) => userId === 'user_7' && companyId === company });
+  const r = await run(handler, fakeReq({ token, query: { companyId: company.toUpperCase() } }));
+  assert.equal(r.nexted, true);
+  assert.equal(r.req.serviceAuth.companyId, company);
+  assert.ok(Object.isFrozen(r.req.serviceAuth.scopes));
+  assert.throws(() => r.req.serviceAuth.scopes.push('bookings.write'), TypeError);
+});
+
+test('guard: refused repeated invocation cannot retain earlier authority', async () => {
+  const req = fakeReq({ token: issue() });
+  const { handler } = guard();
+  assert.equal((await run(handler, req)).nexted, true);
+  assert.ok(req.serviceAuth);
+  const refused = await run(handler, req);
+  assert.equal(refused.nexted, false);
+  assert.equal(refused.res.statusCode, 401);
+  assert.equal(req.serviceAuth, undefined);
+});
