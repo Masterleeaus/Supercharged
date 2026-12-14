@@ -99,6 +99,8 @@ const MIGRATIONS = [
   { file: '0037_intake_lead_origin.sql', required: true },
   // Issue #471: Front Desk hosted plan level per company (tzfd-entitlements/1).
   { file: '0038_tzfd_company_plans.sql', required: true },
+  // Issue #471: drop the Central sign-in tables (stops if a verified Central link is still on record).
+  { file: '0039_drop_central_signin.sql', required: true },
 ];
 
 const migrationPath = (file) => resolve(rootDir, 'migrations', file);
