@@ -101,6 +101,8 @@ const MIGRATIONS = [
   { file: '0038_tzfd_company_plans.sql', required: true },
   // Issue #471: drop the Central sign-in tables (stops if a verified Central link is still on record).
   { file: '0039_drop_central_signin.sql', required: true },
+  // Issue #471 phase 2: copy users.company_id into memberships before sign-in reads them.
+  { file: '0040_backfill_user_company_memberships.sql', required: true },
 ];
 
 const migrationPath = (file) => resolve(rootDir, 'migrations', file);

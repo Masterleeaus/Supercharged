@@ -274,6 +274,13 @@
       "when": 1796200000000,
       "tag": "0039_drop_central_signin",
       "breakpoints": true
+    },
+    {
+      "idx": 39,
+      "version": "7",
+      "when": 1796250000000,
+      "tag": "0040_backfill_user_company_memberships",
+      "breakpoints": true
     }
   ]
 }

@@ -167,6 +167,8 @@
     "administration": "Administration",
     "adminDashboard": "Admin Dashboard",
     "accountSettings": "Account Settings",
+    "switchCompany": "Switch company",
+    "companyFallbackName": "Company",
     "websiteWidget": "Website Widget",
     "conversations": "Conversations",
     "tools": "Tools",
