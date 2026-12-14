@@ -97,6 +97,8 @@ const MIGRATIONS = [
   { file: '0036_bridges_and_intake_leads.sql', required: true },
   // Issue #358: lead origin and same-customer link.
   { file: '0037_intake_lead_origin.sql', required: true },
+  // Issue #471: drop the Central sign-in tables (stops if a verified Central link is still on record).
+  { file: '0039_drop_central_signin.sql', required: true },
 ];
 
 const migrationPath = (file) => resolve(rootDir, 'migrations', file);
