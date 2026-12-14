@@ -27,9 +27,12 @@ BEGIN
   END IF;
 
   IF to_regclass('public.company_role_changes') IS NOT NULL THEN
+    DROP TRIGGER IF EXISTS company_role_changes_append_only_row ON public.company_role_changes;
+    DROP TRIGGER IF EXISTS company_role_changes_append_only_truncate ON public.company_role_changes;
     ALTER TABLE public.company_role_changes
       DROP CONSTRAINT IF EXISTS company_role_changes_company_registry_fk;
     DROP POLICY IF EXISTS company_role_changes_tenant_boundary ON public.company_role_changes;
+    DROP POLICY IF EXISTS company_role_changes_tenant_insert ON public.company_role_changes;
     DROP POLICY IF EXISTS company_role_changes_migration_role_access ON public.company_role_changes;
     ALTER TABLE public.company_role_changes DISABLE ROW LEVEL SECURITY;
     REVOKE SELECT, INSERT, UPDATE, DELETE ON public.company_role_changes FROM desk_app;
@@ -42,6 +45,7 @@ BEGIN
     ALTER TABLE public.companies DISABLE ROW LEVEL SECURITY;
     REVOKE SELECT ON public.companies FROM desk_app;
   END IF;
+  DROP FUNCTION IF EXISTS public.reject_company_role_change_mutation();
 END $rollback$;
 
 COMMIT;

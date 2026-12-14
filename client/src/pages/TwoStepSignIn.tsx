@@ -10,12 +10,13 @@ import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { AuthStorage } from "@/lib/auth-storage";
+import { AuthStorage, type StoredUser } from "@/lib/auth-storage";
 import { afterSignInPath, clearTwoStep, readTwoStep } from "@/lib/two-step";
 
 interface SessionBody {
   token: string;
-  user: { id: string; email: string; name: string; role: string; credits: number; planType: string };
+  // Same shape the other sign-in pages store; role is always present after sign-in.
+  user: StoredUser & { role: string };
   expiresIn: number;
   backupCodes?: string[];
   backupCodesLeft?: number;
