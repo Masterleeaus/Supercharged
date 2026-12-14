@@ -20,7 +20,7 @@ Each one is a separate question. Answer in any order.
 Two verifiers exist and they do not agree.
 
 - Option A: HMAC over the raw body, header `t=<unix>,v0=<hex>`, signed over `t.rawBody`. Code: `server/infrastructure/central-sso/outbox-events.ts`. Same shape as the repo's other webhook checks.
-- Option B: HMAC over the canonical JSON of the envelope (sorted keys, `signature` removed). Code: `server/infrastructure/central-oidc/signed-events.ts`. Its comment says it mirrors Central's EVENTS.md.
+- Option B: HMAC over the canonical JSON of the envelope (sorted keys, `signature` removed). Code: `server/infrastructure/signed-events/signed-events.ts`. Its comment says it mirrors Central's EVENTS.md.
 
 Cost: the option not chosen is deleted with its tests. Option A needs Central to sign the raw body. Option B needs Central's signer to match canonical JSON exactly (key order, number format).
 

@@ -16,7 +16,7 @@ import {
   type EventEnvelope,
   type EventRoute,
   type RouteKeyMs,
-} from '../central-oidc/signed-events.ts';
+} from '../signed-events/signed-events.ts';
 
 export const SCHEDULED_SOURCE_PRODUCT = 'scheduled';
 export const MAX_BODY_BYTES = 16 * 1024;
