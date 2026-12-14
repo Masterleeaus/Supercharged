@@ -30,11 +30,11 @@ test('visit notice reads real notes and signoffs only in pinned tenant scope',{s
   assert.equal(await check(A,A,job,noteVisit.id),null);
   for(const v of [noteVisit,signVisit]) await scope(A,c=>assignJobVisit(c,A,job,v.id,U));
   await scope(A,c=>changeWorkOrder(c,A,job,'scheduled'));
-  await scope(A,c=>changeWorkOrder(c,A,job,'in_progress'));
   for(const v of [noteVisit,signVisit]){
    await scope(A,c=>changeJobVisit(c,A,job,v.id,'arrived'));
    await scope(A,c=>changeJobVisit(c,A,job,v.id,'in_progress'));
   }
+  await scope(A,c=>changeWorkOrder(c,A,job,'in_progress'));
   await db.query("INSERT INTO job_signoffs(company_id,visit_id,signer_name,notes) VALUES($1,$2,'Private signer','Private evidence')",[A,signVisit.id]);
   await scope(A,c=>changeJobVisit(c,A,job,noteVisit.id,'completed','Private technician note'));
   await scope(A,c=>changeJobVisit(c,A,job,signVisit.id,'completed'));
