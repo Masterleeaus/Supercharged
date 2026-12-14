@@ -14,6 +14,7 @@
  * Pure orchestration: every side effect goes through the ports, and time comes from `now`.
  */
 import { actionSpec } from './actions.ts';
+import { sameApprovalInput } from './approval-binding.ts';
 import { checkAll, readPath } from './conditions.ts';
 import { runKey as makeRunKey } from './triggers.ts';
 import type { AiOutputType, AiStep, Facts, RunState, Scalar, SmartTask, Step, TriggerKind } from './types.ts';
@@ -182,7 +183,8 @@ export async function runSmartTask(task: SmartTask, trigger: TriggerInput, deps:
 export async function resumeSmartTask(task: SmartTask, paused: PausedRun, decision: { approved: boolean }, deps: RunnerDeps): Promise<RunResult> {
   const receipt: SmartTaskReceipt = { ...paused.receipt, steps: [...paused.receipt.steps] };
   delete receipt.pending;
-  const stepId = paused.receipt.pending?.stepId;
+  const pending = paused.receipt.pending;
+  const stepId = pending?.stepId;
   const last = receipt.steps[receipt.steps.length - 1];
   const finish = (reason: string): RunResult => {
     if (last && last.stepId === stepId) receipt.steps[receipt.steps.length - 1] = { ...last, status: 'denied' };
@@ -199,12 +201,18 @@ export async function resumeSmartTask(task: SmartTask, paused: PausedRun, decisi
     return finish('task_changed');
   }
   if (task.state !== 'active') return finish('task_not_active');
-  if (!decision.approved) return finish('approval_denied');
+  if (decision.approved !== true) return finish('approval_denied');
+  const step = Number.isInteger(paused.nextStep) && paused.nextStep >= 0 ? task.steps[paused.nextStep] : undefined;
+  if (!pending || !step || step.kind !== 'action' || step.id !== stepId || step.action !== pending.action ||
+      actionSpec(step.action)?.risk !== 'approval' || last?.stepId !== stepId || last.status !== 'awaiting_approval') {
+    return finish('approval_step_changed');
+  }
+  if (!checkAll({ ...paused.facts, steps: {} }, task.conditions)) return finish('approval_conditions_changed');
   receipt.steps.pop();
-  return continueRun(task, deps, { ...paused, receipt }, stepId);
+  return continueRun(task, deps, { ...paused, receipt }, pending);
 }
 
-async function continueRun(task: SmartTask, deps: RunnerDeps, state: PausedRun, approvedStepId: string | null): Promise<RunResult> {
+async function continueRun(task: SmartTask, deps: RunnerDeps, state: PausedRun, approvedPending: NonNullable<SmartTaskReceipt['pending']> | null): Promise<RunResult> {
   const { receipt, facts } = state;
   const outputs: Record<string, Readonly<Record<string, unknown>>> = { ...state.outputs };
   const resumedAt = deps.now();
@@ -246,6 +254,10 @@ async function continueRun(task: SmartTask, deps: RunnerDeps, state: PausedRun, 
     }
 
     if (step.when && !checkAll(scope(), step.when)) {
+      if (approvedPending && i === state.nextStep) {
+        receipt.steps.push({ stepId: step.id, kind: step.kind, status: 'denied' });
+        return end('cancelled', 'approval_conditions_changed');
+      }
       receipt.steps.push({ stepId: step.id, kind: step.kind, status: 'skipped' });
       continue;
     }
@@ -321,11 +333,16 @@ async function continueRun(task: SmartTask, deps: RunnerDeps, state: PausedRun, 
       }
       input[key] = value;
     }
-    const approved = approvedStepId === step.id;
+    const approved = approvedPending !== null && i === state.nextStep;
+    if (approved && (step.id !== approvedPending.stepId || step.action !== approvedPending.action ||
+        spec.risk !== 'approval' || !sameApprovalInput(approvedPending.input, input))) {
+      receipt.steps.push({ stepId: step.id, kind: 'action', status: 'denied' });
+      return end('cancelled', 'approval_input_changed');
+    }
     if (spec.risk === 'approval' && !approved) {
       receipt.steps.push({ stepId: step.id, kind: 'action', status: 'awaiting_approval' });
       receipt.outcome = 'awaiting_approval';
-      receipt.pending = { stepId: step.id, action: step.action, input };
+      receipt.pending = Object.freeze({ stepId: step.id, action: step.action, input: Object.freeze({ ...input }) });
       receipt.endedAt = deps.now();
       return { receipt, paused: { receipt, facts, outputs, nextStep: i, elapsedMs: elapsed() } };
     }
