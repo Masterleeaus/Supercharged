@@ -13,7 +13,7 @@
  * Fail closed: a non-UUID company id, a missing lookup, a non-true result, or a thrown error all return false.
  * The error goes to onError and is never returned or logged here.
  */
-import { and, eq } from "drizzle-orm";
+import { and, eq, or } from "drizzle-orm";
 import type { NodePgDatabase } from "drizzle-orm/node-postgres";
 import * as schema from "../../../../shared/schema.ts";
 import { requireCompanyId } from "../chatbot-scope.ts";
@@ -46,16 +46,27 @@ export function createHasHumanAgents(deps: HasHumanAgentsDeps): HasHumanAgentsFn
   };
 }
 
-/** Drizzle implementation over users. Company-scoped by company_id, one row at most. */
+/**
+ * Drizzle implementation over users. Company-scoped, one row at most. An agent belongs to the company
+ * through a membership row, or through their stored (last-used) company for older rows (#471 two-device
+ * follow-up: users.company_id alone missed agents whose last-used company was another one).
+ */
 export function createDrizzleActiveAgentLookup(db: NodePgDatabase<any>): ActiveAgentLookup {
   return {
     async hasActiveAgent(companyId: string): Promise<boolean> {
       const rows = await db
         .select({ id: schema.users.id })
         .from(schema.users)
+        .leftJoin(
+          schema.userCompanyMemberships,
+          and(
+            eq(schema.userCompanyMemberships.userId, schema.users.id),
+            eq(schema.userCompanyMemberships.companyId, companyId),
+          ),
+        )
         .where(
           and(
-            eq(schema.users.companyId, companyId),
+            or(eq(schema.users.companyId, companyId), eq(schema.userCompanyMemberships.companyId, companyId)),
             eq(schema.users.role, HUMAN_AGENT_ROLE),
             eq(schema.users.isActive, true),
             eq(schema.users.isDeleted, false),

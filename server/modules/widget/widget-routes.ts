@@ -60,7 +60,7 @@ const upload = multer({
   },
 });
 
-type WidgetAuthRequest = Request & { user: { id: string } };
+type WidgetAuthRequest = Request & { user: { id: string; companyId?: string } };
 
 function requireAuth(req: Request, res: Response, next: NextFunction) {
   if (!(req as Partial<WidgetAuthRequest>).user) {
@@ -181,7 +181,7 @@ router.post('/widgets', requireAuth, upload.single('icon'), async (req: Request,
       ...sanitizedData
     };
     
-    const widget = await widgetService.createWidget(userId, widgetData);
+    const widget = await widgetService.createWidget(userId, widgetData, (req as WidgetAuthRequest).user.companyId);
     res.status(201).json(widget);
   } catch (error: unknown) {
     logger.error('Error creating widget:', error);
