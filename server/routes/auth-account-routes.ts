@@ -15,7 +15,7 @@ import { RouteContext, AuthRequest } from "./common";
 import bcrypt from "bcrypt";
 import { eq, desc, and, sql, inArray, gte, lt } from "drizzle-orm";
 import { 
-  users, plans, userSubscriptions, otpVerifications, refreshTokens,
+  users, plans, userSubscriptions,
   campaigns, contacts, calls, agents, paymentTransactions, creditTransactions
 } from "@shared/schema";
 import { NotificationService } from "../services/notification-service";
@@ -32,7 +32,7 @@ import {
 } from "../middleware/auth";
 
 export function registerAuthAccountRoutes(router: Router, ctx: RouteContext): void {
-  const { db, storage, authenticateToken, requireRole, generateTokenAsync,
+  const { db, credentials, storage, authenticateToken, requireRole, generateTokenAsync,
           checkUserActive, authRateLimiter, emailService } = ctx;
   // ============================================
   // REVOKE ALL SESSIONS ENDPOINT
@@ -40,10 +40,7 @@ export function registerAuthAccountRoutes(router: Router, ctx: RouteContext): vo
 
   router.post("/api/auth/revoke-all-sessions", authenticateToken, async (req: AuthRequest, res: Response) => {
     try {
-      await db
-        .update(refreshTokens)
-        .set({ isValid: false })
-        .where(eq(refreshTokens.userId, req.userId!));
+      await credentials.invalidateAllRefreshTokensForUser(req.userId!);
 
       res.json({ success: true, message: "All sessions have been revoked" });
     } catch (error: any) {
@@ -58,9 +55,7 @@ export function registerAuthAccountRoutes(router: Router, ctx: RouteContext): vo
 
   router.post("/api/admin/auth/cleanup-tokens", authenticateToken, requireRole("admin"), async (req: AuthRequest, res: Response) => {
     try {
-      const result = await db
-        .delete(refreshTokens)
-        .where(lt(refreshTokens.expiresAt, new Date()));
+      await credentials.deleteExpiredRefreshTokens();
 
       logger.info('Cleaned up expired refresh tokens', undefined, 'Auth');
       res.json({ success: true, message: "Expired tokens cleaned up" });
@@ -216,18 +211,14 @@ export function registerAuthAccountRoutes(router: Router, ctx: RouteContext): vo
         return res.status(404).json({ error: "User not found" });
       }
 
-      const isValidPassword = await bcrypt.compare(currentPassword, user.password);
+      const currentHash = await credentials.getPasswordHash(user.id);
+      const isValidPassword = currentHash ? await bcrypt.compare(currentPassword, currentHash) : false;
       if (!isValidPassword) {
         return res.status(401).json({ error: "Current password is incorrect" });
       }
 
       const hashedPassword = await bcrypt.hash(newPassword, 10);
-      await db.update(users)
-        .set({ 
-          password: hashedPassword,
-          updatedAt: new Date()
-        })
-        .where(eq(users.id, req.userId!));
+      await credentials.setPasswordHash(req.userId!, hashedPassword);
 
       logger.info(`Password changed for user: ${user.email}`, undefined, 'Auth');
       res.json({ success: true, message: "Password changed successfully" });
@@ -364,7 +355,8 @@ export function registerAuthAccountRoutes(router: Router, ctx: RouteContext): vo
         return res.status(403).json({ error: "Admin accounts cannot be deleted through this endpoint" });
       }
 
-      const validPassword = await bcrypt.compare(password, user.password);
+      const storedHash = await credentials.getPasswordHash(user.id);
+      const validPassword = storedHash ? await bcrypt.compare(password, storedHash) : false;
       if (!validPassword) {
         return res.status(401).json({ error: "Invalid password" });
       }
