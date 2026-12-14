@@ -126,6 +126,10 @@ test('fresh clients/properties schema is created, tenant-isolated and referentia
     await client.query(readMigration('0044_clients_properties', 'down'));
     const retained = await client.query('SELECT count(*)::int AS count FROM clients');
     assert.equal(retained.rows[0].count, 2, 'rollback retains customer records');
+    const rollbackRls = await client.query(`SELECT relname, relrowsecurity FROM pg_class
+      WHERE oid IN ('public.clients'::regclass, 'public.properties'::regclass) ORDER BY relname`);
+    assert.deepEqual(rollbackRls.rows.map(row => row.relrowsecurity), [true, true]);
+    assert.equal((await client.query("SELECT has_table_privilege('desk_app', 'public.clients', 'SELECT') AS allowed")).rows[0].allowed, false);
   });
 });
 
@@ -143,6 +147,9 @@ test('upgrade reconciles existing client/property company IDs before adding FKs'
       name text, address text NOT NULL, city text, state text, zip text, notes text,
       created_at timestamptz NOT NULL DEFAULT now(), updated_at timestamptz NOT NULL DEFAULT now()
     )`);
+    // Legacy deployments can have a valid single-column FK which does not enforce
+    // company ownership. The migration must add the composite FK anyway.
+    await client.query('ALTER TABLE properties ADD CONSTRAINT legacy_client_fk FOREIGN KEY (client_id) REFERENCES clients(id)');
     const [clientRow] = (await client.query(
       'INSERT INTO clients (company_id, name) VALUES ($1, $2) RETURNING id', [A, 'Existing customer'],
     )).rows;
@@ -153,6 +160,24 @@ test('upgrade reconciles existing client/property company IDs before adding FKs'
     await client.query(readMigration('0044_clients_properties'));
     const company = await client.query('SELECT id::text, name FROM companies WHERE id=$1', [A]);
     assert.equal(company.rows[0].name, 'Alpha Services');
+    await client.query('INSERT INTO companies (id, name) VALUES ($1, $2)', [B, 'Beta Services']);
+    const [other] = (await client.query('INSERT INTO clients (company_id, name) VALUES ($1, $2) RETURNING id', [B, 'Beta customer'])).rows;
+    await client.query(readMigration('0044_clients_properties'));
+    const constraints = await client.query(`SELECT conname, convalidated FROM pg_constraint
+      WHERE conrelid='public.properties'::regclass AND contype='f' ORDER BY conname`);
+    assert.ok(constraints.rows.some(row => row.conname === 'legacy_client_fk'));
+    assert.ok(constraints.rows.some(row => row.conname === 'properties_client_fk' && row.convalidated));
+    await client.query('BEGIN');
+    try {
+      await client.query('SET LOCAL ROLE desk_app');
+      await client.query("SELECT set_config('app.company_id', $1, true)", [A]);
+      await assert.rejects(
+        client.query('INSERT INTO properties (company_id, client_id, address) VALUES ($1, $2, $3)', [A, other.id, 'Cross-company parent']),
+        { code: '23503' },
+      );
+    } finally {
+      await client.query('ROLLBACK');
+    }
     await assert.rejects(
       client.query('INSERT INTO properties (company_id, client_id, address) VALUES ($1, $2, $3)', [A, '22222222-2222-4222-8222-222222222222', 'invalid parent']),
       /foreign key/i,
