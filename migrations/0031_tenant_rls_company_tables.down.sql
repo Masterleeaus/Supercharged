@@ -4,6 +4,9 @@
 -- NOT NULL on company_id is left in place: it matches the Drizzle declarations, and dropping it would
 -- allow rows with no company. Tables and rows stay.
 -- ============================================================
+-- Runs as one transaction (issue #700): if any statement fails, nothing is changed.
+BEGIN;
+
 DO $rls_down$
 DECLARE
  t text;
@@ -69,3 +72,5 @@ BEGIN
   END IF;
  END LOOP;
 END $rls_down$;
+
+COMMIT;

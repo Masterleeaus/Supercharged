@@ -436,6 +436,13 @@ jobs:
           NODE
       - name: Boot server against a fresh database
         run: npm run boot:check
+      # Issue #700: build the chain on a scratch database, roll back to the documented floor (0015),
+      # check that the 0014 down refuses without changing anything, re-apply and compare the schema.
+      - name: Roll back to the floor and re-apply
+        env:
+          ROLLBACK_PG_DISPOSABLE: 'true'
+          ROLLBACK_PG_URL: ${{ env.BOOT_PG_URL }}
+        run: node scripts/check-rollback-floor.mjs
 
   migration-inventory:
     name: Migration inventory
