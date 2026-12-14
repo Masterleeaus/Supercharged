@@ -554,54 +554,6 @@
       "approvedBy": "owner approved 2026-11-18 (issue #320)"
     },
     {
-      "file": "server/routes/core/central-sso-routes.ts",
-      "receiver": "app",
-      "method": "GET",
-      "path": "<START_PATH>",
-      "reason": "Central OIDC sign-in start; must be unauthenticated. Mounted only when CENTRAL_SSO_ENABLED=true (default off). Starts the flow and stores state in the pending store; no tenant data.",
-      "approvedBy": "owner approved 2026-11-18 (#425 central SSO)"
-    },
-    {
-      "file": "server/routes/core/central-sso-routes.ts",
-      "receiver": "app",
-      "method": "GET",
-      "path": "<CALLBACK_PATH>",
-      "reason": "Central OIDC callback; must be unauthenticated. Validates state and the signed ID token in the flow; fails closed until the entitlement check (#194) is configured.",
-      "approvedBy": "owner approved 2026-11-18 (#425 central SSO)"
-    },
-    {
-      "file": "server/routes/core/central-sso-routes.ts",
-      "receiver": "app",
-      "method": "GET",
-      "path": "<STATUS_PATH>",
-      "reason": "Answers only {enabled:true|false} so the login page knows whether to show the Central button. No user, tenant or secret data.",
-      "approvedBy": "pending owner sign-off (Central login and Front Desk connection PR)"
-    },
-    {
-      "file": "server/routes/core/central-sso-routes.ts",
-      "receiver": "app",
-      "method": "GET",
-      "path": "<TITAN_START_PATH>",
-      "reason": "Central's product sign-in start path (/auth/titan/desk/start); same handler as <START_PATH>. Mounted only when CENTRAL_SSO_ENABLED=true.",
-      "approvedBy": "pending owner sign-off (Central login and Front Desk connection PR)"
-    },
-    {
-      "file": "server/routes/core/central-sso-routes.ts",
-      "receiver": "app",
-      "method": "GET",
-      "path": "<TITAN_CALLBACK_PATH>",
-      "reason": "Central's product OIDC callback (/auth/titan/desk/callback), the Logto redirect URI; same handler as <CALLBACK_PATH>. State cookie, PKCE, verified ID token and Central's access check guard it. Mounted only when CENTRAL_SSO_ENABLED=true.",
-      "approvedBy": "pending owner sign-off (Central login and Front Desk connection PR)"
-    },
-    {
-      "file": "server/routes/core/central-sso-routes.ts",
-      "receiver": "app",
-      "method": "GET",
-      "path": "<TITAN_LOGOUT_PATH>",
-      "reason": "Sign-out: revokes the refresh token in the caller's own cookie, clears it and redirects to Logto end-session. Reads no other data. Mounted only when CENTRAL_SSO_ENABLED=true.",
-      "approvedBy": "pending owner sign-off (Central login and Front Desk connection PR)"
-    },
-    {
       "file": "server/routes/core/front-desk-routes.ts",
       "receiver": "app",
       "method": "POST",
