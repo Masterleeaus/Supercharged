@@ -16,7 +16,7 @@ import { logger } from './logger.ts';
  * Works in both development and production environments
  * 
  * Environment Variables:
- * - APP_DOMAIN: Primary domain for the application (e.g., "app.yourdomain.com")
+ * - APP_DOMAIN: Primary domain for the application (e.g., "titanzero.pro")
  * - DEV_DOMAIN: Explicit development domain override
  * - NODE_ENV: Set to "production" in production environments
  */
@@ -50,7 +50,7 @@ export function getDomain(fallbackHost?: string): string {
   }
   
   if (!domain) {
-    logger.warn('⚠️  [Domain] No domain configured! Webhook/callback URLs will use http://localhost:5000 which will NOT work in production. Please set APP_DOMAIN in your environment variables (e.g., APP_DOMAIN=app.yourdomain.com).');
+    logger.warn('⚠️  [Domain] No domain configured! Webhook/callback URLs will use http://localhost:5000 which will NOT work in production. Please set APP_DOMAIN in your environment variables (e.g., APP_DOMAIN=titanzero.pro).');
     domain = 'http://localhost:5000';
   }
   
