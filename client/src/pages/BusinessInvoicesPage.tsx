@@ -5,10 +5,10 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { canRemoveCustomer, scopedRows } from "@/lib/customer-directory";
+import { canRemoveCustomer, scopedRows, customerPath, type CustomerDetail } from "@/lib/customer-directory";
 import { quotesPath, quoteMoney, type Quote } from "@/lib/business-quote-form";
 import { jobsPath, type Job } from "@/lib/business-job-form";
-import { invoicesPath, invoicePath, quoteInvoicePath, invoiceCandidates, invoiceBalance, invoiceActions, duePayload, canRecordPayment, paymentMethods, paymentPayload, paymentStorageKey, pendingPayment, paymentReceipt, type Invoice, type InvoiceAction, type Payment, type PaymentMethod } from "@/lib/business-invoice-form";
+import { invoiceListPath, invoicePageSize, invoiceDetailPath, verifiedInvoice, invoiceExport, invoicePath, quoteInvoicePath, invoiceCandidates, invoiceBalance, invoiceActions, duePayload, canRecordPayment, paymentMethods, paymentPayload, paymentStorageKey, pendingPayment, paymentReceipt, type Invoice, type InvoiceAction, type Payment, type PaymentMethod } from "@/lib/business-invoice-form";
 
 type CompanyList = { activeCompanyId: string | null; companies: Array<{ id: string; role: string | null }> };
 type PaymentRetry = { payment: Payment | null; error: string | null };
@@ -70,10 +70,28 @@ function InvoiceEditor({invoice:i,refresh,busy}:{invoice:Invoice;refresh:()=>Pro
       setRetry({payment:p,error:null});payment.mutate(p);
     }catch(e){setError(message(e));}
   };
+  const customer=useQuery({queryKey:["invoice-customer",i.companyId,i.clientId],queryFn:async()=>{
+    const row=scopedRows([(await read<{data:CustomerDetail}>(customerPath(i.clientId))).data],i.companyId)[0];
+    if(row.id!==i.clientId)throw new Error("Invoice customer changed.");
+    return row;
+  },retry:false,staleTime:0,refetchOnMount:"always"});
+  const exportCopy=()=>{
+    setError(null);
+    try{
+      if(!customer.isSuccess||customer.isFetching||locked)throw new Error("Refresh invoice and customer first.");
+      const copy=invoiceExport(i,customer.data);
+      const url=URL.createObjectURL(new Blob([copy],{type:"text/plain;charset=utf-8"}));
+      const link=document.createElement("a");link.href=url;link.download="service-invoice-"+i.id+".txt";
+      document.body.appendChild(link);link.click();link.remove();
+      URL.revokeObjectURL(url);
+    }catch(e){setError(message(e));}
+  };
   const actions=invoiceActions(i);
   return <Card className="space-y-4 p-4 md:p-6">
     <h2 className="text-lg font-semibold">Invoice details</h2>
     <p className="break-all text-xs text-muted-foreground">Reference {i.id}</p>
+    <p className="text-sm">Customer: {customer.data?.name??"Checking customer…"}</p><ErrorNotice error={customer.error}/>
+    <Button type="button" variant="outline" disabled={locked||!customer.isSuccess||customer.isFetching} onClick={exportCopy}>Export printable invoice</Button>
     <p className="capitalize">{i.status==="sent"?"Issued":i.status}</p>
     <dl className="grid grid-cols-2 gap-2 text-sm">
       <dt>Subtotal</dt><dd>{quoteMoney(i.subtotalCents,i.currency)}</dd><dt>Tax</dt><dd>{quoteMoney(i.taxCents,i.currency)}</dd>
@@ -99,18 +117,24 @@ function InvoiceEditor({invoice:i,refresh,busy}:{invoice:Invoice;refresh:()=>Pro
 function Workspace({companyId}:{companyId:string}){
   const client=useQueryClient();
   const [selected,setSelected]=useState<string|null>(null);
+  const [offset,setOffset]=useState(0);
+  const [reference,setReference]=useState("");
   const [quoteId,setQuoteId]=useState("");
   const [due,setDue]=useState("");
   const [error,setError]=useState<string|null>(null);
   const [notice,setNotice]=useState<string|null>(null);
   const queryOptions={retry:false,staleTime:0,refetchOnMount:"always" as const,refetchOnWindowFocus:true};
-  const invoices=useQuery({queryKey:["business-invoices",companyId],queryFn:async()=>{
-    const rows=scopedRows((await read<{data:Invoice[]}>(invoicesPath)).data,companyId);
+  const invoices=useQuery({queryKey:["business-invoices",companyId,offset],queryFn:async()=>{
+    const rows=scopedRows((await read<{data:Invoice[]}>(invoiceListPath(offset))).data,companyId);
     rows.forEach(invoiceBalance);return rows;
   },...queryOptions});
   const quotes=useQuery({queryKey:["business-quotes",companyId],queryFn:async()=>scopedRows((await read<{data:Quote[]}>(quotesPath)).data,companyId),...queryOptions});
   const jobs=useQuery({queryKey:["business-jobs",companyId],queryFn:async()=>scopedRows((await read<{data:Job[]}>(jobsPath)).data,companyId),...queryOptions});
-  const refresh=()=>client.invalidateQueries({queryKey:["business-invoices",companyId]});
+  const detail=useQuery({queryKey:["business-invoice-detail",companyId,selected],enabled:selected!==null,queryFn:async()=>{
+    if(!selected)throw new Error("Select an invoice.");
+    return verifiedInvoice((await read<{data:Invoice}>(invoiceDetailPath(selected))).data,companyId,selected);
+  },...queryOptions});
+  const refresh=()=>Promise.all([client.invalidateQueries({queryKey:["business-invoices",companyId]}),client.invalidateQueries({queryKey:["business-invoice-detail",companyId]})]);
   const create=useMutation({
     mutationFn:async(op:{id:string;body:ReturnType<typeof duePayload>})=>{
       const result=await(await apiRequest("POST",quoteInvoicePath(op.id),op.body,{expectedCompanyId:companyId})).json() as {data:{created:boolean;invoice:Invoice}};
@@ -125,7 +149,7 @@ function Workspace({companyId}:{companyId:string}){
   const ready=invoices.isSuccess&&quotes.isSuccess&&jobs.isSuccess;
   const busy=create.isPending||invoices.isFetching||!invoices.isSuccess;
   const candidates=ready?invoiceCandidates(quotes.data,jobs.data,invoices.data,companyId):[];
-  const chosen=invoices.isSuccess?invoices.data.find(i=>i.id===selected):undefined;
+  const chosen=detail.isSuccess?detail.data:undefined;
   const submit=(e:FormEvent)=>{
     e.preventDefault();setError(null);setNotice(null);
     try{if(busy||quotes.isFetching||jobs.isFetching||!candidates.some(q=>q.id===quoteId))throw new Error("Refresh and select a completed matching job.");
@@ -135,7 +159,7 @@ function Workspace({companyId}:{companyId:string}){
   return <div className="space-y-5"><header><h1 className="text-2xl font-semibold">Service invoices</h1><p className="text-muted-foreground">Create invoices from completed jobs and track money received. Separate from platform subscription billing.</p></header>
     <ErrorNotice error={invoices.error}/><ErrorNotice error={quotes.error}/><ErrorNotice error={jobs.error}/><ErrorNotice error={create.error}/><ErrorNotice error={error}/>
     {notice&&<p role="status">{notice}</p>}
-    <Button variant="outline" disabled={busy&&invoices.isFetching} onClick={()=>void Promise.all([invoices.refetch(),quotes.refetch(),jobs.refetch()])}>Refresh records</Button>
+    <Button variant="outline" disabled={busy&&invoices.isFetching} onClick={()=>void Promise.all([invoices.refetch(),quotes.refetch(),jobs.refetch(),...(selected?[detail.refetch()]:[])])}>Refresh records</Button>
     <Card className="space-y-3 p-4 md:p-6"><h2 className="text-lg font-semibold">Create draft invoice</h2>
       <form onSubmit={submit} className="space-y-3">
         <Label className="grid gap-2">Approved quote with completed job<select className="h-11 rounded border bg-background px-3" value={quoteId} onChange={e=>setQuoteId(e.target.value)} disabled={!ready||busy||quotes.isFetching||jobs.isFetching} required><option value="">Choose completed work</option>{candidates.map(q=><option key={q.id} value={q.id}>{jobs.data?.find(j=>j.id===q.workOrderId)?.title??q.serviceName??q.id} · {quoteMoney(q.totalCents,q.currency)}</option>)}</select></Label>
@@ -143,13 +167,15 @@ function Workspace({companyId}:{companyId:string}){
         <Label className="grid gap-2">Optional due date (device local time)<Input type="datetime-local" value={due} onChange={e=>setDue(e.target.value)} disabled={busy}/></Label>
         <Button type="submit" disabled={busy||quotes.isFetching||jobs.isFetching||!candidates.some(q=>q.id===quoteId)}>Create draft</Button>
       </form>
-      <p className="text-xs text-muted-foreground">Lists are limited to 100 recent records per category. The server rechecks approved quote, completed job and immutable totals, and returns the existing invoice on retry.</p>
+      <p className="text-xs text-muted-foreground">Quote/job selection uses 100 recent records per category. Invoice pages and exact reference lookup are available below. The server rechecks approved quote, completed job and immutable totals, and returns the existing invoice on retry.</p>
     </Card>
     <div className="grid items-start gap-5 xl:grid-cols-[minmax(16rem,1fr)_minmax(0,2fr)]"><Card className="space-y-3 p-4 md:p-6"><h2 className="text-lg font-semibold">Invoices</h2>
+      <form className="space-y-2" onSubmit={e=>{e.preventDefault();setError(null);try{invoiceDetailPath(reference.trim());setSelected(reference.trim().toLowerCase());}catch(err){setError(message(err));}}}><Label className="grid gap-2">Find exact invoice reference<Input value={reference} onChange={e=>setReference(e.target.value)} maxLength={36}/></Label><Button type="submit" variant="outline" disabled={create.isPending}>Find invoice</Button></form>
+      <div className="flex items-center gap-2"><Button variant="outline" disabled={offset===0||invoices.isFetching} onClick={()=>setOffset(v=>Math.max(0,v-invoicePageSize))}>Previous</Button><span className="text-xs">Page {offset/invoicePageSize+1}</span><Button variant="outline" disabled={invoices.isFetching||!invoices.isSuccess||invoices.data.length<invoicePageSize||offset>=100000} onClick={()=>setOffset(v=>v+invoicePageSize)}>Next</Button></div>
       {invoices.isPending&&<p role="status">Loading invoices…</p>}
-      {invoices.isSuccess&&invoices.data.length===0&&<p>No service invoices recorded.</p>}
+      {invoices.isSuccess&&invoices.data.length===0&&<p>No invoices on this page.</p>}
       {invoices.isSuccess&&invoices.data.map(i=><button key={i.id} type="button" disabled={create.isPending} aria-pressed={selected===i.id} className="block w-full rounded border p-3 text-left hover:bg-muted" onClick={()=>setSelected(i.id)}><span className="block font-medium break-words">{jobs.data?.find(j=>j.id===i.workOrderId)?.title??"Invoice "+i.id.slice(0,8)}</span><span className="text-sm">{i.status==="sent"?"Issued":i.status} · {quoteMoney(i.totalCents,i.currency)}</span></button>)}
-    </Card>{chosen?<InvoiceEditor key={chosen.id} invoice={chosen} refresh={refresh} busy={busy}/>:<Card className="p-6">Select an invoice to view status and record received payments.</Card>}</div>
+    </Card>{chosen?<InvoiceEditor key={chosen.id} invoice={chosen} refresh={refresh} busy={busy||detail.isFetching}/>:<Card className="space-y-2 p-6"><ErrorNotice error={detail.error}/>{detail.isFetching?<p role="status">Loading invoice…</p>:<p>Select an invoice to view status and record received payments.</p>}</Card>}</div>
   </div>;
 }
 export default function BusinessInvoicesPage(){
