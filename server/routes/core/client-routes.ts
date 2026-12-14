@@ -53,8 +53,8 @@ export function registerClientRoutes(app: Express): void {
     const companyId = companyIdFor(req, res);
     if (!companyId) return;
     try {
-      const respond = await withTenant(pool, companyId, async (client) => {
-        const tx = drizzle(client as unknown as PoolClient);
+      const respond = await withTenant(pool, companyId, async (connection) => {
+        const tx = drizzle(connection as unknown as PoolClient);
         const term = typeof req.query.search === "string" ? req.query.search.trim() : "";
         const where = term
           ? and(eq(clients.companyId, companyId), or(ilike(clients.name, `%${term}%`), ilike(clients.email, `%${term}%`), ilike(clients.phone, `%${term}%`)))
@@ -75,8 +75,8 @@ export function registerClientRoutes(app: Express): void {
     const parsed = clientInput.safeParse(req.body);
     if (!parsed.success) return res.status(400).json({ error: "Invalid client", details: parsed.error.issues });
     try {
-      const respond = await withTenant(pool, companyId, async (client) => {
-        const tx = drizzle(client as unknown as PoolClient);
+      const respond = await withTenant(pool, companyId, async (connection) => {
+        const tx = drizzle(connection as unknown as PoolClient);
         const [client] = await tx.insert(clients).values({
           companyId,
           name: parsed.data.name,
@@ -97,8 +97,8 @@ export function registerClientRoutes(app: Express): void {
     const companyId = companyIdFor(req, res);
     if (!companyId) return;
     try {
-      const respond = await withTenant(pool, companyId, async (client) => {
-        const tx = drizzle(client as unknown as PoolClient);
+      const respond = await withTenant(pool, companyId, async (connection) => {
+        const tx = drizzle(connection as unknown as PoolClient);
         const [client] = await tx.select().from(clients).where(and(
           eq(clients.id, req.params.clientId),
           eq(clients.companyId, companyId),
@@ -123,8 +123,8 @@ export function registerClientRoutes(app: Express): void {
     const parsed = clientPatch.safeParse(req.body);
     if (!parsed.success) return res.status(400).json({ error: "Invalid client update", details: parsed.error.issues });
     try {
-      const respond = await withTenant(pool, companyId, async (client) => {
-        const tx = drizzle(client as unknown as PoolClient);
+      const respond = await withTenant(pool, companyId, async (connection) => {
+        const tx = drizzle(connection as unknown as PoolClient);
         const [client] = await tx.update(clients).set({
           ...parsed.data,
           updatedAt: new Date(),
@@ -146,8 +146,8 @@ export function registerClientRoutes(app: Express): void {
     const companyId = companyIdFor(req, res);
     if (!companyId) return;
     try {
-      const respond = await withTenant(pool, companyId, async (client) => {
-        const tx = drizzle(client as unknown as PoolClient);
+      const respond = await withTenant(pool, companyId, async (connection) => {
+        const tx = drizzle(connection as unknown as PoolClient);
         const [client] = await tx.delete(clients).where(and(
           eq(clients.id, req.params.clientId),
           eq(clients.companyId, companyId),
@@ -167,8 +167,8 @@ export function registerClientRoutes(app: Express): void {
     const companyId = companyIdFor(req, res);
     if (!companyId) return;
     try {
-      const respond = await withTenant(pool, companyId, async (client) => {
-        const tx = drizzle(client as unknown as PoolClient);
+      const respond = await withTenant(pool, companyId, async (connection) => {
+        const tx = drizzle(connection as unknown as PoolClient);
         const [client] = await tx.select({ id: clients.id }).from(clients).where(and(
           eq(clients.id, req.params.clientId),
           eq(clients.companyId, companyId),
@@ -193,8 +193,8 @@ export function registerClientRoutes(app: Express): void {
     const parsed = propertyInput.safeParse(req.body);
     if (!parsed.success) return res.status(400).json({ error: "Invalid property", details: parsed.error.issues });
     try {
-      const respond = await withTenant(pool, companyId, async (client) => {
-        const tx = drizzle(client as unknown as PoolClient);
+      const respond = await withTenant(pool, companyId, async (connection) => {
+        const tx = drizzle(connection as unknown as PoolClient);
         const [client] = await tx.select({ id: clients.id }).from(clients).where(and(
           eq(clients.id, req.params.clientId),
           eq(clients.companyId, companyId),
@@ -225,8 +225,8 @@ export function registerClientRoutes(app: Express): void {
     const parsed = propertyPatch.safeParse(req.body);
     if (!parsed.success) return res.status(400).json({ error: "Invalid property update", details: parsed.error.issues });
     try {
-      const respond = await withTenant(pool, companyId, async (client) => {
-        const tx = drizzle(client as unknown as PoolClient);
+      const respond = await withTenant(pool, companyId, async (connection) => {
+        const tx = drizzle(connection as unknown as PoolClient);
         const [property] = await tx.update(properties).set({
           ...parsed.data,
           updatedAt: new Date(),
@@ -249,8 +249,8 @@ export function registerClientRoutes(app: Express): void {
     const companyId = companyIdFor(req, res);
     if (!companyId) return;
     try {
-      const respond = await withTenant(pool, companyId, async (client) => {
-        const tx = drizzle(client as unknown as PoolClient);
+      const respond = await withTenant(pool, companyId, async (connection) => {
+        const tx = drizzle(connection as unknown as PoolClient);
         const [property] = await tx.delete(properties).where(and(
           eq(properties.id, req.params.propertyId),
           eq(properties.clientId, req.params.clientId),

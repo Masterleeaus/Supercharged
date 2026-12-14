@@ -48,8 +48,8 @@ test("property updates and deletes are bound to property, parent customer and co
 test("all customer routes use the restricted tenant transaction and no global database handle", () => {
   const operations = source.split("app.").filter((part) => /(?:get|post|patch|delete)\("\/api\/desk\/clients/.test(part));
   for (const operation of operations) {
-    assert.match(operation, /withTenant\(pool, companyId, async \(client\)/);
-    assert.match(operation, /const tx = drizzle\(client/);
+    assert.match(operation, /withTenant\(pool, companyId, async \(connection\)/);
+    assert.match(operation, /const tx = drizzle\(connection/);
     assert.doesNotMatch(operation, /\bdb\./);
     assert.match(operation, /\}\);\s*respond\(\);/);
   }
