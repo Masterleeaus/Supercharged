@@ -109,10 +109,11 @@ const propertyColumns: Record<keyof Pick<z.infer<typeof propertyPatch>, "name" |
   notes: "notes",
 };
 
-function patchAssignments<T extends Record<string, unknown>>(data: T, columns: Record<keyof T, string>, values: unknown[]): string[] {
+function patchAssignments<T extends object>(data: T, columns: Record<keyof T, string>, values: unknown[]): string[] {
   const assignments: string[] = [];
+  const record = data as Record<keyof T, unknown>;
   for (const key of Object.keys(columns) as Array<keyof T>) {
-    const value = data[key];
+    const value = record[key];
     if (value !== undefined) {
       values.push(value === "" ? null : value);
       assignments.push(`${columns[key]} = $${values.length}`);
