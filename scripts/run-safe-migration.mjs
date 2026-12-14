@@ -121,6 +121,8 @@ const MIGRATIONS = [
   { file: '0048_service_invoices.sql', required: true },
   // Issue #629: canonical field visits, assignment and completion guards.
   { file: '0049_job_visits.sql', required: true },
+  // Issue #629: current membership and atomic business audit authority.
+  { file: '0050_business_api_authority.sql', required: true },
 ];
 
 const migrationPath = (file) => resolve(rootDir, 'migrations', file);
