@@ -15,6 +15,7 @@ type Operation = { kind: "create"; request: QuoteRequest } | { kind: "status"; i
 async function read<T>(path: string): Promise<T> { return (await apiRequest("GET",path)).json() as Promise<T>; }
 function ErrorNotice({ error }: { error: unknown }) { return error ? <p role="alert" className="rounded border border-destructive p-3 text-sm text-destructive">{error instanceof Error ? error.message : "Request failed."}</p> : null; }
 const selectStyle="h-11 w-full rounded-md border bg-background px-3";
+const canonicalLookup = { staleTime: 0, refetchOnMount: "always", refetchOnWindowFocus: "always" } as const;
 const actionLabels = { sent: "Record as sent", approved: "Record approval", declined: "Record decline", expired: "Mark expired" } as const;
 function QuoteForm({ companyId, submit, pending, busy, retry, discard }: { companyId: string; submit: (request: QuoteRequest) => void; pending: QuoteRequest | null; busy: boolean; retry: () => void; discard: () => void }) {
   const [fields,setFields]=useState(emptyQuote);
@@ -22,18 +23,20 @@ function QuoteForm({ companyId, submit, pending, busy, retry, discard }: { compa
   const [chosenCustomer,setChosenCustomer]=useState<Customer|null>(null);
   const [error,setError]=useState<Error|null>(null);
   const [creationKey]=useState(()=>crypto.randomUUID());
-  const customers=useQuery({queryKey:["quote-customers",companyId,search],queryFn:async()=>scopedRows((await read<{data:Customer[]}>(customerSearchPath(search))).data,companyId),retry:false});
-  const properties=useQuery({queryKey:["quote-properties",companyId,fields.clientId],enabled:!!fields.clientId,queryFn:async()=>{
+  const customers=useQuery({...canonicalLookup,queryKey:["quote-customers",companyId,search],queryFn:async()=>scopedRows((await read<{data:Customer[]}>(customerSearchPath(search))).data,companyId),retry:false});
+  const properties=useQuery({...canonicalLookup,queryKey:["quote-properties",companyId,fields.clientId],enabled:!!fields.clientId,queryFn:async()=>{
     const rows=scopedRows((await read<{data:Property[]}>(propertiesPath(fields.clientId))).data,companyId);
     if(rows.some(p=>p.clientId!==fields.clientId))throw new Error("Property does not belong to this customer.");
     return rows;
   },retry:false});
-  const services=useQuery({queryKey:["quote-services",companyId],queryFn:async()=>scopedRows((await read<{data:Service[]}>(servicesPath)).data,companyId).filter(s=>s.active),retry:false});
+  const services=useQuery({...canonicalLookup,queryKey:["quote-services",companyId],queryFn:async()=>scopedRows((await read<{data:Service[]}>(servicesPath)).data,companyId).filter(s=>s.active),retry:false});
   const selectedService=services.data?.find(s=>s.id===fields.serviceId);
+  const lookupPending=customers.isFetching||services.isFetching||(!!fields.clientId&&properties.isFetching);
+  const lookupFailed=customers.isError||services.isError||properties.isError;
   const edit=(key:keyof QuoteFields,value:string)=>setFields(prev=>({...prev,[key]:value}));
   const save=(event:FormEvent)=>{
     event.preventDefault();setError(null);
-    if(busy||pending)return;
+    if(busy||pending||lookupPending||lookupFailed)return;
     try {
       if(!chosenCustomer || chosenCustomer.id!==fields.clientId || !selectedService || (fields.propertyId && !properties.data?.some(p=>p.id===fields.propertyId)))throw new Error("Select records from the current company.");
       submit(quotePayload(fields,creationKey));
@@ -62,7 +65,7 @@ function QuoteForm({ companyId, submit, pending, busy, retry, discard }: { compa
     </fieldset>
     <ErrorNotice error={error}/>
     {pending ? <div className="space-y-3 rounded border p-3"><p className="text-sm">A creation attempt is pending or its result is uncertain. Retry the exact same request to avoid creating a duplicate. Check the saved quote list before discarding it.</p><div className="flex flex-wrap gap-2"><Button type="button" disabled={busy} onClick={retry}>{busy?"Saving…":"Retry same quote"}</Button><Button type="button" variant="outline" disabled={busy} onClick={discard}>Check list and discard attempt</Button></div></div>
-      : <Button type="submit" disabled={busy||!chosenCustomer||!selectedService||!!customers.error||!!services.error||!!properties.error}>Create draft quote</Button>}
+      : <Button type="submit" disabled={busy||lookupPending||lookupFailed||!chosenCustomer||!selectedService}>Create draft quote</Button>}
   </form>;
 }
 function QuoteDetails({ quote, busy, perform }: { quote: Quote; busy: boolean; perform: (op: Operation) => void }) {
@@ -70,7 +73,7 @@ function QuoteDetails({ quote, busy, perform }: { quote: Quote; busy: boolean; p
   const [confirm,setConfirm]=useState<Exclude<QuoteStatus,"draft">|null>(null);
   const [error,setError]=useState<Error|null>(null);
   const amount=(cents:number)=>quoteMoney(cents,quote.currency);
-  const customer=useQuery({queryKey:["quote-customer-detail",quote.companyId,quote.clientId],queryFn:async()=>{const q=scopedRows([(await read<{data:Customer}>(customerPath(quote.clientId))).data],quote.companyId)[0];if(q.id!==quote.clientId)throw new Error("Customer changed unexpectedly.");return q;},retry:false});
+  const customer=useQuery({...canonicalLookup,queryKey:["quote-customer-detail",quote.companyId,quote.clientId],queryFn:async()=>{const q=scopedRows([(await read<{data:Customer}>(customerPath(quote.clientId))).data],quote.companyId)[0];if(q.id!==quote.clientId)throw new Error("Customer changed unexpectedly.");return q;},retry:false});
   return <Card className="space-y-4 p-4 md:p-6">
     <div className="flex flex-wrap justify-between gap-2"><h2 className="text-lg font-semibold">{quote.serviceName??"Existing quote"}</h2><span className="capitalize">{quote.status}</span></div>
     <p className="text-sm">{customer.isSuccess ? customer.data.name : "Customer "+quote.clientId}</p><ErrorNotice error={customer.error}/>
@@ -94,13 +97,13 @@ function Workspace({companyId}:{companyId:string}) {
   const mutation=useMutation({
     mutationFn:async(op:Operation)=>{
       if(op.kind==="create"){
-        const body=await(await apiRequest("POST",quotesPath,op.request)).json() as {data:{quote:Quote;created:boolean}};
+        const body=await(await apiRequest("POST",quotesPath,op.request,{expectedCompanyId:companyId})).json() as {data:{quote:Quote;created:boolean}};
         return scopedRows([body.data.quote],companyId)[0].id;
       }
       if(op.kind==="status"){
-        const body=await(await apiRequest("PATCH",quotePath(op.id,"status"),{status:op.status})).json() as {data:Quote};
+        const body=await(await apiRequest("PATCH",quotePath(op.id,"status"),{status:op.status},{expectedCompanyId:companyId})).json() as {data:Quote};
         const q=scopedRows([body.data],companyId)[0];if(q.id!==op.id)throw new Error("Quote changed unexpectedly.");
-      }else{await apiRequest("POST",quotePath(op.id,"job"),{title:op.title});}
+      }else{await apiRequest("POST",quotePath(op.id,"job"),{title:op.title},{expectedCompanyId:companyId});}
       return op.id;
     },
     onSuccess:async(id,op)=>{if(op.kind==="create"){setPending(null);setFormVersion(v=>v+1);setFilter("all");}setSelected(id);await client.invalidateQueries({queryKey:key});},

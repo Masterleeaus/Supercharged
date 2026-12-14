@@ -117,7 +117,7 @@ function Workspace({companyId}:{companyId:string}){
   const [uncertain,setUncertain]=useState(false);
   const list=useQuery({queryKey:key,queryFn:async()=>scopedRows((await read<{data:Job[]}>(jobsPath)).data,companyId),retry:false});
   const refresh=()=>Promise.all([client.invalidateQueries({queryKey:key}),client.invalidateQueries({queryKey:["business-visits",companyId]}),client.invalidateQueries({queryKey:["business-quotes",companyId]})]);
-  const mutation=useMutation({mutationFn:async(op:Operation)=>{const body=await(await apiRequest(op.method,op.path,op.body)).json() as {data:Job|Visit};scopedRows([body.data],companyId);},onSuccess:async()=>{await refresh();},onError:async(_error,op)=>{if(op.visitCreation)setUncertain(true);await refresh();},retry:false});
+  const mutation=useMutation({mutationFn:async(op:Operation)=>{const body=await(await apiRequest(op.method,op.path,op.body,{expectedCompanyId:companyId})).json() as {data:Job|Visit};scopedRows([body.data],companyId);},onSuccess:async()=>{await refresh();},onError:async(_error,op)=>{if(op.visitCreation)setUncertain(true);await refresh();},retry:false});
   const rows=list.isSuccess?list.data.filter(j=>filter==="all"||j.status===filter):[];
   const job=list.isSuccess?list.data.find(j=>j.id===selected):undefined;
   return <div className="space-y-5"><header><h1 className="text-2xl font-semibold">Jobs</h1><p className="text-muted-foreground">Manage approved quote jobs, field visits, staff and completion evidence.</p></header><ErrorNotice error={mutation.error}/>

@@ -115,6 +115,17 @@ const MIGRATIONS = [
   { file: '0044_clients_properties.sql', required: true },
   // #251/#629: make the existing audit receipt tenant scope explicit on legacy installs.
   { file: '0044a_audit_company_scope.sql', required: true },
+  // Issue #629: one company-owned service catalogue for quoting and scheduling.
+  { file: '0046_business_services.sql', required: true },
+  // Issue #629: canonical quote and work-order persistence.
+  { file: '0047_quote_job_foundation.sql', required: true },
+  // Issue #629: service invoicing and append-only receipt ledger.
+  { file: '0048_service_invoices.sql', required: true },
+  // Issue #629: canonical field visits, assignment and completion guards.
+  { file: '0049_job_visits.sql', required: true },
+  // Issue #629: current membership and atomic business audit authority.
+  { file: '0050_business_api_authority.sql', required: true },
+  { file: '0051_quote_price_snapshots.sql', required: true },
 ];
 
 const migrationPath = (file) => resolve(rootDir, 'migrations', file);
