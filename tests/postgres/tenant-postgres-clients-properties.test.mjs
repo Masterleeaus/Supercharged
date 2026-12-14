@@ -3,6 +3,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import pg from 'pg';
+import { withTenant } from '../../server/infrastructure/database/tenant-context.ts';
 import { createScratchDatabase, enabled, ensureRestrictedRole, readMigration } from './support/tenancy-migration-chain.mjs';
 
 const SKIP = enabled ? false : 'set TENANT_PG_DISPOSABLE=true and TEST_DATABASE_URL (or TENANT_PG_INTEGRATION_URL)';
@@ -13,6 +14,7 @@ const UNKNOWN = '99999999-9999-4999-8999-999999999999';
 async function withDb(work) {
   const scratch = await createScratchDatabase();
   const client = new pg.Client({ connectionString: scratch.url });
+  const tenantPool = new pg.Pool({ connectionString: scratch.url });
   await client.connect();
   try {
     await ensureRestrictedRole(client);
@@ -22,15 +24,16 @@ async function withDb(work) {
       created_at timestamp NOT NULL DEFAULT now(),
       updated_at timestamp NOT NULL DEFAULT now()
     )`);
-    await work(client);
+    await work(client, tenantPool);
   } finally {
+    await tenantPool.end();
     await client.end();
     await scratch.drop();
   }
 }
 
 test('fresh clients/properties schema is created, tenant-isolated and referentially safe', { skip: SKIP }, async () => {
-  await withDb(async (client) => {
+  await withDb(async (client, tenantPool) => {
     await client.query('INSERT INTO companies (id, name) VALUES ($1, \'Alpha\'), ($2, \'Beta\')', [A, B]);
     await client.query(readMigration('0044_clients_properties'));
     await client.query(readMigration('0044_clients_properties'));
@@ -60,14 +63,24 @@ test('fresh clients/properties schema is created, tenant-isolated and referentia
       /foreign key/i,
     );
 
-    await client.query('BEGIN');
-    await client.query('SET ROLE desk_app');
-    await client.query("SELECT set_config('app.company_id', $1, true)", [A]);
-    const clients = await client.query('SELECT name FROM clients ORDER BY name');
-    const properties = await client.query('SELECT address FROM properties ORDER BY address');
-    assert.deepEqual(clients.rows.map(row => row.name), ['Alpha customer']);
-    assert.deepEqual(properties.rows.map(row => row.address), ['A street']);
-    await client.query('ROLLBACK');
+    const scoped = await withTenant(tenantPool, A, async (tenant) => {
+      const clients = await tenant.query<{ name: string }>('SELECT name FROM clients ORDER BY name');
+      const properties = await tenant.query<{ address: string }>('SELECT address FROM properties ORDER BY address');
+      return {
+        clients: clients.rows.map(row => row.name),
+        properties: properties.rows.map(row => row.address),
+      };
+    });
+    assert.deepEqual(scoped.clients, ['Alpha customer']);
+    assert.deepEqual(scoped.properties, ['A street']);
+
+    await assert.rejects(
+      withTenant(tenantPool, A, (tenant) => tenant.query(
+        'INSERT INTO clients (company_id, name) VALUES ($1, $2)',
+        [B, 'Cross-company write'],
+      )),
+      { code: '42501' },
+    );
 
     // Exercise write policies using the actual restricted application role.
     const asCompanyA = async (work) => {
