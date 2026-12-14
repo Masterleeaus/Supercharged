@@ -116,6 +116,12 @@ BEGIN
   END IF;
 END $existing_rows$;
 
+ALTER TABLE public.clients ALTER COLUMN company_id SET NOT NULL;
+ALTER TABLE public.clients ALTER COLUMN name SET NOT NULL;
+ALTER TABLE public.properties ALTER COLUMN company_id SET NOT NULL;
+ALTER TABLE public.properties ALTER COLUMN client_id SET NOT NULL;
+ALTER TABLE public.properties ALTER COLUMN address SET NOT NULL;
+
 CREATE TEMP TABLE _0044_company_ids (id uuid PRIMARY KEY) ON COMMIT DROP;
 
 INSERT INTO pg_temp._0044_company_ids (id)
