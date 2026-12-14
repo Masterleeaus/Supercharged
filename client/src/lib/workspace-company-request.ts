@@ -1,21 +1,38 @@
 // Client-side stale-form guard only. Server JWT verification and membership
 // remain authoritative. Check the exact bearer that will go on the request.
+function workspaceClaims(authorization: string | null | undefined): { companyId?: unknown; userId?: unknown } | null {
+  try {
+    const match = /^Bearer [A-Za-z0-9_-]+\.([A-Za-z0-9_-]+)\.[A-Za-z0-9_-]+$/i.exec(authorization ?? "");
+    if (match) {
+      const payload: unknown = JSON.parse(atob(match[1].replace(/-/g, "+").replace(/_/g, "/")));
+      if (payload && typeof payload === "object") return payload;
+    }
+  } catch {
+    // Unreadable claims must never fall back to cookie authorization.
+  }
+  return null;
+}
+
+export function validWorkspaceActor(value: unknown): value is string {
+  return typeof value === "string" && value.length > 0 && value.length <= 128 &&
+    value.trim() === value && !/\s/.test(value);
+}
+
+export function workspaceActorId(authorization: string | null | undefined, expectedCompanyId: string): string {
+  const claims = workspaceClaims(authorization);
+  if (expectedCompanyId && claims?.companyId === expectedCompanyId && validWorkspaceActor(claims.userId)) return claims.userId;
+  throw new Error("Your payment session changed. Reload the workspace before saving.");
+}
+
 export function checkedWorkspaceAuthorization(
   authorization: string | null | undefined,
   expectedCompanyId: string,
+  expectedActorId?: string,
 ): string {
-  if (authorization && expectedCompanyId) {
-    try {
-      const match = /^Bearer [A-Za-z0-9_-]+\.([A-Za-z0-9_-]+)\.[A-Za-z0-9_-]+$/i.exec(authorization);
-      if (match) {
-        const payload: unknown = JSON.parse(atob(match[1].replace(/-/g, "+").replace(/_/g, "/")));
-        if (payload && typeof payload === "object" && "companyId" in payload && payload.companyId === expectedCompanyId) {
-          return authorization;
-        }
-      }
-    } catch {
-      // Treat an unreadable claim the same as a missing or different company.
-    }
+  const claims = workspaceClaims(authorization);
+  if (authorization && expectedCompanyId && claims?.companyId === expectedCompanyId &&
+      (expectedActorId === undefined || (validWorkspaceActor(expectedActorId) && claims.userId === expectedActorId))) {
+    return authorization;
   }
-  throw new Error("Your company session changed. Reload the workspace before saving.");
+  throw new Error("Your company or user session changed. Reload the workspace before saving.");
 }
