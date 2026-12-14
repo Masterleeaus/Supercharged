@@ -14,13 +14,13 @@ This is an execution model, not a change to product architecture. Supercharged r
 
 | Agent | Primary responsibility | Initial issue areas |
 |---|---|---|
-| ChatGPT | Programme coordination, architecture decisions, dependency mapping, issue decomposition, independent review, integration and release verification | #615, #636, #473; review all streams; take implementation work only when explicitly assigned |
+| ChatGPT | **Primary Supercharged implementation and integration owner** for donor consolidation: inspect donor source, port/adapt MVP capabilities into Supercharged, own target-domain code and PRs for #629/#630, run tests, integrate and merge only after independent checks. Also coordinates #615/#636/#473. | #629 Sorted and #630 Scheduled (sequential bounded slices); target-code integration and PR merge authority; #615/#636/#473 coordination |
 | Claude account 1 | Platform foundations: native auth, tenancy, shared AI runtime, connectors, security and platform contracts | #471, #194, #250–#254; #474 only if the minimal Assistant is non-blocking; #476 is Post-MVP |
-| Claude account 2 | Product/domain consolidation: donor inventory and migration into Supercharged modules | #629 Sorted and #630 Scheduled MVP slices only; #631 Skilled is Post-MVP |
+| Claude account 2 | **Donor-source analyst and migration mapper**: inspect Sorted/Scheduled source, map capabilities and provenance to the agreed MVP, identify reusable code and dependencies, prepare precise source-to-target plans and review evidence. No overlapping writes to Supercharged domain code. | Read-only source analysis for #629/#630; source maps, acceptance/test cases and PR review support; #631 Skilled is Post-MVP |
 
 These are default lanes, not permission to edit every file in a category. Work is assigned at issue and file-boundary level. If a dependency crosses lanes, agree the interface and owner before coding.
 
-## Non-negotiable rules
+## Active allocation and implementation authority\n\nEffective immediately, ChatGPT is the accountable implementation owner for the Supercharged target-side Sorted/Scheduled MVP consolidation. ChatGPT may create branches, change target code, open PRs, run checks and merge its own migration PRs only after a separate review and all required CI/security gates pass. This replaces the earlier rule that ChatGPT takes implementation work only when explicitly assigned.\n\nClaude account 1 retains exclusive ownership of platform foundation files/issues (#471, #194, #250–#254) unless an explicit handoff is recorded. Claude account 2 works from donor repositories and produces source-to-target maps, provenance, behaviour notes and test/acceptance cases; it must not edit the same Supercharged target files or schemas as ChatGPT. If a donor finding requires target changes, hand it to ChatGPT with exact source commit/path and proposed adaptation.\n\nChatGPT owns #629 and #630 implementation sequencing, but must not edit a schema, migration sequence, auth/tenant contract, package manifest or lockfile while Claude account 1 owns it. Agree interfaces and file ownership first. Work #629 first, then #630, except for isolated security fixes that can be safely completed without schema conflicts. Skilled #631 remains Post-MVP.\n\nMerging means selectively adapting required capabilities into the single Supercharged app—not merging entire donor repositories, histories, app shells, auth systems or databases. Every coherent slice uses a branch and PR; never push directly to main. ChatGPT may merge only after independent review (Claude account 1 or another reviewer not authoring that slice), required CI passes, migrations/rollback are reviewed, and tenant/security acceptance is satisfied. If independent review is unavailable, leave the PR open.\n\n## Non-negotiable rules
 
 1. **One issue, one accountable implementation owner.** A reviewer is not a second implementer.
 2. **One active writer per shared file.** Do not concurrently change the same schema, migration sequence, lockfile, API contract, generated file or component.
@@ -77,7 +77,7 @@ Every PR description must include:
 4. Deliver and test the MVP journey: customer/service → booking → quote → job → staff assignment → completion/evidence → invoice → payment status.
 5. Run cross-module regression, tenant isolation, migration reconciliation, security and production-readiness gates (#473).
 
-Parallelism should follow the dependency graph. Do not let two agents independently implement the same prerequisite.
+Parallelism should follow the dependency graph. Claude account 2 can map donor capabilities while ChatGPT implements a different, already-understood target slice; neither may edit the same target files. Claude account 1 owns platform prerequisites. Do not let two agents independently implement the same prerequisite.
 
 ## Ownership register
 
@@ -86,8 +86,8 @@ The issue comment is the live claim record. Keep this table current when assignm
 | Workstream | Default agent | Active issue | Branch / files | Status |
 |---|---|---|---|---|
 | Platform foundations | Claude account 1 | Unclaimed until explicitly posted | To be recorded in issue comment | Not started |
-| Domain/donor consolidation | Claude account 2 | Unclaimed until explicitly posted | To be recorded in issue comment | Not started |
-| Programme coordination/review | ChatGPT | #615, #636, #473 | Documentation, issue/PR review; implementation only when assigned | Active |
+| Supercharged target implementation/integration | ChatGPT | #629 then #630 | ChatGPT-owned branches and PRs; avoid Claude 1 shared schema/auth files | Active — claim recorded per slice |\n| Donor source analysis and mapping | Claude account 2 | #629/#630 (source-side only) | Donor repositories; no overlapping Supercharged target writes | Ready for source mapping |
+| Programme coordination/review | ChatGPT | #615, #636, #473 | Roadmap, execution docs, release coordination | Active |
 
 Do not infer that a default lane means an issue has been claimed or implementation has started.
 
