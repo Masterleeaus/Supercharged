@@ -41,9 +41,20 @@ The review above said mounting a module behind a route needs the review repeated
 | 17 | Write tools | None is registered. A future write tool still needs an approved, unexpired, single-use approval for `mcp:<tool>` bound to the same parameters hash and company. | Pass. `mcp-read-tools.test.mjs` |
 | 18 | Scope guard | Only `workforce-comms-routes.ts` may import the MCP module, and only `mount.ts`. Any other import fails the build. | Pass. `mcp-internal-only.test.mjs` |
 
+## Client review: MCP client (#383 Task 3, 14 December 2026)
+
+`server/integrations/voltagent/mcp/client.ts` calls tools on an outside MCP server. It adds no dependency and is not wired to any agent run.
+
+| # | Area | Finding | Result |
+| --- | --- | --- | --- |
+| 19 | Outbound reach | https only, no user, password or fragment in the address, no redirect followed. Production passes the pinned HTTP client, which refuses private addresses. | Pass. `mcp-client.test.mjs` |
+| 20 | Tool scope | Only tools in the company's `allowedTools` list can be listed or called. Anything else is refused before a request is sent. | Pass. `mcp-client.test.mjs` |
+| 21 | Prompt injection | Every result is returned as `untrusted: true` text, capped in length. A caller must treat it as data. | Pass. `mcp-client.test.mjs` |
+| 22 | Error leakage | Errors carry fixed codes. The server's own error text, the network error and the token are never echoed. | Pass. `mcp-client.test.mjs` |
+
 ## Open items that stay with the owner
 
-- W9 in #383: read tools, the internal route and the approval check are done. The MCP client (Task 3) is reviewed separately when it is built. No write tool is registered.
+- W9 in #383: read tools, the internal route and the approval check are done. The MCP client (Task 3) is built and reviewed above, but not wired to any agent run yet. No write tool is registered.
 - Gate G5 covers the code as it stands. Mounting any of these modules behind a route is a new change and needs this review repeated for the route.
 
 ## How to re-run

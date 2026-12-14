@@ -20,6 +20,7 @@ Each file below is original code. Its header says so, and the provenance scan fo
 - mcp/read-tools.ts
 - mcp/route.ts
 - mcp/mount.ts
+- mcp/client.ts
 - model/adapter.ts
 - model/chat-provider.ts
 - rag/chunker.ts

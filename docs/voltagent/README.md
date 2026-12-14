@@ -40,6 +40,7 @@ Nothing mounts a route from these flags yet.
 | `mcp/read-tools.ts` | First read tools (pending approvals, connector health, agent roster) and the single-use approval check | W9 (#383) | No |
 | `mcp/route.ts` | Internal JSON-RPC route for the MCP registry at /api/internal/mcp, admin only | W9 (#383) | No |
 | `mcp/mount.ts` | Mounts the internal MCP route only when VOLTAGENT_MCP_ENABLED is on | W9 (#383) | No |
+| `mcp/client.ts` | MCP client for outside servers: https only, allowed tools only, results returned as untrusted text; not wired to agent runs | W9 (#383) | No |
 | `guardrails/adapter.ts`, `citations/adapter.ts` | Guardrails (fail closed) and citations | W10 (#384) | No |
 | `voice/spike.ts` | Voice spike | W11 (#385) | No |
 | `flags.ts`, `guard.ts` | Flags (all off) and the VoltOps key guard, run from `server/pre-boot.ts` | Foundation (#393) | Guard only |
