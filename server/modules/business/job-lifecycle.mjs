@@ -48,6 +48,8 @@ export function planVisitTransition(companyId, job, visit, next, now) {
   if (!visits.has(next)) throw Error('Invalid visit status');
   if (next === visit.status) return null;
   if (terminal.has(job.status) || !visitEdges[visit.status].includes(next)) throw Error('Invalid visit transition');
+  if (next !== 'cancelled' && job.status === 'draft') throw Error('Schedule job before recording visit activity');
+  if (next === 'completed' && job.status !== 'in_progress') throw Error('Start job before completing visit');
   if (next !== 'cancelled' && !id(visit.assignedUserId)) throw Error('Staff assignment required');
   if (next === 'arrived') return Object.freeze({ status: next, arrivedAt: at });
   if (next === 'completed') return Object.freeze({ status: next, completedAt: at });
@@ -81,8 +83,12 @@ export function planJobTransition(companyId, job, next, now, snapshot) {
   if (!jobEdges[job.status].includes(next)) throw Error('Invalid job transition');
   const rows = snapshot?.visits;
   visitSnapshot(job, rows);
-  if (next === 'scheduled' && !rows.some(row => row.status === 'scheduled')) throw Error('Scheduled visit required');
-  if (next === 'in_progress' && !rows.some(row => ['arrived', 'in_progress'].includes(row.status) && id(row.assignedUserId))) throw Error('Active assigned visit required');
+  // Historical visits could advance before their parent. Allow an explicit
+  // normal parent transition using persisted assigned activity as evidence;
+  // never rewind a visit or bypass the completion evidence gate.
+  const recordedActivity = row => ['arrived', 'in_progress', 'completed'].includes(row.status) && id(row.assignedUserId);
+  if (next === 'scheduled' && !rows.some(row => row.status === 'scheduled' || recordedActivity(row))) throw Error('Scheduled visit required');
+  if (next === 'in_progress' && !rows.some(recordedActivity)) throw Error('Active assigned visit required');
   if (next === 'cancelled' && rows.some(row => !terminal.has(row.status))) throw Error('Cancel outstanding visits first');
   if (next === 'completed') {
     assertJobCompletion(companyId, job, rows, snapshot.signoffs, snapshot.criteria);
