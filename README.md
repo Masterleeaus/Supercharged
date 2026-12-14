@@ -1,3 +1,9 @@
+## Definitive Titan Zero product direction — 14 December 2026
+
+> SUPERCHARGED IS THE ONLY TITAN ZERO BUSINESS APPLICATION. The canonical public website is https://titanzero.io; the canonical platform entry point is https://titanzero.pro. Sorted, Scheduled and Skilled are donor repositories whose required capabilities are to become modular domains inside Supercharged. Central/Logto is being retired; Supercharged owns native authentication, company membership, permissions, subscriptions and platform orchestration. External services use Supercharged connector OAuth and credential vaults, not Logto. Front Desk remains the WordPress plugin and retains standalone Free local booking. This direction supersedes any older multi-app, Central/Logto, separate-product or shared-identity-provider language below. Master roadmap: https://github.com/Masterleeaus/Supercharged/issues/615.
+
+---
+
 # SuperchargedAt.Work — communications, AI workforce and business connectors
 
 **Repository:** `Masterleeaus/Supercharged` · **Document review:** 18 November 2026 · **Package:** `agentlabs` (legacy internal identifier, retained for compatibility)
