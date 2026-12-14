@@ -2,6 +2,12 @@
 
 > Shared rules: [AI execution guide](README.md). Programme: [#636](https://github.com/Masterleeaus/Supercharged/issues/636).
 
+## Live ownership roster
+
+Read the [live agent roster #654](https://github.com/Masterleeaus/Supercharged/issues/654) and the owning issue/PR before claiming or editing work. Only a verified Running allocation before its listed Melbourne expiry reserves the named scope. Queued work does not reserve files. Check for an existing writer even after expiry or when a lane has no active row. Never overlap active claims on shared files, schemas, migrations, runner, journal, or contracts.
+
+This roster is a read-only coordination reference for Claude, not a new reporting or assignment channel. Keep your existing platform claims and handoffs on the relevant GitHub issue/PR. Coordinate around an active ChatGPT file reservation through that issue before overlapping platform or migration work.
+
 ## Mission
 
 Own MVP platform runtime foundations: native authentication, sessions, company membership resolution, tenant context/transactions, security middleware and stable internal contracts. Provide a timely company-context and transaction API handoff so ChatGPT can implement Sorted/Scheduled business modules. Independently review ChatGPT's business schema and migration work.
