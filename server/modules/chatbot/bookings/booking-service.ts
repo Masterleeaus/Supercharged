@@ -191,8 +191,8 @@ export interface BookingService {
     staffUserId: unknown,
     input: unknown,
   ): Promise<{ timeOff: TimeOffRecord; overlappingBookings: AppointmentRecord[] }>;
-  /** False when no such time off belongs to the company. */
-  removeTimeOff(companyId: string, timeOffId: unknown): Promise<boolean>;
+  /** False when no such time off belongs to this staff member in the company. */
+  removeTimeOff(companyId: string, staffUserId: unknown, timeOffId: unknown): Promise<boolean>;
 }
 
 function toIso(date: Date): string {
@@ -764,10 +764,10 @@ export function createBookingService(deps: BookingServiceDeps): BookingService {
       return { timeOff, overlappingBookings };
     },
 
-    async removeTimeOff(companyId, timeOffId) {
+    async removeTimeOff(companyId, staffUserId, timeOffId) {
       const scope = requireCompanyId(companyId);
       ensureEnabled();
-      return storage.deleteTimeOff(scope, validateTimeOffId(timeOffId));
+      return storage.deleteTimeOff(scope, validateStaffUserId(staffUserId), validateTimeOffId(timeOffId));
     },
 
     async listReminders(companyId, appointmentId) {

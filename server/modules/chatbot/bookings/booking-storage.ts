@@ -181,8 +181,8 @@ export interface BookingStorage {
    * never both slip through. Existing bookings are left as they are.
    */
   insertTimeOff(companyId: string, input: NewTimeOff, now: Date): Promise<TimeOffRecord>;
-  /** False when no such time off belongs to the company. */
-  deleteTimeOff(companyId: string, id: string): Promise<boolean>;
+  /** False when no such time off belongs to this staff member in the company. */
+  deleteTimeOff(companyId: string, staffUserId: string, id: string): Promise<boolean>;
 
   /** Returns null when the appointment does not belong to companyId. */
   insertReminder(companyId: string, input: NewReminder, now: Date): Promise<ReminderRecord | null>;
@@ -465,8 +465,10 @@ export function createMemoryBookingStorage(seed: MemoryBookingSeed = {}): Bookin
       return copy(record);
     },
 
-    async deleteTimeOff(companyId, id) {
-      return readBucket(timeOff, requireCompanyId(companyId)).delete(id);
+    async deleteTimeOff(companyId, staffUserId, id) {
+      const rows = readBucket(timeOff, requireCompanyId(companyId));
+      if (rows.get(id)?.staffUserId !== staffUserId) return false;
+      return rows.delete(id);
     },
 
     async insertReminder(companyId, input, now) {

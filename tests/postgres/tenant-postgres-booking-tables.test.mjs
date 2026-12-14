@@ -698,8 +698,8 @@ test('0055 service: staff hours and time off shape availability and bookings on 
     const after = await f.service.getAvailability(A, cal.id, { ...range, staff_user_id: STAFF });
     assert.ok(!after.slots.some((s) => s.start === T1 || s.start === T2));
     assert.equal((await f.service.listTimeOff(B, STAFF, range)).length, 0);
-    assert.equal(await f.service.removeTimeOff(B, timeOff.id), false);
-    assert.equal(await f.service.removeTimeOff(A, timeOff.id), true);
+    assert.equal(await f.service.removeTimeOff(B, STAFF, timeOff.id), false);
+    assert.equal(await f.service.removeTimeOff(A, STAFF, timeOff.id), true);
     await f.service.book(A, { ...body(cal.id, T2, T3), staff_user_id: STAFF });
     assert.equal(await f.service.clearStaffHours(A, STAFF), true);
     await f.service.book(A, { ...body(cal.id, ...evening), staff_user_id: STAFF });

@@ -334,10 +334,10 @@ export const bookingQueries = {
       .returning();
   },
 
-  deleteTimeOff(db: Executor, companyId: string, id: string) {
+  deleteTimeOff(db: Executor, companyId: string, staffUserId: string, id: string) {
     return db
       .delete(staffTimeOff)
-      .where(and(eq(staffTimeOff.companyId, companyId), eq(staffTimeOff.id, id)))
+      .where(and(eq(staffTimeOff.companyId, companyId), eq(staffTimeOff.staffUserId, staffUserId), eq(staffTimeOff.id, id)))
       .returning({ id: staffTimeOff.id });
   },
 
@@ -957,8 +957,8 @@ export function createDrizzleBookingStorage(options: DrizzleBookingStorageOption
       });
     },
 
-    async deleteTimeOff(companyId, id) {
-      const rows = await bookingQueries.deleteTimeOff(db, requireCompanyId(companyId), id);
+    async deleteTimeOff(companyId, staffUserId, id) {
+      const rows = await bookingQueries.deleteTimeOff(db, requireCompanyId(companyId), staffUserId, id);
       return rows.length > 0;
     },
 

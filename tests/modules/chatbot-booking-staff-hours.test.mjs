@@ -271,9 +271,10 @@ test('hours and time off stay inside one company', async () => {
   const { timeOff } = await h.service.addTimeOff(CO_A, 'user-ana', { starts_at: NOON, ends_at: plusMinutes(NOON, 60) });
   assert.equal(await h.service.getStaffHours(CO_B, 'user-ana'), null);
   assert.deepEqual(await h.service.listTimeOff(CO_B, 'user-ana', DAY), []);
-  assert.equal(await h.service.removeTimeOff(CO_B, timeOff.id), false);
+  assert.equal(await h.service.removeTimeOff(CO_B, 'user-ana', timeOff.id), false);
   assert.equal((await h.service.listTimeOff(CO_A, 'user-ana', DAY)).length, 1);
-  assert.equal(await h.service.removeTimeOff(CO_A, timeOff.id), true);
+  assert.equal(await h.service.removeTimeOff(CO_A, 'user-ben', timeOff.id), false);
+  assert.equal(await h.service.removeTimeOff(CO_A, 'user-ana', timeOff.id), true);
   assert.deepEqual(await h.service.listTimeOff(CO_A, 'user-ana', DAY), []);
 });
 
@@ -305,7 +306,7 @@ test('bad hours and time off are refused', async () => {
     h.service.addTimeOff(CO_A, 'user-ana', { starts_at: NOON, ends_at: plusMinutes(NOON, 60), reason: 'x'.repeat(501) }),
     422,
   );
-  await rejectsStatus(h.service.removeTimeOff(CO_A, 'not-a-uuid'), 422);
+  await rejectsStatus(h.service.removeTimeOff(CO_A, 'user-ana', 'not-a-uuid'), 422);
 });
 
 test('intersectWindows keeps only the shared parts', () => {
