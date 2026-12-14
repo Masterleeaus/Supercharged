@@ -35,33 +35,62 @@ test("printable invoice export uses verified customer and integer server totals"
 });
 
 const memoryStore=()=>{const data=new Map();return {getItem:k=>data.get(k)??null,setItem:(k,v)=>data.set(k,v),removeItem:k=>data.delete(k)};};
-test("legacy retry migrates without changing its identity and survives a new session",()=>{
- const durable=memoryStore(),legacy=memoryStore(),p=paymentPayload(invoice,"10","cash","legacy-key"),key=paymentStorageKey(co,id);
- legacy.setItem(key,JSON.stringify(p));assert.deepEqual(readPaymentJournal(invoice,durable,legacy),p);
- persistPaymentJournal(invoice,p,durable,legacy);assert.equal(legacy.getItem(key),null);
- assert.deepEqual(readPaymentJournal(invoice,durable,memoryStore()),p);
+const actor="original-user",otherActor="another-user";
+test("owned retry survives a new session but another user cannot read, replace or delete it",async()=>{
+ const durable=memoryStore(),legacy=memoryStore(),p=paymentPayload(invoice,"10","cash","stable-key"),key=paymentStorageKey(co,id);
+ persistPaymentJournal(invoice,actor,p,durable,legacy);
+ const saved=durable.getItem(key);
+ assert.deepEqual(readPaymentJournal(invoice,actor,durable,memoryStore()),p);
+ assert.throws(()=>readPaymentJournal(invoice,otherActor,durable,legacy),/another or unverified session/);
+ assert.throws(()=>persistPaymentJournal(invoice,otherActor,p,durable,legacy));
+ assert.throws(()=>clearPaymentJournal(invoice,otherActor,p,durable,legacy));
+ let calls=0;
+ await assert.rejects(executePaymentAttempt(invoice,otherActor,null,durable,legacy,async()=>{calls++;return p;},async()=>{calls++;return q;}),/another or unverified session/);
+ assert.equal(calls,0);assert.equal(durable.getItem(key),saved);
  const conflicting=paymentPayload(invoice,"20","cash","other-key");
- assert.throws(()=>persistPaymentJournal(invoice,conflicting,durable,legacy));
- legacy.setItem(key,JSON.stringify(conflicting));assert.throws(()=>readPaymentJournal(invoice,durable,legacy));
- legacy.removeItem(key);assert.throws(()=>clearPaymentJournal(invoice,conflicting,durable,legacy));
- assert.deepEqual(readPaymentJournal(invoice,durable,legacy),p);
+ assert.throws(()=>persistPaymentJournal(invoice,actor,conflicting,durable,legacy));
+ assert.throws(()=>clearPaymentJournal(invoice,actor,conflicting,durable,legacy));
+ assert.deepEqual(readPaymentJournal(invoice,actor,durable,legacy),p);
 });
-test("lost response preserves the exact key; explicit retry clears only after receipt",async()=>{
+test("unowned legacy or malformed journal never silently changes ownership or loses its key",()=>{
+ const durable=memoryStore(),legacy=memoryStore(),p=paymentPayload(invoice,"10","cash","legacy-key"),key=paymentStorageKey(co,id);
+ const raw=JSON.stringify(p);
+ legacy.setItem(key,raw);
+ assert.throws(()=>readPaymentJournal(invoice,actor,durable,legacy),/legacy payment/);
+ assert.throws(()=>persistPaymentJournal(invoice,actor,p,durable,legacy));
+ assert.equal(legacy.getItem(key),raw);assert.equal(durable.getItem(key),null);
+ legacy.removeItem(key);
+ for(const invalid of [raw,JSON.stringify({version:2,actorId:actor,companyId:co,invoiceId:id,payment:p}),JSON.stringify({version:1,actorId:actor,companyId:co,invoiceId:job,payment:p}),"null","not-json"]){
+  durable.setItem(key,invalid);
+  assert.throws(()=>readPaymentJournal(invoice,actor,durable,legacy));
+  assert.throws(()=>persistPaymentJournal(invoice,actor,p,durable,legacy));
+  assert.equal(durable.getItem(key),invalid);
+ }
+});
+test("lost response preserves the exact key; explicit same-user retry clears only after receipt",async()=>{
  const durable=memoryStore(),legacy=memoryStore(),p=paymentPayload(invoice,"10","payid","stable-key");
  let creates=0,sends=0;
  const create=async()=>{creates++;return p;};
- await assert.rejects(executePaymentAttempt(invoice,null,durable,legacy,create,async sent=>{sends++;assert.deepEqual(sent,p);throw Error("lost response");}),/lost response/);
- const reopened=memoryStore();assert.deepEqual(readPaymentJournal(invoice,durable,reopened),p);
- await assert.rejects(executePaymentAttempt(invoice,null,durable,reopened,create,async()=>{sends++;return q;}),/Another payment/);
- assert.equal(await executePaymentAttempt(invoice,p,durable,reopened,create,async sent=>{sends++;assert.deepEqual(sent,p);return q;}),q);
- assert.equal(readPaymentJournal(invoice,durable,reopened),null);
- await assert.rejects(executePaymentAttempt(invoice,p,durable,reopened,create,async()=>{sends++;return q;}),/changed in another tab/);
+ await assert.rejects(executePaymentAttempt(invoice,actor,null,durable,legacy,create,async sent=>{sends++;assert.deepEqual(sent,p);throw Error("lost response");}),/lost response/);
+ const reopened=memoryStore();assert.deepEqual(readPaymentJournal(invoice,actor,durable,reopened),p);
+ await assert.rejects(executePaymentAttempt(invoice,actor,null,durable,reopened,create,async()=>{sends++;return q;}),/Another payment/);
+ assert.deepEqual(await executePaymentAttempt(invoice,actor,p,durable,reopened,create,async sent=>{sends++;assert.deepEqual(sent,p);return q;}),{receiptId:q,warning:null});
+ assert.equal(readPaymentJournal(invoice,actor,durable,reopened),null);
+ await assert.rejects(executePaymentAttempt(invoice,actor,p,durable,reopened,create,async()=>{sends++;return q;}),/changed in another tab/);
  assert.equal(creates,1);assert.equal(sends,2);
+});
+test("confirmed receipt is preserved as success when journal cleanup fails",async()=>{
+ const durable=memoryStore(),legacy=memoryStore(),p=paymentPayload(invoice,"10","cash","stable-key");
+ durable.removeItem=()=>{throw Error("storage disabled");};
+ const result=await executePaymentAttempt(invoice,actor,null,durable,legacy,async()=>p,async()=>q);
+ assert.equal(result.receiptId,q);
+ assert.match(result.warning,/Payment recorded/);
+ assert.deepEqual(readPaymentJournal(invoice,actor,durable,legacy),p);
 });
 test("storage errors refuse writes and stale balances require refreshed user review",async()=>{
  const durable=memoryStore(),legacy=memoryStore(),p=paymentPayload(invoice,"10","cash","stable-key");
  durable.setItem=()=>{throw Error("storage disabled");};let sends=0;
- await assert.rejects(executePaymentAttempt(invoice,null,durable,legacy,async()=>p,async()=>{sends++;return q;}),/storage disabled/);
+ await assert.rejects(executePaymentAttempt(invoice,actor,null,durable,legacy,async()=>p,async()=>{sends++;return q;}),/storage disabled/);
  assert.equal(sends,0);
  assert.equal(requireFreshPaymentInvoice(invoice,invoice),invoice);
  assert.throws(()=>requireFreshPaymentInvoice(invoice,{...invoice,status:"partial",paidCents:1000}),/Invoice changed/);
