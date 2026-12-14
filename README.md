@@ -30,7 +30,7 @@ The 2026-11-17 connector and VoltAgent issue groups represent **plans and PR bra
 ## System boundaries
 
 - **Logto:** the canonical identity provider, with its own isolated PostgreSQL database. No Titan application connects to Logto's database.
-- **Central:** OIDC coordination, canonical company/membership context, entitlements, product permissions/contracts and migration governance for the separate shared application PostgreSQL database.
+- **Central (Logto-backed):** the identity and control plane for OIDC, canonical company/membership context, entitlements and product permissions/contracts, plus migration governance for the separate shared application PostgreSQL database. Central is not another customer-facing business workspace.
 - **Supercharged:** the unified customer-facing application/workspace, AI Assistant, five Agent Teams, Smart Tasks, communications, connector orchestration and cross-domain workflow coordination.
 - **Sorted capability:** customers, jobs, quotes, field execution, staff and invoicing. Integrate its workflows into Supercharged; Sorted remains the authoritative domain writer until a tested migration changes ownership.
 - **Scheduled capability:** bookings, calendar, availability, dispatch scheduling and website/page-building. Integrate its workflows into Supercharged; Scheduled remains the authoritative booking writer until a tested migration changes ownership.
@@ -93,5 +93,6 @@ Current integrated delivery is tracked in [Central integration #471](https://git
 
 - **[Titan Central login and Front Desk setup](README_CENTRAL_LOGIN.md)** — every Logto, Central, server and WordPress step to sign in with Central and connect Front Desk.
 - **[Complete README directory](docs/README_DIRECTORY.md)** — direct links to every README-style file in this repository, including component, test, vendor and historical documentation.
+- **[Unified workspace architecture](docs/UNIFIED_WORKSPACE_ARCHITECTURE.md)** — approved target for consolidating Sorted and Scheduled capabilities into one Supercharged workspace while preserving domain authority.
 - **[Documentation index](docs/README.md)** — curated entry point to the main technical guides and developer workflows.
 - **[Seven-repository platform map](https://github.com/Masterleeaus/Central/blob/main/docs/PLATFORM_MAP.md)** — cross-product architecture, ownership and integration boundaries.
