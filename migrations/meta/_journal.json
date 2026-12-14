@@ -316,6 +316,13 @@
       "when": 1796400000000,
       "tag": "0044_clients_properties",
       "breakpoints": true
+    },
+    {
+      "idx": 45,
+      "version": "7",
+      "when": 1796400001000,
+      "tag": "0044a_audit_company_scope",
+      "breakpoints": true
     }
   ]
 }

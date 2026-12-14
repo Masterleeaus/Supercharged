@@ -3,6 +3,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import pg from 'pg';
+import { withTenant } from '../../server/infrastructure/database/tenant-context.ts';
 import { createScratchDatabase, enabled, ensureRestrictedRole, readMigration } from './support/tenancy-migration-chain.mjs';
 
 const SKIP = enabled ? false : 'set TENANT_PG_DISPOSABLE=true and TEST_DATABASE_URL (or TENANT_PG_INTEGRATION_URL)';
@@ -13,6 +14,7 @@ const UNKNOWN = '99999999-9999-4999-8999-999999999999';
 async function withDb(work) {
   const scratch = await createScratchDatabase();
   const client = new pg.Client({ connectionString: scratch.url });
+  const tenantPool = new pg.Pool({ connectionString: scratch.url });
   await client.connect();
   try {
     await ensureRestrictedRole(client);
@@ -22,15 +24,16 @@ async function withDb(work) {
       created_at timestamp NOT NULL DEFAULT now(),
       updated_at timestamp NOT NULL DEFAULT now()
     )`);
-    await work(client);
+    await work(client, tenantPool);
   } finally {
+    await tenantPool.end();
     await client.end();
     await scratch.drop();
   }
 }
 
 test('fresh clients/properties schema is created, tenant-isolated and referentially safe', { skip: SKIP }, async () => {
-  await withDb(async (client) => {
+  await withDb(async (client, tenantPool) => {
     await client.query('INSERT INTO companies (id, name) VALUES ($1, \'Alpha\'), ($2, \'Beta\')', [A, B]);
     await client.query(readMigration('0044_clients_properties'));
     await client.query(readMigration('0044_clients_properties'));
@@ -60,14 +63,29 @@ test('fresh clients/properties schema is created, tenant-isolated and referentia
       /foreign key/i,
     );
 
-    await client.query('BEGIN');
-    await client.query('SET ROLE desk_app');
-    await client.query("SELECT set_config('app.company_id', $1, true)", [A]);
-    const clients = await client.query('SELECT name FROM clients ORDER BY name');
-    const properties = await client.query('SELECT address FROM properties ORDER BY address');
-    assert.deepEqual(clients.rows.map(row => row.name), ['Alpha customer']);
-    assert.deepEqual(properties.rows.map(row => row.address), ['A street']);
-    await client.query('ROLLBACK');
+    const scoped = await withTenant(tenantPool, A, async (tenant) => {
+      const clients = await tenant.query('SELECT name FROM clients ORDER BY name');
+      const properties = await tenant.query('SELECT address FROM properties ORDER BY address');
+      return {
+        clients: clients.rows.map(row => row.name),
+        properties: properties.rows.map(row => row.address),
+      };
+    }, { appRole: 'desk_app' });
+    assert.deepEqual(scoped.clients, ['Alpha customer']);
+    assert.deepEqual(scoped.properties, ['A street']);
+    const scopedB = await withTenant(tenantPool, B, async (tenant) => {
+      const clients = await tenant.query('SELECT name FROM clients ORDER BY name');
+      return clients.rows.map(row => row.name);
+    }, { appRole: 'desk_app' });
+    assert.deepEqual(scopedB, ['Beta customer']);
+
+    await assert.rejects(
+      withTenant(tenantPool, A, (tenant) => tenant.query(
+        'INSERT INTO clients (company_id, name) VALUES ($1, $2)',
+        [B, 'Cross-company write'],
+      ), { appRole: 'desk_app' }),
+      { code: '42501' },
+    );
 
     // Exercise write policies using the actual restricted application role.
     const asCompanyA = async (work) => {
@@ -164,5 +182,50 @@ test('upgrade reconciles existing client/property company IDs before adding FKs'
       client.query('INSERT INTO properties (company_id, client_id, address) VALUES ($1, $2, $3)', [A, '22222222-2222-4222-8222-222222222222', 'invalid parent']),
       /foreign key/i,
     );
+  });
+});
+
+test('customer mutation and canonical audit receipt commit or roll back together', { skip: SKIP }, async () => {
+  await withDb(async (client, tenantPool) => {
+    const { recordCustomerMutation } = await import('../../server/routes/core/customer-audit.ts');
+    await client.query('INSERT INTO companies (id, name) VALUES ($1, $2), ($3, $4)', [A, 'Alpha', B, 'Beta']);
+    await client.query(readMigration('0044_clients_properties'));
+    // Legacy audit shape from 0000 (no company_id). Exercise the actual skip and upgrade migrations.
+    await client.query(`CREATE TABLE audit_logs (
+      id varchar PRIMARY KEY DEFAULT gen_random_uuid(), user_id varchar,
+      action text NOT NULL, resource_type text, resource_id varchar, metadata jsonb,
+      severity text NOT NULL DEFAULT 'info', created_at timestamp NOT NULL DEFAULT now()
+    )`);
+    await client.query("INSERT INTO audit_logs (action, resource_type) VALUES ('user.login', 'legacy')");
+    await client.query(readMigration('0031_tenant_rls_company_tables'));
+    assert.equal((await client.query("SELECT column_name FROM information_schema.columns WHERE table_schema='public' AND table_name='audit_logs' AND column_name='company_id'")).rows.length, 0);
+    await client.query(readMigration('0044a_audit_company_scope'));
+    await client.query(readMigration('0044a_audit_company_scope'));
+    assert.equal((await client.query("SELECT company_id FROM audit_logs WHERE action='user.login'")).rows[0].company_id, null);
+    const insert = async (tenant, name) => (await tenant.query(
+      'INSERT INTO clients (company_id, name) VALUES ($1, $2) RETURNING id', [A, name])).rows[0];
+    const saved = await withTenant(tenantPool, A, async tenant =>
+      recordCustomerMutation(tenant, 'actor-a', A, 'client.create', await insert(tenant, 'Audited')),
+      { appRole: 'desk_app' });
+    const receipts = await withTenant(tenantPool, A, tenant => tenant.query(
+      'SELECT resource_id, company_id::text AS company FROM audit_logs'), { appRole: 'desk_app' });
+    assert.deepEqual(receipts.rows, [{ resource_id: saved.id, company: A }]);
+    const other = await withTenant(tenantPool, B, tenant => tenant.query('SELECT id FROM audit_logs'), { appRole: 'desk_app' });
+    assert.equal(other.rows.length, 0);
+    // Deliberately write a mismatched tenant receipt. RLS must reject it and roll back the preceding insert.
+    await assert.rejects(withTenant(tenantPool, A, async tenant =>
+      recordCustomerMutation(tenant, 'actor-a', B, 'client.create', await insert(tenant, 'Must roll back')),
+      { appRole: 'desk_app' }), /Customer mutation audit failed/);
+    assert.equal((await client.query("SELECT id FROM clients WHERE name='Must roll back'")).rows.length, 0);
+    assert.equal((await client.query('SELECT count(*)::int AS n FROM audit_logs')).rows[0].n, 2);
+    // Rollback preserves both receipts and tenant attribution; RLS stays enabled.
+    await client.query(readMigration('0044a_audit_company_scope', 'down'));
+    const retained = await client.query('SELECT action, company_id::text AS company FROM audit_logs ORDER BY action');
+    assert.deepEqual(retained.rows, [{ action: 'client.create', company: A }, { action: 'user.login', company: null }]);
+    const afterDown = await withTenant(tenantPool, A, tenant => tenant.query('SELECT id FROM audit_logs'), { appRole: 'desk_app' });
+    assert.equal(afterDown.rows.length, 0);
+    await client.query(readMigration('0044a_audit_company_scope'));
+    const afterUp = await withTenant(tenantPool, A, tenant => tenant.query('SELECT id FROM audit_logs'), { appRole: 'desk_app' });
+    assert.equal(afterUp.rows.length, 1);
   });
 });

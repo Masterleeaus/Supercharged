@@ -64,4 +64,6 @@ This is selective capability migration into the single Supercharged app. Do not 
 - #643 was superseded by #652, the tenant-scoped API candidate. #660 adds the catalogue and #663 quote/job persistence; neither is deployed.
 - Reserve 0045 for #649 booking, 0046 for #660 and 0047 for #663. Reconcile the registry on the final chain before merging dependent PRs.
 
+- #652 now verifies current active account and company membership for all nine endpoints and uses manager-only deletion. Its six mutation operations append a canonical audit receipt within the same pinned tenant transaction. Verify migrated audit_logs.company_id and RLS/grants, actual HTTP and PostgreSQL acceptance, and concurrent revocation behavior before release.
+
 Keep #629 open until the actual workflow acceptance is verified.
