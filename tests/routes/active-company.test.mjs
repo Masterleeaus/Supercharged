@@ -77,9 +77,12 @@ test('a refresh token from before this change is bound to the sign-in company', 
 test('sign-in, refresh and switch use the rules, not users.company_id directly', () => {
   const routes = read('server/routes/auth-routes.ts');
   assert.ok(!/generateShortAccessToken\(user\.id, user\.role, user\.companyId\)\s*;\s*\r?\n\s*\r?\n\s*const userAgent[\s\S]{0,400}\/api\/auth\/login/.test(routes));
-  assert.match(routes, /const activeCompanyId = await resolveLoginCompany\(db, user\);/);
-  assert.match(routes, /generateShortAccessToken\(user\.id, user\.role, activeCompanyId\)/);
-  assert.match(routes, /companyId: activeCompanyId,/);
+  // Password login and the two-step check both finish through issueLoginSession (#471 phase 4).
+  assert.match(routes, /res\.json\(await issueLoginSession\(db, req, res, user\)\);/);
+  const session = read('server/routes/auth-session.ts');
+  assert.match(session, /const activeCompanyId = await resolveLoginCompany\(db, user\);/);
+  assert.match(session, /generateShortAccessToken\(user\.id, user\.role, activeCompanyId\)/);
+  assert.match(session, /companyId: activeCompanyId,/);
   assert.match(routes, /const company = await resolveRefreshCompany\(db, user, tokenRecord\);/);
   assert.match(routes, /code: "COMPANY_ACCESS_ENDED"/);
   assert.match(routes, /generateShortAccessToken\(user\.id, user\.role, company\.companyId\)/);

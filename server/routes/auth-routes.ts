@@ -33,8 +33,10 @@ import {
   AUTH_CONSTANTS
 } from "../middleware/auth";
 import { registerAuthAccountRoutes } from './auth-account-routes';
-import { registerAuthCompanyRoutes, resolveLoginCompany, resolveRefreshCompany } from './auth-company-routes';
+import { registerAuthCompanyRoutes, resolveRefreshCompany } from './auth-company-routes';
 import { refreshRateLimiter } from '../middleware/rateLimiter';
+import { issueLoginSession } from './auth-session';
+import { beginTwoStepIfNeeded, registerTwoStepRoutes } from './two-step-routes';
 
 export function createAuthRoutes(ctx: RouteContext): Router {
   const router = Router();
@@ -523,43 +525,11 @@ export function createAuthRoutes(ctx: RouteContext): Router {
         });
       }
 
-      // #471 phase 2: the active company comes from the user's memberships.
-      const activeCompanyId = await resolveLoginCompany(db, user);
-      const accessToken = generateShortAccessToken(user.id, user.role, activeCompanyId);
-      
-      const userAgent = req.headers['user-agent'] || undefined;
-      const ipAddress = req.ip || req.connection.remoteAddress || undefined;
-      const refreshTokenData = createRefreshTokenData(user.id, userAgent, ipAddress);
-      
-      await db.insert(refreshTokens).values({
-        userId: user.id,
-        token: refreshTokenData.hashedToken,
-        expiresAt: refreshTokenData.expiresAt,
-        userAgent: refreshTokenData.userAgent,
-        ipAddress: refreshTokenData.ipAddress,
-        lastUsedAt: new Date(),
-        companyId: activeCompanyId,
-      });
+      // #471 phase 4: two-step login. A challenge comes back instead of a session when a code is needed.
+      const challenge = await beginTwoStepIfNeeded(db, user);
+      if (challenge) return res.json(challenge);
 
-      const responseUser: any = { 
-        id: user.id, 
-        email: user.email, 
-        name: user.name, 
-        role: user.role,
-        credits: user.credits,
-        planType: user.planType
-      };
-
-      logger.debug('Login response user', responseUser, 'Auth');
-
-      // Set refresh token as HttpOnly cookie (XSS-safe)
-      setRefreshTokenCookie(res, refreshTokenData.token);
-
-      res.json({
-        user: responseUser,
-        token: accessToken,
-        expiresIn: AUTH_CONSTANTS.ACCESS_TOKEN_EXPIRY_MINUTES * 60,
-      });
+      res.json(await issueLoginSession(db, req, res, user));
     } catch (error: any) {
       logger.error('Login error', error, 'Auth');
       res.status(500).json({ error: "Login failed" });
@@ -674,6 +644,7 @@ export function createAuthRoutes(ctx: RouteContext): Router {
 
   registerAuthAccountRoutes(router, ctx);
   registerAuthCompanyRoutes(router, ctx);
+  registerTwoStepRoutes(router, ctx);
 
   return router;
 }

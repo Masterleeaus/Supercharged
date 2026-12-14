@@ -105,6 +105,8 @@ const MIGRATIONS = [
   { file: '0040_backfill_user_company_memberships.sql', required: true },
   // Issue #471 phase 3: company roles and email invitations.
   { file: '0041_company_invitations.sql', required: true },
+  // Issue #471 phase 4: optional two-step login (authenticator app and backup codes).
+  { file: '0042_user_two_step.sql', required: true },
 ];
 
 const migrationPath = (file) => resolve(rootDir, 'migrations', file);

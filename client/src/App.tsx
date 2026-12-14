@@ -71,6 +71,7 @@ import BlogPost from "@/pages/BlogPost";
 import Contact from "@/pages/Contact";
 import LoginPage from "@/pages/LoginPage";
 import AcceptInvitation from "@/pages/AcceptInvitation";
+import TwoStepSignIn from "@/pages/TwoStepSignIn";
 import TeamMemberLogin from "@/pages/TeamMemberLogin";
 import AdminTeamLogin from "@/pages/AdminTeamLogin";
 import FeaturesPage from "@/pages/FeaturesPage";
@@ -206,6 +207,7 @@ function PublicRouter() {
       <Switch>
         <Route path="/" component={LandingPage} />
         <Route path="/login" component={LoginPage} />
+        <Route path="/two-step" component={TwoStepSignIn} />
         <Route path="/invite/:token" component={AcceptInvitation} />
         <Route path="/register" component={LoginPage} />
         <Route path="/team/login" component={TeamMemberLogin} />
