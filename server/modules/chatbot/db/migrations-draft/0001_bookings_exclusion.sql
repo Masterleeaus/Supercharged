@@ -1,3 +1,4 @@
+-- PROMOTED: migrations/0044_chatbot_booking_tables.sql applies this file unchanged (issue #630). Kept for reference.
 -- DRAFT. NOT APPLIED. UNVERIFIED against Postgres: no test has run this file on a database.
 --
 -- Double-booking guard, layer 2 (see db/bookings.ts header and bookings/DECISIONS.md).

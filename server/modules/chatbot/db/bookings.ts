@@ -1,8 +1,8 @@
 /*
  * Drizzle tables for the chatbot bookings slice.
  *
- * Not added to shared/schema.ts, and no migration has been applied or written. The integration step decides where
- * these are merged. Parent tables (chatbots, chatbot_conversations) are imported from shared/schema.ts.
+ * Not added to shared/schema.ts. migrations/0044_chatbot_booking_tables.sql creates every table here (issue #630); keep
+ * the two in step. Parent tables (chatbots, chatbot_conversations) are imported from shared/schema.ts.
  *
  * Every table carries company_id. Child tables use composite foreign keys on (company_id, id), so a row cannot point
  * at another company's calendar, appointment or conversation.
@@ -10,7 +10,7 @@
  * Double booking is stopped in two layers:
  *  1. Drizzle (this file): a partial unique index. Two confirmed bookings with the same start on one calendar cannot
  *     both be stored.
- *  2. Migration SQL only. Drizzle 0.45 cannot express EXCLUDE, so the full overlap guard is written by hand:
+ *  2. Migration SQL only (0044). Drizzle 0.45 cannot express EXCLUDE, so the full overlap guard is written by hand:
  *
  *       CREATE EXTENSION IF NOT EXISTS btree_gist;
  *       ALTER TABLE chatbot_appointments ADD CONSTRAINT chatbot_appointments_no_overlap
@@ -35,6 +35,7 @@ import {
   integer,
   jsonb,
   pgTable,
+  primaryKey,
   serial,
   text,
   timestamp,
@@ -90,6 +91,15 @@ export const chatbotAppointments = pgTable(
     status: varchar("status", { length: 16 }).notNull().default("confirmed"), // confirmed | waitlisted | cancelled
     statusReason: varchar("status_reason", { length: 500 }),
     metadata: jsonb("metadata").$type<Record<string, unknown>>(),
+    // Issue #630 (migration 0044). The staff member (users.id) the booking is with; null for a calendar-only booking.
+    staffUserId: varchar("staff_user_id"),
+    // Price worked out on the server, in cents. Both null or both set (CHECK in 0044).
+    priceCents: integer("price_cents"),
+    currency: varchar("currency", { length: 3 }),
+    // Goes up on every change, so a stale cancel or reschedule can be refused.
+    version: integer("version").notNull().default(1),
+    cancelledBy: varchar("cancelled_by", { length: 16 }), // customer | owner | system, only when cancelled
+    cancelledAt: timestamp("cancelled_at", { withTimezone: true }),
     createdAt: timestamp("created_at").notNull().defaultNow(),
     updatedAt: timestamp("updated_at").notNull().defaultNow(),
   },
@@ -112,7 +122,62 @@ export const chatbotAppointments = pgTable(
     }),
     check("chatbot_appointments_status_chk", sql`${table.status} IN ('confirmed', 'waitlisted', 'cancelled')`),
     check("chatbot_appointments_range_chk", sql`${table.endsAt} > ${table.startsAt}`),
+    check("chatbot_appointments_version_chk", sql`${table.version} >= 1`),
     index("chatbot_appointments_company_calendar_time_idx").on(table.companyId, table.calendarId, table.startsAt),
+  ],
+);
+
+/**
+ * Repeat-request ledger (issue #630, migration 0044). One row per company, operation, actor and key. request_hash is
+ * requestFingerprint() from bookings/idempotency.ts. Same key and hash: replay the stored booking. Other hash: 409.
+ */
+export const chatbotBookingRequests = pgTable(
+  "chatbot_booking_requests",
+  {
+    companyId: uuid("company_id").notNull(),
+    operation: varchar("operation", { length: 16 }).notNull(), // create | reschedule | cancel
+    actor: varchar("actor", { length: 128 }).notNull(),
+    idempotencyKey: varchar("idempotency_key", { length: 100 }).notNull(),
+    requestHash: varchar("request_hash", { length: 64 }).notNull(),
+    appointmentId: varchar("appointment_id").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.companyId, table.operation, table.actor, table.idempotencyKey] }),
+    foreignKey({
+      name: "chatbot_booking_requests_company_appointment_fk",
+      columns: [table.companyId, table.appointmentId],
+      foreignColumns: [chatbotAppointments.companyId, chatbotAppointments.id],
+    }).onDelete("cascade"),
+    check("chatbot_booking_requests_operation_chk", sql`${table.operation} IN ('create', 'reschedule', 'cancel')`),
+  ],
+);
+
+/**
+ * Short holds on a time while a customer finishes booking (issue #630, migration 0044). 60 to 1800 seconds. A hold is
+ * live while released_at is null and expires_at is in the future; live holds block slots in the service.
+ */
+export const chatbotBookingHolds = pgTable(
+  "chatbot_booking_holds",
+  {
+    id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+    companyId: uuid("company_id").notNull(),
+    calendarId: varchar("calendar_id").notNull(),
+    staffUserId: varchar("staff_user_id"),
+    startsAt: timestamp("starts_at", { withTimezone: true }).notNull(),
+    endsAt: timestamp("ends_at", { withTimezone: true }).notNull(),
+    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+    releasedAt: timestamp("released_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    uniqueIndex("chatbot_booking_holds_company_id_uidx").on(table.companyId, table.id),
+    foreignKey({
+      name: "chatbot_booking_holds_company_calendar_fk",
+      columns: [table.companyId, table.calendarId],
+      foreignColumns: [chatbotBookingCalendars.companyId, chatbotBookingCalendars.id],
+    }),
+    check("chatbot_booking_holds_range_chk", sql`${table.endsAt} > ${table.startsAt}`),
   ],
 );
 
@@ -180,3 +245,5 @@ export type ChatbotCalendarRow = typeof chatbotBookingCalendars.$inferSelect;
 export type ChatbotAppointmentRow = typeof chatbotAppointments.$inferSelect;
 export type ChatbotBookingReminderRow = typeof chatbotBookingReminders.$inferSelect;
 export type ChatbotBookingSettingsRow = typeof chatbotBookingSettings.$inferSelect;
+export type ChatbotBookingRequestRow = typeof chatbotBookingRequests.$inferSelect;
+export type ChatbotBookingHoldRow = typeof chatbotBookingHolds.$inferSelect;
