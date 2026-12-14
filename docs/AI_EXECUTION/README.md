@@ -14,6 +14,8 @@ Follow [MVP_SCOPE.md](../MVP_SCOPE.md), #615 and Post-MVP register #637. The MVP
 
 ## Active AI allocation
 
+Current Sorted source-to-target analysis: [SORTED_MIGRATION_MAP.md](SORTED_MIGRATION_MAP.md) (tracked in [PR #639](https://github.com/Masterleeaus/Supercharged/pull/639)).
+
 | Agent | Accountable role | Current lane |
 |---|---|---|
 | **ChatGPT** | **Target-side implementation and integration owner.** Selectively ports/adapts donor capabilities into Supercharged, owns target business-domain code, schema declarations, SQL migrations, tests, branches, PRs and integration. | #629 Sorted first, then #630 Scheduled; owns `shared/schema.ts`, `migrations/**` and business-domain routes/services/tests for these slices. Also coordinates #615/#636/#473. |
