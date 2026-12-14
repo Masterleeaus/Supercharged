@@ -1,3 +1,9 @@
+# Historical setup guide — superseded 14 December 2026
+
+> **Do not follow this guide.** It documents the retired Central/Logto sign-in flow. The approved target is Supercharged-native authentication, sessions, companies, memberships and entitlements. See [#471](https://github.com/Masterleeaus/Supercharged/issues/471) and the [master roadmap](https://github.com/Masterleeaus/Supercharged/issues/615). External provider OAuth is handled by Supercharged's connector platform; it is not user sign-in.
+
+---
+
 # Set up Titan Central login (Logto) and the Front Desk connection
 
 This is the one place to start. It lists every value and step needed to:
