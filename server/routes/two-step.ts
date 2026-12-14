@@ -9,8 +9,10 @@
 //   are stored, so a database copy cannot be used to sign in.
 // - After a correct password, a user who needs a second step gets a short-lived challenge token (random,
 //   stored hashed, 5 minutes, at most 5 tries, single use) instead of a session.
-// - Two-step is optional for everyone and required for platform admins, whenever the encryption key is
-//   configured. Without the key nobody can turn it on, and admins are not locked out.
+// - Two-step is optional for everyone and required for platform admins. It fails closed: when the encryption
+//   key is missing, a platform admin without working two-step gets no session at all. The only way past
+//   that is a time-limited, audited break-glass setting (TWO_STEP_ADMIN_BREAK_GLASS_UNTIL, at most 24 hours
+//   ahead). See docs/TWO_STEP_LOGIN.md.
 
 import { createHash, createHmac, randomBytes, randomInt, timingSafeEqual } from "node:crypto";
 
@@ -165,18 +167,52 @@ export function challengeExpiry(now: Date): Date {
   return new Date(now.getTime() + CHALLENGE_TTL_SECONDS * 1000);
 }
 
-export type TwoStepRequirement = "none" | "verify" | "enrol";
+export type TwoStepRequirement = "none" | "verify" | "enrol" | "closed" | "break_glass";
+
+export const BREAK_GLASS_ENV = "TWO_STEP_ADMIN_BREAK_GLASS_UNTIL";
+export const BREAK_GLASS_MAX_HOURS = 24;
+
+/**
+ * True only while TWO_STEP_ADMIN_BREAK_GLASS_UNTIL holds a valid time that is in the future and no more than
+ * 24 hours ahead. A missing, malformed, past or too-distant value means no break-glass, so a forgotten
+ * setting expires by itself and cannot be left on for weeks.
+ */
+export function breakGlassActive(value: unknown, now: Date): boolean {
+  if (typeof value !== "string" || value.trim() === "") return false;
+  const until = Date.parse(value.trim());
+  if (!Number.isFinite(until)) return false;
+  const ahead = until - now.getTime();
+  return ahead > 0 && ahead <= BREAK_GLASS_MAX_HOURS * 3600 * 1000;
+}
 
 /**
  * What a correct password leads to.
- * - verify: two-step is on for this account, so a code is needed.
+ * - verify: two-step is on for this account, so a code is needed (a backup code works even without the key).
  * - enrol: a platform admin without two-step must set it up before getting a session.
- * - none: a session is issued straight away.
+ * - closed: a platform admin without two-step, and the server cannot run two-step (no key). No session.
+ * - break_glass: as closed, but an operator has switched on time-limited break-glass. Session, audited.
+ * - none: an ordinary user without two-step. A session is issued straight away; nobody else is forced to enrol.
  */
-export function twoStepRequirement(params: { platformRole: unknown; enabled: boolean; configured: boolean }): TwoStepRequirement {
+export function twoStepRequirement(params: {
+  platformRole: unknown;
+  enabled: boolean;
+  configured: boolean;
+  breakGlass?: boolean;
+}): TwoStepRequirement {
   if (params.enabled) return "verify";
-  if (params.platformRole === "admin" && params.configured) return "enrol";
-  return "none";
+  if (params.platformRole !== "admin") return "none";
+  if (params.configured) return "enrol";
+  return params.breakGlass ? "break_glass" : "closed";
+}
+
+/**
+ * Whether a refresh token may mint a new access token. A platform admin without two-step on gets no new
+ * access token (an older session, or a user promoted to admin after signing in), except under break-glass
+ * while the server cannot run two-step. They sign in again and go through enrolment.
+ */
+export function refreshAllowed(params: { platformRole: unknown; enabled: boolean; configured: boolean; breakGlass?: boolean }): boolean {
+  if (params.platformRole !== "admin" || params.enabled) return true;
+  return !params.configured && params.breakGlass === true;
 }
 
 /** Platform admins cannot turn two-step off for themselves. */

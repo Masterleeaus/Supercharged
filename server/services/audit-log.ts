@@ -30,6 +30,8 @@ export type AuditAction =
   | "user.two_step_on"
   | "user.two_step_off"
   | "user.two_step_backup_code_used"
+  | "user.two_step_break_glass"
+  | "user.two_step_admin_closed"
   | "admin.login"
   | "admin.user_update"
   | "admin.user_credit_adjust"

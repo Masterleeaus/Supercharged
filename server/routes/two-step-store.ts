@@ -5,8 +5,11 @@
 // a single conditional UPDATE, so two requests racing with the same code, backup code or challenge cannot
 // both succeed.
 
-import type { QueryClient } from "./company-membership-store";
-import { CHALLENGE_MAX_ATTEMPTS, type TwoStepRequirement } from "./two-step";
+import type { QueryClient } from "./company-membership-store.ts";
+import { CHALLENGE_MAX_ATTEMPTS } from "./two-step.ts";
+
+/** What a challenge token is for. */
+export type ChallengePurpose = "verify" | "enrol";
 
 async function inTransaction<T>(client: QueryClient, work: () => Promise<T>): Promise<T> {
   await client.query("BEGIN");
@@ -138,7 +141,7 @@ export async function disableTwoStep(client: QueryClient, userId: string): Promi
 
 export async function createChallenge(
   client: QueryClient,
-  params: { userId: string; tokenHash: string; purpose: Exclude<TwoStepRequirement, "none">; expiresAt: Date },
+  params: { userId: string; tokenHash: string; purpose: ChallengePurpose; expiresAt: Date },
 ): Promise<void> {
   await client.query(
     `INSERT INTO two_step_challenges (user_id, token_hash, purpose, expires_at) VALUES ($1, $2, $3, $4)`,
@@ -149,7 +152,7 @@ export async function createChallenge(
 export interface ChallengeAttempt {
   id: string;
   userId: string;
-  purpose: Exclude<TwoStepRequirement, "none">;
+  purpose: ChallengePurpose;
 }
 
 /**

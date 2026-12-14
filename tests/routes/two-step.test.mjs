@@ -6,7 +6,7 @@ import { readFileSync } from 'node:fs';
 import {
   base32Decode, base32Encode, generateTotpSecret, totpForStep, stepAt, verifyTotp, normaliseTotpCode,
   otpauthUri, generateBackupCodes, normaliseBackupCode, hashBackupCode, issueChallengeToken, hashChallengeToken,
-  looksLikeChallengeToken, challengeExpiry, twoStepRequirement, disableRefusal,
+  looksLikeChallengeToken, challengeExpiry, twoStepRequirement, disableRefusal, refreshAllowed, breakGlassActive,
   CHALLENGE_TTL_SECONDS, CHALLENGE_MAX_ATTEMPTS, BACKUP_CODE_COUNT,
 } from '../../server/routes/two-step.ts';
 
@@ -78,25 +78,47 @@ test('challenge tokens: random, stored hashed, five minutes, five tries', () => 
   assert.equal(CHALLENGE_MAX_ATTEMPTS, 5);
 });
 
-test('optional for everyone, required for platform admins when the key is set', () => {
+test('optional for everyone, required for platform admins, and closed for admins when the key is missing', () => {
   assert.equal(twoStepRequirement({ platformRole: 'user', enabled: false, configured: true }), 'none');
   assert.equal(twoStepRequirement({ platformRole: 'user', enabled: true, configured: true }), 'verify');
   assert.equal(twoStepRequirement({ platformRole: 'admin', enabled: true, configured: true }), 'verify');
   assert.equal(twoStepRequirement({ platformRole: 'admin', enabled: false, configured: true }), 'enrol');
-  assert.equal(twoStepRequirement({ platformRole: 'admin', enabled: false, configured: false }), 'none', 'no key: admins are not locked out');
+  assert.equal(twoStepRequirement({ platformRole: 'admin', enabled: false, configured: false }), 'closed', 'no key: admin sign-in fails closed');
+  assert.equal(twoStepRequirement({ platformRole: 'admin', enabled: false, configured: false, breakGlass: true }), 'break_glass');
+  assert.equal(twoStepRequirement({ platformRole: 'admin', enabled: false, configured: true, breakGlass: true }), 'enrol', 'break-glass only matters without the key');
+  assert.equal(twoStepRequirement({ platformRole: 'user', enabled: false, configured: false }), 'none', 'ordinary users are never forced');
+  assert.equal(refreshAllowed({ platformRole: 'user', enabled: false, configured: true }), true);
+  assert.equal(refreshAllowed({ platformRole: 'admin', enabled: true, configured: false }), true);
+  assert.equal(refreshAllowed({ platformRole: 'admin', enabled: false, configured: true }), false);
+  assert.equal(refreshAllowed({ platformRole: 'admin', enabled: false, configured: false }), false);
+  assert.equal(refreshAllowed({ platformRole: 'admin', enabled: false, configured: false, breakGlass: true }), true);
+  assert.equal(refreshAllowed({ platformRole: 'admin', enabled: false, configured: true, breakGlass: true }), false);
   assert.ok(disableRefusal('admin'));
   assert.equal(disableRefusal('user'), null);
 });
 
-test('login hands out a challenge instead of a session when a code is needed', () => {
+test('break-glass: only a valid time in the next 24 hours counts', () => {
+  const now = new Date('2026-12-14T00:00:00Z');
+  assert.equal(breakGlassActive(undefined, now), false);
+  assert.equal(breakGlassActive('', now), false);
+  assert.equal(breakGlassActive('true', now), false, 'a plain switch is not accepted');
+  assert.equal(breakGlassActive('2026-12-13T23:00:00Z', now), false, 'past');
+  assert.equal(breakGlassActive('2026-12-14T06:00:00Z', now), true);
+  assert.equal(breakGlassActive('2026-12-15T00:00:00Z', now), true, 'exactly 24 hours');
+  assert.equal(breakGlassActive('2026-12-16T00:00:00Z', now), false, 'more than 24 hours ahead is ignored');
+});
+
+test('login and refresh both go through the two-step flow', () => {
   const routes = read('server/routes/auth-routes.ts');
   const login = routes.slice(routes.indexOf('router.post("/api/auth/login"'), routes.indexOf('router.post("/api/auth/refresh"'));
-  const challengeAt = login.indexOf('const challenge = await beginTwoStepIfNeeded(db, user);');
-  const sessionAt = login.indexOf('res.json(await issueLoginSession(db, req, res, user));');
-  assert.ok(challengeAt > 0 && sessionAt > challengeAt, 'the two-step check comes before the session');
-  assert.ok(login.indexOf('if (user.isActive === false)') < challengeAt, 'suspended accounts are refused first');
-  assert.match(login, /if \(challenge\) return res\.json\(challenge\);/);
-  assert.ok(!/createRefreshTokenData/.test(login), 'login issues sessions only through issueLoginSession');
+  const gateAt = login.indexOf('return finishPasswordLogin(ctx, req, res, user);');
+  assert.ok(gateAt > 0, 'login sends whatever the two-step flow decides');
+  assert.ok(login.indexOf('if (user.isActive === false)') < gateAt, 'suspended accounts are refused first');
+  assert.ok(!/issueLoginSession|createRefreshTokenData|generateShortAccessToken/.test(login), 'login has no other way to issue a session');
+  const refresh = routes.slice(routes.indexOf('router.post("/api/auth/refresh"'), routes.indexOf('router.post("/api/auth/logout"'));
+  const refreshGate = refresh.indexOf('twoStepAllowsRefresh(ctx, req, res, user)');
+  assert.ok(refreshGate > 0 && refreshGate < refresh.indexOf('generateShortAccessToken('), 'refresh checks two-step before minting a token');
+  assert.match(refresh, /code: "TWO_STEP_REQUIRED"/);
   assert.match(routes, /registerTwoStepRoutes\(router, ctx\);/);
 });
 
@@ -112,15 +134,19 @@ test('two-step routes: pre-sign-in routes take a challenge, settings routes need
     'get /api/auth/two-step', 'post /api/auth/two-step/backup-codes', 'post /api/auth/two-step/disable',
     'post /api/auth/two-step/enable', 'post /api/auth/two-step/setup', ...pre,
   ].sort());
-  // Every pre-sign-in route spends a try before it checks anything else.
-  for (const path of pre) {
-    const body = src.slice(src.indexOf(`"${path.slice(5)}"`));
-    const take = body.indexOf('takeChallengeAttempt(client, hashChallengeToken(token))');
-    assert.ok(take > 0 && take < body.indexOf('router.'), path);
+  // Every pre-sign-in step spends a try before it checks anything else.
+  const flow = read('server/routes/two-step-flow.ts');
+  for (const fn of ['verifyStep', 'enrolStartStep', 'enrolFinishStep']) {
+    const body = flow.slice(flow.indexOf(`export async function ${fn}(`));
+    const end = body.indexOf('\nexport ', 10);
+    const take = body.indexOf('store.takeChallengeAttempt(client, hashChallengeToken(token))');
+    assert.ok(take > 0 && take < end, fn);
   }
+  assert.match(src, /verifyStep\(deps, \{ challengeToken: req\.body\?\.challengeToken, code: req\.body\?\.code \}\)/);
   assert.match(src, /const refusal = disableRefusal\(req\.userRole\);/);
   assert.match(src, /bcrypt\.compare\(password, user\.password\)/);
-  assert.match(src, /encryptCredentialValue\(secret\)/);
+  assert.match(src, /encrypt: \(plain\) => encryptCredentialValue\(plain\)/);
+  assert.match(flow, /store\.startSetup\(client, user\.id, deps\.encrypt\(secret\)\)/);
   assert.ok(!/secret_encrypted[^\n]*\$\{secret\}/.test(src), 'the secret is never stored in plain text');
   const allow = JSON.parse(read('tests/security/route-auth-allowlist.json'));
   const listed = JSON.stringify(allow);
