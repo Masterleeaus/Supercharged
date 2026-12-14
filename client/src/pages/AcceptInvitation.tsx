@@ -4,7 +4,7 @@
  * the login page brings them back here afterwards.
  */
 import { useState } from "react";
-import { useRoute, Link } from "wouter";
+import { useParams, Link } from "wouter";
 import { useTranslation } from "react-i18next";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -15,7 +15,7 @@ export const PENDING_INVITE_KEY = "pendingInviteToken";
 
 export default function AcceptInvitation() {
   const { t } = useTranslation();
-  const [, params] = useRoute("/invite/:token");
+  const params = useParams<{ token?: string }>();
   const token = params?.token ?? "";
   const [state, setState] = useState<"idle" | "working" | "done" | "error">("idle");
   const [message, setMessage] = useState("");
