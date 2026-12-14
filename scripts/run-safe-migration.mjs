@@ -119,6 +119,8 @@ const MIGRATIONS = [
   { file: '0047_quote_job_foundation.sql', required: true },
   // Issue #629: service invoicing and append-only receipt ledger.
   { file: '0048_service_invoices.sql', required: true },
+  // Issue #629: canonical field visits, assignment and completion guards.
+  { file: '0049_job_visits.sql', required: true },
 ];
 
 const migrationPath = (file) => resolve(rootDir, 'migrations', file);
