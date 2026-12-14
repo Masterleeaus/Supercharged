@@ -5,11 +5,12 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
 import { scopedRows, canRemoveCustomer } from "@/lib/customer-directory";
 import { servicesPath, type Service } from "@/lib/business-service-form";
 import { staffSearchPath, eligibleStaff, type Staff } from "@/lib/business-job-form";
 import { quoteMoney } from "@/lib/business-quote-form";
-import { bookingBase, bookingsPath, bookingRows, calendarRows, range, listPath, availabilityPath, checkedAvailability, createOperation, moveOperation, cancelOperation, slotLabel, type Calendar, type Booking, type Availability, type Selection, type Operation } from "@/lib/business-booking-form";
+import { bookingBase, bookingsPath, bookingRows, calendarRows, range, listPath, availabilityPath, checkedAvailability, createOperation, moveOperation, cancelOperation, slotLabel, canDiscardBookingRetry, type Calendar, type Booking, type Availability, type Selection, type Operation } from "@/lib/business-booking-form";
 
 type Companies = {activeCompanyId: string|null; companies: Array<{id:string;role:string|null}>};
 const selectClass = "h-11 rounded border bg-background px-3";
@@ -30,6 +31,8 @@ function Workspace({companyId}:{companyId:string}) {
   const [pending,setPending]=useState<Operation|null>(null);
   const pendingRef=useRef<Operation|null>(null);
   const sending=useRef(false);
+  const reconciling=useRef(false);
+  const [reconcileBusy,setReconcileBusy]=useState(false),[reviewed,setReviewed]=useState<Operation|null>(null);
   const calendars=useQuery({queryKey:["booking-calendars",companyId],queryFn:async()=>calendarRows((await read<{data:Calendar[]}>(bookingBase+"/calendars",companyId)).data),staleTime:0,refetchOnMount:"always",refetchOnWindowFocus:true});
   const services=useQuery({queryKey:["booking-services",companyId],queryFn:async()=>scopedRows((await read<{data:Service[]}>(servicesPath+"?includeInactive=false",companyId)).data,companyId).filter(s=>s.active),staleTime:0,refetchOnMount:"always",refetchOnWindowFocus:true});
   const staff=useQuery({queryKey:["booking-staff",companyId,staffSearch,staffOffset],queryFn:async()=>eligibleStaff((await read<{data:Staff[]}>(staffSearchPath(staffSearch,staffOffset),companyId)).data,companyId),staleTime:0,refetchOnMount:"always",refetchOnWindowFocus:true});
@@ -49,12 +52,24 @@ function Workspace({companyId}:{companyId:string}) {
     if(op.path!==bookingsPath&&op.path!==bookingsPath+"/"+row.id&&op.path!==bookingsPath+"/"+row.id+"/cancel")throw new Error("Booking response could not be verified.");
     if(row.status!==(op.path.endsWith("/cancel")?"cancelled":"confirmed"))throw new Error("Booking confirmation could not be verified.");
     return row;
-  },onSuccess:async(row)=>{pendingRef.current=null;setPending(null);setMove(null);setCancel(null);setReason("");setNotice("Booking "+row.id+" — "+row.status+".");setName("");setEmail("");setPhone("");await refresh();},onError:async()=>{clearSlots();await client.invalidateQueries({queryKey:["booking-list",companyId]});},onSettled:()=>{sending.current=false;},retry:false});
+  },onSuccess:async(row)=>{pendingRef.current=null;setPending(null);setReviewed(null);setMove(null);setCancel(null);setReason("");setNotice("Booking "+row.id+" — "+row.status+".");setName("");setEmail("");setPhone("");await refresh();},onError:async()=>{clearSlots();await client.invalidateQueries({queryKey:["booking-list",companyId]});},onSettled:()=>{sending.current=false;},retry:false});
   const locked=!!pending||mutation.isPending;
   const execute=(op:Operation)=>{
-    if(sending.current)return;
+    if(sending.current||reconciling.current)return;
     if(pendingRef.current&&pendingRef.current!==op)return;
-    pendingRef.current=op;setPending(op);sending.current=true;setError(null);setNotice("");mutation.mutate(op);
+    pendingRef.current=op;setPending(op);setReviewed(null);sending.current=true;setError(null);setNotice("");mutation.mutate(op);
+  };
+  const refreshForReconciliation=async(op:Operation)=>{
+    if(!listUrl||sending.current||reconciling.current||pendingRef.current!==op)return;
+    reconciling.current=true;setReconcileBusy(true);setReviewed(null);setError(null);
+    try {
+      const result=await list.refetch();
+      if(result.isSuccess&&pendingRef.current===op&&!sending.current)setReviewed(op);
+    }catch(e){setError(e);}finally{reconciling.current=false;setReconcileBusy(false);}
+  };
+  const discardReviewedRetry=(op:Operation)=>{
+    if(!canDiscardBookingRetry(pendingRef.current,reviewed,sending.current||reconciling.current,list.isSuccess&&!list.isFetching)||pendingRef.current!==op)return;
+    pendingRef.current=null;setPending(null);setReviewed(null);mutation.reset();setMove(null);setCancel(null);
   };
   const attempt=(make:()=>Operation)=>{if(locked||pendingRef.current)return;try{execute(make());}catch(e){setError(e);}};
   const search=(event:FormEvent)=>{
@@ -78,7 +93,22 @@ function Workspace({companyId}:{companyId:string}) {
   return <div className="space-y-5">
     <header><h1 className="text-2xl font-semibold">Bookings</h1><p className="text-muted-foreground">Find availability, confirm a booking, move it or cancel it. Prices and booking conflicts are checked by the server.</p></header>
     <ErrorNotice error={error}/><ErrorNotice error={mutation.error}/>{notice&&<p role="status">{notice}</p>}
-    {pending&&<Card className="space-y-3 p-4"><p role="status">{mutation.isPending?"Submitting booking…":"The request outcome is uncertain or was rejected. Retry the identical request, or reconcile the booking list before starting a new operation."}</p><div className="flex flex-wrap gap-2"><Button disabled={mutation.isPending} onClick={()=>execute(pending)}>Retry same request</Button><Button variant="outline" disabled={mutation.isPending} onClick={async()=>{if(!listUrl)return;const result=await list.refetch();if(result.isSuccess&&window.confirm("I have checked the current booking list and will not duplicate an existing booking.")){pendingRef.current=null;setPending(null);mutation.reset();setMove(null);setCancel(null);}}}>Reconcile and discard retry</Button></div><p className="text-xs text-muted-foreground">Keep this tab open until resolved. Refreshing or leaving the workspace loses the in-memory retry key.</p></Card>}
+    {pending&&<Card className="space-y-3 p-4">
+      <p role="status">{mutation.isPending?"Submitting booking…":"The request outcome is uncertain or was rejected. Retry the identical request, or reconcile the booking list before starting a new operation."}</p>
+      <div className="flex flex-wrap gap-2">
+        <Button disabled={mutation.isPending||reconcileBusy} onClick={()=>execute(pending)}>Retry same request</Button>
+        <Button variant="outline" disabled={mutation.isPending||reconcileBusy||list.isFetching||!listUrl} onClick={()=>void refreshForReconciliation(pending)}>Refresh bookings for reconciliation</Button>
+        {canDiscardBookingRetry(pending,reviewed,mutation.isPending||reconcileBusy,list.isSuccess&&!list.isFetching)&&<AlertDialog>
+          <AlertDialogTrigger asChild><Button variant="outline">Discard retry after review</Button></AlertDialogTrigger>
+          <AlertDialogContent>
+            <AlertDialogHeader><AlertDialogTitle>Discard the saved retry?</AlertDialogTitle><AlertDialogDescription>Confirm that you checked the refreshed booking list and will not duplicate an existing booking. Discarding the retry does not cancel a booking or undo a server request. If you are uncertain, keep the retry.</AlertDialogDescription></AlertDialogHeader>
+            <AlertDialogFooter><AlertDialogCancel>Keep retry</AlertDialogCancel><AlertDialogAction onClick={()=>discardReviewedRetry(pending)}>I have checked the list — discard retry</AlertDialogAction></AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>}
+      </div>
+      {reviewed===pending&&<p role="status" className="text-sm">Bookings refreshed. Review the current list before discarding. If this list is insufficient to establish the outcome, keep and retry the same request.</p>}
+      <p className="text-xs text-muted-foreground">Keep this tab open until resolved. Refreshing or leaving the workspace loses the in-memory retry key.</p>
+    </Card>}
     <Card className="space-y-4 p-4 md:p-6">
       <h2 className="text-lg font-semibold">Calendar and date range</h2>
       <ErrorNotice error={calendars.error}/><ErrorNotice error={services.error}/><ErrorNotice error={staff.error}/>
