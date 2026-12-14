@@ -32,6 +32,7 @@ import {
   AUTH_CONSTANTS
 } from "../middleware/auth";
 import { registerAuthAccountRoutes } from './auth-account-routes';
+import { registerAuthCompanyRoutes, resolveLoginCompany, resolveRefreshCompany } from './auth-company-routes';
 
 export function createAuthRoutes(ctx: RouteContext): Router {
   const router = Router();
@@ -520,7 +521,9 @@ export function createAuthRoutes(ctx: RouteContext): Router {
         });
       }
 
-      const accessToken = generateShortAccessToken(user.id, user.role, user.companyId);
+      // #471 phase 2: the active company comes from the user's memberships.
+      const activeCompanyId = await resolveLoginCompany(db, user);
+      const accessToken = generateShortAccessToken(user.id, user.role, activeCompanyId);
       
       const userAgent = req.headers['user-agent'] || undefined;
       const ipAddress = req.ip || req.connection.remoteAddress || undefined;
@@ -533,6 +536,7 @@ export function createAuthRoutes(ctx: RouteContext): Router {
         userAgent: refreshTokenData.userAgent,
         ipAddress: refreshTokenData.ipAddress,
         lastUsedAt: new Date(),
+        companyId: activeCompanyId,
       });
 
       const responseUser: any = { 
@@ -613,7 +617,21 @@ export function createAuthRoutes(ctx: RouteContext): Router {
         .set({ lastUsedAt: new Date() })
         .where(eq(refreshTokens.id, tokenRecord.id));
 
-      const newAccessToken = generateShortAccessToken(user.id, user.role, user.companyId);
+      // #471 phase 2: keep the company the refresh token is bound to, and refuse it once the
+      // user is no longer a member of that company.
+      const company = await resolveRefreshCompany(db, user, tokenRecord);
+      if (!company.ok) {
+        await db
+          .update(refreshTokens)
+          .set({ isValid: false })
+          .where(eq(refreshTokens.id, tokenRecord.id));
+        return res.status(401).json({
+          error: "Your access to that company has ended. Please sign in again.",
+          code: "COMPANY_ACCESS_ENDED"
+        });
+      }
+
+      const newAccessToken = generateShortAccessToken(user.id, user.role, company.companyId);
 
       res.json({
         token: newAccessToken,
@@ -653,6 +671,7 @@ export function createAuthRoutes(ctx: RouteContext): Router {
   });
 
   registerAuthAccountRoutes(router, ctx);
+  registerAuthCompanyRoutes(router, ctx);
 
   return router;
 }
