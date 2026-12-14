@@ -4130,6 +4130,49 @@ export const estimates = pgTable("estimates", {
   estimatesWorkOrderFk: foreignKey({ columns: [t.companyId, t.workOrderId], foreignColumns: [workOrders.companyId, workOrders.id] }),
 }));
 
+// Service-business invoices are distinct from platform subscription invoices.
+// Issued quote snapshots and the append-only receipt ledger are protected by 0048.
+export const serviceInvoices = pgTable("service_invoices", {
+  id: wfId(),
+  companyId: wfCompany(),
+  quoteId: uuid("quote_id").notNull(),
+  workOrderId: uuid("work_order_id").notNull(),
+  clientId: uuid("client_id").notNull(),
+  currency: text("currency").notNull(),
+  subtotalCents: integer("subtotal_cents").notNull(),
+  taxCents: integer("tax_cents").notNull(),
+  totalCents: integer("total_cents").notNull(),
+  paidCents: integer("paid_cents").notNull().default(0),
+  status: text("status").notNull().default("draft"),
+  dueAt: timestamp("due_at", { withTimezone: true }),
+  issuedAt: timestamp("issued_at", { withTimezone: true }),
+  paidAt: timestamp("paid_at", { withTimezone: true }),
+  ...wfStamps(),
+}, (t) => ({
+  serviceInvoiceTenantId: unique("service_invoices_company_id_id_key").on(t.companyId, t.id),
+  serviceInvoiceQuote: unique("service_invoices_company_id_quote_id_key").on(t.companyId, t.quoteId),
+  serviceInvoiceJob: unique("service_invoices_company_id_work_order_id_key").on(t.companyId, t.workOrderId),
+  serviceInvoiceQuoteFk: foreignKey({ columns: [t.companyId, t.quoteId], foreignColumns: [estimates.companyId, estimates.id] }).onDelete("restrict"),
+  serviceInvoiceClientFk: foreignKey({ columns: [t.companyId, t.clientId], foreignColumns: [clients.companyId, clients.id] }).onDelete("restrict"),
+  serviceInvoiceJobFk: foreignKey({ columns: [t.companyId, t.clientId, t.workOrderId], foreignColumns: [workOrders.companyId, workOrders.clientId, workOrders.id] }).onDelete("restrict"),
+  serviceInvoiceTotals: check("service_invoice_totals", sql`${t.subtotalCents} >= 0 AND ${t.taxCents} >= 0 AND ${t.totalCents}::bigint = ${t.subtotalCents}::bigint + ${t.taxCents}::bigint AND ${t.paidCents} >= 0 AND ${t.paidCents} <= ${t.totalCents}`),
+}));
+
+export const serviceInvoicePayments = pgTable("service_invoice_payments", {
+  id: wfId(),
+  companyId: wfCompany(),
+  invoiceId: uuid("invoice_id").notNull(),
+  amountCents: integer("amount_cents").notNull(),
+  currency: text("currency").notNull(),
+  method: text("method").notNull(),
+  idempotencyKey: text("idempotency_key").notNull(),
+  recordedAt: timestamp("recorded_at", { withTimezone: true }).notNull().defaultNow(),
+}, (t) => ({
+  servicePaymentReplay: unique("service_invoice_payments_company_id_invoice_id_idempotency_key_key").on(t.companyId, t.invoiceId, t.idempotencyKey),
+  servicePaymentInvoiceFk: foreignKey({ columns: [t.companyId, t.invoiceId], foreignColumns: [serviceInvoices.companyId, serviceInvoices.id] }).onDelete("restrict"),
+  servicePaymentPositive: check("service_payment_positive", sql`${t.amountCents} > 0`),
+}));
+
 // Sales, money follow-up and customer feedback
 export const quoteRequests = pgTable("quote_requests", {
   id: wfId(),
