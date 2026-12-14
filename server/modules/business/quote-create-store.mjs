@@ -13,7 +13,7 @@ function normalized(input){
  if(!id(clientId)||!id(serviceId)||(propertyId!==null&&!id(propertyId))||!whole(durationMinutes,5,480)||!whole(taxRateBps,0,10000)||
  typeof creationKey!=='string'||!KEY.test(creationKey)||(notes!==null&&(typeof notes!=='string'||notes.length>4000))||
  (expiresAt!==null&&(!(expiresAt instanceof Date)||!Number.isFinite(expiresAt.getTime()))))throw TypeError('Invalid quote request');
- return {clientId,propertyId,serviceId,durationMinutes,taxRateBps,creationKey,notes:notes?.trim()||null,expiresAt};
+ return {clientId:clientId.toLowerCase(),propertyId:propertyId?.toLowerCase()??null,serviceId:serviceId.toLowerCase(),durationMinutes,taxRateBps,creationKey,notes:notes?.trim()||null,expiresAt};
 }
 export function quoteAmounts(subtotalCents,taxRateBps){
  if(!whole(subtotalCents,0,MAX)||!whole(taxRateBps,0,10000))throw RangeError('Invalid tax calculation');
@@ -28,6 +28,7 @@ function sameRequest(row,input){
 }
 export async function createCatalogueQuote(c,companyId,input){
  if(!id(companyId))throw TypeError('Invalid company');
+ companyId=companyId.toLowerCase();
  const i=normalized(input);
  // Serialize creation-key replays before reading the catalogue. Unique index is the final guard.
  await c.query('SELECT pg_advisory_xact_lock(hashtextextended($1,0))',[companyId.toLowerCase()+':quote:'+i.creationKey]);
