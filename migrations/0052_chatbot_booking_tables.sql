@@ -31,7 +31,7 @@
 -- Row-level security: the same shape as 0031 (tenant boundary for desk_app, full access for the role that
 -- runs this file, grants to desk_app). 0031 skipped these tables where they did not exist yet.
 --
--- Idempotent (IF NOT EXISTS, guarded constraint and policy steps). Reversal: 0045_chatbot_booking_tables.down.sql.
+-- Idempotent (IF NOT EXISTS, guarded constraint and policy steps). Reversal: 0052_chatbot_booking_tables.down.sql.
 -- ============================================================
 BEGIN;
 

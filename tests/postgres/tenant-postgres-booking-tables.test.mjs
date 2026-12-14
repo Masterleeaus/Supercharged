@@ -193,7 +193,7 @@ test('0045: desk_app sees and writes only its own company booking rows', { skip:
 test('0045: applying the migration a second time changes nothing', { skip: !enabled }, async () => {
   const f = await setup();
   try {
-    const sql = readFileSync(new URL('../../migrations/0045_chatbot_booking_tables.sql', import.meta.url), 'utf8');
+    const sql = readFileSync(new URL('../../migrations/0052_chatbot_booking_tables.sql', import.meta.url), 'utf8');
     await f.pool.query(sql);
     const { rows } = await f.pool.query(
       `SELECT count(*)::int AS n FROM pg_constraint WHERE conname = 'chatbot_appointments_no_overlap'`);
@@ -319,7 +319,7 @@ test('0045: the down file refuses to drop booking tables that still hold rows', 
   const c = await f.pool.connect();
   try {
     await calendar(f.pool, A);
-    const down = readFileSync(new URL('../../migrations/0045_chatbot_booking_tables.down.sql', import.meta.url), 'utf8');
+    const down = readFileSync(new URL('../../migrations/0052_chatbot_booking_tables.down.sql', import.meta.url), 'utf8');
     await rejects(c.query(down), '55000');
     await c.query('ROLLBACK');
     const { rows } = await f.pool.query(`SELECT to_regclass('public.chatbot_booking_calendars') IS NOT NULL AS kept`);

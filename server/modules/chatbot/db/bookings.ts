@@ -1,7 +1,7 @@
 /*
  * Drizzle tables for the chatbot bookings slice.
  *
- * Not added to shared/schema.ts. migrations/0045_chatbot_booking_tables.sql creates every table here (issue #630), and
+ * Not added to shared/schema.ts. migrations/0052_chatbot_booking_tables.sql creates every table here (issue #630), and
  * 0053_chatbot_booking_service_link.sql adds service_id and service_version; keep them in step. Parent tables (chatbots, chatbot_conversations) are imported from shared/schema.ts.
  *
  * Every table carries company_id. Child tables use composite foreign keys on (company_id, id), so a row cannot point
@@ -131,7 +131,7 @@ export const chatbotAppointments = pgTable(
 );
 
 /**
- * Repeat-request ledger (issue #630, migration 0044). One row per company, operation, actor and key. request_hash is
+ * Repeat-request ledger (issue #630, migration 0052). One row per company, operation, actor and key. request_hash is
  * requestFingerprint() from bookings/idempotency.ts. Same key and hash: replay the stored booking. Other hash: 409.
  */
 export const chatbotBookingRequests = pgTable(
@@ -157,7 +157,7 @@ export const chatbotBookingRequests = pgTable(
 );
 
 /**
- * Short holds on a time while a customer finishes booking (issue #630, migration 0044). 60 to 1800 seconds. A hold is
+ * Short holds on a time while a customer finishes booking (issue #630, migration 0052). 60 to 1800 seconds. A hold is
  * live while released_at is null and expires_at is in the future; live holds block slots in the service.
  */
 export const chatbotBookingHolds = pgTable(

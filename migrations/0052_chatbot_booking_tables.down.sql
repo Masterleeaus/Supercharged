@@ -1,5 +1,5 @@
 -- ============================================================
--- DOWN for migrations/0045_chatbot_booking_tables.sql (issue #630).
+-- DOWN for migrations/0052_chatbot_booking_tables.sql (issue #630).
 -- Refuses to run while any booking table holds rows, so a rollback never deletes bookings, calendars, reminders,
 -- holds or booking requests. Export and clear that data first, on purpose, if a rollback is really wanted.
 -- On empty tables it drops the two new tables, then the booking tables promoted from the drafts, children first,
