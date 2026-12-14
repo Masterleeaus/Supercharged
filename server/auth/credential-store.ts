@@ -82,12 +82,24 @@ export interface CredentialStore {
 
   createRefreshToken(input: NewRefreshToken): Promise<void>;
   findValidRefreshToken(tokenHash: string): Promise<RefreshTokenRecord | null>;
+  /** The token with this hash, valid or already replaced (#471 phase 6 reuse detection). */
+  findRefreshTokenByHash(tokenHash: string): Promise<RefreshTokenRecord | null>;
+  /**
+   * Replaces a valid token with a new one in one statement: the old row is marked not valid with
+   * last_used_at = at, and the new row is inserted. Returns false when the old row was no longer valid
+   * (another request replaced it first), in which case nothing is inserted.
+   */
+  rotateRefreshToken(oldId: string, next: NewRefreshToken, at?: Date): Promise<boolean>;
   touchRefreshToken(id: string, at?: Date): Promise<void>;
   setRefreshTokenCompany(id: string, companyId: string | null): Promise<void>;
+  // The "invalidate" methods below delete the row (#471 phase 6). Only rotation leaves a row marked not
+  // valid, so such a row always means "already replaced".
   invalidateRefreshToken(id: string): Promise<void>;
   /** Ends the token with this hash. With a user id, only when it belongs to that user. */
   invalidateRefreshTokenByHash(tokenHash: string, userId?: string): Promise<void>;
   invalidateAllRefreshTokensForUser(userId: string): Promise<void>;
+  /** Ends every token of the user except the one with this hash (the device making the request). */
+  invalidateOtherRefreshTokensForUser(userId: string, keepTokenHash: string): Promise<void>;
   deleteExpiredRefreshTokens(now?: Date): Promise<number>;
 }
 
@@ -248,6 +260,34 @@ export function createCredentialStore(client: QueryClient): CredentialStore {
       return r.rows[0] ? refreshFromRow(r.rows[0]) : null;
     },
 
+    async findRefreshTokenByHash(tokenHash) {
+      const r = await client.query<RefreshRow>(`SELECT ${rtCols} FROM ${RT} WHERE token = $1 LIMIT 1`, [tokenHash]);
+      return r.rows[0] ? refreshFromRow(r.rows[0]) : null;
+    },
+
+    async rotateRefreshToken(oldId, t, at = new Date()) {
+      const r = await client.query(
+        `WITH replaced AS (
+           UPDATE ${RT} SET is_valid = false, last_used_at = ${utcParam(2)}
+           WHERE id = $1 AND is_valid = true
+           RETURNING id
+         )
+         INSERT INTO ${RT} (user_id, token, expires_at, user_agent, ip_address, last_used_at, company_id, created_at)
+         SELECT $3, $4, ${utcParam(5)}, $6, $7, ${utcParam(2)}, $8, ${UTC_NOW} FROM replaced`,
+        [
+          oldId,
+          utcIn(at),
+          t.userId,
+          t.token,
+          utcIn(t.expiresAt),
+          t.userAgent ?? null,
+          t.ipAddress ?? null,
+          t.companyId ?? null,
+        ],
+      );
+      return (r.rowCount ?? 0) === 1;
+    },
+
     async touchRefreshToken(id, at = new Date()) {
       await client.query(`UPDATE ${RT} SET last_used_at = ${utcParam(2)} WHERE id = $1`, [id, utcIn(at)]);
     },
@@ -257,19 +297,23 @@ export function createCredentialStore(client: QueryClient): CredentialStore {
     },
 
     async invalidateRefreshToken(id) {
-      await client.query(`UPDATE ${RT} SET is_valid = false WHERE id = $1`, [id]);
+      await client.query(`DELETE FROM ${RT} WHERE id = $1`, [id]);
     },
 
     async invalidateRefreshTokenByHash(tokenHash, userId) {
       if (userId === undefined) {
-        await client.query(`UPDATE ${RT} SET is_valid = false WHERE token = $1`, [tokenHash]);
+        await client.query(`DELETE FROM ${RT} WHERE token = $1`, [tokenHash]);
       } else {
-        await client.query(`UPDATE ${RT} SET is_valid = false WHERE token = $1 AND user_id = $2`, [tokenHash, userId]);
+        await client.query(`DELETE FROM ${RT} WHERE token = $1 AND user_id = $2`, [tokenHash, userId]);
       }
     },
 
     async invalidateAllRefreshTokensForUser(userId) {
-      await client.query(`UPDATE ${RT} SET is_valid = false WHERE user_id = $1`, [userId]);
+      await client.query(`DELETE FROM ${RT} WHERE user_id = $1`, [userId]);
+    },
+
+    async invalidateOtherRefreshTokensForUser(userId, keepTokenHash) {
+      await client.query(`DELETE FROM ${RT} WHERE user_id = $1 AND token <> $2`, [userId, keepTokenHash]);
     },
 
     async deleteExpiredRefreshTokens(now = new Date()) {

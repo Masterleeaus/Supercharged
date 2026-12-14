@@ -220,6 +220,14 @@ export function registerAuthAccountRoutes(router: Router, ctx: RouteContext): vo
       const hashedPassword = await bcrypt.hash(newPassword, 10);
       await credentials.setPasswordHash(req.userId!, hashedPassword);
 
+      // #471 phase 6: changing the password signs out every other device; this one stays signed in.
+      const currentRefresh = getRefreshTokenFromCookie(req);
+      if (currentRefresh) {
+        await credentials.invalidateOtherRefreshTokensForUser(req.userId!, hashRefreshToken(currentRefresh));
+      } else {
+        await credentials.invalidateAllRefreshTokensForUser(req.userId!);
+      }
+
       logger.info(`Password changed for user: ${user.email}`, undefined, 'Auth');
       res.json({ success: true, message: "Password changed successfully" });
     } catch (error: any) {

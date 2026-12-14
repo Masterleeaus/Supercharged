@@ -35,6 +35,7 @@ import {
 import { registerAuthAccountRoutes } from './auth-account-routes';
 import { registerAuthCompanyRoutes, resolveRefreshCompany } from './auth-company-routes';
 import { refreshRateLimiter } from '../middleware/rateLimiter';
+import { classifyRefreshToken } from '../auth/refresh-rotation';
 import { finishPasswordLogin, registerTwoStepRoutes, twoStepAllowsRefresh } from './two-step-routes';
 
 export function createAuthRoutes(ctx: RouteContext): Router {
@@ -258,6 +259,10 @@ export function createAuthRoutes(ctx: RouteContext): Router {
       await credentials.setPasswordHash(existingUser.id, hashedPassword);
 
       await credentials.deleteOtpsForEmail(email);
+
+      // #471 phase 6: a reset signs the account out on every device, since the old password may be known.
+      await credentials.invalidateAllRefreshTokensForUser(existingUser.id);
+      clearRefreshTokenCookie(res);
 
       logger.info(`Password reset: Password updated for ${email}`, undefined, 'Auth');
       
@@ -489,20 +494,37 @@ export function createAuthRoutes(ctx: RouteContext): Router {
       }
 
       const hashedToken = hashRefreshToken(refreshToken);
-      
-      const tokenRecord = await credentials.findValidRefreshToken(hashedToken);
+      const now = new Date();
 
-      if (!tokenRecord) {
+      // #471 phase 6: every refresh replaces the token. See server/auth/refresh-rotation.ts.
+      const tokenRecord = await credentials.findRefreshTokenByHash(hashedToken);
+      const state = classifyRefreshToken(tokenRecord, now);
+
+      if (state === "missing" || !tokenRecord) {
+        clearRefreshTokenCookie(res);
         return res.status(401).json({ error: "Invalid refresh token" });
       }
 
-      if (new Date() > tokenRecord.expiresAt) {
+      if (state === "expired") {
         await credentials.invalidateRefreshToken(tokenRecord.id);
+        clearRefreshTokenCookie(res);
         return res.status(401).json({ error: "Refresh token has expired" });
+      }
+
+      if (state === "reused") {
+        // A token that was replaced earlier came back: someone may hold a copy. End every session.
+        await credentials.invalidateAllRefreshTokensForUser(tokenRecord.userId);
+        logger.warn(`Refresh token reuse detected; all sessions ended for user ${tokenRecord.userId}`, undefined, 'Auth');
+        clearRefreshTokenCookie(res);
+        return res.status(401).json({
+          error: "For your security, you have been signed out on all devices. Please sign in again.",
+          code: "SESSION_REVOKED"
+        });
       }
 
       const user = await storage.getUser(tokenRecord.userId);
       if (!user) {
+        clearRefreshTokenCookie(res);
         return res.status(401).json({ error: "User not found" });
       }
 
@@ -517,23 +539,38 @@ export function createAuthRoutes(ctx: RouteContext): Router {
       // a user made admin after signing in). They sign in again and set up two-step.
       if (!(await twoStepAllowsRefresh(ctx, req, res, user))) {
         await credentials.invalidateRefreshToken(tokenRecord.id);
+        clearRefreshTokenCookie(res);
         return res.status(401).json({
           error: "Please sign in again to finish two-step login.",
           code: "TWO_STEP_REQUIRED"
         });
       }
 
-      await credentials.touchRefreshToken(tokenRecord.id);
-
       // #471 phase 2: keep the company the refresh token is bound to, and refuse it once the
       // user is no longer a member of that company.
       const company = await resolveRefreshCompany(db, user, tokenRecord, credentials);
       if (!company.ok) {
         await credentials.invalidateRefreshToken(tokenRecord.id);
+        clearRefreshTokenCookie(res);
         return res.status(401).json({
           error: "Your access to that company has ended. Please sign in again.",
           code: "COMPANY_ACCESS_ENDED"
         });
+      }
+
+      if (state === "active") {
+        // The new token keeps the session's original expiry, so refreshing never extends a session.
+        const next = createRefreshTokenData(user.id, req.headers['user-agent'], req.ip || req.socket.remoteAddress);
+        const rotated = await credentials.rotateRefreshToken(tokenRecord.id, {
+          userId: user.id,
+          token: next.hashedToken,
+          expiresAt: tokenRecord.expiresAt,
+          userAgent: next.userAgent,
+          ipAddress: next.ipAddress,
+          companyId: company.companyId,
+        }, now);
+        // When another request replaced it first, that request set the newer cookie; answer like "concurrent".
+        if (rotated) setRefreshTokenCookie(res, next.token, tokenRecord.expiresAt);
       }
 
       const newAccessToken = generateShortAccessToken(user.id, user.role, company.companyId);

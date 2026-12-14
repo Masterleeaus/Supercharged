@@ -78,10 +78,31 @@ for (const zone of ['America/New_York', 'Australia/Melbourne', 'UTC']) {
       await store.invalidateRefreshTokenByHash('h1', 'u1');
       assert.equal(await store.findValidRefreshToken('h1'), null);
 
+      assert.equal(await store.findRefreshTokenByHash('h1'), null, 'ending a token deletes it');
       assert.equal(await store.deleteExpiredRefreshTokens(), 1);
+
+      // #471 phase 6: rotation keeps the replaced row as a marker and inserts the new one.
+      await store.createRefreshToken({ userId: 'u1', token: 'h3', expiresAt: tokenExpiry });
+      const h3 = await store.findValidRefreshToken('h3');
+      const rotatedAt = new Date();
+      assert.equal(await store.rotateRefreshToken(h3.id, { userId: 'u1', token: 'h4', expiresAt: tokenExpiry, companyId: company }, rotatedAt), true);
+      assert.equal(await store.rotateRefreshToken(h3.id, { userId: 'u1', token: 'h5', expiresAt: tokenExpiry }, rotatedAt), false, 'a replaced token cannot be replaced twice');
+      const old = await store.findRefreshTokenByHash('h3');
+      assert.equal(old.isValid, false);
+      assert.ok(Math.abs(old.lastUsedAt.getTime() - rotatedAt.getTime()) < 1000, 'replaced time is stored as UTC');
+      const h4 = await store.findValidRefreshToken('h4');
+      assert.equal(h4.companyId, company);
+      assert.ok(Math.abs(h4.expiresAt.getTime() - tokenExpiry.getTime()) < 1000);
+      assert.equal(await store.findRefreshTokenByHash('h5'), null);
+
+      await store.createRefreshToken({ userId: 'u1', token: 'h6', expiresAt: tokenExpiry });
+      await store.invalidateOtherRefreshTokensForUser('u1', 'h6');
+      let left = await client.query('SELECT token FROM refresh_tokens ORDER BY token');
+      assert.deepEqual(left.rows, [{ token: 'h6' }]);
       await store.invalidateAllRefreshTokensForUser('u1');
-      const left = await client.query('SELECT token, is_valid FROM refresh_tokens ORDER BY token');
-      assert.deepEqual(left.rows, [{ token: 'h1', is_valid: false }]);
+      left = await client.query('SELECT token FROM refresh_tokens');
+      assert.deepEqual(left.rows, []);
+      await store.createRefreshToken({ userId: 'u1', token: 'h7', expiresAt: tokenExpiry });
 
       // Stored values are UTC whatever the session zone.
       const stored = await client.query(
