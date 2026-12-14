@@ -15,6 +15,12 @@ This boundary is governed by the root [README](https://github.com/Masterleeaus/S
 
 These rules apply to every session in this repository. Jason has asked for them to be followed every time.
 
+## Live ownership roster
+
+Read the [live agent roster #654](https://github.com/Masterleeaus/Supercharged/issues/654) and the owning issue/PR before claiming or editing work. Only a verified Running allocation before its listed Melbourne expiry reserves the named scope. Queued work does not reserve files. Check for an existing writer even after expiry or when a lane has no active row. Never overlap active claims on shared files, schemas, migrations, runner, journal, or contracts.
+
+The roster is a read-only coordination reference for Claude. Existing Claude claims remain on the owning issues and PRs. See the [shared roster rules](docs/AI_EXECUTION/README.md#live-ownership-roster) and the account-specific guides before working in a shared lane.
+
 ## Questions
 
 - Ask one question at a time. Never send a batch of questions in one message.
