@@ -42,10 +42,10 @@ test('runner and journal register 0026 after 0024 and 0025, then 0027, with only
 });
 
 test('createWidget sets company_id from the server-side owner, after the request spread', () => {
-  assert.match(service, /const companyId = await this\.resolveOwnerCompanyId\(userId\);/);
+  assert.match(service, /const companyId = await this\.resolveOwnerCompanyId\(userId, sessionCompanyId\);/);
   const body = service.slice(service.indexOf('async createWidget('), service.indexOf('async resolveOwnerCompanyId('));
   assert.ok(body.indexOf('...data') < body.indexOf('companyId,'), 'companyId comes after ...data');
-  assert.match(service, /select\(\{ companyId: users\.companyId \}\)/);
+  assert.match(service, /lookupUserOwnerCompany\(db, userId, sessionCompanyId\)/);
 });
 
 test('request input cannot set company_id: it is not in the widget field whitelist', () => {

@@ -144,7 +144,8 @@ test('two-step routes: pre-sign-in routes take a challenge, settings routes need
   }
   assert.match(src, /verifyStep\(deps, \{ challengeToken: req\.body\?\.challengeToken, code: req\.body\?\.code \}\)/);
   assert.match(src, /const refusal = disableRefusal\(req\.userRole\);/);
-  assert.match(src, /bcrypt\.compare\(password, user\.password\)/);
+  assert.match(src, /const passwordHash = await ctx\.credentials\.getPasswordHash\(user\.id\);/);
+  assert.match(src, /bcrypt\.compare\(password, passwordHash\)/);
   assert.match(src, /encrypt: \(plain\) => encryptCredentialValue\(plain\)/);
   assert.match(flow, /store\.startSetup\(client, user\.id, deps\.encrypt\(secret\)\)/);
   assert.ok(!/secret_encrypted[^\n]*\$\{secret\}/.test(src), 'the secret is never stored in plain text');
