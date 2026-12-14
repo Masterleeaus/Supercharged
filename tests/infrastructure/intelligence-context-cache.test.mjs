@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { ScopedContextCache } from "../../server/intelligence/context-cache.ts";
 
-const key = { companyId: "c1", actorId: "a1", permissionRevision: "p1", recordRevision: "r1", purpose: "booking", field: "duration" };
+const key = { companyId: "c1", actorId: "a1", permissionRevision: "p1", recordId: "booking-1", recordRevision: "r1", purpose: "booking", field: "duration" };
 test("each scope dimension is required for a cache hit", () => {
   const cache = new ScopedContextCache();
   assert.equal(cache.set(key, 60, 200, 100), true);
