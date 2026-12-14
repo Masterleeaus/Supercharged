@@ -5,13 +5,14 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { chmodSync, copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync, existsSync } from 'node:fs';
+import { chmodSync, copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync, existsSync, readdirSync, statSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 const SCRIPT = new URL('../../deploy.sh', import.meta.url);
-const nodeIs22 = process.versions.node.split('.')[0] === '22';
-const skip = process.platform === 'win32' ? 'needs bash' : nodeIs22 ? false : 'deploy.sh requires Node 22';
+const [major, minor] = process.versions.node.split('.').map(Number);
+const nodeIs22 = major === 22 && minor >= 13;
+const skip = process.platform === 'win32' ? 'needs bash' : nodeIs22 ? false : 'deploy.sh requires Node 22.13+';
 
 function stub(bin, name, body) {
   const path = join(bin, name);
@@ -19,7 +20,7 @@ function stub(bin, name, body) {
   chmodSync(path, 0o755);
 }
 
-function run({ lockfile = true, databaseUrl = 'postgres://deploy-test/none', envFile = null, fail = {} } = {}) {
+function run({ lockfile = true, databaseUrl = 'postgres://deploy-test/none', envFile = null, fail = {}, repeat = 1 } = {}) {
   const dir = mkdtempSync(join(tmpdir(), 'deploy-sh-'));
   try {
     const app = join(dir, 'app');
@@ -41,17 +42,24 @@ function run({ lockfile = true, databaseUrl = 'postgres://deploy-test/none', env
 esac
 exit 0`);
     stub(bin, 'pm2', 'exit 0');
+    writeFileSync(join(bin, 'date'), '#!/bin/bash\necho 20261214T173800Z\n', { mode: 0o755 });
     stub(bin, 'pg_dump', `${fail.dump ? 'exit 1' : ''}
 for a in "$@"; do case "$a" in --file=*) f="\${a#--file=}"; echo dump > "$f" ;; esac; done
 exit 0`);
     stub(bin, 'pg_restore', failIf('restore'));
     const env = { PATH: `${bin}:${process.env.PATH}`, HOME: dir, DEPLOY_TEST_LOG: log };
     if (databaseUrl) env.DATABASE_URL = databaseUrl;
-    const result = spawnSync('bash', [join(app, 'deploy.sh')], { env, encoding: 'utf8' });
+    let result;
+    for (let i = 0; i < repeat; i++) {
+      result = spawnSync('bash', [join(app, 'deploy.sh')], { env, encoding: 'utf8' });
+      if (result.status !== 0) break;
+    }
     const calls = readFileSync(log, 'utf8').trim().split('\n').filter(Boolean)
       .map((line) => line.replace(/--file=\S+/, '--file=<backup>').replace(/pg_restore --list \S+/, 'pg_restore --list <backup>'));
     const backups = existsSync(join(dir, 'supercharged-backups')) ? 'yes' : 'no';
-    return { status: result.status, stderr: result.stderr, calls, backups };
+    const backupDir = join(dir, 'supercharged-backups');
+    const files = backups === 'yes' ? readdirSync(backupDir).map(name => ({ name, mode: statSync(join(backupDir, name)).mode & 0o777 })) : [];
+    return { status: result.status, stderr: result.stderr, calls, backups, files };
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
@@ -120,4 +128,15 @@ test('deploy.sh never runs npm install and never pulls code', () => {
   assert.doesNotMatch(code, /npm install\b/);
   assert.doesNotMatch(code, /git (pull|fetch|reset)/);
   assert.match(source, /^set -euo pipefail$/m);
+});
+
+test('deploy.sh: same-second attempts keep distinct private backup files', { skip }, () => {
+  const r = run({ repeat: 2 });
+  assert.equal(r.status, 0, r.stderr);
+  assert.equal(r.files.length, 2);
+  for (const file of r.files) {
+    assert.match(file.name, /^pre-deploy-20261214T173800Z-[A-Za-z0-9]{6}\.dump$/);
+    assert.equal(file.mode, 0o600);
+  }
+  assert.equal(r.calls.filter(c => c === 'pm2 restart agentlabs').length, 2);
 });
