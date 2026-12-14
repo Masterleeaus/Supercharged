@@ -71,8 +71,7 @@ BEGIN
  WHERE m.company_id=p_company AND u.is_active IS TRUE AND u.is_deleted IS FALSE
  AND m.role IN ('owner','admin','member')
  -- Visits currently store canonical UUID staff IDs, not legacy string IDs.
- AND u.id ~ '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}
-
+ AND u.id ~ '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'
  AND strpos(lower(u.name),lower(p_search))>0
  ORDER BY lower(u.name),u.id LIMIT p_limit OFFSET p_offset;
 END $fn$;
