@@ -117,14 +117,35 @@ test('refresh tokens: insert, find valid, touch, bind company, end one, end by h
   await store.setRefreshTokenCompany('r1', 'c2');
   assert.match(c.calls[4].text, /^UPDATE refresh_tokens SET company_id = \$2 WHERE id = \$1$/);
   await store.invalidateRefreshToken('r1');
-  assert.match(c.calls[5].text, /^UPDATE refresh_tokens SET is_valid = false WHERE id = \$1$/);
+  assert.match(c.calls[5].text, /^DELETE FROM refresh_tokens WHERE id = \$1$/);
   await store.invalidateRefreshTokenByHash('h');
-  assert.match(c.calls[6].text, /^UPDATE refresh_tokens SET is_valid = false WHERE token = \$1$/);
+  assert.match(c.calls[6].text, /^DELETE FROM refresh_tokens WHERE token = \$1$/);
   await store.invalidateRefreshTokenByHash('h', 'u1');
-  assert.match(c.calls[7].text, /^UPDATE refresh_tokens SET is_valid = false WHERE token = \$1 AND user_id = \$2$/);
+  assert.match(c.calls[7].text, /^DELETE FROM refresh_tokens WHERE token = \$1 AND user_id = \$2$/);
   assert.deepEqual(c.calls[7].params, ['h', 'u1']);
   await store.invalidateAllRefreshTokensForUser('u1');
-  assert.match(c.calls[8].text, /^UPDATE refresh_tokens SET is_valid = false WHERE user_id = \$1$/);
+  assert.match(c.calls[8].text, /^DELETE FROM refresh_tokens WHERE user_id = \$1$/);
+});
+
+test('#471 phase 6: rotation replaces the old token in one statement and keeps it as a marker', async () => {
+  const c = fakeClient([{ rows: [], rowCount: 1 }, { rows: [], rowCount: 0 }, { rows: [], rowCount: 1 }, { rows: [], rowCount: 1 }]);
+  const store = createCredentialStore(c);
+  const at = new Date('2026-12-14T02:00:00Z');
+  const next = { userId: 'u1', token: 'h2', expiresAt: new Date('2027-01-13T00:00:00Z'), userAgent: 'ua', companyId: 'c1' };
+  assert.equal(await store.rotateRefreshToken('r1', next, at), true);
+  const sql = c.calls[0].text.replace(/\s+/g, ' ');
+  assert.match(sql, /WITH replaced AS \( UPDATE refresh_tokens SET is_valid = false, last_used_at = \(\$2::timestamptz AT TIME ZONE 'UTC'\) WHERE id = \$1 AND is_valid = true RETURNING id \)/);
+  assert.match(sql, /INSERT INTO refresh_tokens \(.*\) SELECT \$3, \$4, .* FROM replaced$/);
+  assert.deepEqual(c.calls[0].params, ['r1', '2026-12-14T02:00:00.000Z', 'u1', 'h2', '2027-01-13T00:00:00.000Z', 'ua', null, 'c1']);
+  // A token another request already replaced inserts nothing.
+  assert.equal(await store.rotateRefreshToken('r1', next, at), false);
+
+  await store.findRefreshTokenByHash('h1');
+  assert.match(c.calls[2].text, /FROM refresh_tokens WHERE token = \$1 LIMIT 1$/);
+  assert.doesNotMatch(c.calls[2].text, /is_valid = true/);
+  await store.invalidateOtherRefreshTokensForUser('u1', 'keep');
+  assert.match(c.calls[3].text, /^DELETE FROM refresh_tokens WHERE user_id = \$1 AND token <> \$2$/);
+  assert.deepEqual(c.calls[3].params, ['u1', 'keep']);
 });
 
 test('pruning reports how many expired tokens it removed', async () => {
@@ -167,7 +188,7 @@ test('the auth routes reach login secrets only through the store', () => {
   assert.match(routes, /const passwordHash = await credentials\.getPasswordHash\(user\.id\);/);
   assert.match(routes, /await credentials\.setPasswordHash\(existingUser\.id, hashedPassword\);/);
   assert.equal((routes.match(/await credentials\.afterUserCreated\(user\.id, hashedPassword\);/g) || []).length, 2);
-  assert.match(routes, /const tokenRecord = await credentials\.findValidRefreshToken\(hashedToken\);/);
+  assert.match(routes, /const tokenRecord = await credentials\.findRefreshTokenByHash\(hashedToken\);/);
   assert.match(routes, /await credentials\.invalidateRefreshTokenByHash\(hashedToken\);/);
 });
 
