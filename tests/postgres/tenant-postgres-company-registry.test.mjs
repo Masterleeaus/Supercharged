@@ -67,6 +67,52 @@ test('company registry backfills existing IDs, enforces FKs and isolates company
     assert.deepEqual(scopedRoleChanges.rows.map(row => row.company_id), [A]);
     await client.query('ROLLBACK');
 
+    // Write isolation under the restricted role. Each case runs in its own transaction and is rolled back.
+    const asCompanyA = async (fn) => {
+      await client.query('BEGIN');
+      try {
+        await client.query('SET ROLE desk_app');
+        await client.query("SELECT set_config('app.company_id', $1, true)", [A]);
+        return await fn();
+      } finally {
+        await client.query('ROLLBACK');
+      }
+    };
+    const rls = /row-level security/i;
+    const inviteSql = `INSERT INTO company_invitations (company_id, email, role, token_hash, expires_at)
+      VALUES ($1, $2, 'member', $3, now() + interval '1 day')`;
+    const roleChangeSql = `INSERT INTO company_role_changes (company_id, target_user_id, actor_user_id, old_role, new_role)
+      VALUES ($1, 'u-a', 'admin', 'owner', 'admin') RETURNING id`;
+
+    // company_invitations: company A cannot write company B's rows.
+    await asCompanyA(() => assert.rejects(client.query(inviteSql, [B, 'cross@example.test', 'cross-hash']), rls));
+    await asCompanyA(() => assert.rejects(
+      client.query('UPDATE company_invitations SET company_id = $1 WHERE token_hash = $2', [B, 'hash-a']), rls));
+    await asCompanyA(async () => {
+      const updated = await client.query('UPDATE company_invitations SET revoked_at = now() WHERE token_hash = $1', ['hash-b']);
+      const deleted = await client.query('DELETE FROM company_invitations WHERE token_hash = $1', ['hash-b']);
+      assert.equal(updated.rowCount, 0, "company A cannot revoke company B's invitation");
+      assert.equal(deleted.rowCount, 0, "company A cannot delete company B's invitation");
+    });
+    const bInvite = await client.query('SELECT revoked_at FROM company_invitations WHERE token_hash = $1', ['hash-b']);
+    assert.equal(bInvite.rows.length, 1);
+    assert.equal(bInvite.rows[0].revoked_at, null);
+
+    // company_invitations: the same-company writes the invite routes need are allowed.
+    await asCompanyA(async () => {
+      assert.equal((await client.query(inviteSql, [A, 'new@example.test', 'new-hash'])).rowCount, 1);
+      assert.equal((await client.query('UPDATE company_invitations SET revoked_at = now() WHERE token_hash = $1', ['hash-a'])).rowCount, 1);
+      assert.equal((await client.query('DELETE FROM company_invitations WHERE token_hash = $1', ['new-hash'])).rowCount, 1);
+    });
+
+    // company_role_changes: same-company append works under the restricted role, sequence included;
+    // another company's row is refused.
+    await asCompanyA(async () => {
+      const appended = await client.query(roleChangeSql, [A]);
+      assert.equal(appended.rows.length, 1);
+    });
+    await asCompanyA(() => assert.rejects(client.query(roleChangeSql, [B]), rls));
+
     await client.query(readMigration('0041a_company_registry', 'down'));
     const retained = await client.query('SELECT count(*)::int AS count FROM companies');
     assert.equal(retained.rows[0].count, 2, 'rollback retains company identity records');
