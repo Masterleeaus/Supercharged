@@ -11,6 +11,8 @@ import {
   AUTH_CONSTANTS,
 } from "../middleware/auth";
 import { resolveLoginCompany } from "./auth-company-routes";
+import { ensureFirstCompany } from "./first-company";
+import { logger } from "../utils/logger";
 import type { RouteContext } from "./common";
 
 export interface LoginSessionBody {
@@ -27,7 +29,17 @@ export async function issueLoginSession(
 ): Promise<LoginSessionBody> {
   const { db, credentials } = ctx;
   // #471 phase 2: the active company comes from the user's memberships.
-  const activeCompanyId = await resolveLoginCompany(db, user);
+  let activeCompanyId = await resolveLoginCompany(db, user);
+  if (!activeCompanyId) {
+    // #697: an account with no company gets its own, as owner, before the session is issued.
+    // A failure here must not lock the person out: they sign in with no company, as before #697.
+    try {
+      const first = await ensureFirstCompany(db, user.id, req);
+      if (first.status === "created" || first.status === "existing") activeCompanyId = first.companyId;
+    } catch (error) {
+      logger.error(`Sign-in: could not create the first company for user ${user.id}`, error, "Auth");
+    }
+  }
   const accessToken = generateShortAccessToken(user.id, user.role, activeCompanyId);
 
   const userAgent = req.headers["user-agent"] || undefined;

@@ -88,3 +88,13 @@ test('client-shaped or ordinary records cannot suppress mutation receipts',async
  const s=await invoke(setup({result:row}));
  assert.deepEqual(s.calls.map(x=>x[0]),['begin','role','run','audit','commit']);
 });
+
+test('known lifecycle conflicts return safe actionable codes and rollback without receipt',async()=>{
+ for(const [message,code] of [['Schedule job before recording visit activity','JOB_NOT_SCHEDULED'],['Start job before completing visit','JOB_NOT_STARTED'],['Completion evidence required','COMPLETION_EVIDENCE_REQUIRED']]){
+  const s=await invoke(setup({runError:Error(message)}));
+  assert.equal(s.res.statusCode,409);
+  assert.equal(s.res.body.code,code);
+  assert.equal(typeof s.res.body.error,'string');
+  assert.deepEqual(s.calls.map(x=>x[0]),['begin','role','run','rollback']);
+ }
+});

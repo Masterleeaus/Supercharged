@@ -37,6 +37,9 @@ import { registerAuthCompanyRoutes, resolveRefreshCompany } from './auth-company
 import { refreshRateLimiter } from '../middleware/rateLimiter';
 import { classifyRefreshToken } from '../auth/refresh-rotation';
 import { finishPasswordLogin, registerTwoStepRoutes, twoStepAllowsRefresh } from './two-step-routes';
+import { issueLoginSession } from './auth-session';
+import { ensureFirstCompany } from './first-company';
+import { cleanCompanyName, COMPANY_NAME_MAX_LENGTH } from './first-company-store';
 
 export function createAuthRoutes(ctx: RouteContext): Router {
   const router = Router();
@@ -285,6 +288,15 @@ export function createAuthRoutes(ctx: RouteContext): Router {
         return res.status(400).json({ error: "Email, password, and name are required" });
       }
 
+      // #697: the business name for the new account's own company. Optional; a default is used without it.
+      const rawCompanyName = req.body?.companyName;
+      const companyName = rawCompanyName === undefined || rawCompanyName === null || rawCompanyName === ""
+        ? null
+        : cleanCompanyName(rawCompanyName);
+      if (rawCompanyName !== undefined && rawCompanyName !== null && rawCompanyName !== "" && !companyName) {
+        return res.status(400).json({ error: `Company name must be 1 to ${COMPANY_NAME_MAX_LENGTH} characters` });
+      }
+
       const existingUser = await storage.getUserByEmail(email);
       if (existingUser) {
         return res.status(400).json({ error: "Email already registered" });
@@ -326,8 +338,6 @@ export function createAuthRoutes(ctx: RouteContext): Router {
         logger.info(`Registration: Created Free plan subscription for user ${user.id} with ${initialCredits} credits`, undefined, 'Auth');
       }
 
-      const updatedUser = await storage.getUser(user.id);
-
       await NotificationService.notifyWelcome(user.id, user.name);
 
       try {
@@ -341,35 +351,17 @@ export function createAuthRoutes(ctx: RouteContext): Router {
         logger.error(`Exception sending welcome email to user ${user.id}`, emailError?.message || emailError, 'Auth');
       }
 
-      const accessToken = generateShortAccessToken(user.id, user.role, user.companyId);
-      
-      const userAgent = req.headers['user-agent'] || undefined;
-      const ipAddress = req.ip || req.connection.remoteAddress || undefined;
-      const refreshTokenData = createRefreshTokenData(user.id, userAgent, ipAddress);
-      
-      await credentials.createRefreshToken({
-        userId: user.id,
-        token: refreshTokenData.hashedToken,
-        expiresAt: refreshTokenData.expiresAt,
-        userAgent: refreshTokenData.userAgent,
-        ipAddress: refreshTokenData.ipAddress,
-        lastUsedAt: new Date(),
-      });
+      // #697: the new account gets its own company, as owner, and the session acts for it.
+      // If this step fails the account still exists and is signed in; issueLoginSession and every later
+      // sign-in try again, so the person is never left with an account they can't use.
+      try {
+        await ensureFirstCompany(db, user.id, req, companyName);
+      } catch (companyError) {
+        logger.error(`Registration: could not create the first company for user ${user.id}`, companyError, 'Auth');
+      }
 
-      // Set refresh token as HttpOnly cookie (XSS-safe)
-      setRefreshTokenCookie(res, refreshTokenData.token);
-
-      res.json({
-        user: { 
-          id: updatedUser!.id, 
-          email: updatedUser!.email, 
-          name: updatedUser!.name, 
-          role: updatedUser!.role, 
-          credits: updatedUser!.credits
-        },
-        token: accessToken,
-        expiresIn: AUTH_CONSTANTS.ACCESS_TOKEN_EXPIRY_MINUTES * 60,
-      });
+      const signedIn = await storage.getUser(user.id);
+      res.json(await issueLoginSession(ctx, req, res, signedIn!));
     } catch (error: any) {
       logger.error('Registration error', error, 'Auth');
       res.status(500).json({ error: "Registration failed" });

@@ -64,8 +64,9 @@ export function jobActions(job: JobStatus, visits: Pick<Visit,"status"|"assigned
   if (jobClosed(job) || !completeList) return [];
   const actions: Exclude<JobStatus,"draft">[] = [];
   const terminal = visits.every(v=>v.status==="completed"||v.status==="cancelled");
-  if (job==="draft" && visits.some(v=>v.status==="scheduled")) actions.push("scheduled");
-  if (job==="scheduled" && visits.some(v=>["arrived","in_progress"].includes(v.status)&&v.assignedUserId)) actions.push("in_progress");
+  const recordedActivity = (v: Pick<Visit,"status"|"assignedUserId">) => ["arrived","in_progress","completed"].includes(v.status) && typeof v.assignedUserId === "string" && UUID.test(v.assignedUserId);
+  if (job==="draft" && visits.some(v=>v.status==="scheduled"||recordedActivity(v))) actions.push("scheduled");
+  if (job==="scheduled" && visits.some(recordedActivity)) actions.push("in_progress");
   if (job==="in_progress" && terminal && visits.some(v=>v.status==="completed")) actions.push("completed");
   if (terminal) actions.push("cancelled");
   return actions;
