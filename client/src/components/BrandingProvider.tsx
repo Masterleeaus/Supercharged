@@ -153,6 +153,12 @@ function applyThemeColors(branding: BrandingData): void {
   }
 }
 
+// Global platform branding only; customer/company names are not transformed.
+function normalizePlatformName(value: unknown): string {
+  if (typeof value !== "string" || !value.trim() || /^agentlabs$/i.test(value.trim())) return "Supercharged";
+  return value;
+}
+
 function readCache(): BrandingData | null {
   try {
     const cached = localStorage.getItem(CACHE_KEY);
@@ -167,7 +173,7 @@ function readCache(): BrandingData | null {
       localStorage.removeItem(CACHE_KEY);
       return null;
     }
-    return parsed.data;
+    return { ...parsed.data, app_name: normalizePlatformName(parsed.data.app_name) };
   } catch {
     return null;
   }
@@ -226,7 +232,7 @@ export function BrandingProvider({ children }: BrandingProviderProps) {
   useEffect(() => {
     if (data) {
       const newBranding: BrandingData = {
-        app_name: data.app_name || defaultBranding.app_name,
+        app_name: normalizePlatformName(data.app_name),
         app_tagline: data.app_tagline || defaultBranding.app_tagline,
         logo_url: data.logo_url,
         logo_url_light: data.logo_url_light,
