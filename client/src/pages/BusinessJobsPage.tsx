@@ -91,6 +91,7 @@ function JobDetails({job,busy,perform,uncertain,acknowledge}:{job:Job;busy:boole
       <p className="text-sm">{customer.data?.name??"Customer "+job.clientId}</p>{property&&<p className="text-sm">{property.address}</p>}<ErrorNotice error={customer.error}/>
       <p>{quoteMoney(job.totalCents,job.currency)}</p>
       {job.completedAt&&<p className="text-sm">Completed: {localTime(job.completedAt)}</p>}
+      {visits.isSuccess && (job.status==="draft"||job.status==="scheduled") && rows.some(v=>["arrived","in_progress","completed"].includes(v.status)&&v.assignedUserId) && <p role="status" className="text-sm text-muted-foreground">Recorded visit activity exists. Advance the job through its available status actions to reconcile it without changing visit history.</p>}
       {confirm?<div className="space-y-2 rounded border p-3"><p>Confirm: {labels[confirm]} this job. The server validates all visits and required evidence.</p><div className="flex gap-2"><Button disabled={busy||uncertain} onClick={()=>{perform({method:"PATCH",path:jobPath(job.id,"status"),body:{status:confirm}});setConfirm(null);}}>Confirm</Button><Button variant="outline" disabled={busy} onClick={()=>setConfirm(null)}>Back</Button></div></div>:<div className="flex flex-wrap gap-2">{visits.isSuccess&&jobActions(job.status,rows,rows.length<100).map(status=><Button key={status} variant="outline" disabled={busy||uncertain} onClick={()=>setConfirm(status)}>{labels[status]}</Button>)}</div>}
     </Card>
     <Card className="space-y-4 p-4 md:p-6">

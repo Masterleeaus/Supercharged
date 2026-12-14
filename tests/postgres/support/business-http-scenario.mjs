@@ -59,7 +59,7 @@ try{
   const response=await fetch(prefix+path,{method,headers:{...(auth?{authorization:'Bearer '+auth}:{}),...(body===undefined?{}:{'content-type':'application/json'})},...(body===undefined?{}:{body:JSON.stringify(body)})});
   const result=await response.json();
   assert.equal(response.status,expected,method+' '+path+' '+JSON.stringify(result));
-  return result.data;
+  return expected===200?result.data:result;
  }
  await call('GET','/services',null,undefined,401);
  await call('GET','/services','bad',undefined,403);
@@ -117,12 +117,15 @@ try{
  await call('PATCH',vp+'/assignment',other,{userId:X},404);
  await call('PATCH',vp+'/assignment',owner,{userId:U});
  await call('PATCH',vp+'/assignment',owner,{userId:U}); // exact replay must not append a receipt
+ assert.equal((await call('PATCH',vp+'/status',owner,{status:'arrived'},409)).code,'JOB_NOT_SCHEDULED');
+ assert.equal((await call('GET',j+'/visits',owner))[0].status,'scheduled');
  await call('PATCH',j+'/status',owner,{status:'scheduled'});
  await call('PATCH',j+'/status',owner,{status:'scheduled'}); // exact replay must not append a receipt
  await call('PATCH',vp+'/status',owner,{status:'arrived'});
  await call('PATCH',vp+'/status',owner,{status:'arrived'}); // exact replay must not append a receipt
- await call('PATCH',j+'/status',owner,{status:'in_progress'});
  await call('PATCH',vp+'/status',owner,{status:'in_progress'});
+ assert.equal((await call('PATCH',vp+'/status',owner,{status:'completed',completionNote:'Premature'},409)).code,'JOB_NOT_STARTED');
+ await call('PATCH',j+'/status',owner,{status:'in_progress'});
  await call('PATCH',vp+'/status',owner,{status:'completed'},409);
  await call('PATCH',j+'/status',owner,{status:'completed'},409);
  await call('PATCH',vp+'/status',owner,{status:'completed',completionNote:'Service completed'});
@@ -153,6 +156,36 @@ try{
  });
  assert.equal((await db.query('SELECT count(*)::int AS n FROM service_invoice_payments')).rows[0].n,2);
  assert.equal((await db.query('SELECT count(*)::int AS n FROM audit_logs WHERE company_id=$1',[B])).rows[0].n,0);
+ // Legacy stranded job: preserve the original visit and use only explicit audited parent transitions.
+ const legacyQuote=(await call('POST','/quotes',owner,{...quoteInput,creationKey:'legacy-recovery'})).quote;
+ const lqp='/quotes/'+legacyQuote.id;
+ await call('PATCH',lqp+'/status',owner,{status:'sent'});
+ await call('PATCH',lqp+'/status',owner,{status:'approved'});
+ const legacyJob=await call('POST',lqp+'/job',owner,{title:'Legacy stranded job'});
+ const lj='/jobs/'+legacyJob.id;
+ const lv=await call('POST',lj+'/visits',owner,{start,end});
+ const lvp=lj+'/visits/'+lv.id;
+ await call('PATCH',lvp+'/assignment',owner,{userId:U});
+ // Seed an old persisted state using only this disposable fixture database.
+ await db.query("UPDATE visits SET status='arrived',arrived_at=now() WHERE id=$1",[lv.id]);
+ await db.query("UPDATE visits SET status='in_progress' WHERE id=$1",[lv.id]);
+ await db.query("UPDATE visits SET status='completed',completed_at=now(),tech_notes='Historical work' WHERE id=$1",[lv.id]);
+ const before=(await db.query('SELECT * FROM visits WHERE id=$1',[lv.id])).rows[0];
+ await call('POST',lqp+'/invoice',owner,{},409);
+ await call('PATCH',lj+'/status',other,{status:'scheduled'},404);
+ await call('PATCH',lj+'/status',member,{status:'scheduled'},403);
+ await call('PATCH',lj+'/status',owner,{status:'completed'},409);
+ for(const status of ['scheduled','in_progress','completed']){
+  assert.equal((await call('PATCH',lj+'/status',owner,{status})).status,status);
+  assert.equal((await call('PATCH',lj+'/status',owner,{status})).status,status);
+ }
+ assert.deepEqual((await db.query('SELECT * FROM visits WHERE id=$1',[lv.id])).rows[0],before);
+ const recovered=await call('POST',lqp+'/invoice',owner,{});
+ assert.equal(recovered.invoice.totalCents,legacyQuote.totalCents);
+ assert.equal((await call('POST',lqp+'/invoice',owner,{})).invoice.id,recovered.invoice.id);
+ await call('POST',lqp+'/invoice',other,{},404);
+ const recoveryReceipts=(await db.query("SELECT count(*)::int AS n FROM audit_logs WHERE company_id=$1 AND action='business.job.transition' AND resource_id=$2",[A,legacyJob.id])).rows[0].n;
+ assert.equal(recoveryReceipts,3);
  // Mounted booking binding: not a matching email, only a deliberate tenant operator action.
  const calendar=(await bookingService.createCalendar(A,{
   name:'Main',timezone:'Australia/Melbourne',
@@ -197,6 +230,8 @@ try{
  const retried=await changeBooking('PATCH','','move-booking-0001',move,200);
  assert.equal(moved.version,2);assert.equal(retried.version,2);
  const visitPath='/jobs/'+bj.id+'/visits/'+bj.visitId;
+ // Booking conversion already schedules its parent atomically; arrival is valid.
+ assert.equal((await db.query('SELECT status FROM work_orders WHERE company_id=$1 AND id=$2',[A,bj.id])).rows[0].status,'scheduled');
  await call('PATCH',visitPath+'/status',owner,{status:'arrived'});
  const blocked=await changeBooking('POST','/cancel','cancel-booking-0001',{expectedVersion:2},409);
  assert.match(blocked.error,/Staff must review.*No change was made/);
