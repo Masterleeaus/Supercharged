@@ -1,0 +1,141 @@
+import { useState, type FormEvent } from "react";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { apiRequest } from "@/lib/queryClient";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import { customerPath, customerSearchPath, propertiesPath, scopedRows, canRemoveCustomer, type Customer, type Property } from "@/lib/customer-directory";
+import { servicesPath, rateText, type Service } from "@/lib/business-service-form";
+import { quotesPath, quotePath, emptyQuote, quotePayload, quoteActions, jobTitle, quoteMoney, type Quote, type QuoteFields, type QuoteRequest, type QuoteStatus } from "@/lib/business-quote-form";
+
+type CompanyList = { activeCompanyId: string | null; companies: Array<{ id: string; name: string | null; role: string | null }> };
+type Operation = { kind: "create"; request: QuoteRequest } | { kind: "status"; id: string; status: Exclude<QuoteStatus,"draft"> } | { kind: "job"; id: string; title: string };
+async function read<T>(path: string): Promise<T> { return (await apiRequest("GET",path)).json() as Promise<T>; }
+function ErrorNotice({ error }: { error: unknown }) { return error ? <p role="alert" className="rounded border border-destructive p-3 text-sm text-destructive">{error instanceof Error ? error.message : "Request failed."}</p> : null; }
+const selectStyle="h-11 w-full rounded-md border bg-background px-3";
+const canonicalLookup = { staleTime: 0, refetchOnMount: "always", refetchOnWindowFocus: "always" } as const;
+const actionLabels = { sent: "Record as sent", approved: "Record approval", declined: "Record decline", expired: "Mark expired" } as const;
+function QuoteForm({ companyId, submit, pending, busy, retry, discard }: { companyId: string; submit: (request: QuoteRequest) => void; pending: QuoteRequest | null; busy: boolean; retry: () => void; discard: () => void }) {
+  const [fields,setFields]=useState(emptyQuote);
+  const [search,setSearch]=useState("");
+  const [chosenCustomer,setChosenCustomer]=useState<Customer|null>(null);
+  const [error,setError]=useState<Error|null>(null);
+  const [creationKey]=useState(()=>crypto.randomUUID());
+  const customers=useQuery({...canonicalLookup,queryKey:["quote-customers",companyId,search],queryFn:async()=>scopedRows((await read<{data:Customer[]}>(customerSearchPath(search))).data,companyId),retry:false});
+  const properties=useQuery({...canonicalLookup,queryKey:["quote-properties",companyId,fields.clientId],enabled:!!fields.clientId,queryFn:async()=>{
+    const rows=scopedRows((await read<{data:Property[]}>(propertiesPath(fields.clientId))).data,companyId);
+    if(rows.some(p=>p.clientId!==fields.clientId))throw new Error("Property does not belong to this customer.");
+    return rows;
+  },retry:false});
+  const services=useQuery({...canonicalLookup,queryKey:["quote-services",companyId],queryFn:async()=>scopedRows((await read<{data:Service[]}>(servicesPath)).data,companyId).filter(s=>s.active),retry:false});
+  const selectedService=services.data?.find(s=>s.id===fields.serviceId);
+  const lookupPending=customers.isFetching||services.isFetching||(!!fields.clientId&&properties.isFetching);
+  const lookupFailed=customers.isError||services.isError||properties.isError;
+  const edit=(key:keyof QuoteFields,value:string)=>setFields(prev=>({...prev,[key]:value}));
+  const save=(event:FormEvent)=>{
+    event.preventDefault();setError(null);
+    if(busy||pending||lookupPending||lookupFailed)return;
+    try {
+      if(!chosenCustomer || chosenCustomer.id!==fields.clientId || !selectedService || (fields.propertyId && !properties.data?.some(p=>p.id===fields.propertyId)))throw new Error("Select records from the current company.");
+      submit(quotePayload(fields,creationKey));
+    } catch(e) { setError(e instanceof Error?e:new Error("Invalid quote")); }
+  };
+  return <form onSubmit={save} className="space-y-4">
+    <fieldset disabled={busy||pending!==null} className="space-y-4 disabled:opacity-70">
+      <Label className="grid gap-2">Find customer<Input className="h-11" maxLength={120} value={search} onChange={e=>setSearch(e.target.value)} placeholder="Search by name, email or phone"/></Label>
+      <ErrorNotice error={customers.error}/>
+      <Label className="grid gap-2">Customer<select className={selectStyle} required value={fields.clientId} onChange={e=>{const row=customers.data?.find(c=>c.id===e.target.value)??null;setChosenCustomer(row);setFields(p=>({...p,clientId:row?.id??"",propertyId:""}));}}>
+        <option value="">Select customer</option>
+        {chosenCustomer&&!customers.data?.some(c=>c.id===chosenCustomer.id)&&<option value={chosenCustomer.id}>{chosenCustomer.name}</option>}
+        {(customers.data??[]).map(c=><option key={c.id} value={c.id}>{c.name}{c.email?" — "+c.email:""}</option>)}
+      </select></Label>
+      <ErrorNotice error={properties.error}/>
+      <Label className="grid gap-2">Service property (optional)<select className={selectStyle} value={fields.propertyId} disabled={!fields.clientId||properties.isFetching} onChange={e=>edit("propertyId",e.target.value)}><option value="">No property</option>{(properties.data??[]).map(p=><option key={p.id} value={p.id}>{p.name?p.name+" — ":""}{p.address}</option>)}</select></Label>
+      <ErrorNotice error={services.error}/>
+      <Label className="grid gap-2">Service<select className={selectStyle} required value={fields.serviceId} onChange={e=>{const service=services.data?.find(s=>s.id===e.target.value);setFields(p=>({...p,serviceId:service?.id??"",duration:service?String(service.durationMinutes):""}));}}><option value="">Select active service</option>{(services.data??[]).map(s=><option key={s.id} value={s.id}>{s.name} — {s.currency} {rateText(s.rateCents)}{s.pricingMode==="hourly"?"/hr":" fixed"}</option>)}</select></Label>
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Label className="grid gap-2">Duration (minutes)<Input className="h-11" type="number" min={5} max={480} step={1} required value={fields.duration} onChange={e=>edit("duration",e.target.value)}/></Label>
+        <Label className="grid gap-2">Tax percentage (enter 0 if none)<Input className="h-11" inputMode="decimal" required placeholder="0" value={fields.taxPercent} onChange={e=>edit("taxPercent",e.target.value)}/></Label>
+      </div>
+      <Label className="grid gap-2">Expiry (optional, local time)<Input className="h-11" type="datetime-local" value={fields.expiresAt} onChange={e=>edit("expiresAt",e.target.value)}/></Label>
+      <Label className="grid gap-2">Quote notes<Textarea maxLength={4000} value={fields.notes} onChange={e=>edit("notes",e.target.value)}/></Label>
+      <p className="text-sm text-muted-foreground">The server calculates the final amounts using the active catalogue price at creation and locks that snapshot. No quote is sent automatically.</p>
+    </fieldset>
+    <ErrorNotice error={error}/>
+    {pending ? <div className="space-y-3 rounded border p-3"><p className="text-sm">A creation attempt is pending or its result is uncertain. Retry the exact same request to avoid creating a duplicate. Check the saved quote list before discarding it.</p><div className="flex flex-wrap gap-2"><Button type="button" disabled={busy} onClick={retry}>{busy?"Saving…":"Retry same quote"}</Button><Button type="button" variant="outline" disabled={busy} onClick={discard}>Check list and discard attempt</Button></div></div>
+      : <Button type="submit" disabled={busy||lookupPending||lookupFailed||!chosenCustomer||!selectedService}>Create draft quote</Button>}
+  </form>;
+}
+function QuoteDetails({ quote, busy, perform }: { quote: Quote; busy: boolean; perform: (op: Operation) => void }) {
+  const [title,setTitle]=useState(quote.serviceName??"");
+  const [confirm,setConfirm]=useState<Exclude<QuoteStatus,"draft">|null>(null);
+  const [error,setError]=useState<Error|null>(null);
+  const amount=(cents:number)=>quoteMoney(cents,quote.currency);
+  const customer=useQuery({...canonicalLookup,queryKey:["quote-customer-detail",quote.companyId,quote.clientId],queryFn:async()=>{const q=scopedRows([(await read<{data:Customer}>(customerPath(quote.clientId))).data],quote.companyId)[0];if(q.id!==quote.clientId)throw new Error("Customer changed unexpectedly.");return q;},retry:false});
+  return <Card className="space-y-4 p-4 md:p-6">
+    <div className="flex flex-wrap justify-between gap-2"><h2 className="text-lg font-semibold">{quote.serviceName??"Existing quote"}</h2><span className="capitalize">{quote.status}</span></div>
+    <p className="text-sm">{customer.isSuccess ? customer.data.name : "Customer "+quote.clientId}</p><ErrorNotice error={customer.error}/>
+    <p className="text-xs break-all text-muted-foreground">Quote {quote.id}</p>
+    <dl className="grid grid-cols-2 gap-2 text-sm"><dt>Subtotal</dt><dd className="text-right">{amount(quote.subtotalCents)}</dd><dt>Tax</dt><dd className="text-right">{amount(quote.taxCents)}</dd><dt className="font-semibold">Total</dt><dd className="text-right font-semibold">{amount(quote.totalCents)}</dd></dl>
+    {quote.serviceVersion!==null&&<p className="text-sm text-muted-foreground">Immutable catalogue version {quote.serviceVersion} · {quote.durationMinutes} minutes</p>}
+    {quote.expiresAt&&<p className="text-sm">Expires: {new Date(quote.expiresAt).toLocaleString()}</p>}
+    {quote.notes&&<p className="whitespace-pre-wrap break-words text-sm">{quote.notes}</p>}
+    {confirm ? <div className="space-y-3 rounded border p-3"><p className="text-sm">{confirm==="sent"?"Confirm you have shared this quote with the customer outside Supercharged.":confirm==="approved"?"Confirm the customer has actually approved this quote.":confirm==="declined"?"Confirm the customer declined this quote.":"Confirm this quote has expired."}</p><div className="flex gap-2"><Button disabled={busy} onClick={()=>{perform({kind:"status",id:quote.id,status:confirm});setConfirm(null);}}>Confirm</Button><Button variant="outline" disabled={busy} onClick={()=>setConfirm(null)}>Cancel</Button></div></div>:<div className="flex flex-wrap gap-2">{quoteActions(quote).map(status=><Button variant="outline" key={status} disabled={busy} onClick={()=>setConfirm(status)}>{actionLabels[status]}</Button>)}</div>}
+    {quote.status==="approved"&&(quote.workOrderId?<p className="text-sm break-all">Linked job: {quote.workOrderId}</p>:<form className="space-y-3 border-t pt-4" onSubmit={e=>{e.preventDefault();setError(null);try{if(!busy)perform({kind:"job",id:quote.id,title:jobTitle(title)});}catch(err){setError(err instanceof Error?err:new Error("Invalid title"));}}}><Label className="grid gap-2">Job title<Input required maxLength={200} value={title} onChange={e=>setTitle(e.target.value)}/></Label><ErrorNotice error={error}/><Button type="submit" disabled={busy||!quote.currency}>Create linked job</Button></form>)}
+  </Card>;
+}
+function Workspace({companyId}:{companyId:string}) {
+  const client=useQueryClient();
+  const key=["business-quotes",companyId] as const;
+  const [selected,setSelected]=useState<string|null>(null);
+  const [pending,setPending]=useState<QuoteRequest|null>(null);
+  const [formVersion,setFormVersion]=useState(0);
+  const [filter,setFilter]=useState<"all"|QuoteStatus>("all");
+  const list=useQuery({queryKey:key,queryFn:async()=>scopedRows((await read<{data:Quote[]}>(quotesPath)).data,companyId),retry:false});
+  const mutation=useMutation({
+    mutationFn:async(op:Operation)=>{
+      if(op.kind==="create"){
+        const body=await(await apiRequest("POST",quotesPath,op.request,{expectedCompanyId:companyId})).json() as {data:{quote:Quote;created:boolean}};
+        return scopedRows([body.data.quote],companyId)[0].id;
+      }
+      if(op.kind==="status"){
+        const body=await(await apiRequest("PATCH",quotePath(op.id,"status"),{status:op.status},{expectedCompanyId:companyId})).json() as {data:Quote};
+        const q=scopedRows([body.data],companyId)[0];if(q.id!==op.id)throw new Error("Quote changed unexpectedly.");
+      }else{await apiRequest("POST",quotePath(op.id,"job"),{title:op.title},{expectedCompanyId:companyId});}
+      return op.id;
+    },
+    onSuccess:async(id,op)=>{if(op.kind==="create"){setPending(null);setFormVersion(v=>v+1);setFilter("all");}setSelected(id);await client.invalidateQueries({queryKey:key});},
+    onError:()=>{void client.invalidateQueries({queryKey:key});},
+    retry:false
+  });
+  const current=list.isSuccess?list.data.find(q=>q.id===selected):undefined;
+  const rows=list.isSuccess?list.data.filter(q=>filter==="all"||q.status===filter):[];
+  const discard=async()=>{if(mutation.isPending)return;const refreshed=await list.refetch();if(!refreshed.isSuccess)return;if(!window.confirm("Check the refreshed quote list. Discard the retry key only if you are sure you do not need to retry this attempt."))return;setPending(null);mutation.reset();setFormVersion(v=>v+1);};
+  return <div className="space-y-5">
+    <header><h1 className="text-2xl font-semibold">Quotes</h1><p className="text-muted-foreground">Create catalogue-backed quotes, record customer decisions and convert approved quotes into jobs.</p></header>
+    <ErrorNotice error={mutation.error}/>
+    <div className="grid items-start gap-5 xl:grid-cols-2">
+      <Card className="space-y-4 p-4 md:p-6"><h2 className="text-lg font-semibold">New quote</h2><QuoteForm key={formVersion} companyId={companyId} pending={pending} busy={mutation.isPending} submit={request=>{setPending(request);mutation.mutate({kind:"create",request});}} retry={()=>{if(pending&&!mutation.isPending)mutation.mutate({kind:"create",request:pending});}} discard={()=>void discard()}/></Card>
+      <div className="space-y-5">
+        <Card className="space-y-4 p-4 md:p-6"><h2 className="text-lg font-semibold">Saved quotes</h2>
+          <Label className="grid gap-2">Status<select className={selectStyle} value={filter} onChange={e=>setFilter(e.target.value as typeof filter)}>{["all","draft","sent","approved","declined","expired"].map(s=><option key={s} value={s}>{s}</option>)}</select></Label>
+          {list.isLoading&&<p role="status">Loading quotes…</p>}<ErrorNotice error={list.error}/>{list.isError&&<Button variant="outline" onClick={()=>void list.refetch()}>Try again</Button>}
+          {list.isSuccess&&rows.length===0&&<p className="text-sm text-muted-foreground">No matching quotes.</p>}
+          {rows.map(q=><button type="button" disabled={mutation.isPending} className="block w-full rounded border p-3 text-left hover:bg-muted" aria-pressed={selected===q.id} key={q.id} onClick={()=>setSelected(q.id)}><span className="block font-medium">{q.serviceName??"Existing quote"} · {q.status}</span><span className="block text-sm">{quoteMoney(q.totalCents,q.currency)}</span><span className="block text-xs break-all text-muted-foreground">{q.id}</span></button>)}
+          {list.isSuccess&&list.data.length===100&&<p className="text-xs text-muted-foreground">Showing the 100 most recently updated quotes.</p>}
+        </Card>
+        {current&&<QuoteDetails key={current.id+":"+current.status} quote={current} busy={mutation.isPending||pending!==null} perform={op=>mutation.mutate(op)}/>}
+      </div>
+    </div>
+  </div>;
+}
+export default function BusinessQuotesPage(){
+  const companies=useQuery({queryKey:["/api/auth/companies"],queryFn:()=>read<CompanyList>("/api/auth/companies"),retry:false,refetchOnMount:"always"});
+  if(companies.isPending)return <p role="status">Checking company…</p>;
+  if(companies.isError)return <div className="space-y-3"><ErrorNotice error={companies.error}/><Button onClick={()=>void companies.refetch()}>Try again</Button></div>;
+  const active=companies.data?.companies.find(c=>c.id===companies.data?.activeCompanyId);
+  if(!active||!canRemoveCustomer(active.role))return <p role="alert">A company owner or administrator is required to manage quotes.</p>;
+  return <Workspace key={active.id} companyId={active.id}/>;
+}
