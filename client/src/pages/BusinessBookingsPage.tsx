@@ -45,8 +45,9 @@ function Workspace({companyId}:{companyId:string}) {
   const mutation=useMutation({mutationFn:async(op:Operation)=>{
     const response=await apiRequest(op.method,op.path,op.body,{expectedCompanyId:companyId,idempotencyKey:op.key});
     const row=await response.json() as Booking;
-    if(!row||typeof row.id!=="string"||!Number.isSafeInteger(row.version)||row.version<1)throw new Error("Booking response could not be verified.");
-    if(op.path===bookingsPath&&row.status!=="confirmed")throw new Error("Booking confirmation could not be verified.");
+    bookingRows([row],calendarId);
+    if(op.path!==bookingsPath&&op.path!==bookingsPath+"/"+row.id&&op.path!==bookingsPath+"/"+row.id+"/cancel")throw new Error("Booking response could not be verified.");
+    if(row.status!==(op.path.endsWith("/cancel")?"cancelled":"confirmed"))throw new Error("Booking confirmation could not be verified.");
     return row;
   },onSuccess:async(row)=>{pendingRef.current=null;setPending(null);setMove(null);setCancel(null);setReason("");setNotice("Booking "+row.id+" — "+row.status+".");setName("");setEmail("");setPhone("");await refresh();},onError:async()=>{clearSlots();await client.invalidateQueries({queryKey:["booking-list",companyId]});},onSettled:()=>{sending.current=false;},retry:false});
   const locked=!!pending||mutation.isPending;
@@ -67,6 +68,7 @@ function Workspace({companyId}:{companyId:string}) {
   };
   const chooseMove=(row:Booking)=>{setMove(row);setCancel(null);setServiceId(row.serviceId??"");setStaffId(row.staffUserId??"");setStaffSearch("");setStaffOffset(0);clearSlots();setNotice("");};
   const ready=!!selection&&!!calendar&&!!service&&!!selectedStaff&&availability.isSuccess&&!availability.isFetching&&!calendars.isFetching&&!services.isFetching&&!staff.isFetching&&selection.serviceId===service.id&&selection.staffUserId===selectedStaff.id;
+  const availableSlots=ready?(availability.data?.slots??[]):[];
   const submitSlot=(event:FormEvent)=>{
     event.preventDefault();
     if(!ready||!selection||!calendar||!availability.data)return;
@@ -76,7 +78,7 @@ function Workspace({companyId}:{companyId:string}) {
   return <div className="space-y-5">
     <header><h1 className="text-2xl font-semibold">Bookings</h1><p className="text-muted-foreground">Find availability, confirm a booking, move it or cancel it. Prices and booking conflicts are checked by the server.</p></header>
     <ErrorNotice error={error}/><ErrorNotice error={mutation.error}/>{notice&&<p role="status">{notice}</p>}
-    {pending&&<Card className="space-y-3 p-4"><p role="status">{mutation.isPending?"Submitting booking…":"The request outcome is uncertain or was rejected. Retry the identical request, or reconcile the booking list before starting a new operation."}</p><div className="flex flex-wrap gap-2"><Button disabled={mutation.isPending} onClick={()=>execute(pending)}>Retry same request</Button><Button variant="outline" disabled={mutation.isPending} onClick={async()=>{await refresh();if(window.confirm("I have checked the booking list and will not duplicate an existing booking.")){pendingRef.current=null;setPending(null);mutation.reset();setMove(null);setCancel(null);}}}>Reconcile and discard retry</Button></div><p className="text-xs text-muted-foreground">Keep this tab open until resolved. Refreshing or leaving the workspace loses the in-memory retry key.</p></Card>}
+    {pending&&<Card className="space-y-3 p-4"><p role="status">{mutation.isPending?"Submitting booking…":"The request outcome is uncertain or was rejected. Retry the identical request, or reconcile the booking list before starting a new operation."}</p><div className="flex flex-wrap gap-2"><Button disabled={mutation.isPending} onClick={()=>execute(pending)}>Retry same request</Button><Button variant="outline" disabled={mutation.isPending} onClick={async()=>{if(!listUrl)return;const result=await list.refetch();if(result.isSuccess&&window.confirm("I have checked the current booking list and will not duplicate an existing booking.")){pendingRef.current=null;setPending(null);mutation.reset();setMove(null);setCancel(null);}}}>Reconcile and discard retry</Button></div><p className="text-xs text-muted-foreground">Keep this tab open until resolved. Refreshing or leaving the workspace loses the in-memory retry key.</p></Card>}
     <Card className="space-y-4 p-4 md:p-6">
       <h2 className="text-lg font-semibold">Calendar and date range</h2>
       <ErrorNotice error={calendars.error}/><ErrorNotice error={services.error}/><ErrorNotice error={staff.error}/>
@@ -104,9 +106,9 @@ function Workspace({companyId}:{companyId:string}) {
           <Button type="submit" disabled={locked||!calendar||!service||!selectedStaff||availability.isFetching||calendars.isFetching||services.isFetching||staff.isFetching}>Find available slots</Button>
         </form>
         {availability.isFetching&&<p role="status">Checking real availability…</p>}<ErrorNotice error={availability.error}/>
-        {ready&&availability.data.slots.length===0&&<p>No available slots in this range.</p>}
-        {ready&&availability.data.slots.length>0&&<form className="space-y-3" onSubmit={submitSlot}>
-          <Label className="grid gap-2">Available slot<select className={selectClass} required value={start} disabled={locked} onChange={e=>setStart(e.target.value)}><option value="">Select a slot</option>{availability.data.slots.map(s=><option key={s.start} value={s.start}>{showTime(s.start)} – {showTime(s.end)}</option>)}</select></Label>
+        {ready&&availableSlots.length===0&&<p>No available slots in this range.</p>}
+        {ready&&availableSlots.length>0&&<form className="space-y-3" onSubmit={submitSlot}>
+          <Label className="grid gap-2">Available slot<select className={selectClass} required value={start} disabled={locked} onChange={e=>setStart(e.target.value)}><option value="">Select a slot</option>{availableSlots.map(s=><option key={s.start} value={s.start}>{showTime(s.start)} – {showTime(s.end)}</option>)}</select></Label>
           {!move&&<><Label className="grid gap-2">Customer name<Input value={name} onChange={e=>setName(e.target.value)} required maxLength={200} disabled={locked}/></Label><Label className="grid gap-2">Email<Input type="email" value={email} onChange={e=>setEmail(e.target.value)} maxLength={254} disabled={locked}/></Label><Label className="grid gap-2">Phone<Input type="tel" value={phone} onChange={e=>setPhone(e.target.value)} maxLength={100} disabled={locked}/></Label><p className="text-xs text-muted-foreground">Email or phone is required. Booking contact details do not automatically bind a CRM customer.</p></>}
           <Button type="submit" disabled={locked||!start}>{move?"Confirm move":"Confirm booking"}</Button>
           <p className="text-xs text-muted-foreground">Availability is advisory until the server confirms the write. Existing linked visits are protected after work starts.</p>
@@ -131,7 +133,7 @@ function Workspace({companyId}:{companyId:string}) {
 }
 export default function BusinessBookingsPage(){
   const companies=useQuery({queryKey:["/api/auth/companies"],queryFn:()=>read<Companies>("/api/auth/companies"),retry:false,staleTime:0,refetchOnMount:"always",refetchOnWindowFocus:true});
-  if(companies.isPending||companies.isFetching)return <p role="status">Checking company…</p>;
+  if(companies.isPending)return <p role="status">Checking company…</p>;
   if(companies.isError)return <div className="space-y-3"><ErrorNotice error={companies.error}/><Button onClick={()=>void companies.refetch()}>Try again</Button></div>;
   const active=companies.data?.companies.find(c=>c.id===companies.data?.activeCompanyId);
   if(!active||!canRemoveCustomer(active.role))return <p role="alert">A company owner or administrator is required to manage bookings.</p>;
