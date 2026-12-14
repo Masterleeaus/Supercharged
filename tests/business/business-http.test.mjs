@@ -1,0 +1,52 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {businessHandler,BusinessHttpError} from '../../server/modules/business/business-http.mjs';
+const company='00000000-0000-4000-8000-000000000001';
+const record='00000000-0000-4000-8000-000000000002';
+const other='00000000-0000-4000-8000-000000000003';
+function setup(options={}){
+ const calls=[], logs=[];
+ const actor={id:'actor',companyId:company,role:'owner'};
+ const req={user:actor,body:{companyId:other}};
+ const res={statusCode:0,body:null,status(n){this.statusCode=n;return this;},json(body){this.body=body;return this;}};
+ const client={async query(sql,args){
+  if(sql.includes('business_actor_role')){calls.push(['role',args]);return {rows:[{role:options.role===undefined?'owner':options.role}]};}
+  if(sql.includes('business_append_audit')){calls.push(['audit',args]);if(options.auditError)throw options.auditError;return {rows:[]};}
+  throw Error('Unexpected query');
+ }};
+ const handler=businessHandler({
+  transact:async(co,work)=>{calls.push(['begin',co]);try{const value=await work(client);calls.push(['commit']);return value;}catch(e){calls.push(['rollback']);throw e;}},
+  parse:options.parse??(()=>({})),
+  run:async(c,co,i)=>{assert.equal(c,client);calls.push(['run',co,i]);if(options.runError)throw options.runError;return options.notFound?null:{id:record};},
+  action:options.read?null:'business.job.create',resource:options.resource??(data=>data.id),log:e=>logs.push(e)
+ });
+ return {req,res,handler,calls,logs};
+}
+async function invoke(s){await s.handler(s.req,s.res);return s;}
+test('missing authentication and missing tenant fail before transaction',async()=>{
+ let s=setup();delete s.req.user;await invoke(s);assert.equal(s.res.statusCode,401);assert.deepEqual(s.calls,[]);
+ s=setup();delete s.req.user.companyId;await invoke(s);assert.equal(s.res.statusCode,403);assert.deepEqual(s.calls,[]);
+});
+test('request tenant cannot override authenticated company; receipt precedes commit',async()=>{
+ const s=await invoke(setup());assert.equal(s.res.statusCode,200);
+ assert.deepEqual(s.calls,[['begin',company],['role',[company,'actor']],['run',company,{}],['audit',[company,'actor','business.job.create',record]],['commit']]);
+});
+test('stale owner claim and ordinary member denied by current membership',async()=>{
+ for(const role of [null,'member']){const s=await invoke(setup({role}));assert.equal(s.res.statusCode,403);assert.deepEqual(s.calls.map(x=>x[0]),['begin','role','rollback']);}
+});
+test('admin read is authorized and produces no mutation receipt',async()=>{
+ const s=await invoke(setup({role:'admin',read:true}));assert.equal(s.res.statusCode,200);assert.deepEqual(s.calls.map(x=>x[0]),['begin','role','run','commit']);
+});
+test('validation failure and missing record never produce a receipt',async()=>{
+ let s=await invoke(setup({parse:()=>{throw new BusinessHttpError(400,'Invalid business request');}}));assert.equal(s.res.statusCode,400);assert.deepEqual(s.calls,[]);
+ s=await invoke(setup({notFound:true}));assert.equal(s.res.statusCode,404);assert.deepEqual(s.calls.map(x=>x[0]),['begin','role','run','rollback']);
+});
+test('audit failure rolls back operation and hides sensitive database text',async()=>{
+ const s=await invoke(setup({auditError:Object.assign(Error('private data'),{code:'XX000'})}));assert.equal(s.res.statusCode,500);assert.deepEqual(s.calls.map(x=>x[0]),['begin','role','run','audit','rollback']);assert.deepEqual(s.res.body,{error:'Business operation failed'});assert.deepEqual(s.logs,[{name:'Error',code:'XX000'}]);
+});
+test('invalid receipt identity rolls back before audit',async()=>{
+ const s=await invoke(setup({resource:()=>null}));assert.equal(s.res.statusCode,500);assert.deepEqual(s.calls.map(x=>x[0]),['begin','role','run','rollback']);
+});
+test('domain conflicts and SQL constraint errors produce 409 without raw details',async()=>{
+ for(const error of [Error('Payment exceeds remaining balance'),Object.assign(Error('private constraint'),{code:'23505'})]){const s=await invoke(setup({runError:error}));assert.equal(s.res.statusCode,409);assert.deepEqual(s.res.body,{error:'Business record conflict'});assert.equal(s.calls.at(-1)[0],'rollback');}
+});
