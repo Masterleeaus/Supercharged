@@ -6,7 +6,7 @@
 
 ---
 
-# SuperchargedAt.Work — communications, AI workforce and business connectors
+# Supercharged — the unified Titan Zero business platform
 
 **Repository:** `Masterleeaus/Supercharged` · **Document review:** 18 November 2026 · **Package:** `agentlabs` (legacy internal identifier, retained for compatibility)
 
