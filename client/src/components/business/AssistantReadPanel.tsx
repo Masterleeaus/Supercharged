@@ -1,0 +1,108 @@
+import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { Card } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { apiRequest } from "@/lib/queryClient";
+import { AuthStorage } from "@/lib/auth-storage";
+import { checkedWorkspaceAuthorization, workspaceActorId } from "@/lib/workspace-company-request";
+import { assistantReadPath, assistantQuestion, parseAssistantRead, type AssistantReadResult } from "@/lib/assistant-read";
+
+type CompanyList = { activeCompanyId: string | null; companies: Array<{ id: string; role: string | null }> };
+
+function currentScope(companyId: string, actorId: string): boolean {
+  try {
+    checkedWorkspaceAuthorization(AuthStorage.getAuthHeader(), companyId, actorId);
+    return true;
+  } catch { return false; }
+}
+
+function ReadComposer({ companyId, actorId, administrator }: { companyId: string; actorId: string; administrator: boolean }) {
+  const [text, setText] = useState("");
+  const [result, setResult] = useState<AssistantReadResult | null>(null);
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+  const pending = useRef(false);
+  const active = useRef(true);
+  useEffect(() => {
+    active.current = true;
+    const checkScope = () => {
+      if (!currentScope(companyId, actorId)) {
+        setResult(null);
+        setText("");
+        setError("Your company session changed. Reload the workspace.");
+      }
+    };
+    window.addEventListener("storage", checkScope);
+    window.addEventListener("focus", checkScope);
+    return () => {
+      active.current = false;
+      window.removeEventListener("storage", checkScope);
+      window.removeEventListener("focus", checkScope);
+    };
+  }, [companyId, actorId]);
+
+  async function submit(event: FormEvent) {
+    event.preventDefault();
+    if (pending.current) return;
+    setError("");
+    setResult(null);
+    if (!currentScope(companyId, actorId)) {
+      setError("Your company session changed. Reload the workspace.");
+      return;
+    }
+    pending.current = true;
+    setBusy(true);
+    try {
+      const response = await apiRequest("POST", assistantReadPath, assistantQuestion(text), { expectedCompanyId: companyId, expectedActorId: actorId });
+      const answer = parseAssistantRead(await response.json());
+      if (active.current && currentScope(companyId, actorId)) setResult(answer);
+      else if (active.current) setError("Your company session changed. Reload the workspace.");
+    } catch {
+      if (active.current) setError("Assistant could not verify an answer. Check your access and try again.");
+    } finally {
+      pending.current = false;
+      if (active.current) setBusy(false);
+    }
+  }
+
+  const valid = currentScope(companyId, actorId);
+  const examples = administrator ? ["Customer count", "Job count", "Overdue invoice count"] : ["Customer count"];
+  return <Card className="space-y-3 p-4 md:p-6" data-testid="workspace-assistant-read">
+    <div>
+      <h2 className="text-lg font-semibold">Assistant</h2>
+      <p className="text-sm text-muted-foreground">Ask for verified business counts. No changes are made to your records.</p>
+    </div>
+    <div className="flex flex-wrap gap-2">
+      {examples.map(question => <Button key={question} type="button" size="sm" variant="outline" disabled={busy || !valid} onClick={() => { setText(question); setResult(null); setError(""); }}>{question}</Button>)}
+    </div>
+    <form onSubmit={submit} className="space-y-2">
+      <Label htmlFor="assistant-read-question">Ask your business</Label>
+      <div className="flex flex-col gap-2 sm:flex-row">
+        <Input id="assistant-read-question" value={text} onChange={event => { setText(event.target.value); setResult(null); setError(""); }} maxLength={256} required disabled={busy || !valid} placeholder="How many customers do I have?" />
+        <Button type="submit" disabled={busy || !valid || !text.trim()}>{busy ? "Checking…" : "Ask"}</Button>
+      </div>
+    </form>
+    {valid && result?.kind === "answer" && <p role="status" className="rounded-md border p-3 text-sm">{result.text}</p>}
+    {valid && result?.kind === "unsupported" && <p role="status" className="text-sm text-muted-foreground">This question is not supported by the verified read tools. Try one of the suggested questions.</p>}
+    {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+    {!valid && <p role="alert" className="text-sm text-destructive">Your company session changed. Reload the workspace.</p>}
+  </Card>;
+}
+
+export function AssistantReadPanel() {
+  const companies = useQuery({
+    queryKey: ["/api/auth/companies"],
+    queryFn: async () => (await apiRequest("GET", "/api/auth/companies")).json() as Promise<CompanyList>,
+    retry: false,
+    refetchOnMount: "always",
+  });
+  if (companies.isPending || companies.isError) return null;
+  const company = companies.data?.companies.find(item => item.id === companies.data.activeCompanyId);
+  if (!company || !["owner", "admin", "member"].includes(company.role ?? "")) return null;
+  let actor: string;
+  try { actor = workspaceActorId(AuthStorage.getAuthHeader(), company.id); }
+  catch { return null; }
+  return <ReadComposer key={company.id + ":" + actor} companyId={company.id} actorId={actor} administrator={company.role === "owner" || company.role === "admin"} />;
+}
