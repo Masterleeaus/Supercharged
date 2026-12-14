@@ -1,3 +1,5 @@
+> **Session startup:** Read [START_HERE.md](../../START_HERE.md) first. Use the [live roster protocol](ROSTER.md) before claiming work.
+
 # ChatGPT — implementation lead, integration owner and programme coordinator
 
 > Canonical shared rules: [AI execution guide](README.md). Programme: [#636](https://github.com/Masterleeaus/Supercharged/issues/636).
