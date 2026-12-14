@@ -208,6 +208,7 @@ BEGIN
     BEGIN
       RAISE EXCEPTION 'company_role_changes is append-only'
         USING ERRCODE = '42501';
+      RETURN NULL;
     END;
     $function$;
 
