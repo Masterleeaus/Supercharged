@@ -1,6 +1,9 @@
 # Scheduled → Supercharged MVP migration map
 
 **Status:** Source-side analysis for review. Not a completion claim and not an implementation.
+
+> This document records the donor inspection and target gaps at that snapshot. For current implementation and release status, see [#630](https://github.com/Masterleeaus/Supercharged/issues/630). The canonical company service catalogue now exists in Supercharged; do not create another one.
+
 **Author:** Claude account 2 (donor-source analyst). Target implementation, schema and migrations stay with ChatGPT.
 **Source repository:** [Masterleeaus/Scheduled](https://github.com/Masterleeaus/Scheduled)
 **Source commit inspected:** `d0e153997737fe205b05c8d72e420ab98cf59fe3` (14 Dec 2026)
