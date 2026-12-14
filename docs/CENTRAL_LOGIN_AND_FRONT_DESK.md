@@ -1,3 +1,13 @@
+# ARCHIVED — Central/Logto login and legacy Front Desk pairing design
+
+> **Do not follow or deploy this design.** It describes the retired Central/Logto identity architecture and legacy endpoint flow. It is retained only for historical migration and security review.
+>
+> **Current decision (14 December 2026):** Supercharged is the only Titan Zero business application. Public website: https://titanzero.io. Registration, login and workspace: https://titanzero.pro. Supercharged owns native identity, company membership, permissions, entitlements and its migration registry. Central/Logto are not target runtime, build, deployment or auth dependencies. Front Desk remains the single WordPress plugin; standalone Free local booking remains independent and connected mode uses Supercharged's signed tenant-bound contract.
+>
+> Current implementation owners: [#471 native auth](https://github.com/Masterleeaus/Supercharged/issues/471), [#477 Front Desk integration](https://github.com/Masterleeaus/Supercharged/issues/477), [#632 Central/Logto retirement](https://github.com/Masterleeaus/Supercharged/issues/632), and [#615 master roadmap](https://github.com/Masterleeaus/Supercharged/issues/615).
+
+---
+
 # Central login and the Front Desk connection
 
 This covers two things Supercharged now does:
@@ -109,11 +119,6 @@ are not applied yet, then grant as the header of `migrations/0029_central_login_
 
 Secrets are stored encrypted with `CREDENTIAL_ENCRYPTION_KEY`. Pairing codes are stored only as hashes.
 
-Every hosted AI call is metered against a monthly Free AI cap per site, per company and for the whole
-service. At a cap the site gets a signed `allowance_exhausted`. See `docs/FRONT_DESK_FREE_AI_BUDGET.md`.
-The endpoint accepts both contract names, `tzfd-ai/1` and the renamed plugin's `tzsem-ai/1`, and echoes the
-one it was sent.
-
 ### Environment
 
 ```
@@ -130,7 +135,7 @@ the `tzfd_ai_feature_hosts` filter.
 
 ### Database
 
-Migrations **0030** (`tzfd_site_connections`, `tzfd_request_nonces`) and **0038** (Free AI ledger, receipts, kill switch) run with the normal migration runner.
+Migration **0030** (`tzfd_site_connections`, `tzfd_request_nonces`) runs with the normal migration runner.
 The company admin routes run in `withTenant()` as `desk_app`, behind the
 `tzfd_site_connections_tenant_boundary` row-level security policy, so the `desk_app` role must exist
 when 0030 runs (the admin routes fail closed without it). The pairing and AI endpoints look the site up
@@ -141,8 +146,8 @@ before the company is known, so they run as the app's owning login role, which R
 
 ```php
 // wp-config.php (values from the create-connection answer)
-define( 'TZFD_CENTRAL_SITE_SECRET', '<site secret>' );
-define( 'TZFD_AI_PAIRING_ENDPOINT', 'https://superchargedat.work/api/tzfd/pair' );
+define( 'TZSEM_CENTRAL_SITE_SECRET', '<site secret>' );
+define( 'TZSEM_AI_PAIRING_ENDPOINT', 'https://superchargedat.work/api/tzfd/pair' );
 ```
 
 To let the answer box use the hosted answer when the local FAQ has none, add to a small must-use plugin:

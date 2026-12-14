@@ -6,6 +6,11 @@
  * tzfd-ai/1 (plugin: includes/class-tzfd-ai-connector.php, docs/AI-SERVICE-CONNECTOR-CONTRACT.md)
  *   Each request is signed: X-TZFD-Signature = "sha256=" + HMAC-SHA256(secret, "<timestamp>.<nonce>.<body>").
  *   Each answer is signed the same way over the exact answer bytes, echoing the request nonce.
+ * tzfd-entitlements/1 (plugin: includes/class-tzsem-central-entitlements.php)
+ *   GET with Authorization: Bearer <per-site secret>, X-TZFD-Contract, X-TZFD-Site, X-TZFD-Timestamp and
+ *   X-TZFD-Nonce. The answer is {contract, site, plan_level}. The plugin ends the pairing on a 401, so 401 is
+ *   kept for an unknown site or a secret that is not accepted; a stale timestamp or bad nonce is a 400 and a
+ *   replayed nonce a 409, which leave the site's cached plan as it is.
  *
  * Everything here is pure: no database, network or clock of its own.
  */
@@ -17,6 +22,7 @@ export const AI_CONTRACT = 'tzfd-ai/1';
 export const AI_CONTRACT_SEM = 'tzsem-ai/1';
 export const AI_CONTRACTS: readonly string[] = Object.freeze([AI_CONTRACT, AI_CONTRACT_SEM]);
 export const PAIRING_CONTRACT = 'central-pairing/1';
+export const ENTITLEMENTS_CONTRACT = 'tzfd-entitlements/1';
 export const CONSENT_VERSION = 'tzfd-ai-consent-1';
 export const CONSENT_VERSIONS: readonly string[] = Object.freeze([CONSENT_VERSION, 'tzsem-ai-consent-1']);
 export const HOSTED_OPERATION = 'hosted.request';
@@ -32,6 +38,20 @@ export const SITE_PATTERN = /^[A-Za-z0-9_.-]{1,64}$/;
 export const NONCE_PATTERN = /^[0-9a-f]{32}$/;
 export const CODE_PATTERN = /^[A-Za-z0-9-]{6,64}$/;
 const TIMESTAMP_PATTERN = /^[0-9]{1,11}$/;
+/** A per-site secret as generateSiteSecret makes it, and as the plugin sends it in the bearer header. */
+export const SITE_SECRET_PATTERN = /^[0-9a-f]{64}$/;
+
+/** Hosted plan levels a Front Desk site can hold. No stored level means free. */
+export const PLAN_LEVELS = Object.freeze(['free', 'assistant', 'agent_team'] as const);
+export type PlanLevel = (typeof PLAN_LEVELS)[number];
+export function isPlanLevel(value: unknown): value is PlanLevel {
+ return typeof value === 'string' && (PLAN_LEVELS as readonly string[]).includes(value);
+}
+
+/** True when the timestamp is Unix seconds inside the signature window. */
+export function freshTimestamp(timestamp: string, nowSeconds: number): boolean {
+ return TIMESTAMP_PATTERN.test(timestamp) && Math.abs(nowSeconds - Number(timestamp)) <= SIGNATURE_WINDOW_S;
+}
 
 /** Features the plugin can call, and the consent scopes each one needs (plugin: TZFD_AI_Connector::features()). */
 export const FEATURE_SCOPES: Readonly<Record<string, readonly string[]>> = Object.freeze({
@@ -125,6 +145,10 @@ export function pairingAssertionBody(input: {site: string; companyId: string; no
   expires_at: issuedAt + PAIRING_ASSERTION_LIFETIME_S,
   feature_endpoint: input.featureEndpoint,
  });
+}
+
+export function entitlementsBody(site: string, level: PlanLevel): string {
+ return JSON.stringify({contract: ENTITLEMENTS_CONTRACT, site, plan_level: level});
 }
 
 export function aiResponseBody(site: string, status: AiStatus, data: Record<string, unknown> = {}, usage: Usage = NO_USAGE, contract: string = AI_CONTRACT): string {

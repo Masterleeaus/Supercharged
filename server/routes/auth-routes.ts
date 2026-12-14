@@ -21,6 +21,7 @@ import {
 } from "@shared/schema";
 import { NotificationService } from "../services/notification-service";
 import { issueResetToken, canResetWithToken } from "./password-reset-binding";
+import { generateOtpCode, hashOtpCode, verifyOtpCode } from "./otp-codes";
 import { logger } from '../utils/logger';
 import { 
   createRefreshTokenData, 
@@ -32,6 +33,8 @@ import {
   AUTH_CONSTANTS
 } from "../middleware/auth";
 import { registerAuthAccountRoutes } from './auth-account-routes';
+import { registerAuthCompanyRoutes, resolveLoginCompany, resolveRefreshCompany } from './auth-company-routes';
+import { refreshRateLimiter } from '../middleware/rateLimiter';
 
 export function createAuthRoutes(ctx: RouteContext): Router {
   const router = Router();
@@ -72,12 +75,12 @@ export function createAuthRoutes(ctx: RouteContext): Router {
       const otpExpirySetting = await storage.getGlobalSetting('otp_expiry_minutes');
       const otpExpiryMinutes = typeof otpExpirySetting?.value === 'number' ? otpExpirySetting.value : 5;
       
-      const otpCode = Math.floor(100000 + Math.random() * 900000).toString();
+      const otpCode = generateOtpCode();
       const expiresAt = new Date(Date.now() + otpExpiryMinutes * 60 * 1000);
 
       await db.insert(otpVerifications).values({
         email,
-        otpCode,
+        otpCode: hashOtpCode(email, otpCode),
         expiresAt,
       });
 
@@ -124,7 +127,7 @@ export function createAuthRoutes(ctx: RouteContext): Router {
         return res.status(400).json({ error: "Too many incorrect attempts. Please request a new code." });
       }
 
-      if (otpRecord.otpCode !== otpCode) {
+      if (!verifyOtpCode({ email, presented: otpCode, stored: otpRecord.otpCode })) {
         await db
           .update(otpVerifications)
           .set({ attempts: otpRecord.attempts + 1 })
@@ -183,12 +186,12 @@ export function createAuthRoutes(ctx: RouteContext): Router {
         return res.status(429).json({ error: `Too many OTP requests. Please try again in ${expiryMinutes} minutes.` });
       }
 
-      const otpCode = Math.floor(100000 + Math.random() * 900000).toString();
+      const otpCode = generateOtpCode();
       const expiresAt = new Date(Date.now() + expiryMinutes * 60 * 1000);
 
       await db.insert(otpVerifications).values({
         email,
-        otpCode,
+        otpCode: hashOtpCode(email, otpCode),
         expiresAt,
       });
 
@@ -235,7 +238,7 @@ export function createAuthRoutes(ctx: RouteContext): Router {
         return res.status(400).json({ error: "Too many incorrect attempts. Please request a new code." });
       }
 
-      if (otpRecord.otpCode !== otpCode) {
+      if (!verifyOtpCode({ email, presented: otpCode, stored: otpRecord.otpCode })) {
         await db
           .update(otpVerifications)
           .set({ attempts: otpRecord.attempts + 1 })
@@ -520,7 +523,9 @@ export function createAuthRoutes(ctx: RouteContext): Router {
         });
       }
 
-      const accessToken = generateShortAccessToken(user.id, user.role, user.companyId);
+      // #471 phase 2: the active company comes from the user's memberships.
+      const activeCompanyId = await resolveLoginCompany(db, user);
+      const accessToken = generateShortAccessToken(user.id, user.role, activeCompanyId);
       
       const userAgent = req.headers['user-agent'] || undefined;
       const ipAddress = req.ip || req.connection.remoteAddress || undefined;
@@ -533,6 +538,7 @@ export function createAuthRoutes(ctx: RouteContext): Router {
         userAgent: refreshTokenData.userAgent,
         ipAddress: refreshTokenData.ipAddress,
         lastUsedAt: new Date(),
+        companyId: activeCompanyId,
       });
 
       const responseUser: any = { 
@@ -564,7 +570,7 @@ export function createAuthRoutes(ctx: RouteContext): Router {
   // REFRESH TOKEN ENDPOINT
   // ============================================
 
-  router.post("/api/auth/refresh", async (req: Request, res: Response) => {
+  router.post("/api/auth/refresh", refreshRateLimiter, async (req: Request, res: Response) => {
     try {
       // Read refresh token from HttpOnly cookie (more secure than request body)
       const refreshToken = getRefreshTokenFromCookie(req);
@@ -613,7 +619,21 @@ export function createAuthRoutes(ctx: RouteContext): Router {
         .set({ lastUsedAt: new Date() })
         .where(eq(refreshTokens.id, tokenRecord.id));
 
-      const newAccessToken = generateShortAccessToken(user.id, user.role, user.companyId);
+      // #471 phase 2: keep the company the refresh token is bound to, and refuse it once the
+      // user is no longer a member of that company.
+      const company = await resolveRefreshCompany(db, user, tokenRecord);
+      if (!company.ok) {
+        await db
+          .update(refreshTokens)
+          .set({ isValid: false })
+          .where(eq(refreshTokens.id, tokenRecord.id));
+        return res.status(401).json({
+          error: "Your access to that company has ended. Please sign in again.",
+          code: "COMPANY_ACCESS_ENDED"
+        });
+      }
+
+      const newAccessToken = generateShortAccessToken(user.id, user.role, company.companyId);
 
       res.json({
         token: newAccessToken,
@@ -653,6 +673,7 @@ export function createAuthRoutes(ctx: RouteContext): Router {
   });
 
   registerAuthAccountRoutes(router, ctx);
+  registerAuthCompanyRoutes(router, ctx);
 
   return router;
 }

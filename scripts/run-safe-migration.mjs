@@ -97,8 +97,14 @@ const MIGRATIONS = [
   { file: '0036_bridges_and_intake_leads.sql', required: true },
   // Issue #358: lead origin and same-customer link.
   { file: '0037_intake_lead_origin.sql', required: true },
+  // Issue #471: Front Desk hosted plan level per company (tzfd-entitlements/1).
+  { file: '0038_tzfd_company_plans.sql', required: true },
+  // Issue #471: drop the Central sign-in tables (stops if a verified Central link is still on record).
+  { file: '0039_drop_central_signin.sql', required: true },
+  // Issue #471 phase 2: copy users.company_id into memberships before sign-in reads them.
+  { file: '0040_backfill_user_company_memberships.sql', required: true },
   // Front Desk issue #542: Free hosted AI spending cap (ledger, receipts, kill switch).
-  { file: '0038_tzfd_free_ai_budget.sql', required: true },
+  { file: '0041_tzfd_free_ai_budget.sql', required: true },
 ];
 
 const migrationPath = (file) => resolve(rootDir, 'migrations', file);

@@ -11,6 +11,7 @@ import { and, asc, eq, isNull } from "drizzle-orm";
 import type { NodePgDatabase } from "drizzle-orm/node-postgres";
 import * as schema from "../../../shared/schema.ts";
 import { requireCompanyId } from "./chatbot-scope.ts";
+import { emitBridgeEvent } from "../../connectors/bridge/event-bus.ts";
 
 const { chatbots, chatbotConversations, chatbotMessages } = schema;
 type ChatbotDb = NodePgDatabase<typeof schema>;
@@ -417,6 +418,16 @@ export function createDrizzleChatbotStorage(database?: ChatbotDb): ChatbotStorag
           createdAt: input.createdAt,
         })
         .returning();
+      // A customer's own message (not staff, assistant or an internal note) tells connected bridges.
+      if (row.role === "user" && !row.isInternalNote) {
+        emitBridgeEvent(scope, "message.received", {
+          messageId: row.id,
+          conversationId: row.conversationId,
+          contentType: row.contentType,
+          message: row.message,
+          receivedAt: row.createdAt instanceof Date ? row.createdAt.toISOString() : String(row.createdAt),
+        });
+      }
       return toMessage(row);
     },
 

@@ -2,8 +2,8 @@
  * Flag and route configuration for the Scheduled booking mirror (Sc3). Read from the environment only.
  * The flag is off unless the value is exactly `true`. Errors name the variable and never echo a value.
  */
-import type { EventRoute } from '../central-oidc/signed-events.ts';
-import { MIN_SECRET_LENGTH } from '../central-oidc/signed-events.ts';
+import type { EventRoute } from '../signed-events/signed-events.ts';
+import { MIN_SECRET_LENGTH } from '../signed-events/signed-events.ts';
 import { BOOKING_EVENT_TYPES } from './consumer.ts';
 
 export const MIRROR_FLAG_ENV = 'SCHEDULED_BOOKING_MIRROR_ENABLED';

@@ -57,7 +57,7 @@ export async function createLeadBridge(input: { label: string; outboundUrl: stri
     label: input.label.trim(),
     connectorId: "supercharged",
     allowedActions: ["lead.create"],
-    ...(outboundUrl ? { outboundUrl, outboundEvents: ["booking.created"] } : {}),
+    ...(outboundUrl ? { outboundUrl, outboundEvents: ["booking.created", "message.received"] } : {}),
   });
   return (await res.json()) as CreatedBridge;
 }

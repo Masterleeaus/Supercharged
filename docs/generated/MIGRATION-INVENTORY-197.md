@@ -1,3 +1,5 @@
+> **Historical snapshot — 15 November 2026.** This is not the current migration plan or authority. Its Central/Logto references, migration counts, PR numbers and blockers describe an earlier repository state and must not be used to implement the current architecture. The current owner is Supercharged: native auth/tenancy and migration registry. Central/Logto are retired from the target architecture. See [#615](https://github.com/Masterleeaus/Supercharged/issues/615), [#51](https://github.com/Masterleeaus/Supercharged/issues/51), and [#632](https://github.com/Masterleeaus/Supercharged/issues/632). Current donor migration owners: [Sorted #629](https://github.com/Masterleeaus/Supercharged/issues/629), [Scheduled #630](https://github.com/Masterleeaus/Supercharged/issues/630), [Skilled #631](https://github.com/Masterleeaus/Supercharged/issues/631).
+
 # Migration inventory (issue #197)
 
 Date: 2026-11-15. Inventory only. No migration, schema column, runner entry or test was changed.

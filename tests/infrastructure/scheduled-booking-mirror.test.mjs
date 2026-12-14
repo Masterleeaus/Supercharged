@@ -3,7 +3,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { signEnvelope } from '../../server/infrastructure/central-oidc/signed-events.ts';
+import { signEnvelope } from '../../server/infrastructure/signed-events/signed-events.ts';
 import {
   createScheduledBookingConsumer, parseScheduledBookingEvent, ScheduledBookingConsumerError, MAX_BODY_BYTES,
 } from '../../server/infrastructure/scheduled-booking-mirror/consumer.ts';

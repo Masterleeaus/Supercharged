@@ -1,3 +1,7 @@
+> **Historical proposal — superseded 14 December 2026.** This document was drafted when SuperchargedAt.Work and donor apps were being considered as separate catalogue items. It is not approved pricing and must not be used to create separate app subscriptions or public pricing copy. Current decision: Supercharged is the only business application; titanzero.io is public marketing and titanzero.pro is platform/login. Pricing and entitlements remain unpublished until approved. Front Desk is the optional WordPress plugin with independent Free local booking.
+
+---
+
 # SuperchargedAt.Work pricing proposal
 
 **Status:** proposal for owner decision. This is not a price list. Nothing here is published, and nothing here changes the website.

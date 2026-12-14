@@ -38,6 +38,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from 'react-i18next';
+import { CompanySwitcher } from "@/components/CompanySwitcher";
 import { useBranding } from "@/components/BrandingProvider";
 import { AuthStorage } from "@/lib/auth-storage";
 import { ModeNavigation } from "@/components/modes/ModeNavigation";
@@ -475,6 +476,9 @@ export function AppSidebar() {
             </div>
             <DropdownMenuSeparator />
             
+            {/* Company picker, only when the user has more than one company (#471) */}
+            <CompanySwitcher />
+
             {/* Account Settings */}
             <DropdownMenuItem 
               onClick={() => setLocation("/app/settings")}
