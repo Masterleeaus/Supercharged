@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { suggestStarter, confirmedStarterService } from "../../server/modules/business/onboarding-starter.mjs";
+import { suggestStarter, confirmedStarterService, confirmedStarterCalendar } from "../../server/modules/business/onboarding-starter.mjs";
 
 const input = { industry: "cleaning", currency: "AUD", timezone: "Australia/Melbourne" };
 
@@ -45,4 +45,35 @@ test("canonical service validation requires explicit pricing and rejects invalid
   assert.equal(confirmed.currency, "AUD");
   assert.equal(confirmed.active, true);
   assert.throws(() => confirmedStarterService({ ...suggestion, pricingMode: "fixed", rateCents: 100, companyId: "other" }));
+});
+
+const calendarInput = () => ({
+  version: 1, name: " My calendar ", timezone: input.timezone, hours: suggestStarter(input).hours, bufferMinutes: 15,
+});
+
+test("confirmed starter hours use canonical calendar fields and leave omitted days closed", () => {
+  const value = confirmedStarterCalendar(calendarInput());
+  assert.equal(value.name, "My calendar");
+  assert.equal(value.timezone, input.timezone);
+  assert.equal(value.buffer_minutes, 15);
+  assert.deepEqual(value.availability.monday, { enabled: true, start: "09:00", end: "17:00" });
+  assert.equal(value.availability.saturday, undefined);
+  assert.equal(value.availability.sunday, undefined);
+  assert.deepEqual(confirmedStarterCalendar({ ...calendarInput(), hours: [] }).availability, {});
+  assert.deepEqual(confirmedStarterCalendar({ ...calendarInput(), hours: [{ day: 7, start: "08:00", end: "12:00" }] }).availability,
+    { sunday: { enabled: true, start: "08:00", end: "12:00" } });
+});
+
+test("confirmation rejects stale versions, duplicate days, unsafe hours and implied preferences", () => {
+  const base = calendarInput();
+  for (const patch of [{ version: 2 }, { timezone: "+10:00" }, { timezone: "Unknown/Zone" },
+    { bufferMinutes: undefined }, { bufferMinutes: -1 }, { bufferMinutes: 241 }, { companyId: "other" },
+    { hours: [base.hours[0], base.hours[0]] }, { hours: [{ day: 0, start: "09:00", end: "17:00" }] },
+    { hours: [{ day: 1, start: "17:00", end: "09:00" }] }, { hours: [{ day: 1, start: "25:00", end: "26:00" }] },
+    { hours: [{ day: 1, start: "09:00", end: "17:00", companyId: "other" }] }, { hours: Array(1) }]) {
+    assert.throws(() => confirmedStarterCalendar({ ...base, ...patch }));
+  }
+  const hours = [];
+  Object.defineProperty(hours, "0", { get() { throw new Error("getter executed"); } });
+  assert.throws(() => confirmedStarterCalendar({ ...base, hours }), error => error.message !== "getter executed");
 });
