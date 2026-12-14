@@ -105,3 +105,16 @@ Current integrated delivery is tracked in [Supercharged-native identity and tena
 - **[Unified workspace architecture](docs/UNIFIED_WORKSPACE_ARCHITECTURE.md)** — historical architecture notes; reconcile against the current one-app decision in #615 before use.
 - **[Documentation index](docs/README.md)** — curated entry point to the main technical guides and developer workflows.
 - **[Legacy platform map](https://github.com/Masterleeaus/Central/blob/main/docs/PLATFORM_MAP.md)** — historical reference only; not the target architecture.
+
+
+## Parallel AI development — 14 December 2026
+
+The next 30 days use a coordinated three-agent delivery model: ChatGPT coordinates architecture, issue decomposition, independent review and integration; Claude account 1 focuses on platform foundations; Claude account 2 focuses on donor/domain consolidation. This changes delivery capacity and ownership, not product architecture or release standards.
+
+- [Parallel AI execution guide](docs/AI_EXECUTION/README.md) — ownership, claiming, branch/PR protocol, integration cadence and quality gates.
+- [ChatGPT operating guide](docs/AI_EXECUTION/CHATGPT.md)
+- [Claude account 1 operating guide](docs/AI_EXECUTION/CLAUDE_ACCOUNT_1.md)
+- [Claude account 2 operating guide](docs/AI_EXECUTION/CLAUDE_ACCOUNT_2.md)
+- [Execution programme issue #636](https://github.com/Masterleeaus/Supercharged/issues/636)
+
+Use issue-level ownership and one active writer per shared file/schema/migration. Additional AI capacity does not waive tests, security, tenant isolation, independent review or release acceptance.
