@@ -382,9 +382,12 @@ export const REFRESH_TOKEN_COOKIE = 'refresh_token';
  * Set refresh token as HttpOnly, Secure cookie
  * This prevents XSS attacks from stealing the refresh token
  */
-export function setRefreshTokenCookie(res: Response, token: string): void {
+export function setRefreshTokenCookie(res: Response, token: string, expiresAt?: Date): void {
   const isProduction = process.env.NODE_ENV === 'production';
-  const maxAge = REFRESH_TOKEN_EXPIRY_DAYS * 24 * 60 * 60 * 1000; // Convert days to milliseconds
+  // #471 phase 6: a rotated token keeps the session's original expiry, so the cookie lasts only as long
+  // as the session has left. A new sign-in gets the full period.
+  const fullPeriod = REFRESH_TOKEN_EXPIRY_DAYS * 24 * 60 * 60 * 1000; // Convert days to milliseconds
+  const maxAge = expiresAt ? Math.max(0, Math.min(fullPeriod, expiresAt.getTime() - Date.now())) : fullPeriod;
   
   res.cookie(REFRESH_TOKEN_COOKIE, token, {
     httpOnly: true,
