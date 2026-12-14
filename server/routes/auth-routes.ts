@@ -33,9 +33,8 @@ import {
   AUTH_CONSTANTS
 } from "../middleware/auth";
 import { registerAuthAccountRoutes } from './auth-account-routes';
-import { registerAuthCompanyRoutes, resolveRefreshCompany } from './auth-company-routes';
+import { registerAuthCompanyRoutes, resolveLoginCompany, resolveRefreshCompany } from './auth-company-routes';
 import { refreshRateLimiter } from '../middleware/rateLimiter';
-import { finishPasswordLogin, registerTwoStepRoutes, twoStepAllowsRefresh } from './two-step-routes';
 
 export function createAuthRoutes(ctx: RouteContext): Router {
   const router = Router();
@@ -524,9 +523,43 @@ export function createAuthRoutes(ctx: RouteContext): Router {
         });
       }
 
-      // #471 phase 4: two-step login decides the whole response: a session, a challenge token when a code
-      // is needed, or a refusal for a platform admin when two-step cannot run (it fails closed).
-      return finishPasswordLogin(ctx, req, res, user);
+      // #471 phase 2: the active company comes from the user's memberships.
+      const activeCompanyId = await resolveLoginCompany(db, user);
+      const accessToken = generateShortAccessToken(user.id, user.role, activeCompanyId);
+      
+      const userAgent = req.headers['user-agent'] || undefined;
+      const ipAddress = req.ip || req.connection.remoteAddress || undefined;
+      const refreshTokenData = createRefreshTokenData(user.id, userAgent, ipAddress);
+      
+      await db.insert(refreshTokens).values({
+        userId: user.id,
+        token: refreshTokenData.hashedToken,
+        expiresAt: refreshTokenData.expiresAt,
+        userAgent: refreshTokenData.userAgent,
+        ipAddress: refreshTokenData.ipAddress,
+        lastUsedAt: new Date(),
+        companyId: activeCompanyId,
+      });
+
+      const responseUser: any = { 
+        id: user.id, 
+        email: user.email, 
+        name: user.name, 
+        role: user.role,
+        credits: user.credits,
+        planType: user.planType
+      };
+
+      logger.debug('Login response user', responseUser, 'Auth');
+
+      // Set refresh token as HttpOnly cookie (XSS-safe)
+      setRefreshTokenCookie(res, refreshTokenData.token);
+
+      res.json({
+        user: responseUser,
+        token: accessToken,
+        expiresIn: AUTH_CONSTANTS.ACCESS_TOKEN_EXPIRY_MINUTES * 60,
+      });
     } catch (error: any) {
       logger.error('Login error', error, 'Auth');
       res.status(500).json({ error: "Login failed" });
@@ -578,19 +611,6 @@ export function createAuthRoutes(ctx: RouteContext): Router {
         return res.status(403).json({ 
           error: "Your account has been suspended",
           code: "ACCOUNT_SUSPENDED"
-        });
-      }
-
-      // #471 phase 4: a platform admin without two-step on gets no new access token (an older session, or
-      // a user made admin after signing in). They sign in again and set up two-step.
-      if (!(await twoStepAllowsRefresh(ctx, req, res, user))) {
-        await db
-          .update(refreshTokens)
-          .set({ isValid: false })
-          .where(eq(refreshTokens.id, tokenRecord.id));
-        return res.status(401).json({
-          error: "Please sign in again to finish two-step login.",
-          code: "TWO_STEP_REQUIRED"
         });
       }
 
@@ -654,7 +674,6 @@ export function createAuthRoutes(ctx: RouteContext): Router {
 
   registerAuthAccountRoutes(router, ctx);
   registerAuthCompanyRoutes(router, ctx);
-  registerTwoStepRoutes(router, ctx);
 
   return router;
 }

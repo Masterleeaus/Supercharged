@@ -20,7 +20,6 @@ import { useToast } from "@/hooks/use-toast";
 import { useBranding } from "@/components/BrandingProvider";
 import { apiRequest } from "@/lib/queryClient";
 import { AuthStorage } from "@/lib/auth-storage";
-import { isTwoStepChallenge, startTwoStep } from "@/lib/two-step";
 import { AILoadingAnimation } from "@/components/landing/AILoadingAnimation";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import {
@@ -175,12 +174,6 @@ export default function LoginPage() {
 
       if (!response.ok) {
         throw new Error(result.error || "Login failed");
-      }
-
-      // #471 phase 4: a code from the authenticator app is needed first.
-      if (isTwoStepChallenge(result)) {
-        startTwoStep(result);
-        return;
       }
 
       AuthStorage.setAuthData(result.token, result.user, result.refreshToken, result.expiresIn);

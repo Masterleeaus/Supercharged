@@ -1,5 +1,17 @@
 # Sorted → Supercharged MVP migration map
 
+## Implementation progress — 14 December 2026
+
+- [PR #634](https://github.com/Masterleeaus/Supercharged/pull/634) company switching is merged.
+- [PR #639](https://github.com/Masterleeaus/Supercharged/pull/639) this source-to-target map is merged.
+- [PR #640](https://github.com/Masterleeaus/Supercharged/pull/640) tenant-scoped appointment writes are merged.
+- [PR #635](https://github.com/Masterleeaus/Supercharged/pull/635) adds company invitations and the missing canonical company registry migration (`0041a_company_registry`). It is open; the PR checks are queued, so it is not yet mergeable for release.
+- [PR #638](https://github.com/Masterleeaus/Supercharged/pull/638) adds optional two-step login and is stacked on #635.
+- [PR #650](https://github.com/Masterleeaus/Supercharged/pull/650) adds the active SQL schema, composite tenant FK and RLS for `clients` and `properties`. It is stacked after #638; PostgreSQL CI is pending.
+- [PR #643](https://github.com/Masterleeaus/Supercharged/pull/643) contains the first customer/property API implementation. It remains blocked: it uses the global Drizzle handle instead of the approved restricted tenant transaction path, has no audit writes, and its only new test is static source matching. It also depended on tables not yet present in the active migration chain; #650 addresses the schema half, not the route-security/test gaps.
+
+These PRs are integration progress, not a claim that the MVP customer/property workflow is deployed. Keep #629 open until schema migrations, route tenant enforcement, audit coverage, PostgreSQL two-company tests and staging evidence are complete.
+
 **Status:** Initial target-side reconnaissance; not a completion claim.  
 **Owner:** ChatGPT (Supercharged target implementation).  
 **Source repository:** [Masterleeaus/Sorted](https://github.com/Masterleeaus/Sorted)  

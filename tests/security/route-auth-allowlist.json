@@ -186,30 +186,6 @@
       "approvedBy": "owner approved 2026-11-18 (issue #320)"
     },
     {
-      "file": "server/routes/two-step-routes.ts",
-      "receiver": "router",
-      "method": "POST",
-      "path": "/api/auth/two-step/verify",
-      "reason": "Second step of sign-in (#471 phase 4). Runs after a correct password, before a session exists. The credential is a single-use challenge token (stored hashed, 5 minutes, at most 5 tries) plus the authenticator or backup code; strictRateLimiter applies.",
-      "approvedBy": "pending owner sign-off (two-step login PR, #471 phase 4)"
-    },
-    {
-      "file": "server/routes/two-step-routes.ts",
-      "receiver": "router",
-      "method": "POST",
-      "path": "/api/auth/two-step/enrol/start",
-      "reason": "Second step of sign-in (#471 phase 4). Runs after a correct password, before a session exists. The credential is a single-use challenge token (stored hashed, 5 minutes, at most 5 tries) plus the authenticator or backup code; strictRateLimiter applies.",
-      "approvedBy": "pending owner sign-off (two-step login PR, #471 phase 4)"
-    },
-    {
-      "file": "server/routes/two-step-routes.ts",
-      "receiver": "router",
-      "method": "POST",
-      "path": "/api/auth/two-step/enrol/finish",
-      "reason": "Second step of sign-in (#471 phase 4). Runs after a correct password, before a session exists. The credential is a single-use challenge token (stored hashed, 5 minutes, at most 5 tries) plus the authenticator or backup code; strictRateLimiter applies.",
-      "approvedBy": "pending owner sign-off (two-step login PR, #471 phase 4)"
-    },
-    {
       "file": "server/routes/auth-routes.ts",
       "receiver": "router",
       "method": "POST",

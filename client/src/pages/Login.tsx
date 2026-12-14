@@ -21,7 +21,6 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { InputOTP, InputOTPGroup, InputOTPSlot } from "@/components/ui/input-otp";
 import { AlertCircle, Mail, Eye, EyeOff } from "lucide-react";
 import { AuthStorage } from "@/lib/auth-storage";
-import { isTwoStepChallenge, startTwoStep } from "@/lib/two-step";
 
 export default function Login() {
   const [, setLocation] = useLocation();
@@ -76,12 +75,6 @@ export default function Login() {
 
       if (!response.ok) {
         throw new Error(data.error || "Login failed");
-      }
-
-      // #471 phase 4: a code from the authenticator app is needed first.
-      if (isTwoStepChallenge(data)) {
-        startTwoStep(data);
-        return;
       }
 
       AuthStorage.setAuthData(data.token, data.user, data.refreshToken, data.expiresIn);
