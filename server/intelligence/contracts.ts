@@ -81,7 +81,8 @@ function identifier(value: unknown): string {
   return value;
 }
 function scalar(value: unknown): Scalar {
-  if (value === null || typeof value === "boolean") return value;
+  if (value === null) return null;
+  if (typeof value === "boolean") return value;
   if (typeof value === "number" && Number.isFinite(value)) return value;
   if (typeof value === "string" && value.length <= 2048) return value;
   return invalid();
