@@ -62,6 +62,39 @@ test('canonical booking to quote to one scheduled job/visit, with tenant and rol
   const rows=(await db.query('SELECT v.work_order_id,v.assigned_user_id,v.scheduled_start,v.scheduled_end,j.status FROM visits v JOIN work_orders j ON j.company_id=v.company_id AND j.id=v.work_order_id WHERE v.company_id=$1',[A])).rows;
   assert.deepEqual(rows,[{work_order_id:job.id,assigned_user_id:U,scheduled_start:start,scheduled_end:end,status:'scheduled'}]);
   assert.equal(await scope(B,c=>createJobWithBookingVisit(c,B,quote,'Clean')),null);
+  const movedStart=new Date('2027-01-02T02:00:00Z'),movedEnd=new Date('2027-01-02T03:30:00Z');
+  const move=c=>c.query("UPDATE chatbot_appointments SET starts_at=$3,ends_at=$4,blocked_range=tstzrange($3,$4,'[)'),version=version+1 WHERE company_id=$1 AND id=$2",[A,booking,movedStart,movedEnd]);
+  const cancel=c=>c.query("UPDATE chatbot_appointments SET status='cancelled',cancelled_by='customer',cancelled_at=now(),version=version+1 WHERE company_id=$1 AND id=$2",[A,booking]);
+  const current=async()=>(await db.query(`SELECT b.status AS booking_status,b.starts_at,b.ends_at,b.cancelled_by,
+    v.status AS visit_status,v.scheduled_start,v.scheduled_end,q.booking_starts_at,q.booking_ends_at,q.booking_version
+    FROM chatbot_appointments b JOIN estimates q ON q.company_id=b.company_id AND q.booking_id=b.id
+    JOIN visits v ON v.company_id=q.company_id AND v.id=q.booking_visit_id WHERE b.id=$1`,[booking])).rows[0];
+  const original=await current();
+  assert.equal((await scope(B,move)).rowCount,0);
+  assert.deepEqual(await current(),original);
+  await assert.rejects(scope(A,async c=>{await move(c);throw Error('rollback booking move');}),/rollback booking move/);
+  assert.deepEqual(await current(),original);
+  await db.query('BEGIN');
+  try {
+   await db.query('SELECT id FROM visits WHERE id=$1 FOR UPDATE',[job.visitId]);
+   await assert.rejects(scope(A,move),{code:'PZ002'});
+  } finally {await db.query('ROLLBACK');}
+  assert.deepEqual(await current(),original);
+  await scope(A,move);
+  const moved=await current();
+  assert.deepEqual(moved,{...original,starts_at:movedStart,ends_at:movedEnd,scheduled_start:movedStart,scheduled_end:movedEnd});
+  // Even if the job itself hasn't progressed, an arrived sibling means work has started.
+  const sibling=(await db.query(`INSERT INTO visits(company_id,work_order_id,assigned_user_id,scheduled_start,scheduled_end)
+    VALUES($1,$2,$3,$4,$5) RETURNING id`,[A,job.id,U,start,end])).rows[0].id;
+  await db.query("UPDATE visits SET status='arrived',arrived_at=now() WHERE id=$1",[sibling]);
+  await assert.rejects(scope(A,c=>c.query("UPDATE chatbot_appointments SET starts_at=$3,ends_at=$4,blocked_range=tstzrange($3,$4,'[)'),version=version+1 WHERE company_id=$1 AND id=$2",[A,booking,start,end])),{code:'PZ001'});
+  await assert.rejects(scope(A,cancel),{code:'PZ001'});
+  assert.deepEqual(await current(),moved);
+  await db.query("DELETE FROM visits WHERE id=$1",[sibling]);
+  await scope(A,cancel);
+  assert.deepEqual(await current(),{...moved,booking_status:'cancelled',visit_status:'cancelled',cancelled_by:'customer'});
+  const replay=await scope(A,c=>createJobWithBookingVisit(c,A,quote,'Clean'));
+  assert.deepEqual(replay,{id:job.id,visitId:job.visitId,created:false});
   const stale=await createBooking(new Date('2027-01-03T00:00:00Z'),new Date('2027-01-03T01:30:00Z'));
   await scope(A,c=>bindBookingCustomer(c,A,stale,match,U));
   const second=await scope(A,c=>createQuoteForBooking(c,A,stale,input));

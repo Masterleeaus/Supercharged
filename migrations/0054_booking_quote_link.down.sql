@@ -7,6 +7,8 @@ DO $guard$ BEGIN
   RAISE EXCEPTION 'Booking links exist: preserve business history and roll forward';
  END IF;
 END $guard$;
+DROP TRIGGER IF EXISTS chatbot_booking_sync_job_visit ON public.chatbot_appointments;
+DROP FUNCTION IF EXISTS public.sync_booking_job_visit();
 DROP TRIGGER IF EXISTS estimate_booking_job_visit_guard ON public.estimates;
 DROP TRIGGER IF EXISTS estimate_booking_link_guard ON public.estimates;
 DROP FUNCTION IF EXISTS public.require_booking_job_visit();

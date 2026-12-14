@@ -62,7 +62,7 @@ export type InsertAppointmentResult =
 
 export type TransitionResult =
   | { ok: true; record: AppointmentRecord }
-  | { ok: false; reason: "not_found" | "stale_status" | "overlap" | "duplicate_request" };
+  | { ok: false; reason: "not_found" | "stale_status" | "overlap" | "duplicate_request" | "visit_review" | "visit_busy" };
 
 export interface TransitionChange {
   from: AppointmentStatus;
@@ -92,7 +92,7 @@ export interface RescheduleChange {
 
 export type RescheduleResult =
   | { ok: true; record: AppointmentRecord }
-  | { ok: false; reason: "not_found" | "stale" | "overlap" | "duplicate_request" };
+  | { ok: false; reason: "not_found" | "stale" | "overlap" | "duplicate_request" | "visit_review" | "visit_busy" };
 
 export interface BookingStorage {
   insertCalendar(companyId: string, input: NewCalendar, now: Date): Promise<CalendarRecord>;
