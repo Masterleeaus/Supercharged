@@ -1,0 +1,139 @@
+/**
+ * Tests for server/routes/company-invitations.ts (#471 phase 3) and checks that the routes,
+ * migration and client use it as intended. No database, no email is sent.
+ * Run: node --test --experimental-transform-types tests/routes/company-invitations.test.mjs
+ */
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import {
+  acceptDecision, canManageInvitations, escapeHtml, hashInvitationToken, invitationExpiry, invitationUrl,
+  inviteRefusal, issueInvitationToken, looksLikeInvitationToken, normaliseEmail, INVITATION_TTL_DAYS,
+} from '../../server/routes/company-invitations.ts';
+
+const read = (rel) => readFileSync(new URL(`../../${rel}`, import.meta.url), 'utf8');
+const now = new Date('2026-12-14T10:00:00Z');
+
+function invitation(overrides = {}) {
+  const issued = issueInvitationToken();
+  return {
+    issued,
+    row: { email: 'sam@example.com', tokenHash: issued.hash, expiresAt: invitationExpiry(now), acceptedAt: null, revokedAt: null, ...overrides },
+  };
+}
+
+test('tokens are random 64-hex strings and only the hash is kept', () => {
+  const a = issueInvitationToken();
+  const b = issueInvitationToken();
+  assert.ok(looksLikeInvitationToken(a.token));
+  assert.notEqual(a.token, b.token);
+  assert.equal(a.hash, hashInvitationToken(a.token));
+  assert.notEqual(a.hash, a.token);
+  assert.ok(!a.hash.includes(a.token));
+});
+
+test('invitations last 7 days by default', () => {
+  assert.equal(INVITATION_TTL_DAYS, 7);
+  assert.equal(invitationExpiry(now).getTime() - now.getTime(), 7 * 24 * 60 * 60 * 1000);
+});
+
+test('emails are trimmed, lower-cased and checked', () => {
+  assert.equal(normaliseEmail('  Sam@Example.COM '), 'sam@example.com');
+  for (const bad of ['', 'nope', 'a@b', null, 5, 'a b@c.com']) assert.equal(normaliseEmail(bad), null);
+});
+
+test('owners invite admins or members; admins invite members; members invite nobody', () => {
+  assert.equal(inviteRefusal('owner', 'admin'), null);
+  assert.equal(inviteRefusal('owner', 'member'), null);
+  assert.equal(inviteRefusal('admin', 'member'), null);
+  assert.ok(inviteRefusal('admin', 'admin'));
+  assert.ok(inviteRefusal('member', 'member'));
+  assert.ok(inviteRefusal(null, 'member'));
+  assert.ok(inviteRefusal('owner', 'owner'), 'nobody is invited as owner');
+  assert.ok(inviteRefusal('owner', 'superuser'));
+  assert.equal(canManageInvitations('owner'), true);
+  assert.equal(canManageInvitations('admin'), true);
+  assert.equal(canManageInvitations('member'), false);
+  assert.equal(canManageInvitations(null), false);
+});
+
+test('the right person with the right link can accept', () => {
+  const { issued, row } = invitation();
+  assert.deepEqual(acceptDecision({ invitation: row, presentedToken: issued.token, userEmail: 'SAM@example.com', now }), { ok: true });
+});
+
+test('a different signed-in email cannot accept, even with the link', () => {
+  const { issued, row } = invitation();
+  const d = acceptDecision({ invitation: row, presentedToken: issued.token, userEmail: 'other@example.com', now });
+  assert.equal(d.ok, false);
+  assert.equal(d.code, 'INVITATION_EMAIL_MISMATCH');
+  assert.equal(d.status, 403);
+});
+
+test('an invitation works once', () => {
+  const { issued, row } = invitation({ acceptedAt: now });
+  assert.equal(acceptDecision({ invitation: row, presentedToken: issued.token, userEmail: 'sam@example.com', now }).code, 'INVITATION_USED');
+});
+
+test('a cancelled invitation cannot be used', () => {
+  const { issued, row } = invitation({ revokedAt: now });
+  assert.equal(acceptDecision({ invitation: row, presentedToken: issued.token, userEmail: 'sam@example.com', now }).code, 'INVITATION_REVOKED');
+});
+
+test('an expired invitation cannot be used', () => {
+  const { issued, row } = invitation({ expiresAt: new Date(now.getTime() - 1) });
+  assert.equal(acceptDecision({ invitation: row, presentedToken: issued.token, userEmail: 'sam@example.com', now }).code, 'INVITATION_EXPIRED');
+});
+
+test('a wrong, malformed or missing token is refused', () => {
+  const { row } = invitation();
+  assert.equal(acceptDecision({ invitation: row, presentedToken: 'f'.repeat(64), userEmail: 'sam@example.com', now }).code, 'INVITATION_NOT_FOUND');
+  for (const t of [undefined, null, '', 'abc', 'G'.repeat(64)]) {
+    assert.equal(acceptDecision({ invitation: row, presentedToken: t, userEmail: 'sam@example.com', now }).code, 'INVALID_INVITATION');
+  }
+  assert.equal(acceptDecision({ invitation: null, presentedToken: 'a'.repeat(64), userEmail: 'sam@example.com', now }).code, 'INVITATION_NOT_FOUND');
+});
+
+test('email content is escaped and the link has one shape', () => {
+  assert.equal(escapeHtml('<b>"A&B\'</b>'), '&lt;b&gt;&quot;A&amp;B&#39;&lt;/b&gt;');
+  assert.equal(invitationUrl('https://titanzero.pro/', 'ab'), 'https://titanzero.pro/invite/ab');
+  assert.equal(invitationUrl('', 'ab'), '/invite/ab');
+});
+
+test('routes: every invitation route needs a signed-in user, and there is no public one', () => {
+  const src = read('server/routes/company-invitation-routes.ts');
+  const routes = [...src.matchAll(/router\.(get|post|delete)\("([^"]+)",\s*([^,]+),/g)].map((m) => ({ method: m[1], path: m[2], first: m[3].trim() }));
+  assert.deepEqual(routes.map((r) => `${r.method} ${r.path}`).sort(), [
+    'delete /api/company/invitations/:id', 'get /api/company/invitations', 'post /api/company/invitations', 'post /api/invitations/accept',
+  ]);
+  for (const r of routes) assert.equal(r.first, 'authenticateToken', `${r.method} ${r.path}`);
+  assert.match(src, /token_hash = \$\{hashInvitationToken\(token\)\}/);
+  assert.ok(!/token_hash\s*=\s*\$\{token\}/.test(src), 'raw token must never be stored or queried');
+  assert.match(src, /UPDATE company_invitations SET accepted_at = now\(\)[\s\S]*?AND accepted_at IS NULL AND revoked_at IS NULL AND expires_at > now\(\)/);
+  assert.match(src, /canManageInvitations\(role\)/);
+  assert.match(src, /inviteRefusal\(manager\.role, role\)/);
+  assert.match(read('server/routes/auth-company-routes.ts'), /registerCompanyInvitationRoutes\(router, ctx\);/);
+});
+
+test('migration 0041: roles, single-use hashed invitations, one open invite per email', () => {
+  const sql = read('migrations/0041_company_invitations.sql');
+  assert.match(sql, /ADD COLUMN IF NOT EXISTS role varchar\(16\)/);
+  assert.match(sql, /CHECK \(role IN \('owner', 'admin', 'member'\)\)/);
+  assert.match(sql, /token_hash\s+text NOT NULL UNIQUE/);
+  assert.match(sql, /WHERE accepted_at IS NULL AND revoked_at IS NULL/);
+  assert.ok(!/\btoken\s+text\b/.test(sql), 'no column holds the raw token');
+  assert.match(read('migrations/0041_company_invitations.down.sql'), /DROP TABLE IF EXISTS company_invitations/);
+  assert.match(read('scripts/run-safe-migration.mjs'), /\{ file: '0041_company_invitations\.sql', required: true \}/);
+  const journal = JSON.parse(read('migrations/meta/_journal.json'));
+  journal.entries.forEach((e, i) => assert.equal(e.idx, i));
+  assert.ok(journal.entries.some((e) => e.tag === '0041_company_invitations'));
+});
+
+test('client: accept page, invite card and the login return path are wired', () => {
+  const app = read('client/src/App.tsx');
+  assert.equal((app.match(/<Route path="\/invite\/:token" component=\{AcceptInvitation\} \/>/g) || []).length, 3);
+  assert.match(read('client/src/pages/Settings.tsx'), /<TeamInvitations \/>/);
+  const login = read('client/src/pages/LoginPage.tsx');
+  assert.equal((login.match(/const redirectPath = pendingInviteRedirect\(\) \?\? roleRedirect;/g) || []).length, 2);
+  assert.match(login, /\/\^\[0-9a-f\]\{64\}\$\/\.test\(token\)/);
+});

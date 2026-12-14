@@ -101,6 +101,8 @@ const MIGRATIONS = [
   { file: '0038_tzfd_company_plans.sql', required: true },
   // Issue #471 phase 2: copy users.company_id into memberships before sign-in reads them.
   { file: '0040_backfill_user_company_memberships.sql', required: true },
+  // Issue #471 phase 3: company roles and email invitations.
+  { file: '0041_company_invitations.sql', required: true },
 ];
 
 const migrationPath = (file) => resolve(rootDir, 'migrations', file);
