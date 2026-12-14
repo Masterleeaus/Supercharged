@@ -1,9 +1,25 @@
 -- ============================================================
--- Rollback for 0040_backfill_user_company_memberships.sql (issue #471 phase 2).
+-- Rollback for 0040_backfill_user_company_memberships.sql.
 --
--- Intentionally a no-op. 0040 only added membership rows that match each user's own
--- users.company_id, and those rows cannot be told apart from rows made by 0017 or by the app.
--- Deleting them could remove real memberships. Leaving them is safe: each one only lets a user
--- act for the company users.company_id already gave them.
+-- Company IDs and names are now canonical identity data and may be referenced by
+-- later auth/business records. Retain companies and all backfilled membership rows.
+-- Remove only the FK and RLS/grants introduced by 0040.
 -- ============================================================
-SELECT 1;
+
+BEGIN;
+
+DO $rollback$
+BEGIN
+  IF to_regclass('public.user_company_memberships') IS NOT NULL THEN
+    ALTER TABLE public.user_company_memberships
+      DROP CONSTRAINT IF EXISTS user_company_memberships_company_registry_fk;
+  END IF;
+
+  IF to_regclass('public.companies') IS NOT NULL THEN
+    DROP POLICY IF EXISTS companies_tenant_boundary ON public.companies;
+    ALTER TABLE public.companies DISABLE ROW LEVEL SECURITY;
+    REVOKE SELECT ON public.companies FROM desk_app;
+  END IF;
+END $rollback$;
+
+COMMIT;
