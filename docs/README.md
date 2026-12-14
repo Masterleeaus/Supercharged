@@ -23,3 +23,12 @@ Keep operational facts in the nearest component documentation and current task s
 ## Current product architecture
 - [Unified Supercharged workspace](UNIFIED_WORKSPACE_ARCHITECTURE.md) — one customer-facing application, Supercharged-native identity/tenancy and explicit Sorted, Scheduled, Skilled and Central migration workstreams.
 - [AI workforce architecture](AI_WORKFORCE_ARCHITECTURE.md) — reactive Assistant, proactive Agent Teams, Smart Tasks, five functional teams and nine reusable capability domains.
+
+
+## Parallel AI execution
+
+- [AI execution operating model](AI_EXECUTION/README.md) — coordination protocol and shared rules.
+- [ChatGPT operating guide](AI_EXECUTION/CHATGPT.md)
+- [Claude account 1 operating guide](AI_EXECUTION/CLAUDE_ACCOUNT_1.md)
+- [Claude account 2 operating guide](AI_EXECUTION/CLAUDE_ACCOUNT_2.md)
+- [30-day execution programme #636](https://github.com/Masterleeaus/Supercharged/issues/636)

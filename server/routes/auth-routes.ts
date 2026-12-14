@@ -21,6 +21,7 @@ import {
 } from "@shared/schema";
 import { NotificationService } from "../services/notification-service";
 import { issueResetToken, canResetWithToken } from "./password-reset-binding";
+import { generateOtpCode, hashOtpCode, verifyOtpCode } from "./otp-codes";
 import { logger } from '../utils/logger';
 import { 
   createRefreshTokenData, 
@@ -32,6 +33,7 @@ import {
   AUTH_CONSTANTS
 } from "../middleware/auth";
 import { registerAuthAccountRoutes } from './auth-account-routes';
+import { refreshRateLimiter } from '../middleware/rateLimiter';
 
 export function createAuthRoutes(ctx: RouteContext): Router {
   const router = Router();
@@ -72,12 +74,12 @@ export function createAuthRoutes(ctx: RouteContext): Router {
       const otpExpirySetting = await storage.getGlobalSetting('otp_expiry_minutes');
       const otpExpiryMinutes = typeof otpExpirySetting?.value === 'number' ? otpExpirySetting.value : 5;
       
-      const otpCode = Math.floor(100000 + Math.random() * 900000).toString();
+      const otpCode = generateOtpCode();
       const expiresAt = new Date(Date.now() + otpExpiryMinutes * 60 * 1000);
 
       await db.insert(otpVerifications).values({
         email,
-        otpCode,
+        otpCode: hashOtpCode(email, otpCode),
         expiresAt,
       });
 
@@ -124,7 +126,7 @@ export function createAuthRoutes(ctx: RouteContext): Router {
         return res.status(400).json({ error: "Too many incorrect attempts. Please request a new code." });
       }
 
-      if (otpRecord.otpCode !== otpCode) {
+      if (!verifyOtpCode({ email, presented: otpCode, stored: otpRecord.otpCode })) {
         await db
           .update(otpVerifications)
           .set({ attempts: otpRecord.attempts + 1 })
@@ -183,12 +185,12 @@ export function createAuthRoutes(ctx: RouteContext): Router {
         return res.status(429).json({ error: `Too many OTP requests. Please try again in ${expiryMinutes} minutes.` });
       }
 
-      const otpCode = Math.floor(100000 + Math.random() * 900000).toString();
+      const otpCode = generateOtpCode();
       const expiresAt = new Date(Date.now() + expiryMinutes * 60 * 1000);
 
       await db.insert(otpVerifications).values({
         email,
-        otpCode,
+        otpCode: hashOtpCode(email, otpCode),
         expiresAt,
       });
 
@@ -235,7 +237,7 @@ export function createAuthRoutes(ctx: RouteContext): Router {
         return res.status(400).json({ error: "Too many incorrect attempts. Please request a new code." });
       }
 
-      if (otpRecord.otpCode !== otpCode) {
+      if (!verifyOtpCode({ email, presented: otpCode, stored: otpRecord.otpCode })) {
         await db
           .update(otpVerifications)
           .set({ attempts: otpRecord.attempts + 1 })
@@ -564,7 +566,7 @@ export function createAuthRoutes(ctx: RouteContext): Router {
   // REFRESH TOKEN ENDPOINT
   // ============================================
 
-  router.post("/api/auth/refresh", async (req: Request, res: Response) => {
+  router.post("/api/auth/refresh", refreshRateLimiter, async (req: Request, res: Response) => {
     try {
       // Read refresh token from HttpOnly cookie (more secure than request body)
       const refreshToken = getRefreshTokenFromCookie(req);
