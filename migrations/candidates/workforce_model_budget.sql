@@ -11,7 +11,8 @@ CREATE TABLE public.workforce_model_budget (
  call_id uuid NOT NULL,
  attempt integer NOT NULL CHECK (attempt IN (1,2)),
  model text NOT NULL CHECK (model ~ '^[A-Za-z0-9._:-]{1,128}$'),
- budget_day date NOT NULL DEFAULT ((transaction_timestamp() AT TIME ZONE 'UTC')::date),
+ -- Explicit UTC date selected under the company's reservation lock.
+ budget_day date NOT NULL,
  max_input_tokens integer NOT NULL CHECK (max_input_tokens BETWEEN 1 AND 12256),
  max_output_tokens integer NOT NULL CHECK (max_output_tokens BETWEEN 1 AND 2048),
  input_price_micros bigint NOT NULL CHECK (input_price_micros > 0),
@@ -39,6 +40,6 @@ CREATE POLICY workforce_model_budget_tenant ON public.workforce_model_budget FOR
  WITH CHECK (company_id=nullif(current_setting('app.company_id',true),'')::uuid);
 REVOKE ALL ON public.workforce_model_budget FROM PUBLIC,desk_app;
 GRANT SELECT ON public.workforce_model_budget TO desk_app;
-GRANT INSERT(company_id,run_id,call_id,attempt,model,max_input_tokens,max_output_tokens,input_price_micros,output_price_micros,accounted_tokens,accounted_micros) ON public.workforce_model_budget TO desk_app;
+GRANT INSERT(company_id,run_id,call_id,attempt,model,max_input_tokens,max_output_tokens,input_price_micros,output_price_micros,accounted_tokens,accounted_micros,budget_day) ON public.workforce_model_budget TO desk_app;
 GRANT UPDATE(outcome,actual_input_tokens,actual_output_tokens,accounted_tokens,accounted_micros,settled_at) ON public.workforce_model_budget TO desk_app;
 COMMIT;
