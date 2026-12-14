@@ -9,11 +9,8 @@
  * 
  * IMPORTANT: You must build before starting!
  * 
- * Production Deployment Steps:
- *   1. npm install
- *   2. node scripts/build-plugin-backend.js   (compile plugins)
- *   3. npm run build                          (build frontend + server)
- *   4. pm2 start ecosystem.config.cjs         (start with PM2)
+ * Production Deployment Steps: run ./deploy.sh (npm ci, build, plugin backend, database backup,
+ * npm run db:migrate, then PM2 restart). See docs/DEPLOY_PACK.md, "Current deploy path".
  * 
  * If plugins have database migrations:
  *   psql $DATABASE_URL -f plugins/team-management/migrations/001_team_tables.sql
