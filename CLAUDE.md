@@ -1,3 +1,5 @@
+> **Session startup:** Read [START_HERE.md](START_HERE.md) first. Use the [live roster protocol](docs/AI_EXECUTION/ROSTER.md) before claiming work.
+
 ## Authoritative product boundary — 14 December 2026
 
 - **Only customer-facing business application:** Supercharged. Do not create or market separate Sorted, Scheduled, Skilled, Synced, Solo, Central, Agent Team or Smart Tasks applications, logins, subscriptions or deployment targets.
