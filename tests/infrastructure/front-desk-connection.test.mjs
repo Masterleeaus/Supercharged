@@ -16,9 +16,9 @@ const SITE = 'a'.repeat(32);
 const FEATURE = 'https://superchargedat.work/api/tzfd/v1/ai';
 const hex = (n) => randomBytes(n).toString('hex');
 
-function memoryStore() {
+function memoryStore(clock = Date.now) {
  const rows = new Map();
- const nonces = new Set();
+ const nonces = new Map();
  return {
   rows,
   async createConnection(r) { rows.set(r.id, {...r, status: 'pending', siteId: null}); },
@@ -38,17 +38,23 @@ function memoryStore() {
    const r = [...rows.values()].find((x) => x.status === 'active' && x.siteId === site);
    return r ? {id: r.id, companyId: r.companyId, secretCiphertext: r.secretCiphertext} : null;
   },
-  async useNonce(site, n) { const k = `${site}:${n}`; if (nonces.has(k)) return false; nonces.add(k); return true; },
+  async useNonce(site, n, expiresAt) {
+   for (const [key, expiry] of nonces) if (expiry <= clock()) nonces.delete(key);
+   const k = `${site}:${n}`;
+   if (nonces.has(k)) return false;
+   nonces.set(k, expiresAt.getTime());
+   return true;
+  },
   async touch() {},
  };
 }
 
-function setup({model, allowRequest, now = () => Date.now(), meter} = {}) {
- const store = memoryStore();
+function setup({model, allowRequest, now = () => Date.now(), meter, plans} = {}) {
+ const store = memoryStore(now);
  const budget = createMemoryFreeAiBudgetStore({clock: now});
  const service = createFrontDeskService({
   meter: meter === undefined ? createFreeAiMeter({store: budget, config: readFreeAiConfig({}), clock: now}) : meter,
-  store,
+  store, plans,
   crypto: {encrypt: (x) => `enc:${x}`, decrypt: (x) => x.slice(4)},
   model: model === undefined ? {
    answer: async ({question}) => ({text: `Answer: ${question}`, tokensIn: 5, tokensOut: 3}),
@@ -238,4 +244,34 @@ test('the hosted model sends the question and reads the answer', async () => {
  assert.equal(out.text.trim(), 'We open at 8.');
  assert.match(calls[0].url, /\/chat\/completions$/);
  assert.ok(JSON.stringify(calls[0].body.messages).includes('When do you open?'));
+});
+
+// Production deletes expired nonce rows before insertion. Exercise that behavior with a fake clock.
+test('future-skewed AI signatures cannot replay before their acceptance window ends', async () => {
+ const start = Date.UTC(2026, 11, 14);
+ let now = start;
+ const {service, secret} = await paired({now: () => now});
+ const q = aiRequest(secret, {ts: start / 1000 + 300});
+ assert.equal((await service.handleAi(q.body, q.headers)).status, 200);
+ now = start + 361_000;
+ assert.equal((await service.handleAi(q.body, q.headers)).status, 401);
+ now = start + 600_000;
+ assert.equal((await service.handleAi(q.body, q.headers)).status, 401);
+ now = start + 601_000;
+ assert.equal((await service.handleAi(q.body, q.headers)).status, 401);
+});
+
+test('future-skewed entitlement checks cannot reuse a nonce within the accepted window', async () => {
+ const start = Date.UTC(2026, 11, 14);
+ let now = start;
+ const {service, secret} = await paired({now: () => now, plans: {planLevel: async () => 'free'}});
+ const headers = {'X-TZFD-Contract': 'tzfd-entitlements/1', 'X-TZFD-Site': SITE,
+  'Authorization': 'Bearer ' + secret, 'X-TZFD-Timestamp': String(start / 1000 + 300), 'X-TZFD-Nonce': hex(16)};
+ assert.equal((await service.entitlements(headers)).status, 200);
+ now = start + 361_000;
+ assert.equal((await service.entitlements(headers)).status, 409);
+ now = start + 600_000;
+ assert.equal((await service.entitlements(headers)).status, 409);
+ now = start + 601_000;
+ assert.equal((await service.entitlements(headers)).status, 400);
 });
