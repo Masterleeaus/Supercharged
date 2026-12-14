@@ -20,3 +20,18 @@ test("missing, malformed and unscoped authorization do not fall back to cookies"
     assert.throws(() => workspace.checkedWorkspaceAuthorization(candidate, companyA), /reload/i);
   }
 });
+
+const actorHeader=(companyId,userId,signature="signature")=>"Bearer header."+Buffer.from(JSON.stringify({companyId,userId})).toString("base64url")+"."+signature;
+test("actor pin permits refresh of the same user and denies replacement user",()=>{
+ const first=actorHeader(companyA,"user-a");
+ const refreshed=actorHeader(companyA,"user-a","new_signature");
+ assert.equal(workspace.workspaceActorId(first,companyA),"user-a");
+ assert.equal(workspace.checkedWorkspaceAuthorization(first,companyA,"user-a"),first);
+ assert.equal(workspace.checkedWorkspaceAuthorization(refreshed,companyA,"user-a"),refreshed);
+ for(const candidate of [actorHeader(companyA,"user-b"),actorHeader(companyB,"user-a"),header(companyA),null]){
+  assert.throws(()=>workspace.checkedWorkspaceAuthorization(candidate,companyA,"user-a"),/reload/i);
+ }
+ for(const user of [undefined,null,1,"","  user-a","a b"]){
+  assert.throws(()=>workspace.workspaceActorId(actorHeader(companyA,user),companyA),/reload/i);
+ }
+});
