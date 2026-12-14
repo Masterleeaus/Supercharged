@@ -1,3 +1,5 @@
+> **Supersession notice — 14 December 2026:** This file is a historical owner-decision log, not the current architecture authority. Earlier answers below include now-obsolete Central sign-in, Logto, multi-app hostname and product-scope assumptions. Do not use those statements as current instructions. The binding product decision is [Supercharged master roadmap #615](https://github.com/Masterleeaus/Supercharged/issues/615); the current first-release boundary is [docs/MVP_SCOPE.md](../MVP_SCOPE.md); deferred scope is [#637](https://github.com/Masterleeaus/Supercharged/issues/637). Supercharged alone owns user auth/tenancy; `titanzero.io` is public and `titanzero.pro` is platform/login. Central/Logto are retired from the target architecture.
+
 # Open owner decisions
 
 Date: 2026-11-15
