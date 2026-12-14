@@ -1,38 +1,44 @@
-# InterServer / DirectAdmin deployment architecture — initial release gate
+# Supercharged deployment architecture — titanzero.pro
 
-## Role
-SuperchargedAt.Work SaaS — own app service(s), voice/inbox workers and database boundaries. Existing Dockerfile is a build candidate, not a deployment decision.
+**Decision date:** 14 December 2026  
+**Application:** Supercharged is the only Titan Zero business application.  
+**Public site:** https://titanzero.io (owned and deployed by the separate Titan-zero-website repository).  
+**Application origin:** https://titanzero.pro (registration, login, recovery and authenticated workspace).
 
-## Hosting inventory
-- Provider: InterServer VPS with DirectAdmin control panel.
-- DirectAdmin UI: `https://titanzero.io:2222/evo/`. **Control-panel port 2222 is not the SSH deployment port.** Never use the panel password in GitHub Actions.
-- Marketing domain: `titanzero.io`.
-- SaaS domains are separate `*.at.work` sites; confirm exact DirectAdmin domain ↔ server path and each app runtime before deployment.
-- SSH host, SSH port, Unix deployment user, restricted public key, pinned known_hosts key, staging webroot, production webroot, health URL, database environment and app restart commands **are not yet verified**.
-- Do not assume the control panel and all At.Work applications run under the same Unix user or VPS.
+## Domain and deployment boundary
+
+- Deploy the Supercharged Node/Vite application to `titanzero.pro` only.
+- Keep `titanzero.io` as the static public marketing, product, pricing, documentation and support site. Do not deploy the Supercharged app bundle or WordPress plugin into its webroot.
+- Front Desk remains the single WordPress plugin/distribution channel. It is not another Titan Zero SaaS application.
+- Sorted, Scheduled and Skilled are donor repositories only. Their retained capabilities are modules inside Supercharged; do not deploy separate customer-facing apps or preserve `*.at.work` app hostnames.
+- Central/Logto are retired from the target architecture. Supercharged owns native authentication, sessions, companies, memberships, roles, permissions and entitlements.
+- Legacy hostnames such as `app.superchargedat.work`, `app.syncedat.work`, `app.scheduledat.work`, `app.sortedat.work` and `app.skilledat.work` are not target deployment destinations.
+
+## Hosting inventory — still requires owner/host verification
+
+The domain decision is approved; the following operational facts must be verified against the live InterServer/DirectAdmin account before a production release:
+
+- DNS A/AAAA/CNAME records and TLS certificate for `titanzero.pro`.
+- Exact DirectAdmin domain assignment, document root, Unix deployment user, SSH host/port/key/fingerprint and release directory.
+- Runtime process manager (PM2/systemd/container), Node 22.13+ runtime, app port and reverse-proxy route.
+- Production environment values and secret storage, PostgreSQL endpoint/roles, backup/restore point and migration sequence.
+- Health URL, logs, worker processes, queue start/stop order and rollback procedure.
+- Confirm `titanzero.io` and `titanzero.pro` resolve independently to their intended services over HTTPS.
+
+Do not infer that the domain is live because it appears in documentation or a repository setting. Do not expose passwords, tokens, private keys or host fingerprints in GitHub files or logs.
 
 ## Required GitHub environments
-Create separate `staging` and `production` environments. Production MUST require manual reviewers and permit releases only from protected `main` or verified tags; repository rules should require passing CI and code review. Store these environment-scoped values (never commit their contents):
-- secrets: `INTERSERVER_SSH_HOST`, `INTERSERVER_SSH_USER`, `INTERSERVER_SSH_PRIVATE_KEY`, `INTERSERVER_SSH_KNOWN_HOSTS`
-- variables: `INTERSERVER_SSH_PORT` (normally 22; verify), and application-specific release root and HTTPS health URL.
-- Use a dedicated unprivileged deploy identity with a single authorised destination, restricted key, no root/sudo, pinned SSH host fingerprint and key rotation plan.
-- Keep production service/database secrets on the host in permissions-restricted configuration managed outside Git, not in source, build logs or GitHub artefacts.
 
-## Promotion policy
-1. PR → application-specific CI and security checks. Address red checks; do not weaken them to obtain a green badge.
-2. Merge approved tested code → versioned immutable release with SHA-256 or other verifiable manifest, source revision and migration list.
-3. Stage to an isolated destination. Take database snapshots and prove recovery **before** any migration. Review worker/queue process boundaries.
-4. Run full integration and negative tenant-isolation smoke tests, not only syntax/build tests.
-5. Require environment approval to promote a tested release to production with a one-step route back to previous known-good service/files and a DB recovery runbook.
-6. Confirm real external HTTPS availability, logs, metrics and action receipts. Record deployed version/SHA and audit outcome.
+Use separate staging and production environments. Production promotion requires reviewed code, passing CI/security checks, a tested immutable revision, verified backup and an approval gate. Store SSH and application secrets in the approved GitHub environment or host secret store, never in source control.
 
-## Deployment restrictions
-- **No automatic production deployment is enabled by this initial branch.** There are currently no verified InterServer credentials, app process supervisors or site release roots in the repository.
-- `titanzero.io` is a *marketing* site. Do not copy SaaS app source to its `public_html` or deploy WordPress plugin code into it.
-- SaaS services need application-specific Node/PHP/container processes and actual database migrations, not generic DirectAdmin File Manager extraction.
-- WordPress Free and Pro need separately tested distributable ZIPs, versioned update channels and compatibility tests, not server-wide file synchronisation.
-- Never run `rsync --delete` across a live document root; never overwrite uploads, environment files, databases or secrets.
-- If deploy identity cannot write release directories and promote an atomic symlink safely, stop and provision it in DirectAdmin/VPS first.
+## Release sequence
 
-## Required operator verification before enabling live deployment
-Record actual public hostname, DirectAdmin domain assignment, remote absolute release directory, webroot/symlink support, Unix user, SSH port and host fingerprint, running app process manager (systemd/Docker/PM2/PHP-FPM), PostgreSQL connection/secrets location, TLS and backup retention. Validate these against server state, then test staging, rollback and locked-down production approval.
+1. PR and required CI/security checks pass; no red checks are bypassed.
+2. Build the exact commit and record its SHA and artifact manifest.
+3. Deploy to isolated staging on the approved `titanzero.pro` host after the hosting inventory above is verified.
+4. Verify native login/recovery, tenant isolation, the MVP booking-to-invoice flow, Front Desk connected contract and health checks.
+5. Rehearse rollback and database recovery before production promotion.
+6. Promote the same tested revision with production approval; record the deployed SHA and smoke-test evidence.
+7. Confirm `titanzero.io` remains the public site and `titanzero.pro` serves the Supercharged application.
+
+No separate At.Work application deployment is part of this plan. This document is a deployment contract, not evidence that DNS, hosting, migration or production cutover is complete.

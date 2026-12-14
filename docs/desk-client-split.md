@@ -1,3 +1,11 @@
+# SUPERSEDED — historical Desk client split
+
+> **Do not use this document to plan separate customer-facing apps or domains.** The 14 December 2026 owner decision is one Supercharged application at https://titanzero.pro, with https://titanzero.io as the public website. Synced/Desk mode distinctions are feature or tenant configuration inside Supercharged, not separate apps, logins, backend authorities or domains. Sorted, Scheduled and Skilled are donor repositories whose required capabilities become Supercharged modules. Central/Logto are retired.
+>
+> Retain this file only as technical migration context. Any reusable code or domain boundaries must be independently validated against the current [unified workspace architecture](UNIFIED_WORKSPACE_ARCHITECTURE.md), [MVP scope](MVP_SCOPE.md) and [master roadmap #615](https://github.com/Masterleeaus/Supercharged/issues/615).
+
+---
+
 # Desk client split: workforce and comms screens (C5)
 
 Status: design only. No client code is changed by this document.
