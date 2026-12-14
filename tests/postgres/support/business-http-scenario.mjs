@@ -16,7 +16,7 @@ try{
  await db.query(`CREATE TABLE users(id varchar PRIMARY KEY,name text NOT NULL DEFAULT '',is_active boolean NOT NULL DEFAULT true,is_deleted boolean NOT NULL DEFAULT false);
  CREATE TABLE audit_logs(id varchar PRIMARY KEY DEFAULT gen_random_uuid()::text,user_id varchar REFERENCES users(id),company_id uuid,
  action text NOT NULL,resource_type text,resource_id varchar,metadata jsonb,severity text NOT NULL DEFAULT 'info',created_at timestamp NOT NULL DEFAULT now());`);
- for(const m of ['0014_workforce_tool_tables','0017_user_company_memberships','0041_company_invitations','0044_clients_properties','0046_business_services','0047_quote_job_foundation','0048_service_invoices','0049_job_visits','0050_business_api_authority','0051_quote_price_snapshots'])await db.query(readMigration(m));
+ for(const m of ['0010c_chatbot','0014_workforce_tool_tables','0017_user_company_memberships','0041_company_invitations','0044_clients_properties','0046_business_services','0047_quote_job_foundation','0048_service_invoices','0049_job_visits','0050_business_api_authority','0051_quote_price_snapshots','0052_chatbot_booking_tables','0053_chatbot_booking_service_link','0054_booking_quote_link'])await db.query(readMigration(m));
  await db.query("INSERT INTO companies(id,name) VALUES($1,'Alpha'),($2,'Beta')",[A,B]);
  await db.query("INSERT INTO users(id) VALUES('a-owner'),('b-owner'),('a-member'),('suspended'),('revoked'),($1),($2)",[U,X]);
  await db.query("UPDATE users SET is_active=false WHERE id='suspended'");
@@ -135,6 +135,31 @@ try{
  });
  assert.equal((await db.query('SELECT count(*)::int AS n FROM service_invoice_payments')).rows[0].n,2);
  assert.equal((await db.query('SELECT count(*)::int AS n FROM audit_logs WHERE company_id=$1',[B])).rows[0].n,0);
+ // Mounted booking binding: not a matching email, only a deliberate tenant operator action.
+ const calendar=(await db.query("INSERT INTO chatbot_booking_calendars(company_id,name,timezone) VALUES($1,'Main','Australia/Melbourne') RETURNING id",[A])).rows[0].id;
+ const bookingStart='2027-01-08T00:00:00Z',bookingEnd='2027-01-08T01:30:00Z';
+ const booking=(await db.query("INSERT INTO chatbot_appointments(company_id,calendar_id,customer_name,starts_at,ends_at,staff_user_id,price_cents,currency,service_id,service_version) VALUES($1,$2,'Booking contact',$3,$4,$5,30000,'AUD',$6,2) RETURNING id",[A,calendar,bookingStart,bookingEnd,U,s.id])).rows[0].id;
+ const sw='/bookings/'+booking;
+ const binding={clientId:customer,propertyId:property,verified:true};
+ const bookingQuote={clientId:customer,propertyId:property,serviceId:s.id,taxRateBps:1000};
+ await call('POST',sw+'/quote',owner,bookingQuote,409);
+ await call('POST',sw+'/customer-binding',null,binding,401);
+ await call('POST',sw+'/customer-binding',member,binding,403);
+ await call('POST',sw+'/customer-binding',other,binding,404);
+ await call('POST',sw+'/customer-binding',owner,{...binding,verifiedBy:'someone-else'},400);
+ assert.equal((await call('POST',sw+'/customer-binding',owner,binding)).verifiedBy,'a-owner');
+ assert.equal((await call('POST',sw+'/customer-binding',owner,binding)).created,false);
+ const secondCustomer=(await db.query("INSERT INTO clients(company_id,name) VALUES($1,'Other same company contact') RETURNING id",[A])).rows[0].id;
+ await call('POST',sw+'/quote',owner,{...bookingQuote,clientId:secondCustomer,propertyId:null},409);
+ const [bq,bqr]=await Promise.all([call('POST',sw+'/quote',owner,bookingQuote),call('POST',sw+'/quote',owner,bookingQuote)]);
+ assert.equal(bq.quote.id,bqr.quote.id);assert.equal(Number(bq.created)+Number(bqr.created),1);
+ const bqp='/quotes/'+bq.quote.id;
+ await call('PATCH',bqp+'/status',owner,{status:'sent'});
+ await call('PATCH',bqp+'/status',owner,{status:'approved'});
+ const [bj,bjr]=await Promise.all([call('POST',bqp+'/job',owner,{title:'Booked visit'}),call('POST',bqp+'/job',owner,{title:'Booked visit'})]);
+ assert.equal(bj.id,bjr.id);assert.equal(bj.visitId,bjr.visitId);assert.equal(Number(bj.created)+Number(bjr.created),1);
+ const receipts=(await db.query("SELECT action,count(*)::int AS n FROM audit_logs WHERE company_id=$1 AND ((action='business.quote.create' AND resource_id=$2) OR (action='business.job.create' AND resource_id=$3)) GROUP BY action",[A,bq.quote.id,bj.id])).rows;
+ assert.deepEqual(Object.fromEntries(receipts.map(r=>[r.action,r.n])),{'business.quote.create':1,'business.job.create':1});
  console.log('BUSINESS_HTTP_ACCEPTANCE_OK');
 }finally{
  if(server)await new Promise(resolve=>{server.close(resolve);server.closeAllConnections();});
