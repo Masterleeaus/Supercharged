@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import {
   verifyInboundEvent, signEnvelope, canonicalJson, createIdempotentConsumer, createMemoryProcessedStore,
   EventRejectedError,
-} from '../../server/infrastructure/central-oidc/signed-events.ts';
+} from '../../server/infrastructure/signed-events/signed-events.ts';
 
 const NOW = Date.parse('2026-11-15T10:00:00Z');
 const TENANT = '00000000-0000-4000-8000-00000000000a';

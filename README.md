@@ -1,4 +1,4 @@
-> **Architecture correction — 14 December 2026:** This README is being reconciled to the single-app decision. Any remaining references below to Central/Logto, Synced as a separate product, or Sorted/Scheduled/Skilled as permanent service authorities are historical and superseded by #615.
+> **Architecture decision — 14 December 2026:** Supercharged is the only Titan Zero business application. This README and its linked issues are governed by master roadmap #615. Any retained references to Central/Logto, Synced as a separate product, or Sorted/Scheduled/Skilled as permanent service authorities are historical and superseded.
 
 ## Definitive Titan Zero product direction — 14 December 2026
 
@@ -6,7 +6,7 @@
 
 ---
 
-# SuperchargedAt.Work — communications, AI workforce and business connectors
+# Supercharged — the unified Titan Zero business platform
 
 **Repository:** `Masterleeaus/Supercharged` · **Document review:** 18 November 2026 · **Package:** `agentlabs` (legacy internal identifier, retained for compatibility)
 
@@ -94,7 +94,7 @@ A small dedicated [security source-contract workflow](.github/workflows/security
 
 ## Roadmap and issue policy
 
-Current integrated delivery is tracked in [Supercharged-native identity and tenancy #471](https://github.com/Masterleeaus/Supercharged/issues/471), [shared runtime #474](https://github.com/Masterleeaus/Supercharged/issues/474), [connectors #476](https://github.com/Masterleeaus/Supercharged/issues/476), [Front Desk and any-platform connector #477](https://github.com/Masterleeaus/Supercharged/issues/477), [five Agent Teams and nine capability domains #489](https://github.com/Masterleeaus/Supercharged/issues/489), [Smart Tasks #613](https://github.com/Masterleeaus/Supercharged/issues/613), and [unified business workspace #614](https://github.com/Masterleeaus/Supercharged/issues/614). These are implementation plans, not release claims. The website catalogue at [plugins/index.html](https://github.com/Masterleeaus/Titan-zero-website/blob/main/plugins/index.html) is the source inventory; eight plugins are marked planned. Issue checklists are optional tracking aids. Close each issue when its own acceptance criteria are verified and evidence is recorded; do not automatically reopen it for unchecked or missing checklists. Transfer distinct unfinished requirements before closing duplicate work. **Deployment, licensed redistribution and hosted service availability have not been certified by this README.**
+Current integrated delivery is tracked in [Supercharged-native identity and tenancy #471](https://github.com/Masterleeaus/Supercharged/issues/471), [shared runtime #474](https://github.com/Masterleeaus/Supercharged/issues/474), [connectors #476](https://github.com/Masterleeaus/Supercharged/issues/476), [Front Desk and any-platform connector #477](https://github.com/Masterleeaus/Supercharged/issues/477), [five Agent Teams and nine capability domains #489](https://github.com/Masterleeaus/Supercharged/issues/489), [Smart Tasks #613](https://github.com/Masterleeaus/Supercharged/issues/613), and [unified business workspace #614](https://github.com/Masterleeaus/Supercharged/issues/614). These are implementation plans, not release claims. The public website at [titanzero.io](https://github.com/Masterleeaus/Titan-zero-website) markets the one Supercharged platform. Front Desk remains the separate WordPress plugin/distribution channel; its page must not list the retired At.Work apps as products. Issue checklists are optional tracking aids. Close each issue when its own acceptance criteria are verified and evidence is recorded; do not automatically reopen it for unchecked or missing checklists. Transfer distinct unfinished requirements before closing duplicate work. **Deployment, licensed redistribution and hosted service availability have not been certified by this README.**
 
 ## Find every README and developer guide
 

@@ -618,6 +618,14 @@
       "approvedBy": "pending owner sign-off (Central login and Front Desk connection PR)"
     },
     {
+      "file": "server/routes/core/front-desk-routes.ts",
+      "receiver": "app",
+      "method": "GET",
+      "path": "<TZFD_ENTITLEMENTS_PATH>",
+      "reason": "Front Desk plugin plan check (tzfd-entitlements/1, #471). Server-to-server from WordPress; needs the per-site secret as a bearer token for an active site connection, compared in constant time, a fresh timestamp and a single-use nonce. Answers only the plan level for that site's company. Rate limited per IP.",
+      "approvedBy": "pending owner sign-off (Front Desk plan check PR)"
+    },
+    {
       "file": "server/connectors/bridge/inbound-route.ts",
       "receiver": "router",
       "method": "POST",
