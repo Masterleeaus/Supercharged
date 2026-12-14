@@ -25,7 +25,9 @@ test('data preflight rejects sparse arrays, nonfinite scalars, cycles and oversi
   const cyclic = {}; cyclic.self = cyclic;
   const extra = [1]; extra.extra = true;
   let deep = {}; for (let i = 0; i < 20; i++) deep = { child: deep };
-  for (const value of [[, 1], [undefined], extra, { x: Infinity }, { x: NaN }, cyclic, deep, 'x'.repeat(4097), Array(101).fill(1), { x: 1n }]) {
+  const sparse = Array(2);
+  sparse[1] = 1;
+  for (const value of [sparse, [undefined], extra, { x: Infinity }, { x: NaN }, cyclic, deep, 'x'.repeat(4097), Array(101).fill(1), { x: 1n }]) {
     assert.ok(definitionShapeError(value));
   }
 });
