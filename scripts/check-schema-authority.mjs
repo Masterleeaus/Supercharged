@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * Issue #253 drift gate (static). Fails when any repo file can change shared
- * schema outside the Central migration chain.
+ * schema outside the Supercharged migration chain.
  *
  * Rules:
  *  1. Only scripts/db-push-non-interactive.mjs may mention `drizzle-kit push`.
@@ -19,6 +19,7 @@ import { fileURLToPath } from 'node:url';
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const WRAPPER = 'scripts/db-push-non-interactive.mjs';
 const PUSH = /drizzle-kit\s+push\b/;
+const PUSH_ALIAS = /\b(?:npm|pnpm|yarn|bun)\s+(?:run(?:-script)?\s+)?["']?db:push\b|\bdb-push-non-interactive\.mjs\b/;
 const SKIP_DIRS = new Set(['node_modules', '.git', 'dist', 'docs', '_TITAN_HANDOFF', 'attached_assets']);
 const SCANNED_EXT = /\.(mjs|cjs|js|ts|tsx|sh|yml|yaml|json)$/;
 
@@ -34,7 +35,7 @@ function listFiles(dir, out = []) {
 
 /**
  * App-local DDL ratchet (issue #253, remaining item: runtime and script code that
- * runs CREATE/ALTER/DROP/TRUNCATE outside the Central chain).
+ * runs CREATE/ALTER/DROP/TRUNCATE outside the Supercharged chain).
  *
  * Each entry is the number of DDL lines that exist today. The baseline is not an
  * approval: every entry is an owner-decision item to move into migrations/ or
@@ -117,10 +118,16 @@ export function checkSchemaAuthority(repoRoot = root) {
     const text = readFileSync(file, 'utf8');
     // Comments may explain the history; only executable lines count.
     const code = text.split("\n").filter((l) => !/^\s*(\/\/|\*|\/\*)/.test(l)).join("\n");
+    if (path.startsWith('.github/workflows/') || path.startsWith('.github/actions/')) {
+      const workflowCode = code.split('\n').filter(line => !/^\s*#/.test(line)).join('\n');
+      if (PUSH_ALIAS.test(workflowCode)) {
+        failures.push(`${path}: workflow invokes db:push or its wrapper (rule 4)`);
+      }
+    }
     if (!PUSH.test(code)) continue;
     if (path === WRAPPER) continue;
     if (path === 'scripts/check-schema-authority.mjs') continue;
-    if (path.startsWith('.github/workflows/')) {
+    if (path.startsWith('.github/workflows/') || path.startsWith('.github/actions/')) {
       failures.push(`${path}: workflow calls drizzle-kit push (rule 4)`);
     } else if (path === 'package.json') {
       failures.push(`${path}: a script runs drizzle-kit push directly (rule 3)`);
@@ -139,8 +146,8 @@ export function checkSchemaAuthority(repoRoot = root) {
   for (const [name, cmd] of Object.entries(pkg.scripts || {})) {
     if (name === 'db:push') {
       if (cmd !== `node ${WRAPPER}`) failures.push(`package.json: db:push must run only ${WRAPPER} (rule 3)`);
-    } else if (PUSH.test(cmd)) {
-      failures.push(`package.json: script "${name}" runs drizzle-kit push directly (rule 3)`);
+    } else if (PUSH.test(cmd) || PUSH_ALIAS.test(cmd)) {
+      failures.push(`package.json: script "${name}" runs or aliases schema push (rule 3)`);
     }
   }
   failures.push(...checkAppLocalDdl(repoRoot));

@@ -1,4 +1,4 @@
-// Issue #253: the Central migration chain is the only authority for shared schema.
+// Issue #253: the Supercharged migration chain is the only authority for shared schema.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from 'node:fs';
@@ -134,4 +134,57 @@ test('DDL in comments, tests and migrations is not counted', () => {
 
 test('the real repository app-local DDL matches the ratchet baseline exactly', () => {
   assert.deepEqual(checkAppLocalDdl(repo), []);
+});
+
+test('workflow and composite action cannot invoke schema push aliases', () => {
+  const commands = [
+    'npm run db:push',
+    'npm run-script "db:push"',
+    'pnpm db:push',
+    "yarn 'db:push'",
+    'bun run db:push',
+    'node ./scripts/db-push-non-interactive.mjs',
+  ];
+  for (const command of commands) {
+    const dir = fixture({
+      ...base(),
+      '.github/workflows/x.yml': 'steps:\n  - run: ' + command + '\n',
+      '.github/actions/x/action.yml': 'runs:\n  using: composite\n  steps:\n    - run: ' + command + '\n',
+    });
+    try {
+      const failures = checkSchemaAuthority(dir);
+      for (const path of ['.github/workflows/x.yml', '.github/actions/x/action.yml']) {
+        assert.ok(failures.some(f => f.startsWith(path + ':')), command + ': ' + path);
+      }
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  }
+});
+
+test('package scripts cannot alias the manual schema push entrypoint', () => {
+  for (const command of ['npm run db:push', 'node scripts/db-push-non-interactive.mjs']) {
+    const dir = fixture(base({
+      'db:push': 'node scripts/db-push-non-interactive.mjs',
+      'db:unsafe': command,
+    }));
+    try {
+      const failures = checkSchemaAuthority(dir);
+      assert.ok(failures.some(f => f.includes('"db:unsafe"')), command);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  }
+});
+
+test('workflow comments and ordered migration commands remain allowed', () => {
+  const dir = fixture({
+    ...base(),
+    '.github/workflows/x.yml': '# Do not run npm run db:push\nsteps:\n  - run: npm run db:migrate\n',
+  });
+  try {
+    assert.deepEqual(checkSchemaAuthority(dir), []);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
 });
