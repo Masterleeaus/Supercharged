@@ -198,6 +198,28 @@ BEGIN
         migration_role
       );
     END IF;
+
+    -- RLS limits desk_app to scoped reads/appends; the trigger also protects the
+    -- audit history from UPDATE/DELETE/TRUNCATE by the legacy app DB role.
+    CREATE OR REPLACE FUNCTION public.reject_company_role_change_mutation()
+    RETURNS trigger
+    LANGUAGE plpgsql
+    AS $function$
+    BEGIN
+      RAISE EXCEPTION 'company_role_changes is append-only'
+        USING ERRCODE = '42501';
+    END;
+    $function$;
+
+    DROP TRIGGER IF EXISTS company_role_changes_append_only_row ON public.company_role_changes;
+    CREATE TRIGGER company_role_changes_append_only_row
+      BEFORE UPDATE OR DELETE ON public.company_role_changes
+      FOR EACH ROW EXECUTE FUNCTION public.reject_company_role_change_mutation();
+
+    DROP TRIGGER IF EXISTS company_role_changes_append_only_truncate ON public.company_role_changes;
+    CREATE TRIGGER company_role_changes_append_only_truncate
+      BEFORE TRUNCATE ON public.company_role_changes
+      FOR EACH STATEMENT EXECUTE FUNCTION public.reject_company_role_change_mutation();
   END IF;
 END $rls$;
 
