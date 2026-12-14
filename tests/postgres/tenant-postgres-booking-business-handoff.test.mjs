@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import pg from 'pg';
 import {withTenant} from '../../server/infrastructure/database/tenant-context.ts';
 import {createScratchDatabase,enabled,ensureRestrictedRole,readMigration} from './support/tenancy-migration-chain.mjs';
-import {createQuoteForBooking,createJobWithBookingVisit} from '../../server/modules/business/booking-quote-store.mjs';
+import {bindBookingCustomer,createQuoteForBooking,createJobWithBookingVisit} from '../../server/modules/business/booking-quote-store.mjs';
 import {createJobFromApprovedQuote} from '../../server/modules/business/quote-job-store.mjs';
 const A='11111111-1111-4111-8111-111111111111',B='22222222-2222-4222-8222-222222222222',U='33333333-3333-4333-8333-333333333333';
 test('canonical booking to quote to one scheduled job/visit, with tenant and rollback guards',{skip:enabled?false:'requires disposable PostgreSQL'},async()=>{
@@ -34,6 +34,17 @@ test('canonical booking to quote to one scheduled job/visit, with tenant and rol
   const input={clientId:customer,serviceId:service,taxRateBps:1000};
   const scope=(co,fn)=>withTenant(pool,co,fn,{appRole:'desk_app'});
   assert.equal(await scope(B,c=>createQuoteForBooking(c,B,booking,input)),null);
+  await assert.rejects(scope(A,c=>createQuoteForBooking(c,A,booking,input)),/customer.*reconciliation/);
+  const match={clientId:customer,verified:true};
+  const [bound,rebound]=await Promise.all([scope(A,c=>bindBookingCustomer(c,A,booking,match,U)),scope(A,c=>bindBookingCustomer(c,A,booking,match,U))]);
+  assert.equal(Number(bound.created)+Number(rebound.created),1);
+  assert.equal(bound.verifiedBy,U);assert.equal(rebound.verifiedBy,U);
+  const wrongCustomer=(await db.query("INSERT INTO clients(company_id,name) VALUES($1,'Other customer') RETURNING id",[A])).rows[0].id;
+  await assert.rejects(scope(A,c=>createQuoteForBooking(c,A,booking,{...input,clientId:wrongCustomer})),/customer.*reconciliation/);
+  await assert.rejects(scope(A,c=>bindBookingCustomer(c,A,booking,{clientId:wrongCustomer,verified:true},U)),/customer.*reconciliation/);
+  assert.equal(await scope(B,c=>bindBookingCustomer(c,B,booking,match,U)),null);
+  await assert.rejects(scope(A,c=>c.query("UPDATE chatbot_booking_customer_links SET client_id=$3 WHERE company_id=$1 AND booking_id=$2",[A,booking,wrongCustomer])),{code:'42501'});
+
   const [first,retry]=await Promise.all([scope(A,c=>createQuoteForBooking(c,A,booking,input)),scope(A,c=>createQuoteForBooking(c,A,booking,input))]);
   assert.equal(first.quote.id,retry.quote.id);assert.equal(Number(first.created)+Number(retry.created),1);
   const quote=first.quote.id;
@@ -52,12 +63,14 @@ test('canonical booking to quote to one scheduled job/visit, with tenant and rol
   assert.deepEqual(rows,[{work_order_id:job.id,assigned_user_id:U,scheduled_start:start,scheduled_end:end,status:'scheduled'}]);
   assert.equal(await scope(B,c=>createJobWithBookingVisit(c,B,quote,'Clean')),null);
   const stale=await createBooking(new Date('2027-01-03T00:00:00Z'),new Date('2027-01-03T01:30:00Z'));
+  await scope(A,c=>bindBookingCustomer(c,A,stale,match,U));
   const second=await scope(A,c=>createQuoteForBooking(c,A,stale,input));
   await db.query("UPDATE estimates SET status='sent',sent_at=now() WHERE id=$1",[second.quote.id]);
   await db.query("UPDATE estimates SET status='approved' WHERE id=$1",[second.quote.id]);
   await db.query("UPDATE chatbot_appointments SET version=version+1 WHERE id=$1",[stale]);
   await assert.rejects(scope(A,c=>createJobWithBookingVisit(c,A,second.quote.id,'Stale')),/reconciliation/);
   const wrongPrice=await createBooking(new Date('2027-01-04T00:00:00Z'),new Date('2027-01-04T01:30:00Z'),16000);
+  await scope(A,c=>bindBookingCustomer(c,A,wrongPrice,match,U));
   await assert.rejects(scope(A,c=>createQuoteForBooking(c,A,wrongPrice,input)),/reconciliation/);
   assert.equal((await db.query('SELECT count(*)::int AS n FROM estimates WHERE company_id=$1',[A])).rows[0].n,2);
   await assert.rejects(db.query(readMigration('0054_booking_quote_link','down')),/preserve business history/);

@@ -1,6 +1,35 @@
 -- #630/#629: link the canonical confirmed booking to its business quote/visit.
 -- Requires forward booking tables and catalogue identity (0052 and 0053), never another booking table.
 BEGIN;
+-- The operator makes a deliberate tenant-scoped CRM binding, not an
+-- automatic identity claim from customer-entered names, emails or phone numbers.
+CREATE TABLE IF NOT EXISTS public.chatbot_booking_customer_links (
+ company_id uuid NOT NULL,
+ booking_id varchar NOT NULL,
+ client_id uuid NOT NULL,
+ property_id uuid,
+ verified_by varchar NOT NULL REFERENCES public.users(id) ON DELETE RESTRICT,
+ verified_at timestamptz NOT NULL DEFAULT now(),
+ PRIMARY KEY(company_id,booking_id),
+ FOREIGN KEY(company_id,booking_id) REFERENCES public.chatbot_appointments(company_id,id) ON DELETE RESTRICT,
+ FOREIGN KEY(company_id,client_id) REFERENCES public.clients(company_id,id) ON DELETE RESTRICT,
+ FOREIGN KEY(company_id,client_id,property_id) REFERENCES public.properties(company_id,client_id,id) ON DELETE RESTRICT
+);
+ALTER TABLE public.chatbot_booking_customer_links ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.chatbot_booking_customer_links FORCE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS chatbot_booking_customer_links_read ON public.chatbot_booking_customer_links;
+CREATE POLICY chatbot_booking_customer_links_read ON public.chatbot_booking_customer_links
+ FOR SELECT TO desk_app USING (company_id = nullif(current_setting('app.company_id',true),'')::uuid);
+DROP POLICY IF EXISTS chatbot_booking_customer_links_bind ON public.chatbot_booking_customer_links;
+CREATE POLICY chatbot_booking_customer_links_bind ON public.chatbot_booking_customer_links
+ FOR INSERT TO desk_app WITH CHECK (
+   company_id = nullif(current_setting('app.company_id',true),'')::uuid
+   AND coalesce(public.business_actor_role(company_id,verified_by),'') IN ('owner','admin')
+ );
+REVOKE ALL ON public.chatbot_booking_customer_links FROM PUBLIC, desk_app;
+-- Audit evidence is append-only to the runtime role; replay cannot overwrite it.
+GRANT SELECT ON public.chatbot_booking_customer_links TO desk_app;
+GRANT INSERT(company_id,booking_id,client_id,property_id,verified_by) ON public.chatbot_booking_customer_links TO desk_app;
 ALTER TABLE public.estimates ADD COLUMN IF NOT EXISTS booking_id varchar;
 ALTER TABLE public.estimates ADD COLUMN IF NOT EXISTS booking_version integer;
 ALTER TABLE public.estimates ADD COLUMN IF NOT EXISTS booking_starts_at timestamptz;
@@ -27,7 +56,7 @@ DO $constraints$ BEGIN
  END IF;
 END $constraints$;
 CREATE OR REPLACE FUNCTION public.guard_estimate_booking_link() RETURNS trigger LANGUAGE plpgsql AS $fn$
-DECLARE b public.chatbot_appointments%ROWTYPE; v public.visits%ROWTYPE;
+DECLARE b public.chatbot_appointments%ROWTYPE; v public.visits%ROWTYPE; l public.chatbot_booking_customer_links%ROWTYPE;
 BEGIN
  IF TG_OP='UPDATE' THEN
   IF OLD.booking_id IS NOT NULL AND (NEW.booking_id,NEW.booking_version,NEW.booking_starts_at,NEW.booking_ends_at,NEW.booking_staff_user_id)
@@ -48,6 +77,10 @@ BEGIN
     OR (NEW.booking_version,NEW.booking_starts_at,NEW.booking_ends_at,NEW.booking_staff_user_id,NEW.subtotal_cents,NEW.currency,NEW.service_id,NEW.service_version)
      IS DISTINCT FROM (b.version,b.starts_at,b.ends_at,b.staff_user_id,b.price_cents,b.currency::text,b.service_id,b.service_version) THEN
     RAISE EXCEPTION 'Confirmed booking snapshot required' USING ERRCODE='23514';
+   END IF;
+   SELECT * INTO l FROM public.chatbot_booking_customer_links WHERE company_id=NEW.company_id AND booking_id=NEW.booking_id;
+   IF NOT FOUND OR (NEW.client_id,NEW.property_id) IS DISTINCT FROM (l.client_id,l.property_id) THEN
+    RAISE EXCEPTION 'Verified booking customer required' USING ERRCODE='23514';
    END IF;
   END IF;
   IF NEW.booking_visit_id IS NOT NULL AND (TG_OP='INSERT' OR OLD.booking_visit_id IS NULL) THEN

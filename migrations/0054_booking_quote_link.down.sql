@@ -2,7 +2,8 @@
 -- revert these columns; once links exist, retain the migration and roll forward.
 BEGIN;
 DO $guard$ BEGIN
- IF EXISTS (SELECT 1 FROM public.estimates WHERE booking_id IS NOT NULL) THEN
+ IF EXISTS (SELECT 1 FROM public.estimates WHERE booking_id IS NOT NULL)
+ OR EXISTS (SELECT 1 FROM public.chatbot_booking_customer_links) THEN
   RAISE EXCEPTION 'Booking links exist: preserve business history and roll forward';
  END IF;
 END $guard$;
@@ -16,4 +17,5 @@ ALTER TABLE public.estimates DROP CONSTRAINT IF EXISTS estimates_booking_fk;
 DROP INDEX IF EXISTS public.estimates_company_booking_uidx;
 DROP INDEX IF EXISTS public.estimates_company_booking_visit_uidx;
 ALTER TABLE public.estimates DROP COLUMN IF EXISTS booking_visit_id, DROP COLUMN IF EXISTS booking_staff_user_id, DROP COLUMN IF EXISTS booking_ends_at, DROP COLUMN IF EXISTS booking_starts_at, DROP COLUMN IF EXISTS booking_version, DROP COLUMN IF EXISTS booking_id;
+DROP TABLE IF EXISTS public.chatbot_booking_customer_links;
 COMMIT;

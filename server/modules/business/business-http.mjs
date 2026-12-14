@@ -3,7 +3,7 @@
 const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const validId=v=>typeof v==='string'&&UUID.test(v);
 const conflicts=new Set([
- 'Booking requires confirmed price, time and staff reconciliation','Booking quote requires reconciliation','Booking price or quote link requires reconciliation','Booking job handoff requires reconciliation','Quote creation key conflict','Quote must be approved','Quote already expired','Invalid quote transition',
+ 'Booking requires confirmed price, time and staff reconciliation','Booking quote requires reconciliation','Booking customer requires reconciliation','Booking price or quote link requires reconciliation','Booking job handoff requires reconciliation','Quote creation key conflict','Quote must be approved','Quote already expired','Invalid quote transition',
  'Quote requires verified totals and currency','Job closed','Visit cannot be assigned',
  'Active company membership required','Invalid visit transition','Staff assignment required',
  'Invalid job transition','Scheduled visit required','Active assigned visit required',

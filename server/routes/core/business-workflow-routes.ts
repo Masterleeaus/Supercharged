@@ -8,7 +8,7 @@ import { businessHandler, BusinessHttpError } from "../../modules/business/busin
 import { listServices, createService, replaceService } from "../../modules/business/service-catalogue.mjs";
 import { planQuoteTransition } from "../../modules/business/quote-lifecycle.mjs";
 import { createCatalogueQuote, quoteProjection } from "../../modules/business/quote-create-store.mjs";
-import { createQuoteForBooking, createJobWithBookingVisit } from "../../modules/business/booking-quote-store.mjs";
+import { bindBookingCustomer, createQuoteForBooking, createJobWithBookingVisit } from "../../modules/business/booking-quote-store.mjs";
 import { createJobVisit, assignJobVisit, changeJobVisit, changeWorkOrder } from "../../modules/business/job-visit-store.mjs";
 import { createServiceInvoice, changeServiceInvoice, recordServicePayment } from "../../modules/business/service-invoice-store.mjs";
 
@@ -81,7 +81,11 @@ export function registerBusinessWorkflowRoutes(app: Express): void {
     creationKey:z.string().regex(/^[A-Za-z0-9_-]{1,128}$/).refine(v=>!v.startsWith("booking_")),
     notes:z.string().max(4000).nullable().optional(),expiresAt:date.nullable().optional(),
   }).strict()),(c,co,i)=>createCatalogueQuote(c,co,i),"business.quote.create",data=>data.quote.id,data=>data.created !== false);
-  register("post","/bookings/:bookingId/quote",input(z.object({bookingId:z.string().regex(/^[A-Za-z0-9._:-]{1,128}$/)}).strict(),z.object({
+  const bookingId = z.object({bookingId:z.string().regex(/^[A-Za-z0-9._:-]{1,128}$/)}).strict();
+  const binding = input(bookingId,z.object({clientId:uuid,propertyId:uuid.nullable().optional(),verified:z.literal(true)}).strict());
+  register("post","/bookings/:bookingId/customer-binding",req=>({...binding(req),actor:req.user.id}),
+    (c,co,{bookingId,actor,...i})=>bindBookingCustomer(c,co,bookingId,i,actor));
+  register("post","/bookings/:bookingId/quote",input(bookingId,z.object({
     clientId:uuid,propertyId:uuid.nullable().optional(),serviceId:uuid,
     taxRateBps:z.number().int().min(0).max(10000),
     notes:z.string().max(4000).nullable().optional(),expiresAt:date.nullable().optional(),
