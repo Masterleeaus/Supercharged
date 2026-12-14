@@ -14,7 +14,7 @@ type CompanyList = { activeCompanyId: string | null; companies: Array<{ id: stri
 type PaymentRetry = { payment: Payment | null; error: string | null };
 const labels: Record<InvoiceAction,string> = { issue:"Record issue",mark_overdue:"Mark overdue",void:"Void invoice" };
 async function read<T>(path:string):Promise<T>{return (await apiRequest("GET",path)).json() as Promise<T>;}
-const message = (e:unknown) => e instanceof Error ? e.message : "Request failed.";
+const message = (e:unknown) => e instanceof Error ? e.message : typeof e === "string" ? e : "Request failed.";
 const localTime = (s:string|null) => s ? new Date(s).toLocaleString() : "—";
 function ErrorNotice({error}:{error:unknown}){return error?<p role="alert" className="rounded border border-destructive p-3 text-sm text-destructive">{message(error)}</p>:null;}
 function loadRetry(i:Invoice):PaymentRetry {
