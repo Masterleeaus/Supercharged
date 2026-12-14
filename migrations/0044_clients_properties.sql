@@ -163,7 +163,7 @@ DO $foreign_keys$
 BEGIN
   IF NOT EXISTS (
     SELECT 1 FROM pg_constraint
-    WHERE conrelid='public.clients'::regclass AND conname='clients_company_registry_fk'
+    WHERE conrelid='public.clients'::regclass AND confrelid='public.companies'::regclass AND contype='f'
   ) THEN
     ALTER TABLE public.clients
       ADD CONSTRAINT clients_company_registry_fk
@@ -172,7 +172,7 @@ BEGIN
 
   IF NOT EXISTS (
     SELECT 1 FROM pg_constraint
-    WHERE conrelid='public.properties'::regclass AND conname='properties_company_registry_fk'
+    WHERE conrelid='public.properties'::regclass AND confrelid='public.companies'::regclass AND contype='f'
   ) THEN
     ALTER TABLE public.properties
       ADD CONSTRAINT properties_company_registry_fk
@@ -181,7 +181,7 @@ BEGIN
 
   IF NOT EXISTS (
     SELECT 1 FROM pg_constraint
-    WHERE conrelid='public.properties'::regclass AND conname='properties_client_fk'
+    WHERE conrelid='public.properties'::regclass AND confrelid='public.clients'::regclass AND contype='f'
   ) THEN
     ALTER TABLE public.properties
       ADD CONSTRAINT properties_client_fk
