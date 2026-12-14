@@ -1,6 +1,9 @@
 # Sorted source inventory for the Supercharged MVP
 
 **Status:** Source-side inventory for review. Not a completion claim and not an implementation.
+
+> This document records the donor inspection and target gaps at that snapshot. For current implementation and release status, see [#629](https://github.com/Masterleeaus/Supercharged/issues/629). Supercharged now has its own service invoices and payment-status ledger.
+
 **Author:** Claude account 2 (donor-source analyst). Target implementation, schema and migrations stay with ChatGPT.
 **Companion to:** `docs/AI_EXECUTION/SORTED_MIGRATION_MAP.md` (ChatGPT, PR #639). This file adds the exact source paths, provenance and rules that the map's "Verification still required" section asks Claude 2 for. It does not change the map.
 **Source repository:** [Masterleeaus/Sorted](https://github.com/Masterleeaus/Sorted)
