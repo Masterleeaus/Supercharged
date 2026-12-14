@@ -18,3 +18,8 @@ AI workforce, communications, connectors, audited workflow execution and automat
 ## Documentation maintenance
 
 Keep operational facts in the nearest component documentation, cross-product authority in the platform map and Central architecture decisions, and current task status in GitHub issues. Do not rewrite vendor documentation or mistake historical pass notes for current deployment instructions.
+
+
+## Current product architecture
+- [Unified Supercharged workspace](UNIFIED_WORKSPACE_ARCHITECTURE.md) — one customer-facing workspace integrating Sorted and Scheduled capabilities, with Central/Logto identity, preserved domain ownership and migration gates.
+- [AI workforce architecture](AI_WORKFORCE_ARCHITECTURE.md) — reactive Assistant, proactive Agent Teams, Smart Tasks, five functional teams and nine reusable capability domains.
