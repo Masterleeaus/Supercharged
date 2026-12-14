@@ -13,15 +13,15 @@ Move the required product capabilities from the donor repositories into Supercha
 Start with:
 - [#629 — Sorted to Business Management](https://github.com/Masterleeaus/Supercharged/issues/629)
 - [#630 — Scheduled to Scheduling & Dispatch](https://github.com/Masterleeaus/Supercharged/issues/630)
-- [#631 — #631 Skilled migration is Post-MVP to Workforce, Learning & Competency](https://github.com/Masterleeaus/Supercharged/issues/631)
 
-These are candidate work areas, **not automatic assignments**. Claim one issue at a time and record exact branch, files and dependencies. The three donor migrations may share schemas, customer/staff entities or migration ordering; do not run conflicting changes concurrently. Coordinate canonical ownership with Claude account 1 and ChatGPT first.
+These are candidate work areas, **not automatic assignments**. Claim one issue at a time and record exact branch, files and dependencies. The two MVP donor migrations may share schemas, customer/staff entities or migration ordering; do not run conflicting changes concurrently. Coordinate canonical ownership with Claude account 1 and ChatGPT first.
 
 ## Responsibilities
 
 - Inspect donor source and Supercharged target before copying or rewriting.
 - Produce a source-to-target inventory: retain/adapt/reject/defer, with source commit and licence/provenance.
-- Preserve required workflows, domain rules, UI behaviour and data semantics while adapting to Supercharged's architecture.
+- Preserve only MVP-required workflows, domain rules, UI behaviour and data semantics while adapting to Supercharged's architecture.
+- Skilled learning, assessment and competency migration (#631) is Post-MVP and must not block the Sorted/Scheduled MVP slices.
 - Use Supercharged-native identity, company tenancy, permissions, canonical database and ordered migration registry.
 - Integrate via agreed typed APIs/events; no direct cross-module writes or duplicate writers.
 - Add migration reconciliation, rollback and regression tests, including two-company isolation.
