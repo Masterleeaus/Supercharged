@@ -67,11 +67,11 @@ async function withClient<T>(db: Db, work: (client: QueryClient) => Promise<T>):
 }
 
 /** The real outside world for ./two-step-flow.ts. `req` and `res` are only used to issue a session. */
-export function twoStepDeps(ctx: Pick<RouteContext, "db" | "storage">, req: Request, res: Response): TwoStepFlowDeps {
+export function twoStepDeps(ctx: Pick<RouteContext, "db" | "storage" | "credentials">, req: Request, res: Response): TwoStepFlowDeps {
   return {
     withClient: (work) => withClient(ctx.db, work),
     getUser: (id) => ctx.storage.getUser(id),
-    issueSession: async (user) => ({ ...(await issueLoginSession(ctx.db, req, res, user as User)) }),
+    issueSession: async (user) => ({ ...(await issueLoginSession(ctx, req, res, user as User)) }),
     audit: (event) => void logAuditEvent({ action: event.action, userId: event.userId, ipAddress: req.ip, metadata: event.metadata }),
     log: (level, message) => logger[level](message, undefined, "Auth"),
     configured: twoStepConfigured,
@@ -136,7 +136,8 @@ export function registerTwoStepRoutes(router: Router, ctx: RouteContext): void {
     const user = await storage.getUser(req.userId!);
     if (!user) return { status: 401, body: { error: "User not found" } };
     const password = req.body?.password;
-    if (typeof password !== "string" || !(await bcrypt.compare(password, user.password))) {
+    const passwordHash = await ctx.credentials.getPasswordHash(user.id);
+    if (typeof password !== "string" || !passwordHash || !(await bcrypt.compare(password, passwordHash))) {
       return { status: 400, body: { error: "Your password is not right", code: "TWO_STEP_BAD_PASSWORD" } };
     }
     const outcome = await withClient(db, async (client) => {

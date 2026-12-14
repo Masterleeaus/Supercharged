@@ -3,7 +3,7 @@
 // finish the same way.
 
 import type { Request, Response } from "express";
-import { refreshTokens, type User } from "@shared/schema";
+import type { User } from "@shared/schema";
 import {
   createRefreshTokenData,
   generateShortAccessToken,
@@ -19,7 +19,13 @@ export interface LoginSessionBody {
   expiresIn: number;
 }
 
-export async function issueLoginSession(db: RouteContext["db"], req: Request, res: Response, user: User): Promise<LoginSessionBody> {
+export async function issueLoginSession(
+  ctx: Pick<RouteContext, "db" | "credentials">,
+  req: Request,
+  res: Response,
+  user: User,
+): Promise<LoginSessionBody> {
+  const { db, credentials } = ctx;
   // #471 phase 2: the active company comes from the user's memberships.
   const activeCompanyId = await resolveLoginCompany(db, user);
   const accessToken = generateShortAccessToken(user.id, user.role, activeCompanyId);
@@ -28,7 +34,7 @@ export async function issueLoginSession(db: RouteContext["db"], req: Request, re
   const ipAddress = req.ip || req.socket?.remoteAddress || undefined;
   const refreshTokenData = createRefreshTokenData(user.id, userAgent, ipAddress);
 
-  await db.insert(refreshTokens).values({
+  await credentials.createRefreshToken({
     userId: user.id,
     token: refreshTokenData.hashedToken,
     expiresAt: refreshTokenData.expiresAt,
