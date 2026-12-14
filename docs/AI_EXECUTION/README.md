@@ -2,6 +2,14 @@
 
 > Operating guide, 14 December 2026. Master roadmap: [#615](https://github.com/Masterleeaus/Supercharged/issues/615). Programme: [#636](https://github.com/Masterleeaus/Supercharged/issues/636).
 
+## Live ownership roster
+
+Read the [live agent roster #654](https://github.com/Masterleeaus/Supercharged/issues/654) and the owning issue/PR before claiming or editing work. Only a verified Running allocation before its listed Melbourne expiry reserves the named scope. Queued work does not reserve files. Check for an existing writer even after expiry or when a lane has no active row. Never overlap active claims on shared files, schemas, migrations, runner, journal, or contracts.
+
+**Allocation:** Report the agent lane, issue, scope, branch/PR, exact file boundaries, and dependencies to Zero. Zero keeps at most one active allocation per ChatGPT agent. Every allocation expires three hours after its recorded Melbourne timestamp. This roster covers ChatGPT agents coordinated by Zero; other contributors still record their claims on the owning issues/PRs.
+
+**Completion or expiry:** Report the exact commit or artifact, tests actually run, and what remains. Zero removes completed or expired task cells, not agent rows or repository records. No automatic renewals. If the window expires while you're still working, preserve your branch and pause edits until ownership is verified and a fresh allocation is recorded. If a scheduled refresh is late, the displayed expiry still applies.
+
 ## Product boundary
 
 - Supercharged is the only customer-facing business application.
