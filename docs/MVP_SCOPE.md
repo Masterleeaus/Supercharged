@@ -38,10 +38,13 @@ A service business can sign in to Supercharged, manage its customers and service
    - Implement only the minimal signed, tenant-bound pairing and booking handoff needed for connected mode.
    - Connected mode uses Supercharged as authority; disconnected mode uses the plugin's local authority.
 
-4. **AI (small, non-blocking slice)**
-   - A reactive, user-directed Assistant may provide help and draft/summarise within existing permissions.
-   - It must not delay the core business workflow. If the safe minimum cannot be delivered independently, keep it disabled and ship the business workflow first.
-   - No autonomous actions are required for MVP.
+4. **AI (added to MVP on 14 December 2026)**
+   - One connected model behind the shared workforce runtime, with per-company budgets, redaction and graceful unavailability (#710).
+   - A reactive, user-directed Assistant that helps, drafts and summarises within the user's existing permissions (#474).
+   - Smart Tasks with storage, approvals, an operator screen and three templates: booking reminder, quote follow-up and overdue invoice reminder (#613).
+   - Three Agent Teams working on core workflow records: Sales, Operations and Finance Administration (#489).
+   - External communications stay drafts unless an approval or consent policy allows sending; sensitive or irreversible actions need human approval.
+   - If the model is unavailable, the core business workflow keeps working.
 
 5. **Release safety**
    - CI, typecheck, functional/integration tests, security checks, tenant isolation, migration/recovery and staging verification.
@@ -49,8 +52,8 @@ A service business can sign in to Supercharged, manage its customers and service
 
 ## Explicitly out of MVP
 
-- Five proactive Agent Teams and nine capability domains.
-- Smart Tasks, scheduled AI workflows, autonomous agents and always-on monitoring.
+- The Growth and Customer Service Agent Teams, and capability domains the three MVP teams do not use.
+- Smart Tasks templates beyond the first three, autonomous agents acting without approval, and always-on monitoring.
 - Hosted AI voice receptionist, telephony, call recording, missed-call automation and provider failover.
 - Customer chatbot builder, advanced RAG/knowledge ingestion, multilingual evaluation and human inbox.
 - Campaigns, bulk outbound messaging, reviews, reactivation and attribution.
@@ -70,6 +73,7 @@ Track these in [#637](https://github.com/Masterleeaus/Supercharged/issues/637). 
 - Front Desk Free local booking still works with Supercharged unavailable; connected pairing rejects replay and wrong-tenant requests.
 - A fresh disposable PostgreSQL database can bootstrap and migrate cleanly; rollback/recovery procedures are tested.
 - No production auth, business workflow or schema migration depends on Central/Logto.
+- The Assistant, the three Smart Tasks templates and the Sales, Operations and Finance Administration teams run against a real model in staging, inside budgets, with approvals and two-company denial proven.
 - No feature is called live based only on a UI, stub, issue, README or unverified PR.
 
 ## Workstream owners
@@ -79,6 +83,6 @@ Track these in [#637](https://github.com/Masterleeaus/Supercharged/issues/637). 
 - Unified workspace and core workflow: #614, #629, #630.
 - Front Desk contract: #477.
 - Central/Logto dependency retirement: #632.
-- Minimal reactive Assistant: reduced MVP slice of #474.
+- AI: model groundwork #710, Assistant #474, Smart Tasks #613, Sales/Operations/Finance Administration teams #489.
 - CI/release and coordinated execution: #473, #636.
 - All deferred work: #637.
