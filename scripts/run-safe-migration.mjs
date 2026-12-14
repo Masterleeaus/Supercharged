@@ -97,6 +97,8 @@ const MIGRATIONS = [
   { file: '0036_bridges_and_intake_leads.sql', required: true },
   // Issue #358: lead origin and same-customer link.
   { file: '0037_intake_lead_origin.sql', required: true },
+  // Issue #354: which calendar event belongs to which booking.
+  { file: '0038_booking_calendar_events.sql', required: true },
 ];
 
 const migrationPath = (file) => resolve(rootDir, 'migrations', file);

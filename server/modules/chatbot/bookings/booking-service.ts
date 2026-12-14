@@ -10,6 +10,7 @@
  */
 import { ChatbotError, requireCompanyId } from "../chatbot-scope.ts";
 import { emitBridgeEvent } from "../../../connectors/bridge/event-bus.ts";
+import { notifyBookingCalendars } from "../../../connectors/calendar/booking-sync-hook.ts";
 import { coveredByWindows, generateSlots, workingWindows } from "./availability.ts";
 import type { BookingStorage, OverlapGuard } from "./booking-storage.ts";
 import { isBookingsEnabled } from "./flags.ts";
@@ -267,6 +268,8 @@ export function createBookingService(deps: BookingServiceDeps): BookingService {
       ensureEnabled();
       const record = await createAppointment(scope, input, "confirmed");
       await recordBookingConsent(scope, record);
+      // Connected work calendars get the booking as an event (#354). Never blocks the booking.
+      notifyBookingCalendars("booked", scope, record);
       await emit(scope, "appointment.booked", summarise(record));
       return record;
     },
@@ -308,6 +311,8 @@ export function createBookingService(deps: BookingServiceDeps): BookingService {
         if (result.reason === "overlap") throw new ChatbotError("That time is no longer available", 409);
         throw new ChatbotError("Appointment status changed, reload and try again", 409);
       }
+      if (to === "confirmed") notifyBookingCalendars("booked", scope, result.record);
+      if (to === "cancelled") notifyBookingCalendars("cancelled", scope, result.record);
       await emit(scope, "appointment.status_changed", {
         ...summarise(result.record),
         previous_status: current.status,

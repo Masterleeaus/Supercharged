@@ -17,6 +17,9 @@ import { createPostgresBridgeRowStore } from "../../connectors/bridge/bridge-pg.
 import { pinnedFetch, setBridgeEventSink } from "../../connectors/bridge/event-bus.ts";
 import { createPostgresLeadInboxStore } from "../../connectors/leads/intake-lead-pg.ts";
 import { setLeadInbox } from "../../connectors/leads/lead-capture.ts";
+import { buildBookingCalendarSync } from "../../connectors/calendar/booking-sync-wiring.ts";
+import { createPostgresCalendarEventLinks } from "../../connectors/calendar/booking-sync-pg.ts";
+import { setBookingCalendarSync } from "../../connectors/calendar/booking-sync-hook.ts";
 
 /**
  * Connector admin API (#351, #353). Off unless CONNECTORS_ENABLED is on. Admin only, company from the verified
@@ -39,6 +42,12 @@ export function registerConnectorRoutes(app: Express): void {
     if (!deps) return;
     // The internal MCP tool connectors.health (#383) reads the same rows as the admin screen.
     setCompanyHealthLister(createCompanyHealthLister(deps));
+    // Confirmed and cancelled bookings go to the company's connected Google or Outlook calendar (#354).
+    setBookingCalendarSync(buildBookingCalendarSync(deps, {
+      links: createPostgresCalendarEventLinks({ pool: pool as unknown as TenantPool }),
+      audit: createConnectorAuditSink(logAuditEvent),
+      onError: (_companyId, connectorId, code) => logger.warn("Booking calendar sync failed", { connectorId, code }),
+    }));
     app.use(createConnectorAdminRouter(deps, {
       authenticate: authenticateToken as unknown as RequestHandler,
       requireAdmin: requireRole("admin") as unknown as RequestHandler,
