@@ -31,12 +31,12 @@ const payment = z.object({
   idempotencyKey: z.string().regex(/^[A-Za-z0-9_-]{1,128}$/),
 }).strict();
 
-function checked(schema: z.ZodTypeAny, value: unknown) {
+function checked<T>(schema: z.ZodType<T>, value: unknown): T {
   const parsed = schema.safeParse(value);
   if (!parsed.success) throw new BusinessHttpError(400,"Invalid business request");
   return parsed.data;
 }
-function input(params: z.ZodTypeAny, body: z.ZodTypeAny = empty) {
+function input(params: z.ZodType<Record<string, unknown>>, body: z.ZodType<Record<string, unknown>> = empty) {
   return req => ({...checked(params,req.params),...checked(body,req.body ?? {})});
 }
 const serviceId = z.object({serviceId:uuid}).strict();
@@ -52,10 +52,18 @@ const invoiceColumns = 'id,company_id AS "companyId",quote_id AS "quoteId",work_
 export function registerBusinessWorkflowRoutes(app: Express): void {
   const prefix = "/api/desk/business";
   const transact = (companyId, work) => withTenant(pool,companyId,work);
-  const register = (method: "get"|"post"|"patch"|"put", path: string, parse, run, action: string|null = null, resource = (data,input)=>data.id) => {
-    const handler = businessHandler({transact,parse,run,action,resource,log:error=>logger.error("[Business workflow] request failed",error)});
+  const register = (method: "get"|"post"|"patch"|"put", path: string, parse, run, action: string|null = null, resource = (data,input)=>data.id, shouldAudit = (data,input)=>true) => {
+    const handler = businessHandler({transact,parse,run,action,resource,shouldAudit,log:error=>logger.error("[Business workflow] request failed",error)});
     app[method](prefix+path,authenticateToken as RequestHandler,handler as RequestHandler);
   };
+  // Only the authenticated actor and company can select current eligible staff.
+  const staffQuery=z.object({
+    search:z.string().trim().max(100).optional(),
+    limit:z.string().regex(/^(?:[1-9]|[1-9][0-9]|100)$/).transform(Number).optional(),
+    offset:z.string().regex(/^(?:0|[1-9][0-9]{0,4}|100000)$/).transform(Number).optional(),
+  }).strict();
+  register("get","/staff",req=>({...checked(staffQuery,req.query),actor:req.user.id}),
+    async(c,co,i)=>(await c.query('SELECT * FROM public.business_list_staff($1,$2,$3,$4,$5)',[co,i.actor,i.search??'',i.limit??100,i.offset??0])).rows);
   register("get","/services",req=>checked(z.object({includeInactive:z.enum(["true","false"]).optional()}).strict(),req.query),
     (c,co,i)=>listServices(c,co,{includeInactive:i.includeInactive==="true"}));
   register("post","/services",input(empty,service),(c,co,i)=>createService(c,co,i),"business.service.create");
@@ -72,21 +80,22 @@ export function registerBusinessWorkflowRoutes(app: Express): void {
     durationMinutes:z.number().int().min(5).max(480),taxRateBps:z.number().int().min(0).max(10000),
     creationKey:z.string().regex(/^[A-Za-z0-9_-]{1,128}$/).refine(v=>!v.startsWith("booking_")),
     notes:z.string().max(4000).nullable().optional(),expiresAt:date.nullable().optional(),
-  }).strict()),(c,co,i)=>createCatalogueQuote(c,co,i),"business.quote.create",data=>data.quote.id);
+  }).strict()),(c,co,i)=>createCatalogueQuote(c,co,i),"business.quote.create",data=>data.quote.id,data=>data.created !== false);
   register("post","/bookings/:bookingId/quote",input(z.object({bookingId:z.string().regex(/^[A-Za-z0-9._:-]{1,128}$/)}).strict(),z.object({
     clientId:uuid,propertyId:uuid.nullable().optional(),serviceId:uuid,
     taxRateBps:z.number().int().min(0).max(10000),
     notes:z.string().max(4000).nullable().optional(),expiresAt:date.nullable().optional(),
-  }).strict()),(c,co,{bookingId,...i})=>createQuoteForBooking(c,co,bookingId,i),"business.quote.create",data=>data.quote.id);
+  }).strict()),(c,co,{bookingId,...i})=>createQuoteForBooking(c,co,bookingId,i),"business.quote.create",data=>data.quote.id,data=>data.created !== false);
   register("get","/quotes",input(empty),async(c,co)=>(await c.query('SELECT '+quoteColumns+' FROM estimates WHERE company_id=$1 ORDER BY updated_at DESC,id DESC LIMIT 100',[co])).rows);
   register("patch","/quotes/:quoteId/status",input(quoteId,z.object({status:quoteStatus}).strict()),async(c,co,i)=>{
     const q=(await c.query('SELECT '+quoteColumns+',now() AS "transactionTime" FROM estimates WHERE company_id=$1 AND id=$2 FOR UPDATE',[co,i.quoteId])).rows[0];
     if(!q)return null;
     const plan=planQuoteTransition(co,q,i.status,q.transactionTime);
     if(!plan){const {transactionTime,...row}=q;return row;}
-    return (await c.query('UPDATE estimates SET status=$3,sent_at=$4,updated_at=now() WHERE company_id=$1 AND id=$2 RETURNING '+quoteColumns,[co,i.quoteId,plan.status,plan.sentAt??q.sentAt])).rows[0]??null;
+    // 0047 owns sent_at; do not round-trip PostgreSQL microseconds through JS Date.
+    return (await c.query('UPDATE estimates SET status=$3,updated_at=now() WHERE company_id=$1 AND id=$2 RETURNING '+quoteColumns,[co,i.quoteId,plan.status])).rows[0]??null;
   },"business.quote.transition");
-  register("post","/quotes/:quoteId/job",input(quoteId,z.object({title:z.string().trim().min(1).max(200)}).strict()),(c,co,i)=>createJobWithBookingVisit(c,co,i.quoteId,i.title),"business.job.create");
+  register("post","/quotes/:quoteId/job",input(quoteId,z.object({title:z.string().trim().min(1).max(200)}).strict()),(c,co,i)=>createJobWithBookingVisit(c,co,i.quoteId,i.title),"business.job.create",data=>data.id,data=>data.created !== false);
   register("get","/jobs",input(empty),async(c,co)=>(await c.query('SELECT '+jobColumns+' FROM work_orders WHERE company_id=$1 ORDER BY updated_at DESC,id DESC LIMIT 100',[co])).rows);
   register("patch","/jobs/:jobId/status",input(jobId,z.object({status:jobStatus}).strict()),(c,co,i)=>changeWorkOrder(c,co,i.jobId,i.status),"business.job.transition");
   register("get","/jobs/:jobId/visits",input(jobId),async(c,co,i)=>(await c.query('SELECT '+visitColumns+' FROM visits WHERE company_id=$1 AND work_order_id=$2 ORDER BY scheduled_start,id LIMIT 100',[co,i.jobId])).rows);
@@ -94,7 +103,7 @@ export function registerBusinessWorkflowRoutes(app: Express): void {
   register("patch","/jobs/:jobId/visits/:visitId/assignment",input(visitId,z.object({userId:uuid}).strict()),(c,co,i)=>assignJobVisit(c,co,i.jobId,i.visitId,i.userId),"business.visit.assign");
   register("patch","/jobs/:jobId/visits/:visitId/status",input(visitId,z.object({status:visitStatus,completionNote:z.string().trim().min(1).max(4000).nullable().optional()}).strict()),(c,co,i)=>changeJobVisit(c,co,i.jobId,i.visitId,i.status,i.completionNote??null),"business.visit.transition");
   register("get","/invoices",input(empty),async(c,co)=>(await c.query('SELECT '+invoiceColumns+' FROM service_invoices WHERE company_id=$1 ORDER BY updated_at DESC,id DESC LIMIT 100',[co])).rows);
-  register("post","/quotes/:quoteId/invoice",input(quoteId,z.object({dueAt:date.nullable().optional()}).strict()),(c,co,i)=>createServiceInvoice(c,co,i.quoteId,i.dueAt??null),"business.invoice.create",data=>data.invoice.id);
+  register("post","/quotes/:quoteId/invoice",input(quoteId,z.object({dueAt:date.nullable().optional()}).strict()),(c,co,i)=>createServiceInvoice(c,co,i.quoteId,i.dueAt??null),"business.invoice.create",data=>data.invoice.id,data=>data.created !== false);
   register("patch","/invoices/:invoiceId/status",input(invoiceId,z.object({action:z.enum(["issue","mark_overdue","void"])}).strict()),(c,co,i)=>changeServiceInvoice(c,co,i.invoiceId,i.action),"business.invoice.transition");
-  register("post","/invoices/:invoiceId/payments",input(invoiceId,payment),(c,co,{invoiceId,...p})=>recordServicePayment(c,co,invoiceId,p),"business.payment.record",data=>data.paymentId);
+  register("post","/invoices/:invoiceId/payments",input(invoiceId,payment),(c,co,{invoiceId,...p})=>recordServicePayment(c,co,invoiceId,p),"business.payment.record",data=>data.paymentId,data=>data.created !== false);
 }

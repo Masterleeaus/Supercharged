@@ -17,7 +17,7 @@ const conflicts=new Set([
 export class BusinessHttpError extends Error {
  constructor(status,message){super(message);this.status=status;}
 }
-export function businessHandler({transact,parse,run,action=null,resource=null,log=()=>{}}){
+export function businessHandler({transact,parse,run,action=null,resource=null,shouldAudit=()=>true,log=()=>{}}){
  if(action&&!resource)throw Error('Audit resource required');
  return async(req,res)=>{
   const actor=req.user?.id, companyId=req.user?.companyId;
@@ -30,7 +30,8 @@ export function businessHandler({transact,parse,run,action=null,resource=null,lo
     if(role!=='owner'&&role!=='admin')throw new BusinessHttpError(403,'Business administrator required');
     const data=await run(client,companyId,input);
     if(data==null)throw new BusinessHttpError(404,'Record not found');
-    if(action){
+    // Replay-aware routes explicitly distinguish a committed mutation from a successful no-op.
+    if(action && shouldAudit(data,input)){
      const id=resource(data,input);
      if(!validId(id))throw Error('Missing audit resource');
      await client.query('SELECT public.business_append_audit($1,$2,$3,$4)',[companyId,actor,action,id]);

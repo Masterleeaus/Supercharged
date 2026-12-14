@@ -113,6 +113,8 @@ const MIGRATIONS = [
   { file: '0042_user_two_step.sql', required: true },
   // Issue #629: create and protect the canonical customer/property tables.
   { file: '0044_clients_properties.sql', required: true },
+  // #251/#629: make the existing audit receipt tenant scope explicit on legacy installs.
+  { file: '0044a_audit_company_scope.sql', required: true },
   // Issue #629: one company-owned service catalogue for quoting and scheduling.
   { file: '0046_business_services.sql', required: true },
   // Issue #629: canonical quote and work-order persistence.
@@ -124,8 +126,12 @@ const MIGRATIONS = [
   // Issue #629: current membership and atomic business audit authority.
   { file: '0050_business_api_authority.sql', required: true },
   { file: '0051_quote_price_snapshots.sql', required: true },
-  // Issue #630: requires the reviewed canonical booking migration 0045.
-  { file: '0052_booking_quote_link.sql', required: true },
+  // Issue #630: booking tables (calendars, appointments, reminders, settings), repeat-request ledger and holds.
+  { file: '0052_chatbot_booking_tables.sql', required: true },
+  // Issue #630: each booking keeps the catalogue service and version that priced it (for the #668 quote handoff).
+  { file: '0053_chatbot_booking_service_link.sql', required: true },
+  // Issue #630: retain the verified booking snapshot through quote and visit conversion.
+  { file: '0054_booking_quote_link.sql', required: true },
 ];
 
 const migrationPath = (file) => resolve(rootDir, 'migrations', file);

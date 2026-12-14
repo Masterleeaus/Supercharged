@@ -17,8 +17,8 @@ function setup(options={}){
  const handler=businessHandler({
   transact:async(co,work)=>{calls.push(['begin',co]);try{const value=await work(client);calls.push(['commit']);return value;}catch(e){calls.push(['rollback']);throw e;}},
   parse:options.parse??(()=>({})),
-  run:async(c,co,i)=>{assert.equal(c,client);calls.push(['run',co,i]);if(options.runError)throw options.runError;return options.notFound?null:{id:record};},
-  action:options.read?null:'business.job.create',resource:options.resource??(data=>data.id),log:e=>logs.push(e)
+  run:async(c,co,i)=>{assert.equal(c,client);calls.push(['run',co,i]);if(options.runError)throw options.runError;return options.notFound?null:options.result??{id:record};},
+  action:options.read?null:'business.job.create',resource:options.resource??(data=>data.id),shouldAudit:options.shouldAudit,log:e=>logs.push(e)
  });
  return {req,res,handler,calls,logs};
 }
@@ -49,4 +49,20 @@ test('invalid receipt identity rolls back before audit',async()=>{
 });
 test('domain conflicts and SQL constraint errors produce 409 without raw details',async()=>{
  for(const error of [Error('Payment exceeds remaining balance'),Object.assign(Error('private constraint'),{code:'23505'})]){const s=await invoke(setup({runError:error}));assert.equal(s.res.statusCode,409);assert.deepEqual(s.res.body,{error:'Business record conflict'});assert.equal(s.calls.at(-1)[0],'rollback');}
+});
+
+test('explicit idempotent replay commits without a duplicate mutation receipt',async()=>{
+ const replay=await invoke(setup({result:{id:record,created:false},shouldAudit:data=>data.created!==false}));
+ assert.equal(replay.res.statusCode,200);
+ assert.deepEqual(replay.res.body,{data:{id:record,created:false}});
+ assert.deepEqual(replay.calls.map(x=>x[0]),['begin','role','run','commit']);
+ const fresh=await invoke(setup({result:{id:record,created:true},shouldAudit:data=>data.created!==false}));
+ assert.deepEqual(fresh.calls.map(x=>x[0]),['begin','role','run','audit','commit']);
+ const defaultAudit=await invoke(setup({result:{id:record,created:false}}));
+ assert.deepEqual(defaultAudit.calls.map(x=>x[0]),['begin','role','run','audit','commit']);
+});
+test('replay still requires live owner or admin membership',async()=>{
+ const s=await invoke(setup({role:'member',result:{id:record,created:false},shouldAudit:data=>data.created!==false}));
+ assert.equal(s.res.statusCode,403);
+ assert.deepEqual(s.calls.map(x=>x[0]),['begin','role','rollback']);
 });

@@ -19,9 +19,16 @@ test('approved quote creates one job under concurrent requests, tenant isolation
   const a=(await client.query("INSERT INTO clients(company_id,name) VALUES($1,'A customer') RETURNING id",[A])).rows[0].id;
   const b=(await client.query("INSERT INTO clients(company_id,name) VALUES($1,'B customer') RETURNING id",[B])).rows[0].id;
   const q=(await client.query("INSERT INTO estimates(company_id,client_id,status,subtotal_cents,tax_cents,total_cents,currency) VALUES($1,$2,'draft',10000,1000,11000,'AUD') RETURNING id",[A,a])).rows[0].id;
-  await client.query("UPDATE estimates SET status='sent' WHERE id=$1",[q]);
-  await client.query("UPDATE estimates SET status='approved' WHERE id=$1",[q]);
   const scoped=(co,fn)=>withTenant(pool,co,fn,{appRole:'desk_app'});
+  await assert.rejects(scoped(A,c=>c.query("UPDATE estimates SET sent_at=now() WHERE id=$1",[q])),{code:'23514'});
+  const sent=(await scoped(A,c=>c.query("UPDATE estimates SET status='sent',sent_at='2000-01-01' WHERE id=$1 RETURNING sent_at",[q]))).rows[0];
+  assert.ok(sent.sent_at instanceof Date && sent.sent_at.getUTCFullYear()>2000);
+  await assert.rejects(scoped(A,c=>c.query("UPDATE estimates SET status='expired' WHERE id=$1",[q])),{code:'23514'});
+  await assert.rejects(scoped(A,c=>c.query("UPDATE estimates SET sent_at=NULL WHERE id=$1",[q])),{code:'23514'});
+  await scoped(A,c=>c.query("UPDATE estimates SET status='approved' WHERE id=$1",[q]));
+  const wrong=(await client.query("INSERT INTO work_orders(company_id,client_id,title,total_cents,currency) VALUES($1,$2,'Mismatch',1,'AUD') RETURNING id",[A,a])).rows[0].id;
+  await assert.rejects(scoped(A,c=>c.query("UPDATE estimates SET work_order_id=$2 WHERE id=$1",[q,wrong])),{code:'23514'});
+  await client.query("DELETE FROM work_orders WHERE id=$1",[wrong]);
   await assert.rejects(scoped(A,c=>c.query("INSERT INTO estimates(company_id,client_id,status) VALUES($1,$2,'approved')",[A,a])),{code:'23514'});
   assert.equal(await scoped(B,c=>createJobFromApprovedQuote(c,B,q,'Blocked')),null);
   await assert.rejects(scoped(A,c=>c.query("UPDATE estimates SET total_cents=0 WHERE id=$1",[q])),{code:'23514'});

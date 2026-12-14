@@ -1,0 +1,144 @@
+// Actual mounted business route acceptance; runs only against disposable PostgreSQL.
+// Customers are seeded here; #652 independently exercises the mounted customer API.
+import assert from 'node:assert/strict';
+import express from 'express';
+import pg from 'pg';
+import {createScratchDatabase,enabled,ensureRestrictedRole,readMigration} from './tenancy-migration-chain.mjs';
+
+assert.ok(enabled,'Disposable PostgreSQL opt-in required');
+const A='11111111-1111-4111-8111-111111111111', B='22222222-2222-4222-8222-222222222222';
+const U='33333333-3333-4333-8333-333333333333', X='44444444-4444-4444-8444-444444444444';
+const scratch=await createScratchDatabase(), db=new pg.Client({connectionString:scratch.url});
+let server,pool,authPool;
+try{
+ await db.connect();
+ await ensureRestrictedRole(db);
+ await db.query(`CREATE TABLE users(id varchar PRIMARY KEY,name text NOT NULL DEFAULT '',is_active boolean NOT NULL DEFAULT true,is_deleted boolean NOT NULL DEFAULT false);
+ CREATE TABLE audit_logs(id varchar PRIMARY KEY DEFAULT gen_random_uuid()::text,user_id varchar REFERENCES users(id),company_id uuid,
+ action text NOT NULL,resource_type text,resource_id varchar,metadata jsonb,severity text NOT NULL DEFAULT 'info',created_at timestamp NOT NULL DEFAULT now());`);
+ for(const m of ['0014_workforce_tool_tables','0017_user_company_memberships','0041_company_invitations','0044_clients_properties','0046_business_services','0047_quote_job_foundation','0048_service_invoices','0049_job_visits','0050_business_api_authority','0051_quote_price_snapshots'])await db.query(readMigration(m));
+ await db.query("INSERT INTO companies(id,name) VALUES($1,'Alpha'),($2,'Beta')",[A,B]);
+ await db.query("INSERT INTO users(id) VALUES('a-owner'),('b-owner'),('a-member'),('suspended'),('revoked'),($1),($2)",[U,X]);
+ await db.query("UPDATE users SET is_active=false WHERE id='suspended'");
+ await db.query("UPDATE users SET name='Alpha Cleaner' WHERE id=$1",[U]);
+ await db.query("UPDATE users SET name='Beta Cleaner' WHERE id=$1",[X]);
+ await db.query(`INSERT INTO user_company_memberships(user_id,company_id,role) VALUES
+ ('a-owner',$1,'owner'),('b-owner',$2,'owner'),('a-member',$1,'member'),('suspended',$1,'owner'),('revoked',$1,'admin'),($3,$1,'member'),($4,$2,'member')`,[A,B,U,X]);
+ const customer=(await db.query("INSERT INTO clients(company_id,name) VALUES($1,'Customer A') RETURNING id",[A])).rows[0].id;
+ const foreignCustomer=(await db.query("INSERT INTO clients(company_id,name) VALUES($1,'Customer B') RETURNING id",[B])).rows[0].id;
+ const property=(await db.query("INSERT INTO properties(company_id,client_id,address) VALUES($1,$2,'1 Test Street') RETURNING id",[A,customer])).rows[0].id;
+
+ process.env.DATABASE_URL=scratch.url;
+ delete process.env.AUTH_DATABASE_URL;
+ delete process.env.AUTH_SECRETS_ISOLATED;
+ process.env.NODE_ENV='test';
+ process.env.JWT_SECRET='disposable-business-http-test-secret';
+ process.env.DESK_APP_DB_ROLE='desk_app';
+ const database=await import('../../../server/db.ts');
+ pool=database.pool;authPool=database.authPool;
+ const {generateShortAccessToken}=await import('../../../server/middleware/auth.ts');
+ const {registerBusinessWorkflowRoutes}=await import('../../../server/routes/core/business-workflow-routes.ts');
+ const app=express();app.use(express.json());registerBusinessWorkflowRoutes(app);
+ server=await new Promise((resolve,reject)=>{const s=app.listen(0,'127.0.0.1',()=>resolve(s));s.once('error',reject);});
+ const prefix='http://127.0.0.1:'+server.address().port+'/api/desk/business';
+ const token=(user,company)=>generateShortAccessToken(user,'admin',company);
+ const owner=token('a-owner',A),other=token('b-owner',B),member=token('a-member',A),revoked=token('revoked',A);
+ async function call(method,path,auth,body,expected=200){
+  const response=await fetch(prefix+path,{method,headers:{...(auth?{authorization:'Bearer '+auth}:{}),...(body===undefined?{}:{'content-type':'application/json'})},...(body===undefined?{}:{body:JSON.stringify(body)})});
+  const result=await response.json();
+  assert.equal(response.status,expected,method+' '+path+' '+JSON.stringify(result));
+  return result.data;
+ }
+ await call('GET','/services',null,undefined,401);
+ await call('GET','/services','bad',undefined,403);
+ await call('GET','/services',member,undefined,403);
+ await call('GET','/services',token('a-owner',B),undefined,403);
+ await call('GET','/services',token('suspended',A),undefined,403);
+ await call('GET','/services',revoked);
+ await db.query("DELETE FROM user_company_memberships WHERE user_id='revoked' AND company_id=$1",[A]);
+ await call('GET','/services',revoked,undefined,403);
+ assert.deepEqual(await call('GET','/staff',owner),[{id:U,name:'Alpha Cleaner',companyId:A,role:'member'}]);
+ assert.deepEqual(await call('GET','/staff?search=cleaner&limit=1',other),[{id:X,name:'Beta Cleaner',companyId:B,role:'member'}]);
+ assert.deepEqual(await call('GET','/staff?search=missing',owner),[]);
+ await call('GET','/staff?limit=101',owner,undefined,400);
+ await call('GET','/staff?companyId='+B,owner,undefined,400);
+ await call('GET','/staff',member,undefined,403);
+ await call('GET','/staff',revoked,undefined,403);
+ const serviceInput={name:'Cleaning',pricingMode:'hourly',rateCents:10000,currency:'AUD',durationMinutes:90};
+ const s=await call('POST','/services',owner,serviceInput);
+ assert.equal(s.companyId,A);
+ assert.deepEqual(await call('GET','/services',other),[]);
+ const quoteInput={clientId:customer,propertyId:property,serviceId:s.id,durationMinutes:90,taxRateBps:1000,creationKey:'full-journey'};
+ await call('POST','/quotes',owner,{...quoteInput,companyId:B},400);
+ await call('POST','/quotes',owner,{...quoteInput,clientId:foreignCustomer},404);
+ await call('POST','/quotes',other,quoteInput,404);
+ // A failed durable receipt must roll back the actual quote write.
+ await db.query(`CREATE FUNCTION reject_test_quote_audit() RETURNS trigger LANGUAGE plpgsql AS $$
+ BEGIN IF NEW.action='business.quote.create' THEN RAISE EXCEPTION 'test audit failure'; END IF; RETURN NEW; END $$;
+ CREATE TRIGGER reject_test_quote_audit BEFORE INSERT ON audit_logs FOR EACH ROW EXECUTE FUNCTION reject_test_quote_audit();`);
+ await call('POST','/quotes',owner,{...quoteInput,creationKey:'audit-rollback'},500);
+ assert.equal((await db.query("SELECT count(*)::int AS n FROM estimates WHERE creation_key='audit-rollback'")).rows[0].n,0);
+ await db.query('DROP TRIGGER reject_test_quote_audit ON audit_logs; DROP FUNCTION reject_test_quote_audit();');
+ const [q1,q2]=await Promise.all([call('POST','/quotes',owner,quoteInput),call('POST','/quotes',owner,quoteInput)]);
+ const q=q1.quote;
+ assert.equal(q.id,q2.quote.id);assert.equal(Number(q1.created)+Number(q2.created),1);
+ assert.deepEqual([q.subtotalCents,q.taxCents,q.totalCents],[15000,1500,16500]);
+ await call('PUT','/services/'+s.id,owner,{...serviceInput,rateCents:20000,expectedVersion:s.version});
+ const qReplay=await call('POST','/quotes',owner,quoteInput);
+ assert.equal(qReplay.quote.totalCents,16500);assert.equal(qReplay.created,false);
+ await call('POST','/quotes',owner,{...quoteInput,durationMinutes:60},409);
+ assert.deepEqual(await call('GET','/quotes',other),[]);
+ const qp='/quotes/'+q.id;
+ await call('POST',qp+'/job',owner,{title:'Clean'},409);
+ await call('PATCH',qp+'/status',other,{status:'sent'},404);
+ await call('PATCH',qp+'/status',owner,{status:'sent'});
+ await call('PATCH',qp+'/status',owner,{status:'approved'});
+ const [j1,j2]=await Promise.all([call('POST',qp+'/job',owner,{title:'Clean'}),call('POST',qp+'/job',owner,{title:'Clean'})]);
+ assert.equal(j1.id,j2.id);assert.equal(Number(j1.created)+Number(j2.created),1);
+ const j='/jobs/'+j1.id;
+ await call('POST',qp+'/invoice',owner,{},409);
+ await call('PATCH',j+'/status',owner,{status:'scheduled'},409);
+ const start='2027-01-05T00:00:00Z',end='2027-01-05T01:30:00Z';
+ const v=await call('POST',j+'/visits',owner,{start,end}),vp=j+'/visits/'+v.id;
+ await call('PATCH',vp+'/assignment',owner,{userId:X},409);
+ await call('PATCH',vp+'/assignment',other,{userId:X},404);
+ await call('PATCH',vp+'/assignment',owner,{userId:U});
+ await call('PATCH',j+'/status',owner,{status:'scheduled'});
+ await call('PATCH',vp+'/status',owner,{status:'arrived'});
+ await call('PATCH',j+'/status',owner,{status:'in_progress'});
+ await call('PATCH',vp+'/status',owner,{status:'in_progress'});
+ await call('PATCH',vp+'/status',owner,{status:'completed'},409);
+ await call('PATCH',j+'/status',owner,{status:'completed'},409);
+ await call('PATCH',vp+'/status',owner,{status:'completed',completionNote:'Service completed'});
+ await call('PATCH',j+'/status',owner,{status:'completed'});
+ const [i1,i2]=await Promise.all([call('POST',qp+'/invoice',owner,{}),call('POST',qp+'/invoice',owner,{})]);
+ const invoice=i1.invoice;
+ assert.equal(invoice.id,i2.invoice.id);assert.equal(Number(i1.created)+Number(i2.created),1);assert.equal(invoice.totalCents,16500);
+ const ip='/invoices/'+invoice.id;
+ await call('PATCH',ip+'/status',owner,{action:'issue'});
+ const payment={amountCents:6000,currency:'AUD',method:'payid',idempotencyKey:'receipt-1'};
+ await call('POST',ip+'/payments',other,payment,404);
+ const [p1,p2]=await Promise.all([call('POST',ip+'/payments',owner,payment),call('POST',ip+'/payments',owner,payment)]);
+ assert.equal(p1.paymentId,p2.paymentId);assert.equal(Number(p1.created)+Number(p2.created),1);
+ await call('POST',ip+'/payments',owner,{...payment,amountCents:1},409);
+ await call('POST',ip+'/payments',owner,{...payment,amountCents:10501,idempotencyKey:'overpay'},409);
+ const paid=await call('POST',ip+'/payments',owner,{...payment,amountCents:10500,idempotencyKey:'receipt-2'});
+ assert.equal(paid.invoice.status,'paid');assert.equal(paid.invoice.paidCents,16500);
+ assert.equal((await call('POST',ip+'/payments',owner,payment)).created,false);
+ assert.deepEqual(await call('GET','/invoices',other),[]);
+ assert.equal((await call('GET','/invoices',owner))[0].paidCents,16500);
+ const receiptCounts=(await db.query('SELECT action,count(*)::int AS n FROM audit_logs WHERE company_id=$1 GROUP BY action',[A])).rows;
+ assert.deepEqual(Object.fromEntries(receiptCounts.map(r=>[r.action,r.n])),{
+  'business.service.create':1,'business.service.replace':1,'business.quote.create':1,'business.quote.transition':2,
+  'business.job.create':1,'business.job.transition':3,'business.visit.create':1,'business.visit.assign':1,'business.visit.transition':3,
+  'business.invoice.create':1,'business.invoice.transition':1,'business.payment.record':2
+ });
+ assert.equal((await db.query('SELECT count(*)::int AS n FROM service_invoice_payments')).rows[0].n,2);
+ assert.equal((await db.query('SELECT count(*)::int AS n FROM audit_logs WHERE company_id=$1',[B])).rows[0].n,0);
+ console.log('BUSINESS_HTTP_ACCEPTANCE_OK');
+}finally{
+ if(server)await new Promise(resolve=>{server.close(resolve);server.closeAllConnections();});
+ if(authPool&&authPool!==pool)await authPool.end();
+ if(pool)await pool.end();
+ await db.end();await scratch.drop();
+}

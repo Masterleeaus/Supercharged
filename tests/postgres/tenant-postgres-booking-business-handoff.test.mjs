@@ -21,15 +21,14 @@ test('canonical booking to quote to one scheduled job/visit, with tenant and rol
   await db.query('INSERT INTO users(id) VALUES($1)',[U]);
   await db.query("INSERT INTO user_company_memberships VALUES($1,$2,'owner')",[U,A]);
   // Intentionally requires the real reviewed booking migration, not an invented stub.
-  // Until #649 lands as 0045, this integration test must not be reported as passing.
-  for(const m of ['0044_clients_properties','0045_chatbot_booking_tables','0046_business_services','0047_quote_job_foundation','0049_job_visits','0050_business_api_authority','0051_quote_price_snapshots','0052_booking_quote_link'])await db.query(readMigration(m));
-  await db.query(readMigration('0052_booking_quote_link'));
-  await db.query(readMigration('0052_booking_quote_link','down'));
-  await db.query(readMigration('0052_booking_quote_link'));
+  for(const m of ['0044_clients_properties','0046_business_services','0047_quote_job_foundation','0049_job_visits','0050_business_api_authority','0051_quote_price_snapshots','0052_chatbot_booking_tables','0053_chatbot_booking_service_link','0054_booking_quote_link'])await db.query(readMigration(m));
+  await db.query(readMigration('0054_booking_quote_link'));
+  await db.query(readMigration('0054_booking_quote_link','down'));
+  await db.query(readMigration('0054_booking_quote_link'));
   const customer=(await db.query("INSERT INTO clients(company_id,name) VALUES($1,'Customer') RETURNING id",[A])).rows[0].id;
   const service=(await db.query("INSERT INTO business_services(company_id,name,pricing_mode,rate_cents,currency,duration_minutes) VALUES($1,'Cleaning','hourly',10000,'AUD',90) RETURNING id",[A])).rows[0].id;
   const calendar=(await db.query("INSERT INTO chatbot_booking_calendars(company_id,name,timezone) VALUES($1,'Main','Australia/Melbourne') RETURNING id",[A])).rows[0].id;
-  const createBooking=async(start,end,price=15000)=>(await db.query("INSERT INTO chatbot_appointments(company_id,calendar_id,customer_name,starts_at,ends_at,blocked_range,staff_user_id,price_cents,currency) VALUES($1,$2,'Customer',$3,$4,tstzrange($3,$4,'[)'),$5,$6,'AUD') RETURNING id",[A,calendar,start,end,U,price])).rows[0].id;
+  const createBooking=async(start,end,price=15000)=>(await db.query("INSERT INTO chatbot_appointments(company_id,calendar_id,customer_name,starts_at,ends_at,blocked_range,staff_user_id,price_cents,currency,service_id,service_version) VALUES($1,$2,'Customer',$3,$4,tstzrange($3,$4,'[)'),$5,$6,'AUD',$7,1) RETURNING id",[A,calendar,start,end,U,price,service])).rows[0].id;
   const start=new Date('2027-01-02T00:00:00Z'),end=new Date('2027-01-02T01:30:00Z');
   const booking=await createBooking(start,end);
   const input={clientId:customer,serviceId:service,taxRateBps:1000};
@@ -61,7 +60,7 @@ test('canonical booking to quote to one scheduled job/visit, with tenant and rol
   const wrongPrice=await createBooking(new Date('2027-01-04T00:00:00Z'),new Date('2027-01-04T01:30:00Z'),16000);
   await assert.rejects(scope(A,c=>createQuoteForBooking(c,A,wrongPrice,input)),/reconciliation/);
   assert.equal((await db.query('SELECT count(*)::int AS n FROM estimates WHERE company_id=$1',[A])).rows[0].n,2);
-  await assert.rejects(db.query(readMigration('0052_booking_quote_link','down')),/preserve business history/);
+  await assert.rejects(db.query(readMigration('0054_booking_quote_link','down')),/preserve business history/);
   await db.query('ROLLBACK'); // failed down migration opened its own transaction
   assert.equal((await db.query('SELECT booking_visit_id FROM estimates WHERE id=$1',[quote])).rows[0].booking_visit_id,job.visitId);
  }finally{await pool.end();await db.end();await scratch.drop();}

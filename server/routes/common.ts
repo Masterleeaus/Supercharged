@@ -15,7 +15,8 @@ import type { Express, Router } from "express";
 import type { Server } from "http";
 import multer from "multer";
 import { storage } from "../storage";
-import { db } from "../db";
+import { db, authPool } from "../db";
+import { createCredentialStore, type CredentialStore } from "../auth/credential-store";
 import { authenticateToken, requireRole, generateTokenAsync, checkActiveMembership, checkUserActive, type AuthRequest } from "../middleware/auth";
 import { authenticateHybrid, optionalHybridAuth, type HybridAuthRequest } from "../middleware/hybrid-auth";
 import { authRateLimiter, strictRateLimiter, paymentRateLimiter } from "../middleware/rateLimiter";
@@ -83,6 +84,8 @@ export function escapeCSV(value: string | number): string {
 export interface RouteContext {
   // Database
   db: typeof db;
+  /** Login secrets (#471 phase 5). The only way auth routes read or write passwords, codes and refresh tokens. */
+  credentials: CredentialStore;
   storage: typeof storage;
   
   // Auth middleware
@@ -131,6 +134,7 @@ export function createRouteContext(): RouteContext {
   
   return {
     db,
+    credentials: createCredentialStore(authPool),
     storage,
     authenticateToken,
     authenticateHybrid,

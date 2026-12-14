@@ -21,7 +21,9 @@ test('service invoice workflow: completed quote/job, immutable snapshot, scoped 
   const scope=(company,fn)=>withTenant(pool,company,fn,{appRole:'desk_app'});
   await assert.rejects(scope(A,t=>createServiceInvoice(t,A,q)),/Approved quote/);
   await db.query("UPDATE estimates SET status='sent' WHERE id=$1",[q]);
-  await db.query("UPDATE estimates SET status='approved',work_order_id=$2 WHERE id=$1",[q,j]);
+  await assert.rejects(db.query("UPDATE estimates SET status='approved',work_order_id=$2 WHERE id=$1",[q,j]),{code:'23514'});
+  await db.query("UPDATE estimates SET status='approved' WHERE id=$1",[q]);
+  await db.query("UPDATE estimates SET work_order_id=$2 WHERE id=$1",[q,j]);
   await assert.rejects(scope(A,t=>createServiceInvoice(t,A,q)),/Completed matching job/);
   await db.query("UPDATE work_orders SET status='completed',completed_at=now() WHERE id=$1",[j]);
   assert.equal(await scope(B,t=>createServiceInvoice(t,B,q)),null);

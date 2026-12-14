@@ -53,4 +53,28 @@ BEGIN
 END $fn$;
 REVOKE ALL ON FUNCTION public.business_append_audit(uuid,text,text,uuid) FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION public.business_append_audit(uuid,text,text,uuid) TO desk_app;
+-- Assignment-compatible staff directory; no direct users-table privileges.
+CREATE OR REPLACE FUNCTION public.business_list_staff(p_company uuid,p_actor text,p_search text,p_limit integer,p_offset integer)
+RETURNS TABLE(id text,name text,"companyId" uuid,role text)
+LANGUAGE plpgsql SECURITY DEFINER SET search_path=pg_catalog AS $fn$
+BEGIN
+ IF COALESCE(public.business_actor_role(p_company,p_actor),'') NOT IN ('owner','admin') THEN
+  RAISE EXCEPTION 'Business staff directory denied' USING ERRCODE='42501';
+ END IF;
+ IF p_search IS NULL OR length(p_search)>100 OR p_limit IS NULL OR p_limit NOT BETWEEN 1 AND 100
+  OR p_offset IS NULL OR p_offset NOT BETWEEN 0 AND 100000 THEN
+  RAISE EXCEPTION 'Invalid staff directory query' USING ERRCODE='22023';
+ END IF;
+ RETURN QUERY
+ SELECT u.id::text,u.name::text,m.company_id,m.role::text
+ FROM public.user_company_memberships m JOIN public.users u ON u.id=m.user_id
+ WHERE m.company_id=p_company AND u.is_active IS TRUE AND u.is_deleted IS FALSE
+ AND m.role IN ('owner','admin','member')
+ -- Visits currently store canonical UUID staff IDs, not legacy string IDs.
+ AND u.id ~ '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'
+ AND strpos(lower(u.name),lower(p_search))>0
+ ORDER BY lower(u.name),u.id LIMIT p_limit OFFSET p_offset;
+END $fn$;
+REVOKE ALL ON FUNCTION public.business_list_staff(uuid,text,text,integer,integer) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION public.business_list_staff(uuid,text,text,integer,integer) TO desk_app;
 COMMIT;

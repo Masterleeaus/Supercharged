@@ -1,5 +1,5 @@
 -- #630/#629: link the canonical confirmed booking to its business quote/visit.
--- Requires reviewed booking migration 0045 (draft #649), never another booking table.
+-- Requires forward booking tables and catalogue identity (0052 and 0053), never another booking table.
 BEGIN;
 ALTER TABLE public.estimates ADD COLUMN IF NOT EXISTS booking_id varchar;
 ALTER TABLE public.estimates ADD COLUMN IF NOT EXISTS booking_version integer;
@@ -44,9 +44,9 @@ BEGIN
  IF NEW.booking_id IS NOT NULL THEN
   IF TG_OP='INSERT' OR OLD.booking_id IS NULL THEN
    SELECT * INTO b FROM public.chatbot_appointments WHERE company_id=NEW.company_id AND id=NEW.booking_id FOR UPDATE;
-   IF NOT FOUND OR NEW.status<>'draft' OR b.status<>'confirmed' OR b.price_cents IS NULL OR b.currency IS NULL
-    OR (NEW.booking_version,NEW.booking_starts_at,NEW.booking_ends_at,NEW.booking_staff_user_id,NEW.subtotal_cents,NEW.currency)
-     IS DISTINCT FROM (b.version,b.starts_at,b.ends_at,b.staff_user_id,b.price_cents,b.currency::text) THEN
+   IF NOT FOUND OR NEW.status<>'draft' OR b.status<>'confirmed' OR b.price_cents IS NULL OR b.currency IS NULL OR b.service_id IS NULL OR b.service_version IS NULL
+    OR (NEW.booking_version,NEW.booking_starts_at,NEW.booking_ends_at,NEW.booking_staff_user_id,NEW.subtotal_cents,NEW.currency,NEW.service_id,NEW.service_version)
+     IS DISTINCT FROM (b.version,b.starts_at,b.ends_at,b.staff_user_id,b.price_cents,b.currency::text,b.service_id,b.service_version) THEN
     RAISE EXCEPTION 'Confirmed booking snapshot required' USING ERRCODE='23514';
    END IF;
   END IF;

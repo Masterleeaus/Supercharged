@@ -18,6 +18,7 @@ export type BookingEventName =
   | "appointment.booked"
   | "appointment.waitlisted"
   | "appointment.status_changed"
+  | "appointment.rescheduled"
   | "reminder.scheduled";
 
 export interface BookingEvent {

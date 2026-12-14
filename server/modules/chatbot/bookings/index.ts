@@ -9,6 +9,8 @@ export type {
   BookingStorage,
   InsertAppointmentResult,
   OverlapGuard,
+  RescheduleChange,
+  RescheduleResult,
   TransitionChange,
   TransitionResult,
 } from "./booking-storage.ts";
@@ -38,3 +40,21 @@ export {
 export type { BookingEvent, BookingEventName, BookingEventSink } from "./webhooks.ts";
 export { intervalsConflict, zonedWallTimeToInstant, workingWindows, generateSlots } from "./availability.ts";
 export * from "./types.ts";
+export { isPlaceTimezone, resolveLocalStart, resolveLocalTime } from "./local-time.ts";
+export type { LocalTimeResolution } from "./local-time.ts";
+export {
+  IDEMPOTENCY_KEY_PATTERN,
+  IDEMPOTENT_OPERATIONS,
+  assertIdempotencyKey,
+  canonicalJson,
+  decideReplay,
+  requestFingerprint,
+} from "./idempotency.ts";
+export type { IdempotentOperation, ReplayDecision } from "./idempotency.ts";
+export {
+  MAX_RESCHEDULE_DAYS_AHEAD,
+  RESCHEDULABLE_STATUSES,
+  assertReschedulable,
+  conflictsWithOthers,
+} from "./reschedule-policy.ts";
+export type { RescheduleCheck } from "./reschedule-policy.ts";
