@@ -239,6 +239,8 @@ async function continueRun(task: SmartTask, deps: RunnerDeps, state: PausedRun, 
       idempotencyKey: `${receipt.runKey}#escalation`,
       approved: false,
     });
+    // A lost escalation response can hide a committed effect, just like a normal step.
+    if (deps.journal && result.ok === false && result.retryable) throw new Error('durable_escalation_outcome_uncertain');
     receipt.escalated = result.ok;
   };
   const end = async (outcome: RunState, reason?: string, escalateReason?: string): Promise<RunResult> => {
