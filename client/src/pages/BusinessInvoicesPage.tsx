@@ -1,0 +1,162 @@
+import { useState, type FormEvent } from "react";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { apiRequest } from "@/lib/queryClient";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { canRemoveCustomer, scopedRows } from "@/lib/customer-directory";
+import { quotesPath, quoteMoney, type Quote } from "@/lib/business-quote-form";
+import { jobsPath, type Job } from "@/lib/business-job-form";
+import { invoicesPath, invoicePath, quoteInvoicePath, invoiceCandidates, invoiceBalance, invoiceActions, duePayload, canRecordPayment, paymentMethods, paymentPayload, paymentStorageKey, pendingPayment, paymentReceipt, type Invoice, type InvoiceAction, type Payment, type PaymentMethod } from "@/lib/business-invoice-form";
+
+type CompanyList = { activeCompanyId: string | null; companies: Array<{ id: string; role: string | null }> };
+type PaymentRetry = { payment: Payment | null; error: string | null };
+const labels: Record<InvoiceAction,string> = { issue:"Record issue",mark_overdue:"Mark overdue",void:"Void invoice" };
+async function read<T>(path:string):Promise<T>{return (await apiRequest("GET",path)).json() as Promise<T>;}
+const message = (e:unknown) => e instanceof Error ? e.message : "Request failed.";
+const localTime = (s:string|null) => s ? new Date(s).toLocaleString() : "—";
+function ErrorNotice({error}:{error:unknown}){return error?<p role="alert" className="rounded border border-destructive p-3 text-sm text-destructive">{message(error)}</p>:null;}
+function loadRetry(i:Invoice):PaymentRetry {
+  try {
+    const raw=sessionStorage.getItem(paymentStorageKey(i.companyId,i.id));
+    return {payment:raw===null?null:pendingPayment(raw,i.currency),error:null};
+  } catch(e){return {payment:null,error:message(e)};}
+}
+function InvoiceEditor({invoice:i,refresh,busy}:{invoice:Invoice;refresh:()=>Promise<unknown>;busy:boolean}){
+  const [amount,setAmount]=useState("");
+  const [method,setMethod]=useState<PaymentMethod>("cash");
+  const [confirm,setConfirm]=useState<InvoiceAction|null>(null);
+  const [retry,setRetry]=useState<PaymentRetry>(()=>loadRetry(i));
+  const [error,setError]=useState<string|null>(null);
+  const [receipt,setReceipt]=useState<string|null>(null);
+  const payment=useMutation({
+    mutationFn:async(p:Payment)=>{
+      const response=await(await apiRequest("POST",invoicePath(i.id,"payments"),p,{expectedCompanyId:i.companyId})).json() as {data:unknown};
+      return paymentReceipt(response.data,i);
+    },
+    onSuccess:async(id)=>{
+      setReceipt(id);
+      try {
+        sessionStorage.removeItem(paymentStorageKey(i.companyId,i.id));
+        setRetry({payment:null,error:null});setAmount("");
+      }catch(e){setRetry(loadRetry(i));setError(message(e));}
+      await refresh();
+    },
+    onError:async()=>{setRetry(loadRetry(i));await refresh();},
+    retry:false,
+  });
+  const status=useMutation({
+    mutationFn:async(action:InvoiceAction)=>{
+      const response=await(await apiRequest("PATCH",invoicePath(i.id,"status"),{action},{expectedCompanyId:i.companyId})).json() as {data:Invoice};
+      const row=scopedRows([response.data],i.companyId)[0];
+      if(row.id!==i.id)throw new Error("Invoice response changed.");
+      invoiceBalance(row);
+    },
+    onSettled:async()=>{setConfirm(null);await refresh();},
+    retry:false,
+  });
+  const locked=busy||payment.isPending||status.isPending;
+  const record=(e:FormEvent)=>{
+    e.preventDefault();if(locked)return;setError(null);setReceipt(null);
+    try{
+      const saved=loadRetry(i);
+      if(saved.error)throw new Error(saved.error);
+      if(saved.payment){setRetry(saved);payment.mutate(saved.payment);return;}
+      const p=paymentPayload(i,amount,method,crypto.randomUUID());
+      // Persist before the request. A reload in this tab reuses the same key;
+      // a storage failure refuses the write rather than losing retry identity.
+      sessionStorage.setItem(paymentStorageKey(i.companyId,i.id),JSON.stringify(p));
+      setRetry({payment:p,error:null});payment.mutate(p);
+    }catch(e){setError(message(e));}
+  };
+  const actions=invoiceActions(i);
+  return <Card className="space-y-4 p-4 md:p-6">
+    <h2 className="text-lg font-semibold">Invoice details</h2>
+    <p className="break-all text-xs text-muted-foreground">Reference {i.id}</p>
+    <p className="capitalize">{i.status==="sent"?"Issued":i.status}</p>
+    <dl className="grid grid-cols-2 gap-2 text-sm">
+      <dt>Subtotal</dt><dd>{quoteMoney(i.subtotalCents,i.currency)}</dd><dt>Tax</dt><dd>{quoteMoney(i.taxCents,i.currency)}</dd>
+      <dt>Total</dt><dd>{quoteMoney(i.totalCents,i.currency)}</dd><dt>Recorded payments</dt><dd>{quoteMoney(i.paidCents,i.currency)}</dd>
+      <dt>Outstanding</dt><dd className="font-semibold">{i.status==="void"?"Not payable":quoteMoney(invoiceBalance(i),i.currency)}</dd>
+      <dt>Due</dt><dd>{localTime(i.dueAt)}</dd><dt>Issued</dt><dd>{localTime(i.issuedAt)}</dd><dt>Settled</dt><dd>{localTime(i.paidAt)}</dd>
+    </dl>
+    {i.status==="draft"&&i.dueAt&&!actions.includes("issue")&&<p role="alert" className="text-sm">The due date has passed or is invalid. Issuance is unavailable; reconcile with the business owner.</p>}
+    {!retry.payment&&!retry.error&&(confirm?<div className="space-y-2 rounded border p-3"><p>Confirm: {labels[confirm]}. This records the invoice status only; no message or refund is sent.</p><div className="flex gap-2"><Button disabled={locked||!actions.includes(confirm)} onClick={()=>status.mutate(confirm)}>Confirm</Button><Button variant="outline" disabled={locked} onClick={()=>setConfirm(null)}>Back</Button></div></div>:<div className="flex flex-wrap gap-2">{actions.map(a=><Button key={a} variant="outline" disabled={locked} onClick={()=>setConfirm(a)}>{labels[a]}</Button>)}</div>)}
+    <ErrorNotice error={status.error}/><ErrorNotice error={error}/><ErrorNotice error={retry.error}/><ErrorNotice error={payment.error}/>
+    {receipt&&<p role="status" className="break-all text-sm">Recorded payment receipt: {receipt}</p>}
+    {(canRecordPayment(i)||retry.payment||retry.error)&&<form onSubmit={record} className="space-y-3 border-t pt-4">
+      <h3 className="font-semibold">Record payment received</h3>
+      <p className="text-sm text-muted-foreground">Only record money already received. This does not charge a card, transfer funds or independently confirm bank settlement.</p>
+      {retry.payment?<p role="status" className="text-sm">Pending receipt: {quoteMoney(retry.payment.amountCents,retry.payment.currency)} · {retry.payment.method.replaceAll("_"," ")}. Retry the exact same request to avoid duplicate recording.</p>:<>
+        <Label className="grid gap-2">Amount ({i.currency})<Input inputMode="decimal" value={amount} onChange={e=>setAmount(e.target.value)} required disabled={locked||!!retry.error}/></Label>
+        <Label className="grid gap-2">Method<select className="h-11 rounded border bg-background px-3" value={method} onChange={e=>setMethod(e.target.value as PaymentMethod)} disabled={locked||!!retry.error}>{paymentMethods.map(m=><option key={m} value={m}>{m.replaceAll("_"," ")}</option>)}</select></Label>
+      </>}
+      {retry.error?<p className="text-sm">Payment entry is disabled until the pending receipt can be reconciled safely.</p>:<Button type="submit" disabled={locked}>{retry.payment?"Retry pending receipt":"Record received payment"}</Button>}
+    </form>}
+  </Card>;
+}
+function Workspace({companyId}:{companyId:string}){
+  const client=useQueryClient();
+  const [selected,setSelected]=useState<string|null>(null);
+  const [quoteId,setQuoteId]=useState("");
+  const [due,setDue]=useState("");
+  const [error,setError]=useState<string|null>(null);
+  const [notice,setNotice]=useState<string|null>(null);
+  const queryOptions={retry:false,staleTime:0,refetchOnMount:"always" as const,refetchOnWindowFocus:true};
+  const invoices=useQuery({queryKey:["business-invoices",companyId],queryFn:async()=>{
+    const rows=scopedRows((await read<{data:Invoice[]}>(invoicesPath)).data,companyId);
+    rows.forEach(invoiceBalance);return rows;
+  },...queryOptions});
+  const quotes=useQuery({queryKey:["business-quotes",companyId],queryFn:async()=>scopedRows((await read<{data:Quote[]}>(quotesPath)).data,companyId),...queryOptions});
+  const jobs=useQuery({queryKey:["business-jobs",companyId],queryFn:async()=>scopedRows((await read<{data:Job[]}>(jobsPath)).data,companyId),...queryOptions});
+  const refresh=()=>client.invalidateQueries({queryKey:["business-invoices",companyId]});
+  const create=useMutation({
+    mutationFn:async(op:{id:string;body:ReturnType<typeof duePayload>})=>{
+      const result=await(await apiRequest("POST",quoteInvoicePath(op.id),op.body,{expectedCompanyId:companyId})).json() as {data:{created:boolean;invoice:Invoice}};
+      const i=scopedRows([result.data.invoice],companyId)[0];
+      if(i.quoteId!==op.id||typeof result.data.created!=="boolean")throw new Error("Invoice response changed.");
+      invoiceBalance(i);return result.data;
+    },
+    onSuccess:async(result)=>{setSelected(result.invoice.id);setQuoteId("");setDue("");setNotice(result.created?"Draft invoice created.":"Existing invoice recovered; no duplicate created.");await refresh();},
+    onError:async()=>{await refresh();},
+    retry:false,
+  });
+  const ready=invoices.isSuccess&&quotes.isSuccess&&jobs.isSuccess;
+  const busy=create.isPending||invoices.isFetching||!invoices.isSuccess;
+  const candidates=ready?invoiceCandidates(quotes.data,jobs.data,invoices.data,companyId):[];
+  const chosen=invoices.isSuccess?invoices.data.find(i=>i.id===selected):undefined;
+  const submit=(e:FormEvent)=>{
+    e.preventDefault();setError(null);setNotice(null);
+    try{if(busy||quotes.isFetching||jobs.isFetching||!candidates.some(q=>q.id===quoteId))throw new Error("Refresh and select a completed matching job.");
+      create.mutate({id:quoteId,body:duePayload(due)});
+    }catch(e){setError(message(e));}
+  };
+  return <div className="space-y-5"><header><h1 className="text-2xl font-semibold">Service invoices</h1><p className="text-muted-foreground">Create invoices from completed jobs and track money received. Separate from platform subscription billing.</p></header>
+    <ErrorNotice error={invoices.error}/><ErrorNotice error={quotes.error}/><ErrorNotice error={jobs.error}/><ErrorNotice error={create.error}/><ErrorNotice error={error}/>
+    {notice&&<p role="status">{notice}</p>}
+    <Button variant="outline" disabled={busy&&invoices.isFetching} onClick={()=>void Promise.all([invoices.refetch(),quotes.refetch(),jobs.refetch()])}>Refresh records</Button>
+    <Card className="space-y-3 p-4 md:p-6"><h2 className="text-lg font-semibold">Create draft invoice</h2>
+      <form onSubmit={submit} className="space-y-3">
+        <Label className="grid gap-2">Approved quote with completed job<select className="h-11 rounded border bg-background px-3" value={quoteId} onChange={e=>setQuoteId(e.target.value)} disabled={!ready||busy||quotes.isFetching||jobs.isFetching} required><option value="">Choose completed work</option>{candidates.map(q=><option key={q.id} value={q.id}>{jobs.data?.find(j=>j.id===q.workOrderId)?.title??q.serviceName??q.id} · {quoteMoney(q.totalCents,q.currency)}</option>)}</select></Label>
+        {ready&&candidates.length===0&&<p className="text-sm text-muted-foreground">No eligible completed job in the current records.</p>}
+        <Label className="grid gap-2">Optional due date (device local time)<Input type="datetime-local" value={due} onChange={e=>setDue(e.target.value)} disabled={busy}/></Label>
+        <Button type="submit" disabled={busy||quotes.isFetching||jobs.isFetching||!candidates.some(q=>q.id===quoteId)}>Create draft</Button>
+      </form>
+      <p className="text-xs text-muted-foreground">Lists are limited to 100 recent records per category. The server rechecks approved quote, completed job and immutable totals, and returns the existing invoice on retry.</p>
+    </Card>
+    <div className="grid items-start gap-5 xl:grid-cols-[minmax(16rem,1fr)_minmax(0,2fr)]"><Card className="space-y-3 p-4 md:p-6"><h2 className="text-lg font-semibold">Invoices</h2>
+      {invoices.isPending&&<p role="status">Loading invoices…</p>}
+      {invoices.isSuccess&&invoices.data.length===0&&<p>No service invoices recorded.</p>}
+      {invoices.isSuccess&&invoices.data.map(i=><button key={i.id} type="button" disabled={create.isPending} aria-pressed={selected===i.id} className="block w-full rounded border p-3 text-left hover:bg-muted" onClick={()=>setSelected(i.id)}><span className="block font-medium break-words">{jobs.data?.find(j=>j.id===i.workOrderId)?.title??"Invoice "+i.id.slice(0,8)}</span><span className="text-sm">{i.status==="sent"?"Issued":i.status} · {quoteMoney(i.totalCents,i.currency)}</span></button>)}
+    </Card>{chosen?<InvoiceEditor key={chosen.id} invoice={chosen} refresh={refresh} busy={busy}/>:<Card className="p-6">Select an invoice to view status and record received payments.</Card>}</div>
+  </div>;
+}
+export default function BusinessInvoicesPage(){
+  const companies=useQuery({queryKey:["/api/auth/companies"],queryFn:()=>read<CompanyList>("/api/auth/companies"),retry:false,refetchOnMount:"always"});
+  if(companies.isPending)return <p role="status">Checking company…</p>;
+  if(companies.isError)return <div className="space-y-3"><ErrorNotice error={companies.error}/><Button onClick={()=>void companies.refetch()}>Try again</Button></div>;
+  const active=companies.data?.companies.find(c=>c.id===companies.data?.activeCompanyId);
+  if(!active||!canRemoveCustomer(active.role))return <p role="alert">A company owner or administrator is required to manage service invoices.</p>;
+  return <Workspace key={active.id} companyId={active.id}/>;
+}
