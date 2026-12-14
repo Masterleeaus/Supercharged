@@ -4,7 +4,7 @@
 
 ## Purpose and product boundary
 
-Supercharged owns tenant-scoped customer communications, inbox, voice/messaging adapters, campaigns, agent orchestration, governed tool execution and connector workflows. It does **not** become a second booking, invoicing, identity or competency authority. Central supplies verified identity, entitlements and company context; Scheduled commits bookings; Sorted owns jobs/quotes/invoices; Skilled owns assessed competencies. The WordPress Front Desk plugin is a customer interface, not a second installed Pro/AI plugin.
+Supercharged is the unified customer-facing business workspace and owns tenant-scoped communications, inbox, voice/messaging, campaigns, AI orchestration, Smart Tasks, connector workflows and the integrated application shell. It coordinates but does not create competing authoritative records. Logto is the identity provider with its own isolated database; Central supplies verified OIDC/company/membership/entitlement context and governs the separate shared application PostgreSQL database. Scheduled remains the booking/calendar authority; Sorted remains the jobs/quotes/invoices/field-work authority; Skilled remains the learning/assessment/competency authority until each domain has passed explicit migration/cutover acceptance. The Front Desk WordPress plugin remains independently usable for local Free booking.
 
 ## Agent execution contract
 
@@ -43,3 +43,37 @@ Discover manifest → verify licensing/provenance → register allowed capabilit
 ## Current evidence and unresolved work
 
 The inherited codebase and historical held patches contain proposed fixes and draft migrations. A patch README is not proof that the patch was merged or deployed. In particular, review the [play-audio webhook authentication design](pending/held-patches/04-play-audio-hmac/README.md) before any provider rollout; it describes an unresolved signing capability mismatch. Track actual acceptance in [Supercharged issues](https://github.com/Masterleeaus/Supercharged/issues?q=is%3Aissue+is%3Aopen), including [#317](https://github.com/Masterleeaus/Supercharged/issues/317), [#318](https://github.com/Masterleeaus/Supercharged/issues/318), [#349](https://github.com/Masterleeaus/Supercharged/issues/349) and [#364](https://github.com/Masterleeaus/Supercharged/issues/364).
+
+
+## Product modes and shared AI workforce
+
+- **AI Assistant (reactive):** responds to user requests, explains information and performs explicitly requested, permissioned actions.
+- **AI Agent Teams (proactive):** pursue bounded user-approved goals, react to authorised events and coordinate specialist capabilities with checkpoints, approval, pause/stop and receipts.
+- **Smart Tasks (automated):** run defined schedules, event triggers and deterministic workflows. AI is an optional narrow step, not the default execution engine.
+
+All three modes use one shared runtime, policy engine, tool registry, connectors, context/knowledge, usage budgets, audit and execution pipeline. Do not create per-product or per-plugin AI runtimes.
+
+### Five functional Agent Teams
+
+1. Sales — leads, enquiries, qualification, customer acquisition, quote preparation and conversion.
+2. Customer Service — reception, inbox, questions, support, complaints, callbacks and retention.
+3. Growth — campaigns, promotions, social publishing, reviews, reputation and reactivation.
+4. Operations — bookings, scheduling, dispatch, jobs, field teams, service delivery and coordination.
+5. Finance Administration — quote/invoice administration, payment-status monitoring, expenses, reconciliation support and reporting.
+
+The nine existing catalogue domains remain reusable capability/skill packs: Workspace & Customers; Scheduling & Enquiries; Quotes & Pricing; Invoices & Payments; Jobs & Operations; Marketing & Promotions; Social Media; Teams & Payroll; Finance. They are shared capabilities, not nine separate AI teams.
+
+### One workspace, preserved domain authorities
+
+The Supercharged workspace integrates Sorted's Business Management capabilities (customers, quotes, jobs, field execution, invoices, staff) and Scheduled's Scheduling & Dispatch plus Website & Lead Capture capabilities. This is a unified customer experience, not a big-bang repository merge. Domain APIs and data ownership remain explicit:
+- Booking/calendar mutations -> Scheduled.
+- Job, quote, invoice and field-work mutations -> Sorted.
+- Learning and assessed competencies -> Skilled.
+- Identity, company membership, entitlements and migration registry -> Central.
+- AI orchestration, communications, Smart Tasks and workspace experience -> Supercharged.
+
+No direct cross-product database writes, duplicate record authorities or dual booking writers. Use authenticated versioned APIs/events, idempotency, audit receipts and staged migration/rollback. Logto's database is never shared with Titan business data.
+
+### Token and cost discipline
+
+Prefer deterministic rules, event handlers and templates. Invoke AI only for ambiguity, classification, extraction, summarisation, drafting or bounded planning. Use compact structured context, persisted summaries, caching, deduplication, bounded output, model routing and per-task/company budgets. Do not run permanent agent swarms or unnecessary polling. Reserve usage before model execution and settle actual usage.
