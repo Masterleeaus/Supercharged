@@ -6,12 +6,16 @@
 // - PUT    /api/admin/companies/:companyId/members/:userId/role  a platform admin sets an existing member's role.
 //          This is how owners are named: migration 0041 makes every existing membership a member.
 // Every route needs a signed-in user. There is no public invitation route.
+// Accepting and role changes each run in one transaction on a dedicated client: ./company-membership-store.ts.
 
 import { Router, Response } from "express";
 import { sql } from "drizzle-orm";
 import { RouteContext, AuthRequest } from "./common";
 import { logger } from "../utils/logger";
 import { normaliseCompanyId } from "./active-company";
+import { pool } from "../db";
+import { logAuditEvent } from "../services/audit-log";
+import { acceptInvitationAtomically, setCompanyRoleAudited, type AcceptResult, type QueryClient, type RoleChangeResult } from "./company-membership-store";
 import {
   acceptDecision,
   canManageInvitations,
@@ -184,22 +188,20 @@ export function registerCompanyInvitationRoutes(router: Router, ctx: RouteContex
       if (!decision.ok) return res.status(decision.status).json({ error: decision.error, code: decision.code });
       const invitation = found!;
 
-      // Claim the invitation first, so two tabs cannot both use it.
-      const claimed = await db.execute(sql`
-        UPDATE company_invitations SET accepted_at = now(), accepted_by = ${user.id}
-        WHERE id = ${invitation.id}::uuid AND accepted_at IS NULL AND revoked_at IS NULL AND expires_at > now()
-        RETURNING id`);
-      if (rows(claimed).length === 0) {
+      // Claim and join in one transaction: a failed insert leaves the invitation open.
+      const client = await pool.connect();
+      let outcome: AcceptResult;
+      try {
+        outcome = await acceptInvitationAtomically(client as unknown as QueryClient, { invitationId: invitation.id, userId: user.id });
+      } finally {
+        client.release();
+      }
+      if (outcome.status === "used") {
         return res.status(410).json({ error: "This invitation has already been used", code: "INVITATION_USED" });
       }
 
-      await db.execute(sql`
-        INSERT INTO user_company_memberships (user_id, company_id, role)
-        VALUES (${user.id}, ${invitation.companyId}::uuid, ${invitation.role})
-        ON CONFLICT (user_id, company_id) DO NOTHING`);
-
       logger.info(`User ${user.id} joined company ${invitation.companyId} by invitation`, undefined, "Auth");
-      res.json({ success: true, companyId: invitation.companyId, role: invitation.role });
+      res.json({ success: true, companyId: outcome.companyId, role: outcome.role });
     } catch (error) {
       logger.error("Accept invitation error", error, "Auth");
       res.status(500).json({ error: "Could not accept the invitation" });
@@ -220,14 +222,32 @@ export function registerCompanyInvitationRoutes(router: Router, ctx: RouteContex
         if (!companyId || !userId || userId.length > 255) {
           return res.status(400).json({ error: "A valid company and user are required" });
         }
-        const updated = await db.execute(sql`
-          UPDATE user_company_memberships SET role = ${req.body.role}
-          WHERE user_id = ${userId} AND company_id = ${companyId}::uuid
-          RETURNING role`);
-        if (rows(updated).length === 0) {
+        // Role change and its company_role_changes record commit together.
+        const client = await pool.connect();
+        let outcome: RoleChangeResult;
+        try {
+          outcome = await setCompanyRoleAudited(client as unknown as QueryClient, {
+            actorUserId: req.userId!,
+            companyId,
+            targetUserId: userId,
+            newRole: req.body.role,
+          });
+        } finally {
+          client.release();
+        }
+        if (outcome.status === "not_member") {
           return res.status(404).json({ error: "That user is not a member of that company", code: "NOT_A_MEMBER" });
         }
-        logger.info(`Platform admin ${req.userId} set user ${userId} to ${req.body.role} in company ${companyId}`, undefined, "Auth");
+        void logAuditEvent({
+          action: "admin.user_update",
+          userId: req.userId,
+          targetUserId: userId,
+          resourceType: "company_membership",
+          resourceId: companyId,
+          ipAddress: req.ip,
+          metadata: { change: "company_role", oldRole: outcome.oldRole, newRole: outcome.newRole, recordId: outcome.recordId },
+        });
+        logger.info(`Platform admin ${req.userId} set user ${userId} from ${outcome.oldRole} to ${outcome.newRole} in company ${companyId}`, undefined, "Auth");
         res.json({ success: true, companyId, userId, role: req.body.role });
       } catch (error) {
         logger.error("Set company role error", error, "Auth");

@@ -111,7 +111,8 @@ test('routes: every invitation route needs a signed-in user, and there is no pub
   for (const r of routes) assert.equal(r.first, 'authenticateToken', `${r.method} ${r.path}`);
   assert.match(src, /token_hash = \$\{hashInvitationToken\(token\)\}/);
   assert.ok(!/token_hash\s*=\s*\$\{token\}/.test(src), 'raw token must never be stored or queried');
-  assert.match(src, /UPDATE company_invitations SET accepted_at = now\(\)[\s\S]*?AND accepted_at IS NULL AND revoked_at IS NULL AND expires_at > now\(\)/);
+  assert.match(src, /acceptInvitationAtomically\(client as unknown as QueryClient, \{ invitationId: invitation\.id, userId: user\.id \}\)/);
+  assert.ok(!/UPDATE company_invitations SET accepted_at/.test(src), 'the claim lives in the transactional store, not the route');
   assert.match(src, /canManageInvitations\(role\)/);
   assert.match(src, /inviteRefusal\(manager\.role, role\)/);
   assert.match(read('server/routes/auth-company-routes.ts'), /registerCompanyInvitationRoutes\(router, ctx\);/);
@@ -127,6 +128,9 @@ test('migration 0041: roles, single-use hashed invitations, one open invite per 
   assert.match(sql, /WHERE accepted_at IS NULL AND revoked_at IS NULL/);
   assert.ok(!/\btoken\s+text\b/.test(sql), 'no column holds the raw token');
   assert.match(read('migrations/0041_company_invitations.down.sql'), /DROP TABLE IF EXISTS company_invitations/);
+  assert.match(sql, /CREATE TABLE IF NOT EXISTS company_role_changes \(/);
+  assert.match(sql, /REVOKE ALL ON company_role_changes FROM PUBLIC;/);
+  assert.match(read('migrations/0041_company_invitations.down.sql'), /DROP TABLE IF EXISTS company_role_changes/);
   assert.match(read('scripts/run-safe-migration.mjs'), /\{ file: '0041_company_invitations\.sql', required: true \}/);
   const journal = JSON.parse(read('migrations/meta/_journal.json'));
   journal.entries.forEach((e, i) => assert.equal(e.idx, i));
@@ -168,6 +172,7 @@ test('only a platform admin can set a company role, and only to owner, admin or 
   assert.ok(roleChangeRefusal('admin', 'superuser'));
   const src = read('server/routes/company-invitation-routes.ts');
   assert.match(src, /"\/api\/admin\/companies\/:companyId\/members\/:userId\/role",\s*authenticateToken,\s*requireRole\("admin"\)/);
-  assert.match(src, /UPDATE user_company_memberships SET role = [\s\S]*?RETURNING role/);
+  assert.match(src, /setCompanyRoleAudited\(client as unknown as QueryClient, \{/);
+  assert.ok(!/UPDATE user_company_memberships SET role/.test(src), 'the role change lives in the transactional store, not the route');
   assert.ok(!/INSERT INTO user_company_memberships[^`]*\$\{req\.body\.role\}/.test(src), 'the admin route never creates a membership');
 });

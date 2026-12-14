@@ -10,6 +10,9 @@
 -- 2. company_invitations: one row per invite. Only the SHA-256 hash of the link's token is stored.
 --    Single use (accepted_at), can be cancelled (revoked_at), expires (expires_at, 7 days by default).
 --    At most one open invite per company and email.
+-- 3. company_role_changes: a durable record of every role change a platform admin makes (actor, company,
+--    target user, old role, new role, time). The route writes it in the same transaction as the change.
+--    No foreign keys to users, so the record outlives a deleted account. PUBLIC gets no access.
 --
 -- Additive except for filling the new role column. Idempotent: safe to re-run.
 -- Rollback: 0041_company_invitations.down.sql.
@@ -49,3 +52,16 @@ CREATE INDEX IF NOT EXISTS company_invitations_company_id_idx ON company_invitat
 CREATE UNIQUE INDEX IF NOT EXISTS company_invitations_one_open_per_email
   ON company_invitations (company_id, email)
   WHERE accepted_at IS NULL AND revoked_at IS NULL;
+
+CREATE TABLE IF NOT EXISTS company_role_changes (
+  id              bigserial PRIMARY KEY,
+  company_id      uuid NOT NULL,
+  target_user_id  varchar(255) NOT NULL,
+  actor_user_id   varchar(255) NOT NULL,
+  old_role        varchar(16) NOT NULL CHECK (old_role IN ('owner', 'admin', 'member')),
+  new_role        varchar(16) NOT NULL CHECK (new_role IN ('owner', 'admin', 'member')),
+  changed_at      timestamptz NOT NULL DEFAULT now()
+);
+
+CREATE INDEX IF NOT EXISTS company_role_changes_company_idx ON company_role_changes (company_id, changed_at);
+REVOKE ALL ON company_role_changes FROM PUBLIC;
