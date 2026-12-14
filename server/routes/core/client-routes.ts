@@ -1,7 +1,10 @@
 import type { Express, Response } from "express";
 import { and, desc, eq, ilike, or } from "drizzle-orm";
 import { z } from "zod";
-import { db } from "../../db";
+import { pool } from "../../db";
+import { drizzle } from "drizzle-orm/node-postgres";
+import type { PoolClient } from "pg";
+import { withTenant } from "../../infrastructure/database/tenant-context";
 import { clients, properties } from "@shared/schema";
 import { authenticateToken, type AuthRequest } from "../../middleware/auth";
 import { getCompanyScope, CompanyScopeError } from "../../middleware/company-scope";
@@ -50,12 +53,16 @@ export function registerClientRoutes(app: Express): void {
     const companyId = companyIdFor(req, res);
     if (!companyId) return;
     try {
-      const term = typeof req.query.search === "string" ? req.query.search.trim() : "";
-      const where = term
-        ? and(eq(clients.companyId, companyId), or(ilike(clients.name, `%${term}%`), ilike(clients.email, `%${term}%`), ilike(clients.phone, `%${term}%`)))
-        : eq(clients.companyId, companyId);
-      const rows = await db.select().from(clients).where(where).orderBy(desc(clients.updatedAt)).limit(100);
-      res.json({ data: rows });
+      const respond = await withTenant(pool, companyId, async (client) => {
+        const tx = drizzle(client as unknown as PoolClient);
+        const term = typeof req.query.search === "string" ? req.query.search.trim() : "";
+        const where = term
+          ? and(eq(clients.companyId, companyId), or(ilike(clients.name, `%${term}%`), ilike(clients.email, `%${term}%`), ilike(clients.phone, `%${term}%`)))
+          : eq(clients.companyId, companyId);
+        const rows = await tx.select().from(clients).where(where).orderBy(desc(clients.updatedAt)).limit(100);
+        return () => res.json({ data: rows });
+      });
+      respond();
     } catch (error) {
       logger.error("[Desk Clients] Failed to list clients:", error);
       res.status(500).json({ error: "Failed to list clients" });
@@ -68,14 +75,18 @@ export function registerClientRoutes(app: Express): void {
     const parsed = clientInput.safeParse(req.body);
     if (!parsed.success) return res.status(400).json({ error: "Invalid client", details: parsed.error.issues });
     try {
-      const [client] = await db.insert(clients).values({
-        companyId,
-        name: parsed.data.name,
-        email: parsed.data.email || null,
-        phone: parsed.data.phone || null,
-        notes: parsed.data.notes || null,
-      }).returning();
-      res.status(201).json({ data: client });
+      const respond = await withTenant(pool, companyId, async (client) => {
+        const tx = drizzle(client as unknown as PoolClient);
+        const [client] = await tx.insert(clients).values({
+          companyId,
+          name: parsed.data.name,
+          email: parsed.data.email || null,
+          phone: parsed.data.phone || null,
+          notes: parsed.data.notes || null,
+        }).returning();
+        return () => res.status(201).json({ data: client });
+      });
+      respond();
     } catch (error) {
       logger.error("[Desk Clients] Failed to create client:", error);
       res.status(500).json({ error: "Failed to create client" });
@@ -86,16 +97,20 @@ export function registerClientRoutes(app: Express): void {
     const companyId = companyIdFor(req, res);
     if (!companyId) return;
     try {
-      const [client] = await db.select().from(clients).where(and(
-        eq(clients.id, req.params.clientId),
-        eq(clients.companyId, companyId),
-      )).limit(1);
-      if (!client) return res.status(404).json({ error: "Client not found" });
-      const clientProperties = await db.select().from(properties).where(and(
-        eq(properties.clientId, client.id),
-        eq(properties.companyId, companyId),
-      )).orderBy(desc(properties.updatedAt));
-      res.json({ data: { ...client, properties: clientProperties } });
+      const respond = await withTenant(pool, companyId, async (client) => {
+        const tx = drizzle(client as unknown as PoolClient);
+        const [client] = await tx.select().from(clients).where(and(
+          eq(clients.id, req.params.clientId),
+          eq(clients.companyId, companyId),
+        )).limit(1);
+        if (!client) return () => res.status(404).json({ error: "Client not found" });
+        const clientProperties = await tx.select().from(properties).where(and(
+          eq(properties.clientId, client.id),
+          eq(properties.companyId, companyId),
+        )).orderBy(desc(properties.updatedAt));
+        return () => res.json({ data: { ...client, properties: clientProperties } });
+      });
+      respond();
     } catch (error) {
       logger.error("[Desk Clients] Failed to fetch client:", error);
       res.status(500).json({ error: "Failed to fetch client" });
@@ -108,15 +123,19 @@ export function registerClientRoutes(app: Express): void {
     const parsed = clientPatch.safeParse(req.body);
     if (!parsed.success) return res.status(400).json({ error: "Invalid client update", details: parsed.error.issues });
     try {
-      const [client] = await db.update(clients).set({
-        ...parsed.data,
-        updatedAt: new Date(),
-      }).where(and(
-        eq(clients.id, req.params.clientId),
-        eq(clients.companyId, companyId),
-      )).returning();
-      if (!client) return res.status(404).json({ error: "Client not found" });
-      res.json({ data: client });
+      const respond = await withTenant(pool, companyId, async (client) => {
+        const tx = drizzle(client as unknown as PoolClient);
+        const [client] = await tx.update(clients).set({
+          ...parsed.data,
+          updatedAt: new Date(),
+        }).where(and(
+          eq(clients.id, req.params.clientId),
+          eq(clients.companyId, companyId),
+        )).returning();
+        if (!client) return () => res.status(404).json({ error: "Client not found" });
+        return () => res.json({ data: client });
+      });
+      respond();
     } catch (error) {
       logger.error("[Desk Clients] Failed to update client:", error);
       res.status(500).json({ error: "Failed to update client" });
@@ -127,12 +146,16 @@ export function registerClientRoutes(app: Express): void {
     const companyId = companyIdFor(req, res);
     if (!companyId) return;
     try {
-      const [client] = await db.delete(clients).where(and(
-        eq(clients.id, req.params.clientId),
-        eq(clients.companyId, companyId),
-      )).returning({ id: clients.id });
-      if (!client) return res.status(404).json({ error: "Client not found" });
-      res.json({ success: true });
+      const respond = await withTenant(pool, companyId, async (client) => {
+        const tx = drizzle(client as unknown as PoolClient);
+        const [client] = await tx.delete(clients).where(and(
+          eq(clients.id, req.params.clientId),
+          eq(clients.companyId, companyId),
+        )).returning({ id: clients.id });
+        if (!client) return () => res.status(404).json({ error: "Client not found" });
+        return () => res.json({ success: true });
+      });
+      respond();
     } catch (error) {
       // Work orders and financial records intentionally restrict deletion of referenced clients.
       logger.error("[Desk Clients] Failed to delete client:", error);
@@ -144,16 +167,20 @@ export function registerClientRoutes(app: Express): void {
     const companyId = companyIdFor(req, res);
     if (!companyId) return;
     try {
-      const [client] = await db.select({ id: clients.id }).from(clients).where(and(
-        eq(clients.id, req.params.clientId),
-        eq(clients.companyId, companyId),
-      )).limit(1);
-      if (!client) return res.status(404).json({ error: "Client not found" });
-      const rows = await db.select().from(properties).where(and(
-        eq(properties.clientId, client.id),
-        eq(properties.companyId, companyId),
-      )).orderBy(desc(properties.updatedAt));
-      res.json({ data: rows });
+      const respond = await withTenant(pool, companyId, async (client) => {
+        const tx = drizzle(client as unknown as PoolClient);
+        const [client] = await tx.select({ id: clients.id }).from(clients).where(and(
+          eq(clients.id, req.params.clientId),
+          eq(clients.companyId, companyId),
+        )).limit(1);
+        if (!client) return () => res.status(404).json({ error: "Client not found" });
+        const rows = await tx.select().from(properties).where(and(
+          eq(properties.clientId, client.id),
+          eq(properties.companyId, companyId),
+        )).orderBy(desc(properties.updatedAt));
+        return () => res.json({ data: rows });
+      });
+      respond();
     } catch (error) {
       logger.error("[Desk Clients] Failed to list properties:", error);
       res.status(500).json({ error: "Failed to list properties" });
@@ -166,22 +193,26 @@ export function registerClientRoutes(app: Express): void {
     const parsed = propertyInput.safeParse(req.body);
     if (!parsed.success) return res.status(400).json({ error: "Invalid property", details: parsed.error.issues });
     try {
-      const [client] = await db.select({ id: clients.id }).from(clients).where(and(
-        eq(clients.id, req.params.clientId),
-        eq(clients.companyId, companyId),
-      )).limit(1);
-      if (!client) return res.status(404).json({ error: "Client not found" });
-      const [property] = await db.insert(properties).values({
-        companyId,
-        clientId: client.id,
-        name: parsed.data.name || null,
-        address: parsed.data.address,
-        city: parsed.data.city || null,
-        state: parsed.data.state || null,
-        zip: parsed.data.zip || null,
-        notes: parsed.data.notes || null,
-      }).returning();
-      res.status(201).json({ data: property });
+      const respond = await withTenant(pool, companyId, async (client) => {
+        const tx = drizzle(client as unknown as PoolClient);
+        const [client] = await tx.select({ id: clients.id }).from(clients).where(and(
+          eq(clients.id, req.params.clientId),
+          eq(clients.companyId, companyId),
+        )).limit(1);
+        if (!client) return () => res.status(404).json({ error: "Client not found" });
+        const [property] = await tx.insert(properties).values({
+          companyId,
+          clientId: client.id,
+          name: parsed.data.name || null,
+          address: parsed.data.address,
+          city: parsed.data.city || null,
+          state: parsed.data.state || null,
+          zip: parsed.data.zip || null,
+          notes: parsed.data.notes || null,
+        }).returning();
+        return () => res.status(201).json({ data: property });
+      });
+      respond();
     } catch (error) {
       logger.error("[Desk Clients] Failed to create property:", error);
       res.status(500).json({ error: "Failed to create property" });
@@ -194,16 +225,20 @@ export function registerClientRoutes(app: Express): void {
     const parsed = propertyPatch.safeParse(req.body);
     if (!parsed.success) return res.status(400).json({ error: "Invalid property update", details: parsed.error.issues });
     try {
-      const [property] = await db.update(properties).set({
-        ...parsed.data,
-        updatedAt: new Date(),
-      }).where(and(
-        eq(properties.id, req.params.propertyId),
-        eq(properties.clientId, req.params.clientId),
-        eq(properties.companyId, companyId),
-      )).returning();
-      if (!property) return res.status(404).json({ error: "Property not found" });
-      res.json({ data: property });
+      const respond = await withTenant(pool, companyId, async (client) => {
+        const tx = drizzle(client as unknown as PoolClient);
+        const [property] = await tx.update(properties).set({
+          ...parsed.data,
+          updatedAt: new Date(),
+        }).where(and(
+          eq(properties.id, req.params.propertyId),
+          eq(properties.clientId, req.params.clientId),
+          eq(properties.companyId, companyId),
+        )).returning();
+        if (!property) return () => res.status(404).json({ error: "Property not found" });
+        return () => res.json({ data: property });
+      });
+      respond();
     } catch (error) {
       logger.error("[Desk Clients] Failed to update property:", error);
       res.status(500).json({ error: "Failed to update property" });
@@ -214,13 +249,17 @@ export function registerClientRoutes(app: Express): void {
     const companyId = companyIdFor(req, res);
     if (!companyId) return;
     try {
-      const [property] = await db.delete(properties).where(and(
-        eq(properties.id, req.params.propertyId),
-        eq(properties.clientId, req.params.clientId),
-        eq(properties.companyId, companyId),
-      )).returning({ id: properties.id });
-      if (!property) return res.status(404).json({ error: "Property not found" });
-      res.json({ success: true });
+      const respond = await withTenant(pool, companyId, async (client) => {
+        const tx = drizzle(client as unknown as PoolClient);
+        const [property] = await tx.delete(properties).where(and(
+          eq(properties.id, req.params.propertyId),
+          eq(properties.clientId, req.params.clientId),
+          eq(properties.companyId, companyId),
+        )).returning({ id: properties.id });
+        if (!property) return () => res.status(404).json({ error: "Property not found" });
+        return () => res.json({ success: true });
+      });
+      respond();
     } catch (error) {
       logger.error("[Desk Clients] Failed to delete property:", error);
       res.status(500).json({ error: "Failed to delete property" });

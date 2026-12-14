@@ -12,7 +12,7 @@ test("customer and property endpoints require authentication and verified compan
 });
 
 test("customer create derives companyId from the verified session", () => {
-  assert.match(source, /db\.insert\(clients\)\.values\(\{[\s\S]*?companyId,[\s\S]*?name: parsed\.data\.name/);
+  assert.match(source, /tx\.insert\(clients\)\.values\(\{[\s\S]*?companyId,[\s\S]*?name: parsed\.data\.name/);
   assert.match(source, /clientInput = z\.object\(\{[\s\S]*?name:[\s\S]*?\}\)\.strict\(\)/);
   assert.doesNotMatch(source.slice(source.indexOf("const clientInput"), source.indexOf("const clientPatch")), /companyId/);
 });
@@ -29,7 +29,7 @@ test("every customer lookup and mutation constrains the verified company", () =>
 
 test("property creation first verifies the parent customer in the same company", () => {
   const createProperty = source.slice(source.indexOf('app.post("/api/desk/clients/:clientId/properties"'));
-  assert.ok(createProperty.indexOf("eq(clients.companyId, companyId)") < createProperty.indexOf("db.insert(properties)"));
+  assert.ok(createProperty.indexOf("eq(clients.companyId, companyId)") < createProperty.indexOf("tx.insert(properties)"));
   assert.match(createProperty, /clientId: client\.id/);
   assert.match(createProperty, /companyId,/);
 });
@@ -41,5 +41,16 @@ test("property updates and deletes are bound to property, parent customer and co
     assert.match(operation, /eq\(properties\.id, req\.params\.propertyId\)/);
     assert.match(operation, /eq\(properties\.clientId, req\.params\.clientId\)/);
     assert.match(operation, /eq\(properties\.companyId, companyId\)/);
+  }
+});
+
+
+test("all customer routes use the restricted tenant transaction and no global database handle", () => {
+  const operations = source.split("app.").filter((part) => /(?:get|post|patch|delete)\("\/api\/desk\/clients/.test(part));
+  for (const operation of operations) {
+    assert.match(operation, /withTenant\(pool, companyId, async \(client\)/);
+    assert.match(operation, /const tx = drizzle\(client/);
+    assert.doesNotMatch(operation, /\bdb\./);
+    assert.match(operation, /\}\);\s*respond\(\);/);
   }
 });
