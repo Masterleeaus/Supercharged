@@ -40,7 +40,7 @@ MVP includes Supercharged-native auth and tenant enforcement, basic business rec
 
 **Post-MVP:** proactive Agent Teams, Smart Tasks, hosted voice/telephony, customer chatbot and advanced RAG, inbox/campaigns, broad third-party connector/sync catalogue, workforce learning/competencies, and website/page builder. These are tracked in [#637](https://github.com/Masterleeaus/Supercharged/issues/637) and must not be treated as MVP release blockers. Full acceptance is in [docs/MVP_SCOPE.md](MVP_SCOPE.md).
 
-## Supercharged workspace modules
+## Supercharged workspace modules (long-term product architecture; not all MVP scope)
 
 1. AI Workforce — reactive Assistant, proactive Agent Teams and deterministic Smart Tasks.
 2. Business Management — customers, properties, quotes, rate cards, jobs, field execution, evidence, invoices, payment status and staff operations (Sorted donor).
