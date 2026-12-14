@@ -178,7 +178,12 @@ export function createBookingRouter(deps: BookingRouterDeps): Router {
       const parsed = availabilityQuery.safeParse(req.query);
       if (!parsed.success) { invalidInput(res, parsed.error.issues); return; }
       if (!service.getAvailability) { res.status(503).json({ error: "Availability unavailable" }); return; }
-      res.json(await service.getAvailability(companyId, parsed.data));
+      const { calendar_id, ...query } = parsed.data;
+      // Explicitly narrow the transformed Zod number output (which may infer as optional).
+      if (typeof calendar_id !== "number" || !Number.isSafeInteger(calendar_id) || calendar_id < 1) {
+        invalidInput(res, [{ message: "Invalid calendar id" }]); return;
+      }
+      res.json(await service.getAvailability(companyId, { ...query, calendar_id }));
     }, false),
   );
 
