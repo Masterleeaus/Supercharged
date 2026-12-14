@@ -130,6 +130,8 @@ const MIGRATIONS = [
   { file: '0052_chatbot_booking_tables.sql', required: true },
   // Issue #630: each booking keeps the catalogue service and version that priced it (for the #668 quote handoff).
   { file: '0053_chatbot_booking_service_link.sql', required: true },
+  // Issue #630: staff weekly hours and time off for bookings. 0054 is PR #668's booking quote link.
+  { file: '0055_chatbot_booking_staff_hours.sql', required: true },
 ];
 
 const migrationPath = (file) => resolve(rootDir, 'migrations', file);

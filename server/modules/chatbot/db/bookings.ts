@@ -238,6 +238,43 @@ export const chatbotBookingSettings = pgTable(
  * integration step owns. Spread these into that table definition when merging. They mirror
  * 2026_03_04_110258_add_booking_assistant_conditions_to_ext_chatbots.php.
  */
+/**
+ * One staff member's own weekly hours (issue #630, migration 0055). With a row, a booking with that person must fit
+ * these hours as well as the calendar's; without one, only the calendar's apply.
+ */
+export const chatbotBookingStaffHours = pgTable(
+  "chatbot_booking_staff_hours",
+  {
+    companyId: uuid("company_id").notNull(),
+    staffUserId: varchar("staff_user_id").notNull(),
+    timezone: text("timezone").notNull(),
+    availability: jsonb("availability").notNull(),
+    version: integer("version").notNull().default(1),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [primaryKey({ name: "chatbot_booking_staff_hours_pk", columns: [table.companyId, table.staffUserId] })],
+);
+
+/** Leave, days off and other blocked time for one staff member (issue #630, migration 0055). Always blocks. */
+export const chatbotBookingStaffTimeOff = pgTable(
+  "chatbot_booking_staff_time_off",
+  {
+    id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+    companyId: uuid("company_id").notNull(),
+    staffUserId: varchar("staff_user_id").notNull(),
+    startsAt: timestamp("starts_at", { withTimezone: true }).notNull(),
+    endsAt: timestamp("ends_at", { withTimezone: true }).notNull(),
+    reason: text("reason"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    uniqueIndex("chatbot_booking_staff_time_off_company_id_uidx").on(table.companyId, table.id),
+    index("chatbot_booking_staff_time_off_staff_idx").on(table.companyId, table.staffUserId, table.startsAt),
+    check("chatbot_booking_staff_time_off_range_chk", sql`${table.endsAt} > ${table.startsAt}`),
+  ],
+);
+
 export const bookingAssistantChatbotColumns = {
   isBookingAssistant: boolean("is_booking_assistant").notNull().default(false),
   bookingAssistantConditions: jsonb("booking_assistant_conditions").$type<string[]>(),
@@ -250,3 +287,5 @@ export type ChatbotBookingReminderRow = typeof chatbotBookingReminders.$inferSel
 export type ChatbotBookingSettingsRow = typeof chatbotBookingSettings.$inferSelect;
 export type ChatbotBookingRequestRow = typeof chatbotBookingRequests.$inferSelect;
 export type ChatbotBookingHoldRow = typeof chatbotBookingHolds.$inferSelect;
+export type ChatbotBookingStaffHoursRow = typeof chatbotBookingStaffHours.$inferSelect;
+export type ChatbotBookingStaffTimeOffRow = typeof chatbotBookingStaffTimeOff.$inferSelect;

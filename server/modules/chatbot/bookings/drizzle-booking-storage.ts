@@ -13,7 +13,7 @@
  *
  * Not wired to a database. Nothing in this file runs a migration. The tests render SQL only.
  */
-import { and, eq, gt, lt, ne, sql } from "drizzle-orm";
+import { and, asc, eq, gt, lt, ne, sql } from "drizzle-orm";
 import type { NodePgDatabase } from "drizzle-orm/node-postgres";
 import { requireCompanyId } from "../chatbot-scope.ts";
 import {
@@ -22,6 +22,8 @@ import {
   chatbotBookingReminders as reminders,
   chatbotBookingRequests as bookingRequests,
   chatbotBookingSettings as settings,
+  chatbotBookingStaffHours as staffHours,
+  chatbotBookingStaffTimeOff as staffTimeOff,
 } from "../db/bookings.ts";
 import type {
   AppointmentRecord,
@@ -32,7 +34,11 @@ import type {
   NewAppointment,
   NewCalendar,
   NewReminder,
+  NewStaffHours,
+  NewTimeOff,
   ReminderRecord,
+  StaffHoursRecord,
+  TimeOffRecord,
   WeeklyAvailability,
 } from "./types.ts";
 import type { IdempotentOperation } from "./idempotency.ts";
@@ -41,6 +47,7 @@ import type {
   BookingStorage,
   InsertAppointmentResult,
   RescheduleChange,
+  SaveStaffHoursResult,
   RescheduleResult,
   TransitionChange,
   TransitionResult,
@@ -227,6 +234,111 @@ export const bookingQueries = {
     return db.execute(
       sql`select pg_advisory_xact_lock(hashtextextended(${`chatbot_booking_staff:${companyId}:${staffUserId}`}, 0))`,
     );
+  },
+
+  /** The staff member's own weekly hours (migration 0055), or nothing (#630). */
+  staffHoursRow(db: Executor, companyId: string, staffUserId: string) {
+    return db
+      .select()
+      .from(staffHours)
+      .where(and(eq(staffHours.companyId, companyId), eq(staffHours.staffUserId, staffUserId)))
+      .limit(1);
+  },
+
+  /** Writes the hours whatever is stored, raising the version (#630). */
+  upsertStaffHours(db: Executor, companyId: string, staffUserId: string, input: NewStaffHours, now: Date) {
+    const availability = input.availability as Record<string, { enabled: boolean; start: string; end: string }>;
+    return db
+      .insert(staffHours)
+      .values({ companyId, staffUserId, timezone: input.timezone, availability, version: 1, createdAt: now, updatedAt: now })
+      .onConflictDoUpdate({
+        target: [staffHours.companyId, staffHours.staffUserId],
+        set: { timezone: input.timezone, availability, version: sql`${staffHours.version} + 1`, updatedAt: now },
+      })
+      .returning();
+  },
+
+  /** Writes the hours only while the stored row still has expectedVersion (#630). */
+  updateStaffHoursAtVersion(
+    db: Executor,
+    companyId: string,
+    staffUserId: string,
+    input: NewStaffHours,
+    expectedVersion: number,
+    now: Date,
+  ) {
+    const availability = input.availability as Record<string, { enabled: boolean; start: string; end: string }>;
+    return db
+      .update(staffHours)
+      .set({ timezone: input.timezone, availability, version: sql`${staffHours.version} + 1`, updatedAt: now })
+      .where(
+        and(
+          eq(staffHours.companyId, companyId),
+          eq(staffHours.staffUserId, staffUserId),
+          eq(staffHours.version, expectedVersion),
+        ),
+      )
+      .returning();
+  },
+
+  deleteStaffHours(db: Executor, companyId: string, staffUserId: string) {
+    return db
+      .delete(staffHours)
+      .where(and(eq(staffHours.companyId, companyId), eq(staffHours.staffUserId, staffUserId)))
+      .returning({ staffUserId: staffHours.staffUserId });
+  },
+
+  /** One staff member's time off overlapping [from, to), earliest first (#630). */
+  timeOffInRange(db: Executor, companyId: string, staffUserId: string, range: { from: Date; to: Date }) {
+    return db
+      .select()
+      .from(staffTimeOff)
+      .where(
+        and(
+          eq(staffTimeOff.companyId, companyId),
+          eq(staffTimeOff.staffUserId, staffUserId),
+          lt(staffTimeOff.startsAt, range.to),
+          gt(staffTimeOff.endsAt, range.from),
+        ),
+      )
+      .orderBy(asc(staffTimeOff.startsAt));
+  },
+
+  /** Time off that conflicts with [startsAt, endsAt) under the buffer, same rule as staffConflicts (#630). */
+  timeOffConflicts(db: Executor, companyId: string, staffUserId: string, startsAt: Date, endsAt: Date, bufferMs: number) {
+    return db
+      .select({ id: staffTimeOff.id })
+      .from(staffTimeOff)
+      .where(
+        and(
+          eq(staffTimeOff.companyId, companyId),
+          eq(staffTimeOff.staffUserId, staffUserId),
+          lt(staffTimeOff.startsAt, new Date(endsAt.getTime() + bufferMs)),
+          gt(staffTimeOff.endsAt, new Date(startsAt.getTime() - bufferMs)),
+        ),
+      )
+      .limit(1);
+  },
+
+  insertTimeOff(db: Executor, companyId: string, input: NewTimeOff, now: Date) {
+    return db
+      .insert(staffTimeOff)
+      .values({
+        companyId,
+        staffUserId: input.staffUserId,
+        startsAt: input.startsAt,
+        endsAt: input.endsAt,
+        reason: input.reason,
+        createdAt: now,
+      })
+      .returning();
+  },
+
+  deleteTimeOff(db: Executor, companyId: string, id: string) {
+    return db
+      .delete(staffTimeOff)
+      .where(and(eq(staffTimeOff.companyId, companyId), eq(staffTimeOff.id, id)))
+      .returning({ id: staffTimeOff.id });
   },
 
   /** One business_services row (migration 0046) for this company, or nothing (#630). */
@@ -521,6 +633,30 @@ function toAppointment(row: typeof appointments.$inferSelect): AppointmentRecord
   };
 }
 
+function toStaffHours(row: typeof staffHours.$inferSelect): StaffHoursRecord {
+  return {
+    companyId: row.companyId,
+    staffUserId: row.staffUserId,
+    timezone: row.timezone,
+    availability: row.availability as WeeklyAvailability,
+    version: row.version,
+    createdAt: row.createdAt,
+    updatedAt: row.updatedAt,
+  };
+}
+
+function toTimeOff(row: typeof staffTimeOff.$inferSelect): TimeOffRecord {
+  return {
+    id: row.id,
+    companyId: row.companyId,
+    staffUserId: row.staffUserId,
+    startsAt: row.startsAt,
+    endsAt: row.endsAt,
+    reason: row.reason ?? null,
+    createdAt: row.createdAt,
+  };
+}
+
 function toReminder(row: typeof reminders.$inferSelect): ReminderRecord {
   return {
     id: row.id,
@@ -591,7 +727,10 @@ export function createDrizzleBookingStorage(options: DrizzleBookingStorageOption
     return rows.length > 0;
   };
 
-  /** Locks the staff member, then checks them across calendars (#630). No-op without a staff member. */
+  /**
+   * Locks the staff member, then checks them across calendars and against their time off (#630). No-op without a
+   * staff member. Time off is added under the same lock, so the two never miss each other.
+   */
   const hasStaffConflict = async (
     exec: Executor,
     scope: string,
@@ -604,7 +743,9 @@ export function createDrizzleBookingStorage(options: DrizzleBookingStorageOption
     if (!staffUserId) return false;
     await bookingQueries.lockStaff(exec, scope, staffUserId);
     const rows = await bookingQueries.staffConflicts(exec, scope, staffUserId, startsAt, endsAt, bufferMs, excludeId);
-    return rows.length > 0;
+    if (rows.length > 0) return true;
+    const away = await bookingQueries.timeOffConflicts(exec, scope, staffUserId, startsAt, endsAt, bufferMs);
+    return away.length > 0;
   };
 
   return {
@@ -775,6 +916,50 @@ export function createDrizzleBookingStorage(options: DrizzleBookingStorageOption
         const result = await bookingQueries.staffIsActive(tx, scope, userId);
         return (result as unknown as { rows: Array<{ active: unknown }> }).rows[0]?.active === true;
       });
+    },
+
+    async findStaffHours(companyId, staffUserId) {
+      const rows = await bookingQueries.staffHoursRow(db, requireCompanyId(companyId), staffUserId);
+      return rows[0] ? toStaffHours(rows[0]) : null;
+    },
+
+    async saveStaffHours(companyId, staffUserId, input, expectedVersion, at): Promise<SaveStaffHoursResult> {
+      const scope = requireCompanyId(companyId);
+      // The 0055 trigger checks the staff member against app.company_id, so the write carries it.
+      return db.transaction(async (tx): Promise<SaveStaffHoursResult> => {
+        await bookingQueries.scopeIfUnset(tx, scope);
+        const rows =
+          expectedVersion === undefined
+            ? await bookingQueries.upsertStaffHours(tx, scope, staffUserId, input, at)
+            : await bookingQueries.updateStaffHoursAtVersion(tx, scope, staffUserId, input, expectedVersion, at);
+        return rows[0] ? { ok: true, record: toStaffHours(rows[0]) } : { ok: false, reason: "version_conflict" };
+      });
+    },
+
+    async deleteStaffHours(companyId, staffUserId) {
+      const rows = await bookingQueries.deleteStaffHours(db, requireCompanyId(companyId), staffUserId);
+      return rows.length > 0;
+    },
+
+    async listTimeOff(companyId, staffUserId, range) {
+      const rows = await bookingQueries.timeOffInRange(db, requireCompanyId(companyId), staffUserId, range);
+      return rows.map(toTimeOff);
+    },
+
+    async insertTimeOff(companyId, input, at) {
+      const scope = requireCompanyId(companyId);
+      return db.transaction(async (tx) => {
+        await bookingQueries.scopeIfUnset(tx, scope);
+        // Same lock as a booking with this person, so a booking cannot land inside time off being added.
+        await bookingQueries.lockStaff(tx, scope, input.staffUserId);
+        const rows = await bookingQueries.insertTimeOff(tx, scope, input, at);
+        return toTimeOff(rows[0]!);
+      });
+    },
+
+    async deleteTimeOff(companyId, id) {
+      const rows = await bookingQueries.deleteTimeOff(db, requireCompanyId(companyId), id);
+      return rows.length > 0;
     },
 
     async insertReminder(companyId, input, at) {
