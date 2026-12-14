@@ -94,7 +94,7 @@ export function registerAuthCompanyRoutes(router: Router, ctx: RouteContext): vo
         activeCompanyId: normaliseCompanyId(req.user?.companyId),
         companies: ids.map((id) => ({ id, name: names.get(id) ?? null })),
       });
-    } catch (error: any) {
+    } catch (error) {
       logger.error("List companies error", error, "Auth");
       res.status(500).json({ error: "Could not load your companies" });
     }
@@ -151,7 +151,7 @@ export function registerAuthCompanyRoutes(router: Router, ctx: RouteContext): vo
         expiresIn: AUTH_CONSTANTS.ACCESS_TOKEN_EXPIRY_MINUTES * 60,
         companyId,
       });
-    } catch (error: any) {
+    } catch (error) {
       logger.error("Switch company error", error, "Auth");
       res.status(500).json({ error: "Could not switch company" });
     }
