@@ -1,6 +1,24 @@
 // UI eligibility hints only. The server rechecks membership, lifecycle and full evidence.
 export const jobsPath = "/api/desk/business/jobs";
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+export type Staff = { id: string; name: string; companyId: string; role: "owner" | "admin" | "member" };
+export function staffSearchPath(search: string, offset = 0) {
+  const term = search.trim();
+  if (term.length > 100 || !Number.isInteger(offset) || offset < 0 || offset > 100000) throw new Error("Invalid staff search.");
+  return "/api/desk/business/staff?search=" + encodeURIComponent(term) + "&limit=100&offset=" + offset;
+}
+export function eligibleStaff(rows: unknown, companyId: string): Staff[] {
+  if (!Array.isArray(rows) || rows.some(s => !s || s.companyId !== companyId || typeof s.id !== "string" ||
+    !UUID.test(s.id) || s.id !== s.id.toLowerCase() || typeof s.name !== "string" ||
+    !["owner", "admin", "member"].includes(s.role)) || new Set(rows.map(s => s.id)).size !== rows.length) {
+    throw new Error("Staff directory changed. Reload the current company.");
+  }
+  return rows;
+}
+export function selectedStaffAssignment(rows: Staff[], id: string) {
+  if (!rows.some(s => s.id === id)) throw new Error("Select an active staff member from the current results.");
+  return assignmentPayload(id);
+}
 export type JobStatus = "draft" | "scheduled" | "in_progress" | "completed" | "cancelled";
 export type VisitStatus = "scheduled" | "arrived" | "in_progress" | "completed" | "cancelled";
 export type Job = { id: string; companyId: string; clientId: string; propertyId: string | null; title: string; status: JobStatus; totalCents: number; currency: string | null; completedAt: string | null };

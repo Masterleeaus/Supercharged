@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {jobPath,visitPath,assignmentPayload,visitInterval,visitStatusPayload,jobActions,visitActions} from '../../client/src/lib/business-job-form.ts';
+import {jobPath,visitPath,assignmentPayload,visitInterval,visitStatusPayload,jobActions,visitActions,staffSearchPath,eligibleStaff,selectedStaffAssignment} from '../../client/src/lib/business-job-form.ts';
 const A='11111111-1111-4111-8111-111111111111', B='22222222-2222-4222-8222-222222222222';
 test('paths and assignment validate canonical identifiers',()=>{
  assert.equal(jobPath(A,'visits'),'/api/desk/business/jobs/'+A+'/visits');
@@ -35,4 +35,22 @@ test('job transitions require visits and complete list',()=>{
  assert.deepEqual(jobActions('in_progress',[v('completed'),v('cancelled')]),['completed','cancelled']);
  assert.deepEqual(jobActions('in_progress',[v('completed'),v('scheduled')]),[]);
  assert.deepEqual(jobActions('in_progress',[v('completed')],false),[]);
+});
+
+test('staff search encodes literal names and bounds pagination',()=>{
+ assert.equal(staffSearchPath(' Alex & Co '),'/api/desk/business/staff?search=Alex%20%26%20Co&limit=100&offset=0');
+ assert.equal(staffSearchPath('',100),'/api/desk/business/staff?search=&limit=100&offset=100');
+ assert.throws(()=>staffSearchPath('x'.repeat(101)));
+ assert.throws(()=>staffSearchPath('',-1));
+ assert.throws(()=>staffSearchPath('',100001));
+});
+test('staff choices fail closed for foreign, malformed, duplicate and absent rows',()=>{
+ const row={id:B,name:'Alex',companyId:A,role:'member'};
+ assert.deepEqual(eligibleStaff([row],A),[row]);
+ assert.deepEqual(selectedStaffAssignment([row],B),{userId:B});
+ assert.throws(()=>eligibleStaff([{...row,companyId:B}],A));
+ assert.throws(()=>eligibleStaff([{...row,id:'legacy'}],A));
+ assert.throws(()=>eligibleStaff([{...row,role:'unknown'}],A));
+ assert.throws(()=>eligibleStaff([row,row],A));
+ assert.throws(()=>selectedStaffAssignment([row],A));
 });
