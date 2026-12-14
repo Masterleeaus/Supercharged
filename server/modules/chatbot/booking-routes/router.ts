@@ -16,6 +16,7 @@ import {
   type BookingService,
   type BookingListQuery,
   type BookingUpdateInput,
+  type BookingWriteContext,
   type NewBookingInput,
 } from "./contract.ts";
 import {
@@ -52,6 +53,17 @@ export interface BookingRouterDeps {
   requireRole?: (...roles: string[]) => RequestHandler;
   /** Environment for the flag. Defaults to process.env. */
   env?: Record<string, string | undefined>;
+  /**
+   * Who is calling, for repeat-request keys (#630). Defaults to the verified user id that authentication puts
+   * on req.user or req.userId. Returns null when there is none.
+   */
+  getActorId?: (req: Request) => string | null;
+}
+
+function defaultGetActorId(req: Request): string | null {
+  const r = req as Request & { user?: { id?: unknown }; userId?: unknown };
+  const id = r.user?.id ?? r.userId;
+  return typeof id === "string" && id.length > 0 ? id : null;
 }
 
 const READ_ROLES = ["admin", "manager", "agent"];
@@ -98,6 +110,18 @@ export function createBookingRouter(deps: BookingRouterDeps): Router {
   const { service, authenticate } = deps;
   const getCompanyId = deps.getCompanyId ?? defaultGetCompanyId;
   const roles: (...allowed: string[]) => RequestHandler = deps.requireRole ?? denyAll;
+  const getActorId = deps.getActorId ?? defaultGetActorId;
+
+  /** Idempotency-Key header and caller, for create, move and cancel. The bookings module validates both. */
+  function writeContext(req: Request, expectedVersion?: number): BookingWriteContext {
+    const key = req.get("Idempotency-Key");
+    const actorId = getActorId(req);
+    return {
+      idempotencyKey: key === undefined ? undefined : key,
+      actor: actorId === null ? undefined : `user:${actorId}`,
+      expectedVersion,
+    };
+  }
   const jsonBody = express.json({ limit: "16kb" });
 
   /**
@@ -168,7 +192,7 @@ export function createBookingRouter(deps: BookingRouterDeps): Router {
         return;
       }
       const input: NewBookingInput = parsed.data;
-      res.status(201).json(await service.createBooking(companyId, input));
+      res.status(201).json(await service.createBooking(companyId, input, writeContext(req)));
     }, true),
   );
 
@@ -196,8 +220,8 @@ export function createBookingRouter(deps: BookingRouterDeps): Router {
         invalidInput(res, parsed.error.issues);
         return;
       }
-      const patch: BookingUpdateInput = parsed.data;
-      const updated = await service.updateBooking(companyId, id, patch);
+      const { expectedVersion, ...patch }: BookingUpdateInput & { expectedVersion?: number } = parsed.data;
+      const updated = await service.updateBooking(companyId, id, patch, writeContext(req, expectedVersion));
       if (!updated) {
         res.status(404).json({ error: "Booking not found" });
         return;
@@ -216,7 +240,12 @@ export function createBookingRouter(deps: BookingRouterDeps): Router {
         invalidInput(res, parsed.error.issues);
         return;
       }
-      const cancelled = await service.cancelBooking(companyId, id, parsed.data.reason ?? null);
+      const cancelled = await service.cancelBooking(
+        companyId,
+        id,
+        parsed.data.reason ?? null,
+        writeContext(req, parsed.data.expectedVersion),
+      );
       if (!cancelled) {
         res.status(404).json({ error: "Booking not found" });
         return;

@@ -58,9 +58,28 @@ export interface AppointmentRecord {
   status: AppointmentStatus;
   statusReason: string | null;
   metadata: Record<string, unknown> | null;
+  /** Starts at 1 and goes up on every status change or move (#630). A write that names an older version is refused. */
+  version: number;
+  /** Who cancelled the booking (#630). Set only when status is cancelled. */
+  cancelledBy: CancelActor | null;
+  cancelledAt: Date | null;
+  /** The staff member (users.id) the booking is with (#630). Null for a calendar-only booking. */
+  staffUserId: string | null;
+  /** Price worked out on the server from the service catalogue (#630), in cents. Null when no service was named. */
+  priceCents: number | null;
+  /** ISO 4217 code for priceCents. Set exactly when priceCents is. */
+  currency: string | null;
+  /** The catalogue service that priced the booking (business_services.id, migration 0053). Null without a service. */
+  serviceId: string | null;
+  /** The service's version when the booking was made. Set exactly when serviceId is; never changes afterwards. */
+  serviceVersion: number | null;
   createdAt: Date;
   updatedAt: Date;
 }
+
+/** Who cancelled a booking (#630, migration 0052). */
+export const CANCEL_ACTORS = ["customer", "owner", "system"] as const;
+export type CancelActor = (typeof CANCEL_ACTORS)[number];
 
 export interface NewAppointment {
   calendarId: string;
@@ -72,6 +91,25 @@ export interface NewAppointment {
   endsAt: Date;
   status: AppointmentStatus;
   metadata: Record<string, unknown> | null;
+  /** Optional on input so older callers still compile. Missing means null. */
+  staffUserId?: string | null;
+  priceCents?: number | null;
+  currency?: string | null;
+  serviceId?: string | null;
+  serviceVersion?: number | null;
+}
+
+/** One row of the business service catalogue (business_services, migration 0046), as bookings read it (#630). */
+export interface CatalogueService {
+  id: string;
+  companyId: string;
+  pricingMode: "fixed" | "hourly";
+  rateCents: number;
+  currency: string;
+  durationMinutes: number;
+  active: boolean;
+  /** business_services.version when it was read. Stored on the booking as serviceVersion. */
+  version: number;
 }
 
 export interface ReminderRecord {

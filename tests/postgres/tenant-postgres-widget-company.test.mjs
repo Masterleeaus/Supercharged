@@ -17,7 +17,8 @@ test('PostgreSQL 0026: backfill sets company_id from the owner, keeps NULL when 
     // Test-only stub columns. The disposable fixture does not run the base schema.
     await f.pool.query('ALTER TABLE users ADD COLUMN IF NOT EXISTS company_id uuid');
     await f.pool.query('DELETE FROM website_widgets');
-    await f.pool.query('DELETE FROM users');
+    // Only this file's users: other files use the users table at the same time (#630 booking staff).
+    await f.pool.query('DELETE FROM users WHERE id = ANY($1)', [[OWNER_A, OWNER_NONE]]);
     await insertUsers(f.pool, [{ id: OWNER_A, company_id: A }, { id: OWNER_NONE, company_id: null }]);
     await f.pool.query(
       // name and embed_token are NOT NULL in the base 0000 table; the stub accepts them too.

@@ -30,6 +30,10 @@ const endAfterStartMessage = { message: "endsAt must be after startsAt", path: [
 
 const createShape = {
   calendarId: z.number().int().positive(),
+  /** A service from the business catalogue (#630). The price comes from it on the server; no price field exists. */
+  serviceId: z.string().uuid().optional(),
+  /** users.id of the staff member (#630). Must be an active member of the company. */
+  staffUserId: z.string().regex(/^[A-Za-z0-9._:@-]{1,128}$/).optional(),
   startsAt: isoInstant,
   endsAt: isoInstant,
   status: writableStatus.optional(),
@@ -48,6 +52,8 @@ export const updateBookingBody = z
     endsAt: isoInstant.optional(),
     status: writableStatus.optional(),
     metadata: metadata.optional(),
+    /** The version last read (#630). A booking changed since then is refused with 409. */
+    expectedVersion: z.number().int().min(1).optional(),
   })
   .strict()
   .refine((value) => Object.keys(value).length > 0, { message: "at least one field is required" })
@@ -56,6 +62,8 @@ export const updateBookingBody = z
 export const cancelBookingBody = z
   .object({
     reason: z.string().trim().min(1).max(500).optional(),
+    /** The version last read (#630). A booking changed since then is refused with 409. */
+    expectedVersion: z.number().int().min(1).optional(),
   })
   .strict();
 

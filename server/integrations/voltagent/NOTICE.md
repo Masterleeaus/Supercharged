@@ -18,6 +18,8 @@ Each file below is original code. Its header says so, and the provenance scan fo
 - guardrails/adapter.ts
 - mcp/tools.ts
 - mcp/read-tools.ts
+- mcp/route.ts
+- mcp/mount.ts
 - model/adapter.ts
 - model/chat-provider.ts
 - rag/chunker.ts

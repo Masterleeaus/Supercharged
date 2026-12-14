@@ -36,7 +36,7 @@ export function parseTimeOfDay(value: unknown): { hour: number; minute: number }
   return { hour: Number(match[1]), minute: Number(match[2]) };
 }
 
-interface WallParts {
+export interface WallParts {
   year: number;
   month: number; // 1-12
   day: number;
@@ -66,7 +66,7 @@ function formatterFor(timezone: string): Intl.DateTimeFormat {
 }
 
 /** Wall-clock date and time of an instant in a timezone. */
-function wallPartsOf(instant: Date, timezone: string): WallParts {
+export function wallPartsOf(instant: Date, timezone: string): WallParts {
   const out: Record<string, number> = {};
   for (const part of formatterFor(timezone).formatToParts(instant)) {
     if (part.type !== "literal") out[part.type] = Number(part.value);
@@ -82,7 +82,7 @@ function wallPartsOf(instant: Date, timezone: string): WallParts {
 }
 
 /** Offset of the timezone from UTC at an instant, in milliseconds (positive east of UTC). */
-function offsetAt(instant: Date, timezone: string): number {
+export function offsetAt(instant: Date, timezone: string): number {
   const wall = wallPartsOf(instant, timezone);
   const wallAsUtc = Date.UTC(wall.year, wall.month - 1, wall.day, wall.hour, wall.minute, wall.second);
   const wholeSecondInstant = Math.floor(instant.getTime() / 1000) * 1000;
