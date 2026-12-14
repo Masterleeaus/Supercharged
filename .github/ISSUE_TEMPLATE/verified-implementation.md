@@ -1,6 +1,6 @@
 ---
-name: "Implementation issue — verified checklist"
-about: "Track implementation, tests, release evidence and closure criteria."
+name: "Implementation issue — verified outcome"
+about: "Track implementation scope, acceptance criteria, tests and release evidence."
 title: ""
 labels: []
 assignees: []
@@ -10,15 +10,16 @@ assignees: []
 Describe the specific outcome and why it matters. Link related issues and canonical owners.
 
 ## Scope and dependencies
-Identify the actual source paths, integrations, security or privacy constraints, and existing behavior to preserve.
+Identify actual source paths, integrations, security or privacy constraints, and existing behaviour to preserve.
 
-## Implementation tasks
-- [ ] Inspect the current code and reproduce or confirm the gap with evidence.
-- [ ] Implement the smallest separately reviewable functional change.
-- [ ] Implement remaining required functionality and integration boundaries.
-- [ ] Add or update automated tests, including error and permission cases.
-- [ ] Run relevant tests and required CI checks; link passing evidence.
-- [ ] Document affected contracts, deployment/rollback, and PR/commit references.
+## Optional implementation tasks
+Add a checklist only when it helps coordinate this issue. Keep each task specific and independently verifiable. A checklist is not a separate closure gate.
+
+## Acceptance criteria
+List observable outcomes, including relevant functionality, error handling, permissions, security, privacy and regression requirements.
+
+## Verification evidence
+Link test commands/results, required CI, staging evidence and PR/commit references. Record deferred work as a separate actionable issue.
 
 ## Definition of done
-Every checkbox must correspond to completed **verified** work. Keep tasks unchecked when work, review, or test evidence is missing. The issue-closure workflow reopens issues closed with missing or unchecked tasks.
+Close when this issue's actual acceptance criteria are verified and sufficient evidence is recorded. Do not automatically reopen an issue because optional tasks are unchecked or a checklist is absent.
