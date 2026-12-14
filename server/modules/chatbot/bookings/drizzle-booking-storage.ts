@@ -247,7 +247,7 @@ export const bookingQueries = {
     );
   },
 
-  /** Same-company, active, undeleted staff (#630). Uses the SECURITY DEFINER check from migration 0045. */
+  /** Same-company, active, undeleted staff (#630). Uses the SECURITY DEFINER check from migration 0052. */
   staffIsActive(db: Executor, companyId: string, userId: string) {
     return db.execute(sql`select public.chatbot_booking_staff_is_active(${companyId}::uuid, ${userId}) as active`);
   },

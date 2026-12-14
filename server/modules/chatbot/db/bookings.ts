@@ -91,9 +91,9 @@ export const chatbotAppointments = pgTable(
     status: varchar("status", { length: 16 }).notNull().default("confirmed"), // confirmed | waitlisted | cancelled
     statusReason: varchar("status_reason", { length: 500 }),
     metadata: jsonb("metadata").$type<Record<string, unknown>>(),
-    // Issue #630 (migration 0045). The staff member (users.id) the booking is with; null for a calendar-only booking.
+    // Issue #630 (migration 0052). The staff member (users.id) the booking is with; null for a calendar-only booking.
     staffUserId: varchar("staff_user_id"),
-    // Price worked out on the server, in cents. Both null or both set (CHECK in 0045).
+    // Price worked out on the server, in cents. Both null or both set (CHECK in 0052).
     priceCents: integer("price_cents"),
     currency: varchar("currency", { length: 3 }),
     // Migration 0053: the catalogue service and its version that priced the booking. Both null or both set; fixed once set.

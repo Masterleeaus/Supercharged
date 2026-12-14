@@ -77,7 +77,7 @@ export interface AppointmentRecord {
   updatedAt: Date;
 }
 
-/** Who cancelled a booking (#630, migration 0045). */
+/** Who cancelled a booking (#630, migration 0052). */
 export const CANCEL_ACTORS = ["customer", "owner", "system"] as const;
 export type CancelActor = (typeof CANCEL_ACTORS)[number];
 

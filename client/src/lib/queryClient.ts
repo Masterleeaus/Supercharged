@@ -11,6 +11,7 @@
  */
 import { QueryClient, QueryFunction } from "@tanstack/react-query";
 import { AuthStorage } from "./auth-storage";
+import { checkedWorkspaceAuthorization } from "./workspace-company-request";
 
 let isRefreshing = false;
 let refreshPromise: Promise<boolean> | null = null;
@@ -160,6 +161,7 @@ export async function apiRequest(
   method: string,
   url: string,
   data?: unknown | undefined,
+  options?: { expectedCompanyId: string },
 ): Promise<Response> {
   await ensureValidToken();
   
@@ -169,10 +171,12 @@ export async function apiRequest(
     headers["Content-Type"] = "application/json";
   }
   
-  const authHeader = AuthStorage.getAuthHeader();
-  if (authHeader) {
-    headers["Authorization"] = authHeader;
-  }
+  const captureAuthorization = () => {
+    const header = AuthStorage.getAuthHeader();
+    if (options) headers["Authorization"] = checkedWorkspaceAuthorization(header, options.expectedCompanyId);
+    else if (header) headers["Authorization"] = header;
+  };
+  captureAuthorization();
 
   let res = await fetch(url, {
     method,
@@ -185,10 +189,7 @@ export async function apiRequest(
   if (res.status === 401 && AuthStorage.isAuthenticated()) {
     const refreshed = await refreshAccessToken();
     if (refreshed) {
-      const newAuthHeader = AuthStorage.getAuthHeader();
-      if (newAuthHeader) {
-        headers["Authorization"] = newAuthHeader;
-      }
+      captureAuthorization();
       res = await fetch(url, {
         method,
         headers,

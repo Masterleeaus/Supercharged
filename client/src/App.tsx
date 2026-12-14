@@ -42,6 +42,7 @@ import Agents from "@/pages/Agents";
 import Voices from "@/pages/Voices";
 import PhoneNumbers from "@/pages/PhoneNumbers";
 import AllContacts from "@/pages/AllContacts";
+import CustomersPage from "@/pages/CustomersPage";
 import Settings from "@/pages/Settings";
 import Login from "@/pages/Login";
 import LandingPage from "@/pages/LandingPage";
@@ -333,6 +334,7 @@ function UserRouter() {
                 <Route path="/app/calls/:id" component={CallDetail} />
                 <Route path="/app/calls" component={Calls} />
                 <Route path="/app/contacts" component={AllContacts} />
+                <Route path="/app/customers" component={CustomersPage} />
                 <Route path="/app/analytics" component={Analytics} />
                 <Route path="/app/crm" component={CRMPage} />
                 <Route path="/app/tools/widgets" component={WidgetsPage} />
