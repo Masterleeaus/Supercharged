@@ -4,6 +4,7 @@
 import { BRIDGE_EVENTS } from '../../connectors/bridge/events.ts';
 import { actionSpec } from './actions.ts';
 import { FIELD_PATH_RE } from './conditions.ts';
+import { definitionShapeError } from './definition-shape.ts';
 import { COMPARE_OPS, SMART_TASK_TEAMS, type Condition, type SmartTaskDefinition } from './types.ts';
 
 export interface ValidationIssue {
@@ -48,6 +49,8 @@ function text(v: unknown, min: number, max: number): boolean {
 }
 
 export function validateSmartTask(input: unknown): { ok: boolean; errors: ValidationIssue[] } {
+  const shapeError = definitionShapeError(input);
+  if (shapeError) return { ok: false, errors: [shapeError] };
   const errors: ValidationIssue[] = [];
   const err = (path: string, message: string) => errors.push({ path, message });
   if (!isPlainObject(input)) return { ok: false, errors: [{ path: '', message: 'a Smart Task must be an object' }] };
@@ -91,6 +94,7 @@ export function validateSmartTask(input: unknown): { ok: boolean; errors: Valida
       if (!isPlainObject(raw)) return err(path, 'must be an object');
       const s = raw as Record<string, unknown>;
       if (typeof s.id !== 'string' || !ID_RE.test(s.id) || s.id.length > 40) err(`${path}.id`, 'use lowercase letters, digits and single hyphens');
+      else if (['escalation', 'constructor', 'prototype'].includes(s.id)) err(`${path}.id`, 'reserved step id');
       else if (stepIds.has(s.id)) err(`${path}.id`, `step id "${s.id}" is used twice`);
       if (s.kind === 'action') {
         const spec = actionSpec(s.action as string);
@@ -101,7 +105,7 @@ export function validateSmartTask(input: unknown): { ok: boolean; errors: Valida
             for (const [key, ref] of Object.entries(s.input)) {
               const p = `${path}.input.${key}`;
               if (!/^[a-z][a-zA-Z0-9]*$/.test(key)) err(p, 'input names use camelCase letters and digits');
-              if (!isPlainObject(ref)) err(p, 'must be { fact } or { literal }');
+              if (!isPlainObject(ref) || Object.keys(ref).length !== 1) err(p, 'must be exactly one of { fact } or { literal }');
               else if ('fact' in ref) validateFieldRef(ref.fact, p, stepIds, err);
               else if ('literal' in ref) {
                 const v = ref.literal;
@@ -183,7 +187,8 @@ function validateTrigger(trigger: unknown, err: (p: string, m: string) => void):
 /** A fact path, or `steps.<earlier-step>.<field>`. */
 function validateFieldRef(field: unknown, path: string, earlierSteps: ReadonlySet<string>, err: (p: string, m: string) => void): void {
   if (typeof field !== 'string' || !FIELD_PATH_RE.test(field)) return err(path, 'use a dotted field path like booking.status');
-  if (field === 'companyId' || field.endsWith('.companyId')) return err(path, 'the company comes from the session, never from facts');
+  if (field.split('.').some((segment) => ['__proto__', 'prototype', 'constructor'].includes(segment))) return err(path, 'use a safe dotted field path');
+  if (field.split('.').includes('companyId')) return err(path, 'the company comes from the session, never from facts');
   if (field.startsWith('steps.')) {
     const stepId = field.split('.')[1];
     if (!earlierSteps.has(stepId)) err(path, `refers to step "${stepId}", which does not come earlier`);
@@ -198,7 +203,7 @@ function validateCondition(raw: unknown, path: string, earlierSteps: ReadonlySet
   if (c.op === 'exists' || c.op === 'missing') {
     if (c.value !== undefined) err(`${path}.value`, `${c.op} takes no value`);
   } else if (c.op === 'in') {
-    if (!Array.isArray(c.value) || c.value.length === 0 || c.value.length > 20) err(`${path}.value`, 'in needs a list of 1 to 20 values');
+    if (!Array.isArray(c.value) || c.value.length === 0 || c.value.length > 20 || !c.value.every((v) => ['string', 'number', 'boolean'].includes(typeof v))) err(`${path}.value`, 'in needs a list of 1 to 20 scalar values');
   } else if (['gt', 'gte', 'lt', 'lte'].includes(c.op as string)) {
     if (typeof c.value !== 'number') err(`${path}.value`, `${c.op} needs a number`);
   } else if (!['string', 'number', 'boolean'].includes(typeof c.value)) {
