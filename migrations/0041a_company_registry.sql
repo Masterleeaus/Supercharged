@@ -181,11 +181,15 @@ BEGIN
   IF to_regclass('public.company_role_changes') IS NOT NULL THEN
     ALTER TABLE public.company_role_changes ENABLE ROW LEVEL SECURITY;
     DROP POLICY IF EXISTS company_role_changes_tenant_boundary ON public.company_role_changes;
+    DROP POLICY IF EXISTS company_role_changes_tenant_insert ON public.company_role_changes;
     CREATE POLICY company_role_changes_tenant_boundary ON public.company_role_changes
-      FOR ALL TO desk_app
-      USING (company_id = NULLIF(current_setting('app.company_id', true), '')::uuid)
+      FOR SELECT TO desk_app
+      USING (company_id = NULLIF(current_setting('app.company_id', true), '')::uuid);
+    CREATE POLICY company_role_changes_tenant_insert ON public.company_role_changes
+      FOR INSERT TO desk_app
       WITH CHECK (company_id = NULLIF(current_setting('app.company_id', true), '')::uuid);
-    GRANT SELECT, INSERT, UPDATE, DELETE ON public.company_role_changes TO desk_app;
+    REVOKE UPDATE, DELETE, TRUNCATE ON public.company_role_changes FROM desk_app;
+    GRANT SELECT, INSERT ON public.company_role_changes TO desk_app;
     GRANT USAGE, SELECT ON SEQUENCE public.company_role_changes_id_seq TO desk_app;
     IF migration_role <> 'desk_app' THEN
       DROP POLICY IF EXISTS company_role_changes_migration_role_access ON public.company_role_changes;
