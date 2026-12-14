@@ -115,7 +115,7 @@ Current integrated delivery is tracked in [Supercharged-native identity and tena
 
 ## Parallel AI development — 14 December 2026
 
-The next 30 days use a coordinated three-agent delivery model: ChatGPT coordinates architecture, issue decomposition, independent review and integration; Claude account 1 focuses on platform foundations; Claude account 2 focuses on donor/domain consolidation. This changes delivery capacity and ownership, not product architecture or release standards.
+The next 30 days use a coordinated three-agent delivery model: ChatGPT coordinates architecture, issue decomposition, independent review and integration; Claude account 1 focuses on native auth/tenancy and required platform foundations; Claude account 2 focuses only on the Sorted/Scheduled MVP slices. Skilled, general connectors and advanced AI are Post-MVP (#637). This changes delivery capacity and ownership, not product architecture or release standards.
 
 - [Parallel AI execution guide](docs/AI_EXECUTION/README.md) — ownership, claiming, branch/PR protocol, integration cadence and quality gates.
 - [ChatGPT operating guide](docs/AI_EXECUTION/CHATGPT.md)
