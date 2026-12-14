@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from "react";
+import { StarterServiceSuggestions } from "@/components/business/StarterServiceSuggestions";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
 import { Button } from "@/components/ui/button";
@@ -43,6 +44,7 @@ function ServiceForm({ initial, edit, busy, save, cancel }: { initial: ServiceFi
 function Catalogue({ companyId }: { companyId: string }) {
   const client = useQueryClient();
   const [editing,setEditing] = useState<"new" | Service | null>(null);
+  const [starterFields,setStarterFields] = useState<ServiceFields | null>(null);
   const [search,setSearch] = useState("");
   const [includeInactive,setIncludeInactive] = useState(false);
   const key = ["business-services",companyId] as const;
@@ -59,10 +61,12 @@ function Catalogue({ companyId }: { companyId: string }) {
     retry:false,
   });
   const busy=mutation.isPending;
-  const open=(value:"new"|Service|null)=>{mutation.reset();setEditing(value);};
+  const open=(value:"new"|Service|null)=>{mutation.reset();setStarterFields(null);setEditing(value);};
+  const chooseStarter=(fields:ServiceFields)=>{if(busy || editing!==null)return;mutation.reset();setStarterFields(fields);setEditing("new");};
   const rows=query.isSuccess?query.data.filter(s=>s.name.toLowerCase().includes(search.trim().toLowerCase())):[];
   return <div className="space-y-5">
     <header className="flex flex-wrap items-start justify-between gap-4"><div><h1 className="text-2xl font-semibold">Services</h1><p className="text-muted-foreground">One service catalogue for bookings, quotes and jobs.</p></div><Button disabled={busy} onClick={()=>open("new")}>Add service</Button></header>
+    <StarterServiceSuggestions companyId={companyId} disabled={busy || editing!==null} onChoose={chooseStarter}/>
     <ErrorNotice error={mutation.error}/>
     {mutation.isError && <Button variant="outline" disabled={busy} onClick={async()=>{open(null);await client.invalidateQueries({queryKey:key});}}>Reload catalogue and discard unsaved changes</Button>}
     <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,2fr)_minmax(16rem,1fr)]">
@@ -83,7 +87,7 @@ function Catalogue({ companyId }: { companyId: string }) {
       </Card>
       <Card className="space-y-4 p-4 md:p-6">
         <h2 className="text-lg font-semibold">{editing==="new"?"New service":editing?"Edit service":"Service details"}</h2>
-        {editing ? <ServiceForm key={editing==="new"?"new":editing.id+":"+editing.version} initial={editing==="new"?emptyService():serviceFields(editing)} edit={editing==="new"?null:{id:editing.id,version:editing.version}} busy={busy} save={input=>mutation.mutate(input)} cancel={()=>open(null)}/> : <p className="text-sm text-muted-foreground">Choose a service to edit or add a new one. Deactivate a service rather than deleting its history.</p>}
+        {editing ? <ServiceForm key={editing==="new"?"new":editing.id+":"+editing.version} initial={editing==="new"?(starterFields??emptyService()):serviceFields(editing)} edit={editing==="new"?null:{id:editing.id,version:editing.version}} busy={busy} save={input=>mutation.mutate(input)} cancel={()=>open(null)}/> : <p className="text-sm text-muted-foreground">Choose a service to edit or add a new one. Deactivate a service rather than deleting its history.</p>}
       </Card>
     </div>
   </div>;
