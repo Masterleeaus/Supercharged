@@ -102,14 +102,23 @@ export function verifyInboundEvent(input: {
   maxAgeMs?: number;
 }): EventEnvelope {
   const { raw, route, nowMs } = input;
-  const maxAgeMs = input.maxAgeMs ?? DEFAULT_MAX_EVENT_AGE_MS;
+  const maxAgeMs = input.maxAgeMs === undefined ? DEFAULT_MAX_EVENT_AGE_MS : input.maxAgeMs;
+  // Invalid time policy must never disable stale-event rejection.
+  if (!Number.isSafeInteger(nowMs) || nowMs < 0 || !Number.isSafeInteger(maxAgeMs) || maxAgeMs < 0) {
+    throw new EventRejectedError('stale_event');
+  }
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) throw new EventRejectedError('invalid_envelope');
   const envelope = raw as Record<string, unknown>;
   if (!shapeOk(envelope)) throw new EventRejectedError('invalid_envelope');
 
   const { signature, ...unsigned } = envelope;
   if (typeof signature !== 'string' || !SIGNATURE.test(signature)) throw new EventRejectedError('bad_signature');
-  const active = route.keys.filter((k) => k.notBeforeMs <= nowMs && nowMs < k.notAfterMs);
+  const active = route.keys.filter((k) =>
+    typeof k.secret === 'string' && k.secret.length >= MIN_SECRET_LENGTH &&
+    Number.isSafeInteger(k.notBeforeMs) && k.notBeforeMs >= 0 &&
+    Number.isSafeInteger(k.notAfterMs) && k.notAfterMs > k.notBeforeMs &&
+    k.notBeforeMs <= nowMs && nowMs < k.notAfterMs,
+  );
   if (active.length === 0) throw new EventRejectedError('no_active_key');
   const given = Buffer.from(signature, 'hex');
   let verified = false;
