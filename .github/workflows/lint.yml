@@ -27,4 +27,10 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      - name: Fetch exact baseline revision
+        env:
+          LINT_BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: git fetch --no-tags --depth=1 origin "$LINT_BASE_SHA"
       - run: node scripts/check-lint-baseline.mjs
+        env:
+          LINT_BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
