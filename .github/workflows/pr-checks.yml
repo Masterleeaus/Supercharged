@@ -6,6 +6,15 @@ on:
   push:
     branches: [main]
 
+# Cancel obsolete PR heads, but never cancel an individual main verification run.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  # npm still performs a clean lockfile-verified install; prefer the existing cache.
+  npm_config_prefer_offline: 'true'
+
 permissions:
   contents: read
 
@@ -69,40 +78,24 @@ jobs:
       - run: npm run build
 
   typecheck-required:
-    # Gating, one job per area. Each area is checked on its own (scripts/typecheck-area.mjs);
-    # whole-repo tsc is not run here. Add an area only after it prints 0 errors locally.
-    # See issues #122 and #317.
-    name: Typecheck ${{ matrix.area }}
+    # Every original area remains a separate check invocation. Grouping amortizes
+    # checkout/npm ci and reduces contention for hosted runners across active PRs.
+    name: Typecheck areas (${{ matrix.group }})
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
-        area:
-          - server/middleware
-          - server/lib
-          - server/plugins
-          - server/demo-mode
-          - server/infrastructure
-          - client/src/contexts
-          - client/src/lib
-          - client/src/widget
-          - client/src/i18n
-          - client/src/pages
-          - client/src/components
-          - server/services
-          - server/routes
-          - server/modules
-          - server/engines
-          - client/src/hooks
-          - client-src-root
-          - server-root
-          - server/utils
-          - server/storage
-          - server/integrations
-          - server/scripts
-          - server/workforce
-          - server/connectors
-          - shared
+        include:
+          - group: server-a
+            areas: server/middleware server/modules server/utils server/demo-mode server/connectors
+          - group: server-b
+            areas: server/lib server/services server/scripts server/plugins server/workforce
+          - group: server-c
+            areas: server/routes server-root server/storage server/engines server/integrations
+          - group: client-a
+            areas: client/src/pages client/src/hooks client/src/widget client/src/i18n server/infrastructure
+          - group: client-b
+            areas: client/src/components client/src/contexts client/src/lib client-src-root shared
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -110,7 +103,18 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - run: node scripts/typecheck-area.mjs "${{ matrix.area }}"
+      - name: Check each area (report all failures)
+        env:
+          TYPECHECK_AREAS: ${{ matrix.areas }}
+        shell: bash
+        run: |
+          status=0
+          for area in $TYPECHECK_AREAS; do
+            echo "::group::Typecheck $area"
+            node scripts/typecheck-area.mjs "$area" || status=1
+            echo "::endgroup::"
+          done
+          exit "$status"
 
   typecheck:
     name: Typecheck (full)
