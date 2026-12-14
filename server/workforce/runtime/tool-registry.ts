@@ -91,6 +91,8 @@ const TOOL_CATEGORIES: readonly string[] = ['money', 'customer_send', 'delete', 
 
 export interface ToolHandlerContext {
   companyId: CompanyId;
+  /** Normalized human identity from the registry invocation, not tool parameters. */
+  humanActorId?: string;
   signal: AbortSignal;
   /**
    * The idempotency key of this write call, when it has one. A retry of the same call carries the same key, so the
@@ -654,6 +656,7 @@ export function createToolRegistry(options: ToolRegistryOptions): ToolRegistry {
     params: Record<string, unknown>,
     idem: IdemClaim | null,
     db: SqlExecutor | undefined,
+    humanActorId: string | undefined,
   ): Promise<AttemptRun> {
     const toolId = definition.id;
     const isWrite = (definition.access ?? 'write') === 'write';
@@ -663,7 +666,7 @@ export function createToolRegistry(options: ToolRegistryOptions): ToolRegistry {
 
     const handler: ToolHandler = async (input, context) => {
       try {
-        return await definition.handler(input, { ...context, idempotencyKey: idem?.providerKey, db });
+        return await definition.handler(input, { ...context, idempotencyKey: idem?.providerKey, db, ...(humanActorId ? { humanActorId } : {}) });
       } catch (error) {
         transient = isTransientError(error);
         failure = errorText(error);
@@ -783,7 +786,7 @@ export function createToolRegistry(options: ToolRegistryOptions): ToolRegistry {
               },
             };
             try {
-              return await runAttempts(companyId, definition, params, idem, scoped);
+              return await runAttempts(companyId, definition, params, idem, scoped, base.actorKind === 'human' ? base.actorId ?? undefined : undefined);
             } finally {
               open = false;
             }
@@ -794,7 +797,7 @@ export function createToolRegistry(options: ToolRegistryOptions): ToolRegistry {
         attempted = null;
       }
     } else {
-      attempted = await runAttempts(companyId, definition, params, idem, undefined);
+      attempted = await runAttempts(companyId, definition, params, idem, undefined, base.actorKind === 'human' ? base.actorId ?? undefined : undefined);
     }
 
     const finish = async (data: Record<string, unknown>): Promise<void> => {

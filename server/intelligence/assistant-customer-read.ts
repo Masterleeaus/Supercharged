@@ -1,5 +1,6 @@
 import { prepareLocalRequest } from './prepare-request.ts';
 import { projectReadCatalogue } from './read-catalogue.ts';
+import { businessCountBindings, JOB_COUNT_TOOL, OVERDUE_COUNT_TOOL } from './assistant-business-read.ts';
 import type { TrustedContext } from './contracts.ts';
 import type { ToolRegistry, ToolDefinition } from '../workforce/runtime/tool-registry.ts';
 import type { TenantQueryClient } from '../infrastructure/database/tenant-context.ts';
@@ -35,7 +36,7 @@ export function customerCountDefinition(read: (companyId: string, signal: AbortS
 }
 
 export type AssistantReadAnswer =
-  | { kind: 'answer'; text: string; count: number; source: 'clients' }
+  | { kind: 'answer'; text: string; count: number; source: 'clients' | 'work_orders' | 'service_invoices' }
   | { kind: 'unsupported' | 'unavailable' };
 
 /** Called ONLY after native authentication and current customer-directory membership check.
@@ -43,14 +44,18 @@ export type AssistantReadAnswer =
 export async function answerCustomerRead(registry: ToolRegistry | null, context: TrustedContext, text: unknown): Promise<AssistantReadAnswer> {
   if (!registry) return { kind: 'unavailable' };
   try {
-    const definitions = projectReadCatalogue(registry, [{ name: CUSTOMER_COUNT_TOOL, aliases }]);
+    const definitions = projectReadCatalogue(registry, [{ name: CUSTOMER_COUNT_TOOL, aliases }, ...businessCountBindings]);
     if (!definitions.length) return { kind: 'unavailable' };
     const prepared = prepareLocalRequest(context, text, definitions, []);
-    if (prepared.kind !== 'prepared' || prepared.intent.name !== CUSTOMER_COUNT_TOOL || Object.keys(prepared.intent.slots).length !== 0) return { kind: 'unsupported' };
-    const result = await registry.invoke({ companyId: context.companyId, actor: { kind: 'human', userId: context.actorId }, toolId: CUSTOMER_COUNT_TOOL, params: {} });
-    if (result.outcome !== 'executed' || result.toolId !== CUSTOMER_COUNT_TOOL || result.truncated || !validCount(result.output?.count)) return { kind: 'unavailable' };
+    if (prepared.kind !== 'prepared' || Object.keys(prepared.intent.slots).length !== 0) return { kind: 'unsupported' };
+    const toolId = prepared.intent.name;
+    if (toolId !== CUSTOMER_COUNT_TOOL && toolId !== JOB_COUNT_TOOL && toolId !== OVERDUE_COUNT_TOOL) return { kind: 'unsupported' };
+    const result = await registry.invoke({ companyId: context.companyId, actor: { kind: 'human', userId: context.actorId }, toolId, params: {} });
+    if (result.outcome !== 'executed' || result.toolId !== toolId || result.truncated || !validCount(result.output?.count)) return { kind: 'unavailable' };
     const count = result.output.count;
-    return { kind: 'answer', text: 'Your company has ' + count + (count === 1 ? ' customer.' : ' customers.'), count, source: 'clients' };
+    const noun = toolId === CUSTOMER_COUNT_TOOL ? 'customer' : toolId === JOB_COUNT_TOOL ? 'job' : 'overdue invoice';
+    const source = toolId === CUSTOMER_COUNT_TOOL ? 'clients' : toolId === JOB_COUNT_TOOL ? 'work_orders' : 'service_invoices';
+    return { kind: 'answer', text: 'Your company has ' + count + ' ' + noun + (count === 1 ? '.' : 's.'), count, source };
   } catch {
     return { kind: 'unavailable' };
   }
