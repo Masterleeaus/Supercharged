@@ -124,6 +124,17 @@ test('company registry backfills existing IDs, enforces FKs and isolates company
     }
     await asCompanyA(() => assert.rejects(client.query('TRUNCATE company_role_changes'), { code: '42501' }));
 
+    // The migration role is also prevented from rewriting or truncating audit history.
+    await assert.rejects(
+      client.query('UPDATE company_role_changes SET new_role = $1 WHERE company_id = $2', ['member', A]),
+      { code: '42501' },
+    );
+    await assert.rejects(
+      client.query('DELETE FROM company_role_changes WHERE company_id = $1', [A]),
+      { code: '42501' },
+    );
+    await assert.rejects(client.query('TRUNCATE company_role_changes'), { code: '42501' });
+
     await client.query(readMigration('0041a_company_registry', 'down'));
     const retained = await client.query('SELECT count(*)::int AS count FROM companies');
     assert.equal(retained.rows[0].count, 2, 'rollback retains company identity records');
