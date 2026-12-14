@@ -28,6 +28,7 @@ import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { usePluginStatus } from "@/hooks/use-plugin-status";
 import { AuthStorage } from "@/lib/auth-storage";
+import { TeamInvitations } from "@/components/team/TeamInvitations";
 import { useBranding } from "@/components/BrandingProvider";
 import {
   AlertDialog,
@@ -418,6 +419,10 @@ export default function Settings() {
               {t('settings.frontDesk.tab', 'Front Desk')}
             </TabsTrigger>
           )}
+          <TabsTrigger value="team" data-testid="tab-team">
+            <Users className="h-4 w-4 mr-2" />
+            {t('team.tab', 'Team')}
+          </TabsTrigger>
           {/* Notifications tab hidden */}
           <TabsTrigger value="account" data-testid="tab-account">{t('settings.account')}</TabsTrigger>
         </TabsList>
@@ -624,6 +629,10 @@ export default function Settings() {
         )}
 
         {/* Notifications tab content hidden */}
+
+        <TabsContent value="team" className="space-y-6">
+          <TeamInvitations />
+        </TabsContent>
 
         <TabsContent value="account" className="space-y-6">
           <Card className="p-6">

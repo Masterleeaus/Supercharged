@@ -103,6 +103,10 @@ const MIGRATIONS = [
   { file: '0039_drop_central_signin.sql', required: true },
   // Issue #471 phase 2: copy users.company_id into memberships before sign-in reads them.
   { file: '0040_backfill_user_company_memberships.sql', required: true },
+  // Issue #471 phase 3: company roles and email invitations.
+  { file: '0041_company_invitations.sql', required: true },
+  // #471/#629: canonical company registry, legacy-ID reconciliation and tenant RLS.
+  { file: '0041a_company_registry.sql', required: true },
 ];
 
 const migrationPath = (file) => resolve(rootDir, 'migrations', file);
