@@ -45,16 +45,16 @@ How:
 
 ## Retention and deletion
 
-Default period: **90 days after 0039 ran** (the `archived_at` date). That is long enough to roll back the
-removal of Central sign-in if something was missed, and nothing else needs these rows. This period is a
-proposal for the owner to confirm or change.
+Period: **30 days after 0039 ran** (the `archived_at` date), chosen by the owner on 14 December 2026. That
+leaves time to roll back the removal of Central sign-in if something was missed, and nothing else needs these
+rows.
 
 After the period, the operator deletes the archive as the owner role:
 
 ```sql
 BEGIN;
-DELETE FROM central_signin_archive WHERE archived_at < now() - interval '90 days';
-DELETE FROM central_signin_archive_runs WHERE archived_at < now() - interval '90 days';
+DELETE FROM central_signin_archive WHERE archived_at < now() - interval '30 days';
+DELETE FROM central_signin_archive_runs WHERE archived_at < now() - interval '30 days';
 COMMIT;
 ```
 

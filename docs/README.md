@@ -11,6 +11,7 @@ AI workforce, communications, connectors, audited workflow execution and automat
 - [AI workforce architecture](AI_WORKFORCE_ARCHITECTURE.md): agent execution policy, connectors, communications and security gates.
 
 - [Repository README](../README.md): scope, implemented versus planned capabilities, current blockers and developer entry point.
+- [MVP scope](MVP_SCOPE.md): minimum first-release workflow, acceptance gates and explicit Post-MVP exclusions.
 - [Unified workspace architecture](UNIFIED_WORKSPACE_ARCHITECTURE.md): current one-app target, native identity, donor migration workstreams and Front Desk boundary.
 - [Open issues](https://github.com/Masterleeaus/Supercharged/issues?q=is%3Aissue+is%3Aopen): active work and evidence-backed checklists.
 - [Installation](../INSTALLATION.md), [mode guide](modes/README.md) and [source provenance](../source/README.md).
