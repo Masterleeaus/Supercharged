@@ -1,3 +1,11 @@
+# ARCHIVED — Central/Logto SSO design
+
+> This document describes a retired identity-provider design. Do not implement, deploy, or reactivate Central OIDC or Logto based on this historical material.
+>
+> **Current decision (14 December 2026):** Supercharged is the only Titan Zero business application and owns native authentication, sessions, company membership, permissions and entitlements. The public website is https://titanzero.io; Supercharged registration/login/workspace is https://titanzero.pro. Central and Logto are retired from the target architecture. See [#471](https://github.com/Masterleeaus/Supercharged/issues/471), [#632](https://github.com/Masterleeaus/Supercharged/issues/632) and [master roadmap #615](https://github.com/Masterleeaus/Supercharged/issues/615).
+
+---
+
 # Supercharged — Central SSO adapter integration
 
 Central issue #25 requires real Supercharged authentication with its own

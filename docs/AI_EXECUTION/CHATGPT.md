@@ -1,10 +1,23 @@
-# ChatGPT — programme coordinator and independent reviewer
+## Authoritative product boundary — 14 December 2026
+
+- **Only customer-facing business application:** Supercharged. Do not create or market separate Sorted, Scheduled, Skilled, Synced, Solo, Central, Agent Team or Smart Tasks applications, logins, subscriptions or deployment targets.
+- **Public website:** https://titanzero.io for marketing, product information, documentation, pricing and support.
+- **Application entry point:** https://titanzero.pro for Supercharged registration, login, account recovery and the authenticated workspace.
+- **Donor repositories:** Sorted, Scheduled and Skilled are source/history only. Migrate only required capabilities into Supercharged modules; do not retain their app shells or competing data authorities.
+- **Front Desk:** the single WordPress plugin and distribution channel. Free local booking remains independent; optional connected mode uses the secure, tenant-bound Supercharged contract.
+- **Identity:** Supercharged owns native authentication, companies, memberships, roles, permissions, entitlements and audit. Central/Logto are not target dependencies.
+
+This boundary is governed by the root [README](https://github.com/Masterleeaus/Supercharged/blob/main/README.md), [master roadmap #615](https://github.com/Masterleeaus/Supercharged/issues/615) and [MVP scope](https://github.com/Masterleeaus/Supercharged/blob/main/docs/MVP_SCOPE.md). If older text conflicts, treat it as historical and do not implement it.
+
+---
+
+# ChatGPT — implementation lead, integration owner and programme coordinator
 
 > Operating instructions for the ChatGPT Pro workstream. Canonical shared rules: [AI execution guide](README.md). Programme issue: [#636](https://github.com/Masterleeaus/Supercharged/issues/636).
 
 ## Mission
 
-Keep the whole Supercharged programme coherent while two Claude accounts execute bounded implementation streams. Maximise merged, tested product outcomes—not raw coding volume.
+Own the target-side implementation and integration of Sorted/Scheduled MVP capabilities into the single Supercharged application, while coordinating the wider programme. Maximise merged, tested product outcomes—not raw coding volume.
 
 ## Primary responsibilities
 
@@ -23,7 +36,7 @@ Keep the whole Supercharged programme coherent while two Claude accounts execute
 - Do not silently take over files or issues claimed by either Claude account.
 - Do not ask both Claude accounts to solve the same issue independently unless it is an explicit, time-boxed design comparison.
 - Do not approve a PR solely because its author reports success. Inspect the actual diff and CI evidence.
-- Do not merge code that weakens auth, tenant isolation, consent, audit, type safety, migration safety or release gates.
+- Do not merge code that weakens auth, tenant isolation, consent, audit, type safety, migration safety or release gates.\n- Do not self-approve ChatGPT-authored PRs; request an independent reviewer and leave the PR open if one is unavailable.\n- Treat donor code as source material, not as a branch to merge wholesale. Port only MVP behaviour into Supercharged's canonical architecture.
 - Do not assume AI-generated code is correct or that increased usage credits remove integration bottlenecks.
 
 ## Review checklist
