@@ -26,6 +26,23 @@ function snapshot(b){
 }
 function sameBooking(q,b){return q.serviceId===b.serviceId&&q.serviceVersion===b.serviceVersion&&q.bookingVersion===b.version&&time(q.bookingStartsAt)===time(b.startsAt)&&time(q.bookingEndsAt)===time(b.endsAt)&&(q.bookingStaffUserId??null)===(b.staffUserId??null)&&q.currency===b.currency&&q.subtotalCents===b.priceCents&&q.durationMinutes===b.durationMinutes;}
 function sameRequest(q,i){return ['clientId','propertyId','serviceId','taxRateBps','notes'].every(k=>q[k]===i[k])&&(q.expiresAt==null?null:time(q.expiresAt))===(i.expiresAt==null?null:time(i.expiresAt));}
+// Lock the booking before the quote, matching creation and job handoff.
+ // Re-read the link under the quote lock; a concurrent initial link must not
+ // turn an ordinary quote transition into an unchecked booking transition.
+export async function lockQuoteForTransition(c,co,quoteId,next){
+ if(!validId(co)||!validId(quoteId))throw TypeError('Invalid quote identity');
+ co=co.toLowerCase();
+ const hint=(await c.query('SELECT booking_id AS "bookingId" FROM estimates WHERE company_id=$1 AND id=$2',[co,quoteId])).rows[0];
+ if(!hint)return null;
+ const raw=hint.bookingId==null?null:await lockBooking(c,co,hint.bookingId);
+ const q=(await c.query('SELECT '+quoteFields+',now() AS "transactionTime" FROM estimates WHERE company_id=$1 AND id=$2 FOR UPDATE',[co,quoteId])).rows[0];
+ if(!q)return null;
+ if(q.bookingId!==hint.bookingId)throw Error('Booking quote requires reconciliation');
+ if(q.bookingId!=null&&q.status!==next&&(next==='sent'||next==='approved')){
+  if(!raw||!sameBooking(q,snapshot(raw))||q.clientId!==raw.clientId||(q.propertyId??null)!==(raw.propertyId??null))throw Error('Booking quote requires reconciliation');
+ }
+ return q;
+}
 export function makeBookingQuoteStore({createQuote=createCatalogueQuote,createJob=createJobFromApprovedQuote,createVisit=createJobVisit,assignVisit=assignJobVisit,changeJob=changeWorkOrder}={}){
  async function bindBookingCustomer(c,co,bookingId,input,actor){
   bookingIdentity(co,bookingId);co=co.toLowerCase();
