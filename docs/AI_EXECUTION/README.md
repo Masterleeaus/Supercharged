@@ -72,7 +72,7 @@ Every PR description must include:
 ## Work sequencing
 
 1. Stabilise and verify the Supercharged-native identity/tenancy foundation (#471 and dependencies).
-2. Agree canonical module/API and schema ownership before MVP donor code migration (#629/#630); #631 is Post-MVP.
+2. Agree canonical module/API and schema ownership before MVP donor code migration (#629/#630); #631 Skilled learning and competency migration is Post-MVP.
 3. Deliver the optional minimal reactive Assistant only if it does not delay MVP (#474). Defer #476, #489 and #613 to Post-MVP.
 4. Deliver and test the MVP journey: customer/service → booking → quote → job → staff assignment → completion/evidence → invoice → payment status.
 5. Run cross-module regression, tenant isolation, migration reconciliation, security and production-readiness gates (#473).
@@ -103,6 +103,6 @@ The user reports USD 500 per week in temporary credits for each Claude account f
 - Platform auth/tenancy: [#471](https://github.com/Masterleeaus/Supercharged/issues/471).
 - Shared AI runtime: [#474](https://github.com/Masterleeaus/Supercharged/issues/474).
 - Connectors: [#476](https://github.com/Masterleeaus/Supercharged/issues/476).
-- Domain migrations: [#629](https://github.com/Masterleeaus/Supercharged/issues/629), [#630](https://github.com/Masterleeaus/Supercharged/issues/630), [#631](https://github.com/Masterleeaus/Supercharged/issues/631).
+- MVP domain migrations: [#629](https://github.com/Masterleeaus/Supercharged/issues/629), [#630](https://github.com/Masterleeaus/Supercharged/issues/630). Skilled migration [#631](https://github.com/Masterleeaus/Supercharged/issues/631) is Post-MVP.
 
 If this guide conflicts with the master roadmap on product scope, #615 wins. If an issue conflicts with the security/release gates, the gates win until the owner explicitly updates them.
