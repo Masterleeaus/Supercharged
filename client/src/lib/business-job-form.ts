@@ -35,10 +35,12 @@ export function visitStatusPayload(status: Exclude<VisitStatus,"scheduled">, not
 export const jobClosed = (status: JobStatus) => status === "completed" || status === "cancelled";
 export function visitActions(job: JobStatus, visit: Pick<Visit,"status"|"assignedUserId">): Exclude<VisitStatus,"scheduled">[] {
   if (jobClosed(job) || visit.status === "completed" || visit.status === "cancelled") return [];
-  if (!visit.assignedUserId) return ["cancelled"];
+  // Keep the parent lifecycle reachable: schedule the job before arrival and
+  // start the job before finishing its last active visit.
+  if (job === "draft" || !visit.assignedUserId) return ["cancelled"];
   if (visit.status === "scheduled") return ["arrived","cancelled"];
   if (visit.status === "arrived") return ["in_progress","cancelled"];
-  return visit.status === "in_progress" ? ["completed","cancelled"] : [];
+  return visit.status === "in_progress" ? (job === "in_progress" ? ["completed","cancelled"] : ["cancelled"]) : [];
 }
 export function jobActions(job: JobStatus, visits: Pick<Visit,"status"|"assignedUserId">[], completeList = true): Exclude<JobStatus,"draft">[] {
   if (jobClosed(job) || !completeList) return [];

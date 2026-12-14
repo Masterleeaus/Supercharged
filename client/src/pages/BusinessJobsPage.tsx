@@ -33,6 +33,8 @@ function VisitEditor({job,visit,busy,self,perform}:{job:Job;visit:Visit;busy:boo
       <p className="text-xs text-muted-foreground">Use the company member's canonical user ID. The server verifies active membership before assignment.</p>
       <div className="flex flex-wrap gap-2">{self&&<Button type="button" variant="outline" disabled={busy} onClick={()=>run(()=>({method:"PATCH",path:visitPath(job.id,visit.id,"assignment"),body:assignmentPayload(self.id)}))}>Assign to me</Button>}<Button type="submit" variant="outline" disabled={busy||!userId.trim()}>Assign staff</Button></div>
     </form>}
+    {job.status==="draft"&&visit.status==="scheduled"&&<p className="text-xs text-muted-foreground">Mark the job scheduled before recording arrival.</p>}
+    {job.status==="scheduled"&&visit.status==="in_progress"&&<p className="text-xs text-muted-foreground">Start the parent job before completing the visit.</p>}
     {confirm?<form className="space-y-3 border-t pt-3" onSubmit={e=>{e.preventDefault();run(()=>({method:"PATCH",path:visitPath(job.id,visit.id,"status"),body:visitStatusPayload(confirm,note)}));}}>
       <p className="text-sm">Confirm: {labels[confirm]} this visit.</p>
       {confirm==="completed"&&<Label className="grid gap-2">Completion evidence / work performed<Textarea value={note} onChange={e=>setNote(e.target.value)} maxLength={4000} required rows={4}/></Label>}

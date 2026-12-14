@@ -23,6 +23,8 @@ test('completion evidence is mandatory and only sent on completion',()=>{
 test('visit actions respect assignment and terminal state',()=>{
  assert.deepEqual(visitActions('draft',{status:'scheduled',assignedUserId:null}),['cancelled']);
  assert.deepEqual(visitActions('scheduled',{status:'scheduled',assignedUserId:A}),['arrived','cancelled']);
+ assert.deepEqual(visitActions('draft',{status:'scheduled',assignedUserId:A}),['cancelled']);
+ assert.deepEqual(visitActions('scheduled',{status:'in_progress',assignedUserId:A}),['cancelled']);
  assert.deepEqual(visitActions('in_progress',{status:'in_progress',assignedUserId:A}),['completed','cancelled']);
  assert.deepEqual(visitActions('completed',{status:'scheduled',assignedUserId:A}),[]);
 });
