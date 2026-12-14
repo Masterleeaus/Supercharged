@@ -230,8 +230,8 @@ try{
  const retried=await changeBooking('PATCH','','move-booking-0001',move,200);
  assert.equal(moved.version,2);assert.equal(retried.version,2);
  const visitPath='/jobs/'+bj.id+'/visits/'+bj.visitId;
- assert.equal((await call('PATCH',visitPath+'/status',owner,{status:'arrived'},409)).code,'JOB_NOT_SCHEDULED');
- await call('PATCH','/jobs/'+bj.id+'/status',owner,{status:'scheduled'});
+ // Booking conversion already schedules its parent atomically; arrival is valid.
+ assert.equal((await db.query('SELECT status FROM work_orders WHERE company_id=$1 AND id=$2',[A,bj.id])).rows[0].status,'scheduled');
  await call('PATCH',visitPath+'/status',owner,{status:'arrived'});
  const blocked=await changeBooking('POST','/cancel','cancel-booking-0001',{expectedVersion:2},409);
  assert.match(blocked.error,/Staff must review.*No change was made/);
