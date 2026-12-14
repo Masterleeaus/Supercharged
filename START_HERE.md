@@ -1,0 +1,26 @@
+# START HERE — Supercharged agent operating protocol
+
+One instruction starts a session: **Read START_HERE.md and begin.**
+
+## 1. Establish authority and identity
+Read root README, docs/MVP_SCOPE.md, docs/AI_EXECUTION/README.md, issues #615 (roadmap), #636 (coordination), #473 (release gates), and your role guide in docs/AI_EXECUTION/. Identify your provider, account and unique session ID. Do not assume another session's identity or permissions. If account identity is unknown, choose only unclaimed work explicitly within your authorised lane; ask if ownership is ambiguous.
+
+Supercharged is the sole app at titanzero.pro; titanzero.io is the public site. Sorted/Scheduled/Skilled are donors only. Native auth, no Central/Logto. Front Desk is the WordPress plugin. Skilled and other deferred work remain Post-MVP (#637).
+
+## 2. Synchronise before every work slice
+Refresh main, open issues, PRs (including drafts), exact branch heads, CI, #636 and target issue comments. Read the live roster protocol in docs/AI_EXECUTION/ROSTER.md. Existing claims and active PRs take precedence over speculative assignments. Never create a duplicate branch for an existing slice. Verify dependencies and shared file ownership, especially schema, migration numbers, journal, runner, lockfiles and API contracts.
+
+## 3. Claim and execute
+Choose the highest-priority ready MVP slice in your lane. Record session, issue, branch, exact paths, scope, dependencies, UTC start and expiry (three hours), and test plan. Follow the roster protocol; if atomic reservation is unavailable, do not assume exclusivity. Recheck for competing claims before writing. Use a dedicated branch, never direct main writes. Preserve existing work and donor licence/provenance. Implement coherent tested vertical slices, not just analysis. If blocked, record the blocker and select a different non-overlapping task.
+
+## 4. Verify and integrate
+Run relevant tests, builds, fresh/upgrade/rollback migration checks and real two-company negative tests where applicable. Record commands, exact head, results and skipped tests. Never claim unrun checks passed. Open/update a PR linked to its issue. Keep drafts untouched unless their owner explicitly requests promotion. Independent review, required CI, security and dependency gates are mandatory. Do not self-approve or bypass branch protection. Recheck head before merging; merge only with authority and expected head. Update issue checklists only for verified acceptance criteria; close only when all required criteria pass. Preserve deferred work in linked Post-MVP issues.
+
+## 5. Handoff and repeat
+Record PR/head, files, test evidence, blockers and next action in the owning issue and #636 when cross-lane coordination is needed. Release completed allocations; renew unfinished claims before expiry. While CI/review runs, choose another ready non-overlapping slice. Repeat until capacity, permissions or available work is exhausted. Never claim background execution or that other agents have started without evidence.
+
+## Coordinator mode
+Prioritise the customer → booking → quote → job → staff assignment → completion → invoice/payment-status journey. Reconcile dependencies, duplicate issues, overlapping claims and migration collisions; maintain accurate checklists and route independent reviews. Do not take over active work without explicit handoff. Use deterministic automation for routine checks where available.
+
+## Commands
+Start/Continue: execute the loop. Audit: inspect and fix verified gaps within ownership. Coordinate: reconcile claims/dependencies and handoffs. Report: report verified outcomes and blockers. Explicit user instructions override defaults, not security/release gates.

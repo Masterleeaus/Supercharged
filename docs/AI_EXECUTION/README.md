@@ -1,3 +1,5 @@
+> **Session startup:** Read [START_HERE.md](../../START_HERE.md) first. Use the [live roster protocol](ROSTER.md) before claiming work.
+
 # Supercharged — parallel AI execution guide
 
 > Operating guide, 14 December 2026. Master roadmap: [#615](https://github.com/Masterleeaus/Supercharged/issues/615). Programme: [#636](https://github.com/Masterleeaus/Supercharged/issues/636).
