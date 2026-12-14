@@ -358,6 +358,13 @@
       "when": 1797000000000,
       "tag": "0051_quote_price_snapshots",
       "breakpoints": true
+    },
+    {
+      "idx": 51,
+      "version": "7",
+      "when": 1797100000000,
+      "tag": "0052_booking_quote_link",
+      "breakpoints": true
     }
   ]
 }
