@@ -157,3 +157,34 @@ Date: 18 November 2026. Phase 0 only. Nothing is mounted and no flag is on.
 - 2026-11-18 [#391] VoltAgent integration record: R1 gate defined; main 123/123 narrow tests pass; no workstream additions integrated (see docs/generated/voltagent-integration-391.md).
 - 2026-11-18 [#391] Integration: R1 gate defined; W2 approval step integrated with 13 tests; W13 harness test rewritten against main; main 123/123 and branch 145/145 narrow tests pass. W3, W4, W7 not integrated; W8, W10 no spec. See docs/generated/voltagent-integration-391.md.
 - 2026-12-13 [#389, #390, #386] All Phase 1 workstreams are on main through #593 and #594 (CI green). G5 security review written (docs/security/VOLTAGENT_G5_REVIEW.md); one hardening fix in approval-flow.ts. VoltAgent tests: 273 pass, 0 fail; storage candidates now run against PostgreSQL in CI. Nothing is mounted; staging rollout (#392) and counsel review (#395) remain.
+
+
+## Owner architecture decision — unified Supercharged workspace (14 December 2026)
+
+This section supersedes earlier statements in this file or README that describe Supercharged only as communications/AI and treat Sorted and Scheduled as permanently separate customer-facing products. It is an **architecture direction**, not a claim that the migrations or integrated deployment are complete.
+
+- **Logto:** identity provider only; its PostgreSQL database remains isolated. No Titan application connects to Logto's database.
+- **Central:** OIDC coordination, canonical company/membership context, entitlements and migration governance for the separate shared Titan application PostgreSQL database.
+- **Supercharged:** one customer-facing business workspace and AI workforce platform, including reactive Assistant, five proactive functional Agent Teams, Smart Tasks, communications and integrated business workflows.
+- **Sorted capabilities:** Business Management (customers, quotes, jobs, field execution, invoices and staff) is integrated into the Supercharged workspace. Sorted remains the domain authority until migration/cutover evidence is accepted.
+- **Scheduled capabilities:** Scheduling & Dispatch (bookings, calendars, availability, staff allocation) and Website & Lead Capture are integrated into the Supercharged workspace. Scheduled remains the booking/calendar authority until migration/cutover evidence is accepted.
+- **Skilled:** retains learning, assessment and verified competency authority; expose integrated workflows without duplicating assessment records or allowing AI to grant qualifications.
+- **Front Desk:** remains a standalone-capable WordPress distribution channel; local Free booking must continue to function independently.
+
+### AI operating model
+- Assistant = reactive and user-directed.
+- Agent Teams = proactive and goal-driven, activated by authorised goals/events rather than permanent background swarms.
+- Smart Tasks = scheduled/event-triggered workflows, deterministic first and AI only when necessary.
+- Five teams: Sales, Customer Service, Growth, Operations, Finance Administration.
+- Nine catalogue domains remain reusable capability packs, not nine separate agent implementations.
+- All modes share one governed runtime, tool handlers, connectors, policy, approvals, budgets, audit and context.
+
+### Required migration discipline
+One customer-facing workspace does not require a monolith or big-bang migration. Preserve domain APIs, least-privilege service identities, versioned events, idempotency, migration history, rollback and one authoritative writer per domain. The shared Titan application database is separate from Logto and remains under Central's ordered migration authority. No product retirement or production cutover until fresh/upgrade migrations, two-company isolation, data reconciliation, cross-domain workflows, rollback and staging acceptance pass.
+
+### Roadmap records
+- Five teams and nine reusable capability domains: [#489](https://github.com/Masterleeaus/Supercharged/issues/489).
+- Shared AI runtime and modes: [#474](https://github.com/Masterleeaus/Supercharged/issues/474).
+- Smart Tasks engine: [#613](https://github.com/Masterleeaus/Supercharged/issues/613).
+- Unified Supercharged workspace integrating Sorted and Scheduled: [#614](https://github.com/Masterleeaus/Supercharged/issues/614).
+- Central identity/shared application database: [#471](https://github.com/Masterleeaus/Supercharged/issues/471).
