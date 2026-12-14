@@ -124,6 +124,8 @@ const MIGRATIONS = [
   // Issue #629: current membership and atomic business audit authority.
   { file: '0050_business_api_authority.sql', required: true },
   { file: '0051_quote_price_snapshots.sql', required: true },
+  // Issue #630: requires the reviewed canonical booking migration 0045.
+  { file: '0052_booking_quote_link.sql', required: true },
 ];
 
 const migrationPath = (file) => resolve(rootDir, 'migrations', file);
