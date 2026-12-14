@@ -32,7 +32,16 @@ test('model budget candidate serializes tenant reservations and preserves receip
 
     const transaction = co => fn => withTenant(pool, co, fn, { appRole: 'desk_app' });
     const port = co => createModelBudgetPort(co, transaction(co), policy);
-    const first = port(A);
+    // Non-UTC session timezone must not alter the reservation's UTC bucket.
+    const observedDays = [];
+    const first = createModelBudgetPort(A, fn => transaction(A)(async db => {
+      await db.query("SET LOCAL TIME ZONE 'Pacific/Auckland'");
+      return fn({ async query(sql, args) {
+        const result = await db.query(sql, args);
+        if (sql.includes("clock_timestamp()") && sql.includes("AS budget_day")) observedDays.push(result.rows[0].budget_day);
+        return result;
+      } });
+    }), policy);
     const requests = [request, { ...request, callId: D }];
     const results = await Promise.all(requests.map(r => first.reserve(r)));
     assert.equal(results.filter(Boolean).length, 1);
@@ -43,6 +52,9 @@ test('model budget candidate serializes tenant reservations and preserves receip
     // The reservation is committed before the handle is returned.
     const count = await admin.query('SELECT accounted_micros::text AS micros FROM public.workforce_model_budget WHERE company_id=$1', [A]);
     assert.deepEqual(count.rows, [{ micros: '50' }]);
+    assert.equal(observedDays.length, 2);
+    const persistedDay = await admin.query("SELECT to_char(budget_day,'YYYY-MM-DD') AS day FROM public.workforce_model_budget WHERE company_id=$1", [A]);
+    assert.ok(observedDays.includes(persistedDay.rows[0].day));
     assert.equal(await port(A).reserve(winningRequest), null);
     assert.equal(await port(A).reserve({ ...rejectedRequest, runId: 'other-run' }), null);
     await assert.rejects(createModelBudgetPort(A, transaction(B), policy).reserve(rejectedRequest), /tenant-pinned/);
