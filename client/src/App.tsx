@@ -47,6 +47,7 @@ import BusinessServicesPage from "@/pages/BusinessServicesPage";
 import BusinessQuotesPage from "@/pages/BusinessQuotesPage";
 import BusinessJobsPage from "@/pages/BusinessJobsPage";
 import BusinessInvoicesPage from "@/pages/BusinessInvoicesPage";
+import BusinessBookingsPage from "@/pages/BusinessBookingsPage";
 import Settings from "@/pages/Settings";
 import Login from "@/pages/Login";
 import LandingPage from "@/pages/LandingPage";
@@ -342,6 +343,7 @@ function UserRouter() {
                 <Route path="/app/services" component={BusinessServicesPage} />
                 <Route path="/app/quotes" component={BusinessQuotesPage} />
                 <Route path="/app/jobs" component={BusinessJobsPage} />
+                <Route path="/app/bookings" component={BusinessBookingsPage} />
                 <Route path="/app/invoices" component={BusinessInvoicesPage} />
                 <Route path="/app/analytics" component={Analytics} />
                 <Route path="/app/crm" component={CRMPage} />
