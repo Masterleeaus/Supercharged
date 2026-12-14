@@ -28,6 +28,11 @@ export interface BookingView {
   cancelledBy: "customer" | "owner" | "system" | null;
   /** Starts at 1 and goes up by one on every change. Send it back as expectedVersion to refuse stale edits. */
   version: number;
+  /** The staff member the booking is with, or null (#630). */
+  staffUserId: string | null;
+  /** Price set on the server from the service catalogue, in cents, or null when no service was named (#630). */
+  priceCents: number | null;
+  currency: string | null;
   createdAt: string;
   updatedAt: string;
 }
@@ -55,6 +60,10 @@ export interface NewBookingInput {
   /** Only confirmed or waitlisted can be set on create. Cancelling goes through cancelBooking. */
   status: "confirmed" | "waitlisted";
   metadata: Record<string, unknown>;
+  /** business_services.id (#630). Optional. */
+  serviceId?: string;
+  /** users.id of the staff member (#630). Optional. */
+  staffUserId?: string;
 }
 
 export interface BookingUpdateInput {

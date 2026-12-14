@@ -28,6 +28,7 @@ import type {
   AppointmentStatus,
   CalendarRecord,
   CancelActor,
+  CatalogueService,
   NewAppointment,
   NewCalendar,
   NewReminder,
@@ -189,6 +190,68 @@ export const bookingQueries = {
       .limit(1);
   },
 
+  /**
+   * Confirmed appointments with this staff member on any calendar of the company that conflict with [startsAt,
+   * endsAt), with the same two-sided buffer (#630). Run after lockStaff().
+   */
+  staffConflicts(
+    db: Executor,
+    companyId: string,
+    staffUserId: string,
+    startsAt: Date,
+    endsAt: Date,
+    bufferMs: number,
+    excludeId: string | null,
+  ) {
+    return db
+      .select({ id: appointments.id })
+      .from(appointments)
+      .where(
+        and(
+          eq(appointments.companyId, companyId),
+          eq(appointments.staffUserId, staffUserId),
+          eq(appointments.status, "confirmed"),
+          lt(appointments.startsAt, new Date(endsAt.getTime() + bufferMs)),
+          gt(appointments.endsAt, new Date(startsAt.getTime() - bufferMs)),
+          excludeId === null ? undefined : ne(appointments.id, excludeId),
+        ),
+      )
+      .limit(1);
+  },
+
+  /**
+   * Transaction lock for one staff member in one company (#630). Taken after the calendar lock, so two bookings
+   * for the same person on different calendars run one at a time. Always calendar first, then staff.
+   */
+  lockStaff(db: Executor, companyId: string, staffUserId: string) {
+    return db.execute(
+      sql`select pg_advisory_xact_lock(hashtextextended(${`chatbot_booking_staff:${companyId}:${staffUserId}`}, 0))`,
+    );
+  },
+
+  /** One business_services row (migration 0046) for this company, or nothing (#630). */
+  serviceById(db: Executor, companyId: string, serviceId: string) {
+    return db.execute(
+      sql`select id::text as id, company_id::text as company_id, pricing_mode, rate_cents, currency, duration_minutes, active
+          from business_services where company_id = ${companyId}::uuid and id = ${serviceId}::uuid limit 1`,
+    );
+  },
+
+  /**
+   * Scopes the transaction to the company when nothing has scoped it yet (#630). Inside withTenant() the setting is
+   * already there and stays as it is; a different company then makes the staff check answer false.
+   */
+  scopeIfUnset(db: Executor, companyId: string) {
+    return db.execute(
+      sql`select set_config('app.company_id', ${companyId}, true) where coalesce(current_setting('app.company_id', true), '') = ''`,
+    );
+  },
+
+  /** Same-company, active, undeleted staff (#630). Uses the SECURITY DEFINER check from migration 0045. */
+  staffIsActive(db: Executor, companyId: string, userId: string) {
+    return db.execute(sql`select public.chatbot_booking_staff_is_active(${companyId}::uuid, ${userId}) as active`);
+  },
+
   /** Any status, overlapping [from, to). Matches the in-memory listAppointments. */
   listAppointmentsInRange(db: Executor, companyId: string, calendarId: string, range: { from: Date; to: Date }) {
     return db
@@ -230,6 +293,9 @@ export const bookingQueries = {
         status: input.status,
         statusReason: null,
         metadata: input.metadata,
+        staffUserId: input.staffUserId ?? null,
+        priceCents: input.priceCents ?? null,
+        currency: input.currency ?? null,
         createdAt: now,
         updatedAt: now,
       })
@@ -427,6 +493,9 @@ function toAppointment(row: typeof appointments.$inferSelect): AppointmentRecord
     version: row.version,
     cancelledBy: (row.cancelledBy as CancelActor | null) ?? null,
     cancelledAt: row.cancelledAt ?? null,
+    staffUserId: row.staffUserId ?? null,
+    priceCents: row.priceCents ?? null,
+    currency: row.currency ?? null,
     createdAt: row.createdAt,
     updatedAt: row.updatedAt,
   };
@@ -502,6 +571,22 @@ export function createDrizzleBookingStorage(options: DrizzleBookingStorageOption
     return rows.length > 0;
   };
 
+  /** Locks the staff member, then checks them across calendars (#630). No-op without a staff member. */
+  const hasStaffConflict = async (
+    exec: Executor,
+    scope: string,
+    staffUserId: string | null | undefined,
+    startsAt: Date,
+    endsAt: Date,
+    bufferMs: number,
+    excludeId: string | null,
+  ): Promise<boolean> => {
+    if (!staffUserId) return false;
+    await bookingQueries.lockStaff(exec, scope, staffUserId);
+    const rows = await bookingQueries.staffConflicts(exec, scope, staffUserId, startsAt, endsAt, bufferMs, excludeId);
+    return rows.length > 0;
+  };
+
   return {
     async insertCalendar(companyId, input, at) {
       const scope = requireCompanyId(companyId);
@@ -530,6 +615,9 @@ export function createDrizzleBookingStorage(options: DrizzleBookingStorageOption
           }
           const bufferMs = calendar.bufferMinutes * MINUTE_MS;
           if (guard && (await hasConflict(tx, scope, input.calendarId, guard.startsAt, guard.endsAt, bufferMs, null))) {
+            return { ok: false, reason: "overlap" };
+          }
+          if (guard && (await hasStaffConflict(tx, scope, input.staffUserId, guard.startsAt, guard.endsAt, bufferMs, null))) {
             return { ok: false, reason: "overlap" };
           }
           const rows = await bookingQueries.insertAppointment(tx, scope, input, bufferMs, at);
@@ -582,6 +670,9 @@ export function createDrizzleBookingStorage(options: DrizzleBookingStorageOption
             if (await hasConflict(tx, scope, current.calendarId, current.startsAt, current.endsAt, bufferMs, id)) {
               return { ok: false, reason: "overlap" };
             }
+            if (await hasStaffConflict(tx, scope, current.staffUserId, current.startsAt, current.endsAt, bufferMs, id)) {
+              return { ok: false, reason: "overlap" };
+            }
           }
           const rows = await bookingQueries.updateAppointmentStatus(tx, scope, id, change, at);
           if (rows.length === 0) return { ok: false, reason: "stale_status" };
@@ -619,6 +710,9 @@ export function createDrizzleBookingStorage(options: DrizzleBookingStorageOption
           if (await hasConflict(tx, scope, current.calendarId, change.startsAt, change.endsAt, bufferMs, id)) {
             return { ok: false, reason: "overlap" };
           }
+          if (await hasStaffConflict(tx, scope, current.staffUserId, change.startsAt, change.endsAt, bufferMs, id)) {
+            return { ok: false, reason: "overlap" };
+          }
           const rows = await bookingQueries.updateAppointmentTimes(tx, scope, id, change, bufferMs, at);
           if (rows.length === 0) return { ok: false, reason: "stale" };
           await recordRequest(tx, scope, change.request, id, at);
@@ -629,6 +723,32 @@ export function createDrizzleBookingStorage(options: DrizzleBookingStorageOption
         if (isOverlapViolation(err)) return { ok: false, reason: "overlap" };
         throw err;
       }
+    },
+
+    async findService(companyId, serviceId): Promise<CatalogueService | null> {
+      const scope = requireCompanyId(companyId);
+      const result = await bookingQueries.serviceById(db, scope, serviceId);
+      const row = (result as unknown as { rows: Array<Record<string, unknown>> }).rows[0];
+      if (!row) return null;
+      return {
+        id: String(row.id),
+        companyId: String(row.company_id),
+        pricingMode: row.pricing_mode === "hourly" ? "hourly" : "fixed",
+        rateCents: Number(row.rate_cents),
+        currency: String(row.currency),
+        durationMinutes: Number(row.duration_minutes),
+        active: row.active === true,
+      };
+    },
+
+    async isActiveStaff(companyId, userId) {
+      const scope = requireCompanyId(companyId);
+      // The check compares against app.company_id, so it runs in a transaction that carries it.
+      return db.transaction(async (tx) => {
+        await bookingQueries.scopeIfUnset(tx, scope);
+        const result = await bookingQueries.staffIsActive(tx, scope, userId);
+        return (result as unknown as { rows: Array<{ active: unknown }> }).rows[0]?.active === true;
+      });
     },
 
     async insertReminder(companyId, input, at) {

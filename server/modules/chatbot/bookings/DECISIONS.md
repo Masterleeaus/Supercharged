@@ -212,3 +212,26 @@ Map: `docs/AI_EXECUTION/SCHEDULED_MIGRATION_MAP.md` (PR #642).
   sha256 of canonical JSON over company, operation, actor and body. Same fingerprint replays the stored result;
   another fingerprint is 409. Storing the key needs a column, so wiring waits for the canonical booking table decision.
 - S3. `reschedule-policy.ts`: see D7 update.
+
+## Staff and prices (#630)
+
+Open for review. Each was the best option I could see; say if any should change.
+
+- SP1. **Price from the catalogue only.** A booking names `service_id` (business_services, 0046). The server sets
+  `price_cents` and `currency` from that row. A price or currency in the request is an unknown field and refused.
+- SP2. **Fixed price needs the service's length.** A fixed service must be booked for exactly `duration_minutes`.
+  Hourly is `rate_cents` per hour times the booking length, rounded to the nearest cent (half up).
+- SP3. **Inactive service:** 422. A service of another company or a missing one: 404, the same answer, so nothing leaks.
+- SP4. **Service id is not stored on the booking.** 0045 has no column for it and the price is the snapshot. If the
+  quote handoff (#668) needs the service later, a `service_id` column is a small follow-up migration.
+- SP5. **Staff must be an active, undeleted member of the company**, checked by the service (422) and again by the
+  0045 trigger for desk_app. The check runs the 0045 SECURITY DEFINER function; outside withTenant() the storage sets
+  `app.company_id` for that one transaction, and never overrides one that is already set.
+- SP6. **One person cannot be in two places.** A confirmed booking with staff is checked against that person's other
+  confirmed bookings on every calendar of the company, using the new booking's calendar buffer. In Postgres the
+  storage takes a transaction lock for the person after the calendar row lock (always calendar first, then staff), so
+  two bookings for the same person on different calendars run one at a time. The database exclusion stays per calendar.
+- SP7. **Moves and promotions keep the staff check.** A waitlisted booking promoted to confirmed, or a moved booking,
+  is checked for the person too. A priced booking keeps its length when it moves (422 otherwise), so the stored price
+  still matches. Changing length means cancel and book again.
+- SP8. **The repeat-request fingerprint covers service and staff**, so the same key with another person is a 409.

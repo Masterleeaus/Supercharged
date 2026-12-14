@@ -11,7 +11,11 @@ import pg from 'pg';
 
 // Applied after the main transaction commits, because the file runs its own BEGIN and COMMIT.
 // Booking tables (promoted drafts plus the #630 booking fields). Needs 0010c (chatbot_conversations) and users.
-const SELF_TRANSACTED = [new URL('../migrations/0045_chatbot_booking_tables.sql', import.meta.url)];
+const SELF_TRANSACTED = [
+  new URL('../migrations/0045_chatbot_booking_tables.sql', import.meta.url),
+  // The service catalogue (#629/#630). Bookings read their price from it.
+  new URL('../migrations/0046_business_services.sql', import.meta.url),
+];
 
 const MIGRATIONS = [
   new URL('../migrations/0010c_chatbot.sql', import.meta.url),
@@ -74,5 +78,5 @@ export async function prepareTenantPostgres(connectionString) {
 
 if (process.argv[1] && import.meta.url === new URL('file://' + process.argv[1]).href) {
   await prepareTenantPostgres(process.env.TENANT_PG_INTEGRATION_URL);
-  console.log('Disposable tenant PostgreSQL schema prepared (0010c chatbot, 0014 workforce, 0015 quiet hours, 0016 chatbot pipeline, 0017 memberships, 0020 scheduled booking mirror, 0045 booking tables). Production migrations unchanged.');
+  console.log('Disposable tenant PostgreSQL schema prepared (0010c chatbot, 0014 workforce, 0015 quiet hours, 0016 chatbot pipeline, 0017 memberships, 0020 scheduled booking mirror, 0045 booking tables, 0046 service catalogue). Production migrations unchanged.');
 }

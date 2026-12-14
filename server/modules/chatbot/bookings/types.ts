@@ -63,6 +63,12 @@ export interface AppointmentRecord {
   /** Who cancelled the booking (#630). Set only when status is cancelled. */
   cancelledBy: CancelActor | null;
   cancelledAt: Date | null;
+  /** The staff member (users.id) the booking is with (#630). Null for a calendar-only booking. */
+  staffUserId: string | null;
+  /** Price worked out on the server from the service catalogue (#630), in cents. Null when no service was named. */
+  priceCents: number | null;
+  /** ISO 4217 code for priceCents. Set exactly when priceCents is. */
+  currency: string | null;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -81,6 +87,21 @@ export interface NewAppointment {
   endsAt: Date;
   status: AppointmentStatus;
   metadata: Record<string, unknown> | null;
+  /** Optional on input so older callers still compile. Missing means null. */
+  staffUserId?: string | null;
+  priceCents?: number | null;
+  currency?: string | null;
+}
+
+/** One row of the business service catalogue (business_services, migration 0046), as bookings read it (#630). */
+export interface CatalogueService {
+  id: string;
+  companyId: string;
+  pricingMode: "fixed" | "hourly";
+  rateCents: number;
+  currency: string;
+  durationMinutes: number;
+  active: boolean;
 }
 
 export interface ReminderRecord {

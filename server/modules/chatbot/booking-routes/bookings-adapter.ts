@@ -77,6 +77,9 @@ export function createBookingRoutesService(deps: BookingsAdapterDeps): BookingSe
       cancelReason: record.statusReason,
       cancelledBy: record.cancelledBy,
       version: record.version,
+      staffUserId: record.staffUserId,
+      priceCents: record.priceCents,
+      currency: record.currency,
       createdAt: record.createdAt.toISOString(),
       updatedAt: record.updatedAt.toISOString(),
     };
@@ -98,6 +101,8 @@ export function createBookingRoutesService(deps: BookingsAdapterDeps): BookingSe
       starts_at: input.startsAt,
       ends_at: input.endsAt,
       metadata: Object.keys(rest).length > 0 ? rest : undefined,
+      service_id: input.serviceId,
+      staff_user_id: input.staffUserId,
     };
   };
 

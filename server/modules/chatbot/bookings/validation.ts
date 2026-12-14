@@ -24,6 +24,9 @@ export class BookingValidationError extends ChatbotError {
   }
 }
 
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+/** Same characters as a users.id or an actor name. Keeps odd input out of the query. */
+const STAFF_ID_RE = /^[A-Za-z0-9._:@-]{1,128}$/;
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const E164_RE = /^\+[1-9]\d{1,14}$/;
 const MAX_METADATA_BYTES = 4096;
@@ -41,6 +44,10 @@ export interface AppointmentInput {
   startsAt: Date;
   endsAt: Date;
   metadata: Record<string, unknown> | null;
+  /** business_services.id (#630). The price comes from this row on the server; the caller never sends one. */
+  serviceId: string | null;
+  /** users.id of the staff member the booking is with (#630). */
+  staffUserId: string | null;
 }
 
 export interface RangeQuery {
@@ -204,6 +211,8 @@ export function validateAppointmentInput(input: unknown, now: Date): Appointment
       "starts_at",
       "ends_at",
       "metadata",
+      "service_id",
+      "staff_user_id",
     ],
     issues,
   );
@@ -226,8 +235,14 @@ export function validateAppointmentInput(input: unknown, now: Date): Appointment
   }
   if (startsAt && startsAt.getTime() < now.getTime()) issues.push("starts_at must not be in the past");
   const metadata = readMetadata(body, issues);
+  const serviceId = readText(body, "service_id", 36, issues, false);
+  if (serviceId !== null && !UUID_RE.test(serviceId)) issues.push("service_id must be a UUID");
+  const staffUserId = readText(body, "staff_user_id", 128, issues, false);
+  if (staffUserId !== null && !STAFF_ID_RE.test(staffUserId)) issues.push("staff_user_id is not a valid id");
   throwIfIssues(issues);
   return {
+    serviceId: serviceId === null ? null : serviceId.toLowerCase(),
+    staffUserId,
     calendarId,
     conversationId,
     customerName,

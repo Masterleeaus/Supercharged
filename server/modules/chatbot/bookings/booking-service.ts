@@ -30,6 +30,7 @@ import {
   type AppointmentInput,
 } from "./validation.ts";
 import { resolveLocalStart } from "./local-time.ts";
+import { priceForBooking, type BookingPrice } from "./pricing.ts";
 import { assertReschedulable } from "./reschedule-policy.ts";
 import {
   NOOP_EVENT_SINK,
@@ -169,6 +170,9 @@ function summarise(record: AppointmentRecord): Record<string, unknown> {
     status: record.status,
     starts_at: toIso(record.startsAt),
     ends_at: toIso(record.endsAt),
+    staff_user_id: record.staffUserId,
+    price_cents: record.priceCents,
+    currency: record.currency,
   };
 }
 
@@ -183,6 +187,9 @@ export function bookingEventData(record: AppointmentRecord): Record<string, unkn
     customerName: record.customerName,
     customerEmail: record.customerEmail,
     customerPhone: record.customerPhone,
+    staffUserId: record.staffUserId,
+    priceCents: record.priceCents,
+    currency: record.currency,
   };
 }
 
@@ -206,6 +213,27 @@ export function createBookingService(deps: BookingServiceDeps): BookingService {
     const appointment = await storage.findAppointment(companyId, appointmentId);
     if (!appointment) throw new ChatbotError("Appointment not found", 404);
     return appointment;
+  };
+
+  /** The staff member must be an active member of this company (#630). The database trigger checks it again. */
+  const requireActiveStaff = async (scope: string, staffUserId: string | null): Promise<void> => {
+    if (staffUserId === null) return;
+    if (!(await storage.isActiveStaff(scope, staffUserId))) {
+      throw new ChatbotError("That staff member is not available for this business", 422);
+    }
+  };
+
+  /** Price from this company's service catalogue (#630). Never from the caller. */
+  const priceFromCatalogue = async (
+    scope: string,
+    serviceId: string | null,
+    startsAt: Date,
+    endsAt: Date,
+  ): Promise<BookingPrice | null> => {
+    if (serviceId === null) return null;
+    const row = await storage.findService(scope, serviceId);
+    if (!row) throw new ChatbotError("Service not found", 404);
+    return priceForBooking(row, startsAt, endsAt);
   };
 
   const emit = async (companyId: string, name: BookingEventName, payload: Record<string, unknown>) => {
@@ -273,6 +301,8 @@ export function createBookingService(deps: BookingServiceDeps): BookingService {
     if (!coveredByWindows(windows, value.startsAt, value.endsAt)) {
       throw new ChatbotError("Requested time is outside working hours", 422);
     }
+    await requireActiveStaff(scope, value.staffUserId);
+    const price = await priceFromCatalogue(scope, value.serviceId, value.startsAt, value.endsAt);
 
     const guard: OverlapGuard | null =
       status === "confirmed"
@@ -281,6 +311,7 @@ export function createBookingService(deps: BookingServiceDeps): BookingService {
             startsAt: value.startsAt,
             endsAt: value.endsAt,
             bufferMs: calendar.bufferMinutes * MINUTE_MS,
+            staffUserId: value.staffUserId,
           }
         : null;
 
@@ -297,6 +328,9 @@ export function createBookingService(deps: BookingServiceDeps): BookingService {
           endsAt: value.endsAt,
           status,
           metadata: value.metadata,
+          staffUserId: value.staffUserId,
+          priceCents: price?.priceCents ?? null,
+          currency: price?.currency ?? null,
         },
         guard,
         now0,
@@ -332,11 +366,13 @@ export function createBookingService(deps: BookingServiceDeps): BookingService {
       let guard: OverlapGuard | null = null;
       if (to === "confirmed") {
         const calendar = await requireCalendar(scope, current.calendarId);
+        await requireActiveStaff(scope, current.staffUserId);
         guard = {
           calendarId: calendar.id,
           startsAt: current.startsAt,
           endsAt: current.endsAt,
           bufferMs: calendar.bufferMinutes * MINUTE_MS,
+          staffUserId: current.staffUserId,
         };
       }
       const result = await storage.transitionAppointment(
@@ -471,6 +507,11 @@ export function createBookingService(deps: BookingServiceDeps): BookingService {
       }
       const now0 = now();
       assertReschedulable({ status: current.status, newStart: startsAt, newEnd: endsAt, now: now0 });
+      // A priced booking keeps its length, so the stored price still matches what is booked (#630).
+      if (current.priceCents !== null && endsAt.getTime() - startsAt.getTime() !== current.endsAt.getTime() - current.startsAt.getTime()) {
+        throw new ChatbotError("A priced booking keeps its length when it moves. Cancel and book again to change it", 422);
+      }
+      await requireActiveStaff(scope, current.staffUserId);
 
       const windows = workingWindows(calendar, startsAt, endsAt);
       if (!coveredByWindows(windows, startsAt, endsAt)) {
@@ -486,7 +527,13 @@ export function createBookingService(deps: BookingServiceDeps): BookingService {
             expectedStartsAt: current.startsAt,
             startsAt,
             endsAt,
-            guard: { calendarId: calendar.id, startsAt, endsAt, bufferMs: calendar.bufferMinutes * MINUTE_MS },
+            guard: {
+              calendarId: calendar.id,
+              startsAt,
+              endsAt,
+              bufferMs: calendar.bufferMinutes * MINUTE_MS,
+              staffUserId: current.staffUserId,
+            },
             expectedVersion,
             request: entry,
           },

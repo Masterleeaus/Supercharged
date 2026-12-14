@@ -429,3 +429,77 @@ test('0045 ledger: version checks and who cancelled are stored', { skip: !enable
     await f.close();
   }
 });
+
+/* ---------- staff and server-side prices (#630) ---------- */
+
+async function addService(pool, company, extra = {}) {
+  const row = { name: 'Clean', pricing_mode: 'fixed', rate_cents: 12000, currency: 'AUD', duration_minutes: 60, active: true, ...extra };
+  const { rows } = await pool.query(
+    `INSERT INTO business_services (company_id, name, pricing_mode, rate_cents, currency, duration_minutes, active)
+     VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING id`,
+    [company, row.name, row.pricing_mode, row.rate_cents, row.currency, row.duration_minutes, row.active]);
+  return rows[0].id;
+}
+
+const priced = (calendarId, start, end, extra) => ({ ...body(calendarId, start, end), ...extra });
+const T1_END = '2026-12-15T02:00:00.000Z';
+
+test('0045 price: the booking price comes from the company catalogue', { skip: !enabled }, async () => {
+  const f = await serviceSetup();
+  try {
+    await f.pool.query('DELETE FROM business_services');
+    const fixed = await addService(f.pool, A);
+    const hourly = await addService(f.pool, A, { pricing_mode: 'hourly', rate_cents: 9000 });
+    const retired = await addService(f.pool, A, { active: false });
+    const other = await addService(f.pool, B, { rate_cents: 1 });
+    const cal = await serviceCalendar(f.service);
+    const booked = await f.service.book(A, priced(cal.id, T1, T1_END, { service_id: fixed }));
+    assert.equal(booked.priceCents, 12000);
+    const { rows } = await f.pool.query('SELECT price_cents, currency FROM chatbot_appointments WHERE id = $1', [booked.id]);
+    assert.deepEqual(rows[0], { price_cents: 12000, currency: 'AUD' });
+    const half = await f.service.book(A, priced(cal.id, T2, '2026-12-15T03:30:00.000Z', { service_id: hourly }));
+    assert.equal(half.priceCents, 4500);
+    await rejectsStatus(f.service.book(A, priced(cal.id, T3, '2026-12-15T06:00:00.000Z', { service_id: retired })), 422);
+    await rejectsStatus(f.service.book(A, priced(cal.id, T3, '2026-12-15T06:00:00.000Z', { service_id: other })), 404);
+  } finally {
+    await f.pool.query('DELETE FROM business_services');
+    await f.close();
+  }
+});
+
+test('0045 staff: only active staff of the same company can be booked', { skip: !enabled }, async () => {
+  const f = await serviceSetup();
+  try {
+    const cal = await serviceCalendar(f.service);
+    const booked = await f.service.book(A, priced(cal.id, T1, T1_END, { staff_user_id: STAFF }));
+    assert.equal(booked.staffUserId, STAFF);
+    await rejectsStatus(f.service.book(A, priced(cal.id, T2, T3, { staff_user_id: STAFF_B })), 422);
+    await rejectsStatus(f.service.book(A, priced(cal.id, T2, T3, { staff_user_id: STAFF_OFF })), 422);
+  } finally {
+    await f.close();
+  }
+});
+
+test('0045 staff: two calendars, one staff member, concurrent bookings: one wins', { skip: !enabled }, async () => {
+  const f = await serviceSetup();
+  try {
+    const front = await serviceCalendar(f.service);
+    const van = await serviceCalendar(f.service);
+    const results = await Promise.allSettled([
+      f.service.book(A, priced(front.id, T1, T1_END, { staff_user_id: STAFF })),
+      f.service.book(A, priced(van.id, '2026-12-15T01:30:00.000Z', '2026-12-15T02:30:00.000Z', { staff_user_id: STAFF })),
+    ]);
+    assert.equal(results.filter((r) => r.status === 'fulfilled').length, 1);
+    const lost = results.find((r) => r.status === 'rejected');
+    assert.equal(lost.reason.status, 409);
+    const { rows } = await f.pool.query(
+      `SELECT count(*)::int AS n FROM chatbot_appointments WHERE staff_user_id = $1 AND status = 'confirmed'`, [STAFF]);
+    assert.equal(rows[0].n, 1);
+    // A move onto the other booking's time on the other calendar is refused too.
+    const winner = results.find((r) => r.status === 'fulfilled').value;
+    const spare = await f.service.book(A, priced(winner.calendarId === front.id ? van.id : front.id, T3, '2026-12-15T06:00:00.000Z', { staff_user_id: STAFF }));
+    await rejectsStatus(f.service.reschedule(A, spare.id, { starts_at: winner.startsAt.toISOString(), ends_at: winner.endsAt.toISOString() }), 409);
+  } finally {
+    await f.close();
+  }
+});
