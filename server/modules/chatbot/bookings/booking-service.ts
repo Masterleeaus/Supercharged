@@ -23,6 +23,7 @@ import { assertTransition } from "./state-machine.ts";
 import {
   validateAppointmentInput,
   validateCalendarInput,
+  validateAvailabilityQuery,
   validateRangeQuery,
   validateReason,
   validateReminderInput,
@@ -415,9 +416,20 @@ export function createBookingService(deps: BookingServiceDeps): BookingService {
     async getAvailability(companyId, calendarId, query) {
       const scope = requireCompanyId(companyId);
       ensureEnabled();
-      const range = validateRangeQuery(query);
+      const range = validateAvailabilityQuery(query);
       const calendar = await requireCalendar(scope, calendarId);
       const current = now();
+      // A service sets the slot length (#630). A different duration_minutes for a fixed service is refused.
+      if (range.serviceId !== null) {
+        const row = await storage.findService(scope, range.serviceId);
+        if (!row) throw new ChatbotError("Service not found", 404);
+        if (!row.active) throw new ChatbotError("That service is not available for booking", 422);
+        if (range.durationGiven && row.pricingMode === "fixed" && range.durationMinutes !== row.durationMinutes) {
+          throw new ChatbotError(`This service takes ${row.durationMinutes} minutes`, 422);
+        }
+        if (!range.durationGiven) range.durationMinutes = row.durationMinutes;
+      }
+      await requireActiveStaff(scope, range.staffUserId);
       const durationMs = range.durationMinutes * MINUTE_MS;
       const bufferMs = calendar.bufferMinutes * MINUTE_MS;
 
@@ -432,7 +444,19 @@ export function createBookingService(deps: BookingServiceDeps): BookingService {
           to: new Date(range.to.getTime() + bufferMs),
         })
       ).filter((a) => a.status === "confirmed");
-      const busy: Interval[] = booked.map((a) => ({ start: a.startsAt, end: a.endsAt }));
+      // The staff member's bookings on other calendars block their time too (#630), with this calendar's buffer.
+      const staffBooked =
+        range.staffUserId === null
+          ? []
+          : (
+              await storage.listStaffAppointments(scope, range.staffUserId, {
+                from: new Date(range.from.getTime() - bufferMs),
+                to: new Date(range.to.getTime() + bufferMs),
+              })
+            ).filter((a) => a.calendarId !== calendar.id);
+      const busy: Interval[] = [...booked, ...staffBooked]
+        .map((a) => ({ start: a.startsAt, end: a.endsAt }))
+        .sort((x, y) => x.start.getTime() - y.start.getTime());
 
       const slots = generateSlots(windows, busy, durationMs, bufferMs, current).filter(
         (s) => s.start.getTime() >= range.from.getTime() && s.end.getTime() <= range.to.getTime(),

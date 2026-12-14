@@ -291,6 +291,33 @@ export function validateRescheduleInput(input: unknown): RescheduleInput {
   return { kind: "instants", startsAt: startsAt as Date, endsAt: endsAt as Date };
 }
 
+export interface AvailabilityQuery extends RangeQuery {
+  /** Free time of this staff member across every calendar of the company (#630). */
+  staffUserId: string | null;
+  /** Slot length from this catalogue service (#630). */
+  serviceId: string | null;
+  /** True when the caller sent duration_minutes, so a service length can be checked against it. */
+  durationGiven: boolean;
+}
+
+/** Availability query (#630): the range query plus optional staff_user_id and service_id. */
+export function validateAvailabilityQuery(input: unknown): AvailabilityQuery {
+  const issues: string[] = [];
+  const obj = asObject(input, issues, "query");
+  if (!obj) throwIfIssues(issues);
+  const body = { ...(obj as Obj) };
+  const staffUserId = readText(body, "staff_user_id", 128, issues, false);
+  if (staffUserId !== null && !STAFF_ID_RE.test(staffUserId)) issues.push("staff_user_id is not a valid id");
+  const serviceId = readText(body, "service_id", 36, issues, false);
+  if (serviceId !== null && !UUID_RE.test(serviceId)) issues.push("service_id must be a UUID");
+  throwIfIssues(issues);
+  const durationGiven = body.duration_minutes !== undefined && body.duration_minutes !== null;
+  delete body.staff_user_id;
+  delete body.service_id;
+  const range = validateRangeQuery(body);
+  return { ...range, staffUserId, serviceId: serviceId === null ? null : serviceId.toLowerCase(), durationGiven };
+}
+
 export function validateRangeQuery(input: unknown, maxDays = MAX_RANGE_DAYS): RangeQuery {
   const issues: string[] = [];
   const obj = asObject(input, issues, "query");

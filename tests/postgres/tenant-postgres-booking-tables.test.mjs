@@ -503,3 +503,20 @@ test('0045 staff: two calendars, one staff member, concurrent bookings: one wins
     await f.close();
   }
 });
+
+test('0045 staff: availability leaves out the staff member\'s bookings on other calendars', { skip: !enabled }, async () => {
+  const f = await serviceSetup();
+  try {
+    const front = await serviceCalendar(f.service);
+    const van = await serviceCalendar(f.service);
+    await f.service.book(A, priced(van.id, T1, T1_END, { staff_user_id: STAFF }));
+    const range = { from: '2026-12-15T00:00:00.000Z', to: '2026-12-15T08:00:00.000Z', duration_minutes: 60 };
+    const all = await f.service.getAvailability(A, front.id, range);
+    assert.ok(all.slots.some((s) => s.start === T1));
+    const staff = await f.service.getAvailability(A, front.id, { ...range, staff_user_id: STAFF });
+    assert.ok(!staff.slots.some((s) => s.start === T1));
+    assert.deepEqual(staff.busy, [{ start: T1, end: T1_END }]);
+  } finally {
+    await f.close();
+  }
+});

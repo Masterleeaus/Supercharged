@@ -252,6 +252,22 @@ export const bookingQueries = {
     return db.execute(sql`select public.chatbot_booking_staff_is_active(${companyId}::uuid, ${userId}) as active`);
   },
 
+  /** Confirmed bookings of one staff member on any calendar, overlapping [from, to) (#630). */
+  staffAppointmentsInRange(db: Executor, companyId: string, staffUserId: string, range: { from: Date; to: Date }) {
+    return db
+      .select()
+      .from(appointments)
+      .where(
+        and(
+          eq(appointments.companyId, companyId),
+          eq(appointments.staffUserId, staffUserId),
+          eq(appointments.status, "confirmed"),
+          lt(appointments.startsAt, range.to),
+          gt(appointments.endsAt, range.from),
+        ),
+      );
+  },
+
   /** Any status, overlapping [from, to). Matches the in-memory listAppointments. */
   listAppointmentsInRange(db: Executor, companyId: string, calendarId: string, range: { from: Date; to: Date }) {
     return db
@@ -723,6 +739,11 @@ export function createDrizzleBookingStorage(options: DrizzleBookingStorageOption
         if (isOverlapViolation(err)) return { ok: false, reason: "overlap" };
         throw err;
       }
+    },
+
+    async listStaffAppointments(companyId, staffUserId, range) {
+      const rows = await bookingQueries.staffAppointmentsInRange(db, requireCompanyId(companyId), staffUserId, range);
+      return rows.map(toAppointment);
     },
 
     async findService(companyId, serviceId): Promise<CatalogueService | null> {

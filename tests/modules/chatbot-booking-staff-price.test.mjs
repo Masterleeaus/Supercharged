@@ -271,3 +271,41 @@ test('HTTP: a price in the body is refused and nothing is booked', async () => {
     await s.close();
   }
 });
+
+/* ---------- availability for one staff member and one service (#630) ---------- */
+
+const DAY = { from: '2026-12-15T00:00:00.000Z', to: '2026-12-15T08:00:00.000Z' };
+const starts = (result) => result.slots.map((s) => s.start);
+
+test('availability for a staff member leaves out their bookings on other calendars', async () => {
+  const h = harness();
+  const front = await calendar(h.service, CO_A, 'Front desk');
+  const van = await calendar(h.service, CO_A, 'Van');
+  await h.service.book(CO_A, body(van.id, T1, 60, { staff_user_id: 'user-ana' }));
+  const plain = await h.service.getAvailability(CO_A, front.id, { ...DAY, duration_minutes: 60 });
+  assert.ok(starts(plain).includes(T1));
+  const ana = await h.service.getAvailability(CO_A, front.id, { ...DAY, duration_minutes: 60, staff_user_id: 'user-ana' });
+  assert.ok(!starts(ana).includes(T1));
+  assert.deepEqual(ana.busy, [{ start: T1, end: '2026-12-15T02:00:00.000Z' }]);
+  const ben = await h.service.getAvailability(CO_A, front.id, { ...DAY, duration_minutes: 60, staff_user_id: 'user-ben' });
+  assert.ok(starts(ben).includes(T1));
+});
+
+test('availability refuses staff from another company', async () => {
+  const h = harness();
+  const front = await calendar(h.service);
+  await rejectsStatus(h.service.getAvailability(CO_A, front.id, { ...DAY, staff_user_id: 'user-zoe' }), 422, /staff/);
+});
+
+test('availability takes the slot length from the service', async () => {
+  const h = harness();
+  const front = await calendar(h.service);
+  const fixed = await h.service.getAvailability(CO_A, front.id, { ...DAY, service_id: FIXED });
+  assert.equal(fixed.durationMinutes, 60);
+  await rejectsStatus(h.service.getAvailability(CO_A, front.id, { ...DAY, service_id: FIXED, duration_minutes: 30 }), 422, /60 minutes/);
+  const hourly = await h.service.getAvailability(CO_A, front.id, { ...DAY, service_id: HOURLY, duration_minutes: 90 });
+  assert.equal(hourly.durationMinutes, 90);
+  await rejectsStatus(h.service.getAvailability(CO_A, front.id, { ...DAY, service_id: RETIRED }), 422, /not available/);
+  await rejectsStatus(h.service.getAvailability(CO_A, front.id, { ...DAY, service_id: B_ONLY }), 404);
+  await rejectsStatus(h.service.getAvailability(CO_A, front.id, { ...DAY, price_cents: 1 }), 422, /price_cents/);
+});

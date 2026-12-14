@@ -235,3 +235,9 @@ Open for review. Each was the best option I could see; say if any should change.
   is checked for the person too. A priced booking keeps its length when it moves (422 otherwise), so the stored price
   still matches. Changing length means cancel and book again.
 - SP8. **The repeat-request fingerprint covers service and staff**, so the same key with another person is a 409.
+- SP9. **Availability for one person.** `getAvailability` takes optional `staff_user_id` and `service_id`. With staff,
+  that person's confirmed bookings on other calendars are busy too, widened by this calendar's buffer, and show in
+  `busy` (times only). With a service, the slot length is the service's duration; a fixed service with a different
+  `duration_minutes` is refused (422), an hourly one keeps the length asked for.
+- SP10. **Holds not started.** The Scheduled map leaves "holds in MVP or deferred" to ChatGPT. The table exists in
+  0045; the service waits for that call.

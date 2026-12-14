@@ -141,6 +141,10 @@ export interface BookingStorage {
     now: Date,
   ): Promise<RescheduleResult>;
 
+  /**
+   * Confirmed appointments with this staff member on any calendar of the company, overlapping [from, to) (#630).
+   */
+  listStaffAppointments(companyId: string, staffUserId: string, range: { from: Date; to: Date }): Promise<AppointmentRecord[]>;
   /** A service from the company's catalogue (business_services), active or not, or null (#630). */
   findService(companyId: string, serviceId: string): Promise<CatalogueService | null>;
   /** True when the user is an active, undeleted member of the company (#630). */
@@ -332,6 +336,18 @@ export function createMemoryBookingStorage(seed: MemoryBookingSeed = {}): Bookin
       row.updatedAt = now;
       recordRequest(scope, change.request, row.id);
       return { ok: true, record: copy(row) };
+    },
+
+    async listStaffAppointments(companyId, staffUserId, range) {
+      return [...readBucket(appointments, requireCompanyId(companyId)).values()]
+        .filter(
+          (a) =>
+            a.staffUserId === staffUserId &&
+            a.status === "confirmed" &&
+            a.startsAt.getTime() < range.to.getTime() &&
+            a.endsAt.getTime() > range.from.getTime(),
+        )
+        .map(copy);
     },
 
     async findService(companyId, serviceId) {
