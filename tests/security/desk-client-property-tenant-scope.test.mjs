@@ -19,7 +19,7 @@ test("customer create derives companyId from the verified session", () => {
 
 test("every customer lookup and mutation constrains the verified company", () => {
   const customerOperations = source.split("app.").filter((part) => /(?:get|post|patch|delete)\("\/api\/desk\/clients/.test(part));
-  assert.equal(customerOperations.length, 8, "expected list, create, detail, update, delete and three property operations");
+  assert.equal(customerOperations.length, 9, "expected five customer operations and four property operations");
   for (const operation of customerOperations) {
     assert.match(operation, /companyIdFor\(req, res\)/, "each endpoint must fail closed without a company");
   }
