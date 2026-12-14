@@ -15,7 +15,7 @@
 // Every time goes in as an ISO string read as UTC, and comes out as UTC, so the session time zone
 // of the connection never changes a value.
 
-// Row types are type aliases, not interfaces, so they fit pg's `{ [column: string]: any }` row constraint.
+// Row types are type aliases, not interfaces, so they fit pg's open row constraint (a string-keyed record).
 export interface QueryResultLike<Row> {
   rows: Row[];
   rowCount: number | null;

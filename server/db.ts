@@ -15,6 +15,7 @@ import { drizzle } from "drizzle-orm/node-postgres";
 import { Pool } from "pg";
 import * as schema from "@shared/schema";
 import { logger } from './utils/logger.ts';
+import { resolveAuthPoolMode } from './auth/auth-pool-mode.ts';
 
 if (!process.env.DATABASE_URL) {
   throw new Error(
@@ -48,18 +49,19 @@ export const db = drizzle(pool, { schema });
 // connection, meant for a database role that alone can read the `auth` schema. When it is not set,
 // the main pool is used, so nothing changes until the role and schema exist.
 function createAuthPool(): Pool {
-  const authUrl = process.env.AUTH_DATABASE_URL;
-  if (!authUrl) {
+  const mode = resolveAuthPoolMode(process.env);
+  if (mode.kind === 'shared') {
     logger.info('[DB Pool] AUTH_DATABASE_URL not set; login secrets use the main pool');
     return pool;
   }
+  const authUrl = mode.url;
   const authPoolInstance = new Pool({
     connectionString: authUrl,
     max: 5,
     idleTimeoutMillis: 30000,
     connectionTimeoutMillis: 10000,
   });
-  logger.info(`[DB Pool] Login secrets use a separate connection: ${authUrl.replace(/:[^:]+@/, ':****@')}`);
+  logger.info(`[DB Pool] Login secrets use a separate connection${mode.isolated ? ' (isolated mode)' : ''}: ${authUrl.replace(/:[^:]+@/, ':****@')}`);
   authPoolInstance.on('error', (err) => {
     logger.error('[DB Pool] Idle auth client error:', err.message);
   });

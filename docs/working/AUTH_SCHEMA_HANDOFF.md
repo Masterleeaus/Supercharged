@@ -1,15 +1,31 @@
 # Login secrets: handoff for the `auth` schema migration (#471 phase 5)
 
-Status: the code side is in this PR. The database side (schema, role, tables, copy, drop) is for the
-migration owner (ChatGPT account, per docs/AI_EXECUTION/README.md), with Claude account 1 reviewing.
-Nothing here has been applied to any database.
+Status: this PR is a refactor in the legacy layout only. It is not credential isolation, and #471 stays
+open. It routes every login secret through one module so the move can be done in one place later. The
+database side (schema, role, tables, copy, drop) is for the migration owner (ChatGPT account, per
+docs/AI_EXECUTION/README.md), with Claude account 1 reviewing. Nothing here has been applied to any
+database.
+
+## Before any cutover (required)
+
+None of these are done by this PR. All must be in place before production reads secrets from `auth`:
+
+1. A dedicated restricted role (`auth_login`) that owns nothing else, can reach only the `auth` tables, and
+   is not the main app role.
+2. `AUTH_SECRETS_ISOLATED=true` in that environment. With it set, start-up fails when `AUTH_DATABASE_URL`
+   is missing or equals `DATABASE_URL`, so there is no fallback to the main pool (guard and tests are in
+   this PR: `server/auth/auth-pool-mode.ts`).
+3. A migration and copy step with a check that every password hash, unexpired code and valid refresh
+   token matches the old row.
+4. Tests proving `desk_app` gets "permission denied" reading every secret table.
 
 ## What this PR already does
 
 - Every login secret the auth routes use goes through `server/auth/credential-store.ts`. The routes no
   longer touch `users.password`, `otp_verifications` or `refresh_tokens` directly.
 - The store runs on `authPool` from `server/db.ts`. When `AUTH_DATABASE_URL` is set, that is a separate
-  connection (max 5). When it is not set, it is the main pool, so production behaves exactly as before.
+  connection (max 5). When it is not set, it is the main pool, so production behaves exactly as before,
+  unless `AUTH_SECRETS_ISOLATED=true`, which refuses that fallback.
 - The store is in "legacy" layout: it reads and writes the tables the secrets live in today. The table and
   column names are in one block, `LEGACY_LAYOUT`.
 - Times are written and read as UTC regardless of the connection's time zone (tested in three zones).
@@ -77,8 +93,8 @@ Down: recreate the columns and tables and copy back from `auth`.
 
 ## Two-step and invites
 
-- The two-step tables arrive in PR #638 and the invite table in PR #635, both waiting on the company
-  foundation (#641). If those land first, step A moves the three two-step tables into `auth` whole
+- The two-step tables arrive in PR #638 and the invite table in PR #635. The company registry that used
+  to be #641 is now part of #635 (`0041a_company_registry`). If those land first, step A moves the three two-step tables into `auth` whole
   (`ALTER TABLE ... SET SCHEMA auth`), since they hold nothing else.
 - For invites, only `token_hash` is a secret; the rest is business data the company admin screens list. Keep
   `company_invitations` in `public` and move the hash to `auth.invitation_tokens (invitation_id, token_hash)`,
