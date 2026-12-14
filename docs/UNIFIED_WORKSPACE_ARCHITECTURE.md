@@ -30,6 +30,16 @@ External provider OAuth is distinct from user authentication and is stored per c
 
 Use canonical `company_id` tenancy, explicit domain ownership, least privilege, authenticated internal APIs/events, idempotency and one canonical writer per entity. This is the target contract, not proof that donor data or services have already migrated.
 
+## First-release MVP boundary — 14 December 2026
+
+The full module catalogue below is the long-term product architecture, not a commitment to deliver every module before MVP. The first release is the smallest tenant-safe service-business workflow:
+
+**Sign in → customer/service → booking → quote → job → staff assignment → completion → invoice/payment status.**
+
+MVP includes Supercharged-native auth and tenant enforcement, basic business records and booking, the minimum Front Desk connected contract while preserving independent Free booking, Central/Logto dependency retirement, and release/migration safety. A reactive user-directed Assistant is optional and cannot block the business workflow.
+
+**Post-MVP:** proactive Agent Teams, Smart Tasks, hosted voice/telephony, customer chatbot and advanced RAG, inbox/campaigns, broad third-party connector/sync catalogue, workforce learning/competencies, and website/page builder. These are tracked in [#637](https://github.com/Masterleeaus/Supercharged/issues/637) and must not be treated as MVP release blockers. Full acceptance is in [docs/MVP_SCOPE.md](MVP_SCOPE.md).
+
 ## Supercharged workspace modules
 
 1. AI Workforce — reactive Assistant, proactive Agent Teams and deterministic Smart Tasks.
