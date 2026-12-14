@@ -567,6 +567,15 @@ function isOverlapViolation(err: unknown): boolean {
   return direct === "23P01" || direct === "23505" || nested === "23P01" || nested === "23505";
 }
 
+/** SQLSTATEs scoped to the linked-visit trigger (0054). A refusal rolls back the booking and its retry key. */
+function linkedVisitConflict(err: unknown): "visit_review" | "visit_busy" | null {
+  const error = err as { code?: unknown; cause?: { code?: unknown } } | null;
+  const code = error?.cause?.code ?? error?.code;
+  if (code === "PZ001") return "visit_review";
+  if (code === "PZ002") return "visit_busy";
+  return null;
+}
+
 export function createDrizzleBookingStorage(options: DrizzleBookingStorageOptions): DrizzleBookingStorage {
   const db = options.db;
   const now = options.now ?? (() => new Date());
@@ -701,6 +710,8 @@ export function createDrizzleBookingStorage(options: DrizzleBookingStorageOption
         });
       } catch (err) {
         if (err instanceof DuplicateBookingRequest) return { ok: false, reason: "duplicate_request" };
+        const visitConflict = linkedVisitConflict(err);
+        if (visitConflict) return { ok: false, reason: visitConflict };
         if (isOverlapViolation(err)) return { ok: false, reason: "overlap" };
         throw err;
       }
@@ -740,6 +751,8 @@ export function createDrizzleBookingStorage(options: DrizzleBookingStorageOption
         });
       } catch (err) {
         if (err instanceof DuplicateBookingRequest) return { ok: false, reason: "duplicate_request" };
+        const visitConflict = linkedVisitConflict(err);
+        if (visitConflict) return { ok: false, reason: visitConflict };
         if (isOverlapViolation(err)) return { ok: false, reason: "overlap" };
         throw err;
       }

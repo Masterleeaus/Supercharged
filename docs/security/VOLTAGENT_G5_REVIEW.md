@@ -51,3 +51,7 @@ The review above said mounting a module behind a route needs the review repeated
 ```
 node --test --experimental-transform-types tests/integrations/voltagent/*.test.mjs
 ```
+
+## Follow-up: live native membership (#383)
+
+The original route guard used the JWT platform role. The production mount now uses the existing current-account/company membership guard in owner/admin-only mode, which verifies the active, non-deleted user and current native company membership on each request; a platform admin claim alone is insufficient. The mounted regression exercises missing/revoked membership, member denial, owner/admin success and lookup failure. The flag remains off by default; no write tools are registered. Fresh CI is required before acceptance.

@@ -1,6 +1,7 @@
 // Call inside an authorized withTenant transaction. Lock the job before any
 // child read/write, and let errors roll back the entire transaction.
 import {planVisitAssignment,planVisitTransition,planJobTransition} from './job-lifecycle.mjs';
+import {unchangedBusinessRow} from './business-mutation-result.mjs';
 const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 function ids(...v){if(v.some(x=>typeof x!=='string'||!UUID.test(x)))throw TypeError('Invalid identity');}
 const vc='id,company_id AS "companyId",work_order_id AS "workOrderId",assigned_user_id AS "assignedUserId",status,scheduled_start AS "scheduledStart",scheduled_end AS "scheduledEnd",arrived_at AS "arrivedAt",completed_at AS "completedAt",tech_notes AS "techNotes"';
@@ -25,7 +26,7 @@ export async function assignJobVisit(c,co,j,v,user){
  const visit=await lockVisit(c,co,j,v);if(!visit)return null;
  const active=(await c.query('SELECT public.business_staff_is_active($1,$2) AS active',[co,user])).rows[0]?.active===true;
  const plan=planVisitAssignment(co,job,visit,{companyId:co,userId:user,active});
- if(!plan)return visit;
+ if(!plan)return unchangedBusinessRow(visit);
  return returned(await c.query('UPDATE visits SET assigned_user_id=$4,updated_at=now() WHERE company_id=$1 AND work_order_id=$2 AND id=$3 RETURNING '+vc,[co,j,v,plan.assignedUserId]));
 }
 export async function changeJobVisit(c,co,j,v,next,completionNote=null){
@@ -34,7 +35,7 @@ export async function changeJobVisit(c,co,j,v,next,completionNote=null){
  const job=await lockJob(c,co,j);if(!job)return null;
  const visit=await lockVisit(c,co,j,v);if(!visit)return null;
  const plan=planVisitTransition(co,job,visit,next,job.transactionTime);
- if(!plan)return visit;
+ if(!plan)return unchangedBusinessRow(visit);
  return returned(await c.query('UPDATE visits SET status=$4,arrived_at=$5,completed_at=$6,tech_notes=$7,updated_at=now() WHERE company_id=$1 AND work_order_id=$2 AND id=$3 RETURNING '+vc,[co,j,v,plan.status,plan.arrivedAt??visit.arrivedAt,plan.completedAt??visit.completedAt,completionNote?.trim()??visit.techNotes]));
 }
 export async function changeWorkOrder(c,co,j,next){
@@ -47,6 +48,6 @@ export async function changeWorkOrder(c,co,j,next){
   snapshot.criteria=(await c.query("SELECT c.disposition IS DISTINCT FROM 'optional' AS required,COALESCE(c.disposition IN ('ok','monitor','optional'),false) AS completed FROM visit_checklist_items c JOIN visits v ON v.company_id=c.company_id AND v.id=c.visit_id WHERE v.company_id=$1 AND v.work_order_id=$2 AND v.status<>'cancelled'",[co,j])).rows;
  }
  const plan=planJobTransition(co,job,next,job.transactionTime,snapshot);
- if(!plan){const {transactionTime,...row}=job;return row;}
+ if(!plan){const {transactionTime,...row}=job;return unchangedBusinessRow(row);}
  return returned(await c.query('UPDATE work_orders SET status=$3,completed_at=$4,updated_at=now() WHERE company_id=$1 AND id=$2 RETURNING id,company_id AS "companyId",status,completed_at AS "completedAt"',[co,j,plan.status,plan.completedAt??job.completedAt]));
 }

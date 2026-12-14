@@ -1,6 +1,7 @@
 // Service invoice repository; call only from an authorized withTenant transaction.
 // All paths lock quote/invoice before writes; never catch SQL failures inside the transaction.
 import { planInvoiceAction, planPayment } from './invoice-lifecycle.mjs';
+import {unchangedBusinessRow} from './business-mutation-result.mjs';
 const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 function ids(...values) { if(values.some(v=>typeof v!=='string'||!UUID.test(v))) throw TypeError('Invalid record identity'); }
 const columns='id,company_id AS "companyId",quote_id AS "quoteId",work_order_id AS "workOrderId",client_id AS "clientId",currency,subtotal_cents AS "subtotalCents",tax_cents AS "taxCents",total_cents AS "totalCents",paid_cents AS "paidCents",status,due_at AS "dueAt",issued_at AS "issuedAt",paid_at AS "paidAt"';
@@ -27,7 +28,7 @@ export async function changeServiceInvoice(client,companyId,invoiceId,action) {
  const invoice=await lockInvoice(client,companyId,invoiceId);
  if(!invoice) return null;
  const plan=planInvoiceAction(companyId,invoice,action,invoice.transactionTime);
- if(!plan) {const {transactionTime,...row}=invoice;return row;}
+ if(!plan) {const {transactionTime,...row}=invoice;return unchangedBusinessRow(row);}
  // Set timestamps only on issuance, using the database clock at full precision.
  const row=(await client.query("UPDATE service_invoices SET status=$3,issued_at=CASE WHEN $4='issue' THEN now() ELSE issued_at END,paid_at=CASE WHEN $4='issue' AND $3='paid' THEN now() ELSE paid_at END,updated_at=now() WHERE company_id=$1 AND id=$2 RETURNING "+columns,[companyId,invoiceId,plan.status,action])).rows[0];
  if(!row) throw Error('Invoice update failed');

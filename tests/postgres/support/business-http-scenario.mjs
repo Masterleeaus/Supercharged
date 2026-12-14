@@ -16,7 +16,7 @@ try{
  await db.query(`CREATE TABLE users(id varchar PRIMARY KEY,name text NOT NULL DEFAULT '',is_active boolean NOT NULL DEFAULT true,is_deleted boolean NOT NULL DEFAULT false);
  CREATE TABLE audit_logs(id varchar PRIMARY KEY DEFAULT gen_random_uuid()::text,user_id varchar REFERENCES users(id),company_id uuid,
  action text NOT NULL,resource_type text,resource_id varchar,metadata jsonb,severity text NOT NULL DEFAULT 'info',created_at timestamp NOT NULL DEFAULT now());`);
- for(const m of ['0014_workforce_tool_tables','0017_user_company_memberships','0041_company_invitations','0044_clients_properties','0046_business_services','0047_quote_job_foundation','0048_service_invoices','0049_job_visits','0050_business_api_authority','0051_quote_price_snapshots'])await db.query(readMigration(m));
+ for(const m of ['0010c_chatbot','0014_workforce_tool_tables','0017_user_company_memberships','0041_company_invitations','0044_clients_properties','0046_business_services','0047_quote_job_foundation','0048_service_invoices','0049_job_visits','0050_business_api_authority','0051_quote_price_snapshots','0052_chatbot_booking_tables','0053_chatbot_booking_service_link','0054_booking_quote_link'])await db.query(readMigration(m));
  await db.query("INSERT INTO companies(id,name) VALUES($1,'Alpha'),($2,'Beta')",[A,B]);
  await db.query("INSERT INTO users(id) VALUES('a-owner'),('b-owner'),('a-member'),('suspended'),('revoked'),($1),($2)",[U,X]);
  await db.query("UPDATE users SET is_active=false WHERE id='suspended'");
@@ -36,9 +36,21 @@ try{
  process.env.DESK_APP_DB_ROLE='desk_app';
  const database=await import('../../../server/db.ts');
  pool=database.pool;authPool=database.authPool;
- const {generateShortAccessToken}=await import('../../../server/middleware/auth.ts');
+ const {generateShortAccessToken,authenticateToken,requireRole}=await import('../../../server/middleware/auth.ts');
  const {registerBusinessWorkflowRoutes}=await import('../../../server/routes/core/business-workflow-routes.ts');
+ const {requireCompanyScope}=await import('../../../server/middleware/company-scope.ts');
+ const {createDrizzleBookingStorage}=await import('../../../server/modules/chatbot/bookings/drizzle-booking-storage.ts');
+ const {createBookingService}=await import('../../../server/modules/chatbot/bookings/booking-service.ts');
+ const {createBookingRoutesService}=await import('../../../server/modules/chatbot/booking-routes/bookings-adapter.ts');
+ const {createBookingRouter}=await import('../../../server/modules/chatbot/booking-routes/router.ts');
+ const clock=()=>new Date('2027-01-01T00:00:00Z');
+ const storage=createDrizzleBookingStorage({db:database.db,now:clock});
+ const bookingService=createBookingService({storage,now:clock,enabled:true});
  const app=express();app.use(express.json());registerBusinessWorkflowRoutes(app);
+ app.use('/booking-test',authenticateToken,requireCompanyScope(),createBookingRouter({
+  service:createBookingRoutesService({service:bookingService,storage}),
+  authenticate:authenticateToken,requireRole,env:{ENABLE_CHATBOT_BOOKING_ROUTES:'true'},
+ }));
  server=await new Promise((resolve,reject)=>{const s=app.listen(0,'127.0.0.1',()=>resolve(s));s.once('error',reject);});
  const prefix='http://127.0.0.1:'+server.address().port+'/api/desk/business';
  const token=(user,company)=>generateShortAccessToken(user,'admin',company);
@@ -92,6 +104,7 @@ try{
  await call('POST',qp+'/job',owner,{title:'Clean'},409);
  await call('PATCH',qp+'/status',other,{status:'sent'},404);
  await call('PATCH',qp+'/status',owner,{status:'sent'});
+ await call('PATCH',qp+'/status',owner,{status:'sent'}); // exact replay must not append a receipt
  await call('PATCH',qp+'/status',owner,{status:'approved'});
  const [j1,j2]=await Promise.all([call('POST',qp+'/job',owner,{title:'Clean'}),call('POST',qp+'/job',owner,{title:'Clean'})]);
  assert.equal(j1.id,j2.id);assert.equal(Number(j1.created)+Number(j2.created),1);
@@ -103,14 +116,19 @@ try{
  await call('PATCH',vp+'/assignment',owner,{userId:X},409);
  await call('PATCH',vp+'/assignment',other,{userId:X},404);
  await call('PATCH',vp+'/assignment',owner,{userId:U});
+ await call('PATCH',vp+'/assignment',owner,{userId:U}); // exact replay must not append a receipt
  await call('PATCH',j+'/status',owner,{status:'scheduled'});
+ await call('PATCH',j+'/status',owner,{status:'scheduled'}); // exact replay must not append a receipt
  await call('PATCH',vp+'/status',owner,{status:'arrived'});
+ await call('PATCH',vp+'/status',owner,{status:'arrived'}); // exact replay must not append a receipt
  await call('PATCH',j+'/status',owner,{status:'in_progress'});
  await call('PATCH',vp+'/status',owner,{status:'in_progress'});
  await call('PATCH',vp+'/status',owner,{status:'completed'},409);
  await call('PATCH',j+'/status',owner,{status:'completed'},409);
  await call('PATCH',vp+'/status',owner,{status:'completed',completionNote:'Service completed'});
+ await call('PATCH',vp+'/status',owner,{status:'completed',completionNote:'Service completed'}); // exact replay must not append a receipt
  await call('PATCH',j+'/status',owner,{status:'completed'});
+ await call('PATCH',j+'/status',owner,{status:'completed'}); // exact replay must not append a receipt
  const [i1,i2]=await Promise.all([call('POST',qp+'/invoice',owner,{}),call('POST',qp+'/invoice',owner,{})]);
  const invoice=i1.invoice;
  assert.equal(invoice.id,i2.invoice.id);assert.equal(Number(i1.created)+Number(i2.created),1);assert.equal(invoice.totalCents,16500);
@@ -135,6 +153,60 @@ try{
  });
  assert.equal((await db.query('SELECT count(*)::int AS n FROM service_invoice_payments')).rows[0].n,2);
  assert.equal((await db.query('SELECT count(*)::int AS n FROM audit_logs WHERE company_id=$1',[B])).rows[0].n,0);
+ // Mounted booking binding: not a matching email, only a deliberate tenant operator action.
+ const calendar=(await bookingService.createCalendar(A,{
+  name:'Main',timezone:'Australia/Melbourne',
+  availability:Object.fromEntries(['monday','tuesday','wednesday','thursday','friday','saturday','sunday']
+    .map(day=>[day,{enabled:true,start:'00:00',end:'23:59'}])),
+ })).id;
+ const bookingStart='2027-01-08T00:00:00Z',bookingEnd='2027-01-08T01:30:00Z';
+ const booking=(await db.query("INSERT INTO chatbot_appointments(company_id,calendar_id,customer_name,starts_at,ends_at,staff_user_id,price_cents,currency,service_id,service_version) VALUES($1,$2,'Booking contact',$3,$4,$5,30000,'AUD',$6,2) RETURNING id",[A,calendar,bookingStart,bookingEnd,U,s.id])).rows[0].id;
+ const sw='/bookings/'+booking;
+ const binding={clientId:customer,propertyId:property,verified:true};
+ const bookingQuote={clientId:customer,propertyId:property,serviceId:s.id,taxRateBps:1000};
+ await call('POST',sw+'/quote',owner,bookingQuote,409);
+ await call('POST',sw+'/customer-binding',null,binding,401);
+ await call('POST',sw+'/customer-binding',member,binding,403);
+ await call('POST',sw+'/customer-binding',other,binding,404);
+ await call('POST',sw+'/customer-binding',owner,{...binding,verifiedBy:'someone-else'},400);
+ assert.equal((await call('POST',sw+'/customer-binding',owner,binding)).verifiedBy,'a-owner');
+ assert.equal((await call('POST',sw+'/customer-binding',owner,binding)).created,false);
+ const secondCustomer=(await db.query("INSERT INTO clients(company_id,name) VALUES($1,'Other same company contact') RETURNING id",[A])).rows[0].id;
+ await call('POST',sw+'/quote',owner,{...bookingQuote,clientId:secondCustomer,propertyId:null},409);
+ const [bq,bqr]=await Promise.all([call('POST',sw+'/quote',owner,bookingQuote),call('POST',sw+'/quote',owner,bookingQuote)]);
+ assert.equal(bq.quote.id,bqr.quote.id);assert.equal(Number(bq.created)+Number(bqr.created),1);
+ const bqp='/quotes/'+bq.quote.id;
+ await call('PATCH',bqp+'/status',owner,{status:'sent'});
+ await call('PATCH',bqp+'/status',owner,{status:'approved'});
+ const [bj,bjr]=await Promise.all([call('POST',bqp+'/job',owner,{title:'Booked visit'}),call('POST',bqp+'/job',owner,{title:'Booked visit'})]);
+ assert.equal(bj.id,bjr.id);assert.equal(bj.visitId,bjr.visitId);assert.equal(Number(bj.created)+Number(bjr.created),1);
+ const receipts=(await db.query("SELECT action,count(*)::int AS n FROM audit_logs WHERE company_id=$1 AND ((action='business.quote.create' AND resource_id=$2) OR (action='business.job.create' AND resource_id=$3)) GROUP BY action",[A,bq.quote.id,bj.id])).rows;
+ assert.deepEqual(Object.fromEntries(receipts.map(r=>[r.action,r.n])),{'business.quote.create':1,'business.job.create':1});
+ const bookingUrl='http://127.0.0.1:'+server.address().port+'/booking-test/bookings/'+booking;
+ async function changeBooking(method,path,key,body,expected,auth=owner){
+  const result=await fetch(bookingUrl+path,{method,headers:{authorization:'Bearer '+auth,
+    'content-type':'application/json','idempotency-key':key},body:JSON.stringify(body)});
+  const parsed=await result.json();
+  assert.equal(result.status,expected,JSON.stringify(parsed));
+  return parsed;
+ }
+ const movedStart='2027-01-08T02:00:00Z',movedEnd='2027-01-08T03:30:00Z';
+ const move={startsAt:movedStart,endsAt:movedEnd,expectedVersion:1};
+ await changeBooking('PATCH','','move-foreign-0001',move,404,other);
+ const moved=await changeBooking('PATCH','','move-booking-0001',move,200);
+ const retried=await changeBooking('PATCH','','move-booking-0001',move,200);
+ assert.equal(moved.version,2);assert.equal(retried.version,2);
+ const visitPath='/jobs/'+bj.id+'/visits/'+bj.visitId;
+ await call('PATCH',visitPath+'/status',owner,{status:'arrived'});
+ const blocked=await changeBooking('POST','/cancel','cancel-booking-0001',{expectedVersion:2},409);
+ assert.match(blocked.error,/Staff must review.*No change was made/);
+ const rows=(await db.query(`SELECT b.status,b.version,b.starts_at,v.status AS visit_status,v.scheduled_start
+  FROM chatbot_appointments b JOIN estimates q ON q.company_id=b.company_id AND q.booking_id=b.id
+  JOIN visits v ON v.company_id=q.company_id AND v.id=q.booking_visit_id WHERE b.id=$1`,[booking])).rows;
+ assert.deepEqual(rows,[{status:'confirmed',version:2,starts_at:new Date(movedStart),
+  visit_status:'arrived',scheduled_start:new Date(movedStart)}]);
+ const mutations=(await db.query('SELECT operation,count(*)::int AS n FROM chatbot_booking_requests WHERE appointment_id=$1 GROUP BY operation',[booking])).rows;
+ assert.deepEqual(mutations,[{operation:'reschedule',n:1}]);
  console.log('BUSINESS_HTTP_ACCEPTANCE_OK');
 }finally{
  if(server)await new Promise(resolve=>{server.close(resolve);server.closeAllConnections();});
