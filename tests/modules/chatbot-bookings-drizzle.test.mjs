@@ -129,6 +129,15 @@ const scopedCases = {
       { from: 'waitlisted', to: 'confirmed', reason: null },
       NOW,
     ),
+  updateAppointmentTimes: () =>
+    bookingQueries.updateAppointmentTimes(
+      db,
+      CO_A,
+      'appt-1',
+      { expectedStartsAt: START, startsAt: new Date('2026-11-02T16:00:00Z'), endsAt: new Date('2026-11-02T16:30:00Z') },
+      BUFFER_MS,
+      NOW,
+    ),
   insertReminder: () =>
     bookingQueries.insertReminder(
       db,
@@ -191,6 +200,16 @@ test('SQL: a stale status write matches no row (compare-and-set on the current s
   const rendered = render(scopedCases.updateAppointmentStatus());
   assert.match(rendered.sql, /"status" = \$\d+/);
   assert.ok(rendered.params.includes('waitlisted'));
+});
+
+test('SQL: a reschedule is compare-and-set on confirmed and the old start, and moves the blocked range (#630)', () => {
+  const rendered = render(scopedCases.updateAppointmentTimes());
+  assert.match(rendered.sql, /"status" = \$\d+/);
+  assert.ok(rendered.params.includes('confirmed'));
+  assert.match(rendered.sql, /"starts_at" = \$\d+/);
+  assert.match(rendered.sql, /tstzrange\(\$\d+, \$\d+, '\[\)'\)/);
+  assert.ok(rendered.params.includes('2026-11-02T16:00:00.000Z'), 'new start');
+  assert.ok(rendered.params.includes('2026-11-02T16:45:00.000Z'), 'blocked end is new end + buffer');
 });
 
 test('SQL: the settings upsert never writes a plaintext token', () => {
@@ -698,6 +717,34 @@ test('router: changing the time of a booking is refused (not supported yet)', as
       body: { startsAt: '2026-11-02T16:00:00Z' },
     });
     assert.equal(res.status, 422);
+  } finally {
+    await server.close();
+  }
+});
+
+test('router: PATCH with startsAt and endsAt reschedules the booking (#630)', async () => {
+  const { adapter, service } = makeHarness();
+  await createCalendar(service, CO_A);
+  const server = await startRouter(adapter);
+  try {
+    const created = await call(server, 'POST', '/bookings', {
+      body: {
+        calendarId: 1,
+        startsAt: '2026-11-02T15:00:00Z',
+        endsAt: '2026-11-02T15:30:00Z',
+        metadata: { customer_name: 'Ana', customer_email: 'ana@example.com' },
+      },
+    });
+    const moved = await call(server, 'PATCH', `/bookings/${created.json.id}`, {
+      body: { startsAt: '2026-11-02T16:00:00Z', endsAt: '2026-11-02T16:45:00Z' },
+    });
+    assert.equal(moved.status, 200);
+    assert.equal(Date.parse(moved.json.startsAt), Date.parse('2026-11-02T16:00:00Z'));
+    assert.equal(Date.parse(moved.json.endsAt), Date.parse('2026-11-02T16:45:00Z'));
+    const mixed = await call(server, 'PATCH', `/bookings/${created.json.id}`, {
+      body: { startsAt: '2026-11-02T17:00:00Z', endsAt: '2026-11-02T17:30:00Z', status: 'confirmed' },
+    });
+    assert.equal(mixed.status, 422);
   } finally {
     await server.close();
   }

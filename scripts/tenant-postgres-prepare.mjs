@@ -9,6 +9,15 @@
 import { readFileSync } from 'node:fs';
 import pg from 'pg';
 
+// Applied after the main transaction commits, because the file runs its own BEGIN and COMMIT.
+const SELF_TRANSACTED = [
+  // Catalogue first, matching the forward installation order.
+  new URL('../migrations/0046_business_services.sql', import.meta.url),
+  new URL('../migrations/0052_chatbot_booking_tables.sql', import.meta.url),
+  // Each booking keeps the catalogue service and version that priced it (#630).
+  new URL('../migrations/0053_chatbot_booking_service_link.sql', import.meta.url),
+];
+
 const MIGRATIONS = [
   new URL('../migrations/0010c_chatbot.sql', import.meta.url),
   new URL('../migrations/0014_workforce_tool_tables.sql', import.meta.url),
@@ -50,7 +59,8 @@ export async function prepareTenantPostgres(connectionString) {
     await client.query('BEGIN');
     try {
       // Test-only stub so the membership foreign key has a target. Not created when the real table exists.
-      await client.query('CREATE TABLE IF NOT EXISTS users (id varchar PRIMARY KEY)');
+      // is_active and is_deleted match the real users table; the 0052 staff check reads them.
+      await client.query('CREATE TABLE IF NOT EXISTS users (id varchar PRIMARY KEY, is_active boolean NOT NULL DEFAULT true, is_deleted boolean NOT NULL DEFAULT false)');
       await client.query(websiteWidgetsDefinition());
       for (const file of MIGRATIONS) await client.query(readFileSync(file, 'utf8'));
       await client.query('GRANT USAGE ON SCHEMA public TO desk_app');
@@ -61,6 +71,7 @@ export async function prepareTenantPostgres(connectionString) {
       await client.query('ROLLBACK');
       throw error;
     }
+    for (const file of SELF_TRANSACTED) await client.query(readFileSync(file, 'utf8'));
   } finally {
     await client.end();
   }
@@ -68,5 +79,5 @@ export async function prepareTenantPostgres(connectionString) {
 
 if (process.argv[1] && import.meta.url === new URL('file://' + process.argv[1]).href) {
   await prepareTenantPostgres(process.env.TENANT_PG_INTEGRATION_URL);
-  console.log('Disposable tenant PostgreSQL schema prepared (0010c chatbot, 0014 workforce, 0015 quiet hours, 0016 chatbot pipeline, 0017 memberships, 0020 scheduled booking mirror). Production migrations unchanged.');
+  console.log('Disposable tenant PostgreSQL schema prepared (0010c chatbot, 0014 workforce, 0015 quiet hours, 0016 chatbot pipeline, 0017 memberships, 0020 scheduled booking mirror, 0046 service catalogue, 0052 booking tables, 0053 booking service link). Production migrations unchanged.');
 }

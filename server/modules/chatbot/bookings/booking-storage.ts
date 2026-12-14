@@ -12,9 +12,12 @@
 import { randomUUID } from "node:crypto";
 import { requireCompanyId } from "../chatbot-scope.ts";
 import { intervalsConflict } from "./availability.ts";
+import type { IdempotentOperation } from "./idempotency.ts";
 import type {
   AppointmentRecord,
   AppointmentStatus,
+  CancelActor,
+  CatalogueService,
   CalendarRecord,
   NewAppointment,
   NewCalendar,
@@ -22,21 +25,44 @@ import type {
   ReminderRecord,
 } from "./types.ts";
 
-/** Guard for a confirmed-slot check. The calendar must match, and the buffer applies to the new interval. */
+/**
+ * Guard for a confirmed-slot check. The calendar must match, and the buffer applies to the new interval. With
+ * staffUserId set, the staff member must also be free across every calendar of the company (#630), with the same
+ * buffer. For a status change or a move, storage reads the staff member from the stored row, not from the guard.
+ */
 export interface OverlapGuard {
   calendarId: string;
   startsAt: Date;
   endsAt: Date;
   bufferMs: number;
+  staffUserId?: string | null;
+}
+
+/**
+ * A repeat-request ledger entry (#630, table chatbot_booking_requests). Written in the same step as the write it
+ * belongs to. If the (operation, actor, key) entry already exists, the write is undone and the result is
+ * duplicate_request, so the service can replay the stored booking instead.
+ */
+export interface BookingRequestEntry {
+  operation: IdempotentOperation;
+  actor: string;
+  key: string;
+  /** requestFingerprint() of the request, 64 lowercase hex characters. */
+  hash: string;
+}
+
+export interface StoredBookingRequest {
+  requestHash: string;
+  appointmentId: string;
 }
 
 export type InsertAppointmentResult =
   | { ok: true; record: AppointmentRecord }
-  | { ok: false; reason: "calendar_not_found" | "overlap" };
+  | { ok: false; reason: "calendar_not_found" | "overlap" | "duplicate_request" };
 
 export type TransitionResult =
   | { ok: true; record: AppointmentRecord }
-  | { ok: false; reason: "not_found" | "stale_status" | "overlap" };
+  | { ok: false; reason: "not_found" | "stale_status" | "overlap" | "duplicate_request" };
 
 export interface TransitionChange {
   from: AppointmentStatus;
@@ -44,7 +70,29 @@ export interface TransitionChange {
   reason: string | null;
   /** Set when moving into confirmed. Null for cancellations and waitlist moves. */
   guard: OverlapGuard | null;
+  /** When set, the row must still be at this version (#630). Otherwise the result is stale_status. */
+  expectedVersion?: number | null;
+  /** Who cancelled, when to is cancelled (#630). */
+  cancelledBy?: CancelActor | null;
+  request?: BookingRequestEntry | null;
 }
+
+/** A move of a confirmed appointment to a new time (#630). */
+export interface RescheduleChange {
+  /** The start the caller read. A row that moved since then is stale, so two moves never both win. */
+  expectedStartsAt: Date;
+  startsAt: Date;
+  endsAt: Date;
+  /** Checked against other confirmed appointments only. The moving row never conflicts with itself. */
+  guard: OverlapGuard;
+  /** When set, the row must still be at this version. Otherwise the result is stale. */
+  expectedVersion?: number | null;
+  request?: BookingRequestEntry | null;
+}
+
+export type RescheduleResult =
+  | { ok: true; record: AppointmentRecord }
+  | { ok: false; reason: "not_found" | "stale" | "overlap" | "duplicate_request" };
 
 export interface BookingStorage {
   insertCalendar(companyId: string, input: NewCalendar, now: Date): Promise<CalendarRecord>;
@@ -60,7 +108,15 @@ export interface BookingStorage {
     input: NewAppointment,
     guard: OverlapGuard | null,
     now: Date,
+    request?: BookingRequestEntry | null,
   ): Promise<InsertAppointmentResult>;
+  /** The ledger entry for one company, operation, actor and key, or null (#630). */
+  findBookingRequest(
+    companyId: string,
+    operation: IdempotentOperation,
+    actor: string,
+    key: string,
+  ): Promise<StoredBookingRequest | null>;
   findAppointment(companyId: string, id: string): Promise<AppointmentRecord | null>;
   /** Appointments of any status whose time range overlaps [from, to). */
   listAppointments(
@@ -74,6 +130,25 @@ export interface BookingStorage {
     change: TransitionChange,
     now: Date,
   ): Promise<TransitionResult>;
+  /**
+   * Moves a confirmed appointment. Only happens while the row is still confirmed, still starts at
+   * expectedStartsAt, and the new time does not conflict with another confirmed appointment. One step.
+   */
+  rescheduleAppointment(
+    companyId: string,
+    id: string,
+    change: RescheduleChange,
+    now: Date,
+  ): Promise<RescheduleResult>;
+
+  /**
+   * Confirmed appointments with this staff member on any calendar of the company, overlapping [from, to) (#630).
+   */
+  listStaffAppointments(companyId: string, staffUserId: string, range: { from: Date; to: Date }): Promise<AppointmentRecord[]>;
+  /** A service from the company's catalogue (business_services), active or not, or null (#630). */
+  findService(companyId: string, serviceId: string): Promise<CatalogueService | null>;
+  /** True when the user is an active, undeleted member of the company (#630). */
+  isActiveStaff(companyId: string, userId: string): Promise<boolean>;
 
   /** Returns null when the appointment does not belong to companyId. */
   insertReminder(companyId: string, input: NewReminder, now: Date): Promise<ReminderRecord | null>;
@@ -84,15 +159,35 @@ function copy<T>(value: T): T {
   return structuredClone(value);
 }
 
+/** Catalogue and staff rows for the in-memory storage (#630). Tests seed them; nothing else writes them. */
+export interface MemoryBookingSeed {
+  services?: CatalogueService[];
+  staff?: Array<{ companyId: string; userId: string }>;
+}
+
 /**
  * In-memory implementation. Each method body is synchronous after its first await point (there is none),
  * so the check-and-write in insertAppointment and transitionAppointment is atomic on the JS event loop.
  */
-export function createMemoryBookingStorage(): BookingStorage {
+export function createMemoryBookingStorage(seed: MemoryBookingSeed = {}): BookingStorage {
+  const services = (seed.services ?? []).map((row) => copy(row));
+  const staff = new Set((seed.staff ?? []).map((row) => `${row.companyId}\u0000${row.userId}`));
   // Outer key is companyId. Every lookup starts there.
   const calendars = new Map<string, Map<string, CalendarRecord>>();
   const appointments = new Map<string, Map<string, AppointmentRecord>>();
   const reminders = new Map<string, Map<string, ReminderRecord>>();
+  const requests = new Map<string, Map<string, StoredBookingRequest>>();
+  const requestKey = (operation: string, actor: string, key: string) => `${operation}\u0000${actor}\u0000${key}`;
+  /** True when the entry is new. Check before any change, so a duplicate leaves nothing half done. */
+  const requestIsNew = (scope: string, entry: BookingRequestEntry | null | undefined): boolean =>
+    !entry || !readBucket(requests, scope).has(requestKey(entry.operation, entry.actor, entry.key));
+  const recordRequest = (scope: string, entry: BookingRequestEntry | null | undefined, appointmentId: string) => {
+    if (!entry) return;
+    bucket(requests, scope).set(requestKey(entry.operation, entry.actor, entry.key), {
+      requestHash: entry.hash,
+      appointmentId,
+    });
+  };
 
   const bucket = <T>(store: Map<string, Map<string, T>>, companyId: string): Map<string, T> => {
     let rows = store.get(companyId);
@@ -105,16 +200,18 @@ export function createMemoryBookingStorage(): BookingStorage {
   const readBucket = <T>(store: Map<string, Map<string, T>>, companyId: string): Map<string, T> =>
     store.get(companyId) ?? new Map<string, T>();
 
+  /** Calendar conflict, or (with a staff member) a conflict for that person on any calendar of the company. */
   const conflictsWithConfirmed = (
     companyId: string,
     guard: OverlapGuard,
     excludeId: string | null,
+    staffUserId: string | null = guard.staffUserId ?? null,
   ): boolean =>
     [...readBucket(appointments, companyId).values()].some(
       (a) =>
         a.id !== excludeId &&
-        a.calendarId === guard.calendarId &&
         a.status === "confirmed" &&
+        (a.calendarId === guard.calendarId || (staffUserId !== null && a.staffUserId === staffUserId)) &&
         intervalsConflict(a.startsAt, a.endsAt, guard.startsAt, guard.endsAt, guard.bufferMs),
     );
 
@@ -144,11 +241,12 @@ export function createMemoryBookingStorage(): BookingStorage {
       return [...readBucket(calendars, requireCompanyId(companyId)).values()].map(copy);
     },
 
-    async insertAppointment(companyId, input, guard, now) {
+    async insertAppointment(companyId, input, guard, now, request) {
       const scope = requireCompanyId(companyId);
       if (!readBucket(calendars, scope).has(input.calendarId)) {
         return { ok: false, reason: "calendar_not_found" };
       }
+      if (!requestIsNew(scope, request)) return { ok: false, reason: "duplicate_request" };
       if (guard && conflictsWithConfirmed(scope, guard, null)) {
         return { ok: false, reason: "overlap" };
       }
@@ -165,11 +263,25 @@ export function createMemoryBookingStorage(): BookingStorage {
         status: input.status,
         statusReason: null,
         metadata: input.metadata,
+        version: 1,
+        cancelledBy: null,
+        cancelledAt: null,
+        staffUserId: input.staffUserId ?? null,
+        priceCents: input.priceCents ?? null,
+        currency: input.currency ?? null,
+        serviceId: input.serviceId ?? null,
+        serviceVersion: input.serviceVersion ?? null,
         createdAt: now,
         updatedAt: now,
       };
       bucket(appointments, scope).set(record.id, record);
+      recordRequest(scope, request, record.id);
       return { ok: true, record: copy(record) };
+    },
+
+    async findBookingRequest(companyId, operation, actor, key) {
+      const row = readBucket(requests, requireCompanyId(companyId)).get(requestKey(operation, actor, key));
+      return row ? copy(row) : null;
     },
 
     async findAppointment(companyId, id) {
@@ -192,14 +304,63 @@ export function createMemoryBookingStorage(): BookingStorage {
       const scope = requireCompanyId(companyId);
       const row = readBucket(appointments, scope).get(id);
       if (!row) return { ok: false, reason: "not_found" };
+      if (!requestIsNew(scope, change.request)) return { ok: false, reason: "duplicate_request" };
       if (row.status !== change.from) return { ok: false, reason: "stale_status" };
-      if (change.to === "confirmed" && change.guard && conflictsWithConfirmed(scope, change.guard, id)) {
+      if (change.expectedVersion != null && row.version !== change.expectedVersion) {
+        return { ok: false, reason: "stale_status" };
+      }
+      if (change.to === "confirmed" && change.guard && conflictsWithConfirmed(scope, change.guard, id, row.staffUserId)) {
         return { ok: false, reason: "overlap" };
       }
       row.status = change.to;
       row.statusReason = change.reason;
+      row.version += 1;
+      row.cancelledBy = change.to === "cancelled" ? (change.cancelledBy ?? null) : null;
+      row.cancelledAt = change.to === "cancelled" ? now : null;
       row.updatedAt = now;
+      recordRequest(scope, change.request, row.id);
       return { ok: true, record: copy(row) };
+    },
+
+    async rescheduleAppointment(companyId, id, change, now) {
+      const scope = requireCompanyId(companyId);
+      const row = readBucket(appointments, scope).get(id);
+      if (!row) return { ok: false, reason: "not_found" };
+      if (!requestIsNew(scope, change.request)) return { ok: false, reason: "duplicate_request" };
+      if (row.status !== "confirmed" || row.startsAt.getTime() !== change.expectedStartsAt.getTime()) {
+        return { ok: false, reason: "stale" };
+      }
+      if (change.expectedVersion != null && row.version !== change.expectedVersion) return { ok: false, reason: "stale" };
+      if (conflictsWithConfirmed(scope, change.guard, id, row.staffUserId)) return { ok: false, reason: "overlap" };
+      row.startsAt = new Date(change.startsAt.getTime());
+      row.endsAt = new Date(change.endsAt.getTime());
+      row.version += 1;
+      row.updatedAt = now;
+      recordRequest(scope, change.request, row.id);
+      return { ok: true, record: copy(row) };
+    },
+
+    async listStaffAppointments(companyId, staffUserId, range) {
+      return [...readBucket(appointments, requireCompanyId(companyId)).values()]
+        .filter(
+          (a) =>
+            a.staffUserId === staffUserId &&
+            a.status === "confirmed" &&
+            a.startsAt.getTime() < range.to.getTime() &&
+            a.endsAt.getTime() > range.from.getTime(),
+        )
+        .map(copy);
+    },
+
+    async findService(companyId, serviceId) {
+      const scope = requireCompanyId(companyId);
+      const row = services.find((service) => service.companyId === scope && service.id === serviceId);
+      // Seeds written before services had a version count as version 1.
+      return row ? { ...copy(row), version: row.version ?? 1 } : null;
+    },
+
+    async isActiveStaff(companyId, userId) {
+      return staff.has(`${requireCompanyId(companyId)}\u0000${userId}`);
     },
 
     async insertReminder(companyId, input, now) {
