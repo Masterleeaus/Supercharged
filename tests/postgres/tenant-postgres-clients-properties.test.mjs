@@ -184,3 +184,34 @@ test('upgrade reconciles existing client/property company IDs before adding FKs'
     );
   });
 });
+
+test('customer mutation and canonical audit receipt commit or roll back together', { skip: SKIP }, async () => {
+  await withDb(async (client, tenantPool) => {
+    const { recordCustomerMutation } = await import('../../server/routes/core/customer-audit.ts');
+    await client.query('INSERT INTO companies (id, name) VALUES ($1, $2), ($3, $4)', [A, 'Alpha', B, 'Beta']);
+    await client.query(readMigration('0044_clients_properties'));
+    // Minimal canonical audit schema fixture. Run the actual 0031 policy migration.
+    await client.query(`CREATE TABLE audit_logs (
+      id varchar PRIMARY KEY DEFAULT gen_random_uuid(), company_id uuid, user_id varchar,
+      action text NOT NULL, resource_type text, resource_id varchar, metadata jsonb,
+      severity text NOT NULL DEFAULT 'info', created_at timestamp NOT NULL DEFAULT now()
+    )`);
+    await client.query(readMigration('0031_tenant_rls_company_tables'));
+    const insert = async (tenant, name) => (await tenant.query(
+      'INSERT INTO clients (company_id, name) VALUES ($1, $2) RETURNING id', [A, name])).rows[0];
+    const saved = await withTenant(tenantPool, A, async tenant =>
+      recordCustomerMutation(tenant, 'actor-a', A, 'client.create', await insert(tenant, 'Audited')),
+      { appRole: 'desk_app' });
+    const receipts = await withTenant(tenantPool, A, tenant => tenant.query(
+      'SELECT resource_id, company_id::text AS company FROM audit_logs'), { appRole: 'desk_app' });
+    assert.deepEqual(receipts.rows, [{ resource_id: saved.id, company: A }]);
+    const other = await withTenant(tenantPool, B, tenant => tenant.query('SELECT id FROM audit_logs'), { appRole: 'desk_app' });
+    assert.equal(other.rows.length, 0);
+    // Deliberately write a mismatched tenant receipt. RLS must reject it and roll back the preceding insert.
+    await assert.rejects(withTenant(tenantPool, A, async tenant =>
+      recordCustomerMutation(tenant, 'actor-a', B, 'client.create', await insert(tenant, 'Must roll back')),
+      { appRole: 'desk_app' }), /Customer mutation audit failed/);
+    assert.equal((await client.query("SELECT id FROM clients WHERE name='Must roll back'")).rows.length, 0);
+    assert.equal((await client.query('SELECT count(*)::int AS n FROM audit_logs')).rows[0].n, 1);
+  });
+});

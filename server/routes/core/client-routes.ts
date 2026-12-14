@@ -4,7 +4,7 @@ import { pool } from "../../db";
 import { authenticateToken, type AuthRequest } from "../../middleware/auth";
 import { getCompanyScope, CompanyScopeError } from "../../middleware/company-scope";
 import { withTenant } from "../../infrastructure/database/tenant-context";
-import { logAuditEvent } from "../../services/audit-log";
+import { recordCustomerMutation } from "./customer-audit";
 import { logger } from "../../utils/logger";
 import { customerAccess } from "./customer-access";
 
@@ -78,16 +78,6 @@ function idParam(value: string, label: string, res: Response): string | null {
     return null;
   }
   return parsed.data;
-}
-
-function audit(req: AuthRequest, action: "client.create" | "client.update" | "client.delete" | "property.create" | "property.update" | "property.delete", resourceType: "client" | "property", resourceId: string, companyId: string): void {
-  void logAuditEvent({
-    action,
-    userId: req.user?.id === undefined ? undefined : String(req.user.id),
-    resourceType,
-    resourceId,
-    metadata: { companyId },
-  }).catch((error) => logger.error("[Desk Clients] Audit event enqueue failed:", error));
 }
 
 function isForeignKeyViolation(error: unknown): boolean {
@@ -176,9 +166,9 @@ export function registerClientRoutes(app: Express): void {
                      created_at AS "createdAt", updated_at AS "updatedAt"`,
           [companyId, parsed.data.name, parsed.data.email || null, parsed.data.phone || null, parsed.data.notes || null],
         );
-        return result.rows[0];
+        return recordCustomerMutation(client, req.userId, companyId, "client.create", result.rows[0]);
       });
-      audit(req, "client.create", "client", created.id, companyId);
+
       res.status(201).json({ data: created });
     } catch (error) {
       logger.error("[Desk Clients] Failed to create client:", error);
@@ -235,10 +225,10 @@ export function registerClientRoutes(app: Express): void {
                       created_at AS "createdAt", updated_at AS "updatedAt"`,
           values,
         );
-        return result.rows[0] ?? null;
+        return recordCustomerMutation(client, req.userId, companyId, "client.update", result.rows[0]);
       });
       if (!updated) return res.status(404).json({ error: "Client not found" });
-      audit(req, "client.update", "client", updated.id, companyId);
+
       res.json({ data: updated });
     } catch (error) {
       logger.error("[Desk Clients] Failed to update client:", error);
@@ -257,10 +247,10 @@ export function registerClientRoutes(app: Express): void {
           "DELETE FROM clients WHERE id = $1 AND company_id = $2 RETURNING id",
           [clientId, companyId],
         );
-        return result.rows[0] ?? null;
+        return recordCustomerMutation(client, req.userId, companyId, "client.delete", result.rows[0]);
       });
       if (!deleted) return res.status(404).json({ error: "Client not found" });
-      audit(req, "client.delete", "client", deleted.id, companyId);
+
       res.json({ success: true });
     } catch (error) {
       if (isForeignKeyViolation(error)) return res.status(409).json({ error: "Client is in use and cannot be deleted" });
@@ -320,10 +310,10 @@ export function registerClientRoutes(app: Express): void {
           [companyId, parent.rows[0].id, parsed.data.name || null, parsed.data.address,
            parsed.data.city || null, parsed.data.state || null, parsed.data.zip || null, parsed.data.notes || null],
         );
-        return result.rows[0];
+        return recordCustomerMutation(client, req.userId, companyId, "property.create", result.rows[0]);
       });
       if (!created) return res.status(404).json({ error: "Client not found" });
-      audit(req, "property.create", "property", created.id, companyId);
+
       res.status(201).json({ data: created });
     } catch (error) {
       logger.error("[Desk Clients] Failed to create property:", error);
@@ -351,10 +341,10 @@ export function registerClientRoutes(app: Express): void {
                       city, state, zip, notes, created_at AS "createdAt", updated_at AS "updatedAt"`,
           values,
         );
-        return result.rows[0] ?? null;
+        return recordCustomerMutation(client, req.userId, companyId, "property.update", result.rows[0]);
       });
       if (!updated) return res.status(404).json({ error: "Property not found" });
-      audit(req, "property.update", "property", updated.id, companyId);
+
       res.json({ data: updated });
     } catch (error) {
       logger.error("[Desk Clients] Failed to update property:", error);
@@ -375,10 +365,10 @@ export function registerClientRoutes(app: Express): void {
           "DELETE FROM properties WHERE id = $1 AND client_id = $2 AND company_id = $3 RETURNING id",
           [propertyId, clientId, companyId],
         );
-        return result.rows[0] ?? null;
+        return recordCustomerMutation(client, req.userId, companyId, "property.delete", result.rows[0]);
       });
       if (!deleted) return res.status(404).json({ error: "Property not found" });
-      audit(req, "property.delete", "property", deleted.id, companyId);
+
       res.json({ success: true });
     } catch (error) {
       if (isForeignKeyViolation(error)) return res.status(409).json({ error: "Property is in use and cannot be deleted" });

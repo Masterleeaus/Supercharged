@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 
 const source = fs.readFileSync(new URL("../../server/routes/core/client-routes.ts", import.meta.url), "utf8");
+const receipt = fs.readFileSync(new URL("../../server/routes/core/customer-audit.ts", import.meta.url), "utf8");
 const audit = fs.readFileSync(new URL("../../server/services/audit-log.ts", import.meta.url), "utf8");
 const tenantContext = fs.readFileSync(new URL("../../server/infrastructure/database/tenant-context.ts", import.meta.url), "utf8");
 
@@ -25,7 +26,10 @@ test("customer and property writes emit auditable record events", () => {
     assert.match(source, new RegExp(action.replace(".", "\\.")));
     assert.match(audit, new RegExp(`"${action}"`));
   }
-  assert.match(source, /resourceType,[\s\S]*?resourceId,[\s\S]*?metadata: \{ companyId \}/);
+  assert.match(receipt, /INSERT INTO public\.audit_logs/);
+  assert.match(receipt, /company_id, user_id, action, resource_type, resource_id, metadata/);
+  assert.equal((source.match(/return recordCustomerMutation\(client, req\.userId, companyId,/g) || []).length, 6);
+  assert.doesNotMatch(source, /logAuditEvent|void recordCustomerMutation/);
 });
 
 test("all customer reads and writes bind the verified company in SQL", () => {
