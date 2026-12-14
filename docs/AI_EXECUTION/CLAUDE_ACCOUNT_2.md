@@ -2,6 +2,12 @@
 
 > Shared rules: [AI execution guide](README.md). Programme: [#636](https://github.com/Masterleeaus/Supercharged/issues/636).
 
+## Live ownership roster
+
+Read the [live agent roster #654](https://github.com/Masterleeaus/Supercharged/issues/654) and the owning issue/PR before claiming or editing work. Only a verified Running allocation before its listed Melbourne expiry reserves the named scope. Queued work does not reserve files. Check for an existing writer even after expiry or when a lane has no active row. Never overlap active claims on shared files, schemas, migrations, runner, journal, or contracts.
+
+This roster is a read-only coordination reference for Claude, not a new reporting or assignment channel. Keep donor and booking claims on the relevant GitHub issue/PR. Check the roster before a handoff or changing target files shared with the ChatGPT booking or migration lanes.
+
 ## Mission
 
 Prepare source-side analysis for ChatGPT, the Supercharged target implementation owner. Identify the smallest MVP-required Sorted/Scheduled behaviours, exact source files/commits, dependencies, data semantics, provenance/licensing, edge cases and acceptance tests. Do not independently implement overlapping target-domain code.
