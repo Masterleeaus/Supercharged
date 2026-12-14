@@ -302,10 +302,12 @@ export function createBookingService(deps: BookingServiceDeps): BookingService {
         now0,
         entry,
       );
-      if (result.ok) return result.record;
-      if (result.reason === "duplicate_request") return "duplicate_request";
-      if (result.reason === "calendar_not_found") throw new ChatbotError("Calendar not found", 404);
-      throw new ChatbotError("That time is no longer available", 409);
+      if (result.ok === false) {
+        if (result.reason === "duplicate_request") return "duplicate_request";
+        if (result.reason === "calendar_not_found") throw new ChatbotError("Calendar not found", 404);
+        throw new ChatbotError("That time is no longer available", 409);
+      }
+      return result.record;
     });
     // Zapier, Make and n8n bridges that asked for booking.created get it signed (#359). Never blocks the booking.
     if (!done.replayed) emitBridgeEvent(scope, "booking.created", bookingEventData(done.record));
@@ -343,11 +345,13 @@ export function createBookingService(deps: BookingServiceDeps): BookingService {
         { from: current.status, to, reason: statusReason, guard, expectedVersion, cancelledBy: extra.by ?? null, request: entry },
         now(),
       );
-      if (result.ok) return result.record;
-      if (result.reason === "duplicate_request") return "duplicate_request";
-      if (result.reason === "not_found") throw new ChatbotError("Appointment not found", 404);
-      if (result.reason === "overlap") throw new ChatbotError("That time is no longer available", 409);
-      throw new ChatbotError("Appointment status changed, reload and try again", 409);
+      if (result.ok === false) {
+        if (result.reason === "duplicate_request") return "duplicate_request";
+        if (result.reason === "not_found") throw new ChatbotError("Appointment not found", 404);
+        if (result.reason === "overlap") throw new ChatbotError("That time is no longer available", 409);
+        throw new ChatbotError("Appointment status changed, reload and try again", 409);
+      }
+      return result.record;
     });
     if (!done.replayed) {
       await emit(scope, "appointment.status_changed", {
@@ -488,11 +492,13 @@ export function createBookingService(deps: BookingServiceDeps): BookingService {
           },
           now0,
         );
-        if (result.ok) return result.record;
-        if (result.reason === "duplicate_request") return "duplicate_request";
-        if (result.reason === "not_found") throw new ChatbotError("Appointment not found", 404);
-        if (result.reason === "overlap") throw new ChatbotError("That time is no longer available", 409);
-        throw new ChatbotError("Appointment changed, reload and try again", 409);
+        if (result.ok === false) {
+          if (result.reason === "duplicate_request") return "duplicate_request";
+          if (result.reason === "not_found") throw new ChatbotError("Appointment not found", 404);
+          if (result.reason === "overlap") throw new ChatbotError("That time is no longer available", 409);
+          throw new ChatbotError("Appointment changed, reload and try again", 409);
+        }
+        return result.record;
       });
       if (done.replayed) return done.record;
       await emit(scope, "appointment.rescheduled", {

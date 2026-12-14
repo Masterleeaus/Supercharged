@@ -24,6 +24,10 @@ export interface BookingView {
   status: BookingStatus;
   metadata: Record<string, unknown>;
   cancelReason: string | null;
+  /** Who cancelled it, once cancelled (#630). */
+  cancelledBy: "customer" | "owner" | "system" | null;
+  /** Starts at 1 and goes up by one on every change. Send it back as expectedVersion to refuse stale edits. */
+  version: number;
   createdAt: string;
   updatedAt: string;
 }
@@ -105,12 +109,32 @@ export interface BookingStorage {
  * overlap (409). The router duck-types on that shape, so the bookings module's own error class works
  * without being imported here.
  */
+/**
+ * Repeat-request and stale-edit options for a write (#630). idempotencyKey comes from the Idempotency-Key header;
+ * actor names who sent it (such as "user:<id>"); expectedVersion is the version the caller last read.
+ */
+export interface BookingWriteContext {
+  idempotencyKey?: string;
+  actor?: string;
+  expectedVersion?: number;
+}
+
 export interface BookingService {
   listBookings(companyId: string, query: BookingListQuery): Promise<BookingView[]>;
   getBooking(companyId: string, id: string): Promise<BookingView | null>;
-  createBooking(companyId: string, input: NewBookingInput): Promise<BookingView>;
-  updateBooking(companyId: string, id: string, patch: BookingUpdateInput): Promise<BookingView | null>;
-  cancelBooking(companyId: string, id: string, reason: string | null): Promise<BookingView | null>;
+  createBooking(companyId: string, input: NewBookingInput, write?: BookingWriteContext): Promise<BookingView>;
+  updateBooking(
+    companyId: string,
+    id: string,
+    patch: BookingUpdateInput,
+    write?: BookingWriteContext,
+  ): Promise<BookingView | null>;
+  cancelBooking(
+    companyId: string,
+    id: string,
+    reason: string | null,
+    write?: BookingWriteContext,
+  ): Promise<BookingView | null>;
   getAssistantSettings(companyId: string): Promise<AssistantSettingsView>;
   updateAssistantSettings(companyId: string, patch: AssistantSettingsUpdate): Promise<AssistantSettingsView>;
 }

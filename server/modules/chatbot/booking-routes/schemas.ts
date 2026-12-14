@@ -48,6 +48,8 @@ export const updateBookingBody = z
     endsAt: isoInstant.optional(),
     status: writableStatus.optional(),
     metadata: metadata.optional(),
+    /** The version last read (#630). A booking changed since then is refused with 409. */
+    expectedVersion: z.number().int().min(1).optional(),
   })
   .strict()
   .refine((value) => Object.keys(value).length > 0, { message: "at least one field is required" })
@@ -56,6 +58,8 @@ export const updateBookingBody = z
 export const cancelBookingBody = z
   .object({
     reason: z.string().trim().min(1).max(500).optional(),
+    /** The version last read (#630). A booking changed since then is refused with 409. */
+    expectedVersion: z.number().int().min(1).optional(),
   })
   .strict();
 

@@ -26,6 +26,7 @@ import type {
   BookingListQuery,
   BookingService,
   BookingUpdateInput,
+  BookingWriteContext,
   BookingView,
   NewBookingInput,
 } from "./contract.ts";
@@ -74,6 +75,8 @@ export function createBookingRoutesService(deps: BookingsAdapterDeps): BookingSe
       status: record.status,
       metadata: record.metadata ?? {},
       cancelReason: record.statusReason,
+      cancelledBy: record.cancelledBy,
+      version: record.version,
       createdAt: record.createdAt.toISOString(),
       updatedAt: record.updatedAt.toISOString(),
     };
@@ -135,17 +138,18 @@ export function createBookingRoutesService(deps: BookingsAdapterDeps): BookingSe
 
     getBooking,
 
-    async createBooking(companyId, input: NewBookingInput) {
+    async createBooking(companyId, input: NewBookingInput, write?: BookingWriteContext) {
       const calendarId = await calendarIdFor(companyId, input.calendarId);
       const payload = toSliceInput(calendarId, input);
+      const options = { idempotencyKey: write?.idempotencyKey, actor: write?.actor };
       const record =
         input.status === "waitlisted"
-          ? await service.waitlist(companyId, payload)
-          : await service.book(companyId, payload);
+          ? await service.waitlist(companyId, payload, options)
+          : await service.book(companyId, payload, options);
       return viewOf(companyId, record);
     },
 
-    async updateBooking(companyId, id, patch: BookingUpdateInput) {
+    async updateBooking(companyId, id, patch: BookingUpdateInput, write?: BookingWriteContext) {
       if (patch.metadata !== undefined) {
         throw new ChatbotError("Changing the metadata of a booking is not supported yet.", 422);
       }
@@ -155,7 +159,12 @@ export function createBookingRoutesService(deps: BookingsAdapterDeps): BookingSe
           throw new ChatbotError("To move a booking, send startsAt and endsAt together, without status.", 422);
         }
         try {
-          const record = await service.reschedule(companyId, id, { starts_at: patch.startsAt, ends_at: patch.endsAt });
+          const record = await service.reschedule(
+            companyId,
+            id,
+            { starts_at: patch.startsAt, ends_at: patch.endsAt },
+            { idempotencyKey: write?.idempotencyKey, actor: write?.actor, expectedVersion: write?.expectedVersion },
+          );
           return viewOf(companyId, record);
         } catch (err) {
           if (isNotFound(err)) return null;
@@ -164,6 +173,9 @@ export function createBookingRoutesService(deps: BookingsAdapterDeps): BookingSe
       }
       if (patch.status === undefined) {
         return getBooking(companyId, id);
+      }
+      if (write?.idempotencyKey !== undefined || write?.expectedVersion !== undefined) {
+        throw new ChatbotError("Idempotency-Key and expectedVersion apply to moving or cancelling a booking.", 422);
       }
       try {
         const record =
@@ -177,9 +189,15 @@ export function createBookingRoutesService(deps: BookingsAdapterDeps): BookingSe
       }
     },
 
-    async cancelBooking(companyId, id, reason) {
+    async cancelBooking(companyId, id, reason, write?: BookingWriteContext) {
       try {
-        const record = await service.cancel(companyId, id, reason ?? null);
+        // Staff cancel through these routes, so the booking records the owner side as the canceller.
+        const record = await service.cancel(companyId, id, reason ?? null, {
+          by: "owner",
+          idempotencyKey: write?.idempotencyKey,
+          actor: write?.actor,
+          expectedVersion: write?.expectedVersion,
+        });
         return viewOf(companyId, record);
       } catch (err) {
         if (isNotFound(err)) return null;

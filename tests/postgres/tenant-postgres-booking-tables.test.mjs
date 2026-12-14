@@ -1,12 +1,16 @@
 // Migration 0045 (issue #630): the booking tables and the Scheduled booking fields, on real PostgreSQL.
 // Runs only against the disposable database built by scripts/tenant-postgres-prepare.mjs (CI job tenant-postgres).
 // Covers: chatbot_booking_calendars, chatbot_appointments, chatbot_booking_reminders, chatbot_booking_settings,
-// chatbot_booking_requests and chatbot_booking_holds.
+// chatbot_booking_requests and chatbot_booking_holds, and the booking service on the Drizzle storage (repeat-request
+// keys, version checks, who cancelled). One file, so its tests never run alongside each other on the shared tables.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import pg from 'pg';
+import { drizzle } from 'drizzle-orm/node-postgres';
 import { A, B, enabled, insertUsers } from './tenant-postgres-support.mjs';
+import { createBookingService } from '../../server/modules/chatbot/bookings/booking-service.ts';
+import { createDrizzleBookingStorage } from '../../server/modules/chatbot/bookings/drizzle-booking-storage.ts';
 
 const TABLES = [
   'chatbot_booking_requests', 'chatbot_booking_holds', 'chatbot_booking_reminders',
@@ -322,6 +326,106 @@ test('0045: the down file refuses to drop booking tables that still hold rows', 
     assert.equal(rows[0].kept, true);
   } finally {
     c.release();
+    await f.close();
+  }
+});
+
+/* ---------- booking service on the Drizzle storage ---------- */
+
+const NOW = new Date('2026-12-14T00:00:00Z');
+const EVERY_DAY = Object.fromEntries(
+  ['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday'].map((d) => [
+    d,
+    { enabled: true, start: '00:00', end: '23:59' },
+  ]),
+);
+const REQ_KEY = 'req-0001-abcdef';
+const USER = 'user:staff-1';
+const T1 = '2026-12-15T01:00:00.000Z';
+const T2 = '2026-12-15T03:00:00.000Z';
+const T3 = '2026-12-15T05:00:00.000Z';
+
+async function serviceSetup() {
+  const f = await setup();
+  const pool = f.pool;
+  const storage = createDrizzleBookingStorage({ db: drizzle(pool), now: () => NOW });
+  const service = createBookingService({ storage, now: () => NOW, enabled: true });
+  return { pool, service, close: f.close };
+}
+
+async function serviceCalendar(service, company = A) {
+  return service.createCalendar(company, {
+    name: 'Front desk', timezone: 'Australia/Melbourne', availability: EVERY_DAY, buffer_minutes: 0,
+  });
+}
+
+const body = (calendarId, start, end) => ({
+  calendar_id: calendarId, customer_name: 'Sam', customer_email: 'sam@example.com', starts_at: start, ends_at: end,
+});
+
+async function rejectsStatus(promise, status) {
+  await assert.rejects(promise, (e) => e.status === status, `expected status ${status}`);
+}
+
+test('0045 ledger: a repeated create key returns the first booking and writes one ledger row', { skip: !enabled }, async () => {
+  const f = await serviceSetup();
+  try {
+    const cal = await serviceCalendar(f.service);
+    const first = await f.service.book(A, body(cal.id, T1, T2), { idempotencyKey: REQ_KEY, actor: USER });
+    const again = await f.service.book(A, body(cal.id, T1, T2), { idempotencyKey: REQ_KEY, actor: USER });
+    assert.equal(again.id, first.id);
+    assert.equal(first.version, 1);
+    await rejectsStatus(f.service.book(A, body(cal.id, T2, T3), { idempotencyKey: REQ_KEY, actor: USER }), 409);
+    const { rows } = await f.pool.query('SELECT count(*)::int AS n FROM chatbot_appointments');
+    assert.equal(rows[0].n, 1);
+    const ledger = await f.pool.query('SELECT operation, actor, appointment_id FROM chatbot_booking_requests');
+    assert.deepEqual(ledger.rows, [{ operation: 'create', actor: USER, appointment_id: first.id }]);
+    // Same key in another company is separate.
+    const calB = await serviceCalendar(f.service, B);
+    const other = await f.service.book(B, body(calB.id, T1, T2), { idempotencyKey: REQ_KEY, actor: USER });
+    assert.notEqual(other.id, first.id);
+  } finally {
+    await f.close();
+  }
+});
+
+test('0045 ledger: two concurrent creates with one key make one booking', { skip: !enabled }, async () => {
+  const f = await serviceSetup();
+  try {
+    const cal = await serviceCalendar(f.service);
+    const opts = { idempotencyKey: REQ_KEY, actor: USER };
+    const [x, y] = await Promise.all([
+      f.service.book(A, body(cal.id, T1, T2), opts),
+      f.service.book(A, body(cal.id, T1, T2), opts),
+    ]);
+    assert.equal(x.id, y.id);
+    const { rows } = await f.pool.query('SELECT count(*)::int AS n FROM chatbot_appointments');
+    assert.equal(rows[0].n, 1);
+  } finally {
+    await f.close();
+  }
+});
+
+test('0045 ledger: version checks and who cancelled are stored', { skip: !enabled }, async () => {
+  const f = await serviceSetup();
+  try {
+    const cal = await serviceCalendar(f.service);
+    const booked = await f.service.book(A, body(cal.id, T1, T2));
+    const moved = await f.service.reschedule(A, booked.id, { starts_at: T2, ends_at: T3 }, { expectedVersion: 1 });
+    assert.equal(moved.version, 2);
+    await rejectsStatus(f.service.reschedule(A, booked.id, { starts_at: T1, ends_at: T2 }, { expectedVersion: 1 }), 409);
+    await rejectsStatus(f.service.cancel(A, booked.id, null, { expectedVersion: 1 }), 409);
+    const opts = { by: 'customer', expectedVersion: 2, idempotencyKey: REQ_KEY, actor: USER };
+    const cancelled = await f.service.cancel(A, booked.id, 'Changed plans', opts);
+    assert.equal(cancelled.version, 3);
+    assert.equal(cancelled.cancelledBy, 'customer');
+    const again = await f.service.cancel(A, booked.id, 'Changed plans', opts);
+    assert.equal(again.version, 3);
+    const { rows } = await f.pool.query(
+      'SELECT status, version, cancelled_by, cancelled_at IS NOT NULL AS has_time FROM chatbot_appointments WHERE id = $1',
+      [booked.id]);
+    assert.deepEqual(rows[0], { status: 'cancelled', version: 3, cancelled_by: 'customer', has_time: true });
+  } finally {
     await f.close();
   }
 });
