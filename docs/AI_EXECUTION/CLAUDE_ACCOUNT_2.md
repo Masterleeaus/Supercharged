@@ -13,7 +13,7 @@ Move the required product capabilities from the donor repositories into Supercha
 Start with:
 - [#629 — Sorted to Business Management](https://github.com/Masterleeaus/Supercharged/issues/629)
 - [#630 — Scheduled to Scheduling & Dispatch](https://github.com/Masterleeaus/Supercharged/issues/630)
-- [#631 — Skilled to Workforce, Learning & Competency](https://github.com/Masterleeaus/Supercharged/issues/631)
+- [#631 — #631 Skilled migration is Post-MVP to Workforce, Learning & Competency](https://github.com/Masterleeaus/Supercharged/issues/631)
 
 These are candidate work areas, **not automatic assignments**. Claim one issue at a time and record exact branch, files and dependencies. The three donor migrations may share schemas, customer/staff entities or migration ordering; do not run conflicting changes concurrently. Coordinate canonical ownership with Claude account 1 and ChatGPT first.
 
