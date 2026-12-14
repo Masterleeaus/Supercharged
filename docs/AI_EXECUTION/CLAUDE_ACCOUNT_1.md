@@ -25,7 +25,7 @@ These are candidate work areas, **not automatic assignments**. Claim one issue a
 - Establish secure, versioned internal module/service contracts and tenant context.
 - Only if non-blocking, deliver the minimal reactive Assistant slice under #474; advanced runtime capabilities are Post-MVP.
 - Do not implement #476's general connector platform during MVP; it is explicitly Post-MVP (#637).
-- Coordinate shared schema and migration changes with the coordinator before editing.
+- Retain ownership of the platform/auth/tenant schema and migration files in #471/#194/#250–#254. Publish the agreed company/tenant interfaces and migration boundaries to ChatGPT before domain integration.\n- Review ChatGPT's target-domain PRs for platform contract, auth and tenant-isolation compatibility, but do not co-edit the same files unless an explicit handoff is recorded.
 - Provide tests for success, denial, cross-company access, revoked permissions, retries/replay, provider failure and budget exhaustion as relevant.
 - Document actual implementation state; never claim an unmounted route, stub or untested provider is live.
 
@@ -34,7 +34,7 @@ These are candidate work areas, **not automatic assignments**. Claim one issue a
 - No Logto, Central OIDC, issuer/JWKS dependency or separate identity application.
 - No separate Sorted, Scheduled or Skilled app/login/database.
 - No second AI runtime or duplicate connector/credential authority.
-- Do not edit donor migration module files owned by Claude account 2 without an explicit handoff.
+- Do not edit Sorted/Scheduled donor repositories or ChatGPT-owned target-domain files without an explicit handoff.
 - Do not change shared schemas, migration ordering, package manifests or lockfiles concurrently with another agent.
 
 ## Handoff requirements
