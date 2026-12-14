@@ -523,6 +523,7 @@ test("calendar discovery and availability use the mounted booking prefix and cal
     const calendars = await request("GET", "/calendars", { user: ADMIN_A });
     assert.equal(calendars.status, 200);
     assert.deepEqual(calendars.json.data, [{ id: 7, name: "Test calendar", timezone: "Australia/Melbourne" }]);
+    assert.equal((await request("GET", "/calendars?companyId=" + CO_B, { user: ADMIN_A })).status, 400);
     const slots = await request("GET", url, { user: ADMIN_A });
     assert.equal(slots.status, 200);
     assert.deepEqual(slots.json.slots, [{ start: query.get("from"), end: query.get("to") }]);
