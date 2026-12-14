@@ -161,7 +161,7 @@ export async function apiRequest(
   method: string,
   url: string,
   data?: unknown | undefined,
-  options?: { expectedCompanyId: string; idempotencyKey?: string },
+  options?: { expectedCompanyId: string; expectedActorId?: string; idempotencyKey?: string },
 ): Promise<Response> {
   await ensureValidToken();
   
@@ -178,7 +178,7 @@ export async function apiRequest(
 
   const captureAuthorization = () => {
     const header = AuthStorage.getAuthHeader();
-    if (options) headers["Authorization"] = checkedWorkspaceAuthorization(header, options.expectedCompanyId);
+    if (options) headers["Authorization"] = checkedWorkspaceAuthorization(header, options.expectedCompanyId, options.expectedActorId);
     else if (header) headers["Authorization"] = header;
   };
   captureAuthorization();
