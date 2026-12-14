@@ -1,0 +1,75 @@
+# MVP staging acceptance — operator runbook (#473)
+
+Status: **NOT EXECUTED**. Source baseline b0c3e0136ac1b998e829b9b0ee8615ac395e2674. This runbook is a repeatable test procedure, not a release approval. Recheck the actual deployed commit and current route contracts before running. Do not mark a blocked or skipped case passed.
+
+## Preconditions and evidence
+
+- Use an isolated staging environment with disposable synthetic data, a separate PostgreSQL instance and a test mail sink. Never use production customer records, credentials, payment accounts or live recipients.
+- Record the deployed main SHA, image/build digest, migration inventory, browser and phone versions, UTC time, staging hosts, plugin SHA and relevant non-secret feature flag values. Record the CI run and job conclusions for that exact candidate.
+- Provision the restricted desk_app role as documented in the CI workflow. Configure credential encryption and native auth, with test-only secrets outside the repo. Enable CHATBOT_BOOKINGS_ENABLED and its required CHATBOT_SECRET_KEY for the booking path. Do not weaken role checks or RLS to run the scenario.
+- Confirm the jobs (#673), invoice (#682), availability (#688), booking UI, stale-quote reconciliation, staff self-service and Front Desk changes required by the current scope are actually integrated and reachable. If any is missing, mark the corresponding case BLOCKED; an API workaround does not pass a browser case.
+- Run the positive journey in a desktop browser and repeat on a phone-sized viewport with separate synthetic records. Use a real phone for final mobile acceptance; an emulator is useful but not a substitute. Use browser developer tools to inspect response status and resource IDs; redact tokens, cookies, secrets, personal data and challenge codes from evidence.
+
+## Fixtures
+
+Create two independent companies A and B through the approved native onboarding/fixture mechanism. Create owner A, owner B, a switcher belonging to both, and staff A with active A-only membership; optionally create an unassigned staff A2. Use test mailboxes and generated credentials, not shared passwords. In each company create separate customer/property, service, calendar and staff records; use similar names to catch accidental global lookup. In A create a fixed AUD 100.00 service, 60 minutes, active, with 10% explicit quote tax (11000 cents total). Configure a Melbourne calendar with a future weekday 09:00–17:00 working window, and a separate slot for the stale-quote case. Use the approved fixture mechanism if calendar setup UI is not yet exposed; missing supported setup for an actual operator is a release gap. Record fixture IDs in the private test record, not in public logs.
+
+## Browser acceptance matrix
+
+| ID | Action | Pass condition |
+| --- | --- | --- |
+| A01 | Register, verify email, sign in, recover password and sign out as a test account. | Native flow works; old password fails after reset; protected requests after logout/refresh revocation fail. No Central/Logto login or redirect. |
+| A02 | Sign in as the platform admin using two-step challenge; test expired/replayed challenge and a backup code twice. | No session before successful challenge; replay denied; ordinary user MFA remains optional. Do not capture the secret or backup codes. |
+| A03 | Switch A → B → A as switcher, revoke B membership from an authorized account, retry stale B session and direct B resource request. | B disappears; stale membership and cached data cannot authorize a B write or reveal B rows. |
+| B01 | Owner A creates/opens customer and property in Customers and service in Services. | Saved IDs and company match A, service price is 10000 AUD cents and duration 60; B's matching names do not appear. |
+| B02 | Select service, calendar, staff and future date in booking workspace. | Slots come from the canonical availability API, not from a booking-list complement. Calendar hours, staff restrictions and timezone are respected; no past slots. Confirm a displayed slot. |
+| B03 | In separate sessions attempt the same slot simultaneously; retry the successful request with the same idempotency key after a simulated lost response. | Exactly one booking succeeds for the conflicting slot; repeat returns existing identity, not another booking. A stale expectedVersion move/cancel is rejected; UI reloads authoritative state. |
+| B04 | Explicitly bind the booking to A's customer/property and create its quote with 10% tax. | Immutable service version, customer, duration and booking snapshot match. Subtotal 10000, tax 1000, total 11000 cents. Retry does not create another quote. |
+| B05 | Mark quote sent and approved through the actual workflow, then convert to job. | Exactly one job and linked visit; staff/time match booking. No assumption that marking sent proves email delivery. Replay conversion returns existing IDs. |
+| B06 | Open assigned staff's phone session and move visit through arrival → in progress → completion with a synthetic note. Try unassigned actor and B staff first. | Assigned actor can act only within authorized A scope; unauthorized actor denied; note persists. Operator completes job after required evidence; premature completion refused. |
+| B07 | Create invoice from the completed job/approved quote, issue it and record AUD 40.00 via cash and AUD 70.00 via PayID. | Invoice total 11000, then paidCents 4000 and 11000 with correct lifecycle; exactly two receipts. Replay first receipt with same key does not increase balance. No external payment charge. |
+| B08 | Lose response after a committed booking/payment/quote action, reload or reconnect, reconcile and retry safely. | Original resource identified; no duplicate record or receipt. Do not manually fabricate a new key for uncertain outcome. If UI cannot recover after reload, record FAIL. |
+| B09 | Separate booking: create quote, then reschedule before job conversion; repeat for draft, sent and approved snapshots. | Stale snapshot cannot newly send/approve/convert. Explicit audited supersede/reissue recovers a usable quote, preserves original history, and only current valid quote converts. Test concurrent reissue/retry and cancellation. |
+| B10 | Separate linked visit: move/cancel before arrival; repeat after arrival/start. | Pre-start change synchronizes visit; cancellation leaves job for explicit disposition. After arrival/start, change refuses with no partial mutation; UI shows actionable conflict. |
+| B11 | Owner B and unauthorized staff attempt A IDs in customer, service, quote, booking, job, visit, invoice and receipt paths; attempt supplied companyId override. | No A data returned or changed. Same-company invalid IDs cannot be distinguished from foreign missing resources where contract promises 404; invalid input fails safely. |
+| B12 | Disable connection or simulate transient errors; repeat on actual mobile browser. | Clear pending/error state; no false success, hidden duplicate or cross-company cache. Record viewport, device and screenshots with secrets redacted. |
+
+For timezone coverage, use an additional future Melbourne DST transition fixture whose working window and slot times are known in UTC. Check displayed local times, explicit offsets, gaps/overlaps and persisted instants; compare actual engine results, not hand-built client slots. For B03/B08 use a test proxy that drops the response only after the server commits, or controlled request replay in a disposable environment. Do not simulate a real charge.
+
+## Source contract cross-check (not a browser substitute)
+
+- Native auth: [auth routes](../server/routes/auth-routes.ts) and [two-step routes](../server/routes/two-step-routes.ts); company membership and revocation remain #471.
+- Current main browser surfaces: /login, /register, /two-step, /app/customers, /app/services, /app/quotes. Verify jobs, invoices and booking paths from the integrated [App router](../client/src/App.tsx), rather than assuming proposed paths already exist.
+- Booking mount is /api/chatbot/bookings; its existing CRUD paths append /bookings, /bookings/:id and /bookings/:id/cancel. Candidate #688 adds /calendars and /availability under that mount, with calendar_id, from, to, service_id and optional staff_user_id/duration_minutes. Use explicit offsets and the existing idempotency header and expectedVersion contract. See [wiring](../server/modules/chatbot/wiring/mount.ts) and [booking router](../server/modules/chatbot/booking-routes/router.ts).
+- Business prefix /api/desk/business: POST /bookings/:bookingId/customer-binding (verified:true and explicit customer), POST /bookings/:bookingId/quote, PATCH /quotes/:quoteId/status, POST /quotes/:quoteId/job, PATCH /jobs/:jobId/visits/:visitId/status, PATCH /jobs/:jobId/status, POST /quotes/:quoteId/invoice, PATCH /invoices/:invoiceId/status and POST /invoices/:invoiceId/payments. Invoice payment takes amountCents, currency, method and idempotencyKey. See [business routes](../server/routes/core/business-workflow-routes.ts). Use authorized test actors; do not inject company IDs.
+- Compare audit and persisted resource counts in the disposable DB using an authorized operator. Business and booking retries must not duplicate receipts or mutation side effects. See [mounted handoff regression](../tests/postgres/tenant-postgres-booking-business-handoff.test.mjs) and [schema registry](MVP_SCHEMA_REGISTRY.md). No direct database edits to manufacture a pass.
+
+## Domain and Front Desk acceptance
+
+On staging aliases with equivalent host routing, then the authorized target-host cutover preflight: verify titanzero.io is the public site and its login links target titanzero.pro; inspect redirect targets, HTTPS, cookie scope/secure attributes, recovery and logout. No legacy host or Central/Logto configuration is needed for login. Do not run destructive tests against public production domains.
+
+Use a disposable WordPress site and follow [Front Desk connection](FRONT_DESK_CONNECTION.md) including exact-host compatibility. Record plugin/server versions. Test standalone Free booking with Supercharged unreachable; pair a separate connected site, verify signed tenant-bound requests, replay/wrong-site rejection and revoke. Verify connected booking uses the canonical authority; existing hosted FAQ/AI success does not establish connected booking. A missing booking contract is BLOCKED, not passed. Record both modes in #477.
+
+## Database recovery rehearsal
+
+On the exact candidate, run Node 22.13+ npm ci, npm test, npm run build, npx tsc --noEmit, node scripts/typecheck-strict-scope.mjs, npm run lint, node scripts/check-migration-inventory.mjs and node scripts/check-schema-authority.mjs. Record exit codes and skip counts; do not treat an unavailable or failing check as green. Check the [PR workflow](../.github/workflows/pr-checks.yml) for the full required suite, including real PostgreSQL, security and Docker.
+
+Use distinct isolated databases for fresh boot, upgrade/reapply and recovery. For fresh boot, build first, provision desk_app on the empty disposable PostgreSQL instance and run the documented [boot check](../scripts/boot-check-fresh-db.mjs) with BOOT_PG_DISPOSABLE=true and BOOT_PG_URL pointing only to that instance. Apply the manifest in order, inspect migration inventory and exercise health. Run the tenant PostgreSQL preparation and tests using disposable-only variables exactly as in CI.
+
+For recovery, take a backup of a populated synthetic staging candidate, restore it to a separate isolated DB, compare counts and key relationships, rehearse supported down/reapply paths with the published migration SQL, and verify tenant tests again. In particular verify the linked-booking down refusal preserves data and leaves the migration state consistent. When down refuses on live-linked records, stop and restore or roll forward with a reviewed migration; do not force-drop, edit historical SQL, run db:push or disable constraints. Record the operator, commands, exit codes, migration IDs, row counts, recovery time and any manual decisions. A successful fresh boot alone is not recovery evidence.
+
+## Evidence record (copy for each run)
+
+Run ID / UTC:
+Main SHA / image digest / migration head:
+Staging hosts / plugin SHA / flags (non-secret):
+CI URL / completed jobs / skipped jobs:
+Desktop browser / phone model and browser:
+Fixture company labels / redacted resource IDs:
+Case ID / PASS, FAIL, BLOCKED or NOT RUN / expected vs observed / evidence URL:
+Database recovery source and isolated target / before-after counts / restore duration:
+Open defects / responsible issue / retest candidate:
+Operator / independent reviewer or recorded owner exception:
+Decision HOLD or GO / reason:
+
+HOLD if any mandatory case is not PASS, required CI is missing or fails, staging differs from the reviewed candidate, credentials or tenant data leak, recovery is unverified, or either Front Desk mode is not accepted. GO only after the responsible release owner verifies the complete evidence and records approval in #473. Optional Assistant and other deferred features are not blockers. See [MVP scope](MVP_SCOPE.md).
