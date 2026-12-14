@@ -1,0 +1,139 @@
+import { useRef, useState, type FormEvent } from "react";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { apiRequest } from "@/lib/queryClient";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { scopedRows, canRemoveCustomer } from "@/lib/customer-directory";
+import { servicesPath, type Service } from "@/lib/business-service-form";
+import { staffSearchPath, eligibleStaff, type Staff } from "@/lib/business-job-form";
+import { quoteMoney } from "@/lib/business-quote-form";
+import { bookingBase, bookingsPath, bookingRows, calendarRows, range, listPath, availabilityPath, checkedAvailability, createOperation, moveOperation, cancelOperation, slotLabel, type Calendar, type Booking, type Availability, type Selection, type Operation } from "@/lib/business-booking-form";
+
+type Companies = {activeCompanyId: string|null; companies: Array<{id:string;role:string|null}>};
+const selectClass = "h-11 rounded border bg-background px-3";
+const day = (offset: number) => new Date(Date.now()+offset*86400000).toISOString().slice(0,10);
+function ErrorNotice({error}:{error:unknown}) { return error ? <p role="alert" className="rounded border border-destructive p-3 text-sm text-destructive">{error instanceof Error?error.message:"Request failed."}</p> : null; }
+async function read<T>(path:string,companyId?:string):Promise<T> {
+  return (await apiRequest("GET",path,undefined,companyId?{expectedCompanyId:companyId}:undefined)).json() as Promise<T>;
+}
+function Workspace({companyId}:{companyId:string}) {
+  const client=useQueryClient();
+  const [calendarId,setCalendarId]=useState(0),[serviceId,setServiceId]=useState(""),[staffId,setStaffId]=useState("");
+  const [from,setFrom]=useState(()=>day(0)),[to,setTo]=useState(()=>day(7)),[offset,setOffset]=useState(0);
+  const [staffSearch,setStaffSearch]=useState(""),[staffOffset,setStaffOffset]=useState(0);
+  const [name,setName]=useState(""),[email,setEmail]=useState(""),[phone,setPhone]=useState("");
+  const [move,setMove]=useState<Booking|null>(null),[cancel,setCancel]=useState<Booking|null>(null),[reason,setReason]=useState("");
+  const [selection,setSelection]=useState<Selection|null>(null),[start,setStart]=useState("");
+  const [error,setError]=useState<unknown>(null),[notice,setNotice]=useState("");
+  const [pending,setPending]=useState<Operation|null>(null);
+  const pendingRef=useRef<Operation|null>(null);
+  const sending=useRef(false);
+  const calendars=useQuery({queryKey:["booking-calendars",companyId],queryFn:async()=>calendarRows((await read<{data:Calendar[]}>(bookingBase+"/calendars",companyId)).data),staleTime:0,refetchOnMount:"always",refetchOnWindowFocus:true});
+  const services=useQuery({queryKey:["booking-services",companyId],queryFn:async()=>scopedRows((await read<{data:Service[]}>(servicesPath+"?includeInactive=false",companyId)).data,companyId).filter(s=>s.active),staleTime:0,refetchOnMount:"always",refetchOnWindowFocus:true});
+  const staff=useQuery({queryKey:["booking-staff",companyId,staffSearch,staffOffset],queryFn:async()=>eligibleStaff((await read<{data:Staff[]}>(staffSearchPath(staffSearch,staffOffset),companyId)).data,companyId),staleTime:0,refetchOnMount:"always",refetchOnWindowFocus:true});
+  const calendar=calendars.isSuccess?calendars.data.find(c=>c.id===calendarId):undefined;
+  const service=services.isSuccess?services.data.find(s=>s.id===serviceId):undefined;
+  const selectedStaff=staff.isSuccess?staff.data.find(s=>s.id===staffId):undefined;
+  let listUrl:string|null=null;
+  try { if(calendar)listUrl=listPath(calendar.id,from,to,offset); } catch { /* invalid range: no request */ }
+  const list=useQuery({queryKey:["booking-list",companyId,listUrl],enabled:!!listUrl,queryFn:async()=>bookingRows((await read<{data:Booking[]}>(listUrl!,companyId)).data,calendarId),staleTime:0,refetchOnMount:"always",refetchOnWindowFocus:true});
+  const availability=useQuery({queryKey:["booking-availability",companyId,selection],enabled:!!selection&&!!calendar,queryFn:async()=>checkedAvailability(await read<Availability>(availabilityPath(selection!),companyId),selection!,calendar!.timezone),staleTime:0,refetchOnMount:"always",refetchOnWindowFocus:true});
+  const clearSlots=()=>{setSelection(null);setStart("");};
+  const refresh=async()=>{clearSlots();await Promise.all([client.invalidateQueries({queryKey:["booking-list",companyId]}),client.invalidateQueries({queryKey:["business-quotes",companyId]}),client.invalidateQueries({queryKey:["business-jobs",companyId]}),client.invalidateQueries({queryKey:["business-visits",companyId]})]);};
+  const mutation=useMutation({mutationFn:async(op:Operation)=>{
+    const response=await apiRequest(op.method,op.path,op.body,{expectedCompanyId:companyId,idempotencyKey:op.key});
+    const row=await response.json() as Booking;
+    if(!row||typeof row.id!=="string"||!Number.isSafeInteger(row.version)||row.version<1)throw new Error("Booking response could not be verified.");
+    if(op.path===bookingsPath&&row.status!=="confirmed")throw new Error("Booking confirmation could not be verified.");
+    return row;
+  },onSuccess:async(row)=>{pendingRef.current=null;setPending(null);setMove(null);setCancel(null);setReason("");setNotice("Booking "+row.id+" — "+row.status+".");setName("");setEmail("");setPhone("");await refresh();},onError:async()=>{clearSlots();await client.invalidateQueries({queryKey:["booking-list",companyId]});},onSettled:()=>{sending.current=false;},retry:false});
+  const locked=!!pending||mutation.isPending;
+  const execute=(op:Operation)=>{
+    if(sending.current)return;
+    if(pendingRef.current&&pendingRef.current!==op)return;
+    pendingRef.current=op;setPending(op);sending.current=true;setError(null);setNotice("");mutation.mutate(op);
+  };
+  const attempt=(make:()=>Operation)=>{if(locked||pendingRef.current)return;try{execute(make());}catch(e){setError(e);}};
+  const search=(event:FormEvent)=>{
+    event.preventDefault();setError(null);setNotice("");
+    try {
+      if(locked||!calendar||!service||!selectedStaff||calendars.isFetching||services.isFetching||staff.isFetching)throw new Error("Choose a current calendar, service and staff member.");
+      const next={calendarId:calendar.id,serviceId:service.id,staffUserId:selectedStaff.id,...range(from,to),durationMinutes:move?(Date.parse(move.endsAt)-Date.parse(move.startsAt))/60000:service.durationMinutes};
+      availabilityPath(next);setStart("");setSelection(next);
+      if(selection&&availabilityPath(selection)===availabilityPath(next))void availability.refetch();
+    }catch(e){clearSlots();setError(e);}
+  };
+  const chooseMove=(row:Booking)=>{setMove(row);setCancel(null);setServiceId(row.serviceId??"");setStaffId(row.staffUserId??"");setStaffSearch("");setStaffOffset(0);clearSlots();setNotice("");};
+  const ready=!!selection&&!!calendar&&!!service&&!!selectedStaff&&availability.isSuccess&&!availability.isFetching&&!calendars.isFetching&&!services.isFetching&&!staff.isFetching&&selection.serviceId===service.id&&selection.staffUserId===selectedStaff.id;
+  const submitSlot=(event:FormEvent)=>{
+    event.preventDefault();
+    if(!ready||!selection||!calendar||!availability.data)return;
+    attempt(()=>move?moveOperation(move,availability.data!,selection,calendar.timezone,start,crypto.randomUUID()):createOperation(availability.data!,selection,calendar.timezone,start,{name,email,phone},crypto.randomUUID()));
+  };
+  const showTime=(value:string)=>slotLabel(value,calendar?.timezone??"UTC");
+  return <div className="space-y-5">
+    <header><h1 className="text-2xl font-semibold">Bookings</h1><p className="text-muted-foreground">Find availability, confirm a booking, move it or cancel it. Prices and booking conflicts are checked by the server.</p></header>
+    <ErrorNotice error={error}/><ErrorNotice error={mutation.error}/>{notice&&<p role="status">{notice}</p>}
+    {pending&&<Card className="space-y-3 p-4"><p role="status">{mutation.isPending?"Submitting booking…":"The request outcome is uncertain or was rejected. Retry the identical request, or reconcile the booking list before starting a new operation."}</p><div className="flex flex-wrap gap-2"><Button disabled={mutation.isPending} onClick={()=>execute(pending)}>Retry same request</Button><Button variant="outline" disabled={mutation.isPending} onClick={async()=>{await refresh();if(window.confirm("I have checked the booking list and will not duplicate an existing booking.")){pendingRef.current=null;setPending(null);mutation.reset();setMove(null);setCancel(null);}}}>Reconcile and discard retry</Button></div><p className="text-xs text-muted-foreground">Keep this tab open until resolved. Refreshing or leaving the workspace loses the in-memory retry key.</p></Card>}
+    <Card className="space-y-4 p-4 md:p-6">
+      <h2 className="text-lg font-semibold">Calendar and date range</h2>
+      <ErrorNotice error={calendars.error}/><ErrorNotice error={services.error}/><ErrorNotice error={staff.error}/>
+      {calendars.isError&&<Button variant="outline" disabled={locked} onClick={()=>void calendars.refetch()}>Reload calendars</Button>}
+      <Label className="grid gap-2">Calendar<select className={selectClass} value={calendarId||""} disabled={locked||calendars.isFetching} onChange={e=>{setCalendarId(Number(e.target.value));setOffset(0);setMove(null);setCancel(null);clearSlots();}}><option value="">Select calendar</option>{(calendars.isSuccess?calendars.data:[]).map(c=><option key={c.id} value={c.id}>{c.name} · {c.timezone}</option>)}</select></Label>
+      {calendars.isSuccess&&!calendars.data.length&&<p>No calendars configured. Set up a calendar before booking.</p>}
+      <div className="grid gap-3 sm:grid-cols-2">
+        <Label className="grid gap-2">From date (UTC)<Input type="date" value={from} disabled={locked} onChange={e=>{setFrom(e.target.value);setOffset(0);clearSlots();}}/></Label>
+        <Label className="grid gap-2">End date, exclusive (UTC)<Input type="date" value={to} disabled={locked} onChange={e=>{setTo(e.target.value);setOffset(0);clearSlots();}}/></Label>
+      </div>
+      <p className="text-sm text-muted-foreground">Search ranges use midnight UTC; times below display in {calendar?.timezone??"the selected calendar timezone"}. Maximum 31 days.</p>
+    </Card>
+    <div className="grid gap-5 lg:grid-cols-2">
+      <Card className="space-y-4 p-4 md:p-6">
+        <h2 className="text-lg font-semibold">{move?"Move booking "+move.id:"Find and confirm a booking"}</h2>
+        {move&&<Button variant="outline" disabled={locked} onClick={()=>{setMove(null);clearSlots();}}>Back to new booking</Button>}
+        <form className="space-y-3" onSubmit={search}>
+          <Label className="grid gap-2">Service<select className={selectClass} disabled={locked||!!move||services.isFetching} value={serviceId} onChange={e=>{setServiceId(e.target.value);clearSlots();}}><option value="">Select active service</option>{(services.isSuccess?services.data:[]).map(s=><option key={s.id} value={s.id}>{s.name} · {s.durationMinutes} min</option>)}</select></Label>
+          {services.isSuccess&&services.data.length===100&&<p className="text-xs text-muted-foreground">First 100 services only.</p>}
+          {move&&!service&&<p role="alert">Original service is unavailable in the current catalogue. This booking needs staff review.</p>}
+          <Label className="grid gap-2">Find staff<Input value={staffSearch} maxLength={100} disabled={locked} onChange={e=>{setStaffSearch(e.target.value);setStaffOffset(0);if(!move)setStaffId("");clearSlots();}}/></Label>
+          <Label className="grid gap-2">Staff<select className={selectClass} disabled={locked||!!move||staff.isFetching} value={selectedStaff?.id??""} onChange={e=>{setStaffId(e.target.value);clearSlots();}}><option value="">Select active staff</option>{(staff.isSuccess?staff.data:[]).map(s=><option key={s.id} value={s.id}>{s.name||s.id.slice(0,8)}</option>)}</select></Label>
+          {move&&!selectedStaff&&<p className="text-sm">Find the originally assigned staff member in the current active directory.</p>}
+          <div className="flex gap-2">{staffOffset>0&&<Button type="button" variant="outline" disabled={locked} onClick={()=>{setStaffOffset(staffOffset-100);if(!move)setStaffId("");clearSlots();}}>Previous staff</Button>}{staff.isSuccess&&staff.data.length===100&&staffOffset<100000&&<Button type="button" variant="outline" disabled={locked} onClick={()=>{setStaffOffset(staffOffset+100);if(!move)setStaffId("");clearSlots();}}>More staff</Button>}</div>
+          <Button type="submit" disabled={locked||!calendar||!service||!selectedStaff||availability.isFetching||calendars.isFetching||services.isFetching||staff.isFetching}>Find available slots</Button>
+        </form>
+        {availability.isFetching&&<p role="status">Checking real availability…</p>}<ErrorNotice error={availability.error}/>
+        {ready&&availability.data.slots.length===0&&<p>No available slots in this range.</p>}
+        {ready&&availability.data.slots.length>0&&<form className="space-y-3" onSubmit={submitSlot}>
+          <Label className="grid gap-2">Available slot<select className={selectClass} required value={start} disabled={locked} onChange={e=>setStart(e.target.value)}><option value="">Select a slot</option>{availability.data.slots.map(s=><option key={s.start} value={s.start}>{showTime(s.start)} – {showTime(s.end)}</option>)}</select></Label>
+          {!move&&<><Label className="grid gap-2">Customer name<Input value={name} onChange={e=>setName(e.target.value)} required maxLength={200} disabled={locked}/></Label><Label className="grid gap-2">Email<Input type="email" value={email} onChange={e=>setEmail(e.target.value)} maxLength={254} disabled={locked}/></Label><Label className="grid gap-2">Phone<Input type="tel" value={phone} onChange={e=>setPhone(e.target.value)} maxLength={100} disabled={locked}/></Label><p className="text-xs text-muted-foreground">Email or phone is required. Booking contact details do not automatically bind a CRM customer.</p></>}
+          <Button type="submit" disabled={locked||!start}>{move?"Confirm move":"Confirm booking"}</Button>
+          <p className="text-xs text-muted-foreground">Availability is advisory until the server confirms the write. Existing linked visits are protected after work starts.</p>
+        </form>}
+      </Card>
+      <Card className="space-y-3 p-4 md:p-6">
+        <h2 className="text-lg font-semibold">Bookings in range</h2>
+        {list.isFetching&&<p role="status">Loading bookings…</p>}<ErrorNotice error={list.error}/>
+        {listUrl&&<Button variant="outline" disabled={locked||list.isFetching} onClick={()=>void list.refetch()}>Refresh bookings</Button>}
+        {list.isSuccess&&list.data.length===0&&<p>No bookings in this range.</p>}
+        {(list.isSuccess?list.data:[]).map(row=><article className="space-y-2 rounded border p-3" key={row.id}>
+          <p className="font-medium">{showTime(row.startsAt)} – {showTime(row.endsAt)}</p>
+          <p className="break-all text-xs text-muted-foreground">{row.id} · v{row.version}</p>
+          <p>{row.status} · {row.priceCents===null?"Price unavailable":quoteMoney(row.priceCents,row.currency)}</p>
+          {row.status==="confirmed"&&<div className="flex flex-wrap gap-2"><Button variant="outline" disabled={locked||list.isFetching||!row.serviceId||!row.staffUserId} onClick={()=>chooseMove(row)}>Move</Button><Button variant="outline" disabled={locked||list.isFetching} onClick={()=>{setCancel(row);setMove(null);clearSlots();setReason("");}}>Cancel booking</Button></div>}
+        </article>)}
+        <div className="flex gap-2">{offset>0&&<Button variant="outline" disabled={locked} onClick={()=>setOffset(offset-100)}>Previous</Button>}{list.isSuccess&&list.data.length===100&&offset<1000000&&<Button variant="outline" disabled={locked} onClick={()=>setOffset(offset+100)}>More bookings</Button>}</div>
+        {cancel&&<form className="space-y-3 rounded border p-3" onSubmit={e=>{e.preventDefault();attempt(()=>cancelOperation(cancel,reason,crypto.randomUUID()));}}><p className="break-all">Confirm cancellation of {cancel.id}?</p><Label className="grid gap-2">Reason (optional)<Input maxLength={500} value={reason} disabled={locked} onChange={e=>setReason(e.target.value)}/></Label><div className="flex gap-2"><Button type="submit" disabled={locked}>Confirm cancellation</Button><Button type="button" variant="outline" disabled={locked} onClick={()=>setCancel(null)}>Back</Button></div></form>}
+      </Card>
+    </div>
+  </div>;
+}
+export default function BusinessBookingsPage(){
+  const companies=useQuery({queryKey:["/api/auth/companies"],queryFn:()=>read<Companies>("/api/auth/companies"),retry:false,staleTime:0,refetchOnMount:"always",refetchOnWindowFocus:true});
+  if(companies.isPending||companies.isFetching)return <p role="status">Checking company…</p>;
+  if(companies.isError)return <div className="space-y-3"><ErrorNotice error={companies.error}/><Button onClick={()=>void companies.refetch()}>Try again</Button></div>;
+  const active=companies.data?.companies.find(c=>c.id===companies.data?.activeCompanyId);
+  if(!active||!canRemoveCustomer(active.role))return <p role="alert">A company owner or administrator is required to manage bookings.</p>;
+  return <Workspace key={active.id} companyId={active.id}/>;
+}
