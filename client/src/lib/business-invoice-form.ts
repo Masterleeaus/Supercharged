@@ -1,0 +1,92 @@
+// UI hints only; the tenant-scoped invoice API owns lifecycle and balances.
+import type { Quote } from "./business-quote-form";
+import type { Job } from "./business-job-form";
+export const invoicesPath = "/api/desk/business/invoices";
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const MAX = 2147483647;
+export const paymentMethods = ["cash", "payid", "bank_transfer", "card", "other"] as const;
+export type PaymentMethod = typeof paymentMethods[number];
+export type InvoiceStatus = "draft" | "sent" | "partial" | "overdue" | "paid" | "void";
+export type InvoiceAction = "issue" | "mark_overdue" | "void";
+export type Invoice = {
+  id: string; companyId: string; quoteId: string; workOrderId: string; clientId: string;
+  status: InvoiceStatus; currency: string; subtotalCents: number; taxCents: number;
+  totalCents: number; paidCents: number; dueAt: string | null; issuedAt: string | null; paidAt: string | null;
+};
+export type Payment = { amountCents: number; currency: string; method: PaymentMethod; idempotencyKey: string };
+const money = (v: number) => Number.isSafeInteger(v) && v >= 0 && v <= MAX;
+const validCurrency = (v: string) => /^[A-Z]{3}$/.test(v);
+export function invoicePath(id: string, action: "status" | "payments") {
+  if (!UUID.test(id)) throw new Error("Invalid invoice identifier.");
+  return invoicesPath + "/" + id + "/" + action;
+}
+export function quoteInvoicePath(id: string) {
+  if (!UUID.test(id)) throw new Error("Invalid quote identifier.");
+  return "/api/desk/business/quotes/" + id + "/invoice";
+}
+export function invoiceCandidates(quotes: Quote[], jobs: Job[], invoices: Invoice[], companyId: string) {
+  if ([...quotes, ...jobs, ...invoices].some(r => r.companyId !== companyId)) throw new Error("Company changed.");
+  return quotes.filter(q => q.status === "approved" && q.workOrderId && q.currency &&
+    jobs.some(j => j.id === q.workOrderId && j.status === "completed" && j.clientId === q.clientId &&
+      j.currency === q.currency && j.totalCents === q.totalCents) &&
+    !invoices.some(i => i.quoteId === q.id));
+}
+export function duePayload(value: string, now = Date.now()) {
+  if (!value) return { dueAt: null };
+  const due = new Date(value);
+  if (!Number.isFinite(due.getTime()) || due.getTime() <= now) throw new Error("Choose a future due date.");
+  return { dueAt: due.toISOString() };
+}
+export function invoiceBalance(i: Invoice) {
+  if (![i.subtotalCents, i.taxCents, i.totalCents, i.paidCents].every(money) ||
+    i.subtotalCents + i.taxCents !== i.totalCents || i.paidCents > i.totalCents || !validCurrency(i.currency))
+    throw new Error("Invalid invoice balance. Refresh the invoice.");
+  const valid = (["draft","void"].includes(i.status) && i.paidCents === 0) ||
+    (i.status === "sent" && i.paidCents === 0 && i.totalCents > 0) ||
+    (i.status === "partial" && i.paidCents > 0 && i.paidCents < i.totalCents) ||
+    (i.status === "overdue" && i.paidCents < i.totalCents) ||
+    (i.status === "paid" && i.paidCents === i.totalCents);
+  if (!valid) throw new Error("Invalid invoice state. Refresh the invoice.");
+  return i.totalCents - i.paidCents;
+}
+export function invoiceActions(i: Invoice, now = Date.now()): InvoiceAction[] {
+  invoiceBalance(i);
+  const due = i.dueAt === null ? null : Date.parse(i.dueAt);
+  if (due !== null && !Number.isFinite(due)) return [];
+  const actions: InvoiceAction[] = [];
+  if (i.status === "draft" && (due === null || due >= now)) actions.push("issue");
+  if (["sent", "partial"].includes(i.status) && due !== null && due < now) actions.push("mark_overdue");
+  if (i.paidCents === 0 && !["paid", "void"].includes(i.status)) actions.push("void");
+  return actions;
+}
+export function canRecordPayment(i: Invoice) {
+  return invoiceBalance(i) > 0 && ["sent", "partial", "overdue"].includes(i.status);
+}
+export function paymentPayload(i: Invoice, amount: string, method: PaymentMethod, key: string): Payment {
+  const m = /^(\d{1,8})(?:\.(\d{1,2}))?$/.exec(amount.trim());
+  if (!m || !canRecordPayment(i)) throw new Error("Enter a valid amount for a payable invoice.");
+  const amountCents = Number(m[1]) * 100 + Number((m[2] ?? "").padEnd(2, "0"));
+  if (!money(amountCents) || amountCents === 0 || amountCents > invoiceBalance(i)) throw new Error("Payment must be positive and no more than the outstanding balance.");
+  if (!paymentMethods.includes(method) || !/^[A-Za-z0-9_-]{1,128}$/.test(key)) throw new Error("Invalid payment method or retry key.");
+  return Object.freeze({ amountCents, currency: i.currency, method, idempotencyKey: key });
+}
+export function pendingPayment(value: string, currency: string): Payment {
+  const p = JSON.parse(value) as Payment;
+  if (!p || !money(p.amountCents) || p.amountCents === 0 || p.currency !== currency || !validCurrency(currency) ||
+    !paymentMethods.includes(p.method) || typeof p.idempotencyKey !== "string" || !/^[A-Za-z0-9_-]{1,128}$/.test(p.idempotencyKey))
+    throw new Error("Saved payment retry is invalid. Reconcile the recorded payment before retrying.");
+  return { amountCents: p.amountCents, currency, method: p.method, idempotencyKey: p.idempotencyKey };
+}
+export function paymentStorageKey(companyId: string, invoiceId: string) {
+  if (!UUID.test(companyId) || !UUID.test(invoiceId)) throw new Error("Invalid payment scope.");
+  return "business-payment-retry:" + companyId + ":" + invoiceId;
+}
+export function paymentReceipt(value: unknown, invoice: Invoice) {
+  if (!value || typeof value !== "object") throw new Error("Payment receipt not confirmed.");
+  const p = value as { created?: unknown; paymentId?: unknown; invoice?: Invoice };
+  if (typeof p.created !== "boolean" || typeof p.paymentId !== "string" || !UUID.test(p.paymentId) ||
+    (p.created && !p.invoice) || (p.invoice && (p.invoice.companyId !== invoice.companyId || p.invoice.id !== invoice.id)))
+    throw new Error("Payment receipt not confirmed.");
+  if (p.invoice) invoiceBalance(p.invoice);
+  return p.paymentId;
+}
