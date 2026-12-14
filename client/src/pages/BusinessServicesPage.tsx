@@ -50,7 +50,7 @@ function Catalogue({ companyId }: { companyId: string }) {
   const mutation = useMutation({
     mutationFn: async ({edit,fields}:Save) => {
       const payload = servicePayload(fields,edit?.version);
-      const result = await apiRequest(edit ? "PUT" : "POST",edit ? servicePath(edit.id) : servicesPath,payload);
+      const result = await apiRequest(edit ? "PUT" : "POST",edit ? servicePath(edit.id) : servicesPath,payload,{expectedCompanyId:companyId});
       const body = await result.json() as {data:Service};
       scopedRows([body.data],companyId);
       return body.data;
