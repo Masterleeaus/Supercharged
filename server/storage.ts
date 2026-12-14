@@ -13,6 +13,7 @@
 import { logger } from './utils/logger';
 import { db } from "./db";
 import { nanoid } from "nanoid";
+import { lookupUserOwnerCompany } from "./infrastructure/database/user-owner-company";
 import { 
   users, agents, knowledgeBase, campaigns, contacts, calls, 
   creditTransactions, tools, voices, plans, userSubscriptions,
@@ -577,11 +578,10 @@ export class DbStorage implements IStorage {
   }
 
   async createCampaign(insertCampaign: InsertCampaign, companyId?: string): Promise<Campaign> {
-    const [owner] = await db.select({ companyId: users.companyId }).from(users)
-      .where(eq(users.id, insertCampaign.userId)).limit(1);
+    const ownerCompany = await lookupUserOwnerCompany(db, insertCampaign.userId, companyId);
     const scoped = {
       ...insertCampaign,
-      companyId: resolveInsertCompanyId("createCampaign", companyId, [owner?.companyId]),
+      companyId: resolveInsertCompanyId("createCampaign", companyId, [ownerCompany]),
     };
     const [campaign] = await db.insert(campaigns).values(scoped).returning();
     return campaign;
@@ -2311,13 +2311,10 @@ export class DbStorage implements IStorage {
       ? await db.select({ companyId: campaigns.companyId }).from(campaigns)
           .where(eq(campaigns.id, insertCall.campaignId)).limit(1)
       : [];
-    const [userOwner] = insertCall.userId
-      ? await db.select({ companyId: users.companyId }).from(users)
-          .where(eq(users.id, insertCall.userId)).limit(1)
-      : [];
+    const userOwnerCompany = await lookupUserOwnerCompany(db, insertCall.userId, companyId);
     const scoped = {
       ...insertCall,
-      companyId: resolveInsertCompanyId("createCall", companyId, [campaignOwner?.companyId, userOwner?.companyId]),
+      companyId: resolveInsertCompanyId("createCall", companyId, [campaignOwner?.companyId, userOwnerCompany]),
     };
     const [call] = await db.insert(calls).values(scoped).returning();
     return call;
@@ -2776,12 +2773,11 @@ export class DbStorage implements IStorage {
   }
 
   async createWebhook(webhook: InsertWebhook, companyId?: string): Promise<Webhook> {
-    const [owner] = await db.select({ companyId: users.companyId }).from(users)
-      .where(eq(users.id, webhook.userId)).limit(1);
+    const ownerCompany = await lookupUserOwnerCompany(db, webhook.userId, companyId);
     const [newWebhook] = await db.insert(webhookSubscriptions).values({
       ...webhook,
       id: nanoid(),
-      companyId: resolveInsertCompanyId("createWebhook", companyId, [owner?.companyId]),
+      companyId: resolveInsertCompanyId("createWebhook", companyId, [ownerCompany]),
     } as typeof webhookSubscriptions.$inferInsert).returning();
     return newWebhook;
   }

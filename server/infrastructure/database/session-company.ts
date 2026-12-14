@@ -30,3 +30,18 @@ export function resolveSessionCompany(
   if (distinct.size !== 1) return null;
   return [...distinct][0];
 }
+
+/**
+ * The company a user counts as owning a new record in (#471 two-device follow-up). The session's company
+ * when the user is a member of it, otherwise the stored last-used company. See user-owner-company.ts.
+ */
+export interface UserOwnerFacts {
+  sessionCompanyId?: string | null;
+  memberOfSession: boolean;
+  storedCompanyId?: string | null;
+}
+
+export function pickUserOwnerCompany({ sessionCompanyId, memberOfSession, storedCompanyId }: UserOwnerFacts): string | null {
+  if (memberOfSession && isCompanyId(sessionCompanyId)) return sessionCompanyId;
+  return storedCompanyId ?? null;
+}
