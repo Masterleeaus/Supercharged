@@ -448,6 +448,9 @@ test('0045 price: the booking price comes from the company catalogue', { skip: !
   const f = await serviceSetup();
   try {
     await f.pool.query('DELETE FROM business_services');
+    // business_services has a foreign key to companies (0014). Other test files may not have added A and B yet.
+    await f.pool.query(
+      'INSERT INTO companies (id, name) VALUES ($1, $2), ($3, $4) ON CONFLICT (id) DO NOTHING', [A, 'Company A', B, 'Company B']);
     const fixed = await addService(f.pool, A);
     const hourly = await addService(f.pool, A, { pricing_mode: 'hourly', rate_cents: 9000 });
     const retired = await addService(f.pool, A, { active: false });
