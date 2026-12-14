@@ -1,5 +1,7 @@
 > **Architecture decision — 14 December 2026:** Supercharged is the only Titan Zero business application. This README and its linked issues are governed by master roadmap #615. Any retained references to Central/Logto, Synced as a separate product, or Sorted/Scheduled/Skilled as permanent service authorities are historical and superseded.
 
+> **Working on the repo?** Start with [START_HERE.md](START_HERE.md). Self-claim a ready, non-overlapping task on its owning issue/PR; the [live roster #654](https://github.com/Masterleeaus/Supercharged/issues/654) is a snapshot, not an approval step.
+
 ## Definitive Titan Zero product direction — 14 December 2026
 
 > SUPERCHARGED IS THE ONLY TITAN ZERO BUSINESS APPLICATION. The canonical public website is https://titanzero.io; the canonical platform entry point is https://titanzero.pro. Sorted, Scheduled and Skilled are donor repositories whose required capabilities are to become modular domains inside Supercharged. Central/Logto is being retired; Supercharged owns native authentication, company membership, permissions, subscriptions and platform orchestration. External services use Supercharged connector OAuth and credential vaults, not Logto. Front Desk remains the WordPress plugin and retains standalone Free local booking. This direction supersedes any older multi-app, Central/Logto, separate-product or shared-identity-provider language below. Master roadmap: https://github.com/Masterleeaus/Supercharged/issues/615.
@@ -116,7 +118,7 @@ Long-term capability work is tracked in [shared runtime #474](https://github.com
 
 ## Parallel AI development — 14 December 2026
 
-The next 30 days use a coordinated three-agent delivery model: ChatGPT coordinates architecture, issue decomposition, independent review and integration; Claude account 1 focuses on native auth/tenancy and required platform foundations; Claude account 2 focuses only on the Sorted/Scheduled MVP slices. Skilled, general connectors and advanced AI are Post-MVP (#637). This changes delivery capacity and ownership, not product architecture or release standards.
+Choose work in the standing lanes in the execution guide. The owning issue/PR records actual work; no count of active sessions is assumed. Skilled, general connectors and advanced AI are Post-MVP (#637).
 
 - [Parallel AI execution guide](docs/AI_EXECUTION/README.md) — ownership, claiming, branch/PR protocol, integration cadence and quality gates.
 - [ChatGPT operating guide](docs/AI_EXECUTION/CHATGPT.md)

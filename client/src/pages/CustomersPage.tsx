@@ -83,7 +83,7 @@ function Directory({ companyId, role }: { companyId: string; role: string | null
     },
   });
   const change = useMutation({
-    mutationFn: async (op: Change) => (await apiRequest(op.method, op.path, op.body)).json() as Promise<{ data?: unknown }>,
+    mutationFn: async (op: Change) => (await apiRequest(op.method, op.path, op.body, { expectedCompanyId: companyId })).json() as Promise<{ data?: unknown }>,
     onSuccess: async (result, op) => {
       op.after?.(result.data);
       setCustomerEditor(null); setPropertyEditor(null); setConfirm(null);

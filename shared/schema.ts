@@ -3651,6 +3651,30 @@ const wfStamps = () => ({
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 });
 
+// Shared service catalogue for business quotes and scheduling (#629/#630).
+export const businessServices = pgTable("business_services", {
+  id: wfId(),
+  companyId: wfCompany(),
+  name: text("name").notNull(),
+  description: text("description"),
+  pricingMode: text("pricing_mode").notNull(),
+  rateCents: integer("rate_cents").notNull(),
+  currency: text("currency").notNull(),
+  durationMinutes: integer("duration_minutes").notNull(),
+  active: boolean("active").notNull().default(true),
+  version: integer("version").notNull().default(1),
+  ...wfStamps(),
+}, (t) => ({
+  serviceCompanyIdUidx: unique("business_services_company_id_uidx").on(t.companyId, t.id),
+  serviceNameCheck: check("business_services_name_chk", sql`length(btrim(${t.name})) BETWEEN 1 AND 200`),
+  serviceDescriptionCheck: check("business_services_description_chk", sql`length(${t.description}) <= 5000`),
+  serviceModeCheck: check("business_services_mode_chk", sql`${t.pricingMode} IN ('fixed','hourly')`),
+  serviceRateCheck: check("business_services_rate_chk", sql`${t.rateCents} BETWEEN 0 AND 100000000`),
+  serviceCurrencyCheck: check("business_services_currency_chk", sql`${t.currency} ~ '^[A-Z]{3}$'`),
+  serviceDurationCheck: check("business_services_duration_chk", sql`${t.durationMinutes} BETWEEN 5 AND 480`),
+  serviceVersionCheck: check("business_services_version_chk", sql`${t.version} > 0`),
+}));
+
 // Customers and sites
 export const clients = pgTable("clients", {
   id: wfId(),
@@ -3754,6 +3778,7 @@ export const workOrders = pgTable("work_orders", {
   siteNotes: text("site_notes"),
   safetyNotes: text("safety_notes"),
   status: text("status").notNull().default("draft"),
+  currency: text("currency"),
   totalCents: integer("total_cents").notNull().default(0),
   notes: text("notes"),
   completedAt: timestamp("completed_at", { withTimezone: true }),
@@ -4084,9 +4109,18 @@ export const estimates = pgTable("estimates", {
   clientId: uuid("client_id").notNull(),
   propertyId: uuid("property_id"),
   workOrderId: uuid("work_order_id"),
+  serviceId: uuid("service_id"),
+  serviceVersion: integer("service_version"),
+  serviceName: text("service_name"),
+  pricingMode: text("pricing_mode"),
+  rateCents: integer("rate_cents"),
+  durationMinutes: integer("duration_minutes"),
+  taxRateBps: integer("tax_rate_bps"),
+  creationKey: text("creation_key"),
   status: text("status").notNull().default("draft"),
   subtotalCents: integer("subtotal_cents").notNull().default(0),
   taxCents: integer("tax_cents").notNull().default(0),
+  currency: text("currency"),
   totalCents: integer("total_cents").notNull().default(0),
   notes: text("notes"),
   internalNotes: text("internal_notes"),
@@ -4102,6 +4136,49 @@ export const estimates = pgTable("estimates", {
   estimatesClientFk: foreignKey({ columns: [t.companyId, t.clientId], foreignColumns: [clients.companyId, clients.id] }).onDelete("restrict"),
   estimatesPropertyFk: foreignKey({ columns: [t.companyId, t.propertyId], foreignColumns: [properties.companyId, properties.id] }),
   estimatesWorkOrderFk: foreignKey({ columns: [t.companyId, t.workOrderId], foreignColumns: [workOrders.companyId, workOrders.id] }),
+}));
+
+// Service-business invoices are distinct from platform subscription invoices.
+// Issued quote snapshots and the append-only receipt ledger are protected by 0048.
+export const serviceInvoices = pgTable("service_invoices", {
+  id: wfId(),
+  companyId: wfCompany(),
+  quoteId: uuid("quote_id").notNull(),
+  workOrderId: uuid("work_order_id").notNull(),
+  clientId: uuid("client_id").notNull(),
+  currency: text("currency").notNull(),
+  subtotalCents: integer("subtotal_cents").notNull(),
+  taxCents: integer("tax_cents").notNull(),
+  totalCents: integer("total_cents").notNull(),
+  paidCents: integer("paid_cents").notNull().default(0),
+  status: text("status").notNull().default("draft"),
+  dueAt: timestamp("due_at", { withTimezone: true }),
+  issuedAt: timestamp("issued_at", { withTimezone: true }),
+  paidAt: timestamp("paid_at", { withTimezone: true }),
+  ...wfStamps(),
+}, (t) => ({
+  serviceInvoiceTenantId: unique("service_invoices_company_id_id_key").on(t.companyId, t.id),
+  serviceInvoiceQuote: unique("service_invoices_company_id_quote_id_key").on(t.companyId, t.quoteId),
+  serviceInvoiceJob: unique("service_invoices_company_id_work_order_id_key").on(t.companyId, t.workOrderId),
+  serviceInvoiceQuoteFk: foreignKey({ columns: [t.companyId, t.quoteId], foreignColumns: [estimates.companyId, estimates.id] }).onDelete("restrict"),
+  serviceInvoiceClientFk: foreignKey({ columns: [t.companyId, t.clientId], foreignColumns: [clients.companyId, clients.id] }).onDelete("restrict"),
+  serviceInvoiceJobFk: foreignKey({ columns: [t.companyId, t.clientId, t.workOrderId], foreignColumns: [workOrders.companyId, workOrders.clientId, workOrders.id] }).onDelete("restrict"),
+  serviceInvoiceTotals: check("service_invoice_totals", sql`${t.subtotalCents} >= 0 AND ${t.taxCents} >= 0 AND ${t.totalCents}::bigint = ${t.subtotalCents}::bigint + ${t.taxCents}::bigint AND ${t.paidCents} >= 0 AND ${t.paidCents} <= ${t.totalCents}`),
+}));
+
+export const serviceInvoicePayments = pgTable("service_invoice_payments", {
+  id: wfId(),
+  companyId: wfCompany(),
+  invoiceId: uuid("invoice_id").notNull(),
+  amountCents: integer("amount_cents").notNull(),
+  currency: text("currency").notNull(),
+  method: text("method").notNull(),
+  idempotencyKey: text("idempotency_key").notNull(),
+  recordedAt: timestamp("recorded_at", { withTimezone: true }).notNull().defaultNow(),
+}, (t) => ({
+  servicePaymentReplay: unique("service_invoice_payments_company_id_invoice_id_idempotency_key_key").on(t.companyId, t.invoiceId, t.idempotencyKey),
+  servicePaymentInvoiceFk: foreignKey({ columns: [t.companyId, t.invoiceId], foreignColumns: [serviceInvoices.companyId, serviceInvoices.id] }).onDelete("restrict"),
+  servicePaymentPositive: check("service_payment_positive", sql`${t.amountCents} > 0`),
 }));
 
 // Sales, money follow-up and customer feedback
