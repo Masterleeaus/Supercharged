@@ -40,12 +40,13 @@
         var age = Date.now() - parsed.timestamp;
         if (!Number.isFinite(age) || age < 0 || age > 24 * 60 * 60 * 1000 || !parsed.data) return;
         // Keep the same exact legacy-label rule as BrandingProvider.
-        if (typeof parsed.data.app_name !== 'string') return;
-        var name = parsed.data.app_name;
-        if (!name.trim() || /^agentlabs$/i.test(name.trim())) name = 'Supercharged';
-        document.title = parsed.data.app_tagline
-          ? name + ' - ' + parsed.data.app_tagline
-          : name;
+        if (typeof parsed.data.app_name === 'string') {
+          var name = parsed.data.app_name;
+          if (!name.trim() || /^agentlabs$/i.test(name.trim())) name = 'Supercharged';
+          document.title = parsed.data.app_tagline
+            ? name + ' - ' + parsed.data.app_tagline
+            : name;
+        }
         if (parsed.data.favicon_url) {
           var favicon = document.getElementById('dynamic-favicon');
           if (favicon) favicon.href = parsed.data.favicon_url;

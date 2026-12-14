@@ -57,3 +57,13 @@ test('primary login renders the configured platform name when either logo is abs
   assert.match(login, /currentLogo \? \(/);
   assert.match(login, /<span className="text-xl font-semibold">\{branding\.app_name\}<\/span>/);
 });
+
+test('valid cached favicon survives an invalid cached platform name', () => {
+  const now = 1735689600000;
+  const favicon = { href: '/favicon.png' };
+  const document = { title: 'Supercharged', getElementById: id => id === 'dynamic-favicon' ? favicon : null };
+  const localStorage = { getItem: () => JSON.stringify({ timestamp: now, data: { app_name: null, app_tagline: 'Old', favicon_url: '/custom.png' } }) };
+  runInNewContext(bootstrap, { document, localStorage, Date: { now: () => now } });
+  assert.equal(document.title, 'Supercharged');
+  assert.equal(favicon.href, '/custom.png');
+});
