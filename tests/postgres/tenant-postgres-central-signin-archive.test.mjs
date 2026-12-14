@@ -197,5 +197,5 @@ test('text order: row security is relaxed, then the stop, then the archive, then
   assert.match(up, /ALTER TABLE central_signin_archive ENABLE ROW LEVEL SECURITY;/);
   assert.match(up, /ALTER TABLE central_signin_archive_runs ENABLE ROW LEVEL SECURITY;/);
   assert.doesNotMatch(up, /central_signin_archive(_runs)? FORCE ROW LEVEL SECURITY/, 'the owner keeps access, so the down file can restore');
-  assert.match(readFileSync(new URL('../../docs/CENTRAL_SIGNIN_ARCHIVE.md', import.meta.url), 'utf8'), /90 days after 0039 ran/);
+  assert.match(readFileSync(new URL('../../docs/CENTRAL_SIGNIN_ARCHIVE.md', import.meta.url), 'utf8'), /30 days after 0039 ran/);
 });
