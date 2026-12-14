@@ -1,7 +1,8 @@
 # Sorted → Supercharged MVP migration map
 
 **Status:** Initial target-side reconnaissance; not a completion claim.  
-**Owner:** ChatGPT (Supercharged target implementation).  
+**Historical author:** ChatGPT (initial target reconnaissance). This map does not assign work; use [START_HERE.md](../../START_HERE.md).
+
 **Source repository:** [Masterleeaus/Sorted](https://github.com/Masterleeaus/Sorted)  
 **Source commit inspected:** `dc9bade08c799813e3e2079323b07e7cdc7a01b8`  
 **Source licence:** MIT, Copyright © 2026 Dovetails Services LLC. Preserve the copyright and licence notice in any copied/adapted substantial source.  
@@ -36,7 +37,7 @@ This is selective capability migration into the single Supercharged app. Do not 
 
 ## Sequenced implementation plan
 
-1. **Schema foundation:** ChatGPT owns the business schema/migration stream. Add the missing canonical `companies` table and company-owned MVP tables in the ordered SQL chain, reconcile `user_company_memberships`, create tenant-safe composite foreign keys, grants and RLS policies, and provide reversible down migrations. Claude account 1 owns the auth/tenant runtime and independently reviews the migration and approved transaction helper.
+1. **Schema foundation (original plan):** The business schema/migration stream was separate from auth runtime. Add the missing canonical `companies` table and company-owned MVP tables in the ordered SQL chain, reconcile `user_company_memberships`, create tenant-safe composite foreign keys, grants and RLS policies, and provide reversible down migrations. Review the migration and transaction helper independently.
 2. **Customer/property vertical slice:** implement Supercharged-native list/create/read/update for `clients` and the minimum `properties` relationship, with server-derived company ID, company-filtered reads/writes, audit events, validation and two-company PostgreSQL tests.
 3. **Service catalogue decision:** add only the minimum company/global service and rate-card model required for estimates, with migration registry and ownership review.
 4. **Quote slice:** adapt the smallest useful Sorted estimate workflow to existing `estimates` and line-item structures; preserve review/approval and idempotent transitions.

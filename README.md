@@ -118,7 +118,7 @@ Long-term capability work is tracked in [shared runtime #474](https://github.com
 
 ## Parallel AI development — 14 December 2026
 
-Choose work in the standing lanes in the execution guide. The owning issue/PR records actual work; no count of active sessions is assumed. Skilled, general connectors and advanced AI are Post-MVP (#637).
+Read [START_HERE.md](START_HERE.md). Self-claim ready open work on its issue or PR without waiting for an assignment. Finish required MVP work first, then continue through the remaining in-scope issues (#637).
 
 - [Parallel AI execution guide](docs/AI_EXECUTION/README.md) — ownership, claiming, branch/PR protocol, integration cadence and quality gates.
 - [ChatGPT operating guide](docs/AI_EXECUTION/CHATGPT.md)

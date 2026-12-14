@@ -1,3 +1,3 @@
 # Agent entry point
 
-Read [START_HERE.md](START_HERE.md) before any work. Follow its workflow and the applicable role guide. Preserve all repository-specific safety and test requirements.
+Read [START_HERE.md](START_HERE.md) and follow it. Pick ready open work without waiting for an assignment. Finish required MVP work first, then continue with the remaining in-scope issues.

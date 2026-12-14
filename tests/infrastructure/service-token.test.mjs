@@ -100,6 +100,51 @@ test('expired, future and over-long tokens are refused', async () => {
   assert.throws(() => issue({ ttlSeconds: MAX_TTL_SECONDS + 1 }), (e) => e instanceof ServiceTokenError && e.code === 'ttl_invalid');
 });
 
+test('invalid clocks cannot issue or validate a token or spend its replay id', async () => {
+  const token = issue();
+  const replay = createMemoryReplayStore({ nowSeconds: () => NOW + 5 });
+  for (const nowSeconds of [NaN, Infinity, -Infinity, 0, -1, NOW + 0.5, Number.MAX_SAFE_INTEGER, Number.MAX_SAFE_INTEGER + 1]) {
+    assert.throws(() => issue({ nowSeconds }), (e) => e.code === 'clock_invalid');
+    assert.deepEqual(await verify(token, { nowSeconds, replay }), { ok: false, reason: 'invalid_clock' });
+  }
+  assert.equal((await verify(token, { replay })).ok, true, 'invalid verifier clocks never spend the id');
+});
+
+test('signed claims with unsafe or nonpositive times are refused', async () => {
+  for (const times of [
+    { iat: 0, exp: 60 },
+    { iat: -1, exp: 59 },
+    { iat: NOW + 0.5, exp: NOW + 60 },
+    { iat: NOW, exp: Number.MAX_SAFE_INTEGER },
+    { iat: Number.MAX_SAFE_INTEGER + 1, exp: Number.MAX_SAFE_INTEGER + 10 },
+  ]) {
+    assert.equal((await verify(forge({ ...baseClaims(), ...times }))).reason, 'bad_claims');
+  }
+});
+
+test('the documented clock skew and expiration boundary are preserved', async () => {
+  const token = issue({ ttlSeconds: 60 });
+  assert.equal((await verify(token, { nowSeconds: NOW - 30 })).ok, true);
+  assert.equal((await verify(token, { nowSeconds: NOW - 31 })).reason, 'not_yet_valid');
+  assert.equal((await verify(token, { nowSeconds: NOW + 89 })).ok, true);
+  assert.equal((await verify(token, { nowSeconds: NOW + 90 })).reason, 'expired');
+});
+
+test('a broken replay clock fails closed without clearing or adding records', async () => {
+  let now = NOW;
+  const store = createMemoryReplayStore({ nowSeconds: () => now });
+  const id = 'a'.repeat(22);
+  assert.equal(await store.useOnce(id, NOW + 60), true);
+  for (const invalid of [NaN, Infinity, -1, NOW + 0.5]) {
+    now = invalid;
+    await assert.rejects(store.useOnce('b'.repeat(22), NOW + 60), (e) => e.code === 'replay_clock_invalid');
+  }
+  now = NOW;
+  assert.equal(await store.useOnce(id, NOW + 60), false);
+  assert.equal(await store.useOnce('b'.repeat(22), NOW + 60), true);
+  await assert.rejects(store.useOnce('c'.repeat(22), NOW), (e) => e.code === 'replay_clock_invalid');
+});
+
 test('a changed payload or signature is refused', async () => {
   const token = issue();
   const [p, payload, sig] = token.split('.');
