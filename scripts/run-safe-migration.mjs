@@ -105,6 +105,8 @@ const MIGRATIONS = [
   { file: '0040_backfill_user_company_memberships.sql', required: true },
   // Front Desk issue #542: Free hosted AI spending cap (ledger, receipts, kill switch).
   { file: '0041_tzfd_free_ai_budget.sql', required: true },
+  // Issue #630: the booking tables (promoted drafts) plus repeat-request, staff, hold, price and cancel fields.
+  { file: '0044_chatbot_booking_tables.sql', required: true },
 ];
 
 const migrationPath = (file) => resolve(rootDir, 'migrations', file);
