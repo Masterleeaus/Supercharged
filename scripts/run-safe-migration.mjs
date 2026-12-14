@@ -105,6 +105,10 @@ const MIGRATIONS = [
   { file: '0040_backfill_user_company_memberships.sql', required: true },
   // Front Desk issue #542: Free hosted AI spending cap (ledger, receipts, kill switch).
   { file: '0041_tzfd_free_ai_budget.sql', required: true },
+  // Issue #471 phase 3: company invitations and explicit membership roles.
+  { file: '0041_company_invitations.sql', required: true },
+  // Issues #471/#629: canonical company registry and tenant RLS for auth records.
+  { file: '0041a_company_registry.sql', required: true },
 ];
 
 const migrationPath = (file) => resolve(rootDir, 'migrations', file);
