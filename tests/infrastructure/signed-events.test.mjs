@@ -134,3 +134,35 @@ test('one event id stays scoped to its consumer', async () => {
   assert.equal(await a(e), 'processed');
   assert.equal(await b(e), 'processed');
 });
+
+test('invalid freshness policy never admits an old signed event', () => {
+  const old = event({ occurredAt: new Date(NOW - 24 * 3600_000).toISOString() });
+  for (const maxAgeMs of [NaN, Infinity, -Infinity, -1, 0.5, Number.MAX_SAFE_INTEGER + 1, null]) {
+    assert.equal(codeOf(() => verify(old, { maxAgeMs })), 'stale_event');
+  }
+  for (const nowMs of [NaN, Infinity, -Infinity, -1, NOW + 0.5, Number.MAX_SAFE_INTEGER + 1]) {
+    assert.equal(codeOf(() => verify(event(), { nowMs })), 'stale_event');
+  }
+});
+
+test('freshness boundaries remain inclusive with a valid explicit age', () => {
+  const at = offset => event({ occurredAt: new Date(NOW + offset).toISOString() });
+  assert.equal(codeOf(() => verify(at(-1000), { maxAgeMs: 1000 })), null);
+  assert.equal(codeOf(() => verify(at(-1001), { maxAgeMs: 1000 })), 'stale_event');
+  assert.equal(codeOf(() => verify(at(60_000))), null);
+  assert.equal(codeOf(() => verify(at(60_001))), 'stale_event');
+  assert.equal(codeOf(() => verify(at(0), { maxAgeMs: 0 })), null);
+});
+
+test('malformed or short signing keys cannot verify even correctly signed events', () => {
+  for (const key of [
+    { id: 'short', secret: 'short', ...window(NOW - 1000, NOW + 1000) },
+    { id: 'infinite', secret: SECRET, ...window(0, Infinity) },
+    { id: 'fractional', secret: SECRET, ...window(NOW - 0.5, NOW + 1000) },
+    { id: 'reversed', secret: SECRET, ...window(NOW + 1000, NOW - 1000) },
+  ]) {
+    const badRoute = { ...route, keys: [key] };
+    assert.equal(codeOf(() => verify(event({}, key.secret), { route: badRoute })), 'no_active_key');
+    assert.equal(codeOf(() => verify(event(), { route: { ...route, keys: [key, ...route.keys] } })), null);
+  }
+});
