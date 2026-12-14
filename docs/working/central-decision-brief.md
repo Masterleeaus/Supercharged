@@ -1,3 +1,9 @@
+# SUPERSEDED — Central integration decision brief
+
+> **No owner decision is pending from this brief.** Its D1–D5 questions and recommendations belong to the 15 November 2026 Central/Logto proposal and are superseded by the 14 December decision: do not retain Central or Logto as target services. Reimplement only required native identity, membership, permission and internal service-auth behaviour in Supercharged. Track removal through [#632](https://github.com/Masterleeaus/Supercharged/issues/632) and native auth through [#471](https://github.com/Masterleeaus/Supercharged/issues/471). Do not answer the old D1–D5 questions or deploy the proposed integration.
+
+---
+
 # Central integration: decision brief
 
 Issues: #53, #193, #195, #196
