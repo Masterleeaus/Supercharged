@@ -70,15 +70,20 @@ test('fresh clients/properties schema is created, tenant-isolated and referentia
         clients: clients.rows.map(row => row.name),
         properties: properties.rows.map(row => row.address),
       };
-    });
+    }, { appRole: 'desk_app' });
     assert.deepEqual(scoped.clients, ['Alpha customer']);
     assert.deepEqual(scoped.properties, ['A street']);
+    const scopedB = await withTenant(tenantPool, B, async (tenant) => {
+      const clients = await tenant.query<{ name: string }>('SELECT name FROM clients ORDER BY name');
+      return clients.rows.map(row => row.name);
+    }, { appRole: 'desk_app' });
+    assert.deepEqual(scopedB, ['Beta customer']);
 
     await assert.rejects(
       withTenant(tenantPool, A, (tenant) => tenant.query(
         'INSERT INTO clients (company_id, name) VALUES ($1, $2)',
         [B, 'Cross-company write'],
-      )),
+      ), { appRole: 'desk_app' }),
       { code: '42501' },
     );
 
