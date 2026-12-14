@@ -25,7 +25,7 @@ export function createBusinessActionPort(deps: BusinessActionDeps): ActionPort {
       }
       // Propagate denial/DB errors: an unavailable read is not an empty invoice set.
       const companyId = request.companyId;
-      const output = await deps.withAuthorizedRead(request, db => inspectOverdueServiceInvoices(db, companyId));
+      const output = await deps.withAuthorizedRead<Readonly<Record<string, unknown>>>(request, db => inspectOverdueServiceInvoices(db, companyId));
       return { ok: true, output };
     },
   };
