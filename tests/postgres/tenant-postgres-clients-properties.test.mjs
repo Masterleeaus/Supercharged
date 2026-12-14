@@ -69,6 +69,42 @@ test('fresh clients/properties schema is created, tenant-isolated and referentia
     assert.deepEqual(properties.rows.map(row => row.address), ['A street']);
     await client.query('ROLLBACK');
 
+    // Exercise write policies using the actual restricted application role.
+    const asCompanyA = async (work) => {
+      await client.query('BEGIN');
+      try {
+        await client.query('SET LOCAL ROLE desk_app');
+        await client.query("SELECT set_config('app.company_id', $1, true)", [A]);
+        await work();
+      } finally {
+        await client.query('ROLLBACK');
+      }
+    };
+    await asCompanyA(() => assert.rejects(
+      client.query('INSERT INTO clients (company_id, name) VALUES ($1, $2)', [B, 'Forbidden']),
+      { code: '42501' }));
+    await asCompanyA(() => assert.rejects(
+      client.query('INSERT INTO properties (company_id, client_id, address) VALUES ($1, $2, $3)', [B, cb.id, 'Forbidden']),
+      { code: '42501' }));
+    await asCompanyA(() => assert.rejects(
+      client.query('UPDATE clients SET company_id=$1 WHERE id=$2', [B, ca.id]),
+      { code: '42501' }));
+    await asCompanyA(() => assert.rejects(
+      client.query('UPDATE properties SET company_id=$1, client_id=$2 WHERE client_id=$3', [B, cb.id, ca.id]),
+      { code: '42501' }));
+    await asCompanyA(async () => {
+      for (const table of ['clients', 'properties']) {
+        assert.equal((await client.query('UPDATE ' + table + ' SET notes=$1 WHERE company_id=$2', ['Forbidden', B])).rowCount, 0);
+        assert.equal((await client.query('DELETE FROM ' + table + ' WHERE company_id=$1', [B])).rowCount, 0);
+      }
+      const own = (await client.query('INSERT INTO clients (company_id, name) VALUES ($1, $2) RETURNING id', [A, 'Allowed'])).rows[0];
+      const property = (await client.query('INSERT INTO properties (company_id, client_id, address) VALUES ($1, $2, $3) RETURNING id', [A, own.id, 'Allowed'])).rows[0];
+      assert.equal((await client.query('UPDATE clients SET notes=$1 WHERE id=$2', ['Allowed', own.id])).rowCount, 1);
+      assert.equal((await client.query('UPDATE properties SET notes=$1 WHERE id=$2', ['Allowed', property.id])).rowCount, 1);
+      assert.equal((await client.query('DELETE FROM properties WHERE id=$1', [property.id])).rowCount, 1);
+      assert.equal((await client.query('DELETE FROM clients WHERE id=$1', [own.id])).rowCount, 1);
+    });
+
     await client.query(readMigration('0044_clients_properties', 'down'));
     const retained = await client.query('SELECT count(*)::int AS count FROM clients');
     assert.equal(retained.rows[0].count, 2, 'rollback retains customer records');
