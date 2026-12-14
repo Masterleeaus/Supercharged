@@ -20,8 +20,14 @@
 -- every row from the migration role and make steps 1 and 2 see nothing. FORCE is switched off first, inside this
 -- transaction, so the table owner sees every row. The table is dropped at the end of the same transaction.
 --
--- The archive tables are kept. They hold historical identity data only, have no tenant column, and are closed to
--- PUBLIC; no app code reads them.
+-- The archive tables are kept. They hold historical identity data only, have no tenant column, and no app code
+-- reads them. They are closed to every role except the table owner (the migration role):
+--   - REVOKE ALL from PUBLIC and from desk_app by name;
+--   - REVOKE ALL from any other role holding a grant (for example one handed out by ALTER DEFAULT PRIVILEGES),
+--     on the tables and on the archive's id sequence;
+--   - row level security switched on with no policy, so a role that is granted access later still reads no rows.
+--     The owner is not affected (no FORCE), so the down file can still restore from the archive.
+-- Who may read the archive, and when it is deleted: docs/CENTRAL_SIGNIN_ARCHIVE.md.
 --
 -- ROLLBACK (run by hand only if this migration must be undone): see 0039_drop_central_signin.down.sql, which
 -- restores the archived rows.
@@ -65,6 +71,33 @@ CREATE TABLE IF NOT EXISTS central_signin_archive_runs (
  CHECK (rows_found = rows_archived)
 );
 REVOKE ALL ON central_signin_archive_runs FROM PUBLIC;
+
+DO $lockdown$
+DECLARE
+ obj text;
+ who text;
+BEGIN
+ FOREACH obj IN ARRAY ARRAY['central_signin_archive','central_signin_archive_runs','central_signin_archive_id_seq'] LOOP
+  IF to_regclass(obj) IS NULL THEN
+   CONTINUE;
+  END IF;
+  IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'desk_app') THEN
+   EXECUTE format('REVOKE ALL ON %s %I FROM desk_app', CASE WHEN obj LIKE '%\_seq' THEN 'SEQUENCE' ELSE 'TABLE' END, obj);
+  END IF;
+  FOR who IN
+   SELECT DISTINCT r.rolname
+     FROM pg_class c
+     CROSS JOIN LATERAL aclexplode(c.relacl) a
+     JOIN pg_roles r ON r.oid = a.grantee
+    WHERE c.oid = to_regclass(obj) AND a.grantee <> c.relowner
+  LOOP
+   EXECUTE format('REVOKE ALL ON %s %I FROM %I', CASE WHEN obj LIKE '%\_seq' THEN 'SEQUENCE' ELSE 'TABLE' END, obj, who);
+  END LOOP;
+ END LOOP;
+END $lockdown$;
+
+ALTER TABLE central_signin_archive ENABLE ROW LEVEL SECURITY;
+ALTER TABLE central_signin_archive_runs ENABLE ROW LEVEL SECURITY;
 
 DO $archive$
 DECLARE
