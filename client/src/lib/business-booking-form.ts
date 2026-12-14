@@ -58,11 +58,11 @@ export function checkedAvailability(a: Availability, s: Selection, timezone: str
   return a;
 }
 export function bookingRows(rows: Booking[], calendarId: number) {
-  if (!Array.isArray(rows) || rows.some(b => !b || !ID.test(b.id) || b.calendarId !== calendarId || !Number.isSafeInteger(b.version) || b.version < 1 || !["confirmed","waitlisted","cancelled"].includes(b.status) || epoch(b.endsAt) <= epoch(b.startsAt)) || new Set(rows.map(b=>b.id)).size !== rows.length) throw new Error("Booking list changed. Reload.");
+  if (!Array.isArray(rows) || rows.some(b => !b || typeof b.id !== "string" || !ID.test(b.id) || b.calendarId !== calendarId || !Number.isSafeInteger(b.version) || b.version < 1 || !["confirmed","waitlisted","cancelled"].includes(b.status) || epoch(b.endsAt) <= epoch(b.startsAt)) || new Set(rows.map(b=>b.id)).size !== rows.length) throw new Error("Booking list changed. Reload.");
   return rows;
 }
 export function bookingPath(id: string, cancel = false) {
-  if (!ID.test(id)) throw new Error("Invalid booking identifier.");
+  if (typeof id !== "string" || !ID.test(id)) throw new Error("Invalid booking identifier.");
   return bookingsPath + "/" + id + (cancel ? "/cancel" : "");
 }
 export function selectedSlot(a: Availability, s: Selection, timezone: string, start: string) {
