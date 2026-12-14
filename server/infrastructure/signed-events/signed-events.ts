@@ -1,7 +1,9 @@
 /**
- * Verification and idempotent handling for Central's signed outbox events (issue #196).
- * Mirrors Central's contract (docs/EVENTS.md): HMAC-SHA256 over the canonical JSON of every
- * envelope field except `signature`, keyed by the route secret. Delivery is at least once.
+ * Verification and idempotent handling for signed events between services (issue #196).
+ * HMAC-SHA256 over the canonical JSON of every envelope field except `signature`, keyed by the
+ * route secret. Delivery is at least once. The format first came from Central's docs/EVENTS.md;
+ * it is service-to-service and stays after Central sign-in is retired (#471). Used today by the
+ * Scheduled booking mirror (../scheduled-booking-mirror/).
  *
  * Order of checks: shape, signature (any key valid now), tenant binding, event type, freshness.
  * Nothing in the envelope is used before the signature verifies.

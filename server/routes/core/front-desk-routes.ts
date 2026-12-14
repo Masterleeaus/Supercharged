@@ -3,11 +3,15 @@
  * Plugin-facing (no user session; each is guarded by its own contract):
  *   POST /api/tzfd/pair    central-pairing/1: single-use code in, signed eight-field pairing out.
  *   POST /api/tzfd/v1/ai   tzfd-ai/1: HMAC-signed request in, HMAC-signed answer out.
+ *   GET  /api/tzfd/entitlements  tzfd-entitlements/1: bearer site secret and single-use nonce in, plan level out.
  * Company admin (signed in, admin role, company from the verified token):
  *   GET    /api/front-desk/connections                  list this company's connected sites (no secrets)
  *   POST   /api/front-desk/connections                  new connection: site secret and pairing code, shown once
  *   POST   /api/front-desk/connections/:id/pairing-code new single-use pairing code for that connection
  *   DELETE /api/front-desk/connections/:id              disconnect the site (its requests are refused at once)
+ * Platform admin (billing.plans permission), so a company cannot raise its own plan:
+ *   GET    /api/admin/front-desk/plans/:companyId       that company's Front Desk plan level (free when unset)
+ *   PUT    /api/admin/front-desk/plans/:companyId       set it: {"plan_level":"free"|"assistant"|"agent_team"}
  */
 import type { Express, Request, RequestHandler, Response } from "express";
 import { pool } from "../../db";
@@ -16,13 +20,16 @@ import { requireCompanyScope, getCompanyScope } from "../../middleware/company-s
 import { apiRateLimiter, createRateLimiter } from "../../middleware/rateLimiter";
 import { decryptCredentialValue, encryptCredentialValue } from "../../utils/credential-crypto";
 import { createFrontDeskService, type HttpAnswer } from "../../infrastructure/front-desk/service.ts";
-import { createPostgresFrontDeskStore, type PgPool } from "../../infrastructure/front-desk/store-pg.ts";
+import { createPostgresFrontDeskPlanStore, createPostgresFrontDeskStore, type PgPool, type PgQuery } from "../../infrastructure/front-desk/store-pg.ts";
+import { checkAdminOrTeamMember, requireAdminPermission, type AdminRequest } from "../../middleware/admin-auth";
 import { withTenant, type TenantPool } from "../../infrastructure/database/tenant-context.ts";
 import { createOpenAiFrontDeskModel } from "../../infrastructure/front-desk/openai-model.ts";
 import { logger } from "../../utils/logger";
 
 export const TZFD_PAIR_PATH = "/api/tzfd/pair";
 export const TZFD_AI_PATH = "/api/tzfd/v1/ai";
+export const TZFD_ENTITLEMENTS_PATH = "/api/tzfd/entitlements";
+export const FRONT_DESK_PLANS_PATH = "/api/admin/front-desk/plans";
 export const FRONT_DESK_CONNECTIONS_PATH = "/api/front-desk/connections";
 const DEFAULT_FEATURE_ENDPOINT = "https://superchargedat.work/api/tzfd/v1/ai";
 const ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -76,6 +83,8 @@ export function registerFrontDeskRoutes(app: Express): void {
       pool: pool as unknown as PgPool,
       inTenant: (companyId, fn) => withTenant(pool as unknown as TenantPool, companyId, fn),
     }),
+    // Plan levels are owner-pool only: the plan check runs before any user session, and only platform admins set them.
+    plans: createPostgresFrontDeskPlanStore({ pool: pool as unknown as PgQuery }),
     // Site secrets use the same key as other stored credentials (CREDENTIAL_ENCRYPTION_KEY). Missing key: 503.
     crypto: { encrypt: (plain) => encryptCredentialValue(plain), decrypt: (stored) => decryptCredentialValue(stored) },
     model: createOpenAiFrontDeskModel(),
@@ -85,6 +94,8 @@ export function registerFrontDeskRoutes(app: Express): void {
 
   const pairLimiter = createRateLimiter({ windowMs: 15 * 60 * 1000, maxRequests: 20, keyGenerator: (req) => `tzfd-pair:${req.ip}` });
   const aiLimiter = createRateLimiter({ windowMs: 60 * 1000, maxRequests: 600, keyGenerator: (req) => `tzfd-ai:${req.ip}` });
+  // The plugin checks hourly; this leaves room for Check plan now and many sites behind one address.
+  const plansLimiter = createRateLimiter({ windowMs: 60 * 1000, maxRequests: 120, keyGenerator: (req) => `tzfd-plan:${req.ip}` });
 
   app.post(TZFD_PAIR_PATH, pairLimiter, async (req: Request, res: Response) => {
     try {
@@ -104,6 +115,41 @@ export function registerFrontDeskRoutes(app: Express): void {
       send(res, await service.handleAi(raw, req.headers as Record<string, unknown>));
     } catch (error) {
       logger.error("Front Desk AI request failed", error, "FrontDesk");
+      res.status(503).json({ error: "unavailable" });
+    }
+  });
+
+  app.get(TZFD_ENTITLEMENTS_PATH, plansLimiter, async (req: Request, res: Response) => {
+    try {
+      send(res, await service.entitlements(req.headers as Record<string, unknown>));
+    } catch (error) {
+      logger.error("Front Desk plan check failed", error, "FrontDesk");
+      res.status(503).json({ error: "unavailable" });
+    }
+  });
+
+  app.get(`${FRONT_DESK_PLANS_PATH}/:companyId`, checkAdminOrTeamMember, requireAdminPermission("billing", "plans", "read"), apiRateLimiter, async (req: Request, res: Response) => {
+    try {
+      if (!ID.test(req.params.companyId)) return res.status(404).json({ error: "not_found" });
+      const level = await service.getPlanLevel(req.params.companyId);
+      if (level === null) return res.status(503).json({ error: "unavailable" });
+      res.setHeader("Cache-Control", "no-store");
+      res.json({ companyId: req.params.companyId, plan_level: level });
+    } catch (error) {
+      logger.error("Front Desk: read plan level failed", error, "FrontDesk");
+      res.status(503).json({ error: "unavailable" });
+    }
+  });
+
+  app.put(`${FRONT_DESK_PLANS_PATH}/:companyId`, checkAdminOrTeamMember, requireAdminPermission("billing", "plans", "update"), apiRateLimiter, async (req: Request, res: Response) => {
+    try {
+      if (!ID.test(req.params.companyId)) return res.status(404).json({ error: "not_found" });
+      const ok = await service.setPlanLevel(req.params.companyId, req.body?.plan_level, String((req as AdminRequest).userId ?? ""));
+      if (!ok) return res.status(400).json({ error: "invalid_plan_level" });
+      logger.info(`Front Desk plan level set for company ${req.params.companyId}`, undefined, "FrontDesk");
+      res.json({ companyId: req.params.companyId, plan_level: req.body.plan_level });
+    } catch (error) {
+      logger.error("Front Desk: set plan level failed", error, "FrontDesk");
       res.status(503).json({ error: "unavailable" });
     }
   });
@@ -131,10 +177,11 @@ export function registerFrontDeskRoutes(app: Express): void {
         ...created,
         pairingEndpoint,
         featureEndpoint,
-        // For the site's wp-config.php. The secret is shown here once and cannot be read back later.
+        // For the site's wp-config.php. The names are the ones the plugin reads (TZSEM_AI_Pairing). The secret is shown
+        // here once and cannot be read back later.
         wpConfig: [
-          `define( 'TZFD_CENTRAL_SITE_SECRET', '${created.siteSecret}' );`,
-          `define( 'TZFD_AI_PAIRING_ENDPOINT', '${pairingEndpoint}' );`,
+          `define( 'TZSEM_CENTRAL_SITE_SECRET', '${created.siteSecret}' );`,
+          `define( 'TZSEM_AI_PAIRING_ENDPOINT', '${pairingEndpoint}' );`,
         ].join("\n"),
       });
     } catch (error) {
