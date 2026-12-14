@@ -7,6 +7,7 @@ import { logger } from "../../utils/logger";
 import { businessHandler, BusinessHttpError } from "../../modules/business/business-http.mjs";
 import { unchangedBusinessRow } from "../../modules/business/business-mutation-result.mjs";
 import { listServices, createService, replaceService } from "../../modules/business/service-catalogue.mjs";
+import { suggestStarter } from "../../modules/business/onboarding-starter.mjs";
 import { planQuoteTransition } from "../../modules/business/quote-lifecycle.mjs";
 import { createCatalogueQuote, quoteProjection } from "../../modules/business/quote-create-store.mjs";
 import { bindBookingCustomer, createQuoteForBooking, createJobWithBookingVisit, lockQuoteForTransition } from "../../modules/business/booking-quote-store.mjs";
@@ -65,6 +66,12 @@ export function registerBusinessWorkflowRoutes(app: Express): void {
   }).strict();
   register("get","/staff",req=>({...checked(staffQuery,req.query),actor:req.user.id}),
     async(c,co,i)=>(await c.query('SELECT * FROM public.business_list_staff($1,$2,$3,$4,$5)',[co,i.actor,i.search??'',i.limit??100,i.offset??0])).rows);
+  // Read-only versioned onboarding suggestions; no provisioning or external effects.
+  register("get","/onboarding/starter",req=>checked(z.object({
+    industry:z.enum(["cleaning","gardening","trades","general"]),
+    currency:z.string().regex(/^[A-Z]{3}$/),
+    timezone:z.string().min(1).max(100),
+  }).strict(),req.query),(c,co,i)=>suggestStarter(i));
   register("get","/services",req=>checked(z.object({includeInactive:z.enum(["true","false"]).optional()}).strict(),req.query),
     (c,co,i)=>listServices(c,co,{includeInactive:i.includeInactive==="true"}));
   register("post","/services",input(empty,service),(c,co,i)=>createService(c,co,i),"business.service.create");
