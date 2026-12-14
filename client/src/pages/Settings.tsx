@@ -29,6 +29,7 @@ import { useToast } from "@/hooks/use-toast";
 import { usePluginStatus } from "@/hooks/use-plugin-status";
 import { AuthStorage } from "@/lib/auth-storage";
 import { TeamInvitations } from "@/components/team/TeamInvitations";
+import { TwoStepSettings } from "@/components/settings/TwoStepSettings";
 import { useBranding } from "@/components/BrandingProvider";
 import {
   AlertDialog,
@@ -582,6 +583,7 @@ export default function Settings() {
               </div>
             </div>
           </Card>
+          <TwoStepSettings />
         </TabsContent>
 
         <TabsContent value="kyc" className="space-y-6">
