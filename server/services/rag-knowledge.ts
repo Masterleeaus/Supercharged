@@ -35,6 +35,7 @@ import {
   userKnowledgeStorageLimits,
   globalSettings,
   users,
+  userCompanyMemberships,
   type KnowledgeChunk,
   type KnowledgeBase
 } from "@shared/schema";
@@ -67,8 +68,8 @@ const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{
 const MAX_SEARCH_RESULTS = 20;
 
 /**
- * Refuse unless the scope names a company and the user belongs to that company.
- * Fails closed: a user with no company, or a company that differs from the user's, gets nothing.
+ * Refuse unless the scope names a company and the user belongs to that company (a membership row, or the
+ * stored last-used company). Fails closed: a user who belongs to neither gets nothing.
  */
 async function assertKnowledgeScope(scope: unknown): Promise<KnowledgeSearchScope> {
   const candidate = scope as Partial<KnowledgeSearchScope> | null | undefined;
@@ -82,12 +83,19 @@ async function assertKnowledgeScope(scope: unknown): Promise<KnowledgeSearchScop
     throw new KnowledgeScopeError('user_scope_required');
   }
 
+  // #471 two-device follow-up: membership decides, so a user signed in to a second company on another
+  // device can search that company. users.company_id (last used) is still accepted for older rows.
   const [member] = await db
+    .select({ id: userCompanyMemberships.userId })
+    .from(userCompanyMemberships)
+    .where(and(eq(userCompanyMemberships.userId, candidate.userId), eq(userCompanyMemberships.companyId, candidate.companyId)))
+    .limit(1);
+  const [legacy] = member ? [member] : await db
     .select({ id: users.id })
     .from(users)
     .where(and(eq(users.id, candidate.userId), eq(users.companyId, candidate.companyId)))
     .limit(1);
-  if (!member) {
+  if (!member && !legacy) {
     throw new KnowledgeScopeError('scope_mismatch');
   }
 
