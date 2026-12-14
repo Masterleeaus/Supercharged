@@ -61,6 +61,7 @@ BEGIN
  IF (NEW.id,NEW.company_id,NEW.quote_id,NEW.work_order_id,NEW.client_id,NEW.currency,NEW.subtotal_cents,NEW.tax_cents,NEW.total_cents,NEW.created_at)
  IS DISTINCT FROM (OLD.id,OLD.company_id,OLD.quote_id,OLD.work_order_id,OLD.client_id,OLD.currency,OLD.subtotal_cents,OLD.tax_cents,OLD.total_cents,OLD.created_at)
  OR (OLD.status<>'draft' AND (NEW.due_at,NEW.issued_at) IS DISTINCT FROM (OLD.due_at,OLD.issued_at))
+ OR (OLD.paid_at IS NOT NULL AND NEW.paid_at IS DISTINCT FROM OLD.paid_at)
  OR NEW.paid_cents<OLD.paid_cents THEN
   RAISE EXCEPTION 'Invoice snapshot is immutable' USING ERRCODE='23514';
  END IF;
