@@ -6,9 +6,9 @@ import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { customersPath, customerSearchPath, propertiesPath, scopedRows, canRemoveCustomer, type Customer, type Property } from "@/lib/customer-directory";
+import { customerPath, customerSearchPath, propertiesPath, scopedRows, canRemoveCustomer, type Customer, type Property } from "@/lib/customer-directory";
 import { servicesPath, rateText, type Service } from "@/lib/business-service-form";
-import { quotesPath, quotePath, emptyQuote, quotePayload, quoteActions, jobTitle, type Quote, type QuoteFields, type QuoteRequest, type QuoteStatus } from "@/lib/business-quote-form";
+import { quotesPath, quotePath, emptyQuote, quotePayload, quoteActions, jobTitle, quoteMoney, type Quote, type QuoteFields, type QuoteRequest, type QuoteStatus } from "@/lib/business-quote-form";
 
 type CompanyList = { activeCompanyId: string | null; companies: Array<{ id: string; name: string | null; role: string | null }> };
 type Operation = { kind: "create"; request: QuoteRequest } | { kind: "status"; id: string; status: Exclude<QuoteStatus,"draft"> } | { kind: "job"; id: string; title: string };
@@ -69,9 +69,11 @@ function QuoteDetails({ quote, busy, perform }: { quote: Quote; busy: boolean; p
   const [title,setTitle]=useState(quote.serviceName??"");
   const [confirm,setConfirm]=useState<Exclude<QuoteStatus,"draft">|null>(null);
   const [error,setError]=useState<Error|null>(null);
-  const amount=(cents:number)=>quote.currency?quote.currency+" "+rateText(cents):"Currency unverified";
+  const amount=(cents:number)=>quoteMoney(cents,quote.currency);
+  const customer=useQuery({queryKey:["quote-customer-detail",quote.companyId,quote.clientId],queryFn:async()=>{const q=scopedRows([(await read<{data:Customer}>(customerPath(quote.clientId))).data],quote.companyId)[0];if(q.id!==quote.clientId)throw new Error("Customer changed unexpectedly.");return q;},retry:false});
   return <Card className="space-y-4 p-4 md:p-6">
     <div className="flex flex-wrap justify-between gap-2"><h2 className="text-lg font-semibold">{quote.serviceName??"Existing quote"}</h2><span className="capitalize">{quote.status}</span></div>
+    <p className="text-sm">{customer.isSuccess ? customer.data.name : "Customer "+quote.clientId}</p><ErrorNotice error={customer.error}/>
     <p className="text-xs break-all text-muted-foreground">Quote {quote.id}</p>
     <dl className="grid grid-cols-2 gap-2 text-sm"><dt>Subtotal</dt><dd className="text-right">{amount(quote.subtotalCents)}</dd><dt>Tax</dt><dd className="text-right">{amount(quote.taxCents)}</dd><dt className="font-semibold">Total</dt><dd className="text-right font-semibold">{amount(quote.totalCents)}</dd></dl>
     {quote.serviceVersion!==null&&<p className="text-sm text-muted-foreground">Immutable catalogue version {quote.serviceVersion} · {quote.durationMinutes} minutes</p>}
@@ -118,7 +120,7 @@ function Workspace({companyId}:{companyId:string}) {
           <Label className="grid gap-2">Status<select className={selectStyle} value={filter} onChange={e=>setFilter(e.target.value as typeof filter)}>{["all","draft","sent","approved","declined","expired"].map(s=><option key={s} value={s}>{s}</option>)}</select></Label>
           {list.isLoading&&<p role="status">Loading quotes…</p>}<ErrorNotice error={list.error}/>{list.isError&&<Button variant="outline" onClick={()=>void list.refetch()}>Try again</Button>}
           {list.isSuccess&&rows.length===0&&<p className="text-sm text-muted-foreground">No matching quotes.</p>}
-          {rows.map(q=><button type="button" disabled={mutation.isPending} className="block w-full rounded border p-3 text-left hover:bg-muted" aria-pressed={selected===q.id} key={q.id} onClick={()=>setSelected(q.id)}><span className="block font-medium">{q.serviceName??"Existing quote"} · {q.status}</span><span className="block text-sm">{q.currency?q.currency+" "+rateText(q.totalCents):"Currency unverified"}</span><span className="block text-xs break-all text-muted-foreground">{q.id}</span></button>)}
+          {rows.map(q=><button type="button" disabled={mutation.isPending} className="block w-full rounded border p-3 text-left hover:bg-muted" aria-pressed={selected===q.id} key={q.id} onClick={()=>setSelected(q.id)}><span className="block font-medium">{q.serviceName??"Existing quote"} · {q.status}</span><span className="block text-sm">{quoteMoney(q.totalCents,q.currency)}</span><span className="block text-xs break-all text-muted-foreground">{q.id}</span></button>)}
           {list.isSuccess&&list.data.length===100&&<p className="text-xs text-muted-foreground">Showing the 100 most recently updated quotes.</p>}
         </Card>
         {current&&<QuoteDetails key={current.id+":"+current.status} quote={current} busy={mutation.isPending||pending!==null} perform={op=>mutation.mutate(op)}/>}

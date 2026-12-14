@@ -47,3 +47,9 @@ export function jobTitle(value: string) {
   if (!title || title.length > 200) throw new Error("Enter a job title of 1–200 characters.");
   return title;
 }
+
+// Quote totals can exceed the catalogue's per-rate ceiling.
+export function quoteMoney(cents: number, currency: string | null) {
+  if (!currency || !/^[A-Z]{3}$/.test(currency) || !Number.isSafeInteger(cents) || cents < 0 || cents > 2147483647) return "Amount unavailable";
+  return currency + " " + Math.floor(cents / 100) + "." + String(cents % 100).padStart(2, "0");
+}

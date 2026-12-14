@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {emptyQuote,quotePayload,taxBasisPoints,quoteActions,quotePath,jobTitle} from '../../client/src/lib/business-quote-form.ts';
+import {emptyQuote,quotePayload,taxBasisPoints,quoteActions,quotePath,jobTitle,quoteMoney} from '../../client/src/lib/business-quote-form.ts';
 const A='11111111-1111-4111-8111-111111111111',B='22222222-2222-4222-8222-222222222222';
 const fields={...emptyQuote(),clientId:A,serviceId:B,duration:'90',taxPercent:'10.01',notes:' Clean '};
 test('explicit tax uses integer basis points and rejects missing or invalid rates',()=>{
@@ -28,4 +28,10 @@ test('only server-supported lifecycle transitions are presented',()=>{
  assert.deepEqual(quoteActions({status:'draft',expiresAt:'invalid'}),[]);
  assert.equal(quotePath(A,'job'),'/api/desk/business/quotes/'+A+'/job');assert.throws(()=>quotePath('../job','job'));
  assert.equal(jobTitle(' Clean '),'Clean');assert.throws(()=>jobTitle(' '));
+});
+test('quote totals use the full server-supported integer range',()=>{
+ assert.equal(quoteMoney(2147483647,'AUD'),'AUD 21474836.47');
+ assert.equal(quoteMoney(0,'AUD'),'AUD 0.00');
+ assert.equal(quoteMoney(1,null),'Amount unavailable');
+ assert.equal(quoteMoney(-1,'AUD'),'Amount unavailable');
 });
