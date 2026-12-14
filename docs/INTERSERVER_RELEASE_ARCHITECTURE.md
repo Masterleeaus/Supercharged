@@ -1,31 +1,34 @@
-# InterServer release and deployment boundary
+# Supercharged release and deployment boundary
 
-**Repository class:** saas  
-**Live destination:** app.superchargedat.work (the app; superchargedat.work stays the landing page)
+**Decision date:** 14 December 2026  
+**Only customer-facing business application:** Supercharged.  
+**Public website:** https://titanzero.io  
+**Application / login / workspace:** https://titanzero.pro
 
-Node/Vite application with existing multi-stage Dockerfile; deploy an immutable container to its own VPS service.
+## Deployment target
 
-## Release policy (safe starting state)
-1. Open a PR and pass the repository's existing CI. The new candidate workflow provides an additional **manual release gate** and records what was checked; it does not waive existing failed CI.
-2. Deploy to a distinct InterServer staging location after validating exact hostname, OS, webroot, service layout and runtime configuration.
-3. Run HTTP/browser/E2E checks, tenant isolation, integrations, migrations and rollback rehearsal. Do not consider an isolated build proof of production readiness.
-4. Promote **the same immutable tested revision** to production after a GitHub `production` environment approval. Configure required reviewers and block self-review where supported.
-5. Post-deploy smoke checks and automatic/manual rollback from retained releases. Keep credentials only in GitHub environment secrets or a secure server-side secret store.
+Supercharged is deployed as one application at `titanzero.pro`. The public marketing website remains a separate static deliverable in `Masterleeaus/Titan-zero-website` at `titanzero.io`. Front Desk remains the optional WordPress plugin and distribution channel, with standalone Free local booking.
 
-## Security and configuration
-- Use separate unprivileged deploy users for marketing and each SaaS service; never deploy as root or grant the runner a general DirectAdmin administrator account.
-- Use SSH deploy keys and **pinned SSH host keys** in GitHub environment secrets. Never run `ssh-keyscan` in the workflow and implicitly trust its output.
-- Use short-lived or rotated credentials; scope filesystem write rights to that application's dedicated staging/release directory.
-- Do not commit `.env`, database passwords, SSH private keys, API tokens or host-level configuration. Restrict access to production GitHub environments.
-- Keep persistent uploads, databases, logs, and customer files **outside deploy release directories**.
-- Include signed webhooks, idempotent migrations, backups and compensating transactions where services perform financial/booking writes.
-- No production workflow is enabled by this PR. Live destination mapping, DNS/TLS verification, runner-to-server SSH validation and independent staging tests are prerequisites.
+Sorted, Scheduled and Skilled are donor repositories only. Their required capabilities are modules inside Supercharged; they are not independent app deployments, login domains or permanent data authorities. Synced, Solo, Agent Teams and Smart Tasks are capabilities/configurations within Supercharged, not separate applications. Central and Logto are retired from the target architecture.
 
-## InterServer inventory to confirm
-- Actual DirectAdmin domain document root, account username and whether SSH/symlinks are permitted.
-- VPS IP/SSH host key, application runtime (systemd, Docker Compose or other), isolated service paths and ports.
-- Actual SaaS domain routing: `scheduledat.work`, `sortedat.work`, `skilledat.work`, `superchargedat.work`. The apps run on app. subdomains (app.superchargedat.work, app.syncedat.work, app.scheduledat.work, app.sortedat.work, app.skilledat.work), and Central signs in at titanzero.pro (owner, 2026-12-13).
-- Database engine/owners, exact migration chain, backup restore point, proxy/TLS configuration, health endpoints and queue/job worker stop/start order.
+## Prohibited target assumptions
 
-## Rollback
-Retain the last known-good artifact and database snapshot; reversibility of schema changes must be explicitly certified. Stop rollout if checks fail and restore the previous revision where schema compatibility permits. Do not use a blind `git pull` in the production webroot.
+- Do not deploy `app.superchargedat.work`, `app.syncedat.work`, `app.scheduledat.work`, `app.sortedat.work` or `app.skilledat.work`.
+- Do not keep separate customer-facing `*.at.work` app shells or logins.
+- Do not route Supercharged authentication through Central or Logto.
+- Do not deploy the Supercharged app source to the `titanzero.io` marketing webroot.
+- Do not interpret a repository configuration, old DNS record or historical document as proof of a live production domain.
+
+## Release policy
+
+1. PRs pass the repository CI, security and tenant-isolation gates.
+2. Build and identify an immutable commit/artifact.
+3. Verify the actual InterServer domain assignment, DNS, TLS, SSH identity, runtime, database, health route and backup/restore procedure.
+4. Stage the candidate on the `titanzero.pro` application host.
+5. Run native auth, MVP workflow, Front Desk integration, tenant-isolation and rollback checks.
+6. Promote the same tested artifact with production approval.
+7. Record deployed SHA, host verification, smoke tests and rollback evidence.
+
+## Hosting facts still to verify
+
+The target hostname is decided; the actual DNS, TLS certificate, DirectAdmin document root, SSH host key/port/user, process manager, reverse-proxy mapping, database connection, environment secrets and health endpoint still require direct host verification. No production readiness claim is made by this document.

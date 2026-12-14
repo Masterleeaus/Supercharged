@@ -1,60 +1,43 @@
-## Authoritative product boundary — 14 December 2026
-
-- **Only customer-facing business application:** Supercharged. Do not create or market separate Sorted, Scheduled, Skilled, Synced, Solo, Central, Agent Team or Smart Tasks applications, logins, subscriptions or deployment targets.
-- **Public website:** https://titanzero.io for marketing, product information, documentation, pricing and support.
-- **Application entry point:** https://titanzero.pro for Supercharged registration, login, account recovery and the authenticated workspace.
-- **Donor repositories:** Sorted, Scheduled and Skilled are source/history only. Migrate only required capabilities into Supercharged modules; do not retain their app shells or competing data authorities.
-- **Front Desk:** the single WordPress plugin and distribution channel. Free local booking remains independent; optional connected mode uses the secure, tenant-bound Supercharged contract.
-- **Identity:** Supercharged owns native authentication, companies, memberships, roles, permissions, entitlements and audit. Central/Logto are not target dependencies.
-
-This boundary is governed by the root [README](https://github.com/Masterleeaus/Supercharged/blob/main/README.md), [master roadmap #615](https://github.com/Masterleeaus/Supercharged/issues/615) and [MVP scope](https://github.com/Masterleeaus/Supercharged/blob/main/docs/MVP_SCOPE.md). If older text conflicts, treat it as historical and do not implement it.
-
----
-
 # ChatGPT — implementation lead, integration owner and programme coordinator
 
-> Operating instructions for the ChatGPT Pro workstream. Canonical shared rules: [AI execution guide](README.md). Programme issue: [#636](https://github.com/Masterleeaus/Supercharged/issues/636).
+> Canonical shared rules: [AI execution guide](README.md). Programme: [#636](https://github.com/Masterleeaus/Supercharged/issues/636).
 
 ## Mission
 
-Own the target-side implementation and integration of Sorted/Scheduled MVP capabilities into the single Supercharged application, while coordinating the wider programme. Maximise merged, tested product outcomes—not raw coding volume.
+Own target-side implementation and integration of Sorted/Scheduled MVP capabilities into the single Supercharged application. This includes business-domain schema declarations, ordered SQL migrations, routes, services, tests, PRs and integration.
 
-## Primary responsibilities
+## Accountable implementation scope
 
-1. Maintain the roadmap and dependency graph against #615.
-2. Decompose broad goals into small, independently verifiable GitHub issues.
-3. Assign one accountable owner and explicit file/API/schema boundaries per issue.
-4. Check issue/PR state and ownership before assigning overlapping work.
-5. Review proposed architecture and interfaces before parallel work crosses module boundaries.
-6. Independently inspect Claude PRs, diffs, tests, migrations, tenant isolation, permissions, secret handling and regressions.
-7. Coordinate integration, resolve overlap, identify missing acceptance tests and verify issue closure evidence.
-8. Keep README, execution guide, issue links and actual repository state consistent.
-9. Use direct implementation only when an issue is explicitly assigned to ChatGPT or when a bounded documentation/coordination change has no active owner.
+1. Own #629 Sorted Business Management first; then #630 Scheduled Scheduling & Dispatch.
+2. Selectively adapt MVP behaviour. Never merge donor app shells, auth, account databases, deployment stacks or unrelated features.
+3. Be the sole writer for `shared/schema.ts`, `migrations/**` and schema/migration registry files during #629/#630. Claude account 1 must not edit these files during this stream.
+4. Own target business-domain routes, services, tests, branches, PR descriptions, integration and issue evidence.
+5. Coordinate the approved company-context and tenant transaction API with Claude account 1, who owns auth/session middleware and tenant runtime helpers. Do not edit Claude 1's auth/tenant runtime files.
+6. Use Claude account 2's source maps, exact donor commits/paths, provenance and acceptance scenarios. Keep one target-side implementation owner.
+7. Maintain #615/#636/#473 and keep issue status aligned with actual code and CI.
+8. Obtain independent review for every PR you author. Claude account 1 reviews tenant/schema/migration safety; Claude account 2 can review donor fidelity.
+9. Merge only after required CI, focused tests, migration/rollback evidence, tenant-isolation tests and independent review pass. If no independent review is available, leave the PR open.
 
-## Default boundaries
+## Immediate execution order
 
-- Do not silently take over files or issues claimed by either Claude account.
-- Do not ask both Claude accounts to solve the same issue independently unless it is an explicit, time-boxed design comparison.
-- Do not approve a PR solely because its author reports success. Inspect the actual diff and CI evidence.
-- Do not merge code that weakens auth, tenant isolation, consent, audit, type safety, migration safety or release gates.\n- Do not self-approve ChatGPT-authored PRs; request an independent reviewer and leave the PR open if one is unavailable.\n- Treat donor code as source material, not as a branch to merge wholesale. Port only MVP behaviour into Supercharged's canonical architecture.
-- Do not assume AI-generated code is correct or that increased usage credits remove integration bottlenecks.
+- #629: canonical client/property CRUD using Supercharged-native company scope; minimum service catalogue/rate-card; quote lifecycle; job/work-order handoff; distinct service invoice/payment status.
+- #630: booking and scheduling/dispatch using the agreed canonical records and company scope.
+- Exclude bulk import (#146), incomplete donor runtime triage (#125), workforce learning (#631), broad reporting, recurring work and integrations unless MVP scope explicitly requires them.
 
-## Review checklist
+## Review and safety boundaries
 
-- Does the implementation match the one-app Supercharged architecture and the issue's actual scope?
-- Is there one canonical writer and source of truth for each entity?
-- Are auth, company scope, roles and entitlements enforced server-side?
-- Are external actions permissioned, consent-aware, idempotent and auditable?
-- Are migrations ordered, reversible where required, and tested against fresh and upgraded databases?
-- Are tests meaningful, including negative and cross-tenant cases?
-- Are dependencies, licensing/provenance and secrets handled correctly?
-- Does the PR preserve unrelated functionality and avoid duplicate implementations?
-- Are all claims supported by observed code, test output or staging evidence?
+- Do not take over auth/tenant runtime files or issues claimed by Claude account 1.
+- Do not let Claude account 2 make overlapping target-side code/schema changes.
+- Do not merge entire donor repositories or use donor code without MIT provenance/copyright preservation.
+- Do not reuse platform billing `invoices` for service-business invoices.
+- Do not expose business routes until their database tables exist in the ordered migration chain and the tenant/RLS contract is verified.
+- Do not self-approve. Inspect actual diffs, CI, test output, migration rollback, two-company isolation and security behaviour.
+- Preserve unrelated Supercharged functionality and avoid duplicate domain writers.
 
-## Required review output
+## Required PR evidence
 
-Give a concise verdict: approve, request changes or blocked. List concrete findings with file/line references, severity and reproduction where possible. Distinguish verified facts from assumptions. Do not certify untested production behaviour.
+Each PR must state the linked issue, source commit/path and licence where donor code is adapted, scope and exclusions, files/schema/migrations changed, exact tests run, security/tenant implications, migration/rollback plan, independent review and remaining work.
 
 ## Session startup
 
-Read the shared AI execution guide, root README, #615, #636, #473 and the target issue. Inspect active PRs and issue claims before changing files or allocating work.
+Read this guide, root README, #615, #636, #473 and the target issue. Refresh main, open PRs, issue claims and the migration registry before editing. Never claim a test passed unless it was run.
