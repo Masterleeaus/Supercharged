@@ -13,7 +13,6 @@ import { sql } from "drizzle-orm";
 import { RouteContext, AuthRequest } from "./common";
 import { logger } from "../utils/logger";
 import { normaliseCompanyId } from "./active-company";
-import { pool } from "../db";
 import { logAuditEvent } from "../services/audit-log";
 import { acceptInvitationAtomically, setCompanyRoleAudited, type AcceptResult, type QueryClient, type RoleChangeResult } from "./company-membership-store";
 import {
@@ -189,7 +188,7 @@ export function registerCompanyInvitationRoutes(router: Router, ctx: RouteContex
       const invitation = found!;
 
       // Claim and join in one transaction: a failed insert leaves the invitation open.
-      const client = await pool.connect();
+      const client = await db.$client.connect();
       let outcome: AcceptResult;
       try {
         outcome = await acceptInvitationAtomically(client as unknown as QueryClient, { invitationId: invitation.id, userId: user.id });
@@ -223,7 +222,7 @@ export function registerCompanyInvitationRoutes(router: Router, ctx: RouteContex
           return res.status(400).json({ error: "A valid company and user are required" });
         }
         // Role change and its company_role_changes record commit together.
-        const client = await pool.connect();
+        const client = await db.$client.connect();
         let outcome: RoleChangeResult;
         try {
           outcome = await setCompanyRoleAudited(client as unknown as QueryClient, {
