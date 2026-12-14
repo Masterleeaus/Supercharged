@@ -35,6 +35,8 @@ import type {
 import type {
   BookingStorage,
   InsertAppointmentResult,
+  RescheduleChange,
+  RescheduleResult,
   TransitionChange,
   TransitionResult,
 } from "./booking-storage.ts";
@@ -251,6 +253,39 @@ export const bookingQueries = {
       .returning();
   },
 
+  /**
+   * Moves a confirmed appointment (#630). Compare-and-set on status and the start the caller read, so a
+   * stale move matches no row. The blocked range moves with it.
+   */
+  updateAppointmentTimes(
+    db: Executor,
+    companyId: string,
+    id: string,
+    change: { expectedStartsAt: Date; startsAt: Date; endsAt: Date },
+    bufferMs: number,
+    now: Date,
+  ) {
+    const blockedEnd = new Date(change.endsAt.getTime() + bufferMs);
+    return db
+      .update(appointments)
+      .set({
+        startsAt: change.startsAt,
+        endsAt: change.endsAt,
+        // ISO strings, as in insertAppointment.
+        blockedRange: sql`tstzrange(${change.startsAt.toISOString()}, ${blockedEnd.toISOString()}, '[)')`,
+        updatedAt: now,
+      })
+      .where(
+        and(
+          eq(appointments.companyId, companyId),
+          eq(appointments.id, id),
+          eq(appointments.status, "confirmed"),
+          eq(appointments.startsAt, change.expectedStartsAt),
+        ),
+      )
+      .returning();
+  },
+
   insertReminder(db: Executor, companyId: string, input: NewReminder, now: Date) {
     return db
       .insert(reminders)
@@ -452,6 +487,33 @@ export function createDrizzleBookingStorage(options: DrizzleBookingStorageOption
           }
           const rows = await bookingQueries.updateAppointmentStatus(tx, scope, id, change, at);
           if (rows.length === 0) return { ok: false, reason: "stale_status" };
+          return { ok: true, record: toAppointment(rows[0]!) };
+        });
+      } catch (err) {
+        if (isOverlapViolation(err)) return { ok: false, reason: "overlap" };
+        throw err;
+      }
+    },
+
+    async rescheduleAppointment(companyId, id, change: RescheduleChange, at): Promise<RescheduleResult> {
+      const scope = requireCompanyId(companyId);
+      try {
+        return await db.transaction(async (tx): Promise<RescheduleResult> => {
+          const first = (await bookingQueries.appointmentById(tx, scope, id))[0];
+          if (!first) return { ok: false, reason: "not_found" };
+          // Lock the calendar, then read the row again, as in transitionAppointment.
+          const calendar = (await bookingQueries.lockCalendar(tx, scope, first.calendarId))[0];
+          const current = (await bookingQueries.appointmentById(tx, scope, id))[0];
+          if (!current || !calendar) return { ok: false, reason: "not_found" };
+          if (current.status !== "confirmed" || current.startsAt.getTime() !== change.expectedStartsAt.getTime()) {
+            return { ok: false, reason: "stale" };
+          }
+          const bufferMs = calendar.bufferMinutes * MINUTE_MS;
+          if (await hasConflict(tx, scope, current.calendarId, change.startsAt, change.endsAt, bufferMs, id)) {
+            return { ok: false, reason: "overlap" };
+          }
+          const rows = await bookingQueries.updateAppointmentTimes(tx, scope, id, change, bufferMs, at);
+          if (rows.length === 0) return { ok: false, reason: "stale" };
           return { ok: true, record: toAppointment(rows[0]!) };
         });
       } catch (err) {

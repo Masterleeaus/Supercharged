@@ -9,6 +9,8 @@ export type {
   BookingStorage,
   InsertAppointmentResult,
   OverlapGuard,
+  RescheduleChange,
+  RescheduleResult,
   TransitionChange,
   TransitionResult,
 } from "./booking-storage.ts";

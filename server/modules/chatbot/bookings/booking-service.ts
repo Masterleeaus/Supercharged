@@ -20,8 +20,11 @@ import {
   validateRangeQuery,
   validateReason,
   validateReminderInput,
+  validateRescheduleInput,
   type AppointmentInput,
 } from "./validation.ts";
+import { resolveLocalStart } from "./local-time.ts";
+import { assertReschedulable } from "./reschedule-policy.ts";
 import {
   NOOP_EVENT_SINK,
   createBookingEvent,
@@ -83,6 +86,12 @@ export interface BookingService {
     reason?: unknown,
   ): Promise<AppointmentRecord>;
   cancel(companyId: string, appointmentId: string, reason?: unknown): Promise<AppointmentRecord>;
+  /**
+   * Moves a confirmed appointment to a new time (#630). Body: starts_at and ends_at, or local_start in
+   * the calendar's timezone (keeps the length). The new time must be in the future, within 366 days,
+   * inside working hours and free of other confirmed appointments.
+   */
+  reschedule(companyId: string, appointmentId: string, input: unknown): Promise<AppointmentRecord>;
   /** Promotes a waitlisted appointment to confirmed. Fails with 409 if its slot is now taken. */
   promote(companyId: string, appointmentId: string): Promise<AppointmentRecord>;
   scheduleReminder(companyId: string, appointmentId: string, input: unknown): Promise<ReminderRecord>;
@@ -317,6 +326,54 @@ export function createBookingService(deps: BookingServiceDeps): BookingService {
 
     async cancel(companyId, appointmentId, reason) {
       return service.transition(companyId, appointmentId, "cancelled", reason);
+    },
+
+    async reschedule(companyId, appointmentId, input) {
+      const scope = requireCompanyId(companyId);
+      ensureEnabled();
+      const body = validateRescheduleInput(input);
+      const current = await requireAppointment(scope, appointmentId);
+      const calendar = await requireCalendar(scope, current.calendarId);
+
+      let startsAt: Date;
+      let endsAt: Date;
+      if (body.kind === "local") {
+        startsAt = resolveLocalStart(body.localStart, calendar.timezone);
+        endsAt = new Date(startsAt.getTime() + (current.endsAt.getTime() - current.startsAt.getTime()));
+      } else {
+        startsAt = body.startsAt;
+        endsAt = body.endsAt;
+      }
+      const now0 = now();
+      assertReschedulable({ status: current.status, newStart: startsAt, newEnd: endsAt, now: now0 });
+
+      const windows = workingWindows(calendar, startsAt, endsAt);
+      if (!coveredByWindows(windows, startsAt, endsAt)) {
+        throw new ChatbotError("Requested time is outside working hours", 422);
+      }
+
+      const result = await storage.rescheduleAppointment(
+        scope,
+        appointmentId,
+        {
+          expectedStartsAt: current.startsAt,
+          startsAt,
+          endsAt,
+          guard: { calendarId: calendar.id, startsAt, endsAt, bufferMs: calendar.bufferMinutes * MINUTE_MS },
+        },
+        now0,
+      );
+      if (result.ok === false) {
+        if (result.reason === "not_found") throw new ChatbotError("Appointment not found", 404);
+        if (result.reason === "overlap") throw new ChatbotError("That time is no longer available", 409);
+        throw new ChatbotError("Appointment changed, reload and try again", 409);
+      }
+      await emit(scope, "appointment.rescheduled", {
+        ...summarise(result.record),
+        previous_starts_at: toIso(current.startsAt),
+        previous_ends_at: toIso(current.endsAt),
+      });
+      return result.record;
     },
 
     async promote(companyId, appointmentId) {

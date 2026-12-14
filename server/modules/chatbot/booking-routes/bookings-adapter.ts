@@ -146,8 +146,21 @@ export function createBookingRoutesService(deps: BookingsAdapterDeps): BookingSe
     },
 
     async updateBooking(companyId, id, patch: BookingUpdateInput) {
-      if (patch.startsAt !== undefined || patch.endsAt !== undefined || patch.metadata !== undefined) {
-        throw new ChatbotError("Changing the time or metadata of a booking is not supported yet. Cancel and rebook.", 422);
+      if (patch.metadata !== undefined) {
+        throw new ChatbotError("Changing the metadata of a booking is not supported yet.", 422);
+      }
+      if (patch.startsAt !== undefined || patch.endsAt !== undefined) {
+        // Reschedule (#630): both times, and no status change in the same request.
+        if (patch.startsAt === undefined || patch.endsAt === undefined || patch.status !== undefined) {
+          throw new ChatbotError("To move a booking, send startsAt and endsAt together, without status.", 422);
+        }
+        try {
+          const record = await service.reschedule(companyId, id, { starts_at: patch.startsAt, ends_at: patch.endsAt });
+          return viewOf(companyId, record);
+        } catch (err) {
+          if (isNotFound(err)) return null;
+          throw err;
+        }
       }
       if (patch.status === undefined) {
         return getBooking(companyId, id);

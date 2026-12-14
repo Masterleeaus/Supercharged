@@ -46,6 +46,20 @@ export interface TransitionChange {
   guard: OverlapGuard | null;
 }
 
+/** A move of a confirmed appointment to a new time (#630). */
+export interface RescheduleChange {
+  /** The start the caller read. A row that moved since then is stale, so two moves never both win. */
+  expectedStartsAt: Date;
+  startsAt: Date;
+  endsAt: Date;
+  /** Checked against other confirmed appointments only. The moving row never conflicts with itself. */
+  guard: OverlapGuard;
+}
+
+export type RescheduleResult =
+  | { ok: true; record: AppointmentRecord }
+  | { ok: false; reason: "not_found" | "stale" | "overlap" };
+
 export interface BookingStorage {
   insertCalendar(companyId: string, input: NewCalendar, now: Date): Promise<CalendarRecord>;
   findCalendar(companyId: string, id: string): Promise<CalendarRecord | null>;
@@ -74,6 +88,16 @@ export interface BookingStorage {
     change: TransitionChange,
     now: Date,
   ): Promise<TransitionResult>;
+  /**
+   * Moves a confirmed appointment. Only happens while the row is still confirmed, still starts at
+   * expectedStartsAt, and the new time does not conflict with another confirmed appointment. One step.
+   */
+  rescheduleAppointment(
+    companyId: string,
+    id: string,
+    change: RescheduleChange,
+    now: Date,
+  ): Promise<RescheduleResult>;
 
   /** Returns null when the appointment does not belong to companyId. */
   insertReminder(companyId: string, input: NewReminder, now: Date): Promise<ReminderRecord | null>;
@@ -198,6 +222,20 @@ export function createMemoryBookingStorage(): BookingStorage {
       }
       row.status = change.to;
       row.statusReason = change.reason;
+      row.updatedAt = now;
+      return { ok: true, record: copy(row) };
+    },
+
+    async rescheduleAppointment(companyId, id, change, now) {
+      const scope = requireCompanyId(companyId);
+      const row = readBucket(appointments, scope).get(id);
+      if (!row) return { ok: false, reason: "not_found" };
+      if (row.status !== "confirmed" || row.startsAt.getTime() !== change.expectedStartsAt.getTime()) {
+        return { ok: false, reason: "stale" };
+      }
+      if (conflictsWithConfirmed(scope, change.guard, id)) return { ok: false, reason: "overlap" };
+      row.startsAt = new Date(change.startsAt.getTime());
+      row.endsAt = new Date(change.endsAt.getTime());
       row.updatedAt = now;
       return { ok: true, record: copy(row) };
     },

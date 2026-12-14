@@ -40,7 +40,11 @@ Items marked **REVIEW** need the owner's decision before this is merged.
   checked transitions, so this is new. A transition that is not allowed returns 409.
 - D7. No reschedule operation. The PHP runtime had none. `booking-agent` has a reschedule, but for a remote provider.
   Update (#630): the reschedule rules from Scheduled are in `reschedule-policy.ts` (confirmed only, future, at most
-  366 days ahead, no conflict with itself). The service operation that uses them comes in a later PR.
+  366 days ahead, no conflict with itself). `service.reschedule()` uses them: body `local_start` (calendar
+  timezone, keeps the length, refuses DST-gap and repeated times) or `starts_at` + `ends_at`. The new time must sit inside
+  working hours. Storage moves the row only while it is still confirmed and still starts where the caller read it
+  (compare-and-set), so two moves never both win. Event: `appointment.rescheduled`. The routes PATCH takes `startsAt` +
+  `endsAt` together, without `status`.
 - D8. **REVIEW: overlap rule.** Two intervals conflict when `a.start < b.end + buffer AND b.start < a.end + buffer`.
   This means a gap of at least `buffer_minutes` is required. The buffer is new (the PHP had none); the default is 0.
   The rule is chosen so the DB exclusion constraint can express it (see D16). UNVERIFIED against Postgres: the constraint is a draft and has not been run.

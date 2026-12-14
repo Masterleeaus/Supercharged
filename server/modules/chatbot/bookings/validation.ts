@@ -239,6 +239,43 @@ export function validateAppointmentInput(input: unknown, now: Date): Appointment
   };
 }
 
+export type RescheduleInput =
+  | { kind: "instants"; startsAt: Date; endsAt: Date }
+  | { kind: "local"; localStart: string };
+
+/**
+ * Body of a reschedule (#630). Either starts_at and ends_at (ISO 8601 with an offset), or local_start
+ * ("YYYY-MM-DDTHH:MM" in the calendar's timezone), which keeps the booking's length. Not both.
+ */
+export function validateRescheduleInput(input: unknown): RescheduleInput {
+  const issues: string[] = [];
+  const obj = asObject(input, issues, "reschedule");
+  if (!obj) throwIfIssues(issues);
+  const body = obj as Obj;
+  rejectUnknownKeys(body, ["starts_at", "ends_at", "local_start"], issues);
+  const hasInstants = body.starts_at !== undefined || body.ends_at !== undefined;
+  const hasLocal = body.local_start !== undefined;
+  if (hasInstants && hasLocal) issues.push("send either starts_at and ends_at, or local_start, not both");
+  if (!hasInstants && !hasLocal) issues.push("starts_at and ends_at, or local_start, is required");
+  throwIfIssues(issues);
+  if (hasLocal) {
+    if (typeof body.local_start !== "string") issues.push("local_start must be a string");
+    throwIfIssues(issues);
+    return { kind: "local", localStart: body.local_start as string };
+  }
+  const startsAt = readInstant(body, "starts_at", issues);
+  const endsAt = readInstant(body, "ends_at", issues);
+  if (startsAt && endsAt) {
+    const minutes = (endsAt.getTime() - startsAt.getTime()) / 60_000;
+    if (minutes <= 0) issues.push("ends_at must be after starts_at");
+    else if (minutes < MIN_DURATION_MINUTES || minutes > MAX_DURATION_MINUTES) {
+      issues.push(`appointment length must be ${MIN_DURATION_MINUTES} to ${MAX_DURATION_MINUTES} minutes`);
+    }
+  }
+  throwIfIssues(issues);
+  return { kind: "instants", startsAt: startsAt as Date, endsAt: endsAt as Date };
+}
+
 export function validateRangeQuery(input: unknown, maxDays = MAX_RANGE_DAYS): RangeQuery {
   const issues: string[] = [];
   const obj = asObject(input, issues, "query");
