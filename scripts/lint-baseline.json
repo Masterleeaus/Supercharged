@@ -1,0 +1,1007 @@
+{
+  "client/public/chatbot-builder/titan-operational-screens.js": {
+    "@typescript-eslint/no-unused-expressions": 1,
+    "no-useless-escape": 1
+  },
+  "client/public/chatbot-builder/titan-shell-builder.js": {
+    "no-undef": 2
+  },
+  "client/src/App.tsx": {
+    "no-duplicate-imports": 2
+  },
+  "client/src/components/AdminTeamMemberSidebar.tsx": {
+    "no-duplicate-imports": 1
+  },
+  "client/src/components/AgentCreationWizard.tsx": {
+    "no-case-declarations": 4
+  },
+  "client/src/components/CreateCampaignDialog.tsx": {
+    "radix": 2
+  },
+  "client/src/components/EditCampaignDialog.tsx": {
+    "radix": 2
+  },
+  "client/src/components/LanguageFlag.tsx": {
+    "no-duplicate-imports": 1
+  },
+  "client/src/components/TeamMemberSidebar.tsx": {
+    "no-duplicate-imports": 1
+  },
+  "client/src/components/admin/AddSystemNumberDialog.tsx": {
+    "no-alert": 1
+  },
+  "client/src/components/admin/AdminApiKeysModule.tsx": {
+    "radix": 2
+  },
+  "client/src/components/admin/AnalyticsModule.tsx": {
+    "radix": 1
+  },
+  "client/src/components/admin/AutoRestartModule.tsx": {
+    "radix": 2
+  },
+  "client/src/components/admin/CreditPackages.tsx": {
+    "radix": 1
+  },
+  "client/src/components/admin/ElevenLabsPool.tsx": {
+    "no-alert": 1,
+    "radix": 1
+  },
+  "client/src/components/admin/GlobalSettings.tsx": {
+    "radix": 3
+  },
+  "client/src/components/admin/Notifications.tsx": {
+    "radix": 1
+  },
+  "client/src/components/admin/PlanManagement.tsx": {
+    "no-throw-literal": 1
+  },
+  "client/src/components/admin/SEOModule.tsx": {
+    "radix": 1
+  },
+  "client/src/components/admin/SMTPSettings.tsx": {
+    "radix": 1
+  },
+  "client/src/components/admin/SettingsPage.tsx": {
+    "no-duplicate-imports": 1
+  },
+  "client/src/components/admin/SystemSettings.tsx": {
+    "radix": 2
+  },
+  "client/src/components/admin/UserManagement.tsx": {
+    "radix": 3
+  },
+  "client/src/components/admin/VoiceEngineSettings.tsx": {
+    "radix": 4
+  },
+  "client/src/components/admin/transactions/TransactionDetailsDialog.tsx": {
+    "no-duplicate-imports": 1
+  },
+  "client/src/components/admin/voice-engine-settings/NodesSettingsTab.tsx": {
+    "no-alert": 1
+  },
+  "client/src/components/admin/voice-engine-settings/SpeechSettingsTab.tsx": {
+    "semi": 2
+  },
+  "client/src/components/admin/voice-engine-settings/shared.tsx": {
+    "radix": 1
+  },
+  "client/src/components/landing/UseCaseTabs.tsx": {
+    "no-duplicate-imports": 1
+  },
+  "client/src/components/phone-numbers/UserSipGatewaysTab.tsx": {
+    "@typescript-eslint/no-unused-expressions": 2
+  },
+  "client/src/components/plugin-bootstrapper.tsx": {
+    "no-new-func": 1
+  },
+  "client/src/components/settings/FrontDeskConnections.tsx": {
+    "no-alert": 1
+  },
+  "client/src/components/ui/accordion.tsx": {
+    "semi": 12
+  },
+  "client/src/components/ui/alert-dialog.tsx": {
+    "semi": 24
+  },
+  "client/src/components/ui/alert.tsx": {
+    "semi": 11
+  },
+  "client/src/components/ui/aspect-ratio.tsx": {
+    "semi": 3
+  },
+  "client/src/components/ui/avatar.tsx": {
+    "semi": 11
+  },
+  "client/src/components/ui/badge.tsx": {
+    "semi": 5
+  },
+  "client/src/components/ui/breadcrumb.tsx": {
+    "semi": 21
+  },
+  "client/src/components/ui/button.tsx": {
+    "semi": 10
+  },
+  "client/src/components/ui/calendar.tsx": {
+    "semi": 8
+  },
+  "client/src/components/ui/card.tsx": {
+    "semi": 12
+  },
+  "client/src/components/ui/carousel.tsx": {
+    "semi": 55
+  },
+  "client/src/components/ui/chart.tsx": {
+    "semi": 56
+  },
+  "client/src/components/ui/checkbox.tsx": {
+    "semi": 7
+  },
+  "client/src/components/ui/collapsible.tsx": {
+    "semi": 6
+  },
+  "client/src/components/ui/command.tsx": {
+    "semi": 26
+  },
+  "client/src/components/ui/context-menu.tsx": {
+    "semi": 30
+  },
+  "client/src/components/ui/dialog.tsx": {
+    "semi": 22
+  },
+  "client/src/components/ui/drawer.tsx": {
+    "semi": 22
+  },
+  "client/src/components/ui/dropdown-menu.tsx": {
+    "semi": 30
+  },
+  "client/src/components/ui/form.tsx": {
+    "semi": 43
+  },
+  "client/src/components/ui/hover-card.tsx": {
+    "semi": 9
+  },
+  "client/src/components/ui/input-otp.tsx": {
+    "semi": 16
+  },
+  "client/src/components/ui/input.tsx": {
+    "semi": 6
+  },
+  "client/src/components/ui/label.tsx": {
+    "semi": 8
+  },
+  "client/src/components/ui/menubar.tsx": {
+    "semi": 34
+  },
+  "client/src/components/ui/navigation-menu.tsx": {
+    "semi": 21
+  },
+  "client/src/components/ui/pagination.tsx": {
+    "semi": 19
+  },
+  "client/src/components/ui/popover.tsx": {
+    "semi": 8
+  },
+  "client/src/components/ui/progress.tsx": {
+    "semi": 7
+  },
+  "client/src/components/ui/radio-group.tsx": {
+    "semi": 11
+  },
+  "client/src/components/ui/resizable.tsx": {
+    "semi": 8
+  },
+  "client/src/components/ui/scroll-area.tsx": {
+    "semi": 8
+  },
+  "client/src/components/ui/select.tsx": {
+    "semi": 23
+  },
+  "client/src/components/ui/separator.tsx": {
+    "semi": 6
+  },
+  "client/src/components/ui/sheet.tsx": {
+    "semi": 24
+  },
+  "client/src/components/ui/sidebar.tsx": {
+    "semi": 85
+  },
+  "client/src/components/ui/skeleton.tsx": {
+    "semi": 3
+  },
+  "client/src/components/ui/slider.tsx": {
+    "semi": 6
+  },
+  "client/src/components/ui/switch.tsx": {
+    "semi": 6
+  },
+  "client/src/components/ui/table.tsx": {
+    "semi": 19
+  },
+  "client/src/components/ui/tabs.tsx": {
+    "semi": 11
+  },
+  "client/src/components/ui/textarea.tsx": {
+    "semi": 6
+  },
+  "client/src/components/ui/toast.tsx": {
+    "semi": 21
+  },
+  "client/src/components/ui/toaster.tsx": {
+    "semi": 5
+  },
+  "client/src/components/ui/toggle-group.tsx": {
+    "semi": 14
+  },
+  "client/src/components/ui/toggle.tsx": {
+    "semi": 8
+  },
+  "client/src/components/ui/tooltip.tsx": {
+    "semi": 11
+  },
+  "client/src/hooks/use-mobile.tsx": {
+    "semi": 11
+  },
+  "client/src/hooks/use-toast.ts": {
+    "semi": 44
+  },
+  "client/src/hooks/useDeskProductMode.ts": {
+    "no-duplicate-imports": 1
+  },
+  "client/src/lib/formatters.ts": {
+    "no-control-regex": 1
+  },
+  "client/src/lib/utils.ts": {
+    "semi": 3
+  },
+  "client/src/pages/AdminDashboard.tsx": {
+    "no-duplicate-imports": 1
+  },
+  "client/src/pages/AdminTeamLogin.tsx": {
+    "no-duplicate-imports": 1
+  },
+  "client/src/pages/Agents.tsx": {
+    "radix": 1
+  },
+  "client/src/pages/AppointmentsPage.tsx": {
+    "radix": 2
+  },
+  "client/src/pages/BusinessJobsPage.tsx": {
+    "no-alert": 1
+  },
+  "client/src/pages/BusinessQuotesPage.tsx": {
+    "no-alert": 1
+  },
+  "client/src/pages/CRMPage.tsx": {
+    "no-alert": 1
+  },
+  "client/src/pages/ConnectorsPage.tsx": {
+    "no-alert": 1
+  },
+  "client/src/pages/LeadInboxPage.tsx": {
+    "no-alert": 1
+  },
+  "client/src/pages/LoginPage.tsx": {
+    "no-duplicate-imports": 1
+  },
+  "client/src/pages/PaymentResult.tsx": {
+    "radix": 1
+  },
+  "client/src/pages/TeamMemberLogin.tsx": {
+    "no-duplicate-imports": 1
+  },
+  "client/src/pages/WidgetsPage.tsx": {
+    "radix": 3
+  },
+  "client/src/pages/agents/AgentsPageHeader.tsx": {
+    "no-duplicate-imports": 1
+  },
+  "client/src/pages/agents/FlowVoiceSelection.tsx": {
+    "no-constant-binary-expression": 2
+  },
+  "client/src/pages/agents/IncomingVoiceSelection.tsx": {
+    "no-constant-binary-expression": 2
+  },
+  "client/src/pages/chatbot-builder/steps.ts": {
+    "@typescript-eslint/triple-slash-reference": 1
+  },
+  "client/src/pages/chatbot-builder/steps/embed.tsx": {
+    "@typescript-eslint/triple-slash-reference": 1
+  },
+  "client/src/pages/chatbot-builder/steps/train.tsx": {
+    "no-alert": 1
+  },
+  "client/src/pages/crm/CRMMainContent.tsx": {
+    "no-duplicate-imports": 1
+  },
+  "client/src/pages/crm/CRMPageHeader.tsx": {
+    "no-duplicate-imports": 1
+  },
+  "client/src/pages/flow-builder/NodePropertiesPanel.tsx": {
+    "radix": 1
+  },
+  "ecosystem.config.cjs": {
+    "@typescript-eslint/no-require-imports": 1
+  },
+  "public/widget/embed.js": {
+    "no-alert": 1,
+    "no-redeclare": 2,
+    "no-var": 220
+  },
+  "scripts/fix-sip-campaign-calls.js": {
+    "@typescript-eslint/no-require-imports": 1
+  },
+  "scripts/update-db-prod.js": {
+    "@typescript-eslint/no-require-imports": 2
+  },
+  "server/connectors/admin/company-health.ts": {
+    "no-duplicate-imports": 1
+  },
+  "server/connectors/bridge/bridge-store.ts": {
+    "no-control-regex": 1
+  },
+  "server/connectors/bridge/inbound.ts": {
+    "no-duplicate-imports": 2
+  },
+  "server/connectors/leads/lead-intake.ts": {
+    "no-control-regex": 1
+  },
+  "server/engines/_template/audit.ts": {
+    "no-duplicate-imports": 1
+  },
+  "server/engines/_template/gateways/_provider/routes.ts": {
+    "no-duplicate-imports": 1
+  },
+  "server/engines/decision/src/engines/12-entity-normalization-engine/runtime/entityNormalizationEngine.ts": {
+    "semi": 1
+  },
+  "server/engines/decision/src/engines/26-decision-workflow/runtime/decisionWorkflow.ts": {
+    "no-throw-literal": 1
+  },
+  "server/engines/elevenlabs-migration/resource-migrator.ts": {
+    "no-duplicate-imports": 1
+  },
+  "server/engines/payment/gateways/mercadopago/routes.ts": {
+    "no-duplicate-imports": 1
+  },
+  "server/engines/payment/gateways/paypal/routes.ts": {
+    "no-duplicate-imports": 1
+  },
+  "server/engines/payment/gateways/paystack/routes.ts": {
+    "no-duplicate-imports": 1
+  },
+  "server/engines/payment/gateways/paystack/webhook-routes.ts": {
+    "no-duplicate-imports": 1
+  },
+  "server/engines/payment/gateways/razorpay/routes.ts": {
+    "no-duplicate-imports": 1
+  },
+  "server/engines/payment/gateways/stripe/routes.ts": {
+    "no-duplicate-imports": 1
+  },
+  "server/engines/payment/invoice-service.ts": {
+    "no-async-promise-executor": 1
+  },
+  "server/engines/plivo/routes/plivo-api.ts": {
+    "@typescript-eslint/no-unsafe-function-type": 1,
+    "no-duplicate-imports": 1
+  },
+  "server/engines/plivo/routes/plivo-incoming-connections-routes.ts": {
+    "@typescript-eslint/no-unsafe-function-type": 1,
+    "no-duplicate-imports": 1
+  },
+  "server/engines/plivo/routes/plivo-webhooks.ts": {
+    "radix": 6
+  },
+  "server/engines/plivo/services/audio-bridge.service.ts": {
+    "radix": 2
+  },
+  "server/engines/plivo/services/openai-agent-factory.ts": {
+    "no-duplicate-imports": 1,
+    "radix": 2
+  },
+  "server/engines/plivo/services/openai-pool.service.ts": {
+    "no-duplicate-imports": 1
+  },
+  "server/engines/plivo/services/plivo-call.service.ts": {
+    "radix": 1
+  },
+  "server/engines/twilio-openai/routes/twilio-openai-stream.ts": {
+    "no-duplicate-imports": 1
+  },
+  "server/engines/twilio-openai/routes/twilio-openai-webhooks.ts": {
+    "no-duplicate-imports": 1,
+    "no-useless-escape": 4
+  },
+  "server/engines/twilio-openai/services/audio-bridge.service.ts": {
+    "radix": 2
+  },
+  "server/engines/twilio-openai/services/openai-agent-factory.ts": {
+    "no-duplicate-imports": 1,
+    "radix": 2
+  },
+  "server/engines/twilio-openai/services/twilio-openai-call.service.ts": {
+    "no-duplicate-imports": 2,
+    "no-useless-escape": 4
+  },
+  "server/infrastructure/bullmq/call-worker.ts": {
+    "no-useless-catch": 1
+  },
+  "server/infrastructure/front-desk/service.ts": {
+    "no-control-regex": 1
+  },
+  "server/infrastructure/scheduled-booking-mirror/config.ts": {
+    "no-duplicate-imports": 1
+  },
+  "server/integrations/titan-field/local-link-route.ts": {
+    "@typescript-eslint/ban-ts-comment": 2
+  },
+  "server/integrations/titan-field/route.ts": {
+    "@typescript-eslint/ban-ts-comment": 1
+  },
+  "server/integrations/voltagent/model/chat-provider.ts": {
+    "no-duplicate-imports": 2
+  },
+  "server/integrations/workforce-runtime/http-runtime.ts": {
+    "@typescript-eslint/ban-ts-comment": 1
+  },
+  "server/integrations/workforce-runtime/index.ts": {
+    "@typescript-eslint/ban-ts-comment": 1
+  },
+  "server/integrations/workforce-runtime/port.ts": {
+    "@typescript-eslint/ban-ts-comment": 1
+  },
+  "server/lib/plugin-service-registry.ts": {
+    "@typescript-eslint/no-empty-object-type": 1
+  },
+  "server/middleware/admin-auth.ts": {
+    "no-duplicate-imports": 1
+  },
+  "server/middleware/auth.ts": {
+    "no-duplicate-imports": 1
+  },
+  "server/middleware/correlation-id.ts": {
+    "@typescript-eslint/no-namespace": 1
+  },
+  "server/modules/_template/index.ts": {
+    "parse-error": 1
+  },
+  "server/modules/_template/template-routes.ts": {
+    "parse-error": 1
+  },
+  "server/modules/_template/template-service.ts": {
+    "parse-error": 1
+  },
+  "server/modules/_template/template-storage.ts": {
+    "parse-error": 1
+  },
+  "server/modules/agent-embed/embed-script.js": {
+    "no-var": 27
+  },
+  "server/modules/agent-embed/embed-token.ts": {
+    "no-duplicate-imports": 1
+  },
+  "server/modules/chatbot/agent-routes/agent-router.ts": {
+    "no-duplicate-imports": 1
+  },
+  "server/modules/chatbot/ai/anthropic.ts": {
+    "@typescript-eslint/prefer-as-const": 1
+  },
+  "server/modules/chatbot/ai/errors.ts": {
+    "no-duplicate-imports": 1
+  },
+  "server/modules/chatbot/ai/failover.ts": {
+    "no-duplicate-imports": 1
+  },
+  "server/modules/chatbot/ai/gemini.ts": {
+    "@typescript-eslint/prefer-as-const": 1
+  },
+  "server/modules/chatbot/ai/openai.ts": {
+    "@typescript-eslint/prefer-as-const": 1
+  },
+  "server/modules/chatbot/ai/registry.ts": {
+    "no-duplicate-imports": 1
+  },
+  "server/modules/chatbot/ai/stream.ts": {
+    "no-duplicate-imports": 1
+  },
+  "server/modules/chatbot/ai/transport.ts": {
+    "no-duplicate-imports": 1
+  },
+  "server/modules/chatbot/booking-providers/reminders.ts": {
+    "no-duplicate-imports": 1
+  },
+  "server/modules/chatbot/bookings/availability.ts": {
+    "no-duplicate-imports": 1
+  },
+  "server/modules/chatbot/bookings/drizzle-booking-storage.ts": {
+    "@typescript-eslint/no-empty-object-type": 1
+  },
+  "server/modules/chatbot/channels/inbound-router.ts": {
+    "no-duplicate-imports": 1
+  },
+  "server/modules/chatbot/channels/whatsapp/provider.ts": {
+    "no-duplicate-imports": 1
+  },
+  "server/modules/chatbot/commerce/conversational/brand-voice.ts": {
+    "no-control-regex": 1
+  },
+  "server/modules/chatbot/commerce/conversational/read-adapters.ts": {
+    "no-duplicate-imports": 1
+  },
+  "server/modules/chatbot/commerce/money/bnpl-lifecycle.ts": {
+    "no-duplicate-imports": 1
+  },
+  "server/modules/chatbot/commerce/money/payment-service.ts": {
+    "no-duplicate-imports": 1
+  },
+  "server/modules/chatbot/commerce/money/pricing.ts": {
+    "no-duplicate-imports": 1
+  },
+  "server/modules/chatbot/commerce/money/recurring-rental.ts": {
+    "no-duplicate-imports": 1
+  },
+  "server/modules/chatbot/commerce/order-ops/index.ts": {
+    "no-duplicate-imports": 1
+  },
+  "server/modules/chatbot/commerce/order-ops/inventory-reconciliation.ts": {
+    "no-duplicate-imports": 1
+  },
+  "server/modules/chatbot/commerce/order-ops/settlement-math.ts": {
+    "no-duplicate-imports": 1
+  },
+  "server/modules/chatbot/events/outbox.ts": {
+    "no-duplicate-imports": 1
+  },
+  "server/modules/chatbot/fulfilment/fulfilment-storage.ts": {
+    "no-duplicate-imports": 1
+  },
+  "server/modules/chatbot/generative-ui/semantics.ts": {
+    "no-control-regex": 1
+  },
+  "server/modules/chatbot/generative-ui/spec-validator.ts": {
+    "no-control-regex": 1
+  },
+  "server/modules/chatbot/inbox/inbox-service.ts": {
+    "no-duplicate-imports": 2
+  },
+  "server/modules/chatbot/knowledge/retriever.ts": {
+    "no-duplicate-imports": 1
+  },
+  "server/modules/chatbot/ops/analytics.ts": {
+    "no-duplicate-imports": 1
+  },
+  "server/modules/chatbot/ops/attachments.ts": {
+    "no-control-regex": 1
+  },
+  "server/modules/chatbot/ops/health.ts": {
+    "no-useless-escape": 1
+  },
+  "server/modules/chatbot/runtime/conversation-runtime.ts": {
+    "@typescript-eslint/no-empty-object-type": 1
+  },
+  "server/modules/chatbot/runtime/draft-runtime.ts": {
+    "@typescript-eslint/no-empty-object-type": 1
+  },
+  "server/modules/chatbot/runtime/drizzle-conversation-store.ts": {
+    "no-duplicate-imports": 1
+  },
+  "server/modules/chatbot/runtime/reply-storage.ts": {
+    "no-duplicate-imports": 1
+  },
+  "server/modules/chatbot/voice/speech-gemini.ts": {
+    "@typescript-eslint/no-empty-object-type": 1
+  },
+  "server/modules/chatbot/widget/config.ts": {
+    "no-control-regex": 1
+  },
+  "server/modules/chatbot/widget/handlers.ts": {
+    "no-duplicate-imports": 1
+  },
+  "server/modules/chatbot/workers/boot.ts": {
+    "no-duplicate-imports": 1
+  },
+  "server/modules/comms/email-inbound-route.ts": {
+    "no-duplicate-imports": 1
+  },
+  "server/modules/comms/saved-replies.ts": {
+    "@typescript-eslint/no-empty-object-type": 1
+  },
+  "server/modules/inbox/inbox-router.ts": {
+    "no-duplicate-imports": 1
+  },
+  "server/modules/marketing/marketing-router.ts": {
+    "no-duplicate-imports": 1
+  },
+  "server/modules/marketing/page-render.ts": {
+    "no-control-regex": 1
+  },
+  "server/modules/marketing/tracking-links.ts": {
+    "no-control-regex": 1
+  },
+  "server/modules/widget/widget-routes.ts": {
+    "radix": 2
+  },
+  "server/modules/widget/widget-service.ts": {
+    "radix": 2
+  },
+  "server/modules/widget/widget-storage.ts": {
+    "no-duplicate-imports": 1
+  },
+  "server/routes/admin/smtp-routes.ts": {
+    "@typescript-eslint/no-unused-expressions": 1
+  },
+  "server/routes/admin/users-routes.ts": {
+    "@typescript-eslint/no-unused-expressions": 1
+  },
+  "server/routes/core/admin-user-routes.ts": {
+    "no-duplicate-imports": 1
+  },
+  "server/routes/core/elevenlabs-agent-routes.ts": {
+    "no-duplicate-imports": 1
+  },
+  "server/routes/core/elevenlabs-voice-routes.ts": {
+    "radix": 2
+  },
+  "server/routes/core/user-limits-routes.ts": {
+    "no-duplicate-imports": 1
+  },
+  "server/routes/core/verified-marketing-routes.ts": {
+    "no-duplicate-imports": 1
+  },
+  "server/routes/crm-lead-ops-routes.ts": {
+    "@typescript-eslint/no-unsafe-function-type": 1
+  },
+  "server/routes/crm-routes.ts": {
+    "@typescript-eslint/no-unsafe-function-type": 1,
+    "radix": 7
+  },
+  "server/routes/email-settings-routes.ts": {
+    "@typescript-eslint/no-unused-expressions": 1
+  },
+  "server/routes/flow-automation/insert-rows.typecheck.ts": {
+    "no-duplicate-imports": 1
+  },
+  "server/routes/invoice-routes.ts": {
+    "@typescript-eslint/no-unused-expressions": 1
+  },
+  "server/routes/notification-routes.ts": {
+    "@typescript-eslint/no-unused-expressions": 1,
+    "no-duplicate-imports": 1
+  },
+  "server/routes/template-routes.ts": {
+    "@typescript-eslint/no-unused-expressions": 1,
+    "no-duplicate-imports": 1
+  },
+  "server/routes/transactions-routes.ts": {
+    "radix": 2
+  },
+  "server/routes/webhook-modules/elevenlabs-stream.ts": {
+    "no-case-declarations": 9
+  },
+  "server/routes/webhook-modules/twilio-webhooks.ts": {
+    "no-case-declarations": 2
+  },
+  "server/scripts/update-db-prod.js": {
+    "@typescript-eslint/no-require-imports": 2
+  },
+  "server/services/ai-violation-detection.ts": {
+    "no-duplicate-imports": 1
+  },
+  "server/services/batch-calling.ts": {
+    "no-useless-escape": 1
+  },
+  "server/services/campaign-executor.ts": {
+    "no-duplicate-imports": 1
+  },
+  "server/services/contact-upload-service.ts": {
+    "no-useless-escape": 1
+  },
+  "server/services/elevenlabs-flow-compiler.ts": {
+    "no-case-declarations": 7
+  },
+  "server/services/elevenlabs-phone-resync.ts": {
+    "no-useless-escape": 2
+  },
+  "server/services/elevenlabs-pool.ts": {
+    "no-duplicate-imports": 1
+  },
+  "server/services/email-service.ts": {
+    "no-duplicate-imports": 1
+  },
+  "server/services/enhanced-flow-compiler.ts": {
+    "@typescript-eslint/no-empty-object-type": 1,
+    "no-case-declarations": 2
+  },
+  "server/services/flow-agent.ts": {
+    "no-duplicate-imports": 1
+  },
+  "server/services/google-calendar/google-calendar.routes.ts": {
+    "radix": 1
+  },
+  "server/services/google-sheets/google-sheets.routes.ts": {
+    "radix": 1
+  },
+  "server/services/openai-voice-agent/conversation-states-compiler.ts": {
+    "no-case-declarations": 11
+  },
+  "server/services/openai-voice-agent/function-tool-builder.ts": {
+    "no-case-declarations": 3
+  },
+  "server/services/openai-voice-agent/hydrator.ts": {
+    "no-duplicate-imports": 1
+  },
+  "server/services/phone-billing-cron.ts": {
+    "no-duplicate-imports": 1
+  },
+  "server/services/phone-release-retry-worker.ts": {
+    "no-duplicate-imports": 1
+  },
+  "server/services/post-call-messaging.ts": {
+    "radix": 3
+  },
+  "server/services/recording-service.ts": {
+    "no-duplicate-imports": 1
+  },
+  "server/services/redaction.ts": {
+    "semi": 37
+  },
+  "server/services/refund-note-service.ts": {
+    "no-async-promise-executor": 1
+  },
+  "server/services/webhook-retry-service.ts": {
+    "no-duplicate-imports": 1
+  },
+  "server/storage.ts": {
+    "no-useless-escape": 3
+  },
+  "server/storage/analytics-helpers.ts": {
+    "radix": 2
+  },
+  "server/storage/crm-storage.ts": {
+    "no-duplicate-imports": 1
+  },
+  "server/utils/batch-utils.ts": {
+    "no-duplicate-imports": 1
+  },
+  "server/utils/domain.ts": {
+    "@typescript-eslint/no-unused-expressions": 1
+  },
+  "server/utils/with-retry.ts": {
+    "@typescript-eslint/no-unused-expressions": 1
+  },
+  "server/workforce/courses/store/search-port.ts": {
+    "no-duplicate-imports": 1
+  },
+  "server/workforce/portfolio/briefing.ts": {
+    "no-duplicate-imports": 1
+  },
+  "server/workforce/portfolio/decisions.ts": {
+    "no-duplicate-imports": 1
+  },
+  "server/workforce/portfolio/health-types.ts": {
+    "semi": 2
+  },
+  "server/workforce/portfolio/health.ts": {
+    "no-duplicate-imports": 1,
+    "semi": 118
+  },
+  "server/workforce/portfolio/incident-types.ts": {
+    "semi": 5
+  },
+  "server/workforce/portfolio/incidents.ts": {
+    "semi": 58
+  },
+  "server/workforce/runtime/action-journal-pg.ts": {
+    "semi": 21
+  },
+  "server/workforce/runtime/agent-memory.ts": {
+    "semi": 59
+  },
+  "server/workforce/runtime/citations.ts": {
+    "semi": 35
+  },
+  "server/workforce/runtime/knowledge-retrieval.ts": {
+    "semi": 37
+  },
+  "server/workforce/runtime/predictive-staging.ts": {
+    "semi": 8
+  },
+  "server/workforce/runtime/redact.ts": {
+    "semi": 29
+  },
+  "server/workforce/runtime/shadow-changes.ts": {
+    "semi": 88
+  },
+  "server/workforce/runtime/shadow-store-pg.ts": {
+    "semi": 84
+  },
+  "shared/schema.ts": {
+    "@typescript-eslint/no-empty-object-type": 2
+  },
+  "tests/business/service-catalogue.test.mjs": {
+    "semi": 1
+  },
+  "tests/infrastructure/plugin-loader-policy.test.mjs": {
+    "no-duplicate-imports": 1
+  },
+  "tests/infrastructure/scheduled-booking-mirror.test.mjs": {
+    "no-constant-binary-expression": 1
+  },
+  "tests/infrastructure/schema-authority.test.mjs": {
+    "no-duplicate-imports": 1
+  },
+  "tests/infrastructure/typecheck-area-matrix.test.mjs": {
+    "no-regex-spaces": 1
+  },
+  "tests/integration/comms-end-to-end.test.mjs": {
+    "no-duplicate-imports": 1
+  },
+  "tests/integration/inbox-receipt-router.test.mjs": {
+    "semi": 3
+  },
+  "tests/integration/optional-comms-mount.test.mjs": {
+    "semi": 1
+  },
+  "tests/integration/verified-inbox-activation.test.mjs": {
+    "semi": 1
+  },
+  "tests/integration/verified-inbox-combined.test.mjs": {
+    "semi": 1
+  },
+  "tests/integration/verified-marketing-mount.test.mjs": {
+    "semi": 3
+  },
+  "tests/integrations/voltagent/telemetry-otel.test.mjs": {
+    "no-throw-literal": 1
+  },
+  "tests/modules/approvals-revoke.test.mjs": {
+    "no-useless-escape": 1
+  },
+  "tests/modules/chatbot-booking-providers.test.mjs": {
+    "no-throw-literal": 2
+  },
+  "tests/modules/chatbot-channels-telegram-messenger.test.mjs": {
+    "no-throw-literal": 2
+  },
+  "tests/modules/chatbot-channels-whatsapp.test.mjs": {
+    "no-throw-literal": 3
+  },
+  "tests/modules/chatbot-channels.test.mjs": {
+    "no-duplicate-imports": 1
+  },
+  "tests/modules/chatbot-events.test.mjs": {
+    "no-throw-literal": 1
+  },
+  "tests/modules/chatbot-knowledge.test.mjs": {
+    "require-yield": 1
+  },
+  "tests/modules/chatbot-ops.test.mjs": {
+    "no-control-regex": 1
+  },
+  "tests/modules/chatbot-orders.test.mjs": {
+    "no-dupe-keys": 1
+  },
+  "tests/modules/inbox-approval-port-states.test.mjs": {
+    "semi": 1
+  },
+  "tests/modules/inbox-delivery-projection-sql.test.mjs": {
+    "semi": 4
+  },
+  "tests/modules/inbox-delivery-state-security.test.mjs": {
+    "semi": 3
+  },
+  "tests/modules/inbox-outbox-dispatcher.test.mjs": {
+    "semi": 5
+  },
+  "tests/modules/inbox-outbox-retries.test.mjs": {
+    "semi": 7
+  },
+  "tests/modules/inbox-outbox-validation.test.mjs": {
+    "semi": 1
+  },
+  "tests/modules/inbox-production-service.test.mjs": {
+    "semi": 1
+  },
+  "tests/modules/inbox-receipt-service.test.mjs": {
+    "semi": 2
+  },
+  "tests/modules/inbox-sql-dedupe.test.mjs": {
+    "semi": 3
+  },
+  "tests/modules/inbox-sql-delivery-state.test.mjs": {
+    "semi": 2
+  },
+  "tests/modules/inbox-sql-lock.test.mjs": {
+    "semi": 4
+  },
+  "tests/modules/inbox-sql-pool.test.mjs": {
+    "semi": 3
+  },
+  "tests/modules/inbox-sql-queries.test.mjs": {
+    "semi": 1
+  },
+  "tests/modules/inbox-sql-tenant.test.mjs": {
+    "semi": 3
+  },
+  "tests/modules/inbox-sql-transaction-runner.test.mjs": {
+    "semi": 4
+  },
+  "tests/modules/inbox-sql-updates.test.mjs": {
+    "semi": 5
+  },
+  "tests/modules/inbox-transaction-factory-tenant.test.mjs": {
+    "semi": 1
+  },
+  "tests/modules/inbox-verified-transaction-factory.test.mjs": {
+    "semi": 1
+  },
+  "tests/modules/marketing-reference-adapters.test.mjs": {
+    "semi": 1
+  },
+  "tests/modules/marketing-sql-filters.test.mjs": {
+    "semi": 2
+  },
+  "tests/modules/marketing-sql-rollback.test.mjs": {
+    "semi": 1
+  },
+  "tests/postgres/inbox-postgres-lock.test.mjs": {
+    "semi": 1
+  },
+  "tests/postgres/inbox-postgres-service.test.mjs": {
+    "semi": 1
+  },
+  "tests/security/appointment-secret-fail-closed.test.mjs": {
+    "no-duplicate-imports": 1
+  },
+  "tests/security/inbox-approval-port-tenant.test.mjs": {
+    "semi": 1
+  },
+  "tests/security/inbox-delivery-state-tenant.test.mjs": {
+    "semi": 2
+  },
+  "tests/security/inbox-outbox-tenant.test.mjs": {
+    "semi": 2
+  },
+  "tests/security/inbox-receipt-boundary.test.mjs": {
+    "semi": 1
+  },
+  "tests/security/inbox-sql-composite-fk.test.mjs": {
+    "semi": 2
+  },
+  "tests/security/inbox-sql-cross-company.test.mjs": {
+    "semi": 4
+  },
+  "tests/security/inbox-sql-injection.test.mjs": {
+    "semi": 2
+  },
+  "tests/security/insert-company-scope-storage.test.mjs": {
+    "no-new-func": 1
+  },
+  "tests/security/no-body-ownership-write.test.mjs": {
+    "no-new-func": 1
+  },
+  "tests/security/rag-webhook-secret-fail-closed.test.mjs": {
+    "no-duplicate-imports": 1
+  },
+  "tests/security/verified-inbox-disabled.test.mjs": {
+    "semi": 1
+  },
+  "tests/security/verified-inbox-guards.test.mjs": {
+    "semi": 2
+  },
+  "tests/titan-workforce/adapter.test.mjs": {
+    "semi": 7
+  },
+  "tests/titan-workforce/fix-D2.test.mjs": {
+    "semi": 8
+  },
+  "tests/titan-workforce/github-revenue-integration.test.mjs": {
+    "semi": 11
+  },
+  "tests/workforce/agent-memory.test.mjs": {
+    "semi": 115
+  },
+  "tests/workforce/export.test.mjs": {
+    "no-duplicate-imports": 1
+  }
+}
