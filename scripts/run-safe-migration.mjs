@@ -103,6 +103,8 @@ const MIGRATIONS = [
   { file: '0039_drop_central_signin.sql', required: true },
   // Issue #471 phase 2: copy users.company_id into memberships before sign-in reads them.
   { file: '0040_backfill_user_company_memberships.sql', required: true },
+  // Front Desk issue #542: Free hosted AI spending cap (ledger, receipts, kill switch).
+  { file: '0041_tzfd_free_ai_budget.sql', required: true },
 ];
 
 const migrationPath = (file) => resolve(rootDir, 'migrations', file);

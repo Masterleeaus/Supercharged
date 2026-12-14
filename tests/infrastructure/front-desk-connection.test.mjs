@@ -8,6 +8,7 @@ import {
  sign, generatePairingCode, generateSiteSecret, pairingCodeHash, verifyRequestSignature, AI_CONTRACT, PAIRING_CONTRACT, CONSENT_VERSION,
 } from '../../server/infrastructure/front-desk/contract.ts';
 import {createOpenAiFrontDeskModel} from '../../server/infrastructure/front-desk/openai-model.ts';
+import {createFreeAiMeter, createMemoryFreeAiBudgetStore, readFreeAiConfig} from '../../server/infrastructure/front-desk/free-ai-budget.ts';
 
 const COMPANY = '00000000-0000-4000-8000-000000000001';
 const OTHER = '00000000-0000-4000-8000-000000000002';
@@ -42,9 +43,11 @@ function memoryStore() {
  };
 }
 
-function setup({model, allowRequest, now = () => Date.now()} = {}) {
+function setup({model, allowRequest, now = () => Date.now(), meter} = {}) {
  const store = memoryStore();
+ const budget = createMemoryFreeAiBudgetStore({clock: now});
  const service = createFrontDeskService({
+  meter: meter === undefined ? createFreeAiMeter({store: budget, config: readFreeAiConfig({}), clock: now}) : meter,
   store,
   crypto: {encrypt: (x) => `enc:${x}`, decrypt: (x) => x.slice(4)},
   model: model === undefined ? {
@@ -53,7 +56,7 @@ function setup({model, allowRequest, now = () => Date.now()} = {}) {
   } : model,
   featureEndpoint: FEATURE, clock: now, allowRequest,
  });
- return {store, service};
+ return {store, service, budget};
 }
 
 const pairBody = (code, nonce = hex(16), site = SITE) => JSON.stringify({contract: PAIRING_CONTRACT, site, nonce, code});
