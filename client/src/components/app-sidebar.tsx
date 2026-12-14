@@ -66,6 +66,7 @@ export function AppSidebar() {
 
   const topItems = [
     { title: t('nav.home'), url: "/app", icon: Home },
+    { title: t("nav.customers", { defaultValue: "Customers" }), url: "/app/customers", icon: UserCheck },
   ];
 
   const buildItems = [
