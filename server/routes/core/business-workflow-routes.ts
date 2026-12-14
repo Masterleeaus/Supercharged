@@ -8,7 +8,7 @@ import { businessHandler, BusinessHttpError } from "../../modules/business/busin
 import { listServices, createService, replaceService } from "../../modules/business/service-catalogue.mjs";
 import { planQuoteTransition } from "../../modules/business/quote-lifecycle.mjs";
 import { createCatalogueQuote, quoteProjection } from "../../modules/business/quote-create-store.mjs";
-import { bindBookingCustomer, createQuoteForBooking, createJobWithBookingVisit } from "../../modules/business/booking-quote-store.mjs";
+import { bindBookingCustomer, createQuoteForBooking, createJobWithBookingVisit, lockQuoteForTransition } from "../../modules/business/booking-quote-store.mjs";
 import { createJobVisit, assignJobVisit, changeJobVisit, changeWorkOrder } from "../../modules/business/job-visit-store.mjs";
 import { createServiceInvoice, changeServiceInvoice, recordServicePayment } from "../../modules/business/service-invoice-store.mjs";
 
@@ -92,7 +92,7 @@ export function registerBusinessWorkflowRoutes(app: Express): void {
   }).strict()),(c,co,{bookingId,...i})=>createQuoteForBooking(c,co,bookingId,i),"business.quote.create",data=>data.quote.id,data=>data.created !== false);
   register("get","/quotes",input(empty),async(c,co)=>(await c.query('SELECT '+quoteColumns+' FROM estimates WHERE company_id=$1 ORDER BY updated_at DESC,id DESC LIMIT 100',[co])).rows);
   register("patch","/quotes/:quoteId/status",input(quoteId,z.object({status:quoteStatus}).strict()),async(c,co,i)=>{
-    const q=(await c.query('SELECT '+quoteColumns+',now() AS "transactionTime" FROM estimates WHERE company_id=$1 AND id=$2 FOR UPDATE',[co,i.quoteId])).rows[0];
+    const q=await lockQuoteForTransition(c,co,i.quoteId,i.status);
     if(!q)return null;
     const plan=planQuoteTransition(co,q,i.status,q.transactionTime);
     if(!plan){const {transactionTime,...row}=q;return row;}
