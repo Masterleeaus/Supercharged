@@ -58,9 +58,18 @@ export interface AppointmentRecord {
   status: AppointmentStatus;
   statusReason: string | null;
   metadata: Record<string, unknown> | null;
+  /** Starts at 1 and goes up on every status change or move (#630). A write that names an older version is refused. */
+  version: number;
+  /** Who cancelled the booking (#630). Set only when status is cancelled. */
+  cancelledBy: CancelActor | null;
+  cancelledAt: Date | null;
   createdAt: Date;
   updatedAt: Date;
 }
+
+/** Who cancelled a booking (#630, migration 0044). */
+export const CANCEL_ACTORS = ["customer", "owner", "system"] as const;
+export type CancelActor = (typeof CANCEL_ACTORS)[number];
 
 export interface NewAppointment {
   calendarId: string;

@@ -20,19 +20,23 @@ import {
   chatbotAppointments as appointments,
   chatbotBookingCalendars as calendars,
   chatbotBookingReminders as reminders,
+  chatbotBookingRequests as bookingRequests,
   chatbotBookingSettings as settings,
 } from "../db/bookings.ts";
 import type {
   AppointmentRecord,
   AppointmentStatus,
   CalendarRecord,
+  CancelActor,
   NewAppointment,
   NewCalendar,
   NewReminder,
   ReminderRecord,
   WeeklyAvailability,
 } from "./types.ts";
+import type { IdempotentOperation } from "./idempotency.ts";
 import type {
+  BookingRequestEntry,
   BookingStorage,
   InsertAppointmentResult,
   RescheduleChange,
@@ -232,22 +236,40 @@ export const bookingQueries = {
       .returning();
   },
 
-  /** Compare-and-set on the current status, so a stale write matches no row. */
+  /**
+   * Compare-and-set on the current status (and the version, when given), so a stale write matches no row. The
+   * version goes up by one. A cancel records who cancelled and when; any other move clears them (#630).
+   */
   updateAppointmentStatus(
     db: Executor,
     companyId: string,
     id: string,
-    change: { from: AppointmentStatus; to: AppointmentStatus; reason: string | null },
+    change: {
+      from: AppointmentStatus;
+      to: AppointmentStatus;
+      reason: string | null;
+      expectedVersion?: number | null;
+      cancelledBy?: CancelActor | null;
+    },
     now: Date,
   ) {
+    const cancelling = change.to === "cancelled";
     return db
       .update(appointments)
-      .set({ status: change.to, statusReason: change.reason, updatedAt: now })
+      .set({
+        status: change.to,
+        statusReason: change.reason,
+        version: sql`${appointments.version} + 1`,
+        cancelledBy: cancelling ? (change.cancelledBy ?? null) : null,
+        cancelledAt: cancelling ? now : null,
+        updatedAt: now,
+      })
       .where(
         and(
           eq(appointments.companyId, companyId),
           eq(appointments.id, id),
           eq(appointments.status, change.from),
+          change.expectedVersion == null ? undefined : eq(appointments.version, change.expectedVersion),
         ),
       )
       .returning();
@@ -261,7 +283,7 @@ export const bookingQueries = {
     db: Executor,
     companyId: string,
     id: string,
-    change: { expectedStartsAt: Date; startsAt: Date; endsAt: Date },
+    change: { expectedStartsAt: Date; startsAt: Date; endsAt: Date; expectedVersion?: number | null },
     bufferMs: number,
     now: Date,
   ) {
@@ -273,6 +295,7 @@ export const bookingQueries = {
         endsAt: change.endsAt,
         // ISO strings, as in insertAppointment.
         blockedRange: sql`tstzrange(${change.startsAt.toISOString()}, ${blockedEnd.toISOString()}, '[)')`,
+        version: sql`${appointments.version} + 1`,
         updatedAt: now,
       })
       .where(
@@ -281,9 +304,43 @@ export const bookingQueries = {
           eq(appointments.id, id),
           eq(appointments.status, "confirmed"),
           eq(appointments.startsAt, change.expectedStartsAt),
+          change.expectedVersion == null ? undefined : eq(appointments.version, change.expectedVersion),
         ),
       )
       .returning();
+  },
+
+  /** The repeat-request ledger entry for one company, operation, actor and key (#630). */
+  bookingRequest(db: Executor, companyId: string, operation: IdempotentOperation, actor: string, key: string) {
+    return db
+      .select({ requestHash: bookingRequests.requestHash, appointmentId: bookingRequests.appointmentId })
+      .from(bookingRequests)
+      .where(
+        and(
+          eq(bookingRequests.companyId, companyId),
+          eq(bookingRequests.operation, operation),
+          eq(bookingRequests.actor, actor),
+          eq(bookingRequests.idempotencyKey, key),
+        ),
+      )
+      .limit(1);
+  },
+
+  /** Writes a ledger entry. Returns no row when the entry already exists, so the caller can undo its write. */
+  insertBookingRequest(db: Executor, companyId: string, entry: BookingRequestEntry, appointmentId: string, now: Date) {
+    return db
+      .insert(bookingRequests)
+      .values({
+        companyId,
+        operation: entry.operation,
+        actor: entry.actor,
+        idempotencyKey: entry.key,
+        requestHash: entry.hash,
+        appointmentId,
+        createdAt: now,
+      })
+      .onConflictDoNothing()
+      .returning({ appointmentId: bookingRequests.appointmentId });
   },
 
   insertReminder(db: Executor, companyId: string, input: NewReminder, now: Date) {
@@ -367,6 +424,9 @@ function toAppointment(row: typeof appointments.$inferSelect): AppointmentRecord
     status: row.status as AppointmentStatus,
     statusReason: row.statusReason,
     metadata: row.metadata ?? null,
+    version: row.version,
+    cancelledBy: (row.cancelledBy as CancelActor | null) ?? null,
+    cancelledAt: row.cancelledAt ?? null,
     createdAt: row.createdAt,
     updatedAt: row.updatedAt,
   };
@@ -389,6 +449,26 @@ function toSettings(row: typeof settings.$inferSelect | undefined): BookingSetti
     hasCalendlyToken: Boolean(row && row.calendlyTokenCiphertext !== null),
     bookingAssistantConditions: row?.bookingAssistantConditions ?? [],
   };
+}
+
+/** Thrown inside a transaction when the ledger entry already exists, so the write rolls back (#630). */
+class DuplicateBookingRequest extends Error {
+  constructor() {
+    super("duplicate booking request");
+  }
+}
+
+/** Runs inside the write's transaction. Throws DuplicateBookingRequest when the entry already exists. */
+async function recordRequest(
+  exec: Executor,
+  scope: string,
+  entry: BookingRequestEntry | null | undefined,
+  appointmentId: string,
+  at: Date,
+): Promise<void> {
+  if (!entry) return;
+  const rows = await bookingQueries.insertBookingRequest(exec, scope, entry, appointmentId, at);
+  if (rows.length === 0) throw new DuplicateBookingRequest();
 }
 
 /** Postgres SQLSTATEs for exclusion (23P01) and unique (23505) violations, from the overlap guards. */
@@ -439,23 +519,34 @@ export function createDrizzleBookingStorage(options: DrizzleBookingStorageOption
       return rows.map(toCalendar);
     },
 
-    async insertAppointment(companyId, input, guard, at): Promise<InsertAppointmentResult> {
+    async insertAppointment(companyId, input, guard, at, request): Promise<InsertAppointmentResult> {
       const scope = requireCompanyId(companyId);
       try {
         return await db.transaction(async (tx): Promise<InsertAppointmentResult> => {
           const calendar = (await bookingQueries.lockCalendar(tx, scope, input.calendarId))[0];
           if (!calendar) return { ok: false, reason: "calendar_not_found" };
+          if (request && (await bookingQueries.bookingRequest(tx, scope, request.operation, request.actor, request.key))[0]) {
+            return { ok: false, reason: "duplicate_request" };
+          }
           const bufferMs = calendar.bufferMinutes * MINUTE_MS;
           if (guard && (await hasConflict(tx, scope, input.calendarId, guard.startsAt, guard.endsAt, bufferMs, null))) {
             return { ok: false, reason: "overlap" };
           }
           const rows = await bookingQueries.insertAppointment(tx, scope, input, bufferMs, at);
-          return { ok: true, record: toAppointment(rows[0]!) };
+          const record = toAppointment(rows[0]!);
+          await recordRequest(tx, scope, request, record.id, at);
+          return { ok: true, record };
         });
       } catch (err) {
+        if (err instanceof DuplicateBookingRequest) return { ok: false, reason: "duplicate_request" };
         if (isOverlapViolation(err)) return { ok: false, reason: "overlap" };
         throw err;
       }
+    },
+
+    async findBookingRequest(companyId, operation, actor, key) {
+      const rows = await bookingQueries.bookingRequest(db, requireCompanyId(companyId), operation, actor, key);
+      return rows[0] ?? null;
     },
 
     async findAppointment(companyId, id) {
@@ -478,7 +569,14 @@ export function createDrizzleBookingStorage(options: DrizzleBookingStorageOption
           const calendar = (await bookingQueries.lockCalendar(tx, scope, first.calendarId))[0];
           const current = (await bookingQueries.appointmentById(tx, scope, id))[0];
           if (!current) return { ok: false, reason: "not_found" };
+          const req = change.request;
+          if (req && (await bookingQueries.bookingRequest(tx, scope, req.operation, req.actor, req.key))[0]) {
+            return { ok: false, reason: "duplicate_request" };
+          }
           if (current.status !== change.from) return { ok: false, reason: "stale_status" };
+          if (change.expectedVersion != null && current.version !== change.expectedVersion) {
+            return { ok: false, reason: "stale_status" };
+          }
           if (change.to === "confirmed" && change.guard && calendar) {
             const bufferMs = calendar.bufferMinutes * MINUTE_MS;
             if (await hasConflict(tx, scope, current.calendarId, current.startsAt, current.endsAt, bufferMs, id)) {
@@ -487,9 +585,11 @@ export function createDrizzleBookingStorage(options: DrizzleBookingStorageOption
           }
           const rows = await bookingQueries.updateAppointmentStatus(tx, scope, id, change, at);
           if (rows.length === 0) return { ok: false, reason: "stale_status" };
+          await recordRequest(tx, scope, change.request, id, at);
           return { ok: true, record: toAppointment(rows[0]!) };
         });
       } catch (err) {
+        if (err instanceof DuplicateBookingRequest) return { ok: false, reason: "duplicate_request" };
         if (isOverlapViolation(err)) return { ok: false, reason: "overlap" };
         throw err;
       }
@@ -505,7 +605,14 @@ export function createDrizzleBookingStorage(options: DrizzleBookingStorageOption
           const calendar = (await bookingQueries.lockCalendar(tx, scope, first.calendarId))[0];
           const current = (await bookingQueries.appointmentById(tx, scope, id))[0];
           if (!current || !calendar) return { ok: false, reason: "not_found" };
+          const req = change.request;
+          if (req && (await bookingQueries.bookingRequest(tx, scope, req.operation, req.actor, req.key))[0]) {
+            return { ok: false, reason: "duplicate_request" };
+          }
           if (current.status !== "confirmed" || current.startsAt.getTime() !== change.expectedStartsAt.getTime()) {
+            return { ok: false, reason: "stale" };
+          }
+          if (change.expectedVersion != null && current.version !== change.expectedVersion) {
             return { ok: false, reason: "stale" };
           }
           const bufferMs = calendar.bufferMinutes * MINUTE_MS;
@@ -514,9 +621,11 @@ export function createDrizzleBookingStorage(options: DrizzleBookingStorageOption
           }
           const rows = await bookingQueries.updateAppointmentTimes(tx, scope, id, change, bufferMs, at);
           if (rows.length === 0) return { ok: false, reason: "stale" };
+          await recordRequest(tx, scope, change.request, id, at);
           return { ok: true, record: toAppointment(rows[0]!) };
         });
       } catch (err) {
+        if (err instanceof DuplicateBookingRequest) return { ok: false, reason: "duplicate_request" };
         if (isOverlapViolation(err)) return { ok: false, reason: "overlap" };
         throw err;
       }

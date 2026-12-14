@@ -11,7 +11,13 @@
 import { ChatbotError, requireCompanyId } from "../chatbot-scope.ts";
 import { emitBridgeEvent } from "../../../connectors/bridge/event-bus.ts";
 import { coveredByWindows, generateSlots, workingWindows } from "./availability.ts";
-import type { BookingStorage, OverlapGuard } from "./booking-storage.ts";
+import type { BookingRequestEntry, BookingStorage, OverlapGuard } from "./booking-storage.ts";
+import {
+  assertIdempotencyKey,
+  decideReplay,
+  requestFingerprint,
+  type IdempotentOperation,
+} from "./idempotency.ts";
 import { isBookingsEnabled } from "./flags.ts";
 import { assertTransition } from "./state-machine.ts";
 import {
@@ -31,16 +37,64 @@ import {
   type BookingEventName,
   type BookingEventSink,
 } from "./webhooks.ts";
-import type {
-  AppointmentRecord,
-  AppointmentStatus,
-  CalendarRecord,
-  Interval,
-  NewCalendar,
-  ReminderRecord,
+import {
+  CANCEL_ACTORS,
+  type AppointmentRecord,
+  type AppointmentStatus,
+  type CalendarRecord,
+  type CancelActor,
+  type Interval,
+  type NewCalendar,
+  type ReminderRecord,
 } from "./types.ts";
 
 const MINUTE_MS = 60_000;
+
+/**
+ * Repeat-request options for a write (#630). With idempotencyKey set, the same key from the same actor for the same
+ * request returns the booking it made the first time (no second write, no second event). The same key with a
+ * different request is a 409. The actor is who sent it, such as "user:<id>", and names its own key space.
+ */
+export interface BookingWriteOptions {
+  idempotencyKey?: string;
+  actor?: string;
+}
+
+export interface CancelOptions extends BookingWriteOptions {
+  /** Who cancelled. Defaults to owner. */
+  by?: CancelActor;
+  /** The version the caller read. A booking that changed since then is refused with 409. */
+  expectedVersion?: number;
+}
+
+export interface RescheduleOptions extends BookingWriteOptions {
+  expectedVersion?: number;
+}
+
+const ACTOR_PATTERN = /^[A-Za-z0-9._:@-]{1,128}$/;
+
+function assertActor(actor: unknown): string {
+  if (typeof actor !== "string" || !ACTOR_PATTERN.test(actor)) {
+    throw new ChatbotError("Validation failed: a repeat-request key needs a valid actor", 422);
+  }
+  return actor;
+}
+
+function assertVersion(value: unknown): number | null {
+  if (value === undefined || value === null) return null;
+  if (typeof value !== "number" || !Number.isInteger(value) || value < 1) {
+    throw new ChatbotError("Validation failed: expected version must be a whole number from 1", 422);
+  }
+  return value;
+}
+
+function assertCancelActor(value: unknown): CancelActor {
+  if (value === undefined) return "owner";
+  if (typeof value !== "string" || !(CANCEL_ACTORS as readonly string[]).includes(value)) {
+    throw new ChatbotError("Validation failed: cancelled by must be customer, owner or system", 422);
+  }
+  return value as CancelActor;
+}
 
 export interface AvailabilityResult {
   calendarId: string;
@@ -76,8 +130,8 @@ export interface BookingService {
   listCalendars(companyId: string): Promise<CalendarRecord[]>;
   getAvailability(companyId: string, calendarId: string, query: unknown): Promise<AvailabilityResult>;
   listAppointments(companyId: string, calendarId: string, query: unknown): Promise<AppointmentRecord[]>;
-  book(companyId: string, input: unknown): Promise<AppointmentRecord>;
-  waitlist(companyId: string, input: unknown): Promise<AppointmentRecord>;
+  book(companyId: string, input: unknown, options?: BookingWriteOptions): Promise<AppointmentRecord>;
+  waitlist(companyId: string, input: unknown, options?: BookingWriteOptions): Promise<AppointmentRecord>;
   /** Moves an appointment to a new status, following the state machine. */
   transition(
     companyId: string,
@@ -85,13 +139,19 @@ export interface BookingService {
     to: AppointmentStatus,
     reason?: unknown,
   ): Promise<AppointmentRecord>;
-  cancel(companyId: string, appointmentId: string, reason?: unknown): Promise<AppointmentRecord>;
+  /** Cancels. Records who cancelled (default owner); refuses a stale expected version (#630). */
+  cancel(companyId: string, appointmentId: string, reason?: unknown, options?: CancelOptions): Promise<AppointmentRecord>;
   /**
    * Moves a confirmed appointment to a new time (#630). Body: starts_at and ends_at, or local_start in
    * the calendar's timezone (keeps the length). The new time must be in the future, within 366 days,
    * inside working hours and free of other confirmed appointments.
    */
-  reschedule(companyId: string, appointmentId: string, input: unknown): Promise<AppointmentRecord>;
+  reschedule(
+    companyId: string,
+    appointmentId: string,
+    input: unknown,
+    options?: RescheduleOptions,
+  ): Promise<AppointmentRecord>;
   /** Promotes a waitlisted appointment to confirmed. Fails with 409 if its slot is now taken. */
   promote(companyId: string, appointmentId: string): Promise<AppointmentRecord>;
   scheduleReminder(companyId: string, appointmentId: string, input: unknown): Promise<ReminderRecord>;
@@ -163,12 +223,48 @@ export function createBookingService(deps: BookingServiceDeps): BookingService {
     }
   };
 
+  /**
+   * Runs a write under a repeat-request key, when one is given (#630). Returns the stored booking when the same
+   * request was already done (replayed true), so the caller skips its events. A race that loses to an identical
+   * request at the storage step replays too.
+   */
+  const withRepeatKey = async (
+    scope: string,
+    operation: IdempotentOperation,
+    options: BookingWriteOptions | undefined,
+    request: unknown,
+    write: (entry: BookingRequestEntry | null) => Promise<AppointmentRecord | "duplicate_request">,
+  ): Promise<{ record: AppointmentRecord; replayed: boolean }> => {
+    if (options?.idempotencyKey === undefined) {
+      const record = await write(null);
+      if (record === "duplicate_request") throw new ChatbotError("Duplicate request", 409);
+      return { record, replayed: false };
+    }
+    const key = assertIdempotencyKey(options.idempotencyKey);
+    const actor = assertActor(options.actor);
+    const hash = requestFingerprint(scope, operation, actor, request);
+    const replay = async (): Promise<AppointmentRecord | null> => {
+      const stored = await storage.findBookingRequest(scope, operation, actor, key);
+      const decision = decideReplay(stored ? { fingerprint: stored.requestHash, result: stored.appointmentId } : null, hash);
+      if (decision.kind === "new") return null;
+      return requireAppointment(scope, decision.result);
+    };
+    const earlier = await replay();
+    if (earlier) return { record: earlier, replayed: true };
+    const record = await write({ operation, actor, key, hash });
+    if (record !== "duplicate_request") return { record, replayed: false };
+    const raced = await replay();
+    if (!raced) throw new ChatbotError("Duplicate request", 409);
+    return { record: raced, replayed: true };
+  };
+
   /** Shared path for book() and waitlist(). Validates, checks working hours, then writes. */
   const createAppointment = async (
     scope: string,
     input: unknown,
     status: "confirmed" | "waitlisted",
-  ): Promise<AppointmentRecord> => {
+    options?: BookingWriteOptions,
+  ): Promise<{ record: AppointmentRecord; replayed: boolean }> => {
     const now0 = now();
     const value: AppointmentInput = validateAppointmentInput(input, now0);
     const calendar = await requireCalendar(scope, value.calendarId);
@@ -188,29 +284,78 @@ export function createBookingService(deps: BookingServiceDeps): BookingService {
           }
         : null;
 
-    const result = await storage.insertAppointment(
-      scope,
-      {
-        calendarId: calendar.id,
-        conversationId: value.conversationId,
-        customerName: value.customerName,
-        customerEmail: value.customerEmail,
-        customerPhone: value.customerPhone,
-        startsAt: value.startsAt,
-        endsAt: value.endsAt,
-        status,
-        metadata: value.metadata,
-      },
-      guard,
-      now0,
-    );
-    if (result.ok === false) {
+    const done = await withRepeatKey(scope, "create", options, { status, value }, async (entry) => {
+      const result = await storage.insertAppointment(
+        scope,
+        {
+          calendarId: calendar.id,
+          conversationId: value.conversationId,
+          customerName: value.customerName,
+          customerEmail: value.customerEmail,
+          customerPhone: value.customerPhone,
+          startsAt: value.startsAt,
+          endsAt: value.endsAt,
+          status,
+          metadata: value.metadata,
+        },
+        guard,
+        now0,
+        entry,
+      );
+      if (result.ok) return result.record;
+      if (result.reason === "duplicate_request") return "duplicate_request";
       if (result.reason === "calendar_not_found") throw new ChatbotError("Calendar not found", 404);
       throw new ChatbotError("That time is no longer available", 409);
-    }
+    });
     // Zapier, Make and n8n bridges that asked for booking.created get it signed (#359). Never blocks the booking.
-    emitBridgeEvent(scope, "booking.created", bookingEventData(result.record));
-    return result.record;
+    if (!done.replayed) emitBridgeEvent(scope, "booking.created", bookingEventData(done.record));
+    return done;
+  };
+
+  /** Status change shared by transition(), cancel() and promote(). */
+  const changeStatus = async (
+    scope: string,
+    appointmentId: string,
+    to: AppointmentStatus,
+    reason: unknown,
+    extra: { by?: CancelActor; options?: CancelOptions } = {},
+  ): Promise<AppointmentRecord> => {
+    const statusReason = validateReason(reason);
+    const expectedVersion = assertVersion(extra.options?.expectedVersion);
+    const current = await requireAppointment(scope, appointmentId);
+
+    const request = { appointmentId, to, reason: statusReason, by: extra.by ?? null, expectedVersion };
+    const done = await withRepeatKey(scope, "cancel", to === "cancelled" ? extra.options : undefined, request, async (entry) => {
+      assertTransition(current.status, to);
+      let guard: OverlapGuard | null = null;
+      if (to === "confirmed") {
+        const calendar = await requireCalendar(scope, current.calendarId);
+        guard = {
+          calendarId: calendar.id,
+          startsAt: current.startsAt,
+          endsAt: current.endsAt,
+          bufferMs: calendar.bufferMinutes * MINUTE_MS,
+        };
+      }
+      const result = await storage.transitionAppointment(
+        scope,
+        appointmentId,
+        { from: current.status, to, reason: statusReason, guard, expectedVersion, cancelledBy: extra.by ?? null, request: entry },
+        now(),
+      );
+      if (result.ok) return result.record;
+      if (result.reason === "duplicate_request") return "duplicate_request";
+      if (result.reason === "not_found") throw new ChatbotError("Appointment not found", 404);
+      if (result.reason === "overlap") throw new ChatbotError("That time is no longer available", 409);
+      throw new ChatbotError("Appointment status changed, reload and try again", 409);
+    });
+    if (!done.replayed) {
+      await emit(scope, "appointment.status_changed", {
+        ...summarise(done.record),
+        previous_status: current.status,
+      });
+    }
+    return done.record;
   };
 
   const service: BookingService = {
@@ -271,19 +416,21 @@ export function createBookingService(deps: BookingServiceDeps): BookingService {
       return storage.listAppointments(scope, calendarId, { from: range.from, to: range.to });
     },
 
-    async book(companyId, input) {
+    async book(companyId, input, options) {
       const scope = requireCompanyId(companyId);
       ensureEnabled();
-      const record = await createAppointment(scope, input, "confirmed");
+      const { record, replayed } = await createAppointment(scope, input, "confirmed", options);
+      if (replayed) return record;
       await recordBookingConsent(scope, record);
       await emit(scope, "appointment.booked", summarise(record));
       return record;
     },
 
-    async waitlist(companyId, input) {
+    async waitlist(companyId, input, options) {
       const scope = requireCompanyId(companyId);
       ensureEnabled();
-      const record = await createAppointment(scope, input, "waitlisted");
+      const { record, replayed } = await createAppointment(scope, input, "waitlisted", options);
+      if (replayed) return record;
       await emit(scope, "appointment.waitlisted", summarise(record));
       return record;
     },
@@ -291,47 +438,21 @@ export function createBookingService(deps: BookingServiceDeps): BookingService {
     async transition(companyId, appointmentId, to, reason) {
       const scope = requireCompanyId(companyId);
       ensureEnabled();
-      const statusReason = validateReason(reason);
-      const current = await requireAppointment(scope, appointmentId);
-      assertTransition(current.status, to);
-
-      let guard: OverlapGuard | null = null;
-      if (to === "confirmed") {
-        const calendar = await requireCalendar(scope, current.calendarId);
-        guard = {
-          calendarId: calendar.id,
-          startsAt: current.startsAt,
-          endsAt: current.endsAt,
-          bufferMs: calendar.bufferMinutes * MINUTE_MS,
-        };
-      }
-
-      const result = await storage.transitionAppointment(
-        scope,
-        appointmentId,
-        { from: current.status, to, reason: statusReason, guard },
-        now(),
-      );
-      if (result.ok === false) {
-        if (result.reason === "not_found") throw new ChatbotError("Appointment not found", 404);
-        if (result.reason === "overlap") throw new ChatbotError("That time is no longer available", 409);
-        throw new ChatbotError("Appointment status changed, reload and try again", 409);
-      }
-      await emit(scope, "appointment.status_changed", {
-        ...summarise(result.record),
-        previous_status: current.status,
-      });
-      return result.record;
+      return changeStatus(scope, appointmentId, to, reason, to === "cancelled" ? { by: "owner" } : {});
     },
 
-    async cancel(companyId, appointmentId, reason) {
-      return service.transition(companyId, appointmentId, "cancelled", reason);
+    async cancel(companyId, appointmentId, reason, options) {
+      const scope = requireCompanyId(companyId);
+      ensureEnabled();
+      const by = assertCancelActor(options?.by);
+      return changeStatus(scope, appointmentId, "cancelled", reason, { by, options });
     },
 
-    async reschedule(companyId, appointmentId, input) {
+    async reschedule(companyId, appointmentId, input, options) {
       const scope = requireCompanyId(companyId);
       ensureEnabled();
       const body = validateRescheduleInput(input);
+      const expectedVersion = assertVersion(options?.expectedVersion);
       const current = await requireAppointment(scope, appointmentId);
       const calendar = await requireCalendar(scope, current.calendarId);
 
@@ -352,28 +473,34 @@ export function createBookingService(deps: BookingServiceDeps): BookingService {
         throw new ChatbotError("Requested time is outside working hours", 422);
       }
 
-      const result = await storage.rescheduleAppointment(
-        scope,
-        appointmentId,
-        {
-          expectedStartsAt: current.startsAt,
-          startsAt,
-          endsAt,
-          guard: { calendarId: calendar.id, startsAt, endsAt, bufferMs: calendar.bufferMinutes * MINUTE_MS },
-        },
-        now0,
-      );
-      if (result.ok === false) {
+      const request = { appointmentId, body, expectedVersion };
+      const done = await withRepeatKey(scope, "reschedule", options, request, async (entry) => {
+        const result = await storage.rescheduleAppointment(
+          scope,
+          appointmentId,
+          {
+            expectedStartsAt: current.startsAt,
+            startsAt,
+            endsAt,
+            guard: { calendarId: calendar.id, startsAt, endsAt, bufferMs: calendar.bufferMinutes * MINUTE_MS },
+            expectedVersion,
+            request: entry,
+          },
+          now0,
+        );
+        if (result.ok) return result.record;
+        if (result.reason === "duplicate_request") return "duplicate_request";
         if (result.reason === "not_found") throw new ChatbotError("Appointment not found", 404);
         if (result.reason === "overlap") throw new ChatbotError("That time is no longer available", 409);
         throw new ChatbotError("Appointment changed, reload and try again", 409);
-      }
+      });
+      if (done.replayed) return done.record;
       await emit(scope, "appointment.rescheduled", {
-        ...summarise(result.record),
+        ...summarise(done.record),
         previous_starts_at: toIso(current.startsAt),
         previous_ends_at: toIso(current.endsAt),
       });
-      return result.record;
+      return done.record;
     },
 
     async promote(companyId, appointmentId) {
