@@ -23,6 +23,7 @@ import type { CredentialStore, CredentialVault } from '../vault/credential-vault
 import type { createOAuthFlow } from '../vault/oauth-flow.ts';
 import type { createConnectorAdmin } from './actions.ts';
 import { loadCompanyHealth } from './company-health.ts';
+import { connectorIsConnected, connectorTokenExpiresAt } from './health-source.ts';
 import { guideFor } from './failure-guide.ts';
 import type { ConnectorStateStore } from './state.ts';
 
@@ -114,21 +115,8 @@ export function createConnectorAdminRouter(deps: ConnectorRouteDeps, guards: Con
       }
     };
 
-  const isConnected = async (companyId: string, connectorId: string): Promise<boolean> => {
-    if (deps.registry.get(connectorId)?.definition.auth === 'none') return (await deps.settings.get(companyId, connectorId))?.enabled === true;
-    return (await deps.credentials.get(companyId, connectorId)) !== null;
-  };
-
-  const tokenExpiresAt = async (companyId: string, connectorId: string): Promise<string | null> => {
-    if (deps.registry.get(connectorId)?.definition.auth !== 'oauth2') return null;
-    try {
-      const creds = await deps.vault.load(companyId, connectorId);
-      return creds?.type === 'oauth2' && creds.expiresAt !== undefined ? new Date(creds.expiresAt).toISOString() : null;
-    } catch {
-      // A credential that no longer opens (for example after a key change) reads as no expiry; test shows the fault.
-      return null;
-    }
-  };
+  const isConnected = connectorIsConnected(deps);
+  const tokenExpiresAt = connectorTokenExpiresAt(deps);
 
   router.get(
     CONNECTORS_PATH,
