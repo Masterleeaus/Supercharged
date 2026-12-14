@@ -107,6 +107,7 @@ Long-term capability work is tracked in [shared runtime #474](https://github.com
 ## Find every README and developer guide
 
 - **[Historical Central login notes](README_CENTRAL_LOGIN.md)** — obsolete reference only; do not follow for current setup. Supercharged-native authentication is tracked in #471.
+- **[Front Desk connection](docs/FRONT_DESK_CONNECTION.md)** — the server and WordPress steps to pair the Front Desk plugin with Supercharged.
 - **[Complete README directory](docs/README_DIRECTORY.md)** — direct links to every README-style file in this repository, including component, test, vendor and historical documentation.
 - **[Unified workspace architecture](docs/UNIFIED_WORKSPACE_ARCHITECTURE.md)** — historical architecture notes; reconcile against the current one-app decision in #615 before use.
 - **[Documentation index](docs/README.md)** — curated entry point to the main technical guides and developer workflows.
