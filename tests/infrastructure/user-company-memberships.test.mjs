@@ -9,17 +9,21 @@ import { getTableConfig } from 'drizzle-orm/pg-core';
 import * as schema from '../../shared/schema.ts';
 
 const sql = readFileSync(new URL('../../migrations/0017_user_company_memberships.sql', import.meta.url), 'utf8');
+// 0041 (#471 phase 3) adds the membership role column.
+const sql0041 = readFileSync(new URL('../../migrations/0041_company_invitations.sql', import.meta.url), 'utf8');
 const runner = readFileSync(new URL('../../scripts/run-safe-migration.mjs', import.meta.url), 'utf8');
 const journal = JSON.parse(readFileSync(new URL('../../migrations/meta/_journal.json', import.meta.url), 'utf8'));
 
 test('Drizzle table user_company_memberships matches the migration columns', () => {
   const config = getTableConfig(schema.userCompanyMemberships);
   assert.equal(config.name, 'user_company_memberships');
-  assert.deepEqual(config.columns.map((c) => c.name).sort(), ['company_id', 'created_at', 'user_id']);
+  assert.deepEqual(config.columns.map((c) => c.name).sort(), ['company_id', 'created_at', 'role', 'user_id']);
   assert.equal(config.columns.find((c) => c.name === 'company_id').notNull, true);
   for (const column of config.columns) {
-    assert.match(sql, new RegExp(`\\b${column.name}\\b`), `${column.name} appears in the migration`);
+    const source = column.name === 'role' ? sql0041 : sql;
+    assert.match(source, new RegExp(`\\b${column.name}\\b`), `${column.name} appears in the migration that adds it`);
   }
+  assert.match(sql0041, /ALTER TABLE user_company_memberships\s+ADD COLUMN IF NOT EXISTS role\b/i);
 });
 
 test('migration is additive: no DROP, ALTER of existing tables, or RENAME', () => {

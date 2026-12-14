@@ -7,7 +7,8 @@
 import { Router, Response } from "express";
 import { and, eq, inArray } from "drizzle-orm";
 import { RouteContext, AuthRequest } from "./common";
-import { users, refreshTokens, userCompanyMemberships, companies } from "@shared/schema";
+import { users, userCompanyMemberships, companies } from "@shared/schema";
+import type { CredentialStore } from "../auth/credential-store";
 import { logger } from "../utils/logger";
 import {
   createRefreshTokenData,
@@ -25,12 +26,17 @@ import {
   refreshCompanyDecision,
   type MembershipRow,
 } from "./active-company";
+import { registerCompanyInvitationRoutes } from "./company-invitation-routes";
 
 type Db = RouteContext["db"];
 
 export async function loadMemberships(db: Db, userId: string): Promise<MembershipRow[]> {
   return db
-    .select({ companyId: userCompanyMemberships.companyId, createdAt: userCompanyMemberships.createdAt })
+    .select({
+      companyId: userCompanyMemberships.companyId,
+      role: userCompanyMemberships.role,
+      createdAt: userCompanyMemberships.createdAt,
+    })
     .from(userCompanyMemberships)
     .where(eq(userCompanyMemberships.userId, userId));
 }
@@ -56,18 +62,19 @@ export async function resolveRefreshCompany(
   db: Db,
   user: { id: string; companyId?: string | null },
   token: { id: string; companyId?: string | null },
+  credentials: Pick<CredentialStore, "setRefreshTokenCompany">,
 ): Promise<{ ok: true; companyId: string | null } | { ok: false }> {
   const memberships = await loadMemberships(db, user.id);
   const decision = refreshCompanyDecision({ memberships, lastUsed: user.companyId, tokenCompanyId: token.companyId });
   if (!decision.ok) return decision;
   if (decision.bindToken) {
-    await db.update(refreshTokens).set({ companyId: decision.companyId }).where(eq(refreshTokens.id, token.id));
+    await credentials.setRefreshTokenCompany(token.id, decision.companyId);
   }
   return { ok: true, companyId: decision.companyId };
 }
 
 export function registerAuthCompanyRoutes(router: Router, ctx: RouteContext): void {
-  const { db, storage, authenticateToken, strictRateLimiter } = ctx;
+  const { db, credentials, storage, authenticateToken, strictRateLimiter } = ctx;
 
   router.get("/api/auth/companies", authenticateToken, async (req: AuthRequest, res: Response) => {
     try {
@@ -90,9 +97,15 @@ export function registerAuthCompanyRoutes(router: Router, ctx: RouteContext): vo
         for (const row of rows) names.set(String(row.id).toLowerCase(), row.name);
       }
 
+      const roles = new Map<string, string>();
+      for (const row of memberships) {
+        const id = normaliseCompanyId(row.companyId);
+        if (id && typeof row.role === "string") roles.set(id, row.role);
+      }
+
       res.json({
         activeCompanyId: normaliseCompanyId(req.user?.companyId),
-        companies: ids.map((id) => ({ id, name: names.get(id) ?? null })),
+        companies: ids.map((id) => ({ id, name: names.get(id) ?? null, role: roles.get(id) ?? null })),
       });
     } catch (error) {
       logger.error("List companies error", error, "Auth");
@@ -120,16 +133,13 @@ export function registerAuthCompanyRoutes(router: Router, ctx: RouteContext): vo
       // End the refresh token this browser holds, then issue one bound to the new company.
       const current = getRefreshTokenFromCookie(req);
       if (current) {
-        await db
-          .update(refreshTokens)
-          .set({ isValid: false })
-          .where(and(eq(refreshTokens.token, hashRefreshToken(current)), eq(refreshTokens.userId, user.id)));
+        await credentials.invalidateRefreshTokenByHash(hashRefreshToken(current), user.id);
       }
 
       const userAgent = req.headers["user-agent"] || undefined;
       const ipAddress = req.ip || req.socket.remoteAddress || undefined;
       const refreshTokenData = createRefreshTokenData(user.id, userAgent, ipAddress);
-      await db.insert(refreshTokens).values({
+      await credentials.createRefreshToken({
         userId: user.id,
         token: refreshTokenData.hashedToken,
         expiresAt: refreshTokenData.expiresAt,
@@ -156,4 +166,6 @@ export function registerAuthCompanyRoutes(router: Router, ctx: RouteContext): vo
       res.status(500).json({ error: "Could not switch company" });
     }
   });
+
+  registerCompanyInvitationRoutes(router, ctx);
 }

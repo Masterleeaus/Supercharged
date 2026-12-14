@@ -1,4 +1,4 @@
-// Migration 0044 (issue #630): the booking tables and the Scheduled booking fields, on real PostgreSQL.
+// Migration 0045 (issue #630): the booking tables and the Scheduled booking fields, on real PostgreSQL.
 // Runs only against the disposable database built by scripts/tenant-postgres-prepare.mjs (CI job tenant-postgres).
 // Covers: chatbot_booking_calendars, chatbot_appointments, chatbot_booking_reminders, chatbot_booking_settings,
 // chatbot_booking_requests and chatbot_booking_holds.
@@ -13,28 +13,37 @@ const TABLES = [
   'chatbot_appointments', 'chatbot_booking_settings', 'chatbot_booking_calendars',
 ];
 const STAFF = 'booking-staff-1';
+const STAFF_B = 'booking-staff-b';
+const STAFF_OFF = 'booking-staff-off';
 const KEY = 'create:abc12345';
 const HASH = 'a'.repeat(64);
 
 async function setup() {
   const pool = new pg.Pool({ connectionString: process.env.TENANT_PG_INTEGRATION_URL, max: 4 });
   await pool.query(`TRUNCATE ${TABLES.join(', ')} CASCADE`);
-  await pool.query('DELETE FROM users WHERE id = $1', [STAFF]);
-  await insertUsers(pool, [{ id: STAFF }]);
+  await pool.query('DELETE FROM users WHERE id = ANY($1)', [[STAFF, STAFF_B, STAFF_OFF]]);
+  await insertUsers(pool, [{ id: STAFF }, { id: STAFF_B }, { id: STAFF_OFF }]);
+  // STAFF and STAFF_OFF work for company A, STAFF_B for company B. STAFF_OFF's account is switched off.
+  await pool.query(
+    `INSERT INTO user_company_memberships (user_id, company_id) VALUES ($1, $3), ($2, $4), ($5, $3)`,
+    [STAFF, STAFF_B, A, B, STAFF_OFF]);
+  await pool.query('UPDATE users SET is_active = false WHERE id = $1', [STAFF_OFF]);
   return { pool, close: () => pool.end() };
 }
 
-async function calendar(pool, company) {
+async function calendar(pool, company, bufferMinutes = 0) {
   const { rows } = await pool.query(
-    `INSERT INTO chatbot_booking_calendars (company_id, name, timezone) VALUES ($1, 'Main', 'Australia/Melbourne') RETURNING id`,
-    [company],
+    `INSERT INTO chatbot_booking_calendars (company_id, name, timezone, buffer_minutes)
+     VALUES ($1, 'Main', 'Australia/Melbourne', $2) RETURNING id`,
+    [company, bufferMinutes],
   );
   return rows[0].id;
 }
 
+/** Inserts a booking. blocked_range is sent as given (default: left out); the database derives its own. */
 async function appointment(pool, company, calendarId, start, end, extra = {}) {
-  const cols = ['company_id', 'calendar_id', 'customer_name', 'starts_at', 'ends_at', 'blocked_range'];
-  const vals = [company, calendarId, 'Pat', start, end, `[${start},${end})`];
+  const cols = ['company_id', 'calendar_id', 'customer_name', 'starts_at', 'ends_at'];
+  const vals = [company, calendarId, 'Pat', start, end];
   for (const [k, v] of Object.entries(extra)) { cols.push(k); vals.push(v); }
   const { rows } = await pool.query(
     `INSERT INTO chatbot_appointments (${cols.join(', ')}) VALUES (${vals.map((_, i) => `$${i + 1}`).join(', ')}) RETURNING id, version`,
@@ -61,7 +70,7 @@ async function rejects(promise, code) {
   await assert.rejects(promise, (e) => e.code === code, `expected SQLSTATE ${code}`);
 }
 
-test('0044: two confirmed bookings on one calendar cannot overlap, and a cancelled one does not block', { skip: !enabled }, async () => {
+test('0045: two confirmed bookings on one calendar cannot overlap, and a cancelled one does not block', { skip: !enabled }, async () => {
   const f = await setup();
   try {
     const cal = await calendar(f.pool, A);
@@ -74,7 +83,7 @@ test('0044: two confirmed bookings on one calendar cannot overlap, and a cancell
   }
 });
 
-test('0044: new booking fields start at version 1 and keep their rules', { skip: !enabled }, async () => {
+test('0045: new booking fields start at version 1 and keep their rules', { skip: !enabled }, async () => {
   const f = await setup();
   try {
     const cal = await calendar(f.pool, A);
@@ -99,7 +108,7 @@ test('0044: new booking fields start at version 1 and keep their rules', { skip:
   }
 });
 
-test('0044: the repeat-request ledger keeps one row per company, operation, actor and key', { skip: !enabled }, async () => {
+test('0045: the repeat-request ledger keeps one row per company, operation, actor and key', { skip: !enabled }, async () => {
   const f = await setup();
   try {
     const calA = await calendar(f.pool, A);
@@ -125,7 +134,7 @@ test('0044: the repeat-request ledger keeps one row per company, operation, acto
   }
 });
 
-test('0044: a hold lasts between 60 and 1800 seconds and must sit on its own company calendar', { skip: !enabled }, async () => {
+test('0045: a hold lasts between 60 and 1800 seconds and must sit on its own company calendar', { skip: !enabled }, async () => {
   const f = await setup();
   try {
     const calA = await calendar(f.pool, A);
@@ -143,7 +152,7 @@ test('0044: a hold lasts between 60 and 1800 seconds and must sit on its own com
   }
 });
 
-test('0044: desk_app sees and writes only its own company booking rows', { skip: !enabled }, async () => {
+test('0045: desk_app sees and writes only its own company booking rows', { skip: !enabled }, async () => {
   const f = await setup();
   try {
     const calA = await calendar(f.pool, A);
@@ -177,15 +186,142 @@ test('0044: desk_app sees and writes only its own company booking rows', { skip:
   }
 });
 
-test('0044: applying the migration a second time changes nothing', { skip: !enabled }, async () => {
+test('0045: applying the migration a second time changes nothing', { skip: !enabled }, async () => {
   const f = await setup();
   try {
-    const sql = readFileSync(new URL('../../migrations/0044_chatbot_booking_tables.sql', import.meta.url), 'utf8');
+    const sql = readFileSync(new URL('../../migrations/0045_chatbot_booking_tables.sql', import.meta.url), 'utf8');
     await f.pool.query(sql);
     const { rows } = await f.pool.query(
       `SELECT count(*)::int AS n FROM pg_constraint WHERE conname = 'chatbot_appointments_no_overlap'`);
     assert.equal(rows[0].n, 1);
   } finally {
+    await f.close();
+  }
+});
+
+test('0045: the database derives the blocked range, so a missing, empty or short range cannot bypass overlap', { skip: !enabled }, async () => {
+  const f = await setup();
+  try {
+    const cal = await calendar(f.pool, A, 15);
+    // Writer sends NULL: the range is still derived, buffer included.
+    const first = await appointment(f.pool, A, cal, '2026-12-27T00:00:00Z', '2026-12-27T01:00:00Z', { blocked_range: null });
+    const { rows } = await f.pool.query(
+      `SELECT lower(blocked_range) = '2026-12-26T23:45:00Z'::timestamptz AS lo,
+              upper(blocked_range) = '2026-12-27T01:15:00Z'::timestamptz AS hi
+         FROM chatbot_appointments WHERE id = $1`, [first.id]);
+    assert.deepEqual(rows[0], { lo: true, hi: true });
+    // Different start, real overlap, writer sends an empty or a short range: refused.
+    await rejects(appointment(f.pool, A, cal, '2026-12-27T00:30:00Z', '2026-12-27T01:30:00Z', { blocked_range: 'empty' }), '23P01');
+    await rejects(appointment(f.pool, A, cal, '2026-12-27T00:30:00Z', '2026-12-27T01:30:00Z',
+      { blocked_range: '[2026-12-27T01:20:00Z,2026-12-27T01:30:00Z)' }), '23P01');
+    // Inside the buffer only (starts 10 minutes after the first ends): refused too.
+    await rejects(appointment(f.pool, A, cal, '2026-12-27T01:10:00Z', '2026-12-27T02:00:00Z'), '23P01');
+    // A writer cannot shrink the range of a stored booking either.
+    await f.pool.query(`UPDATE chatbot_appointments SET blocked_range = 'empty', customer_name = 'Sam' WHERE id = $1`, [first.id]);
+    const { rows: kept } = await f.pool.query('SELECT isempty(blocked_range) AS e FROM chatbot_appointments WHERE id = $1', [first.id]);
+    assert.equal(kept[0].e, false);
+    // Both bookings carry the 15-minute buffer, so a 30-minute gap is clear.
+    await appointment(f.pool, A, cal, '2026-12-27T01:30:00Z', '2026-12-27T02:00:00Z');
+  } finally {
+    await f.close();
+  }
+});
+
+test('0045: with the guard trigger switched off, the check constraint still refuses a NULL, empty or short range', { skip: !enabled }, async () => {
+  const f = await setup();
+  const c = await f.pool.connect();
+  try {
+    const cal = await calendar(f.pool, A);
+    for (const range of [null, 'empty', '[2026-12-28T00:00:00Z,2026-12-28T00:30:00Z)']) {
+      await c.query('BEGIN');
+      try {
+        await c.query('ALTER TABLE chatbot_appointments DISABLE TRIGGER chatbot_appointments_guard');
+        await rejects(c.query(
+          `INSERT INTO chatbot_appointments (company_id, calendar_id, customer_name, starts_at, ends_at, blocked_range)
+           VALUES ($1, $2, 'Pat', '2026-12-28T00:00:00Z', '2026-12-28T01:00:00Z', $3)`, [A, cal, range]), '23514');
+      } finally {
+        await c.query('ROLLBACK');
+      }
+    }
+  } finally {
+    c.release();
+    await f.close();
+  }
+});
+
+test('0045: staff on a booking or hold must be an active member of the same company', { skip: !enabled }, async () => {
+  const f = await setup();
+  try {
+    const cal = await calendar(f.pool, A);
+    const insert = (c, staff, start) => c.query(
+      `INSERT INTO chatbot_appointments (company_id, calendar_id, customer_name, starts_at, ends_at, staff_user_id)
+       VALUES ($1, $2, 'Pat', $3, $3::timestamptz + interval '1 hour', $4)`, [A, cal, start, staff]);
+    const hold = (c, staff) => c.query(
+      `INSERT INTO chatbot_booking_holds (company_id, calendar_id, staff_user_id, starts_at, ends_at, expires_at)
+       VALUES ($1, $2, $3, '2026-12-29T05:00:00Z', '2026-12-29T06:00:00Z', now() + interval '5 minutes')`, [A, cal, staff]);
+    await asTenant(f.pool, A, async (c) => {
+      await insert(c, STAFF, '2026-12-29T00:00:00Z');
+      await hold(c, STAFF);
+    });
+    // Another company's staff member, a switched-off account, or a user with no membership: refused.
+    await rejects(asTenant(f.pool, A, (c) => insert(c, STAFF_B, '2026-12-29T01:00:00Z')), '23514');
+    await rejects(asTenant(f.pool, A, (c) => insert(c, STAFF_OFF, '2026-12-29T01:00:00Z')), '23514');
+    await rejects(asTenant(f.pool, A, (c) => hold(c, STAFF_B)), '23514');
+    await rejects(asTenant(f.pool, A, (c) => hold(c, STAFF_OFF)), '23514');
+    // Moving an existing booking to another company's staff member is refused too.
+    await rejects(asTenant(f.pool, A, async (c) => {
+      const { rows } = await insert(c, STAFF, '2026-12-29T02:00:00Z').then(() =>
+        c.query(`SELECT id FROM chatbot_appointments WHERE starts_at = '2026-12-29T02:00:00Z'`));
+      await c.query('UPDATE chatbot_appointments SET staff_user_id = $1 WHERE id = $2', [STAFF_B, rows[0].id]);
+    }), '23514');
+  } finally {
+    await f.close();
+  }
+});
+
+test('0045: two sessions racing for overlapping times with different starts: only one booking lands', { skip: !enabled }, async () => {
+  const f = await setup();
+  const c1 = await f.pool.connect();
+  const c2 = await f.pool.connect();
+  try {
+    const cal = await calendar(f.pool, A);
+    const begin = async (c) => {
+      await c.query('BEGIN');
+      await c.query('SET LOCAL ROLE desk_app');
+      await c.query(`SELECT set_config('app.company_id', $1, true)`, [A]);
+    };
+    const book = (c, start, end) => c.query(
+      `INSERT INTO chatbot_appointments (company_id, calendar_id, customer_name, starts_at, ends_at, staff_user_id)
+       VALUES ($1, $2, 'Pat', $3, $4, $5)`, [A, cal, start, end, STAFF]);
+    await begin(c1);
+    await begin(c2);
+    await book(c1, '2026-12-30T00:00:00Z', '2026-12-30T01:00:00Z');
+    const second = book(c2, '2026-12-30T00:30:00Z', '2026-12-30T01:30:00Z');
+    second.catch(() => {});
+    await c1.query('COMMIT');
+    await rejects(second, '23P01');
+    await c2.query('ROLLBACK');
+    const { rows } = await f.pool.query(`SELECT count(*)::int AS n FROM chatbot_appointments WHERE company_id = $1`, [A]);
+    assert.equal(rows[0].n, 1);
+  } finally {
+    c1.release();
+    c2.release();
+    await f.close();
+  }
+});
+
+test('0045: the down file refuses to drop booking tables that still hold rows', { skip: !enabled }, async () => {
+  const f = await setup();
+  const c = await f.pool.connect();
+  try {
+    await calendar(f.pool, A);
+    const down = readFileSync(new URL('../../migrations/0045_chatbot_booking_tables.down.sql', import.meta.url), 'utf8');
+    await rejects(c.query(down), '55000');
+    await c.query('ROLLBACK');
+    const { rows } = await f.pool.query(`SELECT to_regclass('public.chatbot_booking_calendars') IS NOT NULL AS kept`);
+    assert.equal(rows[0].kept, true);
+  } finally {
+    c.release();
     await f.close();
   }
 });

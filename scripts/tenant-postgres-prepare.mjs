@@ -11,7 +11,7 @@ import pg from 'pg';
 
 // Applied after the main transaction commits, because the file runs its own BEGIN and COMMIT.
 // Booking tables (promoted drafts plus the #630 booking fields). Needs 0010c (chatbot_conversations) and users.
-const SELF_TRANSACTED = [new URL('../migrations/0044_chatbot_booking_tables.sql', import.meta.url)];
+const SELF_TRANSACTED = [new URL('../migrations/0045_chatbot_booking_tables.sql', import.meta.url)];
 
 const MIGRATIONS = [
   new URL('../migrations/0010c_chatbot.sql', import.meta.url),
@@ -54,7 +54,8 @@ export async function prepareTenantPostgres(connectionString) {
     await client.query('BEGIN');
     try {
       // Test-only stub so the membership foreign key has a target. Not created when the real table exists.
-      await client.query('CREATE TABLE IF NOT EXISTS users (id varchar PRIMARY KEY)');
+      // is_active and is_deleted match the real users table; the 0045 staff check reads them.
+      await client.query('CREATE TABLE IF NOT EXISTS users (id varchar PRIMARY KEY, is_active boolean NOT NULL DEFAULT true, is_deleted boolean NOT NULL DEFAULT false)');
       await client.query(websiteWidgetsDefinition());
       for (const file of MIGRATIONS) await client.query(readFileSync(file, 'utf8'));
       await client.query('GRANT USAGE ON SCHEMA public TO desk_app');
@@ -73,5 +74,5 @@ export async function prepareTenantPostgres(connectionString) {
 
 if (process.argv[1] && import.meta.url === new URL('file://' + process.argv[1]).href) {
   await prepareTenantPostgres(process.env.TENANT_PG_INTEGRATION_URL);
-  console.log('Disposable tenant PostgreSQL schema prepared (0010c chatbot, 0014 workforce, 0015 quiet hours, 0016 chatbot pipeline, 0017 memberships, 0020 scheduled booking mirror, 0044 booking tables). Production migrations unchanged.');
+  console.log('Disposable tenant PostgreSQL schema prepared (0010c chatbot, 0014 workforce, 0015 quiet hours, 0016 chatbot pipeline, 0017 memberships, 0020 scheduled booking mirror, 0045 booking tables). Production migrations unchanged.');
 }

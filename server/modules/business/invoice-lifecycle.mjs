@@ -1,0 +1,80 @@
+// Original Supercharged service-invoice rules, guided by Sorted #644 / #629.
+// Not the platform billing invoice model. Call only with current authorized
+// rows inside a tenant transaction; persist the plan and ledger atomically.
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const id = v => typeof v === 'string' && UUID.test(v);
+const MAX = 2147483647;
+const cents = v => Number.isSafeInteger(v) && v >= 0 && v <= MAX;
+const currency = v => typeof v === 'string' && /^[A-Z]{3}$/.test(v);
+const payable = new Set(['sent', 'partial', 'overdue']);
+const methods = new Set(['cash', 'payid', 'bank_transfer', 'card', 'other']);
+function instant(v) {
+  if (!(v instanceof Date) || !Number.isFinite(v.getTime())) throw Error('Invalid timestamp');
+  return v.getTime();
+}
+function totals(row) {
+  if (!row || ![row.subtotalCents, row.taxCents, row.totalCents].every(cents) ||
+      row.subtotalCents + row.taxCents !== row.totalCents || !currency(row.currency)) throw Error('Invalid invoice totals or currency');
+}
+function invoiceRecord(companyId, invoice) {
+  if (!id(companyId) || !invoice || invoice.companyId !== companyId || !id(invoice.id)) throw Error('Invoice unavailable');
+  totals(invoice);
+  const { status, paidCents: paid, totalCents: total } = invoice;
+  if (!cents(paid) || paid > total) throw Error('Invalid paid balance');
+  const valid = (['draft', 'void'].includes(status) && paid === 0) ||
+    (status === 'sent' && paid === 0 && total > 0) ||
+    (status === 'partial' && paid > 0 && paid < total) ||
+    (status === 'overdue' && paid < total) ||
+    (status === 'paid' && paid === total);
+  if (!valid) throw Error('Invalid invoice state');
+}
+export function assertInvoiceEditable(companyId, invoice) {
+  invoiceRecord(companyId, invoice);
+  if (invoice.status !== 'draft') throw Error('Issued invoice is immutable');
+}
+export function planInvoiceAction(companyId, invoice, action, now) {
+  invoiceRecord(companyId, invoice);
+  const at = instant(now);
+  if (action === 'issue') {
+    if (invoice.status !== 'draft') throw Error('Only draft invoices can be issued');
+    if (invoice.dueAt != null && instant(invoice.dueAt) < at) throw Error('Due date precedes issue date');
+    // A zero-value invoice is settled without creating a payment entry.
+    return Object.freeze({ status: invoice.totalCents === 0 ? 'paid' : 'sent', issuedAt: new Date(at),
+      paidAt: invoice.totalCents === 0 ? new Date(at) : null });
+  }
+  if (action === 'mark_overdue') {
+    if (!payable.has(invoice.status) || invoice.dueAt == null || instant(invoice.dueAt) >= at) throw Error('Invoice is not overdue');
+    return invoice.status === 'overdue' ? null : Object.freeze({ status: 'overdue' });
+  }
+  if (action === 'void') {
+    if (invoice.status === 'void') return null;
+    if (invoice.status === 'paid' || invoice.paidCents !== 0) throw Error('Recorded payments require reconciliation before voiding');
+    return Object.freeze({ status: 'void' });
+  }
+  throw Error('Invalid invoice action');
+}
+
+// existingPayment must be the result of a ledger lookup for this invoice and
+// key in the same locked transaction, or null when absent. Enforce a unique
+// (company_id, invoice_id, idempotency_key) constraint in persistence.
+// This records a payment received; it never initiates or confirms a transfer.
+export function planPayment(companyId, invoice, payment, existingPayment, now) {
+  invoiceRecord(companyId, invoice);
+  const at = instant(now);
+  if (!payment || !cents(payment.amountCents) || payment.amountCents === 0 || payment.currency !== invoice.currency ||
+      !methods.has(payment.method) || typeof payment.idempotencyKey !== 'string' ||
+      !/^[A-Za-z0-9_-]{1,128}$/.test(payment.idempotencyKey)) throw Error('Invalid payment');
+  const ledger = { companyId, invoiceId: invoice.id, amountCents: payment.amountCents,
+    currency: payment.currency, method: payment.method, idempotencyKey: payment.idempotencyKey };
+  if (existingPayment !== null) {
+    if (!existingPayment || !id(existingPayment.id) || Object.entries(ledger).some(([k, v]) => existingPayment[k] !== v)) throw Error('Payment idempotency conflict');
+    return Object.freeze({ action: 'existing', paymentId: existingPayment.id });
+  }
+  if (!payable.has(invoice.status)) throw Error('Invoice is not payable');
+  if (payment.amountCents > invoice.totalCents - invoice.paidCents) throw Error('Payment exceeds remaining balance');
+  const paidCents = invoice.paidCents + payment.amountCents;
+  const settled = paidCents === invoice.totalCents;
+  const late = invoice.dueAt != null && instant(invoice.dueAt) < at;
+  return Object.freeze({ action: 'record', payment: Object.freeze({ ...ledger, recordedAt: new Date(at) }),
+    invoice: Object.freeze({ paidCents, status: settled ? 'paid' : late || invoice.status === 'overdue' ? 'overdue' : 'partial', paidAt: settled ? new Date(at) : null }) });
+}

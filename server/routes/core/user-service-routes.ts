@@ -4,9 +4,12 @@ import incomingConnectionsRouter from "../../routes/incoming-connections-routes"
 import invoiceRouter from "../../routes/invoice-routes";
 import audioRoutes from "../../routes/audio-routes";
 import type { RouteContext } from "./shared";
+import { registerBusinessWorkflowRoutes } from "./business-workflow-routes";
 
 export function registerUserServiceRoutes(app: Express, deps: { routeContext: RouteContext }): void {
   const { routeContext } = deps;
+
+  registerBusinessWorkflowRoutes(app);
 
   // Audio upload routes
   app.use("/api/audio", audioRoutes);

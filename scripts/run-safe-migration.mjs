@@ -105,8 +105,29 @@ const MIGRATIONS = [
   { file: '0040_backfill_user_company_memberships.sql', required: true },
   // Front Desk issue #542: Free hosted AI spending cap (ledger, receipts, kill switch).
   { file: '0041_tzfd_free_ai_budget.sql', required: true },
-  // Issue #630: the booking tables (promoted drafts) plus repeat-request, staff, hold, price and cancel fields.
-  { file: '0044_chatbot_booking_tables.sql', required: true },
+  // Issue #471 phase 3: company invitations and explicit membership roles.
+  { file: '0041_company_invitations.sql', required: true },
+  // Issues #471/#629: canonical company registry and tenant RLS for auth records.
+  { file: '0041a_company_registry.sql', required: true },
+  // Issue #471 phase 4: optional two-step login (authenticator app and backup codes).
+  { file: '0042_user_two_step.sql', required: true },
+  // Issue #629: create and protect the canonical customer/property tables.
+  { file: '0044_clients_properties.sql', required: true },
+  // #251/#629: make the existing audit receipt tenant scope explicit on legacy installs.
+  { file: '0044a_audit_company_scope.sql', required: true },
+  // Issue #630: booking tables (calendars, appointments, reminders, settings), repeat-request ledger and holds.
+  { file: '0045_chatbot_booking_tables.sql', required: true },
+  // Issue #629: one company-owned service catalogue for quoting and scheduling.
+  { file: '0046_business_services.sql', required: true },
+  // Issue #629: canonical quote and work-order persistence.
+  { file: '0047_quote_job_foundation.sql', required: true },
+  // Issue #629: service invoicing and append-only receipt ledger.
+  { file: '0048_service_invoices.sql', required: true },
+  // Issue #629: canonical field visits, assignment and completion guards.
+  { file: '0049_job_visits.sql', required: true },
+  // Issue #629: current membership and atomic business audit authority.
+  { file: '0050_business_api_authority.sql', required: true },
+  { file: '0051_quote_price_snapshots.sql', required: true },
 ];
 
 const migrationPath = (file) => resolve(rootDir, 'migrations', file);

@@ -8,10 +8,11 @@
 
 import { logger } from './logger';
 import { db } from '../db';
-import { calls, flowExecutions, contacts, campaigns, users } from '@shared/schema';
+import { calls, flowExecutions, contacts, campaigns } from '@shared/schema';
 import type { InsertCall, InsertContact } from '@shared/schema';
 import { nanoid } from 'nanoid';
 import { inArray } from 'drizzle-orm';
+import { lookupUserOwnerCompanies } from '../infrastructure/database/user-owner-company';
 
 const BATCH_SIZE = 500;
 const LOG_INTERVAL = 1000;
@@ -37,7 +38,8 @@ export interface BatchInsertResult<T> {
  */
 async function loadOwnerCompanies(
   campaignIds: Array<string | null | undefined>,
-  userIds: Array<string | null | undefined>
+  userIds: Array<string | null | undefined>,
+  sessionCompanyId?: string
 ): Promise<{ campaignCompany: Map<string, string | null>; userCompany: Map<string, string | null> }> {
   const campaignCompany = new Map<string, string | null>();
   const userCompany = new Map<string, string | null>();
@@ -49,9 +51,10 @@ async function loadOwnerCompanies(
     for (const row of rows) campaignCompany.set(row.id, row.companyId ?? null);
   }
   if (uIds.length > 0) {
-    const rows = await db.select({ id: users.id, companyId: users.companyId })
-      .from(users).where(inArray(users.id, uIds));
-    for (const row of rows) userCompany.set(row.id, row.companyId ?? null);
+    // #471 two-device follow-up: a user counts as owning a row in the session's company when they are a
+    // member of it, not only in their last-used company.
+    const owners = await lookupUserOwnerCompanies(db, uIds, sessionCompanyId);
+    for (const [id, companyId] of owners) userCompany.set(id, companyId);
   }
   return { campaignCompany, userCompany };
 }
@@ -114,7 +117,8 @@ export async function batchInsertCalls(
 
   const { campaignCompany, userCompany } = await loadOwnerCompanies(
     inserts.map(c => c.campaignId),
-    inserts.map(c => c.userId)
+    inserts.map(c => c.userId),
+    options.companyId
   );
   const callInserts: Array<InsertCall & { companyId: string }> = [];
   for (const row of inserts) {
