@@ -28,14 +28,15 @@ This is selective capability migration into the single Supercharged app. Do not 
 ## Important target-side findings
 
 - Supercharged is not starting from an empty business schema. The active `shared/schema.ts` already declares company-scoped `clients`, `properties`, `property_contacts`, `work_orders`, `visits`, `estimates`, `quote_requests`, `service_agreements` and `maintenance_plans`.
-- Those declarations are not proof of a working product workflow. The active Express route tree has no dedicated business CRUD route for clients, properties, estimates or work orders. Existing `/api/crm` is lead management; `/api/contacts` is communications/campaign contacts.
+- Those declarations are not proof that the tables exist in a deployed database. The active numbered SQL migration chain inspected does **not** create `companies`, `clients`, `properties`, `work_orders`, `visits` or `estimates`; migration 0017 explicitly records that no `companies` table existed at that point. The current 0031 tenant-RLS table registry also omits these business-domain tables. They are presently schema declarations without a complete active migration/RLS path.
+- The active Express route tree has no dedicated business CRUD route for clients, properties, estimates or work orders. Existing `/api/crm` is lead management; `/api/contacts` is communications/campaign contacts.
 - The existing `invoices` table is platform subscription/payment billing, not a service-business invoice. Keep those domains separate.
-- `server/infrastructure/database/tenant-context.ts` and `tenant-transaction.ts` provide tenant primitives, but #250–#254 still govern the canonical schema registry, migration/RLS rollout and route enforcement. The inspected #252/#253 acceptance work must be coordinated before these new business routes are treated as production-safe.
+- `server/infrastructure/database/tenant-context.ts` and `tenant-transaction.ts` provide tenant primitives, but #250–#254 still govern the canonical schema registry, migration/RLS rollout and route enforcement. The business tables must be created, granted and protected by RLS in an ordered migration before routes are exposed.
 - Existing `server/modules/chatbot/customers/*` is a separate chatbot-customer model and is not the canonical service-business `clients` entity.
 
 ## Sequenced implementation plan
 
-1. **Schema/tenant handoff:** Claude account 1 confirms ownership and migration/RLS status for `clients`, `properties`, `work_orders`, `visits`, `estimates`; confirms company-owned constraints, foreign keys and the approved transaction helper. No shared schema edits until this is explicit.
+1. **Schema foundation:** ChatGPT owns the business schema/migration stream. Add the missing canonical `companies` table and company-owned MVP tables in the ordered SQL chain, reconcile `user_company_memberships`, create tenant-safe composite foreign keys, grants and RLS policies, and provide reversible down migrations. Claude account 1 owns the auth/tenant runtime and independently reviews the migration and approved transaction helper.
 2. **Customer/property vertical slice:** implement Supercharged-native list/create/read/update for `clients` and the minimum `properties` relationship, with server-derived company ID, company-filtered reads/writes, audit events, validation and two-company PostgreSQL tests.
 3. **Service catalogue decision:** add only the minimum company/global service and rate-card model required for estimates, with migration registry and ownership review.
 4. **Quote slice:** adapt the smallest useful Sorted estimate workflow to existing `estimates` and line-item structures; preserve review/approval and idempotent transitions.
