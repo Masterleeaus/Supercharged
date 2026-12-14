@@ -113,60 +113,6 @@ export default function LoginPage() {
     { value: "24/7", label: t("loginPage.leftPanel.stats.support") }
   ];
 
-  // Titan Central sign-in (Logto through Central). The button shows only when the server has it enabled.
-  const [centralEnabled, setCentralEnabled] = useState(false);
-  useEffect(() => {
-    let cancelled = false;
-    fetch("/api/auth/central/status", { credentials: "same-origin" })
-      .then((r) => (r.ok ? r.json() : { enabled: false }))
-      .then((body) => { if (!cancelled) setCentralEnabled(body?.enabled === true); })
-      .catch(() => undefined);
-    return () => { cancelled = true; };
-  }, []);
-
-  // Back from Central: the server set the refresh cookie. Exchange it for an access token, then load the user.
-  useEffect(() => {
-    const params = new URLSearchParams(window.location.search);
-    const centralError = params.get("central_error");
-    if (centralError) {
-      const messages: Record<string, string> = {
-        not_linked: t("loginPage.central.errors.notLinked", "Your Titan Central account isn't connected to a Supercharged account yet. Sign in with your password, then use Connect Titan Central in settings."),
-        access_denied: t("loginPage.central.errors.accessDenied", "Titan Central hasn't given you access to Supercharged for this company."),
-        choose_company: t("loginPage.central.errors.chooseCompany", "Your Titan Central account is linked to more than one company. Sign in with your password for now."),
-        expired: t("loginPage.central.errors.expired", "That sign-in link expired. Please try again."),
-        cancelled: t("loginPage.central.errors.cancelled", "Sign-in with Titan Central was cancelled."),
-        link_refused: t("loginPage.central.errors.linkRefused", "This Titan Central account couldn't be connected."),
-      };
-      toast({
-        title: t("loginPage.errors.loginFailed"),
-        description: messages[centralError] ?? t("loginPage.central.errors.failed", "Sign-in with Titan Central didn't work. Please try again."),
-        variant: "destructive",
-      });
-      window.history.replaceState(null, "", "/login");
-      return;
-    }
-    if (params.get("central") !== "done") return;
-    window.history.replaceState(null, "", "/login");
-    (async () => {
-      try {
-        const refresh = await fetch("/api/auth/refresh", { method: "POST", credentials: "same-origin" });
-        const session = await refresh.json();
-        if (!refresh.ok || typeof session?.token !== "string") throw new Error("refresh");
-        const meRes = await fetch("/api/auth/me", { headers: { Authorization: `Bearer ${session.token}` }, credentials: "same-origin" });
-        const user = await meRes.json();
-        if (!meRes.ok || !user?.id) throw new Error("me");
-        AuthStorage.setAuthData(session.token, user, undefined, session.expiresIn);
-        setUserName(user.name || String(user.email || "").split("@")[0]);
-        setPendingRedirect(user.role === "admin" || user.role === "super_admin" ? "/admin" : "/app");
-        setShowLoadingAnimation(true);
-      } catch {
-        toast({ title: t("loginPage.errors.loginFailed"), description: t("loginPage.central.errors.failed", "Sign-in with Titan Central didn't work. Please try again."), variant: "destructive" });
-      }
-    })();
-    // Runs once on arrival.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
   // OTP timer countdown
   useEffect(() => {
     if (otpTimer > 0) {
@@ -730,17 +676,6 @@ export default function LoginPage() {
                             {isLoading ? t("loginPage.rightPanel.form.signingIn") : t("loginPage.rightPanel.form.signInButton")}
                           </Button>
                         </form>
-                        {centralEnabled && (
-                          <Button
-                            type="button"
-                            variant="outline"
-                            className="w-full h-12 mt-3"
-                            onClick={() => { window.location.href = "/auth/titan/desk/start"; }}
-                            data-testid="button-login-titan-central"
-                          >
-                            {t("loginPage.central.button", "Sign in with Titan Central")}
-                          </Button>
-                        )}
                       </TabsContent>
 
                       <TabsContent value="register">
