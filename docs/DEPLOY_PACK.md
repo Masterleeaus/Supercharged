@@ -13,11 +13,11 @@ This section says what actually happens today. It does not change the release ru
 
 ### What deploy.sh does, in order
 
-1. Checks Node 22 and that `package-lock.json` exists.
+1. Checks Node 22.13 or newer within major 22 and that `package-lock.json` exists.
 2. `npm ci`: installs exactly the locked packages that CI tested. It refuses to run when `package.json` and `package-lock.json` disagree. Fix that in a pull request; never run `npm install` on the server.
 3. `npm run build` and `node scripts/build-plugin-backend.js`. A failed build stops here, before the database is touched.
 4. Reads `DATABASE_URL` from the environment, or from `.env` the same way the migration runner does.
-5. Backs up the database with `pg_dump --format=custom` into `$DEPLOY_BACKUP_DIR` (default `~/supercharged-backups`, readable only by the deploy user), then checks the file with `pg_restore --list`. No backup, no migration.
+5. Backs up the database with `pg_dump --format=custom` into `$DEPLOY_BACKUP_DIR` (default `~/supercharged-backups`, readable only by the deploy user), then checks the file with `pg_restore --list`. Each attempt reserves a distinct mode-0600 filename, even within the same second. A failed or unreadable dump is not a recovery point; investigate it before retrying. No verified backup, no migration.
 6. `npm run db:migrate` (`scripts/run-safe-migration.mjs`). Every migration in the runner is idempotent. If one fails, the deploy stops and the app is **not** restarted, so it keeps running the old code against a schema that only gained additive changes.
 7. Restarts the app with PM2 (`agentlabs`, port 5000).
 

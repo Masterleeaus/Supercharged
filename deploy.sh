@@ -12,8 +12,8 @@ cd "$(dirname "$0")"
 
 echo "Deploying the code already in $(pwd). This script does not pull code."
 
-echo "Checking Node version (Node 22 required)..."
-node -e 'if (process.versions.node.split(".")[0] !== "22") { console.error("Node 22 is required, found " + process.versions.node); process.exit(1); }'
+echo "Checking Node version (Node 22.13+ required)..."
+node -e 'const [major, minor] = process.versions.node.split(".").map(Number); if (major !== 22 || minor < 13) { console.error("Node 22.13+ is required, found " + process.versions.node); process.exit(1); }'
 
 echo "Checking the lockfile..."
 if [ ! -f package-lock.json ]; then
@@ -61,7 +61,7 @@ if ! command -v pg_dump >/dev/null 2>&1 || ! command -v pg_restore >/dev/null 2>
 fi
 mkdir -p "$BACKUP_DIR"
 chmod 700 "$BACKUP_DIR"
-BACKUP_FILE="$BACKUP_DIR/pre-deploy-$(date -u +%Y%m%dT%H%M%SZ).dump"
+BACKUP_FILE="$(umask 077; mktemp "$BACKUP_DIR/pre-deploy-$(date -u +%Y%m%dT%H%M%SZ)-XXXXXX.dump")"
 echo "Backing up the database to $BACKUP_FILE..."
 ( umask 077; pg_dump --format=custom --no-owner --file="$BACKUP_FILE" --dbname="$DATABASE_URL" )
 # A dump that can't be listed can't be restored, so check it before touching the schema.
