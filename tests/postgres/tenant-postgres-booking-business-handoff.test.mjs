@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import pg from 'pg';
 import {withTenant} from '../../server/infrastructure/database/tenant-context.ts';
 import {createScratchDatabase,enabled,ensureRestrictedRole,readMigration} from './support/tenancy-migration-chain.mjs';
-import {bindBookingCustomer,createQuoteForBooking,createJobWithBookingVisit} from '../../server/modules/business/booking-quote-store.mjs';
+import {bindBookingCustomer,createQuoteForBooking,createJobWithBookingVisit,lockQuoteForTransition} from '../../server/modules/business/booking-quote-store.mjs';
 import {createJobFromApprovedQuote} from '../../server/modules/business/quote-job-store.mjs';
 const A='11111111-1111-4111-8111-111111111111',B='22222222-2222-4222-8222-222222222222',U='33333333-3333-4333-8333-333333333333';
 test('canonical booking to quote to one scheduled job/visit, with tenant and rollback guards',{skip:enabled?false:'requires disposable PostgreSQL'},async()=>{
@@ -102,10 +102,22 @@ test('canonical booking to quote to one scheduled job/visit, with tenant and rol
   await db.query("UPDATE estimates SET status='approved' WHERE id=$1",[second.quote.id]);
   await db.query("UPDATE chatbot_appointments SET version=version+1 WHERE id=$1",[stale]);
   await assert.rejects(scope(A,c=>createJobWithBookingVisit(c,A,second.quote.id,'Stale')),/reconciliation/);
+  // A new send/approval cannot rely on a stale snapshot; historical approval stays intact.
+  await assert.rejects(scope(A,c=>lockQuoteForTransition(c,A,second.quote.id,'sent')),/reconciliation/);
+  assert.equal((await scope(A,c=>lockQuoteForTransition(c,A,second.quote.id,'approved'))).status,'approved');
+  assert.equal(await scope(B,c=>lockQuoteForTransition(c,B,second.quote.id,'approved')),null);
+  const pendingBooking=await createBooking(new Date('2027-01-05T00:00:00Z'),new Date('2027-01-05T01:30:00Z'));
+  await scope(A,c=>bindBookingCustomer(c,A,pendingBooking,match,U));
+  const pending=await scope(A,c=>createQuoteForBooking(c,A,pendingBooking,input));
+  assert.equal((await scope(A,c=>lockQuoteForTransition(c,A,pending.quote.id,'sent'))).status,'draft');
+  await db.query("UPDATE estimates SET status='sent',sent_at=now() WHERE id=$1",[pending.quote.id]);
+  await db.query("UPDATE chatbot_appointments SET version=version+1 WHERE id=$1",[pendingBooking]);
+  await assert.rejects(scope(A,c=>lockQuoteForTransition(c,A,pending.quote.id,'approved')),/reconciliation/);
+  assert.equal((await scope(A,c=>lockQuoteForTransition(c,A,pending.quote.id,'declined'))).status,'sent');
   const wrongPrice=await createBooking(new Date('2027-01-04T00:00:00Z'),new Date('2027-01-04T01:30:00Z'),16000);
   await scope(A,c=>bindBookingCustomer(c,A,wrongPrice,match,U));
   await assert.rejects(scope(A,c=>createQuoteForBooking(c,A,wrongPrice,input)),/reconciliation/);
-  assert.equal((await db.query('SELECT count(*)::int AS n FROM estimates WHERE company_id=$1',[A])).rows[0].n,2);
+  assert.equal((await db.query('SELECT count(*)::int AS n FROM estimates WHERE company_id=$1',[A])).rows[0].n,3);
   await assert.rejects(db.query(readMigration('0054_booking_quote_link','down')),/preserve business history/);
   await db.query('ROLLBACK'); // failed down migration opened its own transaction
   assert.equal((await db.query('SELECT booking_visit_id FROM estimates WHERE id=$1',[quote])).rows[0].booking_visit_id,job.visitId);

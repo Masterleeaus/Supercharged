@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {makeBookingQuoteStore} from '../../server/modules/business/booking-quote-store.mjs';
+import {makeBookingQuoteStore,lockQuoteForTransition} from '../../server/modules/business/booking-quote-store.mjs';
 const id=n=>`00000000-0000-4000-8000-${String(n).padStart(12,'0')}`;
 const A=id(1),C=id(2),S=id(3),Q=id(4),J=id(5),V=id(6),U=id(7),B='booking-one';
 const start=new Date('2026-12-20T00:00:00Z'),end=new Date('2026-12-20T01:30:00Z');
@@ -44,4 +44,28 @@ test('customer binding is a distinct explicit step and records the authenticated
  assert.deepEqual(c.calls[1].args,[A,B,C,null,U]);
  await assert.rejects(store.bindBookingCustomer(db([[booking()]]),A,B,{clientId:id(8),verified:true},U),/reconciliation/);
  await assert.rejects(store.bindBookingCustomer(db([]),A,B,{clientId:C,verified:false},U),/confirmed customer/);
+});
+
+test('new booking quote approvals lock booking before quote and reject stale or cancelled snapshots',async()=>{
+ for(const next of ['sent','approved']){
+  const status=next==='sent'?'draft':'sent';
+  for(const raw of [booking({version:3}),booking({status:'cancelled'}),booking({clientId:id(8)}),null]){
+   const c=db([[{bookingId:B}],raw?[raw]:[],[quote({status})]]);
+   await assert.rejects(lockQuoteForTransition(c,A,Q,next),/reconciliation/);
+   assert.match(c.calls[1].sql,/FOR UPDATE OF b/);
+   assert.match(c.calls[2].sql,/FOR UPDATE/);
+  }
+  const c=db([[{bookingId:B}],[booking()],[quote({status})]]);
+  assert.equal((await lockQuoteForTransition(c,A,Q,next)).id,Q);
+ }
+});
+test('quote transition preserves ordinary quotes and historical no-op or decline paths',async()=>{
+ const ordinary=quote({bookingId:null,status:'draft'});
+ assert.deepEqual(await lockQuoteForTransition(db([[{bookingId:null}],[ordinary]]),A,Q,'sent'),ordinary);
+ assert.equal(await lockQuoteForTransition(db([[]]),A,Q,'sent'),null);
+ for(const [status,next] of [['approved','approved'],['sent','declined'],['sent','expired']]){
+  const q=quote({status});
+  assert.deepEqual(await lockQuoteForTransition(db([[{bookingId:B}],[booking({status:'cancelled'})],[q]]),A,Q,next),q);
+ }
+ await assert.rejects(lockQuoteForTransition(db([[{bookingId:null}],[quote({status:'draft'})]]),A,Q,'sent'),/reconciliation/);
 });
