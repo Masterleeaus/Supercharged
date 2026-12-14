@@ -1,0 +1,57 @@
+import { prepareLocalRequest } from './prepare-request.ts';
+import { projectReadCatalogue } from './read-catalogue.ts';
+import type { TrustedContext } from './contracts.ts';
+import type { ToolRegistry, ToolDefinition } from '../workforce/runtime/tool-registry.ts';
+import type { TenantQueryClient } from '../infrastructure/database/tenant-context.ts';
+
+export const CUSTOMER_COUNT_TOOL = 'workspace.customers.count';
+const aliases = Object.freeze(['customer count', 'count customers', 'how many customers', 'how many customers do i have', 'how many customers do i have?']);
+const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const validCount = (value: unknown): value is number => typeof value === 'number' && Number.isSafeInteger(value) && value >= 0;
+
+/** Canonical tenant aggregate; no contact names, notes or other personal data. */
+export async function readCustomerCount(db: Pick<TenantQueryClient, 'query'>, companyId: string): Promise<number> {
+  if (!uuid.test(companyId)) throw new Error('Invalid customer count scope');
+  const result = await db.query<{ tenant: string; count: string }>(
+    "SELECT current_setting('app.company_id',true) AS tenant, count(*)::text AS count FROM public.clients WHERE company_id=$1::uuid AND company_id=nullif(current_setting('app.company_id',true),'')::uuid",
+    [companyId],
+  );
+  const row = result.rows[0];
+  if (result.rows.length !== 1 || row?.tenant !== companyId || typeof row.count !== 'string' || !/^(0|[1-9][0-9]*)$/.test(row.count) || !validCount(Number(row.count))) throw new Error('Customer count unavailable');
+  return Number(row.count);
+}
+
+/** Only the production mount with a real tenant-pinned reader registers this tool. */
+export function customerCountDefinition(read: (companyId: string, signal: AbortSignal) => Promise<number>): ToolDefinition {
+  return {
+    id: CUSTOMER_COUNT_TOOL, risk: 'low', access: 'read', category: 'other', schema: {}, timeoutMs: 5000,
+    async handler(params, context) {
+      if (Object.keys(params).length || !uuid.test(context.companyId) || context.signal.aborted) throw new Error('Invalid customer count request');
+      const count = await read(context.companyId, context.signal);
+      if (context.signal.aborted || !validCount(count)) throw new Error('Customer count unavailable');
+      return { count };
+    },
+  };
+}
+
+export type AssistantReadAnswer =
+  | { kind: 'answer'; text: string; count: number; source: 'clients' }
+  | { kind: 'unsupported' | 'unavailable' };
+
+/** Called ONLY after native authentication and current customer-directory membership check.
+ * Do not accept bindings, company, actor or tool selection from the request body. */
+export async function answerCustomerRead(registry: ToolRegistry | null, context: TrustedContext, text: unknown): Promise<AssistantReadAnswer> {
+  if (!registry) return { kind: 'unavailable' };
+  try {
+    const definitions = projectReadCatalogue(registry, [{ name: CUSTOMER_COUNT_TOOL, aliases }]);
+    if (!definitions.length) return { kind: 'unavailable' };
+    const prepared = prepareLocalRequest(context, text, definitions, []);
+    if (prepared.kind !== 'prepared' || prepared.intent.name !== CUSTOMER_COUNT_TOOL || Object.keys(prepared.intent.slots).length !== 0) return { kind: 'unsupported' };
+    const result = await registry.invoke({ companyId: context.companyId, actor: { kind: 'human', userId: context.actorId }, toolId: CUSTOMER_COUNT_TOOL, params: {} });
+    if (result.outcome !== 'executed' || result.toolId !== CUSTOMER_COUNT_TOOL || result.truncated || !validCount(result.output?.count)) return { kind: 'unavailable' };
+    const count = result.output.count;
+    return { kind: 'answer', text: 'Your company has ' + count + (count === 1 ? ' customer.' : ' customers.'), count, source: 'clients' };
+  } catch {
+    return { kind: 'unavailable' };
+  }
+}
