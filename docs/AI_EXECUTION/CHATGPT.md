@@ -2,6 +2,12 @@
 
 > Canonical shared rules: [AI execution guide](README.md). Programme: [#636](https://github.com/Masterleeaus/Supercharged/issues/636).
 
+## Live ownership roster
+
+Read the [live agent roster #654](https://github.com/Masterleeaus/Supercharged/issues/654) and the owning issue/PR before claiming or editing work. Only a verified Running allocation before its listed Melbourne expiry reserves the named scope. Queued work does not reserve files. Check for an existing writer even after expiry or when a lane has no active row. Never overlap active claims on shared files, schemas, migrations, runner, journal, or contracts.
+
+Send Zero your issue, branch, exact file boundary, and dependencies before writing. Do not start an overlapping task or continue editing after your three-hour window without reallocation. When done, send the exact commit or PR, actual test results, and any remaining blocker so Zero can clear the task. See the [shared operating rules](README.md#live-ownership-roster).
+
 ## Mission
 
 Own target-side implementation and integration of Sorted/Scheduled MVP capabilities into the single Supercharged application. This includes business-domain schema declarations, ordered SQL migrations, routes, services, tests, PRs and integration.
