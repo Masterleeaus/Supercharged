@@ -115,6 +115,8 @@ const MIGRATIONS = [
   { file: '0044_clients_properties.sql', required: true },
   // Issue #629: one company-owned service catalogue for quoting and scheduling.
   { file: '0046_business_services.sql', required: true },
+  // Issue #629: canonical quote and work-order persistence.
+  { file: '0047_quote_job_foundation.sql', required: true },
 ];
 
 const migrationPath = (file) => resolve(rootDir, 'migrations', file);
