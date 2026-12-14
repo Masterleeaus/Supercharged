@@ -136,8 +136,8 @@ before the company is known, so they run as the app's owning login role, which R
 
 ```php
 // wp-config.php (values from the create-connection answer)
-define( 'TZFD_CENTRAL_SITE_SECRET', '<site secret>' );
-define( 'TZFD_AI_PAIRING_ENDPOINT', 'https://superchargedat.work/api/tzfd/pair' );
+define( 'TZSEM_CENTRAL_SITE_SECRET', '<site secret>' );
+define( 'TZSEM_AI_PAIRING_ENDPOINT', 'https://superchargedat.work/api/tzfd/pair' );
 ```
 
 To let the answer box use the hosted answer when the local FAQ has none, add to a small must-use plugin:
