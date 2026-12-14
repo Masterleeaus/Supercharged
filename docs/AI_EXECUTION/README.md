@@ -72,9 +72,9 @@ Every PR description must include:
 ## Work sequencing
 
 1. Stabilise and verify the Supercharged-native identity/tenancy foundation (#471 and dependencies).
-2. Agree canonical module/API and schema ownership before donor code migration (#629–#631).
+2. Agree canonical module/API and schema ownership before MVP donor code migration (#629/#630); #631 is Post-MVP.
 3. Deliver the optional minimal reactive Assistant only if it does not delay MVP (#474). Defer #476, #489 and #613 to Post-MVP.
-4. Deliver and test the complete commercial journey: enquiry → booking → quote → approval → job → staff assignment → completion/evidence → invoice → payment.
+4. Deliver and test the MVP journey: customer/service → booking → quote → job → staff assignment → completion/evidence → invoice → payment status.
 5. Run cross-module regression, tenant isolation, migration reconciliation, security and production-readiness gates (#473).
 
 Parallelism should follow the dependency graph. Do not let two agents independently implement the same prerequisite.
