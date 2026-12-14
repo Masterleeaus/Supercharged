@@ -27,7 +27,7 @@ Start with:
 - [#629 — Sorted to Business Management](https://github.com/Masterleeaus/Supercharged/issues/629)
 - [#630 — Scheduled to Scheduling & Dispatch](https://github.com/Masterleeaus/Supercharged/issues/630)
 
-Your source-analysis lane is active by default, but it does not grant ownership of Supercharged target files. Record the donor repo, commit SHA, source paths, behaviours, provenance/licence, exclusions, dependencies and test cases in issue comments or a focused mapping document. ChatGPT owns all target-side domain code, branches and PRs for #629/#630. Coordinate shared schema and migration facts with Claude account 1.
+Your source-analysis lane is active by default, but it does not grant ownership of Supercharged target files. Record the donor repo, commit SHA, source paths, behaviours, provenance/licence, exclusions, dependencies and test cases in issue comments or a focused mapping document. ChatGPT owns all target-side domain code, business schema, SQL migrations, branches and PRs for #629/#630. Claude account 1 owns auth/tenant runtime code and reviews schema/tenant safety. Coordinate shared schema and migration facts with ChatGPT.
 
 ## Responsibilities
 
