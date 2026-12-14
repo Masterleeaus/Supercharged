@@ -1,0 +1,51 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {createOpenAIModelProvider} from '../../server/workforce/runtime/model-provider.ts';
+const A='00000000-0000-4000-8000-000000000001', B='00000000-0000-4000-8000-000000000002';
+const env={WORKFORCE_MODEL_ENABLED:'true',WORKFORCE_OPENAI_API_KEY:'test-key',WORKFORCE_OPENAI_MODEL:'test-model',WORKFORCE_MODEL_TIMEOUT_MS:'100'};
+const input={companyId:A,runId:'run-1',system:'secret',prompt:'hello',maxOutputTokens:20};
+const usage={prompt_tokens:10,completion_tokens:4,total_tokens:14};
+const response=(u=usage, choice={finish_reason:'stop',message:{content:'answer'}})=>Response.json({usage:u,choices:[choice]});
+function setup({fetcher=async()=>response(),deny=false,redact,settleError=false}={}){
+ const events=[];
+ const deps={redact:async(co,text)=>{events.push(['redact',co]);return redact?redact(text):text.replace('secret','[redacted]');},budget:{async reserve(r){events.push(['reserve',r]);if(deny)return null;return {async settle(receipt){events.push(['settle',receipt]);if(settleError)throw Error('secret');}};}},fetch:async(url,opts)=>{events.push(['fetch',url,opts]);return fetcher(url,opts);},sleep:async(ms)=>{events.push(['sleep',ms]);}};
+ return {events,deps,provider:createOpenAIModelProvider(env,deps)};
+}
+test('disabled or invalid config returns null and never sends',()=>{
+ const {deps,events}=setup();
+ for(const e of [{},{...env,WORKFORCE_OPENAI_API_KEY:''},{...env,WORKFORCE_MODEL_TIMEOUT_MS:'0'},{...env,WORKFORCE_OPENAI_MODEL:'https://bad'}])assert.equal(createOpenAIModelProvider(e,deps),null);
+ assert.equal(createOpenAIModelProvider(env,{...deps,budget:null}),null);
+ assert.deepEqual(events,[]);
+});
+test('redact, reserve, send to fixed host and settle actual usage in order',async()=>{
+ const {provider,events}=setup();
+ assert.deepEqual(await provider.complete(input),{ok:true,text:'answer',usage:{inputTokens:10,outputTokens:4,totalTokens:14}});
+ assert.deepEqual(events.map(e=>e[0]),['redact','redact','reserve','fetch','settle']);
+ assert.equal(events[2][1].companyId,A);assert.equal(events[2][1].maxOutputTokens,20);
+ const [,url,opts]=events[3];assert.equal(url,'https://api.openai.com/v1/chat/completions');assert.equal(opts.redirect,'error');
+ const body=JSON.parse(opts.body);assert.equal(body.messages[0].content,'[redacted]');assert.equal(body.store,false);assert.equal(body.max_completion_tokens,20);assert.equal('companyId' in body,false);assert.equal('tools' in body,false);
+ assert.deepEqual(events[4][1],{outcome:'success',usage:{inputTokens:10,outputTokens:4,totalTokens:14}});
+ await provider.complete({...input,companyId:B});assert.equal(events[7][1].companyId,B);
+});
+test('invalid input, redaction failure and budget refusal never call provider',async()=>{
+ let s=setup({deny:true});assert.deepEqual(await s.provider.complete(input),{ok:false,reason:'budget_exhausted'});assert.equal(s.events.some(e=>e[0]==='fetch'),false);
+ s=setup({redact:()=>{throw Error('private');}});assert.deepEqual(await s.provider.complete(input),{ok:false,reason:'redaction_failed'});assert.equal(s.events.some(e=>e[0]==='reserve'),false);
+ s=setup();assert.deepEqual(await s.provider.complete({...input,companyId:'bad'}),{ok:false,reason:'invalid_input'});assert.deepEqual(s.events,[]);
+});
+test('429 retries once with a fresh reservation; unknown usage never becomes zero',async()=>{
+ let calls=0;const s=setup({fetcher:async()=>++calls===1?new Response('private',{status:429}):response()});
+ assert.equal((await s.provider.complete(input)).ok,true);
+ assert.deepEqual(s.events.filter(e=>e[0]==='reserve').map(e=>e[1].attempt),[1,2]);assert.deepEqual(s.events.filter(e=>e[0]==='settle')[0][1],{outcome:'rate_limited',usage:null});
+ const twice=setup({fetcher:async()=>new Response('private',{status:429})});assert.deepEqual(await twice.provider.complete(input),{ok:false,reason:'rate_limited'});assert.equal(twice.events.filter(e=>e[0]==='fetch').length,2);
+});
+test('timeout and ambiguous network failures are not retried and settle unknown usage',async()=>{
+ let signal;let s=setup({fetcher:async(_url,opts)=>{signal=opts.signal;return new Promise(()=>{});}});
+ assert.deepEqual(await s.provider.complete(input),{ok:false,reason:'unavailable'});assert.equal(signal.aborted,true);assert.equal(s.events.filter(e=>e[0]==='fetch').length,1);assert.deepEqual(s.events.at(-1)[1],{outcome:'unavailable',usage:null});
+ s=setup({fetcher:async()=>{throw Error('private key or body');}});assert.deepEqual(await s.provider.complete(input),{ok:false,reason:'unavailable'});assert.equal(s.events.filter(e=>e[0]==='fetch').length,1);
+});
+test('malformed usage, usage overflow, incomplete response and settlement failure fail closed',async()=>{
+ let s=setup({fetcher:async()=>response({prompt_tokens:1,completion_tokens:1,total_tokens:7})});assert.deepEqual(await s.provider.complete(input),{ok:false,reason:'invalid_response'});assert.equal(s.events.at(-1)[1].usage,null);
+ s=setup({fetcher:async()=>response({prompt_tokens:1,completion_tokens:21,total_tokens:22})});assert.deepEqual(await s.provider.complete(input),{ok:false,reason:'usage_exceeded'});assert.equal(s.events.at(-1)[1].usage.outputTokens,21);
+ s=setup({fetcher:async()=>response(usage,{finish_reason:'tool_calls',message:{content:'unsafe',tool_calls:[{}]}})});assert.deepEqual(await s.provider.complete(input),{ok:false,reason:'incomplete'});assert.equal(s.events.at(-1)[1].usage.totalTokens,14);
+ s=setup({settleError:true});assert.deepEqual(await s.provider.complete(input),{ok:false,reason:'budget_unavailable'});
+});
