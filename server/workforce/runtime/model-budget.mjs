@@ -35,16 +35,22 @@ export function createModelBudgetPort(companyId, transact, policy) {
       const micros = charge(maxInputTokens,maxOutputTokens);
       const inserted = await transact(async db => {
         await lock(db);
+        // Classify the reservation at lock acquisition, not transaction start.
+        // A single UTC bucket is reused even if midnight passes before INSERT.
+        const clock = await db.query("SELECT to_char(clock_timestamp() AT TIME ZONE 'UTC','YYYY-MM-DD') AS budget_day",[]);
+        const day = clock.rows[0]?.budget_day;
+        if (clock.rows.length !== 1 || typeof day !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(day) ||
+            !Number.isFinite(Date.parse(day + "T00:00:00Z")) || new Date(day + "T00:00:00Z").toISOString().slice(0,10) !== day) throw new Error("invalid UTC budget day");
         if (attempt === 2) {
           const previous = await db.query("SELECT 1 FROM public.workforce_model_budget WHERE company_id=$1 AND run_id=$2 AND call_id=$3 AND attempt=1 AND outcome='rate_limited' AND model=$4 AND max_input_tokens=$5 AND max_output_tokens=$6",[companyId,runId,callId,cfg.model,maxInputTokens,maxOutputTokens]);
           if (previous.rows.length !== 1) return false;
         }
-        const sum = await db.query("SELECT COALESCE(SUM(accounted_tokens) FILTER (WHERE run_id=$2),0)::text AS run_tokens, COALESCE(SUM(accounted_micros) FILTER (WHERE run_id=$2),0)::text AS run_micros, COALESCE(SUM(accounted_tokens) FILTER (WHERE budget_day=(transaction_timestamp() AT TIME ZONE 'UTC')::date),0)::text AS day_tokens, COALESCE(SUM(accounted_micros) FILTER (WHERE budget_day=(transaction_timestamp() AT TIME ZONE 'UTC')::date),0)::text AS day_micros FROM public.workforce_model_budget WHERE company_id=$1 AND (run_id=$2 OR budget_day=(transaction_timestamp() AT TIME ZONE 'UTC')::date)",[companyId,runId]);
+        const sum = await db.query("SELECT COALESCE(SUM(accounted_tokens) FILTER (WHERE run_id=$2),0)::text AS run_tokens, COALESCE(SUM(accounted_micros) FILTER (WHERE run_id=$2),0)::text AS run_micros, COALESCE(SUM(accounted_tokens) FILTER (WHERE budget_day=$3::date),0)::text AS day_tokens, COALESCE(SUM(accounted_micros) FILTER (WHERE budget_day=$3::date),0)::text AS day_micros FROM public.workforce_model_budget WHERE company_id=$1 AND (run_id=$2 OR budget_day=$3::date)",[companyId,runId,day]);
         if (sum.rows.length !== 1) throw new Error("missing budget totals");
         const totals = sum.rows[0];
         if (decode(totals.run_tokens)+tokens > BigInt(cfg.maxRunTokens) || decode(totals.run_micros)+micros > BigInt(cfg.maxRunMicros) ||
             decode(totals.day_tokens)+tokens > BigInt(cfg.maxCompanyDayTokens) || decode(totals.day_micros)+micros > BigInt(cfg.maxCompanyDayMicros)) return false;
-        const result = await db.query("INSERT INTO public.workforce_model_budget(company_id,run_id,call_id,attempt,model,max_input_tokens,max_output_tokens,input_price_micros,output_price_micros,accounted_tokens,accounted_micros) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11) ON CONFLICT(company_id,run_id,call_id,attempt) DO NOTHING RETURNING call_id",[...key,cfg.model,maxInputTokens,maxOutputTokens,String(cfg.inputMicrosPerMillion),String(cfg.outputMicrosPerMillion),String(tokens),String(micros)]);
+        const result = await db.query("INSERT INTO public.workforce_model_budget(company_id,run_id,call_id,attempt,model,max_input_tokens,max_output_tokens,input_price_micros,output_price_micros,accounted_tokens,accounted_micros,budget_day) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12::date) ON CONFLICT(company_id,run_id,call_id,attempt) DO NOTHING RETURNING call_id",[...key,cfg.model,maxInputTokens,maxOutputTokens,String(cfg.inputMicrosPerMillion),String(cfg.outputMicrosPerMillion),String(tokens),String(micros),day]);
         return result.rows.length === 1;
       });
       if (!inserted) return null;
