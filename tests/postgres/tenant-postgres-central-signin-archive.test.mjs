@@ -1,6 +1,7 @@
 // Licence: original TitanZero test code. No Mastra or VoltAgent source is copied.
 // Issue #471, PR #625: migration 0039 archives every Central sign-in row before it drops the tables,
-// stops when a verified link is on record, and its down file restores the archived rows.
+// stops when a verified link is on record, its down file restores the archived rows, and only the migration
+// owner can read the archive: desk_app is refused, and row level security leaves it no rows even if granted.
 //
 // The database tests run on a scratch database against a real PostgreSQL (CI job tenant-postgres), as a
 // non-superuser table owner, because FORCE ROW LEVEL SECURITY on desk_central_identity_links hides rows from
@@ -127,6 +128,47 @@ test('the down file restores archived rows, including tables an operator re-crea
   });
 });
 
+test('only the migration owner can read the archive; desk_app is refused even after default and direct grants', { skip: SKIP }, async () => {
+  await withOwnerScratch(async (client) => {
+    // A default privilege that would otherwise hand desk_app every new table the owner creates.
+    await client.query(`ALTER DEFAULT PRIVILEGES GRANT SELECT ON TABLES TO desk_app`);
+    await client.query(`ALTER DEFAULT PRIVILEGES GRANT USAGE, SELECT ON SEQUENCES TO desk_app`);
+    await seed(client, 'revoked');
+    await client.query(up);
+
+    assert.equal(await count(client, 'central_signin_archive'), 6, 'the owner reads every archived row');
+    assert.equal(await count(client, 'central_signin_archive_runs'), 3);
+    const grants = await client.query(`SELECT count(*)::int AS n FROM information_schema.role_table_grants
+      WHERE grantee IN ('desk_app', 'PUBLIC') AND table_name IN ('central_signin_archive', 'central_signin_archive_runs')`);
+    assert.equal(grants.rows[0].n, 0, 'no grant to desk_app or PUBLIC is left');
+    const rls = await client.query(`SELECT relname, relrowsecurity, relforcerowsecurity FROM pg_class
+      WHERE relname IN ('central_signin_archive', 'central_signin_archive_runs') ORDER BY relname`);
+    assert.deepEqual(rls.rows.map((r) => [r.relname, r.relrowsecurity, r.relforcerowsecurity]), [
+      ['central_signin_archive', true, false],
+      ['central_signin_archive_runs', true, false],
+    ]);
+
+    await client.query(`RESET ROLE`);
+    await client.query(`GRANT USAGE ON SCHEMA public TO desk_app`);
+    await client.query(`SET ROLE desk_app`);
+    for (const table of ['central_signin_archive', 'central_signin_archive_runs']) {
+      await assert.rejects(client.query(`SELECT * FROM ${table}`), /permission denied/, `desk_app cannot read ${table}`);
+    }
+
+    // Even a later direct grant by mistake shows desk_app nothing, because no row policy exists.
+    await client.query(`RESET ROLE`);
+    await client.query(`SET ROLE ${OWNER}`);
+    await client.query(`GRANT SELECT ON central_signin_archive, central_signin_archive_runs TO desk_app`);
+    await client.query(`RESET ROLE`);
+    await client.query(`SET ROLE desk_app`);
+    assert.equal(await count(client, 'central_signin_archive'), 0);
+    assert.equal(await count(client, 'central_signin_archive_runs'), 0);
+    await client.query(`RESET ROLE`);
+    await client.query(`SET ROLE ${OWNER}`);
+    assert.equal(await count(client, 'central_signin_archive'), 6, 'the owner still reads everything');
+  });
+});
+
 test('0039 runs cleanly when none of the Central tables exist', { skip: SKIP }, async () => {
   await withOwnerScratch(async (client) => {
     await client.query(up);
@@ -149,4 +191,11 @@ test('text order: row security is relaxed, then the stop, then the archive, then
   assert.match(up, /^BEGIN;/m);
   assert.match(up, /^COMMIT;/m);
   assert.doesNotMatch(down, /DROP TABLE[^;]*central_signin_archive/);
+  const lockdown = at('$lockdown$');
+  assert.ok(lockdown < archive, 'archive tables are locked down before rows are copied in');
+  assert.match(up, /REVOKE ALL ON %s %I FROM desk_app/);
+  assert.match(up, /ALTER TABLE central_signin_archive ENABLE ROW LEVEL SECURITY;/);
+  assert.match(up, /ALTER TABLE central_signin_archive_runs ENABLE ROW LEVEL SECURITY;/);
+  assert.doesNotMatch(up, /central_signin_archive(_runs)? FORCE ROW LEVEL SECURITY/, 'the owner keeps access, so the down file can restore');
+  assert.match(readFileSync(new URL('../../docs/CENTRAL_SIGNIN_ARCHIVE.md', import.meta.url), 'utf8'), /90 days after 0039 ran/);
 });
