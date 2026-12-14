@@ -1,6 +1,8 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
+import { AuthStorage } from "@/lib/auth-storage";
+import { checkedWorkspaceAuthorization, workspaceActorId } from "@/lib/workspace-company-request";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -17,50 +19,57 @@ async function read<T>(path:string):Promise<T>{return (await apiRequest("GET",pa
 const message = (e:unknown) => e instanceof Error ? e.message : typeof e === "string" ? e : "Request failed.";
 const localTime = (s:string|null) => s ? new Date(s).toLocaleString() : "—";
 function ErrorNotice({error}:{error:unknown}){return error?<p role="alert" className="rounded border border-destructive p-3 text-sm text-destructive">{message(error)}</p>:null;}
-function loadRetry(i:Invoice):PaymentRetry {
+function loadRetry(i:Invoice,actorId:string):PaymentRetry {
   try {
     if(!navigator.locks)throw new Error("This browser cannot safely coordinate payment retries. Use a supported secure browser.");
-    return {payment:readPaymentJournal(i,localStorage,sessionStorage),error:null};
+    checkedWorkspaceAuthorization(AuthStorage.getAuthHeader(),i.companyId,actorId);
+    return {payment:readPaymentJournal(i,actorId,localStorage,sessionStorage),error:null};
   } catch(e){return {payment:null,error:message(e)};}
 }
-function InvoiceEditor({invoice:i,refresh,busy}:{invoice:Invoice;refresh:()=>Promise<unknown>;busy:boolean}){
+function InvoiceEditor({invoice:i,refresh,busy,actorId}:{invoice:Invoice;refresh:()=>Promise<unknown>;busy:boolean;actorId:string}){
   const [amount,setAmount]=useState("");
   const [method,setMethod]=useState<PaymentMethod>("cash");
   const [confirm,setConfirm]=useState<InvoiceAction|null>(null);
-  const [retry,setRetry]=useState<PaymentRetry>(()=>loadRetry(i));
+  const [retry,setRetry]=useState<PaymentRetry>(()=>loadRetry(i,actorId));
   const [error,setError]=useState<string|null>(null);
   const [receipt,setReceipt]=useState<string|null>(null);
+  const [receiptWarning,setReceiptWarning]=useState<string|null>(null);
   useEffect(()=>{
-    const sync=()=>setRetry(loadRetry(i));
-    const onStorage=(event:StorageEvent)=>{if(event.key===null||event.key===paymentStorageKey(i.companyId,i.id))sync();};
+    const sync=()=>{
+      const next=loadRetry(i,actorId);setRetry(next);
+      try{checkedWorkspaceAuthorization(AuthStorage.getAuthHeader(),i.companyId,actorId);}catch{setReceipt(null);setReceiptWarning(null);setAmount("");}
+    };
+    const onStorage=()=>sync();
     window.addEventListener("storage",onStorage);window.addEventListener("focus",sync);
     sync();
     return()=>{window.removeEventListener("storage",onStorage);window.removeEventListener("focus",sync);};
-  },[i]);
+  },[i,actorId]);
   const payment=useMutation({
     mutationFn:async(op:{expected:Payment|null;amount:string;method:PaymentMethod})=>{
+      checkedWorkspaceAuthorization(AuthStorage.getAuthHeader(),i.companyId,actorId);
       if(!navigator.locks)throw new Error("Secure payment coordination is unavailable in this browser.");
       return navigator.locks.request(paymentStorageKey(i.companyId,i.id),{mode:"exclusive",ifAvailable:true},async lock=>{
         if(!lock)throw new Error("This invoice is being reconciled in another tab. Refresh before retrying.");
-        return executePaymentAttempt(i,op.expected,localStorage,sessionStorage,async()=>{
-          const fresh=await(await apiRequest("GET",invoiceDetailPath(i.id),undefined,{expectedCompanyId:i.companyId})).json() as {data:Invoice};
+        return executePaymentAttempt(i,actorId,op.expected,localStorage,sessionStorage,async()=>{
+          const fresh=await(await apiRequest("GET",invoiceDetailPath(i.id),undefined,{expectedCompanyId:i.companyId,expectedActorId:actorId})).json() as {data:Invoice};
           return paymentPayload(requireFreshPaymentInvoice(i,fresh.data),op.amount,op.method,crypto.randomUUID());
         },async p=>{
-          const response=await(await apiRequest("POST",invoicePath(i.id,"payments"),p,{expectedCompanyId:i.companyId})).json() as {data:unknown};
+          const response=await(await apiRequest("POST",invoicePath(i.id,"payments"),p,{expectedCompanyId:i.companyId,expectedActorId:actorId})).json() as {data:unknown};
           return paymentReceipt(response.data,i);
         });
       });
     },
-    onSuccess:async(id)=>{
-      setReceipt(id);setRetry(loadRetry(i));setAmount("");
+    onSuccess:async(result)=>{
+      const retryState=loadRetry(i,actorId);setRetry(retryState);setAmount("");
+      try{checkedWorkspaceAuthorization(AuthStorage.getAuthHeader(),i.companyId,actorId);setReceipt(result.receiptId);setReceiptWarning(result.warning);}catch{setReceipt(null);setReceiptWarning(null);}
       await refresh();
     },
-    onError:async()=>{setRetry(loadRetry(i));await refresh();},
+    onError:async()=>{setRetry(loadRetry(i,actorId));await refresh();},
     retry:false,
   });
   const status=useMutation({
     mutationFn:async(action:InvoiceAction)=>{
-      const response=await(await apiRequest("PATCH",invoicePath(i.id,"status"),{action},{expectedCompanyId:i.companyId})).json() as {data:Invoice};
+      const response=await(await apiRequest("PATCH",invoicePath(i.id,"status"),{action},{expectedCompanyId:i.companyId,expectedActorId:actorId})).json() as {data:Invoice};
       const row=scopedRows([response.data],i.companyId)[0];
       if(row.id!==i.id)throw new Error("Invoice response changed.");
       invoiceBalance(row);
@@ -70,8 +79,9 @@ function InvoiceEditor({invoice:i,refresh,busy}:{invoice:Invoice;refresh:()=>Pro
   });
   const locked=busy||payment.isPending||status.isPending;
   const record=(e:FormEvent)=>{
-    e.preventDefault();if(locked)return;setError(null);setReceipt(null);
+    e.preventDefault();if(locked)return;setError(null);setReceipt(null);setReceiptWarning(null);
     try{
+      checkedWorkspaceAuthorization(AuthStorage.getAuthHeader(),i.companyId,actorId);
       if(retry.error)throw new Error(retry.error);
       // Never silently turn an explicit retry into a new payment, or a new
       // payment into a retry discovered in a different tab.
@@ -110,9 +120,10 @@ function InvoiceEditor({invoice:i,refresh,busy}:{invoice:Invoice;refresh:()=>Pro
     {!retry.payment&&!retry.error&&(confirm?<div className="space-y-2 rounded border p-3"><p>Confirm: {labels[confirm]}. This records the invoice status only; no message or refund is sent.</p><div className="flex gap-2"><Button disabled={locked||!actions.includes(confirm)} onClick={()=>status.mutate(confirm)}>Confirm</Button><Button variant="outline" disabled={locked} onClick={()=>setConfirm(null)}>Back</Button></div></div>:<div className="flex flex-wrap gap-2">{actions.map(a=><Button key={a} variant="outline" disabled={locked} onClick={()=>setConfirm(a)}>{labels[a]}</Button>)}</div>)}
     <ErrorNotice error={status.error}/><ErrorNotice error={error}/><ErrorNotice error={retry.error}/><ErrorNotice error={payment.error}/>
     {receipt&&<p role="status" className="break-all text-sm">Recorded payment receipt: {receipt}</p>}
+    <ErrorNotice error={receiptWarning}/>
     {(canRecordPayment(i)||retry.payment||retry.error)&&<form onSubmit={record} className="space-y-3 border-t pt-4">
       <h3 className="font-semibold">Record payment received</h3>
-      <p className="text-sm text-muted-foreground">Only record money already received. This does not charge a card, transfer funds or independently confirm bank settlement. Pending receipts are saved in this browser; reconcile them before using another device or clearing browser data.</p>
+      <p className="text-sm text-muted-foreground">Only record money already received. This does not charge a card, transfer funds or independently confirm bank settlement. Pending receipts are saved for the originating user in this browser. Reconcile before changing devices or clearing browser data. Payment entry requires a secure browser supporting Web Locks and local storage.</p>
       {retry.payment?<p role="status" className="text-sm">Pending receipt: {quoteMoney(retry.payment.amountCents,retry.payment.currency)} · {retry.payment.method.replaceAll("_"," ")}. Saved in this browser until confirmed. Retry the exact same request to avoid duplicate recording.</p>:<>
         <Label className="grid gap-2">Amount ({i.currency})<Input inputMode="decimal" value={amount} onChange={e=>setAmount(e.target.value)} required disabled={locked||!!retry.error}/></Label>
         <Label className="grid gap-2">Method<select className="h-11 rounded border bg-background px-3" value={method} onChange={e=>setMethod(e.target.value as PaymentMethod)} disabled={locked||!!retry.error}>{paymentMethods.map(m=><option key={m} value={m}>{m.replaceAll("_"," ")}</option>)}</select></Label>
@@ -121,7 +132,7 @@ function InvoiceEditor({invoice:i,refresh,busy}:{invoice:Invoice;refresh:()=>Pro
     </form>}
   </Card>;
 }
-function Workspace({companyId}:{companyId:string}){
+function Workspace({companyId,actorId}:{companyId:string;actorId:string}){
   const client=useQueryClient();
   const [selected,setSelected]=useState<string|null>(null);
   const [offset,setOffset]=useState(0);
@@ -144,7 +155,7 @@ function Workspace({companyId}:{companyId:string}){
   const refresh=()=>Promise.all([client.invalidateQueries({queryKey:["business-invoices",companyId]}),client.invalidateQueries({queryKey:["business-invoice-detail",companyId]})]);
   const create=useMutation({
     mutationFn:async(op:{id:string;body:ReturnType<typeof duePayload>})=>{
-      const result=await(await apiRequest("POST",quoteInvoicePath(op.id),op.body,{expectedCompanyId:companyId})).json() as {data:{created:boolean;invoice:Invoice}};
+      const result=await(await apiRequest("POST",quoteInvoicePath(op.id),op.body,{expectedCompanyId:companyId,expectedActorId:actorId})).json() as {data:{created:boolean;invoice:Invoice}};
       const i=scopedRows([result.data.invoice],companyId)[0];
       if(i.quoteId!==op.id||typeof result.data.created!=="boolean")throw new Error("Invoice response changed.");
       invoiceBalance(i);return result.data;
@@ -182,7 +193,7 @@ function Workspace({companyId}:{companyId:string}){
       {invoices.isPending&&<p role="status">Loading invoices…</p>}
       {invoices.isSuccess&&invoices.data.length===0&&<p>No invoices on this page.</p>}
       {invoices.isSuccess&&invoices.data.map(i=><button key={i.id} type="button" disabled={create.isPending} aria-pressed={selected===i.id} className="block w-full rounded border p-3 text-left hover:bg-muted" onClick={()=>setSelected(i.id)}><span className="block font-medium break-words">{jobs.data?.find(j=>j.id===i.workOrderId)?.title??"Invoice "+i.id.slice(0,8)}</span><span className="text-sm">{i.status==="sent"?"Issued":i.status} · {quoteMoney(i.totalCents,i.currency)}</span></button>)}
-    </Card>{chosen?<InvoiceEditor key={chosen.id} invoice={chosen} refresh={refresh} busy={busy||detail.isFetching}/>:<Card className="space-y-2 p-6"><ErrorNotice error={detail.error}/>{detail.isFetching?<p role="status">Loading invoice…</p>:<p>Select an invoice to view status and record received payments.</p>}</Card>}</div>
+    </Card>{chosen?<InvoiceEditor key={chosen.id} invoice={chosen} actorId={actorId} refresh={refresh} busy={busy||detail.isFetching}/>:<Card className="space-y-2 p-6"><ErrorNotice error={detail.error}/>{detail.isFetching?<p role="status">Loading invoice…</p>:<p>Select an invoice to view status and record received payments.</p>}</Card>}</div>
   </div>;
 }
 export default function BusinessInvoicesPage(){
@@ -191,5 +202,7 @@ export default function BusinessInvoicesPage(){
   if(companies.isError)return <div className="space-y-3"><ErrorNotice error={companies.error}/><Button onClick={()=>void companies.refetch()}>Try again</Button></div>;
   const active=companies.data?.companies.find(c=>c.id===companies.data?.activeCompanyId);
   if(!active||!canRemoveCustomer(active.role))return <p role="alert">A company owner or administrator is required to manage service invoices.</p>;
-  return <Workspace key={active.id} companyId={active.id}/>;
+  let actorId:string;
+  try{actorId=workspaceActorId(AuthStorage.getAuthHeader(),active.id);}catch(e){return <ErrorNotice error={e}/>;}
+  return <Workspace key={active.id+":"+actorId} companyId={active.id} actorId={actorId}/>;
 }
