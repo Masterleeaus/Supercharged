@@ -1,5 +1,6 @@
 // Trusted HTTP boundary. Authentication middleware must populate req.user.
 // Every operation and its audit receipt share the restricted transaction.
+import {isUnchangedBusinessRow} from './business-mutation-result.mjs';
 const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const validId=v=>typeof v==='string'&&UUID.test(v);
 const conflicts=new Set([
@@ -31,7 +32,7 @@ export function businessHandler({transact,parse,run,action=null,resource=null,sh
     const data=await run(client,companyId,input);
     if(data==null)throw new BusinessHttpError(404,'Record not found');
     // Replay-aware routes explicitly distinguish a committed mutation from a successful no-op.
-    if(action && shouldAudit(data,input)){
+    if(action && !isUnchangedBusinessRow(data) && shouldAudit(data,input)){
      const id=resource(data,input);
      if(!validId(id))throw Error('Missing audit resource');
      await client.query('SELECT public.business_append_audit($1,$2,$3,$4)',[companyId,actor,action,id]);
