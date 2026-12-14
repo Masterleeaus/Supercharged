@@ -5,6 +5,7 @@ import { authenticateToken } from "../../middleware/auth";
 import { withTenant } from "../../infrastructure/database/tenant-context";
 import { logger } from "../../utils/logger";
 import { businessHandler, BusinessHttpError } from "../../modules/business/business-http.mjs";
+import { unchangedBusinessRow } from "../../modules/business/business-mutation-result.mjs";
 import { listServices, createService, replaceService } from "../../modules/business/service-catalogue.mjs";
 import { planQuoteTransition } from "../../modules/business/quote-lifecycle.mjs";
 import { createCatalogueQuote, quoteProjection } from "../../modules/business/quote-create-store.mjs";
@@ -95,7 +96,7 @@ export function registerBusinessWorkflowRoutes(app: Express): void {
     const q=await lockQuoteForTransition(c,co,i.quoteId,i.status);
     if(!q)return null;
     const plan=planQuoteTransition(co,q,i.status,q.transactionTime);
-    if(!plan){const {transactionTime,...row}=q;return row;}
+    if(!plan){const {transactionTime,...row}=q;return unchangedBusinessRow(row);}
     // 0047 owns sent_at; do not round-trip PostgreSQL microseconds through JS Date.
     return (await c.query('UPDATE estimates SET status=$3,updated_at=now() WHERE company_id=$1 AND id=$2 RETURNING '+quoteColumns,[co,i.quoteId,plan.status])).rows[0]??null;
   },"business.quote.transition");

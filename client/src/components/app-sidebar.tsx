@@ -69,6 +69,7 @@ export function AppSidebar() {
     { title: t("nav.customers", { defaultValue: "Customers" }), url: "/app/customers", icon: UserCheck },
     { title: t("nav.businessServices", { defaultValue: "Services" }), url: "/app/services", icon: Wrench },
     { title: t("nav.businessQuotes", { defaultValue: "Quotes" }), url: "/app/quotes", icon: BookOpen },
+    { title: t("nav.businessJobs", { defaultValue: "Jobs" }), url: "/app/jobs", icon: Wrench },
   ];
 
   const buildItems = [

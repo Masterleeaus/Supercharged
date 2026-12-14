@@ -104,6 +104,7 @@ try{
  await call('POST',qp+'/job',owner,{title:'Clean'},409);
  await call('PATCH',qp+'/status',other,{status:'sent'},404);
  await call('PATCH',qp+'/status',owner,{status:'sent'});
+ await call('PATCH',qp+'/status',owner,{status:'sent'}); // exact replay must not append a receipt
  await call('PATCH',qp+'/status',owner,{status:'approved'});
  const [j1,j2]=await Promise.all([call('POST',qp+'/job',owner,{title:'Clean'}),call('POST',qp+'/job',owner,{title:'Clean'})]);
  assert.equal(j1.id,j2.id);assert.equal(Number(j1.created)+Number(j2.created),1);
@@ -115,14 +116,19 @@ try{
  await call('PATCH',vp+'/assignment',owner,{userId:X},409);
  await call('PATCH',vp+'/assignment',other,{userId:X},404);
  await call('PATCH',vp+'/assignment',owner,{userId:U});
+ await call('PATCH',vp+'/assignment',owner,{userId:U}); // exact replay must not append a receipt
  await call('PATCH',j+'/status',owner,{status:'scheduled'});
+ await call('PATCH',j+'/status',owner,{status:'scheduled'}); // exact replay must not append a receipt
  await call('PATCH',vp+'/status',owner,{status:'arrived'});
+ await call('PATCH',vp+'/status',owner,{status:'arrived'}); // exact replay must not append a receipt
  await call('PATCH',j+'/status',owner,{status:'in_progress'});
  await call('PATCH',vp+'/status',owner,{status:'in_progress'});
  await call('PATCH',vp+'/status',owner,{status:'completed'},409);
  await call('PATCH',j+'/status',owner,{status:'completed'},409);
  await call('PATCH',vp+'/status',owner,{status:'completed',completionNote:'Service completed'});
+ await call('PATCH',vp+'/status',owner,{status:'completed',completionNote:'Service completed'}); // exact replay must not append a receipt
  await call('PATCH',j+'/status',owner,{status:'completed'});
+ await call('PATCH',j+'/status',owner,{status:'completed'}); // exact replay must not append a receipt
  const [i1,i2]=await Promise.all([call('POST',qp+'/invoice',owner,{}),call('POST',qp+'/invoice',owner,{})]);
  const invoice=i1.invoice;
  assert.equal(invoice.id,i2.invoice.id);assert.equal(Number(i1.created)+Number(i2.created),1);assert.equal(invoice.totalCents,16500);

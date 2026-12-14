@@ -489,8 +489,10 @@ export default function LoginPage() {
             {/* Logo - Use white logo (logo_url_dark) for dark background */}
             <Link href="/">
               <div className="flex items-center gap-3 cursor-pointer" data-testid="link-logo">
-                {branding.logo_url_dark && (
-                  <img src={branding.logo_url_dark} alt={branding.app_name} className="h-10" />
+                {(branding.logo_url_dark || currentLogo) ? (
+                  <img src={branding.logo_url_dark || currentLogo || undefined} alt={branding.app_name} className="h-10" />
+                ) : (
+                  <span className="text-2xl font-semibold text-white">{branding.app_name}</span>
                 )}
               </div>
             </Link>
@@ -584,8 +586,10 @@ export default function LoginPage() {
                 <CardHeader className="text-center pb-2">
                   {/* Mobile logo */}
                   <div className="lg:hidden flex justify-center mb-4">
-                    {currentLogo && (
+                    {currentLogo ? (
                       <img src={currentLogo} alt={branding.app_name} className="h-10" />
+                    ) : (
+                      <span className="text-xl font-semibold">{branding.app_name}</span>
                     )}
                   </div>
 
