@@ -1,3 +1,5 @@
+> **Architecture note — 14 December 2026:** This file contains historical Desk/Synced hostnames and earlier status snapshots. They describe code and prior observations only; they are not current public URLs or separate product boundaries. Current public site: https://titanzero.io. Current Supercharged login/workspace entry: https://titanzero.pro. Supercharged is the only business application. Central/Logto are retired from the target architecture; Sorted/Scheduled/Skilled are donor repositories. See [README](README.md), [#615](https://github.com/Masterleeaus/Supercharged/issues/615) and [current architecture](docs/UNIFIED_WORKSPACE_ARCHITECTURE.md).
+
 # Desk module status
 
 Date: 13 December 2026. Refreshed against origin/main at ce12b00 (PR #600). The "Changes since 15 November" section below was checked by reading code and by the CI run on that commit (40 of 40 checks passed). Sections after it are carried over from the 15 November refresh at 41d034a: their file line numbers may have moved, and anything there that conflicts with the new section is out of date.
