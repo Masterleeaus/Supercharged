@@ -39,6 +39,12 @@ Items marked **REVIEW** need the owner's decision before this is merged.
 - D6. State machine: confirmed to cancelled; waitlisted to confirmed or cancelled; cancelled is terminal. The PHP never
   checked transitions, so this is new. A transition that is not allowed returns 409.
 - D7. No reschedule operation. The PHP runtime had none. `booking-agent` has a reschedule, but for a remote provider.
+  Update (#630): the reschedule rules from Scheduled are in `reschedule-policy.ts` (confirmed only, future, at most
+  366 days ahead, no conflict with itself). `service.reschedule()` uses them: body `local_start` (calendar
+  timezone, keeps the length, refuses DST-gap and repeated times) or `starts_at` + `ends_at`. The new time must sit inside
+  working hours. Storage moves the row only while it is still confirmed and still starts where the caller read it
+  (compare-and-set), so two moves never both win. Event: `appointment.rescheduled`. The routes PATCH takes `startsAt` +
+  `endsAt` together, without `status`.
 - D8. **REVIEW: overlap rule.** Two intervals conflict when `a.start < b.end + buffer AND b.start < a.end + buffer`.
   This means a gap of at least `buffer_minutes` is required. The buffer is new (the PHP had none); the default is 0.
   The rule is chosen so the DB exclusion constraint can express it (see D16). UNVERIFIED against Postgres: the constraint is a draft and has not been run.
@@ -193,3 +199,68 @@ Files: `../db/bookings.ts` (tables), `drizzle-booking-storage.ts` (storage), `se
 - DZ13. **Not done.** No migration is applied (a draft exists, see DZ3 (b)), no database run, no transaction tested against Postgres (the tests render SQL and
   check the buffer math, but do not execute). The EXCLUDE constraint is not checked. Run the migration against a
   scratch Postgres with `btree_gist` before merge.
+
+## Rules from the Scheduled donor (#630)
+
+Source: Masterleeaus/Scheduled `d0e1539` (MIT, Titan Zero), native engine and booking sidecar. Behaviour only, rewritten.
+Map: `docs/AI_EXECUTION/SCHEDULED_MIGRATION_MAP.md` (PR #642).
+
+- S1. `local-time.ts`: a customer's start is a local time in a place-based IANA zone. Offset names (`UTC+10`,
+  `Etc/GMT-10`) are refused. A start in a DST gap or repeated at fall-back is refused with 422, never guessed.
+  Working-hours windows keep the lenient `zonedWallTimeToInstant`.
+- S2. `idempotency.ts`: keys are 8 to 100 of `A-Z a-z 0-9 . _ : -` (Scheduled native rule). The fingerprint is
+  sha256 of canonical JSON over company, operation, actor and body. Same fingerprint replays the stored result;
+  another fingerprint is 409. Storing the key needs a column, so wiring waits for the canonical booking table decision.
+- S3. `reschedule-policy.ts`: see D7 update.
+
+## Staff and prices (#630)
+
+Open for review. Each was the best option I could see; say if any should change.
+
+- SP1. **Price from the catalogue only.** A booking names `service_id` (business_services, 0046). The server sets
+  `price_cents` and `currency` from that row. A price or currency in the request is an unknown field and refused.
+- SP2. **Fixed price needs the service's length.** A fixed service must be booked for exactly `duration_minutes`.
+  Hourly is `rate_cents` per hour times the booking length, rounded to the nearest cent (half up).
+- SP3. **Inactive service:** 422. A service of another company or a missing one: 404, the same answer, so nothing leaks.
+- SP4. **Service id is not stored on the booking.** 0052 has no column for it and the price is the snapshot. If the
+  quote handoff (#668) needs the service later, a `service_id` column is a small follow-up migration.
+- SP5. **Staff must be an active, undeleted member of the company**, checked by the service (422) and again by the
+  0052 trigger for desk_app. The check runs the 0052 SECURITY DEFINER function; outside withTenant() the storage sets
+  `app.company_id` for that one transaction, and never overrides one that is already set.
+- SP6. **One person cannot be in two places.** A confirmed booking with staff is checked against that person's other
+  confirmed bookings on every calendar of the company, using the new booking's calendar buffer. In Postgres the
+  storage takes a transaction lock for the person after the calendar row lock (always calendar first, then staff), so
+  two bookings for the same person on different calendars run one at a time. The database exclusion stays per calendar.
+- SP7. **Moves and promotions keep the staff check.** A waitlisted booking promoted to confirmed, or a moved booking,
+  is checked for the person too. A priced booking keeps its length when it moves (422 otherwise), so the stored price
+  still matches. Changing length means cancel and book again.
+- SP8. **The repeat-request fingerprint covers service and staff**, so the same key with another person is a 409.
+- SP9. **Availability for one person.** `getAvailability` takes optional `staff_user_id` and `service_id`. With staff,
+  that person's confirmed bookings on other calendars are busy too, widened by this calendar's buffer, and show in
+  `busy` (times only). With a service, the slot length is the service's duration; a fixed service with a different
+  `duration_minutes` is refused (422), an hourly one keeps the length asked for.
+- SP10. **Holds not started.** The Scheduled map leaves "holds in MVP or deferred" to ChatGPT. The table exists in
+  0052; the service waits for that call.
+
+## Service link for the quote handoff (#630, #668)
+
+- SL1. **The booking keeps its service and version (replaces SP4).** PR #668 asked for a canonical service id and an
+  immutable price version on the booking, so the quote does not have to match on price. Migration 0053 adds
+  `service_id` (composite key to `business_services (company_id, id)`, so only the same company's service) and
+  `service_version` (the catalogue `version` when the booking was made). Both null or both set, and a booking with a
+  service always has a price.
+- SL2. **Separate migration, 0053.** The booking tables are now 0052, appended after the published 0051 (Zero's
+  correction on #677), and the service link is 0053. #668's `0052_booking_quote_link` needs the next free number.
+- SL3. **Fixed once set.** A trigger refuses any change to the service, version, price or currency of a booking that
+  has a service, and refuses adding a service later. A different service or price is a new booking. Moves and
+  cancels still work, because they keep these fields.
+- SL4. **The version is not re-checked at insert.** The service reads the catalogue row and stores the version it
+  priced with. A catalogue edit that lands in between gives the booking the older version, which is still the version
+  that priced it.
+- SL5. **Down refuses while any booking names a service** (55000), so the link is never silently lost.
+- SL6. **Holds deferred for the first release (replaces SP10).** The Scheduled map defers holds unless Front Desk
+  connected mode needs them. #477 asks only for the booking handoff, not a checkout hold, and the scheduling agent is
+  parked. The 0052 table stays unused until someone needs it.
+- SL7. **Test isolation.** `tenant-postgres-chatbot.test.mjs` reset its tables with `TRUNCATE ... CASCADE`, which also
+  emptied the booking tables while the booking test file was running in parallel, and caused deadlocks. It now
+  deletes its own tables, child tables first. Behaviour of the tests is the same.

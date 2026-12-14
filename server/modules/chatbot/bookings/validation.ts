@@ -24,6 +24,9 @@ export class BookingValidationError extends ChatbotError {
   }
 }
 
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+/** Same characters as a users.id or an actor name. Keeps odd input out of the query. */
+const STAFF_ID_RE = /^[A-Za-z0-9._:@-]{1,128}$/;
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const E164_RE = /^\+[1-9]\d{1,14}$/;
 const MAX_METADATA_BYTES = 4096;
@@ -41,6 +44,10 @@ export interface AppointmentInput {
   startsAt: Date;
   endsAt: Date;
   metadata: Record<string, unknown> | null;
+  /** business_services.id (#630). The price comes from this row on the server; the caller never sends one. */
+  serviceId: string | null;
+  /** users.id of the staff member the booking is with (#630). */
+  staffUserId: string | null;
 }
 
 export interface RangeQuery {
@@ -204,6 +211,8 @@ export function validateAppointmentInput(input: unknown, now: Date): Appointment
       "starts_at",
       "ends_at",
       "metadata",
+      "service_id",
+      "staff_user_id",
     ],
     issues,
   );
@@ -226,8 +235,14 @@ export function validateAppointmentInput(input: unknown, now: Date): Appointment
   }
   if (startsAt && startsAt.getTime() < now.getTime()) issues.push("starts_at must not be in the past");
   const metadata = readMetadata(body, issues);
+  const serviceId = readText(body, "service_id", 36, issues, false);
+  if (serviceId !== null && !UUID_RE.test(serviceId)) issues.push("service_id must be a UUID");
+  const staffUserId = readText(body, "staff_user_id", 128, issues, false);
+  if (staffUserId !== null && !STAFF_ID_RE.test(staffUserId)) issues.push("staff_user_id is not a valid id");
   throwIfIssues(issues);
   return {
+    serviceId: serviceId === null ? null : serviceId.toLowerCase(),
+    staffUserId,
     calendarId,
     conversationId,
     customerName,
@@ -237,6 +252,70 @@ export function validateAppointmentInput(input: unknown, now: Date): Appointment
     endsAt: endsAt as Date,
     metadata,
   };
+}
+
+export type RescheduleInput =
+  | { kind: "instants"; startsAt: Date; endsAt: Date }
+  | { kind: "local"; localStart: string };
+
+/**
+ * Body of a reschedule (#630). Either starts_at and ends_at (ISO 8601 with an offset), or local_start
+ * ("YYYY-MM-DDTHH:MM" in the calendar's timezone), which keeps the booking's length. Not both.
+ */
+export function validateRescheduleInput(input: unknown): RescheduleInput {
+  const issues: string[] = [];
+  const obj = asObject(input, issues, "reschedule");
+  if (!obj) throwIfIssues(issues);
+  const body = obj as Obj;
+  rejectUnknownKeys(body, ["starts_at", "ends_at", "local_start"], issues);
+  const hasInstants = body.starts_at !== undefined || body.ends_at !== undefined;
+  const hasLocal = body.local_start !== undefined;
+  if (hasInstants && hasLocal) issues.push("send either starts_at and ends_at, or local_start, not both");
+  if (!hasInstants && !hasLocal) issues.push("starts_at and ends_at, or local_start, is required");
+  throwIfIssues(issues);
+  if (hasLocal) {
+    if (typeof body.local_start !== "string") issues.push("local_start must be a string");
+    throwIfIssues(issues);
+    return { kind: "local", localStart: body.local_start as string };
+  }
+  const startsAt = readInstant(body, "starts_at", issues);
+  const endsAt = readInstant(body, "ends_at", issues);
+  if (startsAt && endsAt) {
+    const minutes = (endsAt.getTime() - startsAt.getTime()) / 60_000;
+    if (minutes <= 0) issues.push("ends_at must be after starts_at");
+    else if (minutes < MIN_DURATION_MINUTES || minutes > MAX_DURATION_MINUTES) {
+      issues.push(`appointment length must be ${MIN_DURATION_MINUTES} to ${MAX_DURATION_MINUTES} minutes`);
+    }
+  }
+  throwIfIssues(issues);
+  return { kind: "instants", startsAt: startsAt as Date, endsAt: endsAt as Date };
+}
+
+export interface AvailabilityQuery extends RangeQuery {
+  /** Free time of this staff member across every calendar of the company (#630). */
+  staffUserId: string | null;
+  /** Slot length from this catalogue service (#630). */
+  serviceId: string | null;
+  /** True when the caller sent duration_minutes, so a service length can be checked against it. */
+  durationGiven: boolean;
+}
+
+/** Availability query (#630): the range query plus optional staff_user_id and service_id. */
+export function validateAvailabilityQuery(input: unknown): AvailabilityQuery {
+  const issues: string[] = [];
+  const obj = asObject(input, issues, "query");
+  if (!obj) throwIfIssues(issues);
+  const body = { ...(obj as Obj) };
+  const staffUserId = readText(body, "staff_user_id", 128, issues, false);
+  if (staffUserId !== null && !STAFF_ID_RE.test(staffUserId)) issues.push("staff_user_id is not a valid id");
+  const serviceId = readText(body, "service_id", 36, issues, false);
+  if (serviceId !== null && !UUID_RE.test(serviceId)) issues.push("service_id must be a UUID");
+  throwIfIssues(issues);
+  const durationGiven = body.duration_minutes !== undefined && body.duration_minutes !== null;
+  delete body.staff_user_id;
+  delete body.service_id;
+  const range = validateRangeQuery(body);
+  return { ...range, staffUserId, serviceId: serviceId === null ? null : serviceId.toLowerCase(), durationGiven };
 }
 
 export function validateRangeQuery(input: unknown, maxDays = MAX_RANGE_DAYS): RangeQuery {
