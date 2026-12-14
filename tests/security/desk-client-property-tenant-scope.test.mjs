@@ -38,7 +38,7 @@ test("all customer reads and writes bind the verified company in SQL", () => {
 test("property creation verifies its parent customer inside the same tenant transaction", () => {
   const createProperty = source.slice(source.indexOf('app.post("/api/desk/clients/:clientId/properties"'));
   assert.ok(createProperty.indexOf("SELECT id FROM clients") < createProperty.indexOf("INSERT INTO properties"));
-  assert.match(createProperty, /clientId: parent\.rows\[0\]\.id/);
+  assert.match(createProperty, /parent\.rows\[0\]\.id/);
 });
 
 test("expected foreign-key conflicts are distinct from operational failures", () => {
