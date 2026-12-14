@@ -609,11 +609,11 @@ test('0053: applying it twice changes nothing, and the down file refuses while b
   }
 });
 
-/* ---------- 0055: staff weekly hours and time off ---------- */
+/* ---------- 0056: staff weekly hours and time off ---------- */
 
 const TUESDAY_9_TO_5 = JSON.stringify({ tuesday: { enabled: true, start: '09:00', end: '17:00' } });
 
-test('0055: desk_app writes hours and time off only for active staff of its own company', { skip: !enabled }, async () => {
+test('0056: desk_app writes hours and time off only for active staff of its own company', { skip: !enabled }, async () => {
   const f = await setup();
   try {
     const hours = (c, staff) => c.query(
@@ -649,7 +649,7 @@ test('0055: desk_app writes hours and time off only for active staff of its own 
   }
 });
 
-test('0055: each company sees only its own staff hours and time off', { skip: !enabled }, async () => {
+test('0056: each company sees only its own staff hours and time off', { skip: !enabled }, async () => {
   const f = await setup();
   try {
     await f.pool.query(
@@ -674,7 +674,7 @@ test('0055: each company sees only its own staff hours and time off', { skip: !e
   }
 });
 
-test('0055 service: staff hours and time off shape availability and bookings on the Drizzle storage', { skip: !enabled }, async () => {
+test('0056 service: staff hours and time off shape availability and bookings on the Drizzle storage', { skip: !enabled }, async () => {
   const f = await serviceSetup();
   try {
     const cal = await serviceCalendar(f.service);
@@ -708,7 +708,7 @@ test('0055 service: staff hours and time off shape availability and bookings on 
   }
 });
 
-test('0055 service: time off and a booking racing for the same hour never both slip through', { skip: !enabled }, async () => {
+test('0056 service: time off and a booking racing for the same hour never both slip through', { skip: !enabled }, async () => {
   const f = await serviceSetup();
   try {
     const cal = await serviceCalendar(f.service);
@@ -733,11 +733,11 @@ test('0055 service: time off and a booking racing for the same hour never both s
   }
 });
 
-test('0055: applying it twice changes nothing, and the down file refuses while rows are stored', { skip: !enabled }, async () => {
+test('0056: applying it twice changes nothing, and the down file refuses while rows are stored', { skip: !enabled }, async () => {
   const f = await setup();
   const c = await f.pool.connect();
   try {
-    const up = readFileSync(new URL('../../migrations/0055_chatbot_booking_staff_hours.sql', import.meta.url), 'utf8');
+    const up = readFileSync(new URL('../../migrations/0056_chatbot_booking_staff_hours.sql', import.meta.url), 'utf8');
     await c.query(up);
     const { rows: policies } = await f.pool.query(
       `SELECT count(*)::int AS n FROM pg_policies
@@ -746,7 +746,7 @@ test('0055: applying it twice changes nothing, and the down file refuses while r
     await f.pool.query(
       `INSERT INTO chatbot_booking_staff_time_off (company_id, staff_user_id, starts_at, ends_at)
        VALUES ($1, $2, '2026-12-29T00:00:00Z', '2026-12-29T08:00:00Z')`, [A, STAFF]);
-    const down = readFileSync(new URL('../../migrations/0055_chatbot_booking_staff_hours.down.sql', import.meta.url), 'utf8');
+    const down = readFileSync(new URL('../../migrations/0056_chatbot_booking_staff_hours.down.sql', import.meta.url), 'utf8');
     await rejects(c.query(down), '55000');
     await c.query('ROLLBACK');
     const { rows } = await f.pool.query(`SELECT to_regclass('public.chatbot_booking_staff_time_off') IS NOT NULL AS kept`);

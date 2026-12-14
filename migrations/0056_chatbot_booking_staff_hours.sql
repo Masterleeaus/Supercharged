@@ -9,11 +9,11 @@
 --
 -- The booking service enforces both when it offers, books, confirms or moves a booking. The database keeps the rows
 -- inside one company and limits writers to active staff of that company, as 0052 does for bookings.
--- Runs after 0052 (chatbot_booking_staff_is_active). 0054 is PR #668's booking quote link.
+-- Runs after 0052 (chatbot_booking_staff_is_active). 0054 booking quote link and 0055 fresh-install parity precede this migration.
 BEGIN;
 DO $guard$ BEGIN
  IF to_regprocedure('public.chatbot_booking_staff_is_active(uuid, text)') IS NULL THEN
-  RAISE EXCEPTION '0055 needs chatbot_booking_staff_is_active (0052)';
+  RAISE EXCEPTION '0056 needs chatbot_booking_staff_is_active (0052)';
  END IF;
 END $guard$;
 

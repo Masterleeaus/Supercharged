@@ -66,3 +66,23 @@ test('cross-company, wrong-parent, duplicate and missing snapshots fail closed',
   assert.throws(() => assertJobCompletion(A, job('in_progress'), [done()], [], undefined), /snapshot/);
   assert.throws(() => planVisitTransition(A, job(), visit(), 'arrived', new Date(NaN)), /timestamp/);
 });
+
+test('draft visit activity and completion before parent start are refused', () => {
+  for (const [from,to] of [['scheduled','arrived'],['arrived','in_progress'],['in_progress','completed']]) {
+    assert.throws(() => planVisitTransition(A, job('draft'), visit(from), to, now), /Schedule job/);
+  }
+  assert.throws(() => planVisitTransition(A, job('scheduled'), visit('in_progress'), 'completed', now), /Start job/);
+  assert.deepEqual(planVisitTransition(A, job('draft'), visit(), 'cancelled', now), {status:'cancelled'});
+});
+test('historical stranded visits permit explicit parent recovery, not evidence bypass', () => {
+  for (const status of ['arrived','in_progress','completed']) {
+    const rows=[visit(status)];
+    assert.deepEqual(planJobTransition(A, job('draft'), 'scheduled', now, snapshot(rows)), {status:'scheduled'});
+    assert.deepEqual(planJobTransition(A, job('scheduled'), 'in_progress', now, snapshot(rows)), {status:'in_progress'});
+    assert.throws(() => planJobTransition(A, job('draft'), 'scheduled', now, snapshot([visit(status,{assignedUserId:null})])), /visit required/i);
+  }
+  assert.throws(() => planJobTransition(A, job('draft'), 'scheduled', now, snapshot([visit('cancelled')])), /visit required/i);
+  assert.throws(() => planJobTransition(A, job('draft'), 'completed', now, snapshot([done()])), /transition/);
+  assert.throws(() => planJobTransition(A, job('in_progress'), 'completed', now, snapshot([visit('completed')])), /evidence/);
+  assert.deepEqual(planJobTransition(A, job('in_progress'), 'completed', now, snapshot([done()])), {status:'completed',completedAt:now});
+});

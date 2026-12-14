@@ -50,7 +50,7 @@ export function isPlanLevel(value: unknown): value is PlanLevel {
 
 /** True when the timestamp is Unix seconds inside the signature window. */
 export function freshTimestamp(timestamp: string, nowSeconds: number): boolean {
- return TIMESTAMP_PATTERN.test(timestamp) && Math.abs(nowSeconds - Number(timestamp)) <= SIGNATURE_WINDOW_S;
+ return Number.isSafeInteger(nowSeconds) && nowSeconds >= 0 && TIMESTAMP_PATTERN.test(timestamp) && Math.abs(nowSeconds - Number(timestamp)) <= SIGNATURE_WINDOW_S;
 }
 
 /** Features the plugin can call, and the consent scopes each one needs (plugin: TZFD_AI_Connector::features()). */
@@ -126,7 +126,7 @@ export function verifyRequestSignature(secret: string, headers: Record<string, s
  const timestamp = headers['x-tzfd-timestamp'] ?? '';
  const nonce = headers['x-tzfd-nonce'] ?? '';
  const signature = headers['x-tzfd-signature'] ?? '';
- if (!TIMESTAMP_PATTERN.test(timestamp) || Math.abs(nowSeconds - Number(timestamp)) > SIGNATURE_WINDOW_S) return {ok: false, reason: 'stale'};
+ if (!freshTimestamp(timestamp, nowSeconds)) return {ok: false, reason: 'stale'};
  if (!NONCE_PATTERN.test(nonce)) return {ok: false, reason: 'nonce_invalid'};
  if (!safeEqualString(sign(secret, timestamp, nonce, rawBody), signature)) return {ok: false, reason: 'bad_signature'};
  return {ok: true, timestamp, nonce};

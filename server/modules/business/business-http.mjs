@@ -1,9 +1,10 @@
 // Trusted HTTP boundary. Authentication middleware must populate req.user.
 // Every operation and its audit receipt share the restricted transaction.
+import {isUnchangedBusinessRow} from './business-mutation-result.mjs';
 const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const validId=v=>typeof v==='string'&&UUID.test(v);
 const conflicts=new Set([
- 'Quote creation key conflict','Quote must be approved','Quote already expired','Invalid quote transition',
+ 'Booking requires confirmed price, time and staff reconciliation','Booking quote requires reconciliation','Booking customer requires reconciliation','Booking price or quote link requires reconciliation','Booking job handoff requires reconciliation','Quote creation key conflict','Quote must be approved','Quote already expired','Invalid quote transition',
  'Quote requires verified totals and currency','Job closed','Visit cannot be assigned',
  'Active company membership required','Invalid visit transition','Staff assignment required',
  'Invalid job transition','Scheduled visit required','Active assigned visit required',
@@ -13,6 +14,20 @@ const conflicts=new Set([
  'Only draft invoices can be issued','Due date precedes issue date','Invoice is not overdue',
  'Recorded payments require reconciliation before voiding','Payment idempotency conflict',
  'Invoice is not payable','Payment exceeds remaining balance',
+]);
+// Only known lifecycle failures get actionable public text; never reflect database text.
+const lifecycleConflicts=new Map([
+ ['Schedule job before recording visit activity',['JOB_NOT_SCHEDULED','Schedule the job before recording visit activity.']],
+ ['Start job before completing visit',['JOB_NOT_STARTED','Start the job before completing the visit.']],
+ ['Invalid visit transition',['INVALID_VISIT_TRANSITION','Reload the visit and use its next permitted status.']],
+ ['Staff assignment required',['STAFF_ASSIGNMENT_REQUIRED','Assign staff before recording visit activity.']],
+ ['Invalid job transition',['INVALID_JOB_TRANSITION','Reload the job and use its next permitted status.']],
+ ['Scheduled visit required',['SCHEDULED_VISIT_REQUIRED','Schedule a visit before scheduling the job.']],
+ ['Active assigned visit required',['ACTIVE_VISIT_REQUIRED','Record arrival on an assigned visit before starting the job.']],
+ ['Cancel outstanding visits first',['OUTSTANDING_VISITS','Cancel outstanding visits before cancelling the job.']],
+ ['Finish all visits and complete at least one',['UNFINISHED_VISITS','Finish all visits and complete at least one.']],
+ ['Completion evidence required',['COMPLETION_EVIDENCE_REQUIRED','Record completion evidence before closing the job.']],
+ ['Required completion criteria outstanding',['COMPLETION_CRITERIA_OUTSTANDING','Finish the required completion criteria.']],
 ]);
 export class BusinessHttpError extends Error {
  constructor(status,message){super(message);this.status=status;}
@@ -31,7 +46,7 @@ export function businessHandler({transact,parse,run,action=null,resource=null,sh
     const data=await run(client,companyId,input);
     if(data==null)throw new BusinessHttpError(404,'Record not found');
     // Replay-aware routes explicitly distinguish a committed mutation from a successful no-op.
-    if(action && shouldAudit(data,input)){
+    if(action && !isUnchangedBusinessRow(data) && shouldAudit(data,input)){
      const id=resource(data,input);
      if(!validId(id))throw Error('Missing audit resource');
      await client.query('SELECT public.business_append_audit($1,$2,$3,$4)',[companyId,actor,action,id]);
@@ -42,6 +57,8 @@ export function businessHandler({transact,parse,run,action=null,resource=null,sh
   }catch(error){
    if(error instanceof BusinessHttpError)return res.status(error.status).json({error:error.message});
    if(error instanceof TypeError||error instanceof RangeError)return res.status(400).json({error:'Invalid business request'});
+   const lifecycle=lifecycleConflicts.get(error?.message);
+   if(lifecycle)return res.status(409).json({error:lifecycle[1],code:lifecycle[0]});
    if(conflicts.has(error?.message))return res.status(409).json({error:'Business record conflict'});
    if(['23503','23505','23514','40001','40P01'].includes(error?.code))return res.status(409).json({error:'Business record conflict'});
    if(error?.code==='42501')return res.status(403).json({error:'Business action denied'});

@@ -1,0 +1,187 @@
+// UI hints only; the tenant-scoped invoice API owns lifecycle and balances.
+import type { Quote } from "./business-quote-form";
+import type { Job } from "./business-job-form";
+export const invoicesPath = "/api/desk/business/invoices";
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const MAX = 2147483647;
+export const paymentMethods = ["cash", "payid", "bank_transfer", "card", "other"] as const;
+export type PaymentMethod = typeof paymentMethods[number];
+export type InvoiceStatus = "draft" | "sent" | "partial" | "overdue" | "paid" | "void";
+export type InvoiceAction = "issue" | "mark_overdue" | "void";
+export type Invoice = {
+  id: string; companyId: string; quoteId: string; workOrderId: string; clientId: string;
+  status: InvoiceStatus; currency: string; subtotalCents: number; taxCents: number;
+  totalCents: number; paidCents: number; dueAt: string | null; issuedAt: string | null; paidAt: string | null;
+};
+export type Payment = { amountCents: number; currency: string; method: PaymentMethod; idempotencyKey: string };
+const money = (v: number) => Number.isSafeInteger(v) && v >= 0 && v <= MAX;
+const validCurrency = (v: string) => /^[A-Z]{3}$/.test(v);
+export function invoicePath(id: string, action: "status" | "payments") {
+  if (!UUID.test(id)) throw new Error("Invalid invoice identifier.");
+  return invoicesPath + "/" + id + "/" + action;
+}
+export function quoteInvoicePath(id: string) {
+  if (!UUID.test(id)) throw new Error("Invalid quote identifier.");
+  return "/api/desk/business/quotes/" + id + "/invoice";
+}
+export function invoiceCandidates(quotes: Quote[], jobs: Job[], invoices: Invoice[], companyId: string) {
+  if ([...quotes, ...jobs, ...invoices].some(r => r.companyId !== companyId)) throw new Error("Company changed.");
+  return quotes.filter(q => q.status === "approved" && q.workOrderId && q.currency &&
+    jobs.some(j => j.id === q.workOrderId && j.status === "completed" && j.clientId === q.clientId &&
+      j.currency === q.currency && j.totalCents === q.totalCents) &&
+    !invoices.some(i => i.quoteId === q.id));
+}
+export function duePayload(value: string, now = Date.now()) {
+  if (!value) return { dueAt: null };
+  const due = new Date(value);
+  if (!Number.isFinite(due.getTime()) || due.getTime() <= now) throw new Error("Choose a future due date.");
+  return { dueAt: due.toISOString() };
+}
+export function invoiceBalance(i: Invoice) {
+  if (![i.subtotalCents, i.taxCents, i.totalCents, i.paidCents].every(money) ||
+    i.subtotalCents + i.taxCents !== i.totalCents || i.paidCents > i.totalCents || !validCurrency(i.currency))
+    throw new Error("Invalid invoice balance. Refresh the invoice.");
+  const valid = (["draft","void"].includes(i.status) && i.paidCents === 0) ||
+    (i.status === "sent" && i.paidCents === 0 && i.totalCents > 0) ||
+    (i.status === "partial" && i.paidCents > 0 && i.paidCents < i.totalCents) ||
+    (i.status === "overdue" && i.paidCents < i.totalCents) ||
+    (i.status === "paid" && i.paidCents === i.totalCents);
+  if (!valid) throw new Error("Invalid invoice state. Refresh the invoice.");
+  return i.totalCents - i.paidCents;
+}
+export function invoiceActions(i: Invoice, now = Date.now()): InvoiceAction[] {
+  invoiceBalance(i);
+  const due = i.dueAt === null ? null : Date.parse(i.dueAt);
+  if (due !== null && !Number.isFinite(due)) return [];
+  const actions: InvoiceAction[] = [];
+  if (i.status === "draft" && (due === null || due >= now)) actions.push("issue");
+  if (["sent", "partial"].includes(i.status) && due !== null && due < now) actions.push("mark_overdue");
+  if (i.paidCents === 0 && !["paid", "void"].includes(i.status)) actions.push("void");
+  return actions;
+}
+export function canRecordPayment(i: Invoice) {
+  return invoiceBalance(i) > 0 && ["sent", "partial", "overdue"].includes(i.status);
+}
+export function paymentPayload(i: Invoice, amount: string, method: PaymentMethod, key: string): Payment {
+  const m = /^(\d{1,8})(?:\.(\d{1,2}))?$/.exec(amount.trim());
+  if (!m || !canRecordPayment(i)) throw new Error("Enter a valid amount for a payable invoice.");
+  const amountCents = Number(m[1]) * 100 + Number((m[2] ?? "").padEnd(2, "0"));
+  if (!money(amountCents) || amountCents === 0 || amountCents > invoiceBalance(i)) throw new Error("Payment must be positive and no more than the outstanding balance.");
+  if (!paymentMethods.includes(method) || !/^[A-Za-z0-9_-]{1,128}$/.test(key)) throw new Error("Invalid payment method or retry key.");
+  return Object.freeze({ amountCents, currency: i.currency, method, idempotencyKey: key });
+}
+export function pendingPayment(value: string, currency: string): Payment {
+  const p = JSON.parse(value) as Payment;
+  if (!p || !money(p.amountCents) || p.amountCents === 0 || p.currency !== currency || !validCurrency(currency) ||
+    !paymentMethods.includes(p.method) || typeof p.idempotencyKey !== "string" || !/^[A-Za-z0-9_-]{1,128}$/.test(p.idempotencyKey))
+    throw new Error("Saved payment retry is invalid. Reconcile the recorded payment before retrying.");
+  return { amountCents: p.amountCents, currency, method: p.method, idempotencyKey: p.idempotencyKey };
+}
+export function paymentStorageKey(companyId: string, invoiceId: string) {
+  if (!UUID.test(companyId) || !UUID.test(invoiceId)) throw new Error("Invalid payment scope.");
+  return "business-payment-retry:" + companyId + ":" + invoiceId;
+}
+export function paymentReceipt(value: unknown, invoice: Invoice) {
+  if (!value || typeof value !== "object") throw new Error("Payment receipt not confirmed.");
+  const p = value as { created?: unknown; paymentId?: unknown; invoice?: Invoice };
+  if (typeof p.created !== "boolean" || typeof p.paymentId !== "string" || !UUID.test(p.paymentId) ||
+    (p.created && !p.invoice) || (p.invoice && (p.invoice.companyId !== invoice.companyId || p.invoice.id !== invoice.id)))
+    throw new Error("Payment receipt not confirmed.");
+  if (p.invoice) invoiceBalance(p.invoice);
+  return p.paymentId;
+}
+
+export const invoicePageSize = 50;
+export function invoiceListPath(offset = 0) {
+  if (!Number.isInteger(offset) || offset < 0 || offset > 100000) throw new Error("Invalid invoice page.");
+  return invoicesPath + "?limit=" + invoicePageSize + "&offset=" + offset;
+}
+export function invoiceDetailPath(id: string) {
+  if (!UUID.test(id)) throw new Error("Enter a complete invoice reference.");
+  return invoicesPath + "/" + id.toLowerCase();
+}
+export function verifiedInvoice(value: Invoice, companyId: string, id: string): Invoice {
+  if (!value || value.companyId !== companyId || value.id !== id || !UUID.test(value.clientId)) throw new Error("Invoice or company changed.");
+  invoiceBalance(value);
+  return value;
+}
+export function invoiceExport(i: Invoice, customer: {id:string;companyId:string;name:string}, now = new Date()) {
+  if (customer.companyId !== i.companyId || customer.id !== i.clientId || typeof customer.name !== "string" || !customer.name.trim())
+    throw new Error("Verify the invoice customer before exporting.");
+  const balance=invoiceBalance(i);
+  const amount=(cents:number)=>i.currency+" "+(cents/100).toFixed(2);
+  const date=(v:string|null)=>{if(v===null)return "Not recorded";const d=new Date(v);if(!Number.isFinite(d.getTime()))throw new Error("Invalid invoice date.");return d.toISOString();};
+  const name=customer.name.replace(/[\r\n\t]/g," ").trim();
+  return [
+    i.status==="draft"?"DRAFT SERVICE INVOICE":i.status==="void"?"VOID SERVICE INVOICE":"SERVICE INVOICE — RECORDED DETAILS",
+    "Reference: "+i.id,"Customer: "+name,"Currency: "+i.currency,
+    "Status: "+(i.status==="sent"?"Issued":i.status),
+    "Subtotal: "+amount(i.subtotalCents),"Tax: "+amount(i.taxCents),"Total: "+amount(i.totalCents),
+    "Recorded payments: "+amount(i.paidCents),"Outstanding: "+(i.status==="void"?"Not payable":amount(balance)),
+    "Due (UTC): "+date(i.dueAt),"Issued (UTC): "+date(i.issuedAt),"Settled (UTC): "+date(i.paidAt),
+    "Exported (UTC): "+now.toISOString(),
+    "Manual handoff copy of recorded invoice details. Not proof of delivery or independent bank settlement.",
+  ].join("\n")+"\n";
+}
+
+type RetryStore = Pick<Storage,"getItem"|"setItem"|"removeItem">;
+export function samePayment(a:Payment,b:Payment) {
+  return a.idempotencyKey===b.idempotencyKey && a.amountCents===b.amountCents && a.currency===b.currency && a.method===b.method;
+}
+// Keep one company/invoice-wide lock and key. Do not erase uncertain receipts
+// at sign-out or adopt unowned legacy entries: either can cause duplicate writes.
+function ownedPayment(value:string, i:Invoice, actorId:string):Payment {
+  const entry=JSON.parse(value) as {version?:unknown;actorId?:unknown;companyId?:unknown;invoiceId?:unknown;payment?:unknown};
+  if(!entry||entry.version!==1||entry.actorId!==actorId||entry.companyId!==i.companyId||entry.invoiceId!==i.id)
+    throw new Error("A saved payment belongs to another or unverified session. Reconcile with the owner before recording another.");
+  return pendingPayment(JSON.stringify(entry.payment),i.currency);
+}
+function requirePaymentActor(actorId:string) {
+  if(typeof actorId!=="string"||!actorId||actorId.length>128||actorId.trim()!==actorId||/\s/.test(actorId))
+    throw new Error("Your payment session changed. Reload the workspace.");
+}
+export function readPaymentJournal(i:Invoice,actorId:string,durable:RetryStore,legacy:RetryStore):Payment|null {
+  requirePaymentActor(actorId);
+  const key=paymentStorageKey(i.companyId,i.id);
+  const current=durable.getItem(key),previous=legacy.getItem(key);
+  // Older sessionStorage entries carry no verified actor. Preserve them for manual reconciliation.
+  if(previous!==null)throw new Error("An unverified legacy payment is pending. Reconcile the original receipt before recording another.");
+  return current===null?null:ownedPayment(current,i,actorId);
+}
+export function persistPaymentJournal(i:Invoice,actorId:string,p:Payment,durable:RetryStore,legacy:RetryStore) {
+  const key=paymentStorageKey(i.companyId,i.id);
+  const validated=pendingPayment(JSON.stringify(p),i.currency);
+  const existing=readPaymentJournal(i,actorId,durable,legacy);
+  if(existing&&!samePayment(existing,validated))throw new Error("Another payment is pending. Refresh and reconcile it first.");
+  durable.setItem(key,JSON.stringify({version:1,actorId,companyId:i.companyId,invoiceId:i.id,payment:validated}));
+  const saved=readPaymentJournal(i,actorId,durable,legacy);
+  if(saved===null||!samePayment(saved,validated))throw new Error("Payment retry could not be saved.");
+}
+export function clearPaymentJournal(i:Invoice,actorId:string,p:Payment,durable:RetryStore,legacy:RetryStore) {
+  const existing=readPaymentJournal(i,actorId,durable,legacy);
+  if(!existing||!samePayment(existing,p))throw new Error("Saved payment changed. Refresh before recording another.");
+  durable.removeItem(paymentStorageKey(i.companyId,i.id));
+}
+// Caller holds the company/invoice-wide lock and pins the actor on each request.
+export async function executePaymentAttempt(i:Invoice,actorId:string,expected:Payment|null,durable:RetryStore,legacy:RetryStore,
+  create:()=>Promise<Payment>,send:(p:Payment)=>Promise<string>) {
+  const pending=readPaymentJournal(i,actorId,durable,legacy);
+  if(expected&&(!pending||!samePayment(expected,pending)))throw new Error("Pending receipt changed in another tab. Refresh before retrying.");
+  if(!expected&&pending)throw new Error("Another payment is pending. Review its details and retry explicitly.");
+  const p=pending??await create();
+  persistPaymentJournal(i,actorId,p,durable,legacy);
+  const receiptId=await send(p);
+  try {
+    clearPaymentJournal(i,actorId,p,durable,legacy);
+    return {receiptId,warning:null};
+  } catch {
+    // The server already confirmed a receipt. Never report that the write failed.
+    return {receiptId,warning:"Payment recorded, but the saved retry could not be cleared. Reconcile the receipt before recording another."};
+  }
+}
+export function requireFreshPaymentInvoice(previous:Invoice,current:Invoice) {
+  verifiedInvoice(current,previous.companyId,previous.id);
+  if(previous.paidCents!==current.paidCents||previous.status!==current.status||previous.totalCents!==current.totalCents||previous.currency!==current.currency)
+    throw new Error("Invoice changed. Refresh and review the outstanding balance before recording payment.");
+  return current;
+}

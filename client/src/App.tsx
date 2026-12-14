@@ -16,7 +16,7 @@ import { QueryClientProvider } from "@tanstack/react-query";
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";
-import { Zap, Loader2, AlertTriangle, RefreshCw } from "lucide-react";
+import { Loader2, AlertTriangle, RefreshCw } from "lucide-react";
 import { AppSidebar } from "@/components/app-sidebar";
 import { TeamMemberSidebar } from "@/components/TeamMemberSidebar";
 import { AdminTeamMemberSidebar } from "@/components/AdminTeamMemberSidebar";
@@ -43,6 +43,11 @@ import Voices from "@/pages/Voices";
 import PhoneNumbers from "@/pages/PhoneNumbers";
 import AllContacts from "@/pages/AllContacts";
 import CustomersPage from "@/pages/CustomersPage";
+import BusinessServicesPage from "@/pages/BusinessServicesPage";
+import BusinessQuotesPage from "@/pages/BusinessQuotesPage";
+import BusinessJobsPage from "@/pages/BusinessJobsPage";
+import BusinessInvoicesPage from "@/pages/BusinessInvoicesPage";
+import BusinessBookingsPage from "@/pages/BusinessBookingsPage";
 import Settings from "@/pages/Settings";
 import Login from "@/pages/Login";
 import LandingPage from "@/pages/LandingPage";
@@ -254,7 +259,7 @@ function AdminRouter() {
                     className="h-7 w-auto max-w-[120px] object-contain"
                   />
                 ) : (
-                  <Zap className="h-6 w-6 text-primary" />
+                  <span className="block max-w-[120px] truncate text-sm font-semibold text-primary" title={branding.app_name}>{branding.app_name}</span>
                 )}
               </div>
             </div>
@@ -309,7 +314,7 @@ function UserRouter() {
                     className="h-7 w-auto max-w-[120px] object-contain"
                   />
                 ) : (
-                  <Zap className="h-6 w-6 text-primary" />
+                  <span className="block max-w-[120px] truncate text-sm font-semibold text-primary" title={branding.app_name}>{branding.app_name}</span>
                 )}
               </div>
             </div>
@@ -335,6 +340,11 @@ function UserRouter() {
                 <Route path="/app/calls" component={Calls} />
                 <Route path="/app/contacts" component={AllContacts} />
                 <Route path="/app/customers" component={CustomersPage} />
+                <Route path="/app/services" component={BusinessServicesPage} />
+                <Route path="/app/quotes" component={BusinessQuotesPage} />
+                <Route path="/app/jobs" component={BusinessJobsPage} />
+                <Route path="/app/bookings" component={BusinessBookingsPage} />
+                <Route path="/app/invoices" component={BusinessInvoicesPage} />
                 <Route path="/app/analytics" component={Analytics} />
                 <Route path="/app/crm" component={CRMPage} />
                 <Route path="/app/tools/widgets" component={WidgetsPage} />
@@ -434,7 +444,7 @@ function TeamMemberRouter() {
                     className="h-7 w-auto max-w-[120px] object-contain"
                   />
                 ) : (
-                  <Zap className="h-6 w-6 text-primary" />
+                  <span className="block max-w-[120px] truncate text-sm font-semibold text-primary" title={branding.app_name}>{branding.app_name}</span>
                 )}
               </div>
             </div>
@@ -523,7 +533,7 @@ function AdminTeamMemberRouter() {
                     className="h-7 w-auto max-w-[120px] object-contain"
                   />
                 ) : (
-                  <Zap className="h-6 w-6 text-primary" />
+                  <span className="block max-w-[120px] truncate text-sm font-semibold text-primary" title={branding.app_name}>{branding.app_name}</span>
                 )}
               </div>
             </div>

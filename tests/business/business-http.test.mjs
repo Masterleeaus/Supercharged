@@ -1,6 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {businessHandler,BusinessHttpError} from '../../server/modules/business/business-http.mjs';
+import {unchangedBusinessRow,isUnchangedBusinessRow} from '../../server/modules/business/business-mutation-result.mjs';
 const company='00000000-0000-4000-8000-000000000001';
 const record='00000000-0000-4000-8000-000000000002';
 const other='00000000-0000-4000-8000-000000000003';
@@ -65,4 +66,35 @@ test('replay still requires live owner or admin membership',async()=>{
  const s=await invoke(setup({role:'member',result:{id:record,created:false},shouldAudit:data=>data.created!==false}));
  assert.equal(s.res.statusCode,403);
  assert.deepEqual(s.calls.map(x=>x[0]),['begin','role','rollback']);
+});
+
+test('locked no-op returns the identical JSON row without a second mutation receipt',async()=>{
+ const row={id:record,companyId:company,status:'completed'};
+ assert.equal(isUnchangedBusinessRow(row),false);
+ assert.equal(unchangedBusinessRow(row),row);
+ assert.equal(isUnchangedBusinessRow(row),true);
+ assert.equal(JSON.stringify(row),JSON.stringify({id:record,companyId:company,status:'completed'}));
+ const s=await invoke(setup({result:row}));
+ assert.equal(s.res.statusCode,200);
+ assert.deepEqual(s.calls.map(x=>x[0]),['begin','role','run','commit']);
+ assert.deepEqual(s.res.body,{data:{id:record,companyId:company,status:'completed'}});
+ const denied=await invoke(setup({result:row,role:'member'}));
+ assert.equal(denied.res.statusCode,403);
+ assert.deepEqual(denied.calls.map(x=>x[0]),['begin','role','rollback']);
+});
+test('client-shaped or ordinary records cannot suppress mutation receipts',async()=>{
+ const row={id:record,unchanged:true};
+ assert.equal(isUnchangedBusinessRow(row),false);
+ const s=await invoke(setup({result:row}));
+ assert.deepEqual(s.calls.map(x=>x[0]),['begin','role','run','audit','commit']);
+});
+
+test('known lifecycle conflicts return safe actionable codes and rollback without receipt',async()=>{
+ for(const [message,code] of [['Schedule job before recording visit activity','JOB_NOT_SCHEDULED'],['Start job before completing visit','JOB_NOT_STARTED'],['Completion evidence required','COMPLETION_EVIDENCE_REQUIRED']]){
+  const s=await invoke(setup({runError:Error(message)}));
+  assert.equal(s.res.statusCode,409);
+  assert.equal(s.res.body.code,code);
+  assert.equal(typeof s.res.body.error,'string');
+  assert.deepEqual(s.calls.map(x=>x[0]),['begin','role','run','rollback']);
+ }
 });

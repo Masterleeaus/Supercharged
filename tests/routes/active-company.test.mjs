@@ -82,7 +82,7 @@ test('sign-in, refresh and switch use the rules, not users.company_id directly',
   assert.match(routes, /return finishPasswordLogin\(ctx, req, res, user\);/);
   assert.match(read('server/routes/two-step-routes.ts'), /issueSession: async \(user\) => \(\{ \.\.\.\(await issueLoginSession\(ctx, req, res, user as User\)\) \}\)/);
   const session = read('server/routes/auth-session.ts');
-  assert.match(session, /const activeCompanyId = await resolveLoginCompany\(db, user\);/);
+  assert.match(session, /let activeCompanyId = await resolveLoginCompany\(db, user\);/);
   assert.match(session, /generateShortAccessToken\(user\.id, user\.role, activeCompanyId\)/);
   assert.match(session, /companyId: activeCompanyId,/);
   assert.match(routes, /const company = await resolveRefreshCompany\(db, user, tokenRecord, credentials\);/);

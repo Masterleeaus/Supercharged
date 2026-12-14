@@ -67,6 +67,11 @@ export function AppSidebar() {
   const topItems = [
     { title: t('nav.home'), url: "/app", icon: Home },
     { title: t("nav.customers", { defaultValue: "Customers" }), url: "/app/customers", icon: UserCheck },
+    { title: t("nav.businessServices", { defaultValue: "Services" }), url: "/app/services", icon: Wrench },
+    { title: t("nav.businessQuotes", { defaultValue: "Quotes" }), url: "/app/quotes", icon: BookOpen },
+    { title: t("nav.businessJobs", { defaultValue: "Jobs" }), url: "/app/jobs", icon: Wrench },
+    { title: t("nav.businessBookings", { defaultValue: "Bookings" }), url: "/app/bookings", icon: Calendar },
+    { title: t("nav.businessInvoices", { defaultValue: "Invoices" }), url: "/app/invoices", icon: FileText },
   ];
 
   const buildItems = [
@@ -133,12 +138,14 @@ export function AppSidebar() {
       <SidebarHeader className="px-3 py-3 border-b border-sidebar-border">
         {/* When expanded: Logo on left, toggle on right */}
         <div className="flex items-center justify-between gap-2 group-data-[collapsible=icon]:hidden">
-          {showLogo && (
+          {showLogo ? (
             <img 
               src={currentLogo!} 
               alt={branding.app_name} 
               className="h-8 w-auto max-w-[140px] object-contain"
             />
+          ) : (
+            <span className="min-w-0 truncate text-sm font-semibold" title={branding.app_name}>{branding.app_name}</span>
           )}
           <SidebarTrigger 
             className="h-6 w-6 shrink-0" 
@@ -147,12 +154,14 @@ export function AppSidebar() {
         </div>
         {/* When collapsed: Favicon + toggle stacked */}
         <div className="hidden group-data-[collapsible=icon]:flex flex-col items-center gap-2">
-          {showFavicon && (
+          {showFavicon ? (
             <img 
               src={branding.favicon_url!} 
               alt={branding.app_name} 
               className="h-6 w-6 object-contain"
             />
+          ) : (
+            <span role="img" aria-label={branding.app_name} title={branding.app_name} className="flex h-6 w-6 items-center justify-center rounded bg-primary/10 text-xs font-bold text-primary">{Array.from(branding.app_name.trim())[0]?.toUpperCase()}</span>
           )}
           <SidebarTrigger 
             className="h-5 w-5 shrink-0" 

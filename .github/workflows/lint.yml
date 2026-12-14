@@ -1,0 +1,36 @@
+name: Lint
+
+# Issue #699. Gating: fails when a pull request, or a push to main, adds an ESLint error to any file.
+# Existing errors are recorded in scripts/lint-baseline.json and may only go down. Warnings are not gated.
+# Kept in its own workflow so it runs on main pushes too and stays clear of the larger PR checks file.
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: lint-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  lint:
+    name: Lint (no new errors)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Fetch exact baseline revision
+        env:
+          LINT_BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: git fetch --no-tags --depth=1 origin "$LINT_BASE_SHA"
+      - run: node scripts/check-lint-baseline.mjs
+        env:
+          LINT_BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}

@@ -28,10 +28,13 @@ test('persisted field workflow: assignment, completion criteria, tenant isolatio
   const visit=await scope(A,c=>createJobVisit(c,A,job,start,end));
   await assert.rejects(scope(A,c=>assignJobVisit(c,A,job,visit.id,X)),/membership/);
   await scope(A,c=>assignJobVisit(c,A,job,visit.id,U));
+  await assert.rejects(scope(A,c=>changeJobVisit(c,A,job,visit.id,'arrived')), /Schedule job/);
+  assert.equal((await db.query('SELECT status FROM visits WHERE id=$1',[visit.id])).rows[0].status,'scheduled');
   assert.equal((await scope(A,c=>changeWorkOrder(c,A,job,'scheduled'))).status,'scheduled');
   await scope(A,c=>changeJobVisit(c,A,job,visit.id,'arrived'));
-  await scope(A,c=>changeWorkOrder(c,A,job,'in_progress'));
   await scope(A,c=>changeJobVisit(c,A,job,visit.id,'in_progress'));
+  await assert.rejects(scope(A,c=>changeJobVisit(c,A,job,visit.id,'completed','Too early')), /Start job/);
+  await scope(A,c=>changeWorkOrder(c,A,job,'in_progress'));
   await assert.rejects(scope(A,c=>changeJobVisit(c,A,job,visit.id,'completed')),{code:'23514'});
   await db.query("INSERT INTO visit_checklist_items(company_id,visit_id,section,item_key,label) VALUES($1,$2,'service','clean','Cleaned')",[A,visit.id]);
   await scope(A,c=>changeJobVisit(c,A,job,visit.id,'completed','Service completed'));
@@ -43,6 +46,17 @@ test('persisted field workflow: assignment, completion criteria, tenant isolatio
   assert.equal(a.completedAt.getTime(),b.completedAt.getTime());
   await assert.rejects(scope(A,c=>createJobVisit(c,A,job,start,end)),/closed/);
   assert.equal((await scope(B,c=>c.query('SELECT * FROM visits'))).rows.length,0);
+  // Reproduce an existing stranded visit using the historical database-only path.
+  const legacy=(await db.query("INSERT INTO work_orders(company_id,client_id,title,status,total_cents,currency) VALUES($1,$2,'Legacy','draft',11000,'AUD') RETURNING id",[A,customer])).rows[0].id;
+  const lv=await scope(A,c=>createJobVisit(c,A,legacy,start,end));
+  await scope(A,c=>assignJobVisit(c,A,legacy,lv.id,U));
+  await db.query("UPDATE visits SET status='arrived',arrived_at=now() WHERE id=$1",[lv.id]);
+  await db.query("UPDATE visits SET status='in_progress' WHERE id=$1",[lv.id]);
+  await db.query("UPDATE visits SET status='completed',completed_at=now(),tech_notes='Historical work' WHERE id=$1",[lv.id]);
+  const before=(await db.query('SELECT * FROM visits WHERE id=$1',[lv.id])).rows[0];
+  assert.equal(await scope(B,c=>changeWorkOrder(c,B,legacy,'scheduled')),null);
+  for(const status of ['scheduled','in_progress','completed']) assert.equal((await scope(A,c=>changeWorkOrder(c,A,legacy,status))).status,status);
+  assert.deepEqual((await db.query('SELECT * FROM visits WHERE id=$1',[lv.id])).rows[0],before);
   await db.query(readMigration('0049_job_visits','down'));
   assert.equal((await db.query('SELECT status FROM visits WHERE id=$1',[visit.id])).rows[0].status,'completed');
   await assert.rejects(scope(A,c=>c.query('SELECT * FROM visits')),{code:'42501'});

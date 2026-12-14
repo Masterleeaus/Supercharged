@@ -1,21 +1,81 @@
 #!/bin/bash
-set -e
+# Deploys the code that is already in this folder (issue #702). It does not fetch code: put the reviewed
+# revision here first (see docs/DEPLOY_PACK.md, "Current deploy path"). Order:
+#   1. check Node 22 and the lockfile, install exactly the locked packages (npm ci);
+#   2. build the app and the plugin backend, so a failed build changes nothing on the database;
+#   3. back up the database (pg_dump), then apply the migrations (npm run db:migrate);
+#   4. restart the app only after every migration succeeded.
+# Any failed step stops the deploy, and the running app keeps running on the old code.
+set -euo pipefail
 
-echo "📦 Code already synced from GitHub Actions — skipping git pull."
+cd "$(dirname "$0")"
 
-echo "🔎 Checking Node version (Node 22 required)..."
-node -e 'if (process.versions.node.split(".")[0] !== "22") { console.error("Node 22 is required, found " + process.versions.node); process.exit(1); }'
+echo "Deploying the code already in $(pwd). This script does not pull code."
 
-echo "📦 Installing dependencies..."
-npm install
+echo "Checking Node version (Node 22.13+ required)..."
+node -e 'const [major, minor] = process.versions.node.split(".").map(Number); if (major !== 22 || minor < 13) { console.error("Node 22.13+ is required, found " + process.versions.node); process.exit(1); }'
 
-echo "🔧 Building TypeScript..."
+echo "Checking the lockfile..."
+if [ ! -f package-lock.json ]; then
+  echo "Stopped: package-lock.json is missing, so the packages CI tested can't be installed." >&2
+  exit 1
+fi
+
+echo "Installing the locked dependencies (npm ci)..."
+# npm ci refuses when package.json and package-lock.json disagree, and never rewrites the lockfile.
+if ! npm ci; then
+  echo "Stopped: npm ci failed. If it says package.json and package-lock.json are out of sync, fix the lockfile in a pull request; don't run npm install on the server." >&2
+  exit 1
+fi
+
+echo "Building the app..."
 npm run build
 
-echo "🔌 Building plugin backend..."
+echo "Building the plugin backend..."
 node scripts/build-plugin-backend.js
 
-echo "🚀 Restarting PM2 (app listens on port 5000)..."
+# DATABASE_URL comes from the environment, or from .env the same way the migration runner reads it.
+if [ -z "${DATABASE_URL:-}" ] && [ -f .env ]; then
+  DATABASE_URL="$(node -e '
+    const fs = require("fs");
+    for (const line of fs.readFileSync(".env", "utf8").split("\n")) {
+      const t = line.trim();
+      if (!t || t.startsWith("#")) continue;
+      const i = t.indexOf("=");
+      if (i !== -1 && t.slice(0, i).trim() === "DATABASE_URL") {
+        process.stdout.write(t.slice(i + 1).trim().replace(/^["\x27]|["\x27]$/g, ""));
+        break;
+      }
+    }')"
+  export DATABASE_URL
+fi
+if [ -z "${DATABASE_URL:-}" ]; then
+  echo "Stopped: DATABASE_URL is not set (environment or .env). Nothing was migrated or restarted." >&2
+  exit 1
+fi
+
+BACKUP_DIR="${DEPLOY_BACKUP_DIR:-$HOME/supercharged-backups}"
+if ! command -v pg_dump >/dev/null 2>&1 || ! command -v pg_restore >/dev/null 2>&1; then
+  echo "Stopped: pg_dump and pg_restore are needed for the backup before migrations. Install the PostgreSQL client tools." >&2
+  exit 1
+fi
+mkdir -p "$BACKUP_DIR"
+chmod 700 "$BACKUP_DIR"
+BACKUP_FILE="$(umask 077; mktemp "$BACKUP_DIR/pre-deploy-$(date -u +%Y%m%dT%H%M%SZ)-XXXXXX.dump")"
+echo "Backing up the database to $BACKUP_FILE..."
+( umask 077; pg_dump --format=custom --no-owner --file="$BACKUP_FILE" --dbname="$DATABASE_URL" )
+# A dump that can't be listed can't be restored, so check it before touching the schema.
+pg_restore --list "$BACKUP_FILE" >/dev/null
+echo "Backup written and readable."
+
+echo "Applying database migrations (npm run db:migrate)..."
+if ! npm run db:migrate; then
+  echo "Stopped: a migration failed. The app was not restarted and is still running the old code." >&2
+  echo "Every migration is idempotent; fix the cause and run this script again. The pre-migration backup is $BACKUP_FILE" >&2
+  exit 1
+fi
+
+echo "Restarting PM2 (app listens on port 5000)..."
 pm2 restart agentlabs || pm2 start npm --name "agentlabs" -- run start
 
-echo "🎉 Deployment finished!"
+echo "Deployment finished. Pre-migration backup: $BACKUP_FILE"

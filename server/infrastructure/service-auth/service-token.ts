@@ -35,6 +35,12 @@ export const MIN_KEY_BYTES = 32;
 const MAX_TOKEN_LENGTH = 4096;
 const MAX_SCOPES = 16;
 
+// Leave room for the longest token lifetime and clock skew without unsafe integer arithmetic.
+const MAX_CLOCK_SECONDS = Number.MAX_SAFE_INTEGER - MAX_TTL_SECONDS - CLOCK_SKEW_SECONDS;
+function validClock(value: number): boolean {
+  return Number.isSafeInteger(value) && value > 0 && value <= MAX_CLOCK_SECONDS;
+}
+
 const KID = /^[a-z0-9][a-z0-9_-]{0,31}$/;
 const SERVICE_ID = /^[a-z][a-z0-9-]{0,47}$/;
 const SCOPE = /^[a-z][a-z0-9_.:-]{0,63}$/;
@@ -76,6 +82,7 @@ export type ServiceTokenFailure =
   | 'revoked_key'
   | 'bad_signature'
   | 'bad_claims'
+  | 'invalid_clock'
   | 'wrong_audience'
   | 'not_yet_valid'
   | 'expired'
@@ -185,7 +192,7 @@ export type IssueServiceTokenInput = {
 export function issueServiceToken(input: IssueServiceTokenInput): string {
   const ttl = input.ttlSeconds ?? DEFAULT_TTL_SECONDS;
   if (!Number.isInteger(ttl) || ttl < 1 || ttl > MAX_TTL_SECONDS) throw new ServiceTokenError('ttl_invalid');
-  if (!Number.isInteger(input.nowSeconds) || input.nowSeconds <= 0) throw new ServiceTokenError('clock_invalid');
+  if (!validClock(input.nowSeconds)) throw new ServiceTokenError('clock_invalid');
   if (!SERVICE_ID.test(input.issuer) || !SERVICE_ID.test(input.audience)) throw new ServiceTokenError('service_id_invalid');
   if (!UUID.test(input.companyId)) throw new ServiceTokenError('company_id_invalid');
   if (input.userId !== undefined && !USER_ID.test(input.userId)) throw new ServiceTokenError('user_id_invalid');
@@ -229,7 +236,8 @@ function readClaims(value: unknown): ServiceTokenClaims | null {
   if (typeof c.cid !== 'string' || !UUID.test(c.cid)) return null;
   if (c.uid !== undefined && (typeof c.uid !== 'string' || !USER_ID.test(c.uid))) return null;
   if (typeof c.jti !== 'string' || !JTI.test(c.jti)) return null;
-  if (!Number.isInteger(c.iat) || !Number.isInteger(c.exp)) return null;
+  if (typeof c.iat !== 'number' || !validClock(c.iat)) return null;
+  if (typeof c.exp !== 'number' || !Number.isSafeInteger(c.exp) || c.exp <= 0 || c.exp > Number.MAX_SAFE_INTEGER - CLOCK_SKEW_SECONDS) return null;
   if (!Array.isArray(c.scope) || c.scope.length === 0 || c.scope.length > MAX_SCOPES) return null;
   if (c.scope.some((s) => typeof s !== 'string' || !SCOPE.test(s))) return null;
   return c as unknown as ServiceTokenClaims;
@@ -277,6 +285,7 @@ export async function verifyServiceToken(input: VerifyServiceTokenInput): Promis
   if (claims.aud !== input.audience) return fail('wrong_audience');
 
   const now = input.nowSeconds;
+  if (!validClock(now)) return fail('invalid_clock');
   if (claims.iat > now + CLOCK_SKEW_SECONDS) return fail('not_yet_valid');
   if (claims.exp <= now - CLOCK_SKEW_SECONDS || claims.exp <= claims.iat) return fail('expired');
   if (claims.exp - claims.iat > MAX_TTL_SECONDS) return fail('lifetime_too_long');
@@ -301,6 +310,9 @@ export function createMemoryReplayStore(options: { nowSeconds: () => number; max
   return {
     async useOnce(jti: string, expiresAtSeconds: number): Promise<boolean> {
       const now = options.nowSeconds();
+      if (!validClock(now) || !Number.isSafeInteger(expiresAtSeconds) || expiresAtSeconds <= now) {
+        throw new ServiceTokenError('replay_clock_invalid');
+      }
       for (const [id, expires] of seen) if (expires < now) seen.delete(id);
       if (seen.has(jti)) return false;
       if (seen.size >= maxEntries) return false;

@@ -27,9 +27,23 @@ Issue #389. Date: 2026-12-13. Reviewed at `main` 9378273 plus the batch 3 change
 | 10 | Secrets | `assertNoVoltOpsKeys` runs from `server/pre-boot.ts`, the first import of `server/index.ts`, so VoltOps keys can't be used even before other imports load. | Pass. `pre-boot.test.mjs`, `guard.test.mjs` |
 | 11 | Guardrails (W10, used by W1) | Guardrails fail closed on a missing tenant, a throw or any non-exact pass. | Pass. `guardrails-fail-closed.test.mjs` |
 
+## Route review: internal MCP route (#383 Task 2, 14 December 2026)
+
+The review above said mounting a module behind a route needs the review repeated for that route. This is that review for `POST /api/internal/mcp` (`server/integrations/voltagent/mcp/route.ts`, `mount.ts`, mounted from `server/routes/core/workforce-comms-routes.ts`).
+
+| # | Area | Finding | Result |
+| --- | --- | --- | --- |
+| 12 | Exposure | Mounted only when `VOLTAGENT_MCP_ENABLED` is exactly `true`. Off, the path answers 404. There is no public allowlist entry. | Pass. `mcp-route.test.mjs`, `mcp-internal-only.test.mjs` |
+| 13 | Authentication | `authenticate`, admin role and company scope are passed on the route itself, before the handler. Signed-out callers get 401 and non-admins 403. | Pass. `mcp-route.test.mjs`, route auth coverage |
+| 14 | Tenancy | The company comes from the verified session (`res.locals.companyId`), never from the request. A second company sees none of the first company's rows. | Pass. `mcp-route.test.mjs` |
+| 15 | Data exposure | Only the three read tools are registered. Approval parameters, sealed credentials and tokens are never returned. | Pass. `mcp-route.test.mjs`, `mcp-read-tools.test.mjs` |
+| 16 | Error leakage | A failing tool answers with the fixed `tool failed` message. Malformed requests, batches and unknown methods get JSON-RPC errors with fixed text. | Pass. `mcp-route.test.mjs` |
+| 17 | Write tools | None is registered. A future write tool still needs an approved, unexpired, single-use approval for `mcp:<tool>` bound to the same parameters hash and company. | Pass. `mcp-read-tools.test.mjs` |
+| 18 | Scope guard | Only `workforce-comms-routes.ts` may import the MCP module, and only `mount.ts`. Any other import fails the build. | Pass. `mcp-internal-only.test.mjs` |
+
 ## Open items that stay with the owner
 
-- W9 tasks 1 to 4 in #383 (which read tools to expose, the internal MCP route, the MCP client dependency, the real approval store for write tools) need product decisions. Until then no write tool is registered and nothing is mounted.
+- W9 in #383: read tools, the internal route and the approval check are done. The MCP client (Task 3) is reviewed separately when it is built. No write tool is registered.
 - Gate G5 covers the code as it stands. Mounting any of these modules behind a route is a new change and needs this review repeated for the route.
 
 ## How to re-run
@@ -37,3 +51,7 @@ Issue #389. Date: 2026-12-13. Reviewed at `main` 9378273 plus the batch 3 change
 ```
 node --test --experimental-transform-types tests/integrations/voltagent/*.test.mjs
 ```
+
+## Follow-up: live native membership (#383)
+
+The original route guard used the JWT platform role. The production mount now uses the existing current-account/company membership guard in owner/admin-only mode, which verifies the active, non-deleted user and current native company membership on each request; a platform admin claim alone is insufficient. The mounted regression exercises missing/revoked membership, member denial, owner/admin success and lookup failure. The flag remains off by default; no write tools are registered. Fresh CI is required before acceptance.

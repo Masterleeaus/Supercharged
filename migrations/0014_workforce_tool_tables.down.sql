@@ -8,9 +8,55 @@
 -- predate this migration (DRAFT_companies_foundation.sql). Dropping it is a separate, explicit
 -- decision. Run it by hand only if this database never had companies before 0014.
 --
+-- ROLLBACK FLOOR (issue #700): this down refuses, before dropping anything, while a table it does
+-- not own still has a foreign key or a view on one of these tables. On any database that has run
+-- 0046 to 0048, the retained service_invoices table points at clients, work_orders and estimates
+-- (0048's down keeps invoices on purpose, to protect financial history). There the lowest supported
+-- rollback point is 0015: roll back down to and including 0015's down file, and 0014 stays.
+-- See docs/MIGRATION_ROLLBACK.md.
+--
 -- DATA LOSS: this removes every row in these tables. Run only on a disposable database or after a
 -- verified backup. Not run by scripts/run-safe-migration.mjs.
 -- ============================================================
+-- Runs as one transaction (issue #700): if any statement fails, nothing is changed.
+BEGIN;
+
+DO $floor$
+DECLARE
+  owned text[] := ARRAY[
+    'water_test_results', 'water_tests', 'pool_equipment_faults', 'pool_equipment', 'pool_profiles', 'compliance_documents',
+    'compliance_certificates', 'complaints', 'feedback_responses', 'review_alerts', 'reviews', 'collection_notes',
+    'disputes', 'opportunities', 'quote_requests', 'estimates', 'maintenance_plans', 'service_agreements',
+    'business_hours', 'staff_tasks', 'timesheet_flags', 'timesheets', 'crew_rosters', 'end_of_lease_checklists',
+    'supplier_bills', 'purchase_orders', 'inventory_items', 'job_material_lines', 'job_signoffs', 'job_notes',
+    'visit_media', 'visit_checklist_items', 'visits', 'work_orders', 'property_issues', 'property_contacts',
+    'properties', 'client_merge_suggestions', 'clients'
+  ];
+  blockers text;
+BEGIN
+  SELECT string_agg(item, ', ' ORDER BY item) INTO blockers FROM (
+    SELECT format('%s (foreign key %s on %s)', ref.relname, c.conname, src.relname) AS item
+    FROM pg_constraint c
+    JOIN pg_class ref ON ref.oid = c.confrelid
+    JOIN pg_namespace rn ON rn.oid = ref.relnamespace AND rn.nspname = 'public'
+    JOIN pg_class src ON src.oid = c.conrelid
+    WHERE c.contype = 'f' AND ref.relname = ANY(owned) AND NOT (src.relname = ANY(owned))
+    UNION
+    SELECT DISTINCT format('%s (view %s)', ref.relname, v.relname)
+    FROM pg_depend d
+    JOIN pg_rewrite rw ON rw.oid = d.objid
+    JOIN pg_class v ON v.oid = rw.ev_class
+    JOIN pg_class ref ON ref.oid = d.refobjid
+    JOIN pg_namespace rn ON rn.oid = ref.relnamespace AND rn.nspname = 'public'
+    WHERE d.classid = 'pg_rewrite'::regclass AND ref.relname = ANY(owned) AND v.oid <> ref.oid
+      AND NOT (v.relname = ANY(owned))
+  ) found;
+  IF blockers IS NOT NULL THEN
+    RAISE EXCEPTION '0014 down refused, nothing was dropped: other tables still depend on: %', blockers
+      USING HINT = 'This is below the supported rollback floor. Stop after the 0015 down file and keep 0014. See docs/MIGRATION_ROLLBACK.md.';
+  END IF;
+END $floor$;
+
 DROP TABLE IF EXISTS water_test_results;
 DROP TABLE IF EXISTS water_tests;
 DROP TABLE IF EXISTS pool_equipment_faults;
@@ -50,3 +96,5 @@ DROP TABLE IF EXISTS property_contacts;
 DROP TABLE IF EXISTS properties;
 DROP TABLE IF EXISTS client_merge_suggestions;
 DROP TABLE IF EXISTS clients;
+
+COMMIT;

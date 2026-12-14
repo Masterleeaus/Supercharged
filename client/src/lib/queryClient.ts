@@ -161,7 +161,7 @@ export async function apiRequest(
   method: string,
   url: string,
   data?: unknown | undefined,
-  options?: { expectedCompanyId: string },
+  options?: { expectedCompanyId: string; expectedActorId?: string; idempotencyKey?: string },
 ): Promise<Response> {
   await ensureValidToken();
   
@@ -171,9 +171,14 @@ export async function apiRequest(
     headers["Content-Type"] = "application/json";
   }
   
+  if (options?.idempotencyKey !== undefined) {
+    if (!/^[A-Za-z0-9_-]{1,128}$/.test(options.idempotencyKey)) throw new Error("Invalid idempotency key.");
+    headers["Idempotency-Key"] = options.idempotencyKey;
+  }
+
   const captureAuthorization = () => {
     const header = AuthStorage.getAuthHeader();
-    if (options) headers["Authorization"] = checkedWorkspaceAuthorization(header, options.expectedCompanyId);
+    if (options) headers["Authorization"] = checkedWorkspaceAuthorization(header, options.expectedCompanyId, options.expectedActorId);
     else if (header) headers["Authorization"] = header;
   };
   captureAuthorization();

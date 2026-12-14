@@ -114,6 +114,28 @@ export function createBookingRoutesService(deps: BookingsAdapterDeps): BookingSe
   };
 
   return {
+    async listCalendars(companyId) {
+      const calendars = await service.listCalendars(companyId);
+      const views = [];
+      for (const calendar of calendars) {
+        const id = await storage.calendarNumberOf(companyId, calendar.id);
+        if (id !== null) views.push({ id, name: calendar.name, timezone: calendar.timezone });
+      }
+      return views;
+    },
+
+    async getAvailability(companyId, query) {
+      const { calendar_id, ...range } = query;
+      const id = await calendarIdFor(companyId, calendar_id);
+      const result = await service.getAvailability(companyId, id, range);
+      // Only free-slot times cross this read boundary; never expose customer or busy-row data.
+      return {
+        calendarId: calendar_id, timezone: result.timezone,
+        durationMinutes: result.durationMinutes, from: result.from, to: result.to,
+        slots: result.slots.map(slot => ({ start: slot.start, end: slot.end })),
+      };
+    },
+
     async listBookings(companyId, query: BookingListQuery) {
       if (!query.from || !query.to) {
         throw new ChatbotError("from and to are required to list bookings", 422);

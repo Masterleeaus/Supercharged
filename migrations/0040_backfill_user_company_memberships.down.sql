@@ -6,4 +6,9 @@
 -- Deleting them could remove real memberships. Leaving them is safe: each one only lets a user
 -- act for the company users.company_id already gave them.
 -- ============================================================
+-- Runs as one transaction (issue #700): if any statement fails, nothing is changed.
+BEGIN;
+
 SELECT 1;
+
+COMMIT;

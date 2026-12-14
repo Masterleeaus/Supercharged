@@ -100,6 +100,51 @@ test('expired, future and over-long tokens are refused', async () => {
   assert.throws(() => issue({ ttlSeconds: MAX_TTL_SECONDS + 1 }), (e) => e instanceof ServiceTokenError && e.code === 'ttl_invalid');
 });
 
+test('invalid clocks cannot issue or validate a token or spend its replay id', async () => {
+  const token = issue();
+  const replay = createMemoryReplayStore({ nowSeconds: () => NOW + 5 });
+  for (const nowSeconds of [NaN, Infinity, -Infinity, 0, -1, NOW + 0.5, Number.MAX_SAFE_INTEGER, Number.MAX_SAFE_INTEGER + 1]) {
+    assert.throws(() => issue({ nowSeconds }), (e) => e.code === 'clock_invalid');
+    assert.deepEqual(await verify(token, { nowSeconds, replay }), { ok: false, reason: 'invalid_clock' });
+  }
+  assert.equal((await verify(token, { replay })).ok, true, 'invalid verifier clocks never spend the id');
+});
+
+test('signed claims with unsafe or nonpositive times are refused', async () => {
+  for (const times of [
+    { iat: 0, exp: 60 },
+    { iat: -1, exp: 59 },
+    { iat: NOW + 0.5, exp: NOW + 60 },
+    { iat: NOW, exp: Number.MAX_SAFE_INTEGER },
+    { iat: Number.MAX_SAFE_INTEGER + 1, exp: Number.MAX_SAFE_INTEGER + 10 },
+  ]) {
+    assert.equal((await verify(forge({ ...baseClaims(), ...times }))).reason, 'bad_claims');
+  }
+});
+
+test('the documented clock skew and expiration boundary are preserved', async () => {
+  const token = issue({ ttlSeconds: 60 });
+  assert.equal((await verify(token, { nowSeconds: NOW - 30 })).ok, true);
+  assert.equal((await verify(token, { nowSeconds: NOW - 31 })).reason, 'not_yet_valid');
+  assert.equal((await verify(token, { nowSeconds: NOW + 89 })).ok, true);
+  assert.equal((await verify(token, { nowSeconds: NOW + 90 })).reason, 'expired');
+});
+
+test('a broken replay clock fails closed without clearing or adding records', async () => {
+  let now = NOW;
+  const store = createMemoryReplayStore({ nowSeconds: () => now });
+  const id = 'a'.repeat(22);
+  assert.equal(await store.useOnce(id, NOW + 60), true);
+  for (const invalid of [NaN, Infinity, -1, NOW + 0.5]) {
+    now = invalid;
+    await assert.rejects(store.useOnce('b'.repeat(22), NOW + 60), (e) => e.code === 'replay_clock_invalid');
+  }
+  now = NOW;
+  assert.equal(await store.useOnce(id, NOW + 60), false);
+  assert.equal(await store.useOnce('b'.repeat(22), NOW + 60), true);
+  await assert.rejects(store.useOnce('c'.repeat(22), NOW), (e) => e.code === 'replay_clock_invalid');
+});
+
 test('a changed payload or signature is refused', async () => {
   const token = issue();
   const [p, payload, sig] = token.split('.');
@@ -273,4 +318,41 @@ test('guard: a user sign-in token in the service header is refused', async () =>
   const jwtLike = [part({ alg: 'HS256' }), part({ userId: 'u1' }), 'c2lnbmF0dXJl'].join('.');
   const { res } = await run(guard().handler, fakeReq({ token: jwtLike }));
   assert.equal(res.statusCode, 401);
+});
+
+test('guard: rejects empty and non-string tenant selectors instead of coercing them', async () => {
+  for (const field of [
+    { headers: { 'x-company-id': '' } },
+    { query: { companyId: [COMPANY] } },
+    { body: { company_id: { toString: () => COMPANY } } },
+    { body: { tenantId: null } },
+    { body: { companyId: COMPANY, tenant_id: [COMPANY] } },
+  ]) {
+    const r = await run(guard().handler, fakeReq({ token: issue(), ...field }));
+    assert.equal(r.nexted, false);
+    assert.deepEqual([r.res.statusCode, r.res.body.error], [403, 'company_mismatch']);
+    assert.equal(r.req.serviceAuth, undefined);
+  }
+});
+
+test('guard: normalizes signed tenant UUID and freezes the verified scope list', async () => {
+  const company = 'abcdefab-1234-4abc-8def-abcdefabcdef';
+  const token = forge({ ...baseClaims(), cid: company.toUpperCase(), uid: 'user_7' });
+  const { handler } = guard({ isMember: async (userId, companyId) => userId === 'user_7' && companyId === company });
+  const r = await run(handler, fakeReq({ token, query: { companyId: company.toUpperCase() } }));
+  assert.equal(r.nexted, true);
+  assert.equal(r.req.serviceAuth.companyId, company);
+  assert.ok(Object.isFrozen(r.req.serviceAuth.scopes));
+  assert.throws(() => r.req.serviceAuth.scopes.push('bookings.write'), TypeError);
+});
+
+test('guard: refused repeated invocation cannot retain earlier authority', async () => {
+  const req = fakeReq({ token: issue() });
+  const { handler } = guard();
+  assert.equal((await run(handler, req)).nexted, true);
+  assert.ok(req.serviceAuth);
+  const refused = await run(handler, req);
+  assert.equal(refused.nexted, false);
+  assert.equal(refused.res.statusCode, 401);
+  assert.equal(req.serviceAuth, undefined);
 });
