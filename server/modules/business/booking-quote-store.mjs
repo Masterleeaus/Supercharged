@@ -1,0 +1,81 @@
+// Business-side handoff only; chatbot_appointments remains the booking authority.
+// All calls require an authorized, pinned withTenant transaction. Throw to roll back.
+import {createHash} from 'node:crypto';
+import {createCatalogueQuote,quoteProjection} from './quote-create-store.mjs';
+import {createJobFromApprovedQuote} from './quote-job-store.mjs';
+import {createJobVisit,assignJobVisit,changeWorkOrder} from './job-visit-store.mjs';
+const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const bookingKey=/^[A-Za-z0-9._:-]{1,128}$/;
+const fields=new Set(['clientId','propertyId','serviceId','taxRateBps','notes','expiresAt']);
+const links='booking_id AS "bookingId",booking_version AS "bookingVersion",booking_starts_at AS "bookingStartsAt",booking_ends_at AS "bookingEndsAt",booking_staff_user_id AS "bookingStaffUserId",booking_visit_id AS "bookingVisitId"';
+const quoteFields=quoteProjection+','+links;
+const validId=v=>typeof v==='string'&&UUID.test(v);
+const time=v=>v instanceof Date&&Number.isFinite(v.getTime())?v.getTime():NaN;
+function request(input){
+ if(!input||typeof input!=='object'||Array.isArray(input)||Object.keys(input).some(k=>!fields.has(k))||!validId(input.clientId)||!validId(input.serviceId)||(input.propertyId!=null&&!validId(input.propertyId))||!Number.isInteger(input.taxRateBps)||input.taxRateBps<0||input.taxRateBps>10000||(input.notes!=null&&(typeof input.notes!=='string'||input.notes.length>4000))||(input.expiresAt!=null&&!Number.isFinite(time(input.expiresAt))))throw TypeError('Invalid booking quote request');
+ return {clientId:input.clientId.toLowerCase(),propertyId:input.propertyId?.toLowerCase()??null,serviceId:input.serviceId.toLowerCase(),taxRateBps:input.taxRateBps,notes:input.notes?.trim()||null,expiresAt:input.expiresAt??null};
+}
+function bookingIdentity(companyId,bookingId){if(!validId(companyId)||typeof bookingId!=='string'||!bookingKey.test(bookingId))throw TypeError('Invalid booking identity');}
+async function lockBooking(c,co,b){
+ return (await c.query('SELECT b.id,b.status,b.version,b.starts_at AS "startsAt",b.ends_at AS "endsAt",b.staff_user_id AS "staffUserId",b.price_cents AS "priceCents",b.currency,b.service_id AS "serviceId",b.service_version AS "serviceVersion",l.client_id AS "clientId",l.property_id AS "propertyId",l.verified_by AS "verifiedBy" FROM chatbot_appointments b LEFT JOIN chatbot_booking_customer_links l ON l.company_id=b.company_id AND l.booking_id=b.id WHERE b.company_id=$1 AND b.id=$2 FOR UPDATE OF b',[co,b])).rows[0]??null;
+}
+function snapshot(b){
+ const minutes=(time(b.endsAt)-time(b.startsAt))/60000;
+ if(b.status!=='confirmed'||!validId(b.serviceId)||!Number.isInteger(b.serviceVersion)||b.serviceVersion<1||!Number.isInteger(b.version)||b.version<1||!Number.isInteger(minutes)||minutes<5||minutes>480||!Number.isInteger(b.priceCents)||b.priceCents<0||b.priceCents>100000000||typeof b.currency!=='string'||!(/^[A-Z]{3}$/).test(b.currency)||(b.staffUserId!=null&&!validId(b.staffUserId)))throw Error('Booking requires confirmed price, time and staff reconciliation');
+ return {...b,durationMinutes:minutes};
+}
+function sameBooking(q,b){return q.serviceId===b.serviceId&&q.serviceVersion===b.serviceVersion&&q.bookingVersion===b.version&&time(q.bookingStartsAt)===time(b.startsAt)&&time(q.bookingEndsAt)===time(b.endsAt)&&(q.bookingStaffUserId??null)===(b.staffUserId??null)&&q.currency===b.currency&&q.subtotalCents===b.priceCents&&q.durationMinutes===b.durationMinutes;}
+function sameRequest(q,i){return ['clientId','propertyId','serviceId','taxRateBps','notes'].every(k=>q[k]===i[k])&&(q.expiresAt==null?null:time(q.expiresAt))===(i.expiresAt==null?null:time(i.expiresAt));}
+export function makeBookingQuoteStore({createQuote=createCatalogueQuote,createJob=createJobFromApprovedQuote,createVisit=createJobVisit,assignVisit=assignJobVisit,changeJob=changeWorkOrder}={}){
+ async function bindBookingCustomer(c,co,bookingId,input,actor){
+  bookingIdentity(co,bookingId);co=co.toLowerCase();
+  if(!input||input.verified!==true||!validId(input.clientId)||(input.propertyId!=null&&!validId(input.propertyId))||typeof actor!=='string'||!actor||actor.length>255)throw TypeError('Expected confirmed customer binding');
+  const clientId=input.clientId.toLowerCase(),propertyId=input.propertyId?.toLowerCase()??null;
+  const b=await lockBooking(c,co,bookingId);if(!b)return null;
+  if(b.status!=='confirmed')throw Error('Booking customer requires reconciliation');
+  if(b.clientId){
+   if(b.clientId!==clientId||(b.propertyId??null)!==propertyId)throw Error('Booking customer requires reconciliation');
+   return {created:false,clientId,propertyId,verifiedBy:b.verifiedBy};
+  }
+  const r=(await c.query('INSERT INTO chatbot_booking_customer_links(company_id,booking_id,client_id,property_id,verified_by) VALUES($1,$2,$3,$4,$5) ON CONFLICT(company_id,booking_id) DO NOTHING RETURNING client_id AS "clientId",property_id AS "propertyId",verified_by AS "verifiedBy"',[co,bookingId,clientId,propertyId,actor])).rows[0];
+  if(r)return {created:true,...r};
+  const existing=(await c.query('SELECT client_id AS "clientId",property_id AS "propertyId",verified_by AS "verifiedBy" FROM chatbot_booking_customer_links WHERE company_id=$1 AND booking_id=$2',[co,bookingId])).rows[0];
+  if(!existing||existing.clientId!==clientId||existing.propertyId!==propertyId)throw Error('Booking customer requires reconciliation');
+  return {created:false,...existing};
+ }
+ async function createQuoteForBooking(c,co,bookingId,input){
+  bookingIdentity(co,bookingId);co=co.toLowerCase();const i=request(input);
+  const raw=await lockBooking(c,co,bookingId);if(!raw)return null;const b=snapshot(raw);
+  if(i.serviceId!==b.serviceId)throw Error('Booking quote requires reconciliation');
+  if(!b.clientId||i.clientId!==b.clientId||i.propertyId!==(b.propertyId??null))throw Error('Booking customer requires reconciliation');
+  const existing=(await c.query('SELECT '+quoteFields+' FROM estimates WHERE company_id=$1 AND booking_id=$2 FOR UPDATE',[co,bookingId])).rows[0];
+  if(existing){if(!sameBooking(existing,b)||!sameRequest(existing,i))throw Error('Booking quote requires reconciliation');return {created:false,quote:existing};}
+  const key='booking_'+createHash('sha256').update(bookingId).digest('hex');
+  const result=await createQuote(c,co,{...i,durationMinutes:b.durationMinutes,creationKey:key});
+  if(!result)return null;
+  if(!result.created||result.quote.serviceId!==b.serviceId||result.quote.serviceVersion!==b.serviceVersion||result.quote.subtotalCents!==b.priceCents||result.quote.currency!==b.currency)throw Error('Booking price or quote link requires reconciliation');
+  const linked=(await c.query('UPDATE estimates SET booking_id=$3,booking_version=$4,booking_starts_at=$5,booking_ends_at=$6,booking_staff_user_id=$7,updated_at=now() WHERE company_id=$1 AND id=$2 AND booking_id IS NULL RETURNING '+quoteFields,[co,result.quote.id,bookingId,b.version,b.startsAt,b.endsAt,b.staffUserId??null])).rows[0];
+  if(!linked)throw Error('Booking quote link failed');return {created:true,quote:linked};
+ }
+ async function createJobWithBookingVisit(c,co,quoteId,title){
+  if(!validId(co)||!validId(quoteId))throw TypeError('Invalid quote identity');co=co.toLowerCase();
+  const hint=(await c.query('SELECT booking_id AS "bookingId" FROM estimates WHERE company_id=$1 AND id=$2',[co,quoteId])).rows[0];
+  if(!hint)return null;if(hint.bookingId==null)return createJob(c,co,quoteId,title);
+  // Same lock order as booking-to-quote creation: booking, quote, job, visit.
+  const raw=await lockBooking(c,co,hint.bookingId);if(!raw)throw Error('Booking quote requires reconciliation');
+  const q=(await c.query('SELECT '+quoteFields+' FROM estimates WHERE company_id=$1 AND id=$2 FOR UPDATE',[co,quoteId])).rows[0];
+  if(!q||q.bookingId!==hint.bookingId||q.status!=='approved')throw Error('Quote must be approved');
+  // Completed handoffs replay even if the booking has subsequently changed; never recreate a visit.
+  if(q.bookingVisitId&&q.workOrderId)return {id:q.workOrderId,created:false,visitId:q.bookingVisitId};
+  const b=snapshot(raw);if(!sameBooking(q,b)||q.workOrderId||q.bookingVisitId)throw Error('Booking quote requires reconciliation');
+  const job=await createJob(c,co,quoteId,title);if(!job?.created)throw Error('Booking job handoff requires reconciliation');
+  const visit=await createVisit(c,co,job.id,b.startsAt,b.endsAt);if(!visit?.id)throw Error('Booking visit creation failed');
+  if(b.staffUserId){const assigned=await assignVisit(c,co,job.id,visit.id,b.staffUserId);if(!assigned)throw Error('Booking staff assignment failed');}
+  const scheduled=await changeJob(c,co,job.id,'scheduled');if(scheduled?.status!=='scheduled')throw Error('Booking job scheduling failed');
+  const updated=await c.query('UPDATE estimates SET booking_visit_id=$3,updated_at=now() WHERE company_id=$1 AND id=$2 AND booking_visit_id IS NULL RETURNING id',[co,quoteId,visit.id]);
+  if(updated.rows.length!==1)throw Error('Booking visit link failed');
+  return {...job,visitId:visit.id};
+ }
+ return {bindBookingCustomer,createQuoteForBooking,createJobWithBookingVisit};
+}
+export const {bindBookingCustomer,createQuoteForBooking,createJobWithBookingVisit}=makeBookingQuoteStore();
