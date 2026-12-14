@@ -19,7 +19,7 @@
  */
 import type { Express, Request, RequestHandler, Response } from "express";
 import { pool } from "../../db";
-import { authenticateToken, requireRole, type AuthRequest } from "../../middleware/auth";
+import { authenticateToken, type AuthRequest } from "../../middleware/auth";
 import { requireCompanyScope, getCompanyScope } from "../../middleware/company-scope.ts";
 import { apiRateLimiter, createRateLimiter } from "../../middleware/rateLimiter";
 import { decryptCredentialValue, encryptCredentialValue } from "../../utils/credential-crypto";
@@ -31,6 +31,7 @@ import { createOpenAiFrontDeskModel } from "../../infrastructure/front-desk/open
 import { createFreeAiMeter, formatAud, monthPeriod, readFreeAiConfig } from "../../infrastructure/front-desk/free-ai-budget.ts";
 import { createPostgresFreeAiBudgetStore } from "../../infrastructure/front-desk/budget-store-pg.ts";
 import { logger } from "../../utils/logger";
+import { customerAccess } from "./customer-access.ts";
 
 export const TZFD_PAIR_PATH = "/api/tzfd/pair";
 export const TZFD_AI_PATH = "/api/tzfd/v1/ai";
@@ -173,11 +174,11 @@ export function registerFrontDeskRoutes(app: Express): void {
     }
   });
 
-  // Same chain as the company controls routes: authenticate, admin role, company scope, rate limit.
-  const requireAdmin = requireRole("admin") as unknown as RequestHandler;
+  // Site credentials are company-owned: require current owner/admin membership, not a JWT platform role.
+  const requireAdmin = customerAccess(pool, true) as unknown as RequestHandler;
   const companyScope = requireCompanyScope();
 
-  app.get(FRONT_DESK_CONNECTIONS_PATH, authenticateToken, requireAdmin, companyScope, apiRateLimiter, async (req: Request, res: Response) => {
+  app.get(FRONT_DESK_CONNECTIONS_PATH, authenticateToken, companyScope, requireAdmin, apiRateLimiter, async (req: Request, res: Response) => {
     try {
       res.setHeader("Cache-Control", "no-store");
       res.json({ connections: await service.listConnections(getCompanyScope(req)), pairingEndpoint, featureEndpoint });
@@ -187,7 +188,7 @@ export function registerFrontDeskRoutes(app: Express): void {
     }
   });
 
-  app.post(FRONT_DESK_CONNECTIONS_PATH, authenticateToken, requireAdmin, companyScope, apiRateLimiter, async (req: Request, res: Response) => {
+  app.post(FRONT_DESK_CONNECTIONS_PATH, authenticateToken, companyScope, requireAdmin, apiRateLimiter, async (req: Request, res: Response) => {
     try {
       const companyId = getCompanyScope(req);
       const created = await service.createConnection(companyId, String((req as AuthRequest).userId ?? ""), req.body?.label);
@@ -209,7 +210,7 @@ export function registerFrontDeskRoutes(app: Express): void {
     }
   });
 
-  app.get(FRONT_DESK_AI_USAGE_PATH, authenticateToken, requireAdmin, companyScope, apiRateLimiter, async (req: Request, res: Response) => {
+  app.get(FRONT_DESK_AI_USAGE_PATH, authenticateToken, companyScope, requireAdmin, apiRateLimiter, async (req: Request, res: Response) => {
     try {
       const companyId = getCompanyScope(req);
       const period = monthPeriod(Date.now());
@@ -236,7 +237,7 @@ export function registerFrontDeskRoutes(app: Express): void {
     }
   });
 
-  app.post(`${FRONT_DESK_CONNECTIONS_PATH}/:id/pairing-code`, authenticateToken, requireAdmin, companyScope, apiRateLimiter, async (req: Request, res: Response) => {
+  app.post(`${FRONT_DESK_CONNECTIONS_PATH}/:id/pairing-code`, authenticateToken, companyScope, requireAdmin, apiRateLimiter, async (req: Request, res: Response) => {
     try {
       if (!ID.test(req.params.id)) return res.status(404).json({ error: "not_found" });
       const code = await service.newPairingCode(getCompanyScope(req), req.params.id);
@@ -249,7 +250,7 @@ export function registerFrontDeskRoutes(app: Express): void {
     }
   });
 
-  app.delete(`${FRONT_DESK_CONNECTIONS_PATH}/:id`, authenticateToken, requireAdmin, companyScope, apiRateLimiter, async (req: Request, res: Response) => {
+  app.delete(`${FRONT_DESK_CONNECTIONS_PATH}/:id`, authenticateToken, companyScope, requireAdmin, apiRateLimiter, async (req: Request, res: Response) => {
     try {
       if (!ID.test(req.params.id)) return res.status(404).json({ error: "not_found" });
       const ok = await service.revokeConnection(getCompanyScope(req), req.params.id);
