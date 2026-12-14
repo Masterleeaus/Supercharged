@@ -1,8 +1,8 @@
 import { widgetStorage } from "./widget-storage";
 import { nanoid } from "nanoid";
 import { db } from "../../db";
-import { eq, sql } from "drizzle-orm";
-import { users } from "@shared/schema";
+import { sql } from "drizzle-orm";
+import { lookupUserOwnerCompany } from "../../infrastructure/database/user-owner-company";
 import type { WebsiteWidget, InsertWebsiteWidget } from "@shared/schema";
 import { logger } from '../../utils/logger';
 import { isWidgetDomainAllowed } from './domain-gate';
@@ -18,11 +18,11 @@ export class WidgetService {
     return `wgt_${nanoid(24)}`;
   }
 
-  async createWidget(userId: string, data: Omit<InsertWebsiteWidget, 'userId' | 'embedToken'>): Promise<WebsiteWidget> {
+  async createWidget(userId: string, data: Omit<InsertWebsiteWidget, 'userId' | 'embedToken'>, sessionCompanyId?: string): Promise<WebsiteWidget> {
     const embedToken = this.generateEmbedToken();
     // company_id is always taken from the server-side owner row, never from request input.
     // It is set after the spread so a client-supplied companyId cannot win.
-    const companyId = await this.resolveOwnerCompanyId(userId);
+    const companyId = await this.resolveOwnerCompanyId(userId, sessionCompanyId);
     return widgetStorage.createWidget({
       ...data,
       userId,
@@ -31,17 +31,15 @@ export class WidgetService {
     });
   }
 
-  async resolveOwnerCompanyId(userId: string): Promise<string | null> {
-    const [owner] = await db
-      .select({ companyId: users.companyId })
-      .from(users)
-      .where(eq(users.id, userId))
-      .limit(1);
-    if (!owner?.companyId) {
+  // #471 two-device follow-up: the session's company when the owner is a member of it, else the owner's
+  // stored (last-used) company. Never from request input.
+  async resolveOwnerCompanyId(userId: string, sessionCompanyId?: string): Promise<string | null> {
+    const companyId = await lookupUserOwnerCompany(db, userId, sessionCompanyId);
+    if (!companyId) {
       logger.warn(`[Widget] Owner ${userId} has no company_id; new widget will have no company scope`);
       return null;
     }
-    return owner.companyId;
+    return companyId;
   }
 
   async getWidgetsByUser(userId: string): Promise<WebsiteWidget[]> {
