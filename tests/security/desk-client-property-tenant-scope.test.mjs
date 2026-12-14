@@ -4,6 +4,7 @@ import fs from "node:fs";
 
 const source = fs.readFileSync(new URL("../../server/routes/core/client-routes.ts", import.meta.url), "utf8");
 const audit = fs.readFileSync(new URL("../../server/services/audit-log.ts", import.meta.url), "utf8");
+const tenantContext = fs.readFileSync(new URL("../../server/infrastructure/database/tenant-context.ts", import.meta.url), "utf8");
 
 test("customer and property endpoints require authentication and verified company scope", () => {
   assert.match(source, /authenticateToken/);
@@ -14,7 +15,7 @@ test("customer and property endpoints require authentication and verified compan
 
 test("every endpoint uses the pinned restricted tenant transaction, not the global Drizzle handle", () => {
   assert.match(source, /withTenant\(pool, companyId/);
-  assert.match(source, /SET LOCAL ROLE/); // guaranteed by the imported withTenant contract
+  assert.match(tenantContext, /SET LOCAL ROLE desk_app/);
   assert.doesNotMatch(source, /import \{ db \} from/);
   assert.equal((source.match(/withTenant\(pool, companyId/g) || []).length, 9);
 });
