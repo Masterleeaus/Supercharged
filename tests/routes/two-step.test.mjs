@@ -153,7 +153,7 @@ test('two-step routes: pre-sign-in routes take a challenge, settings routes need
   for (const path of pre) assert.ok(listed.includes(`"path":"${path.slice(5)}"`), `${path} is in the reviewed allowlist`);
 });
 
-test('migration 0042: secret encrypted, codes hashed, challenges single use; journal idx 41', () => {
+test('migration 0042: secret encrypted, codes hashed, challenges single use; journalled after the company registry', () => {
   const sql = read('migrations/0042_user_two_step.sql');
   assert.match(sql, /CREATE TABLE IF NOT EXISTS user_two_step \(/);
   assert.match(sql, /secret_encrypted\s+text NOT NULL/);
@@ -167,7 +167,8 @@ test('migration 0042: secret encrypted, codes hashed, challenges single use; jou
   assert.match(read('scripts/run-safe-migration.mjs'), /\{ file: '0042_user_two_step\.sql', required: true \}/);
   const journal = JSON.parse(read('migrations/meta/_journal.json'));
   const entry = journal.entries.find((e) => e.tag === '0042_user_two_step');
-  assert.equal(entry.idx, 41);
+  const registry = journal.entries.find((e) => e.tag === '0041a_company_registry');
+  assert.ok(entry && registry && entry.idx > registry.idx, 'two-step runs after the company registry');
   journal.entries.forEach((e, i) => assert.equal(e.idx, i));
 });
 
