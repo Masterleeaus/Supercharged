@@ -149,6 +149,20 @@ export const authRateLimiter = createRateLimiter({
   message: "Too many login attempts, please try again later"
 });
 
+// POST /api/auth/refresh (#471 phase 1). A browser tab refreshes about every 15 minutes,
+// so 30 a minute per IP leaves room for an office of people behind one address,
+// while stopping anyone from trying stolen or guessed refresh cookies at speed.
+export const REFRESH_RATE_LIMIT = Object.freeze({ windowMs: 60 * 1000, maxRequests: 30 });
+
+export const refreshRateLimiter = createRateLimiter({
+  ...REFRESH_RATE_LIMIT,
+  keyGenerator: (req: Request) => {
+    const ip = req.ip || req.socket.remoteAddress || "unknown";
+    return `refresh:${ip}`;
+  },
+  message: "Too many sign-in refresh requests, please try again shortly"
+});
+
 export const strictRateLimiter = createRateLimiter({
   windowMs: 60 * 1000,
   maxRequests: 10,

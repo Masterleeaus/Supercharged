@@ -1,6 +1,6 @@
 # README directory — Supercharged
 
-> Repository README inventory reviewed on 14 December 2026. The inventory below contains 20 README-style files, including this index. For current architecture, use the [root README](../README.md), [documentation index](README.md) and [master roadmap #615](https://github.com/Masterleeaus/Supercharged/issues/615). **Do not use the retired Central platform map as an architecture authority.** Historical/vendor files are retained for provenance and source review, not as current Titan Zero installation or product instructions.
+> Repository README inventory reviewed on 14 December 2026. The inventory below contains 21 README-style files, including this index. For current architecture, use the [root README](../README.md), [documentation index](README.md) and [master roadmap #615](https://github.com/Masterleeaus/Supercharged/issues/615). **Do not use the retired Central platform map as an architecture authority.** Historical/vendor files are retained for provenance and source review, not as current Titan Zero installation or product instructions.
 
 ## First-party and working README files (13)
 
@@ -26,6 +26,13 @@
 - [`_TITAN_HANDOFF/PASS9/README_FIRST.md`](../_TITAN_HANDOFF/PASS9/README_FIRST.md)
 - [`_TITAN_HANDOFF/README_FIRST.md`](../_TITAN_HANDOFF/README_FIRST.md) — archived handoff checkpoint, not current architecture.
 - [`vendor/dbos/README.md`](../vendor/dbos/README.md)
+
+## Parallel AI execution guides
+
+- [`docs/AI_EXECUTION/README.md`](AI_EXECUTION/README.md) — shared operating model, ownership, coordination and release protocol.
+- [`docs/AI_EXECUTION/CHATGPT.md`](AI_EXECUTION/CHATGPT.md) — ChatGPT coordinator/reviewer instructions.
+- [`docs/AI_EXECUTION/CLAUDE_ACCOUNT_1.md`](AI_EXECUTION/CLAUDE_ACCOUNT_1.md) — platform foundations workstream.
+- [`docs/AI_EXECUTION/CLAUDE_ACCOUNT_2.md`](AI_EXECUTION/CLAUDE_ACCOUNT_2.md) — donor/domain consolidation workstream.
 
 ## This directory
 
