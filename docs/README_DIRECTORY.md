@@ -1,6 +1,6 @@
 # README directory — Supercharged
 
-> Repository README inventory reviewed on 14 December 2026. The inventory below contains 20 README-style files, including this index. For current architecture, use the [root README](../README.md), [documentation index](README.md) and [master roadmap #615](https://github.com/Masterleeaus/Supercharged/issues/615). **Do not use the retired Central platform map as an architecture authority.** Historical/vendor files are retained for provenance and source review, not as current Titan Zero installation or product instructions.
+> Repository README inventory reviewed on 14 December 2026. The inventory below contains 21 README-style files, including this index. For current architecture, use the [root README](../README.md), [documentation index](README.md) and [master roadmap #615](https://github.com/Masterleeaus/Supercharged/issues/615). **Do not use the retired Central platform map as an architecture authority.** Historical/vendor files are retained for provenance and source review, not as current Titan Zero installation or product instructions.
 
 ## First-party and working README files (13)
 
