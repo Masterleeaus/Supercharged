@@ -30,3 +30,6 @@ Use a dedicated coordination branch separate from main and application PRs. Stor
 
 ## Handoff fields
 Record last heartbeat, exact PR head, test commands/results/skips, remaining acceptance criteria, blocking PRs, and next owner or unassigned status. Never put credentials or customer data in roster entries.
+
+## Implementation status
+The coordination/roster branch and docs/AI_EXECUTION/ROSTER.json exist. bootstrapPending is true until the coordinator reconciles live issue claims and PRs. scripts/agent-roster.mjs provides pure claim/renew/release transitions and active view; run node --test tests/coordination/agent-roster.test.mjs. The caller must enforce session identity, load the exact roster branch head, commit the resulting JSON and advance the ref with expected SHA and no force. No production client or scheduled cleanup is enabled yet. Do not edit the JSON directly to bypass validation.
