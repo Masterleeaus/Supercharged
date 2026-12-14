@@ -111,6 +111,8 @@ const MIGRATIONS = [
   { file: '0041a_company_registry.sql', required: true },
   // Issue #471 phase 4: optional two-step login (authenticator app and backup codes).
   { file: '0042_user_two_step.sql', required: true },
+  // Issue #629: create and protect the canonical customer/property tables.
+  { file: '0044_clients_properties.sql', required: true },
 ];
 
 const migrationPath = (file) => resolve(rootDir, 'migrations', file);
