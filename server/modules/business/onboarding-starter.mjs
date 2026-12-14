@@ -1,5 +1,6 @@
 // Versioned suggestions only. No tenant authority, persistence, AI, or side effects.
 import { validateService } from "./service-catalogue.mjs";
+import { validateCalendarInput } from "../chatbot/bookings/validation.ts";
 
 export const STARTER_VERSION = 1;
 const PROFILES = Object.freeze({
@@ -51,4 +52,31 @@ export function confirmedStarterService(input) {
     throw new TypeError("Confirm service pricing first");
   }
   return validateService(input);
+}
+
+// Explicitly reviewed ISO weekday numbers (Monday=1, Sunday=7). Unlisted days
+// are closed. Return the existing booking service's request shape, not a write.
+// The mounted caller must authorize the owner and provision idempotently.
+const ISO_DAYS = ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"];
+export function confirmedStarterCalendar(input) {
+  fields(input, ["version", "name", "timezone", "hours", "bufferMinutes"]);
+  const { version, name, timezone, hours, bufferMinutes } = input;
+  if (version !== STARTER_VERSION || !Array.isArray(hours) || hours.length > 7 ||
+      !Number.isSafeInteger(bufferMinutes) ||
+      typeof timezone !== "string" || !/^(?:UTC|[A-Za-z_]+(?:\/[A-Za-z0-9_+-]+)+)$/.test(timezone)) {
+    throw new TypeError("Confirm starter version, timezone, hours and buffer");
+  }
+  const availability = {};
+  for (let i = 0; i < hours.length; i++) {
+    const entry = Object.getOwnPropertyDescriptor(hours, String(i));
+    if (!entry || !Object.hasOwn(entry, "value")) throw new TypeError("Invalid working hours");
+    const row = entry.value;
+    fields(row, ["day", "start", "end"]);
+    if (!Number.isInteger(row.day) || row.day < 1 || row.day > 7) throw new TypeError("Invalid weekday");
+    const day = ISO_DAYS[row.day - 1];
+    if (Object.hasOwn(availability, day)) throw new TypeError("Duplicate weekday");
+    availability[day] = { enabled: true, start: row.start, end: row.end };
+  }
+  const validated = validateCalendarInput({ name, timezone, availability, buffer_minutes: bufferMinutes });
+  return { name: validated.name, timezone: validated.timezone, availability: validated.availability, buffer_minutes: validated.bufferMinutes };
 }
