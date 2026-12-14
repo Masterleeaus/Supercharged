@@ -1,4 +1,6 @@
-# Desk module status
+> **Architecture note — 14 December 2026:** This file contains historical Desk/Synced hostnames and earlier status snapshots. They describe code and prior observations only; they are not current public URLs or separate product boundaries. Current public site: https://titanzero.io. Current Supercharged login/workspace entry: https://titanzero.pro. Supercharged is the only business application. Central/Logto are retired from the target architecture; Sorted/Scheduled/Skilled are donor repositories. See [README](README.md), [#615](https://github.com/Masterleeaus/Supercharged/issues/615) and [current architecture](docs/UNIFIED_WORKSPACE_ARCHITECTURE.md).
+
+# Supercharged — code and verification status
 
 Date: 13 December 2026. Refreshed against origin/main at ce12b00 (PR #600). The "Changes since 15 November" section below was checked by reading code and by the CI run on that commit (40 of 40 checks passed). Sections after it are carried over from the 15 November refresh at 41d034a: their file line numbers may have moved, and anything there that conflicts with the new section is out of date.
 
@@ -159,31 +161,46 @@ Date: 18 November 2026. Phase 0 only. Nothing is mounted and no flag is on.
 - 2026-12-13 [#389, #390, #386] All Phase 1 workstreams are on main through #593 and #594 (CI green). G5 security review written (docs/security/VOLTAGENT_G5_REVIEW.md); one hardening fix in approval-flow.ts. VoltAgent tests: 273 pass, 0 fail; storage candidates now run against PostgreSQL in CI. Nothing is mounted; staging rollout (#392) and counsel review (#395) remain.
 
 
-## Owner architecture decision — unified Supercharged workspace (14 December 2026)
+## Current owner architecture — 14 December 2026
 
-This section supersedes earlier statements in this file or README that describe Supercharged only as communications/AI and treat Sorted and Scheduled as permanently separate customer-facing products. It is an **architecture direction**, not a claim that the migrations or integrated deployment are complete.
+This section is the current product and architecture authority. It supersedes all older architecture statements in this file and historical notes. It describes the target, not a claim that migration, deployment or production cutover is complete.
 
-- **Login:** Supercharged owns login, companies, memberships and plans. Titan Central sign-in and Logto were removed (#471).
-- **Supercharged:** one customer-facing business workspace and AI workforce platform, including reactive Assistant, five proactive functional Agent Teams, Smart Tasks, communications and integrated business workflows.
-- **Sorted capabilities:** Business Management (customers, quotes, jobs, field execution, invoices and staff) is integrated into the Supercharged workspace. Sorted remains the domain authority until migration/cutover evidence is accepted.
-- **Scheduled capabilities:** Scheduling & Dispatch (bookings, calendars, availability, staff allocation) and Website & Lead Capture are integrated into the Supercharged workspace. Scheduled remains the booking/calendar authority until migration/cutover evidence is accepted.
-- **Skilled:** retains learning, assessment and verified competency authority; expose integrated workflows without duplicating assessment records or allowing AI to grant qualifications.
-- **Front Desk:** remains a standalone-capable WordPress distribution channel; local Free booking must continue to function independently.
+- **Supercharged:** the only Titan Zero business application. It owns native user authentication, sessions, account recovery, companies, memberships, roles, permissions, entitlements, audit, the application database and ordered schema migration registry.
+- **titanzero.io:** the public marketing, product, pricing, documentation and support website.
+- **titanzero.pro:** the Supercharged registration, login, account recovery and authenticated workspace entry point.
+- **Sorted, Scheduled and Skilled:** donor/source repositories only. Their retained capabilities are being ported into Supercharged modules. No separate customer apps, logins, subscriptions, permanent API authorities or duplicate writers remain in the target architecture.
+- **Central and Logto:** retired from the target architecture. Required platform capabilities are implemented natively in Supercharged; do not implement Central OIDC, Logto, Central entitlements or Central migration authority.
+- **External provider OAuth:** handled per company by Supercharged's connector platform and encrypted credential vault. This is distinct from user sign-in.
+- **Front Desk:** remains the WordPress plugin/distribution channel. Standalone Free local booking must continue to work without Supercharged; connected/hosted features use authenticated, tenant-scoped Supercharged APIs.
 
-### AI operating model
+### Product modes and AI operating model
+
 - Assistant = reactive and user-directed.
-- Agent Teams = proactive and goal-driven, activated by authorised goals/events rather than permanent background swarms.
+- Agent Teams = proactive and goal-driven, triggered by authorised events or approved objectives, with checkpoints and human oversight.
 - Smart Tasks = scheduled/event-triggered workflows, deterministic first and AI only when necessary.
-- Five teams: Sales, Customer Service, Growth, Operations, Finance Administration.
-- Nine catalogue domains remain reusable capability packs, not nine separate agent implementations.
-- All modes share one governed runtime, tool handlers, connectors, policy, approvals, budgets, audit and context.
+- Five functional teams: Sales, Customer Service, Growth, Operations and Finance Administration.
+- Nine reusable capability domains are shared skill/tool packs, not nine separate products or independent AI runtimes.
+- All modes share one governed runtime, permissioned tool handlers, connectors, policy, approvals, budgets, audit and context.
 
 ### Required migration discipline
-One customer-facing workspace does not require a monolith or big-bang migration. Preserve domain APIs, least-privilege service identities, versioned events, idempotency, migration history, rollback and one authoritative writer per domain. Supercharged's database follows one ordered migration chain. No product retirement or production cutover until fresh/upgrade migrations, two-company isolation, data reconciliation, cross-domain workflows, rollback and staging acceptance pass.
+
+The migration workstreams are:
+- Sorted → [#629 Business Management](https://github.com/Masterleeaus/Supercharged/issues/629), source [Masterleeaus/Sorted](https://github.com/Masterleeaus/Sorted).
+- Scheduled → [#630 Scheduling & Dispatch](https://github.com/Masterleeaus/Supercharged/issues/630), source [Masterleeaus/Scheduled](https://github.com/Masterleeaus/Scheduled).
+- Skilled → [#631 Workforce, Learning & Competency](https://github.com/Masterleeaus/Supercharged/issues/631), source [Masterleeaus/Skilled](https://github.com/Masterleeaus/Skilled).
+- Central → [#632 extract required capabilities and retire dependencies](https://github.com/Masterleeaus/Supercharged/issues/632), source [Masterleeaus/Central](https://github.com/Masterleeaus/Central).
+
+Preserve donor code/data until source inventory, provenance/licensing, target implementation, data reconciliation, two-company isolation, rollback and staging acceptance are evidenced. Do not keep donor services as permanent authorities. Use one canonical writer per entity and the Supercharged-owned migration registry.
 
 ### Roadmap records
-- Five teams and nine reusable capability domains: [#489](https://github.com/Masterleeaus/Supercharged/issues/489).
-- Shared AI runtime and modes: [#474](https://github.com/Masterleeaus/Supercharged/issues/474).
-- Smart Tasks engine: [#613](https://github.com/Masterleeaus/Supercharged/issues/613).
-- Unified Supercharged workspace integrating Sorted and Scheduled: [#614](https://github.com/Masterleeaus/Supercharged/issues/614).
-- Central identity/shared application database: [#471](https://github.com/Masterleeaus/Supercharged/issues/471).
+
+- Master roadmap: [#615](https://github.com/Masterleeaus/Supercharged/issues/615).
+- Native identity and tenant security: [#471](https://github.com/Masterleeaus/Supercharged/issues/471), [#51](https://github.com/Masterleeaus/Supercharged/issues/51).
+- Shared AI runtime: [#474](https://github.com/Masterleeaus/Supercharged/issues/474).
+- Connector platform: [#476](https://github.com/Masterleeaus/Supercharged/issues/476).
+- Front Desk integration: [#477](https://github.com/Masterleeaus/Supercharged/issues/477).
+- Five Agent Teams and nine capability domains: [#489](https://github.com/Masterleeaus/Supercharged/issues/489).
+- Smart Tasks: [#613](https://github.com/Masterleeaus/Supercharged/issues/613).
+- Unified workspace acceptance: [#614](https://github.com/Masterleeaus/Supercharged/issues/614).
+
+Older sections of this file that name Central, Logto, Sorted, Scheduled or Skilled as current authorities are historical observations, not current instructions. Deployment, migration and production readiness remain unverified until their issue-specific evidence is recorded.

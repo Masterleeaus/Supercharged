@@ -5,72 +5,69 @@
 
 ## Decision
 
-Supercharged becomes the single customer-facing business workspace and AI workforce platform. Customers should not need separate customer-facing applications for AI, jobs/quotes/invoices and scheduling merely because those capabilities originated in different repositories.
+Supercharged is the **only Titan Zero business application**. Customers use one business application, one identity system and one authenticated workspace. Sorted, Scheduled and Skilled are donor repositories whose required capabilities become Supercharged modules. Central and Logto are retired from the target architecture.
 
-This is a **product and experience consolidation**, not an instruction to blindly merge repositories, collapse all services into a monolith or perform an unsafe big-bang database migration.
+This is a product and experience consolidation, not an instruction to blindly merge repositories, collapse all services into a monolith or perform an unsafe big-bang database migration.
 
 ## Product and infrastructure layers
 
 | Layer | Responsibility |
 | --- | --- |
-| Login | Supercharged's own login, companies, memberships, permissions and plans. Central and Logto were removed (#471). |
-| Supercharged | Unified customer-facing workspace, AI workforce, communications, Smart Tasks, connectors and cross-domain workflow orchestration. |
-| Sorted capabilities | Business Management: customers, quotes, jobs, field execution, invoices and staff. |
-| Scheduled capabilities | Scheduling & Dispatch: bookings, calendars, availability, recurring appointments, staff allocation and dispatch; also Website & Lead Capture/page building. |
-| Skilled | Learning, curriculum, assessments and verified competencies. |
-| Front Desk | Standalone-capable WordPress entry point; local Free booking remains usable without hosted AI. |
+| titanzero.io | Public marketing, product information, pricing, documentation and support website. |
+| titanzero.pro | Supercharged registration, login, account recovery and authenticated workspace entry point. |
+| Supercharged | Sole business application; native identity, tenant model, entitlements, audit, database, migration registry, business modules, AI and connectors. |
+| Sorted donor | Business Management source code and data during staged migration; target module is inside Supercharged. |
+| Scheduled donor | Scheduling & Dispatch and retained Website & Lead Capture source code/data during staged migration; target modules are inside Supercharged. |
+| Skilled donor | Workforce, Learning & Competency source code/data during staged migration; target module is inside Supercharged. |
+| Central donor | Historical source for required platform capabilities; only required behaviour is reimplemented/adapted natively in Supercharged. |
+| Front Desk | WordPress plugin/distribution channel; standalone Free local booking remains functional. |
 
-## Database invariant
+## Identity, tenancy and database invariant
 
-Supercharged's PostgreSQL database holds users, companies and memberships, with distinct least-privilege service roles, canonical company UUIDs and one ordered migration chain. Central and Logto are retired. This target does not certify that any particular module has completed migration or production cutover.
+Supercharged owns user authentication, sessions, account recovery, companies, memberships, roles, permissions, entitlements, audit and the target managed PostgreSQL database with one ordered Supercharged-owned migration registry. Central is not an identity, entitlement, policy or migration authority. Logto is not used.
+
+External provider OAuth is distinct from user authentication and is stored per company in Supercharged's encrypted connector credential vault.
+
+Use canonical `company_id` tenancy, explicit domain ownership, least privilege, authenticated internal APIs/events, idempotency and one canonical writer per entity. This is the target contract, not proof that donor data or services have already migrated.
 
 ## Supercharged workspace modules
 
-1. AI Workforce — Assistant, Agent Teams and Smart Tasks.
-2. Business Management — Sorted capabilities.
-3. Scheduling & Dispatch — Scheduled booking/calendar capabilities.
-4. Website & Lead Capture — Scheduled page builder, landing pages and enquiry capture.
-5. Communications & Growth — inbox, voice, messaging, campaigns, social, reviews and customer engagement.
-6. Training & Competency — authorised Skilled workflows and competency views, with Skilled retaining assessment authority.
+1. AI Workforce — reactive Assistant, proactive Agent Teams and deterministic Smart Tasks.
+2. Business Management — customers, properties, quotes, rate cards, jobs, field execution, evidence, invoices, payment status and staff operations (Sorted donor).
+3. Scheduling & Dispatch — services, availability, bookings, calendars, recurring appointments, reschedule/cancel, staff allocation and dispatch (Scheduled donor).
+4. Website & Lead Capture — page/site tools, landing pages, templates and enquiry capture where retained in approved product scope (Scheduled donor).
+5. Communications & Growth — inbox, voice, messaging, campaigns, reviews and customer engagement.
+6. Workforce, Learning & Competency — learning content, assessments, verified competencies, evidence, expiry and eligibility (Skilled donor).
 
 ## AI operating model
 
-- **Assistant:** reactive, user-directed.
-- **Agent Teams:** proactive, goal-driven, activated by authorised events or explicit objectives.
-- **Smart Tasks:** recurring, scheduled or event-triggered automations; deterministic workflow first, optional narrow AI step only when needed.
+- **Assistant:** reactive and user-directed.
+- **Agent Teams:** proactive and goal-driven, activated by authorised events or approved objectives, with checkpoints and human oversight.
+- **Smart Tasks:** recurring, scheduled or event-triggered workflows; deterministic execution first, optional narrow AI step only when needed.
 
-Five reusable functional teams:
-- Sales
-- Customer Service
-- Growth
-- Operations
-- Finance Administration
+Five functional teams: Sales, Customer Service, Growth, Operations and Finance Administration. Nine reusable capability domains are shared skill/tool packs, not separate AI teams or products.
 
-The nine WordPress catalogue domains remain reusable capability/skill packs used by these teams. Do not create nine independent AI runtimes or nine always-running teams.
+## Source-code migration owners
 
-## Source-of-truth boundaries
+- Sorted → [#629 Business Management](https://github.com/Masterleeaus/Supercharged/issues/629) — [donor repository](https://github.com/Masterleeaus/Sorted).
+- Scheduled → [#630 Scheduling & Dispatch](https://github.com/Masterleeaus/Supercharged/issues/630) — [donor repository](https://github.com/Masterleeaus/Scheduled).
+- Skilled → [#631 Workforce, Learning & Competency](https://github.com/Masterleeaus/Supercharged/issues/631) — [donor repository](https://github.com/Masterleeaus/Skilled).
+- Central → [#632 capability extraction and dependency retirement](https://github.com/Masterleeaus/Supercharged/issues/632) — [donor repository](https://github.com/Masterleeaus/Central).
 
-| Data/action | Authority |
-| --- | --- |
-| Login identity | Supercharged |
-| Company, membership, entitlement, migration chain | Supercharged |
-| Bookings, calendars, availability | Scheduled |
-| Customers, quotes, jobs, invoices, field execution | Sorted |
-| Learning, assessments, verified competencies | Skilled |
-| AI orchestration, communications, Smart Tasks, unified workspace | Supercharged |
+Each workstream requires source-to-target inventory, provenance/licence review, retained/rejected scope, code adaptation, canonical data ownership, tenant/security tests, data reconciliation, rollback and staging evidence. Preserve donor repositories and data until acceptance. Do not create permanent donor API authorities, duplicate records or dual writers.
 
-AI may propose, draft, classify and coordinate. A mutation is complete only when the authoritative domain API confirms it. Cross-domain operations use authenticated versioned APIs/events, idempotency, correlation IDs and audit receipts. No direct cross-product writes, duplicate canonical records or dual booking writers.
+## Front Desk boundary
 
-## Migration strategy
+Front Desk remains the WordPress plugin and distribution channel. Its standalone Free local booking must work without Supercharged. Connected/hosted capabilities use signed, authenticated, tenant-scoped Supercharged APIs and explicit pairing/consent. Do not create a separate Front Desk Pro app or a second AI runtime.
 
-1. Build the unified Supercharged navigation and company context.
-2. Integrate existing Sorted and Scheduled workflows through their APIs/contracts.
-3. Reconcile identity, entitlements and tenant boundaries through Central.
-4. Migrate data and domain services incrementally under Central's ordered migration authority.
-5. Prove fresh install, upgrade, rollback, data reconciliation, two-company isolation, event replay and end-to-end workflows.
-6. Retire standalone customer-facing products only after explicit cutover acceptance, support readiness and rollback proof.
+## Migration and release strategy
 
-Preserve each repository and its migration history until its domain has passed the relevant gates. Existing users and standalone product behaviour must not be broken during transition.
+1. Inventory donor source, dependencies, data entities, migrations, licensing and consumers.
+2. Map retained capabilities into canonical Supercharged modules and resolve overlap before porting.
+3. Port/adapt code into Supercharged without copying separate app shells, auth systems or database authorities.
+4. Migrate/reconcile data with tested rollback and one canonical writer per entity.
+5. Prove fresh install, upgrade, tenant isolation, event replay and end-to-end enquiry → booking → quote → approval → job → staff eligibility → completion/evidence → invoice → payment.
+6. Retire donor deployments only after production acceptance, support readiness and rollback proof.
 
 ## Cost and reliability principles
 
@@ -85,17 +82,12 @@ Preserve each repository and its migration history until its domain has passed t
 
 ## Delivery issues
 
-- [#471 Central identity and tenant model](https://github.com/Masterleeaus/Supercharged/issues/471)
-- [#474 Shared AI runtime](https://github.com/Masterleeaus/Supercharged/issues/474)
-- [#476 Connector platform](https://github.com/Masterleeaus/Supercharged/issues/476)
-- [#477 Front Desk and any-platform connector](https://github.com/Masterleeaus/Supercharged/issues/477)
-- [#489 Five Agent Teams and nine capability domains](https://github.com/Masterleeaus/Supercharged/issues/489)
+- [#615 master roadmap](https://github.com/Masterleeaus/Supercharged/issues/615)
+- [#471 native identity and tenant security](https://github.com/Masterleeaus/Supercharged/issues/471)
+- [#474 shared AI runtime](https://github.com/Masterleeaus/Supercharged/issues/474)
+- [#476 connector platform](https://github.com/Masterleeaus/Supercharged/issues/476)
+- [#477 Front Desk integration](https://github.com/Masterleeaus/Supercharged/issues/477)
+- [#489 five Agent Teams and nine capability domains](https://github.com/Masterleeaus/Supercharged/issues/489)
 - [#613 Smart Tasks](https://github.com/Masterleeaus/Supercharged/issues/613)
-- [#614 Unified business workspace](https://github.com/Masterleeaus/Supercharged/issues/614)
+- [#614 unified workspace acceptance](https://github.com/Masterleeaus/Supercharged/issues/614)
 
-Cross-repository references:
-- [Central ADR-009/010](https://github.com/Masterleeaus/Central/blob/main/TITAN_ARCHITECTURE_DECISIONS.md)
-- [Sorted](https://github.com/Masterleeaus/Sorted)
-- [Scheduled](https://github.com/Masterleeaus/Scheduled)
-- [Skilled](https://github.com/Masterleeaus/Skilled)
-- [Front Desk](https://github.com/Masterleeaus/Titan-Zero-Trades-Front-Desk)
