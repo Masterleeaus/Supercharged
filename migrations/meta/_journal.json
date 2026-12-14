@@ -316,6 +316,13 @@
       "when": 1796400000000,
       "tag": "0044_clients_properties",
       "breakpoints": true
+    },
+    {
+      "idx": 45,
+      "version": "7",
+      "when": 1796500000000,
+      "tag": "0046_business_services",
+      "breakpoints": true
     }
   ]
 }

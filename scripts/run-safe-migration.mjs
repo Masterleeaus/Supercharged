@@ -113,6 +113,8 @@ const MIGRATIONS = [
   { file: '0042_user_two_step.sql', required: true },
   // Issue #629: create and protect the canonical customer/property tables.
   { file: '0044_clients_properties.sql', required: true },
+  // Issue #629: one company-owned service catalogue for quoting and scheduling.
+  { file: '0046_business_services.sql', required: true },
 ];
 
 const migrationPath = (file) => resolve(rootDir, 'migrations', file);
