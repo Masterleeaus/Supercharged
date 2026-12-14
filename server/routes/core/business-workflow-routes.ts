@@ -7,6 +7,7 @@ import { logger } from "../../utils/logger";
 import { businessHandler, BusinessHttpError } from "../../modules/business/business-http.mjs";
 import { listServices, createService, replaceService } from "../../modules/business/service-catalogue.mjs";
 import { planQuoteTransition } from "../../modules/business/quote-lifecycle.mjs";
+import { createCatalogueQuote, quoteProjection } from "../../modules/business/quote-create-store.mjs";
 import { createJobFromApprovedQuote } from "../../modules/business/quote-job-store.mjs";
 import { createJobVisit, assignJobVisit, changeJobVisit, changeWorkOrder } from "../../modules/business/job-visit-store.mjs";
 import { createServiceInvoice, changeServiceInvoice, recordServicePayment } from "../../modules/business/service-invoice-store.mjs";
@@ -43,7 +44,7 @@ const quoteId = z.object({quoteId:uuid}).strict();
 const jobId = z.object({jobId:uuid}).strict();
 const visitId = z.object({jobId:uuid,visitId:uuid}).strict();
 const invoiceId = z.object({invoiceId:uuid}).strict();
-const quoteColumns = 'id,company_id AS "companyId",client_id AS "clientId",property_id AS "propertyId",work_order_id AS "workOrderId",status,currency,subtotal_cents AS "subtotalCents",tax_cents AS "taxCents",total_cents AS "totalCents",sent_at AS "sentAt",expires_at AS "expiresAt"';
+const quoteColumns = quoteProjection;
 const jobColumns = 'id,company_id AS "companyId",client_id AS "clientId",property_id AS "propertyId",title,status,total_cents AS "totalCents",currency,completed_at AS "completedAt"';
 const visitColumns = 'id,company_id AS "companyId",work_order_id AS "workOrderId",assigned_user_id AS "assignedUserId",status,scheduled_start AS "scheduledStart",scheduled_end AS "scheduledEnd",arrived_at AS "arrivedAt",completed_at AS "completedAt",tech_notes AS "techNotes"';
 const invoiceColumns = 'id,company_id AS "companyId",quote_id AS "quoteId",work_order_id AS "workOrderId",client_id AS "clientId",status,currency,subtotal_cents AS "subtotalCents",tax_cents AS "taxCents",total_cents AS "totalCents",paid_cents AS "paidCents",due_at AS "dueAt",issued_at AS "issuedAt",paid_at AS "paidAt"';
@@ -66,6 +67,12 @@ export function registerBusinessWorkflowRoutes(app: Express): void {
     },"business.service.replace");
 
   // Explicit fixed SQL projections, bounded lists; no client-supplied SQL or tenant IDs.
+  register("post","/quotes",input(empty,z.object({
+    clientId:uuid,propertyId:uuid.nullable().optional(),serviceId:uuid,
+    durationMinutes:z.number().int().min(5).max(480),taxRateBps:z.number().int().min(0).max(10000),
+    creationKey:z.string().regex(/^[A-Za-z0-9_-]{1,128}$/),
+    notes:z.string().max(4000).nullable().optional(),expiresAt:date.nullable().optional(),
+  }).strict()),(c,co,i)=>createCatalogueQuote(c,co,i),"business.quote.create",data=>data.quote.id);
   register("get","/quotes",input(empty),async(c,co)=>(await c.query('SELECT '+quoteColumns+' FROM estimates WHERE company_id=$1 ORDER BY updated_at DESC,id DESC LIMIT 100',[co])).rows);
   register("patch","/quotes/:quoteId/status",input(quoteId,z.object({status:quoteStatus}).strict()),async(c,co,i)=>{
     const q=(await c.query('SELECT '+quoteColumns+',now() AS "transactionTime" FROM estimates WHERE company_id=$1 AND id=$2 FOR UPDATE',[co,i.quoteId])).rows[0];
