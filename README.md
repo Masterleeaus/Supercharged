@@ -8,24 +8,30 @@
 
 # Supercharged — the unified Titan Zero business platform
 
-**Repository:** `Masterleeaus/Supercharged` · **Document review:** 18 November 2026 · **Package:** `agentlabs` (legacy internal identifier, retained for compatibility)
+**Repository:** `Masterleeaus/Supercharged` · **Document review:** 14 December 2026 · **Package:** `agentlabs` (legacy internal identifier, retained for compatibility)
 
 Supercharged is Titan Zero's **unified customer-facing business workspace and AI workforce platform**. It brings communications, marketing, customer engagement, business management, scheduling/dispatch and AI workflows into one coherent application. Sorted, Scheduled and Skilled are donor repositories only; their required capabilities are being consolidated into Supercharged modules. Any remaining donor API or data authority is a temporary migration bridge, not a separate product or permanent target. Supercharged becomes the target source of truth after verified migration and cutover.
 
 **Readiness:** large inherited and new source surface, with implementation and verification at different stages. The existence of a UI, route, dependency, agent definition or provider adapter **does not certify a working end-to-end capability**. Confirm the actual module, tests, tenant isolation, consent and provider credentials before promoting a feature as released. See [STATUS.md](STATUS.md), [current issues](https://github.com/Masterleeaus/Supercharged/issues?q=is%3Aissue+is%3Aopen) and [#473 release/CI governance](https://github.com/Masterleeaus/Supercharged/issues/473).
 
-## Product scope and user outcomes
+## MVP scope — minimum path to first release
 
-| Capability family | Responsibility / desired outcome | Open acceptance |
+The first release is deliberately narrower than the full product vision. The target user journey is:
+
+**Sign in → manage customer and services → book → quote → job → assign staff → complete → invoice → track payment status.**
+
+The required MVP boundary, acceptance tests and explicit exclusions are maintained in [docs/MVP_SCOPE.md](docs/MVP_SCOPE.md). Work is limited to native auth/tenancy, the core business and booking workflow, the minimum Front Desk connection, and release safety. A basic reactive Assistant is optional and must not delay the business workflow.
+
+| MVP capability | Required outcome | Owner issues |
 | --- | --- | --- |
-| Inbox and customer conversations | Consolidated human messages, replies, assignment, history and audit receipts | [#22](https://github.com/Masterleeaus/Supercharged/issues/22), [#337](https://github.com/Masterleeaus/Supercharged/issues/337) |
-| AI Assistant, five Agent Teams and Smart Tasks | Reactive Assistant, proactive goal-driven teams and deterministic event/schedule automation on one shared runtime | [#474](https://github.com/Masterleeaus/Supercharged/issues/474), [#489](https://github.com/Masterleeaus/Supercharged/issues/489), [#613](https://github.com/Masterleeaus/Supercharged/issues/613) |
-| Unified business workspace | One customer-facing workspace integrating Sorted business-management and Scheduled scheduling/site-building capabilities without duplicate domain authorities | [#614](https://github.com/Masterleeaus/Supercharged/issues/614) |
-| Voice and messaging | Plivo/Twilio/ElevenLabs/OpenAI provider adapters, calls, missed-call follow-up and consent-safe SMS/email | [#319](https://github.com/Masterleeaus/Supercharged/issues/319), [#328](https://github.com/Masterleeaus/Supercharged/issues/328), [#338](https://github.com/Masterleeaus/Supercharged/issues/338) |
-| Campaigns and marketing | Lead qualification, reactivation, review invitations, follow-up, contact suppression and attribution | [#336](https://github.com/Masterleeaus/Supercharged/issues/336), [#360](https://github.com/Masterleeaus/Supercharged/issues/360), [#361](https://github.com/Masterleeaus/Supercharged/issues/361) |
-| Customer chatbot mode | A tenant-grounded customer-chatbot builder inside Supercharged, sharing the existing agent/knowledge architecture rather than a duplicate engine | [#48](https://github.com/Masterleeaus/Supercharged/issues/48), [#335](https://github.com/Masterleeaus/Supercharged/issues/335) |
-| Connector framework | Manifest registry, SDK, per-company OAuth/credential vault, sync/replay, calendar, payments, field-service and messaging integration | [#349](https://github.com/Masterleeaus/Supercharged/issues/349)–[#359](https://github.com/Masterleeaus/Supercharged/issues/359) |
-| Governance and execution | Real, schema-validated tool handlers with declared risk, consent, company scope, idempotency and human approval | [#364](https://github.com/Masterleeaus/Supercharged/issues/364), [#365](https://github.com/Masterleeaus/Supercharged/issues/365) |
+| Native platform foundation | Login, recovery, memberships, permissions, tenant isolation and migration safety | #471, #194, #250–#254 |
+| Unified business workspace | Customer/service, booking, quote, job, staff assignment, completion, invoice and payment status | #614, #629, #630 |
+| Front Desk | Independent Free booking plus minimal secure connected mode | #477 |
+| Central/Logto retirement | No runtime/build/auth dependency in target path | #632 |
+| Release safety | CI, tenant/security tests, migration/recovery and staging evidence | #473, #636 |
+| Optional reactive Assistant | User-directed help only; no autonomous actions required | #474 |
+
+**Post-MVP:** Agent Teams, Smart Tasks, voice, chatbot/RAG, campaigns, broad connectors/sync, workforce learning, site builder and advanced analytics are explicitly deferred to [#637](https://github.com/Masterleeaus/Supercharged/issues/637). These are not MVP blockers. Their detailed specifications remain in issues marked `[POST-MVP]`.
 
 **Database invariant:** Supercharged owns the target managed PostgreSQL database and its ordered migration registry, including protected native-auth tables and modular business domains. Central and Logto are not target runtime or migration dependencies. This is a target contract, not proof that all donor data has migrated or that production cutover is complete.
 
@@ -38,7 +44,7 @@ The 2026-11-17 connector and VoltAgent issue groups represent **plans and PR bra
 ## System boundaries
 
 - **Identity and control plane:** Supercharged owns native user authentication, sessions, account recovery, companies, memberships, roles, permissions, entitlements and audit in its managed application database. No Logto, Central OIDC or separate identity-provider deployment.
-- **Supercharged:** the unified customer-facing application/workspace, AI Assistant, five Agent Teams, Smart Tasks, communications, connector orchestration and cross-domain workflow coordination.
+- **Supercharged:** the single customer-facing application/workspace. The long-term product includes AI Assistant, five Agent Teams, Smart Tasks, communications, connector orchestration and cross-domain workflow coordination; only the minimum core workflow and optional reactive Assistant are in MVP.
 - **Business Management module (Sorted donor):** customers, jobs, quotes, field execution, staff and invoicing.
 - **Scheduling & Dispatch module (Scheduled donor):** bookings, calendar, availability, dispatch scheduling and retained site/page-building capability.
 - **Workforce module (Skilled donor):** course publication, learning, assessments and verified competencies. Migrate and verify assessed outcomes before retiring donor data/services.
@@ -96,7 +102,7 @@ A small dedicated [security source-contract workflow](.github/workflows/security
 
 Donor source-code migration is explicitly tracked in [Sorted #629](https://github.com/Masterleeaus/Supercharged/issues/629), [Scheduled #630](https://github.com/Masterleeaus/Supercharged/issues/630), [Skilled #631](https://github.com/Masterleeaus/Supercharged/issues/631) and [Central capability extraction #632](https://github.com/Masterleeaus/Supercharged/issues/632). Each is linked to its donor repository in the issue. These are open migration workstreams, not completed code transfers.
 
-Current integrated delivery is tracked in [Supercharged-native identity and tenancy #471](https://github.com/Masterleeaus/Supercharged/issues/471), [shared runtime #474](https://github.com/Masterleeaus/Supercharged/issues/474), [connectors #476](https://github.com/Masterleeaus/Supercharged/issues/476), [Front Desk and any-platform connector #477](https://github.com/Masterleeaus/Supercharged/issues/477), [five Agent Teams and nine capability domains #489](https://github.com/Masterleeaus/Supercharged/issues/489), [Smart Tasks #613](https://github.com/Masterleeaus/Supercharged/issues/613), and [unified business workspace #614](https://github.com/Masterleeaus/Supercharged/issues/614). These are implementation plans, not release claims. The public website at [titanzero.io](https://github.com/Masterleeaus/Titan-zero-website) markets the one Supercharged platform. Front Desk remains the separate WordPress plugin/distribution channel; its page must not list the retired At.Work apps as products. Issue checklists are optional tracking aids. Close each issue when its own acceptance criteria are verified and evidence is recorded; do not automatically reopen it for unchecked or missing checklists. Transfer distinct unfinished requirements before closing duplicate work. **Deployment, licensed redistribution and hosted service availability have not been certified by this README.**
+Long-term capability work is tracked in [shared runtime #474](https://github.com/Masterleeaus/Supercharged/issues/474), [general connectors #476](https://github.com/Masterleeaus/Supercharged/issues/476), [five Agent Teams #489](https://github.com/Masterleeaus/Supercharged/issues/489) and [Smart Tasks #613](https://github.com/Masterleeaus/Supercharged/issues/613). These are not all MVP requirements. The MVP critical path is #471, #194, #250–#254, #614, #629, #630, #477, #632 and #473; #474 is optional and minimal. See [Post-MVP register #637](https://github.com/Masterleeaus/Supercharged/issues/637). The public website at [titanzero.io](https://github.com/Masterleeaus/Titan-zero-website) markets the one Supercharged platform. Front Desk remains the separate WordPress plugin/distribution channel; its page must not list the retired At.Work apps as products. Issue checklists are optional tracking aids. Close each issue when its own acceptance criteria are verified and evidence is recorded; do not automatically reopen it for unchecked or missing checklists. Transfer distinct unfinished requirements before closing duplicate work. **Deployment, licensed redistribution and hosted service availability have not been certified by this README.**
 
 ## Find every README and developer guide
 
@@ -109,7 +115,7 @@ Current integrated delivery is tracked in [Supercharged-native identity and tena
 
 ## Parallel AI development — 14 December 2026
 
-The next 30 days use a coordinated three-agent delivery model: ChatGPT coordinates architecture, issue decomposition, independent review and integration; Claude account 1 focuses on platform foundations; Claude account 2 focuses on donor/domain consolidation. This changes delivery capacity and ownership, not product architecture or release standards.
+The next 30 days use a coordinated three-agent delivery model: ChatGPT coordinates architecture, issue decomposition, independent review and integration; Claude account 1 focuses on native auth/tenancy and required platform foundations; Claude account 2 focuses only on the Sorted/Scheduled MVP slices. Skilled, general connectors and advanced AI are Post-MVP (#637). This changes delivery capacity and ownership, not product architecture or release standards.
 
 - [Parallel AI execution guide](docs/AI_EXECUTION/README.md) — ownership, claiming, branch/PR protocol, integration cadence and quality gates.
 - [ChatGPT operating guide](docs/AI_EXECUTION/CHATGPT.md)

@@ -1,3 +1,13 @@
+# ARCHIVED — Central/Logto login and legacy Front Desk pairing design
+
+> **Do not follow or deploy this design.** It describes the retired Central/Logto identity architecture and legacy endpoint flow. It is retained only for historical migration and security review.
+>
+> **Current decision (14 December 2026):** Supercharged is the only Titan Zero business application. Public website: https://titanzero.io. Registration, login and workspace: https://titanzero.pro. Supercharged owns native identity, company membership, permissions, entitlements and its migration registry. Central/Logto are not target runtime, build, deployment or auth dependencies. Front Desk remains the single WordPress plugin; standalone Free local booking remains independent and connected mode uses Supercharged's signed tenant-bound contract.
+>
+> Current implementation owners: [#471 native auth](https://github.com/Masterleeaus/Supercharged/issues/471), [#477 Front Desk integration](https://github.com/Masterleeaus/Supercharged/issues/477), [#632 Central/Logto retirement](https://github.com/Masterleeaus/Supercharged/issues/632), and [#615 master roadmap](https://github.com/Masterleeaus/Supercharged/issues/615).
+
+---
+
 # Central login and the Front Desk connection
 
 This covers two things Supercharged now does:

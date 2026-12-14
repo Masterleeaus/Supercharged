@@ -38,8 +38,9 @@
 
 - [`docs/README_DIRECTORY.md`](README_DIRECTORY.md) — this linked inventory.
 
-## Root README
+## MVP scope and root README
 
+- [`docs/MVP_SCOPE.md`](MVP_SCOPE.md) — first-release boundary, user journey and acceptance gates.
 - [`README.md`](../README.md)
 
 **Maintenance:** Refresh this directory after adding, moving or removing README files. Verify paths against the current Git tree and do not overwrite vendor README content merely to change platform navigation. The root README and #615 govern current architecture; the four donor migration workstreams are #629–#632.
