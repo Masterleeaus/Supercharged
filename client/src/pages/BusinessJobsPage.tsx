@@ -24,7 +24,7 @@ function VisitEditor({job,visit,busy,self,perform}:{job:Job;visit:Visit;busy:boo
   const run=(work:()=>Operation)=>{setError(null);try{if(!busy)perform(work());}catch(e){setError(e instanceof Error?e:new Error("Invalid request"));}};
   return <article className="space-y-3 rounded border p-4">
     <div className="flex flex-wrap justify-between gap-2"><h3 className="font-semibold">{localTime(visit.scheduledStart)} – {localTime(visit.scheduledEnd)}</h3><span>{visit.status.replaceAll("_"," ")}</span></div>
-    <p className="text-sm break-all">Assigned staff: {visit.assignedUserId===self?.id?self.name:visit.assignedUserId??"Unassigned"}</p>
+    <p className="text-sm break-all">Assigned staff: {self&&visit.assignedUserId===self.id?self.name:visit.assignedUserId??"Unassigned"}</p>
     {visit.arrivedAt&&<p className="text-sm">Arrival: {localTime(visit.arrivedAt)}</p>}
     {visit.completedAt&&<p className="text-sm">Completed: {localTime(visit.completedAt)}</p>}
     {visit.techNotes&&<p className="whitespace-pre-wrap break-words rounded bg-muted p-3 text-sm">{visit.techNotes}</p>}
