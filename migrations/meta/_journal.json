@@ -320,6 +320,13 @@
     {
       "idx": 45,
       "version": "7",
+      "when": 1796400001000,
+      "tag": "0044a_audit_company_scope",
+      "breakpoints": true
+    },
+    {
+      "idx": 46,
+      "version": "7",
       "when": 1796500000000,
       "tag": "0046_business_services",
       "breakpoints": true
