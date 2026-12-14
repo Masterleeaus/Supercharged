@@ -117,6 +117,8 @@ const MIGRATIONS = [
   { file: '0046_business_services.sql', required: true },
   // Issue #629: canonical quote and work-order persistence.
   { file: '0047_quote_job_foundation.sql', required: true },
+  // Issue #629: service invoicing and append-only receipt ledger.
+  { file: '0048_service_invoices.sql', required: true },
 ];
 
 const migrationPath = (file) => resolve(rootDir, 'migrations', file);
