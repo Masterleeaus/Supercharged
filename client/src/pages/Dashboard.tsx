@@ -53,6 +53,7 @@ import { formatDistanceToNow } from "date-fns";
 import { useTranslation } from 'react-i18next';
 import { AuthStorage } from "@/lib/auth-storage";
 import { DeskCockpit } from "@/components/cockpit/DeskCockpit";
+import { AssistantReadPanel } from "@/components/business/AssistantReadPanel";
 import { ActivityStreamPanel } from "@/components/activity/ActivityStreamPanel";
 import {
   AreaChart,
@@ -285,6 +286,8 @@ export default function Dashboard() {
 
       {/* Cockpit: control panels for the desk mode read from /api/desk-mode */}
       <DeskCockpit />
+
+      <AssistantReadPanel />
 
       {/* Activity stream: completed and waiting work. Swipe left archives, swipe right runs the suggested action. */}
       <ActivityStreamPanel />
