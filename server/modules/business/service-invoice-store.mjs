@@ -28,7 +28,8 @@ export async function changeServiceInvoice(client,companyId,invoiceId,action) {
  if(!invoice) return null;
  const plan=planInvoiceAction(companyId,invoice,action,invoice.transactionTime);
  if(!plan) {const {transactionTime,...row}=invoice;return row;}
- const row=(await client.query('UPDATE service_invoices SET status=$3,issued_at=$4,paid_at=$5,updated_at=now() WHERE company_id=$1 AND id=$2 RETURNING '+columns,[companyId,invoiceId,plan.status,plan.issuedAt??invoice.issuedAt,plan.paidAt??invoice.paidAt])).rows[0];
+ // Set timestamps only on issuance, using the database clock at full precision.
+ const row=(await client.query("UPDATE service_invoices SET status=$3,issued_at=CASE WHEN $4='issue' THEN now() ELSE issued_at END,paid_at=CASE WHEN $4='issue' AND $3='paid' THEN now() ELSE paid_at END,updated_at=now() WHERE company_id=$1 AND id=$2 RETURNING "+columns,[companyId,invoiceId,plan.status,action])).rows[0];
  if(!row) throw Error('Invoice update failed');
  return row;
 }

@@ -31,12 +31,12 @@ const payment = z.object({
   idempotencyKey: z.string().regex(/^[A-Za-z0-9_-]{1,128}$/),
 }).strict();
 
-function checked(schema: z.ZodTypeAny, value: unknown) {
+function checked<T>(schema: z.ZodType<T>, value: unknown): T {
   const parsed = schema.safeParse(value);
   if (!parsed.success) throw new BusinessHttpError(400,"Invalid business request");
   return parsed.data;
 }
-function input(params: z.ZodTypeAny, body: z.ZodTypeAny = empty) {
+function input(params: z.ZodType<Record<string, unknown>>, body: z.ZodType<Record<string, unknown>> = empty) {
   return req => ({...checked(params,req.params),...checked(body,req.body ?? {})});
 }
 const serviceId = z.object({serviceId:uuid}).strict();
@@ -79,7 +79,8 @@ export function registerBusinessWorkflowRoutes(app: Express): void {
     if(!q)return null;
     const plan=planQuoteTransition(co,q,i.status,q.transactionTime);
     if(!plan){const {transactionTime,...row}=q;return row;}
-    return (await c.query('UPDATE estimates SET status=$3,sent_at=$4,updated_at=now() WHERE company_id=$1 AND id=$2 RETURNING '+quoteColumns,[co,i.quoteId,plan.status,plan.sentAt??q.sentAt])).rows[0]??null;
+    // 0047 owns sent_at; do not round-trip PostgreSQL microseconds through JS Date.
+    return (await c.query('UPDATE estimates SET status=$3,updated_at=now() WHERE company_id=$1 AND id=$2 RETURNING '+quoteColumns,[co,i.quoteId,plan.status])).rows[0]??null;
   },"business.quote.transition");
   register("post","/quotes/:quoteId/job",input(quoteId,z.object({title:z.string().trim().min(1).max(200)}).strict()),(c,co,i)=>createJobFromApprovedQuote(c,co,i.quoteId,i.title),"business.job.create",data=>data.id,data=>data.created !== false);
   register("get","/jobs",input(empty),async(c,co)=>(await c.query('SELECT '+jobColumns+' FROM work_orders WHERE company_id=$1 ORDER BY updated_at DESC,id DESC LIMIT 100',[co])).rows);
