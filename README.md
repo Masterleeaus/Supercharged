@@ -25,7 +25,7 @@ Supercharged is Titan Zero's **unified customer-facing business workspace and AI
 | Connector framework | Manifest registry, SDK, per-company OAuth/credential vault, sync/replay, calendar, payments, field-service and messaging integration | [#349](https://github.com/Masterleeaus/Supercharged/issues/349)–[#359](https://github.com/Masterleeaus/Supercharged/issues/359) |
 | Governance and execution | Real, schema-validated tool handlers with declared risk, consent, company scope, idempotency and human approval | [#364](https://github.com/Masterleeaus/Supercharged/issues/364), [#365](https://github.com/Masterleeaus/Supercharged/issues/365) |
 
-**Database invariant:** Logto retains its own PostgreSQL database. Central and Titan applications target one separate shared application PostgreSQL database, with per-service least-privilege credentials and Central's single ordered migration authority (Central ADR-009/010). This is a target contract, not proof that every application has completed migration or cutover.
+**Database invariant:** Supercharged's PostgreSQL database holds its own users, companies and memberships, with least-privilege service roles and one ordered migration chain (`scripts/run-safe-migration.mjs`). Logto and Central are retired and are not part of the target. This is a target contract, not proof that every module has completed migration or cutover.
 
 **Workspace invariant:** one customer-facing Supercharged workspace does not mean one monolithic codebase or unrestricted shared-table writes. Preserve one authoritative writer per domain and use authenticated, versioned APIs/events with idempotency and audit for cross-domain handoffs. Do not retire Sorted or Scheduled until each capability has passed migration, data reconciliation, two-company isolation, rollback and staging acceptance.
 
@@ -35,8 +35,7 @@ The 2026-11-17 connector and VoltAgent issue groups represent **plans and PR bra
 
 ## System boundaries
 
-- **Logto:** the canonical identity provider, with its own isolated PostgreSQL database. No Titan application connects to Logto's database.
-- **Central (Logto-backed):** the identity and control plane for OIDC, canonical company/membership context, entitlements and product permissions/contracts, plus migration governance for the separate shared application PostgreSQL database. Central is not another customer-facing business workspace.
+- **Login:** Supercharged's own email and password login, with company membership, permissions and plans. Titan Central sign-in and Logto were removed ([#471](https://github.com/Masterleeaus/Supercharged/issues/471)).
 - **Supercharged:** the unified customer-facing application/workspace, AI Assistant, five Agent Teams, Smart Tasks, communications, connector orchestration and cross-domain workflow coordination.
 - **Sorted capability:** customers, jobs, quotes, field execution, staff and invoicing. Integrate its workflows into Supercharged; Sorted remains the authoritative domain writer until a tested migration changes ownership.
 - **Scheduled capability:** bookings, calendar, availability, dispatch scheduling and website/page-building. Integrate its workflows into Supercharged; Scheduled remains the authoritative booking writer until a tested migration changes ownership.
@@ -97,7 +96,7 @@ Current integrated delivery is tracked in [Central integration #471](https://git
 
 ## Find every README and developer guide
 
-- **[Titan Central login and Front Desk setup](README_CENTRAL_LOGIN.md)** — every Logto, Central, server and WordPress step to sign in with Central and connect Front Desk.
+- **[Front Desk connection](docs/FRONT_DESK_CONNECTION.md)** — the server and WordPress steps to pair the Front Desk plugin with Supercharged.
 - **[Complete README directory](docs/README_DIRECTORY.md)** — direct links to every README-style file in this repository, including component, test, vendor and historical documentation.
 - **[Unified workspace architecture](docs/UNIFIED_WORKSPACE_ARCHITECTURE.md)** — approved target for consolidating Sorted and Scheduled capabilities into one Supercharged workspace while preserving domain authority.
 - **[Documentation index](docs/README.md)** — curated entry point to the main technical guides and developer workflows.

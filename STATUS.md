@@ -163,8 +163,7 @@ Date: 18 November 2026. Phase 0 only. Nothing is mounted and no flag is on.
 
 This section supersedes earlier statements in this file or README that describe Supercharged only as communications/AI and treat Sorted and Scheduled as permanently separate customer-facing products. It is an **architecture direction**, not a claim that the migrations or integrated deployment are complete.
 
-- **Logto:** identity provider only; its PostgreSQL database remains isolated. No Titan application connects to Logto's database.
-- **Central:** OIDC coordination, canonical company/membership context, entitlements and migration governance for the separate shared Titan application PostgreSQL database.
+- **Login:** Supercharged owns login, companies, memberships and plans. Titan Central sign-in and Logto were removed (#471).
 - **Supercharged:** one customer-facing business workspace and AI workforce platform, including reactive Assistant, five proactive functional Agent Teams, Smart Tasks, communications and integrated business workflows.
 - **Sorted capabilities:** Business Management (customers, quotes, jobs, field execution, invoices and staff) is integrated into the Supercharged workspace. Sorted remains the domain authority until migration/cutover evidence is accepted.
 - **Scheduled capabilities:** Scheduling & Dispatch (bookings, calendars, availability, staff allocation) and Website & Lead Capture are integrated into the Supercharged workspace. Scheduled remains the booking/calendar authority until migration/cutover evidence is accepted.
@@ -180,7 +179,7 @@ This section supersedes earlier statements in this file or README that describe 
 - All modes share one governed runtime, tool handlers, connectors, policy, approvals, budgets, audit and context.
 
 ### Required migration discipline
-One customer-facing workspace does not require a monolith or big-bang migration. Preserve domain APIs, least-privilege service identities, versioned events, idempotency, migration history, rollback and one authoritative writer per domain. The shared Titan application database is separate from Logto and remains under Central's ordered migration authority. No product retirement or production cutover until fresh/upgrade migrations, two-company isolation, data reconciliation, cross-domain workflows, rollback and staging acceptance pass.
+One customer-facing workspace does not require a monolith or big-bang migration. Preserve domain APIs, least-privilege service identities, versioned events, idempotency, migration history, rollback and one authoritative writer per domain. Supercharged's database follows one ordered migration chain. No product retirement or production cutover until fresh/upgrade migrations, two-company isolation, data reconciliation, cross-domain workflows, rollback and staging acceptance pass.
 
 ### Roadmap records
 - Five teams and nine reusable capability domains: [#489](https://github.com/Masterleeaus/Supercharged/issues/489).

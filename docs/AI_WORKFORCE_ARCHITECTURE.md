@@ -4,7 +4,7 @@
 
 ## Purpose and product boundary
 
-Supercharged is the unified customer-facing business workspace and owns tenant-scoped communications, inbox, voice/messaging, campaigns, AI orchestration, Smart Tasks, connector workflows and the integrated application shell. It coordinates but does not create competing authoritative records. Logto is the identity provider with its own isolated database; Central supplies verified OIDC/company/membership/entitlement context and governs the separate shared application PostgreSQL database. Scheduled remains the booking/calendar authority; Sorted remains the jobs/quotes/invoices/field-work authority; Skilled remains the learning/assessment/competency authority until each domain has passed explicit migration/cutover acceptance. The Front Desk WordPress plugin remains independently usable for local Free booking.
+Supercharged is the unified customer-facing business workspace and owns tenant-scoped communications, inbox, voice/messaging, campaigns, AI orchestration, Smart Tasks, connector workflows and the integrated application shell. It coordinates but does not create competing authoritative records. Supercharged owns login, companies, memberships and plans; Central and Logto were removed (#471). Scheduled remains the booking/calendar authority; Sorted remains the jobs/quotes/invoices/field-work authority; Skilled remains the learning/assessment/competency authority until each domain has passed explicit migration/cutover acceptance. The Front Desk WordPress plugin remains independently usable for local Free booking.
 
 ## Agent execution contract
 
@@ -72,7 +72,7 @@ The Supercharged workspace integrates Sorted's Business Management capabilities 
 - Identity, company membership, entitlements and migration registry -> Central.
 - AI orchestration, communications, Smart Tasks and workspace experience -> Supercharged.
 
-No direct cross-product database writes, duplicate record authorities or dual booking writers. Use authenticated versioned APIs/events, idempotency, audit receipts and staged migration/rollback. Logto's database is never shared with Titan business data.
+No direct cross-product database writes, duplicate record authorities or dual booking writers. Use authenticated versioned APIs/events, idempotency, audit receipts and staged migration/rollback.
 
 ### Token and cost discipline
 

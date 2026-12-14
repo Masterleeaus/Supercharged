@@ -13,8 +13,7 @@ This is a **product and experience consolidation**, not an instruction to blindl
 
 | Layer | Responsibility |
 | --- | --- |
-| Logto | Canonical identity provider; keeps its own isolated PostgreSQL database. |
-| Central | OIDC coordination, canonical companies/memberships, entitlements, permissions/contracts and migration governance for the separate shared Titan application database. |
+| Login | Supercharged's own login, companies, memberships, permissions and plans. Central and Logto were removed (#471). |
 | Supercharged | Unified customer-facing workspace, AI workforce, communications, Smart Tasks, connectors and cross-domain workflow orchestration. |
 | Sorted capabilities | Business Management: customers, quotes, jobs, field execution, invoices and staff. |
 | Scheduled capabilities | Scheduling & Dispatch: bookings, calendars, availability, recurring appointments, staff allocation and dispatch; also Website & Lead Capture/page building. |
@@ -23,7 +22,7 @@ This is a **product and experience consolidation**, not an instruction to blindl
 
 ## Database invariant
 
-Logto's PostgreSQL database is isolated and is not the Titan business-data database. Central and Titan applications target one separate shared PostgreSQL database, with distinct least-privilege service roles, canonical company UUIDs and one ordered migration authority governed by Central (ADR-009/010). This target does not certify that any particular app has completed migration or production cutover.
+Supercharged's PostgreSQL database holds users, companies and memberships, with distinct least-privilege service roles, canonical company UUIDs and one ordered migration chain. Central and Logto are retired. This target does not certify that any particular module has completed migration or production cutover.
 
 ## Supercharged workspace modules
 
@@ -53,8 +52,8 @@ The nine WordPress catalogue domains remain reusable capability/skill packs used
 
 | Data/action | Authority |
 | --- | --- |
-| Login identity | Logto |
-| Company, membership, entitlement, shared migration registry | Central |
+| Login identity | Supercharged |
+| Company, membership, entitlement, migration chain | Supercharged |
 | Bookings, calendars, availability | Scheduled |
 | Customers, quotes, jobs, invoices, field execution | Sorted |
 | Learning, assessments, verified competencies | Skilled |

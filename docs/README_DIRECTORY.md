@@ -1,10 +1,9 @@
 # README directory — Supercharged
 
-> Generated inventory from the repository's Git tree on 18 November 2026. **20 README-style files** found; tree truncated: **no**. Every file listed below is linked directly. For architectural authority start with the [root README](../README.md), [documentation index](README.md) and [seven-repository platform map](https://github.com/Masterleeaus/Central/blob/main/docs/PLATFORM_MAP.md). Historical/vendor files are searchable here for provenance, **not** current Titan Zero installation or product instructions.
+> Generated inventory from the repository's Git tree on 18 November 2026. **19 README-style files** found; tree truncated: **no**. Every file listed below is linked directly. For architectural authority start with the [root README](../README.md), [documentation index](README.md) and [seven-repository platform map](https://github.com/Masterleeaus/Central/blob/main/docs/PLATFORM_MAP.md). Historical/vendor files are searchable here for provenance, **not** current Titan Zero installation or product instructions.
 
-## First-party and working README files (14)
+## First-party and working README files (13)
 
-- [`README_CENTRAL_LOGIN.md`](../README_CENTRAL_LOGIN.md)
 - [`docs/README.md`](../docs/README.md)
 - [`docs/modes/README.md`](../docs/modes/README.md)
 - [`docs/pending/held-patches/04-play-audio-hmac/README.md`](../docs/pending/held-patches/04-play-audio-hmac/README.md)

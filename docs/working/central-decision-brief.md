@@ -1,5 +1,7 @@
 # Central integration: decision brief
 
+> Superseded (14 December 2026): Central sign-in was removed (#471). Kept as a record only.
+
 Issues: #53, #193, #195, #196
 Date: 2026-11-15
 Status: brief only. No code changed. No owner decision is made here.

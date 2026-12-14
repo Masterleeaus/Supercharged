@@ -1,4 +1,4 @@
-/** Titan Zero Front Desk (WordPress plugin) connection routes. See docs/CENTRAL_LOGIN_AND_FRONT_DESK.md.
+/** Titan Zero Front Desk (WordPress plugin) connection routes. See docs/FRONT_DESK_CONNECTION.md.
  *
  * Plugin-facing (no user session; each is guarded by its own contract):
  *   POST /api/tzfd/pair    central-pairing/1: single-use code in, signed eight-field pairing out.
