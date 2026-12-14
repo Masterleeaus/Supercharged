@@ -59,9 +59,21 @@ DO $constraints$ BEGIN
 END $constraints$;
 CREATE OR REPLACE FUNCTION public.guard_sent_estimate() RETURNS trigger LANGUAGE plpgsql AS $fn$
 BEGIN
+ IF TG_OP = 'INSERT' THEN
+  IF NEW.status <> 'draft' OR NEW.work_order_id IS NOT NULL THEN
+   RAISE EXCEPTION 'New quote must be a draft' USING ERRCODE='23514';
+  END IF;
+  RETURN NEW;
+ END IF;
  IF OLD.status <> 'draft' AND (NEW.company_id,NEW.client_id,NEW.property_id,NEW.subtotal_cents,NEW.tax_cents,NEW.total_cents,NEW.currency,NEW.notes,NEW.expires_at)
  IS DISTINCT FROM (OLD.company_id,OLD.client_id,OLD.property_id,OLD.subtotal_cents,OLD.tax_cents,OLD.total_cents,OLD.currency,OLD.notes,OLD.expires_at) THEN
   RAISE EXCEPTION 'Sent quote is immutable' USING ERRCODE='23514';
+ END IF;
+ IF OLD.status='draft' AND NEW.status='sent' AND (NEW.currency IS NULL OR (NEW.expires_at IS NOT NULL AND NEW.expires_at <= now())) THEN
+  RAISE EXCEPTION 'Quote requires currency and valid expiry' USING ERRCODE='23514';
+ END IF;
+ IF OLD.status='sent' AND NEW.status IN ('approved','declined') AND OLD.expires_at IS NOT NULL AND OLD.expires_at <= now() THEN
+  RAISE EXCEPTION 'Quote expired' USING ERRCODE='23514';
  END IF;
  IF OLD.status <> NEW.status AND NOT ((OLD.status='draft' AND NEW.status='sent') OR (OLD.status='sent' AND NEW.status IN ('approved','declined','expired'))) THEN
   RAISE EXCEPTION 'Invalid quote transition' USING ERRCODE='23514';
@@ -72,7 +84,7 @@ BEGIN
  RETURN NEW;
 END $fn$;
 DROP TRIGGER IF EXISTS estimates_lifecycle_guard ON public.estimates;
-CREATE TRIGGER estimates_lifecycle_guard BEFORE UPDATE ON public.estimates FOR EACH ROW EXECUTE FUNCTION public.guard_sent_estimate();
+CREATE TRIGGER estimates_lifecycle_guard BEFORE INSERT OR UPDATE ON public.estimates FOR EACH ROW EXECUTE FUNCTION public.guard_sent_estimate();
 DO $rls$ DECLARE t text; BEGIN
  FOREACH t IN ARRAY ARRAY['work_orders','estimates'] LOOP
   EXECUTE format('ALTER TABLE public.%I ENABLE ROW LEVEL SECURITY',t);
