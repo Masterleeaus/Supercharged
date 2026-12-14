@@ -131,10 +131,11 @@ export function registerFrontDeskRoutes(app: Express): void {
         ...created,
         pairingEndpoint,
         featureEndpoint,
-        // For the site's wp-config.php. The secret is shown here once and cannot be read back later.
+        // For the site's wp-config.php. The names are the ones the plugin reads (TZSEM_AI_Pairing). The secret is shown
+        // here once and cannot be read back later.
         wpConfig: [
-          `define( 'TZFD_CENTRAL_SITE_SECRET', '${created.siteSecret}' );`,
-          `define( 'TZFD_AI_PAIRING_ENDPOINT', '${pairingEndpoint}' );`,
+          `define( 'TZSEM_CENTRAL_SITE_SECRET', '${created.siteSecret}' );`,
+          `define( 'TZSEM_AI_PAIRING_ENDPOINT', '${pairingEndpoint}' );`,
         ].join("\n"),
       });
     } catch (error) {
