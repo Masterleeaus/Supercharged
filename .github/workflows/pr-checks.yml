@@ -3,6 +3,8 @@ name: PR checks
 on:
   pull_request:
     branches: [main]
+  push:
+    branches: [main]
 
 permissions:
   contents: read
@@ -36,7 +38,12 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - run: node scripts/check-any-ratchet.mjs "origin/${{ github.base_ref }}"
+      - name: Check changed lines against the event base
+        env:
+          BASE_SHA: ${{ github.event_name == 'push' && github.event.before || github.event.pull_request.base.sha }}
+        run: |
+          git cat-file -e "${BASE_SHA}^{commit}"
+          node scripts/check-any-ratchet.mjs "$BASE_SHA"
 
   licence-gate:
     # Gating (issue #388, gate G1). Uses only git and node; no npm install is needed.
@@ -150,7 +157,7 @@ jobs:
       - name: Prepare ephemeral tenant-isolated Marketing tables
         run: node scripts/marketing-postgres-prepare.mjs
       - name: Verify Postgres RLS, isolation and lifecycle
-        run: node --test --experimental-transform-types tests/postgres/marketing-postgres-*.test.mjs
+        run: node --test --experimental-transform-types tests/postgres/marketing-postgres-*.test.mjs tests/postgres/marketing-routes-startup.test.mjs
 
   inbox-postgres:
     name: Inbox PostgreSQL tenant isolation
@@ -185,10 +192,8 @@ jobs:
         run: node scripts/check-inbox-delivery-state.mjs
       - name: Build disposable Inbox schema with restricted RLS
         run: node scripts/inbox-postgres-prepare.mjs
-      - name: Verify Inbox signed receipt contract, outbox and PostgreSQL isolation
-        run: node --test --experimental-transform-types tests/postgres/inbox-postgres-*.test.mjs
-      - name: Verify real Inbox PostgreSQL storage, schema readiness and inbound service
-        run: node --test --experimental-transform-types tests/postgres/inbox-postgres-*.test.mjs
+      - name: Verify Inbox receipts, outbox, storage, migration and isolation
+        run: node --test --experimental-transform-types tests/postgres/inbox-postgres-*.test.mjs tests/postgres/inbox-rls-migration.test.mjs
 
   tenant-postgres:
     name: Tenant PostgreSQL isolation (Settings, memberships)
@@ -218,7 +223,7 @@ jobs:
       - name: Build disposable tenant schema (promoted migrations 0010c, 0014, 0015, 0016 and 0017)
         run: node scripts/tenant-postgres-prepare.mjs
       - name: Verify tenant isolation (Settings, memberships, chatbot tables, stores and workforce) on real PostgreSQL
-        run: node --test --experimental-transform-types tests/postgres/tenant-postgres-*.test.mjs
+        run: node --test --experimental-transform-types tests/postgres/tenant-postgres-*.test.mjs tests/postgres/chatbot-tenant-transaction.test.mjs
 
   tenant-rls-postgres:
     name: Tenant RLS on every company table (issues 127, 566 to 579)
@@ -553,8 +558,8 @@ jobs:
         run: go install github.com/zricethezav/gitleaks/v8@v8.18.4
       - name: Scan this PR's commits for committed secrets
         env:
-          BASE_SHA: ${{ github.event.pull_request.base.sha }}
-          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          BASE_SHA: ${{ github.event_name == 'push' && github.event.before || github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event_name == 'push' && github.sha || github.event.pull_request.head.sha }}
         run: |
           "$(go env GOPATH)/bin/gitleaks" detect --source . --redact --exit-code 1 \
             --log-opts="${BASE_SHA}..${HEAD_SHA}"
