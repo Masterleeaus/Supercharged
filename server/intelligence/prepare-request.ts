@@ -1,0 +1,57 @@
+import { INTELLIGENCE_VERSION, validateContext, validateRequest, type Intent, type TrustedContext, type Scalar } from './contracts.ts';
+import { matchExactIntent, type IntentAliasDefinition } from './exact-intent-match.ts';
+import { resolveFact, type FactCandidate, type FactResolution } from './resolve-fact.ts';
+
+/** Server-owned projection of the permitted capability's required scalar slots. */
+export interface PreparationDefinition extends IntentAliasDefinition {
+  readonly requiredSlots: readonly string[];
+}
+type KnownFact = Extract<FactResolution, { value: Scalar }>;
+export type PreparedRequest =
+  | { readonly kind: 'prepared'; readonly intent: Intent; readonly provenance: Readonly<Record<string, KnownFact>> }
+  | { readonly kind: 'clarify'; readonly missing: readonly string[] }
+  | { readonly kind: 'ambiguous' | 'unsupported' | 'invalid' };
+const invalid = (): PreparedRequest => ({ kind: 'invalid' });
+const reserved = new Set(['__proto__', 'prototype', 'constructor', 'companyid', 'company_id', 'tenantid', 'tenant_id', 'tenant', 'actorid', 'actor_id']);
+const slotName = (v: unknown): v is string => typeof v === 'string' && /^[A-Za-z][A-Za-z0-9_.:-]{0,127}$/.test(v) && !v.toLowerCase().split(/[.:]/).some(p => reserved.has(p));
+
+/** Pure preparation only. Caller must derive context, allowed definitions and facts from current authenticated
+ * canonical records. This is not a registry, authorization check, provider fallback or dispatch path.
+ * The caller must revalidate permissions and evidence revisions at the native action boundary. */
+export function prepareLocalRequest(context: TrustedContext, text: unknown, definitions: readonly PreparationDefinition[], facts: readonly FactCandidate[]): PreparedRequest {
+  try {
+    const trusted = validateContext(context);
+    const match = matchExactIntent(text, definitions);
+    if (match.kind === 'invalid') return invalid();
+    if (match.kind === 'ambiguous') return { kind: 'ambiguous' };
+    if (match.kind === 'unmatched') return { kind: 'unsupported' };
+    const definition = definitions.find(d => d.name === match.name);
+    if (!definition || !Array.isArray(definition.requiredSlots) || definition.requiredSlots.length > 32 || !Array.isArray(facts) || facts.length > 64) return invalid();
+    const required = new Set<string>();
+    for (const field of definition.requiredSlots) {
+      if (!slotName(field) || required.has(field)) return invalid();
+      required.add(field);
+    }
+    const seen = new Set<string>();
+    for (const fact of facts) {
+      if (!fact || fact.companyId !== trusted.companyId || fact.actorId !== trusted.actorId || !required.has(fact.field) || seen.has(fact.evidenceId)) return invalid();
+      seen.add(fact.evidenceId);
+    }
+    const slots: Record<string, Scalar> = Object.create(null);
+    const provenance: Record<string, KnownFact> = Object.create(null);
+    const missing: string[] = [];
+    for (const field of required) {
+      const resolved = resolveFact({ companyId: trusted.companyId, actorId: trusted.actorId, field, nowMs: trusted.nowMs, verifiedOnly: true }, facts.filter(f => f.field === field));
+      if (resolved.kind === 'unknown' && resolved.reason === 'invalid') return invalid();
+      if (resolved.kind !== 'known') { missing.push(field); continue; }
+      slots[field] = resolved.value;
+      provenance[field] = resolved;
+    }
+    if (missing.length) return Object.freeze({ kind: 'clarify', missing: Object.freeze(missing) });
+    // Validate only the intent shape; native caller still supplies and verifies canonical evidence.
+    const { intent } = validateRequest({ version: INTELLIGENCE_VERSION, intent: { name: match.name, slots }, evidence: [] }, trusted);
+    return Object.freeze({ kind: 'prepared', intent, provenance: Object.freeze(provenance) });
+  } catch {
+    return invalid();
+  }
+}
