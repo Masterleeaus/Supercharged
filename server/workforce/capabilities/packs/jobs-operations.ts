@@ -1,46 +1,69 @@
 import type { CapabilityPack } from '../types.ts';
 
-/** Jobs & Operations: see docs/CAPABILITY_PACKS.md. Roles live in server/workforce/catalogue/roles. */
+/** Jobs & Operations capability pack (issue 489). Roles live in server/workforce/catalogue/roles. Guide: docs/CAPABILITY_PACKS.md. */
 export const pack: CapabilityPack = {
   id: "jobs-operations",
-  version: '1.0.0',
+  version: '2.0.0',
   name: "Jobs & Operations",
   description:
-    "AI for the working day: an Assistant that summarises job notes, and a Team that plans the schedule, checks parts and follows up finished jobs.",
-  target: { kind: 'wordpress_plugin', slug: "titan-zero-jobs-operations-manager" },
+    "The working day: summarise job notes, brief crews each morning, check parts and help with dispatch and rescheduling. Job changes go through the job system.",
+  recordOwner: "sorted",
+  primaryTeams: ["operations"],
   workload: "standard",
   releaseState: 'planned',
   assistant: { roleId: "trades-job-notes-summariser" },
-  team: {
-    coordinator: "trades-job-scheduling-coordinator",
-    members: [
-      { roleId: "trades-technician-dispatch-support" },
-      {
-        roleId: "trades-parts-and-materials-check",
-        duties: [
-          {
-            id: "daily-parts-check",
-            trigger: { type: "schedule", every: "1d", at: "06:30" },
-            task: "Check parts and stock for today's jobs and list anything short for a person.",
-            tools: ["work_orders.list", "inventory.stock.list"],
+  roles: [
+    {
+      roleId: "trades-job-scheduling-coordinator",
+      teams: ["operations"],
+    },
+    {
+      roleId: "trades-technician-dispatch-support",
+      teams: ["operations"],
+    },
+    {
+      roleId: "trades-parts-and-materials-check",
+      teams: ["operations"],
+      duties: [
+        {
+          id: "daily-parts-check",
+          trigger: {
+            type: "schedule",
+            every: "1d",
+            at: "06:30",
           },
-        ],
-      },
-      { roleId: "trades-reschedule-and-access-handler" },
-      {
-        roleId: "field-daily-schedule-brief",
-        duties: [
-          {
-            id: "morning-schedule-brief",
-            trigger: { type: "schedule", every: "1d", at: "06:00" },
-            task: "Summarise today's visits and who is on each, for the team lead.",
-            tools: ["project_visits.list", "work_orders.list", "users.list"],
+          task: "Check today's work orders for parts that are short and list them for a person.",
+          tools: ["work_orders.list", "inventory.stock.list"],
+        },
+      ],
+    },
+    {
+      roleId: "trades-reschedule-and-access-handler",
+      teams: ["operations"],
+    },
+    {
+      roleId: "field-daily-schedule-brief",
+      teams: ["operations"],
+      duties: [
+        {
+          id: "morning-schedule-brief",
+          trigger: {
+            type: "schedule",
+            every: "1d",
+            at: "06:00",
           },
-        ],
-      },
-    ],
-  },
+          task: "Write a short brief of today's visits for each crew, for a person to check and share.",
+          tools: ["project_visits.list", "work_orders.list", "users.list"],
+        },
+      ],
+    },
+    {
+      roleId: "trades-job-notes-summariser",
+      teams: ["operations"],
+    },
+  ],
   notes: [
-    "Planned on the website catalogue (issue 489). A job.completed event is not raised yet.",
+    "Sorted owns jobs and field work; agents prepare briefs and proposals only (issue 489 task 11).",
+    "A job.completed event is not raised yet.",
   ],
 };

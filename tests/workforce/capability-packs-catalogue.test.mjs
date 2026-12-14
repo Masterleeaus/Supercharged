@@ -12,7 +12,7 @@ for (const method of ['log', 'info', 'warn']) console[method] = () => {};
 const { loadRoleCatalogue } = await import('../../server/workforce/catalogue/loader.ts');
 const { boundToolIds } = await import('../../server/workforce/capabilities/tool-status.ts');
 const { createPackContext, toolStatusFrom } = await import('../../server/workforce/capabilities/context.ts');
-const { validateCatalogue, packReadiness, getCapabilityPack, CAPABILITY_PACKS } = await import('../../server/workforce/capabilities/index.ts');
+const { validateCatalogue, packReadiness, getCapabilityPack, CAPABILITY_PACKS, FUNCTIONAL_TEAMS } = await import('../../server/workforce/capabilities/index.ts');
 
 const catalogue = await loadRoleCatalogue(fileURLToPath(new URL('../../server/workforce/catalogue/roles', import.meta.url)));
 const declared = new Set();
@@ -26,12 +26,22 @@ test('the five Front Desk roles load through the catalogue schema', () => {
   }
 });
 
-test('every shipped pack is valid with real handler status', () => {
+test('the five team leads load through the catalogue schema', () => {
+  for (const team of FUNCTIONAL_TEAMS) assert.ok(catalogue.has(team.coordinator), `${team.coordinator} is missing from the catalogue`);
+});
+
+test('every team lead uses only tools that have a handler', () => {
+  for (const team of FUNCTIONAL_TEAMS) {
+    for (const tool of catalogue.get(team.coordinator).tools) assert.ok(bound.has(tool), `${team.coordinator}: ${tool} has no handler`);
+  }
+});
+
+test('the shipped packs, teams and plugin connections are valid with real handler status', () => {
   const result = validateCatalogue(ctx);
   assert.deepEqual(result.errors, []);
 });
 
-test('the Front Desk Assistant uses only live tools; the Team waits only on booking_requests.create', () => {
+test('the Scheduling & Enquiries pack waits only on booking_requests.create', () => {
   const r = packReadiness(getCapabilityPack('scheduling-enquiries'), ctx);
   // The pack is planned, so neither mode is assignable yet; this pins what is left to build.
   assert.deepEqual(r.toolsNotLive, ['booking_requests.create']);

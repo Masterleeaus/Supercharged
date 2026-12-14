@@ -1,34 +1,45 @@
 import type { CapabilityPack } from '../types.ts';
 
-/** Quotes & Pricing: see docs/CAPABILITY_PACKS.md. Roles live in server/workforce/catalogue/roles. */
+/** Quotes & Pricing capability pack (issue 489). Roles live in server/workforce/catalogue/roles. Guide: docs/CAPABILITY_PACKS.md. */
 export const pack: CapabilityPack = {
   id: "quotes-pricing",
-  version: '1.0.0',
+  version: '2.0.0',
   name: "Quotes & Pricing",
   description:
-    "AI for quotes: an Assistant that drafts estimates from captured requests, and a Team that follows up quotes that have gone quiet.",
-  target: { kind: 'wordpress_plugin', slug: "titan-zero-quotes-pricing-manager" },
+    "Quotes from the company's own rate card: take in quote requests, draft estimates for approval and follow up quotes that have gone quiet. Agents never set a price.",
+  recordOwner: "sorted",
+  primaryTeams: ["sales", "finance-admin"],
   workload: "standard",
   releaseState: 'planned',
   assistant: { roleId: "trades-quote-drafting-assist" },
-  team: {
-    coordinator: "trades-quote-request-intake",
-    members: [
-      { roleId: "trades-quote-drafting-assist" },
-      {
-        roleId: "quote-follow-up",
-        duties: [
-          {
-            id: "quiet-quote-follow-up",
-            trigger: { type: "schedule", every: "1d", at: "10:00" },
-            task: "Find estimates sent over a week ago with no answer and draft a polite follow-up for a person to send.",
-            tools: ["estimates.list", "customer_messages.draft"],
+  roles: [
+    {
+      roleId: "trades-quote-request-intake",
+      teams: ["sales"],
+    },
+    {
+      roleId: "trades-quote-drafting-assist",
+      teams: ["sales"],
+    },
+    {
+      roleId: "quote-follow-up",
+      teams: ["sales"],
+      duties: [
+        {
+          id: "quiet-quote-follow-up",
+          trigger: {
+            type: "schedule",
+            every: "1d",
+            at: "10:00",
           },
-        ],
-      },
-    ],
-  },
+          task: "List quotes with no answer for a week and draft a short follow-up for each, for owner approval.",
+          tools: ["estimates.list", "customer_messages.draft"],
+        },
+      ],
+    },
+  ],
   notes: [
-    "Planned on the website catalogue (issue 489). A quote.accepted event is not raised yet.",
+    "Prices come from configured rate cards and owner approval, never from the model (issue 489 task 9).",
+    "A quote.accepted event is not raised yet.",
   ],
 };

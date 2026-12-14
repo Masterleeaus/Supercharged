@@ -1,44 +1,57 @@
 import type { CapabilityPack } from '../types.ts';
 
-/** Teams & Payroll: see docs/CAPABILITY_PACKS.md. Roles live in server/workforce/catalogue/roles. */
+/** Teams & Payroll capability pack (issue 489). Roles live in server/workforce/catalogue/roles. Guide: docs/CAPABILITY_PACKS.md. */
 export const pack: CapabilityPack = {
   id: "teams-payroll",
-  version: '1.0.0',
+  version: '2.0.0',
   name: "Teams & Payroll",
   description:
-    "AI for staff admin: an Assistant that suggests rosters, and a Team that checks timesheets and tracks expiring licences and certificates.",
-  target: { kind: 'wordpress_plugin', slug: "titan-zero-teams-payroll-manager" },
+    "Staff admin: suggest rosters, check timesheets and track expiring licences and certificates. No payroll submission or employment decision by an agent.",
+  recordOwner: "sorted",
+  primaryTeams: ["operations", "finance-admin"],
   workload: "light",
   releaseState: 'planned',
   assistant: { roleId: "staff-roster-suggestions" },
-  team: {
-    coordinator: "staff-roster-suggestions",
-    members: [
-      {
-        roleId: "timesheet-check",
-        duties: [
-          {
-            id: "weekly-timesheet-check",
-            trigger: { type: "schedule", every: "7d", at: "07:00" },
-            task: "Check last week's timesheets against visits and flag gaps for a person.",
-            tools: ["timesheets.list", "timesheet_flags.create"],
+  roles: [
+    {
+      roleId: "staff-roster-suggestions",
+      teams: ["operations"],
+    },
+    {
+      roleId: "compliance-expiry-tracker",
+      teams: ["operations"],
+      duties: [
+        {
+          id: "weekly-expiry-check",
+          trigger: {
+            type: "schedule",
+            every: "7d",
+            at: "07:30",
           },
-        ],
-      },
-      {
-        roleId: "compliance-expiry-tracker",
-        duties: [
-          {
-            id: "weekly-expiry-check",
-            trigger: { type: "schedule", every: "7d", at: "07:30" },
-            task: "List staff licences and certificates expiring in the next 60 days and raise staff tasks.",
-            tools: ["compliance_documents.list", "staff_tasks.create"],
+          task: "List licences and certificates that expire within a month and raise a staff task for each.",
+          tools: ["compliance_documents.list", "staff_tasks.create"],
+        },
+      ],
+    },
+    {
+      roleId: "timesheet-check",
+      teams: ["finance-admin"],
+      duties: [
+        {
+          id: "weekly-timesheet-check",
+          trigger: {
+            type: "schedule",
+            every: "7d",
+            at: "07:00",
           },
-        ],
-      },
-    ],
-  },
+          task: "Check last week's timesheets for gaps or unusual hours and flag them for a manager.",
+          tools: ["timesheets.list", "timesheet_flags.create"],
+        },
+      ],
+    },
+  ],
   notes: [
-    "Planned on the website catalogue (issue 489). Payroll runs stay with a person.",
+    "Skilled is the authority for verified competencies; agents never grant one (issue 614).",
+    "Payroll runs stay with a person.",
   ],
 };

@@ -10,13 +10,17 @@
  * Runs are queued, never started here. Starting a run, calling tools and asking for approval stay with the run
  * engine and the approval ladder, so a duty cannot skip an owner approval.
  *
- * A per-company daily cap (plan.limits.maxRunsPerDay) stops a busy pack from using a company's whole budget.
+ * Each team has a per-company daily cap (plan.limits), so a busy team cannot use a company's whole budget.
+ * Job ids are "<roster team>:<pack>:<duty>", stable across connections, so the same duty is never scheduled twice.
+ *
+ * buildAssignedTeams builds the runtime teams for work that starts with a team lead (a person's request or a goal).
+ * The lead may delegate to every specialist the packs place on its team, on top of its own handoffTo list.
  */
 import type { CreateRunInput, RunResult } from '../runtime/run.ts';
 import type { JobSpec } from '../runtime/scheduler.ts';
 import { createTeam, type RoleSource, type Team } from '../runtime/team.ts';
 import type { AssignmentPlan, PlannedDuty } from './assign.ts';
-import type { PackContext } from './types.ts';
+import type { PackContext, TeamId } from './types.ts';
 import { parseAt, parseEvery } from './validate.ts';
 
 const MINUTE_MS = 60_000;
@@ -24,6 +28,8 @@ const DAY_MS = 24 * 60 * MINUTE_MS;
 
 export interface QueuedDuty {
   companyId: string;
+  connectionId: string;
+  teamId: TeamId;
   packId: string;
   dutyId: string;
   roleId: string;
@@ -51,15 +57,15 @@ export interface ProactiveDeps {
   onQueued?: (item: QueuedDuty) => void | Promise<void>;
 }
 
-export interface ProactiveTeam {
+export interface ProactiveRunner {
   /** Jobs to hand to scheduler.schedule(). One per schedule duty. */
   jobs: JobSpec[];
   /** Runs the event duties for one bridge event. Unknown events and events no duty listens for do nothing. */
   dispatchEvent(event: string, eventRef?: string): Promise<DutyOutcome[]>;
-  /** Runs one duty now, by id. For a manual "run now" button and for tests. */
-  runDuty(dutyId: string): Promise<DutyOutcome>;
-  /** Runs queued today for this company and pack. */
-  runsToday(): number;
+  /** Runs one duty now, by its key ("<packId>:<dutyId>"). For a manual "run now" button and for tests. */
+  runDuty(key: string): Promise<DutyOutcome>;
+  /** Runs queued today for this company by one team. */
+  runsToday(teamId: TeamId): number;
 }
 
 /** Adapts a PackContext to the RoleSource that createTeam reads. */
@@ -80,6 +86,32 @@ export function roleSourceFrom(context: Pick<PackContext, 'getRole'>): RoleSourc
   };
 }
 
+/**
+ * A RoleSource where each team lead may also delegate to the given members. The members come from the packs
+ * (assign.ts), so adding a pack adds work the lead can hand out without editing the lead's role file.
+ */
+export function teamRoleSource(base: RoleSource, leads: ReadonlyMap<string, readonly string[]>): RoleSource {
+  return {
+    getRole(roleId) {
+      const role = base.getRole(roleId);
+      const members = leads.get(roleId);
+      if (!role || !members) return role;
+      const handoffTo = [...role.handoffTo];
+      for (const id of members) if (id !== roleId && !handoffTo.includes(id)) handoffTo.push(id);
+      return { ...role, handoffTo };
+    },
+  };
+}
+
+/** The runtime teams of an assignment, with each lead able to delegate to its specialists. */
+export function buildAssignedTeams(plan: AssignmentPlan, roles: RoleSource): Team[] {
+  return plan.teams.map((input) => {
+    const lead = input.members.find((m) => m.coordinator === true)?.roleId ?? '';
+    const members = input.members.filter((m) => m.coordinator !== true).map((m) => m.roleId);
+    return createTeam(input, teamRoleSource(roles, new Map([[lead, members]])));
+  });
+}
+
 /** First time a schedule fires: the next local "at" time, or one interval from now. */
 export function firstRunAt(nowMs: number, every: string, at: string | undefined, offsetMinutes = 0): number {
   const minutes = parseEvery(every);
@@ -95,44 +127,46 @@ export function firstRunAt(nowMs: number, every: string, at: string | undefined,
 }
 
 /**
- * Builds the proactive side of an assigned Team. Throws on a plan that is not a Team (an Assistant has no duties)
- * or a role the catalogue no longer has, so a broken pack fails at start-up rather than at 3 am.
+ * Builds the proactive side of an assignment. Throws on an Assistant-only plan (an Assistant has no duties) or a
+ * role the catalogue no longer has, so a broken pack fails at start-up rather than at 3 am.
  */
-export function createProactiveTeam(plan: AssignmentPlan, deps: ProactiveDeps): ProactiveTeam {
-  if (plan.mode !== 'team') throw new TypeError('only an Agent Team has proactive duties');
+export function createProactiveRunner(plan: AssignmentPlan, deps: ProactiveDeps): ProactiveRunner {
+  if (plan.mode !== 'team') throw new TypeError('only Agent Teams have proactive duties');
 
-  // One single-member team per duty role, built once so each run gets the same snapshot.
+  // One single-member team per duty agent, built once so each run gets the same snapshot.
   const teams = new Map<string, Team>();
   for (const duty of plan.duties) {
-    if (teams.has(duty.roleId)) continue;
+    if (teams.has(duty.agentId)) continue;
     teams.set(
-      duty.roleId,
-      createTeam({ id: `${plan.teamId}--${duty.roleId}`, name: `${plan.packId} ${duty.roleId}`, members: [{ roleId: duty.roleId, coordinator: true }] }, deps.roles),
+      duty.agentId,
+      createTeam({ id: `${duty.agentId}--duty`, name: `${duty.teamId} ${duty.roleId}`, members: [{ roleId: duty.roleId, coordinator: true }] }, deps.roles),
     );
   }
 
-  let dayKey = -1;
-  let count = 0;
+  const counters = new Map<TeamId, { day: number; count: number }>();
   const offsetOf = () => deps.localOffsetMinutes?.(plan.companyId) ?? 0;
   const today = () => Math.floor((deps.now() + offsetOf() * MINUTE_MS) / DAY_MS);
 
   async function queue(duty: PlannedDuty, trigger: string, eventRef?: string): Promise<DutyOutcome> {
-    const key = today();
-    if (key !== dayKey) {
-      dayKey = key;
-      count = 0;
-    }
-    if (count >= plan.limits.maxRunsPerDay) return { status: 'skipped', reason: 'daily_cap' };
-    count += 1;
+    const limits = plan.limits[duty.teamId];
+    if (!limits) return { status: 'refused', reason: 'team_not_assigned' };
+    const day = today();
+    const counter = counters.get(duty.teamId);
+    const current = counter && counter.day === day ? counter : { day, count: 0 };
+    counters.set(duty.teamId, current);
+    if (current.count >= limits.maxRunsPerDay) return { status: 'skipped', reason: 'daily_cap' };
+    current.count += 1;
     const result = await deps.engine.createRun({
       companyId: plan.companyId,
-      team: teams.get(duty.roleId) as Team,
-      budget: { ...plan.limits.runBudget },
+      team: teams.get(duty.agentId) as Team,
+      budget: { ...limits.runBudget },
     });
     if (result.ok !== true) return { status: 'refused', reason: String((result as { reason?: unknown }).reason) };
     await deps.onQueued?.({
       companyId: plan.companyId,
-      packId: plan.packId,
+      connectionId: plan.connectionId,
+      teamId: duty.teamId,
+      packId: duty.packId,
       dutyId: duty.dutyId,
       roleId: duty.roleId,
       agentId: duty.agentId,
@@ -150,7 +184,7 @@ export function createProactiveTeam(plan: AssignmentPlan, deps: ProactiveDeps): 
     if (duty.trigger.type !== 'schedule') continue;
     const minutes = parseEvery(duty.trigger.every) as number;
     jobs.push({
-      id: `${plan.teamId}:${duty.dutyId}`,
+      id: `team-${duty.teamId}:${duty.key}`,
       companyId: plan.companyId,
       agentId: duty.agentId,
       runAt: firstRunAt(deps.now(), duty.trigger.every, duty.trigger.at, offsetOf()),
@@ -160,7 +194,7 @@ export function createProactiveTeam(plan: AssignmentPlan, deps: ProactiveDeps): 
       work: async () => {
         const outcome = await queue(duty, 'schedule');
         // A refusal is thrown so the scheduler records the attempt and retries with backoff. A daily cap is not a failure.
-        if (outcome.status === 'refused') throw new Error(`duty ${duty.dutyId} refused: ${outcome.reason}`);
+        if (outcome.status === 'refused') throw new Error(`duty ${duty.key} refused: ${outcome.reason}`);
         return outcome;
       },
     });
@@ -175,13 +209,14 @@ export function createProactiveTeam(plan: AssignmentPlan, deps: ProactiveDeps): 
       }
       return outcomes;
     },
-    async runDuty(dutyId) {
-      const duty = plan.duties.find((d) => d.dutyId === dutyId);
+    async runDuty(key) {
+      const duty = plan.duties.find((d) => d.key === key);
       if (!duty) return { status: 'refused', reason: 'duty_unknown' };
       return queue(duty, duty.trigger.type === 'event' ? duty.trigger.event : 'schedule');
     },
-    runsToday() {
-      return dayKey === today() ? count : 0;
+    runsToday(teamId) {
+      const counter = counters.get(teamId);
+      return counter && counter.day === today() ? counter.count : 0;
     },
   };
 }

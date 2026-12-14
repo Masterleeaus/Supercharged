@@ -1,16 +1,42 @@
 /**
- * Read side of the capability packs: list them, find one, find the packs for a plugin or app, and report readiness.
+ * Read side of the AI workforce: the five teams, the capability packs and the plugin connections, with lookups,
+ * whole-catalogue validation and readiness for a catalogue page.
  */
+import { PLUGIN_CONNECTIONS } from './connections/index.ts';
 import { CAPABILITY_PACKS } from './packs/index.ts';
-import type { CapabilityPack, PackContext, PackReadiness, PackTarget, PackValidation } from './types.ts';
-import { packReadiness, validateCapabilityPack } from './validate.ts';
+import { FUNCTIONAL_TEAMS } from './teams/index.ts';
+import type {
+  CapabilityPack,
+  FunctionalTeam,
+  PackContext,
+  PackReadiness,
+  PackTarget,
+  PluginConnection,
+  TeamId,
+  WorkforceCatalogue,
+} from './types.ts';
+import { packReadiness, teamMemberIds, validateWorkforceCatalogue } from './validate.ts';
 
-export function listCapabilityPacks(packs: readonly CapabilityPack[] = CAPABILITY_PACKS): readonly CapabilityPack[] {
-  return packs;
+export const WORKFORCE_CATALOGUE: WorkforceCatalogue = Object.freeze({
+  packs: CAPABILITY_PACKS,
+  teams: FUNCTIONAL_TEAMS,
+  connections: PLUGIN_CONNECTIONS,
+});
+
+export function listCapabilityPacks(catalogue: WorkforceCatalogue = WORKFORCE_CATALOGUE): readonly CapabilityPack[] {
+  return catalogue.packs;
 }
 
-export function getCapabilityPack(id: string, packs: readonly CapabilityPack[] = CAPABILITY_PACKS): CapabilityPack | undefined {
-  return packs.find((pack) => pack.id === id);
+export function getCapabilityPack(id: string, catalogue: WorkforceCatalogue = WORKFORCE_CATALOGUE): CapabilityPack | undefined {
+  return catalogue.packs.find((pack) => pack.id === id);
+}
+
+export function getFunctionalTeam(id: string, catalogue: WorkforceCatalogue = WORKFORCE_CATALOGUE): FunctionalTeam | undefined {
+  return catalogue.teams.find((team) => team.id === id);
+}
+
+export function getPluginConnection(id: string, catalogue: WorkforceCatalogue = WORKFORCE_CATALOGUE): PluginConnection | undefined {
+  return catalogue.connections.find((connection) => connection.id === id);
 }
 
 function sameTarget(a: PackTarget, b: PackTarget): boolean {
@@ -20,29 +46,26 @@ function sameTarget(a: PackTarget, b: PackTarget): boolean {
   return false;
 }
 
-/** Packs attached to one WordPress plugin, app or connector. */
-export function packsForTarget(target: PackTarget, packs: readonly CapabilityPack[] = CAPABILITY_PACKS): CapabilityPack[] {
-  return packs.filter((pack) => sameTarget(pack.target, target));
+/** Connections for one WordPress plugin, app or connector. */
+export function connectionsForTarget(target: PackTarget, catalogue: WorkforceCatalogue = WORKFORCE_CATALOGUE): PluginConnection[] {
+  return catalogue.connections.filter((connection) => sameTarget(connection.target, target));
 }
 
-/** Validates every pack, and checks that ids are unique and no two packs share a duty id. */
-export function validateCatalogue(
-  ctx: PackContext,
-  packs: readonly CapabilityPack[] = CAPABILITY_PACKS,
-): { ok: boolean; results: Record<string, PackValidation>; errors: string[] } {
-  const results: Record<string, PackValidation> = {};
-  const errors: string[] = [];
-  const seen = new Set<string>();
-  for (const pack of packs) {
-    if (seen.has(pack.id)) errors.push(`duplicate pack id "${pack.id}"`);
-    seen.add(pack.id);
-    const result = validateCapabilityPack(pack, ctx);
-    results[pack.id] = result;
-    for (const issue of result.errors) errors.push(`${pack.id} ${issue.path}: ${issue.message}`);
-  }
-  return { ok: errors.length === 0, results, errors };
+/** The specialists on one team: every pack role placed on it, optionally only from some packs. */
+export function teamMembers(teamId: TeamId, packIds?: readonly string[], catalogue: WorkforceCatalogue = WORKFORCE_CATALOGUE): string[] {
+  const packs = packIds ? catalogue.packs.filter((p) => packIds.includes(p.id)) : catalogue.packs;
+  return teamMemberIds(teamId, packs);
 }
 
-export function catalogueReadiness(ctx: PackContext, packs: readonly CapabilityPack[] = CAPABILITY_PACKS): PackReadiness[] {
-  return packs.map((pack) => packReadiness(pack, ctx));
+/** The packs a team can use: those that list it as a primary team. */
+export function packsForTeam(teamId: TeamId, catalogue: WorkforceCatalogue = WORKFORCE_CATALOGUE): CapabilityPack[] {
+  return catalogue.packs.filter((pack) => pack.primaryTeams.includes(teamId));
+}
+
+export function validateCatalogue(ctx: PackContext, catalogue: WorkforceCatalogue = WORKFORCE_CATALOGUE) {
+  return validateWorkforceCatalogue(catalogue, ctx);
+}
+
+export function catalogueReadiness(ctx: PackContext, catalogue: WorkforceCatalogue = WORKFORCE_CATALOGUE): PackReadiness[] {
+  return catalogue.packs.map((pack) => packReadiness(pack, ctx));
 }
