@@ -1,4 +1,4 @@
-> **Architecture correction — 14 December 2026:** This README is being reconciled to the single-app decision. Any remaining references below to Central/Logto, Synced as a separate product, or Sorted/Scheduled/Skilled as permanent service authorities are historical and superseded by #615.
+> **Architecture decision — 14 December 2026:** Supercharged is the only Titan Zero business application. This README and its linked issues are governed by master roadmap #615. Any retained references to Central/Logto, Synced as a separate product, or Sorted/Scheduled/Skilled as permanent service authorities are historical and superseded.
 
 ## Definitive Titan Zero product direction — 14 December 2026
 
