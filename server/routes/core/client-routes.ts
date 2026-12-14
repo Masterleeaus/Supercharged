@@ -6,6 +6,7 @@ import { getCompanyScope, CompanyScopeError } from "../../middleware/company-sco
 import { withTenant } from "../../infrastructure/database/tenant-context";
 import { logAuditEvent } from "../../services/audit-log";
 import { logger } from "../../utils/logger";
+import { customerAccess } from "./customer-access";
 
 const clientInput = z.object({
   name: z.string().trim().min(1).max(200),
@@ -124,10 +125,13 @@ function patchAssignments<T extends object>(data: T, columns: Record<keyof T, st
 }
 
 export function registerClientRoutes(app: Express): void {
+  const accessError = (error: unknown) => logger.error("[Desk Clients] Access verification failed:", error);
+  const requireMember = customerAccess(pool, false, accessError);
+  const requireManager = customerAccess(pool, true, accessError);
   // This is the canonical business customer directory, separate from /api/contacts.
   // Every query runs on the pinned connection after SET LOCAL ROLE desk_app and
   // transaction-local app.company_id have been set by withTenant().
-  app.get("/api/desk/clients", authenticateToken, async (req: AuthRequest, res: Response) => {
+  app.get("/api/desk/clients", authenticateToken, requireMember, async (req: AuthRequest, res: Response) => {
     const companyId = companyIdFor(req, res);
     if (!companyId) return;
     const term = typeof req.query.search === "string" ? req.query.search.trim() : "";
@@ -158,7 +162,7 @@ export function registerClientRoutes(app: Express): void {
     }
   });
 
-  app.post("/api/desk/clients", authenticateToken, async (req: AuthRequest, res: Response) => {
+  app.post("/api/desk/clients", authenticateToken, requireMember, async (req: AuthRequest, res: Response) => {
     const companyId = companyIdFor(req, res);
     if (!companyId) return;
     const parsed = clientInput.safeParse(req.body);
@@ -182,7 +186,7 @@ export function registerClientRoutes(app: Express): void {
     }
   });
 
-  app.get("/api/desk/clients/:clientId", authenticateToken, async (req: AuthRequest, res: Response) => {
+  app.get("/api/desk/clients/:clientId", authenticateToken, requireMember, async (req: AuthRequest, res: Response) => {
     const companyId = companyIdFor(req, res);
     if (!companyId) return;
     const clientId = idParam(req.params.clientId, "client id", res);
@@ -213,7 +217,7 @@ export function registerClientRoutes(app: Express): void {
     }
   });
 
-  app.patch("/api/desk/clients/:clientId", authenticateToken, async (req: AuthRequest, res: Response) => {
+  app.patch("/api/desk/clients/:clientId", authenticateToken, requireMember, async (req: AuthRequest, res: Response) => {
     const companyId = companyIdFor(req, res);
     if (!companyId) return;
     const clientId = idParam(req.params.clientId, "client id", res);
@@ -242,7 +246,7 @@ export function registerClientRoutes(app: Express): void {
     }
   });
 
-  app.delete("/api/desk/clients/:clientId", authenticateToken, async (req: AuthRequest, res: Response) => {
+  app.delete("/api/desk/clients/:clientId", authenticateToken, requireManager, async (req: AuthRequest, res: Response) => {
     const companyId = companyIdFor(req, res);
     if (!companyId) return;
     const clientId = idParam(req.params.clientId, "client id", res);
@@ -265,7 +269,7 @@ export function registerClientRoutes(app: Express): void {
     }
   });
 
-  app.get("/api/desk/clients/:clientId/properties", authenticateToken, async (req: AuthRequest, res: Response) => {
+  app.get("/api/desk/clients/:clientId/properties", authenticateToken, requireMember, async (req: AuthRequest, res: Response) => {
     const companyId = companyIdFor(req, res);
     if (!companyId) return;
     const clientId = idParam(req.params.clientId, "client id", res);
@@ -294,7 +298,7 @@ export function registerClientRoutes(app: Express): void {
     }
   });
 
-  app.post("/api/desk/clients/:clientId/properties", authenticateToken, async (req: AuthRequest, res: Response) => {
+  app.post("/api/desk/clients/:clientId/properties", authenticateToken, requireMember, async (req: AuthRequest, res: Response) => {
     const companyId = companyIdFor(req, res);
     if (!companyId) return;
     const clientId = idParam(req.params.clientId, "client id", res);
@@ -327,7 +331,7 @@ export function registerClientRoutes(app: Express): void {
     }
   });
 
-  app.patch("/api/desk/clients/:clientId/properties/:propertyId", authenticateToken, async (req: AuthRequest, res: Response) => {
+  app.patch("/api/desk/clients/:clientId/properties/:propertyId", authenticateToken, requireMember, async (req: AuthRequest, res: Response) => {
     const companyId = companyIdFor(req, res);
     if (!companyId) return;
     const clientId = idParam(req.params.clientId, "client id", res);
@@ -358,7 +362,7 @@ export function registerClientRoutes(app: Express): void {
     }
   });
 
-  app.delete("/api/desk/clients/:clientId/properties/:propertyId", authenticateToken, async (req: AuthRequest, res: Response) => {
+  app.delete("/api/desk/clients/:clientId/properties/:propertyId", authenticateToken, requireManager, async (req: AuthRequest, res: Response) => {
     const companyId = companyIdFor(req, res);
     if (!companyId) return;
     const clientId = idParam(req.params.clientId, "client id", res);

@@ -47,3 +47,9 @@ test("expected foreign-key conflicts are distinct from operational failures", ()
   assert.match(source, /Property is in use and cannot be deleted/);
   assert.match(source, /Client is in use and cannot be deleted/);
 });
+
+test("all nine routes check current membership; only company managers can delete", () => {
+  const routes = [...source.matchAll(/app\.(get|post|patch|delete)\("[^"]+", authenticateToken, (requireMember|requireManager), async/g)];
+  assert.equal(routes.length, 9);
+  for (const [, method, guard] of routes) assert.equal(guard, method === "delete" ? "requireManager" : "requireMember");
+});
