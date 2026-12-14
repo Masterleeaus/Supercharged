@@ -3,6 +3,7 @@ export interface ContextKey {
   readonly companyId: string;
   readonly actorId: string;
   readonly permissionRevision: string;
+  readonly recordId: string;
   readonly recordRevision: string;
   readonly purpose: string;
   readonly field: string;
@@ -12,7 +13,7 @@ export interface ContextProjection {
   readonly value: ContextValue;
   readonly expiresAt: number;
 }
-const fields = ["companyId", "actorId", "permissionRevision", "recordRevision", "purpose", "field"] as const;
+const fields = ["companyId", "actorId", "permissionRevision", "recordId", "recordRevision", "purpose", "field"] as const;
 const id = (value: unknown): value is string => typeof value === "string" && /^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$/.test(value);
 const instant = (value: unknown): value is number => typeof value === "number" && Number.isSafeInteger(value) && value >= 0;
 function serialize(key: ContextKey): string | null {
