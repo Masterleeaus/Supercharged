@@ -1,6 +1,6 @@
 ---
 name: Development task / defect
-about: A scoped issue with mandatory task checkboxes, verification and evidence
+about: A scoped issue with observable acceptance criteria and verification evidence
 title: ""
 labels: []
 assignees: []
@@ -10,21 +10,18 @@ assignees: []
 Describe the exact change and expected user or system outcome.
 
 ## Current behaviour and affected components
-Identify source paths, APIs, dependencies and reproduced behaviour (where applicable).
+Identify source paths, APIs, dependencies and reproduced behaviour where applicable.
 
-## Deliverable tasks
-- [ ] Confirm current implementation, dependencies and acceptance criteria.
-- [ ] Implement the specific functionality or defect fix described above.
-- [ ] Cover validation, security, permissions, failure modes and regressions relevant to this issue.
-- [ ] Add and run reproducible automated tests plus applicable integration checks.
-- [ ] Verify the user-visible or operational outcome, record results and attach commit/PR evidence.
-- [ ] Complete final review; confirm all acceptance criteria and check every task before closing.
+## Scope
+Describe the implementation boundaries, risks and dependencies. Add an optional task list only when it helps coordinate work.
 
 ## Acceptance criteria
-Record observable, testable outcomes. Split the implementation checkbox into further specific tasks before beginning work.
+Record observable, testable outcomes, including relevant security, permission, failure and regression cases.
 
 ## Verification evidence
-PR/commit links, commands, actual test results and any deferred work. Do not check tasks without evidence.
+PR/commit links, commands, actual test results, staging verification and any deferred work.
 
 ## Related issues and dependencies
 Link upstream and downstream issues where useful.
+
+**Closure:** Close when the issue's actual acceptance criteria are met and the evidence is sufficient. A checklist is optional; unchecked or unrelated checklist items do not automatically reopen an issue.
