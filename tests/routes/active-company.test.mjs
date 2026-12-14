@@ -80,7 +80,7 @@ test('sign-in, refresh and switch use the rules, not users.company_id directly',
   assert.match(routes, /const activeCompanyId = await resolveLoginCompany\(db, user\);/);
   assert.match(routes, /generateShortAccessToken\(user\.id, user\.role, activeCompanyId\)/);
   assert.match(routes, /companyId: activeCompanyId,/);
-  assert.match(routes, /const company = await resolveRefreshCompany\(db, user, tokenRecord\);/);
+  assert.match(routes, /const company = await resolveRefreshCompany\(db, user, tokenRecord, credentials\);/);
   assert.match(routes, /code: "COMPANY_ACCESS_ENDED"/);
   assert.match(routes, /generateShortAccessToken\(user\.id, user\.role, company\.companyId\)/);
   assert.match(routes, /registerAuthCompanyRoutes\(router, ctx\);/);

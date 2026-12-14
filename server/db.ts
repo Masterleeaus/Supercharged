@@ -42,3 +42,28 @@ pool.on('error', (err) => {
 });
 
 export const db = drizzle(pool, { schema });
+
+// #471 phase 5: login secrets (password hashes, emailed codes, refresh tokens) go through
+// server/auth/credential-store.ts on this pool. When AUTH_DATABASE_URL is set it is a separate
+// connection, meant for a database role that alone can read the `auth` schema. When it is not set,
+// the main pool is used, so nothing changes until the role and schema exist.
+function createAuthPool(): Pool {
+  const authUrl = process.env.AUTH_DATABASE_URL;
+  if (!authUrl) {
+    logger.info('[DB Pool] AUTH_DATABASE_URL not set; login secrets use the main pool');
+    return pool;
+  }
+  const authPoolInstance = new Pool({
+    connectionString: authUrl,
+    max: 5,
+    idleTimeoutMillis: 30000,
+    connectionTimeoutMillis: 10000,
+  });
+  logger.info(`[DB Pool] Login secrets use a separate connection: ${authUrl.replace(/:[^:]+@/, ':****@')}`);
+  authPoolInstance.on('error', (err) => {
+    logger.error('[DB Pool] Idle auth client error:', err.message);
+  });
+  return authPoolInstance;
+}
+
+export const authPool = createAuthPool();

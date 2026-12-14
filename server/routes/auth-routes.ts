@@ -16,7 +16,7 @@ import { RouteContext, AuthRequest } from "./common";
 import bcrypt from "bcrypt";
 import { eq, desc, and, sql, inArray, gte, lt } from "drizzle-orm";
 import { 
-  users, plans, userSubscriptions, otpVerifications, refreshTokens,
+  users, plans, userSubscriptions,
   campaigns, contacts, calls, agents, paymentTransactions, creditTransactions
 } from "@shared/schema";
 import { NotificationService } from "../services/notification-service";
@@ -38,7 +38,7 @@ import { refreshRateLimiter } from '../middleware/rateLimiter';
 
 export function createAuthRoutes(ctx: RouteContext): Router {
   const router = Router();
-  const { db, storage, authenticateToken, requireRole, generateTokenAsync, 
+  const { db, credentials, storage, authenticateToken, requireRole, generateTokenAsync, 
           checkUserActive, authRateLimiter, emailService } = ctx;
 
   // ============================================
@@ -60,15 +60,9 @@ export function createAuthRoutes(ctx: RouteContext): Router {
 
       // Calculate cutoff time to avoid SQL injection via sql.raw
       const otpCutoffTime = new Date(Date.now() - 5 * 60 * 1000);
-      const recentOTPs = await db
-        .select()
-        .from(otpVerifications)
-        .where(and(
-          eq(otpVerifications.email, email),
-          gte(otpVerifications.createdAt, otpCutoffTime)
-        ));
+      const recentOtpCount = await credentials.countOtpsSince(email, otpCutoffTime);
 
-      if (recentOTPs.length >= 3) {
+      if (recentOtpCount >= 3) {
         return res.status(429).json({ error: "Too many OTP requests. Please try again in 5 minutes." });
       }
 
@@ -78,7 +72,7 @@ export function createAuthRoutes(ctx: RouteContext): Router {
       const otpCode = generateOtpCode();
       const expiresAt = new Date(Date.now() + otpExpiryMinutes * 60 * 1000);
 
-      await db.insert(otpVerifications).values({
+      await credentials.createOtp({
         email,
         otpCode: hashOtpCode(email, otpCode),
         expiresAt,
@@ -105,15 +99,7 @@ export function createAuthRoutes(ctx: RouteContext): Router {
         return res.status(400).json({ error: "Email and OTP code are required" });
       }
 
-      const [otpRecord] = await db
-        .select()
-        .from(otpVerifications)
-        .where(and(
-          eq(otpVerifications.email, email),
-          eq(otpVerifications.verified, false)
-        ))
-        .orderBy(desc(otpVerifications.createdAt))
-        .limit(1);
+      const otpRecord = await credentials.latestOtp(email, false);
 
       if (!otpRecord) {
         return res.status(404).json({ error: "No verification code found. Please request a new code." });
@@ -128,20 +114,14 @@ export function createAuthRoutes(ctx: RouteContext): Router {
       }
 
       if (!verifyOtpCode({ email, presented: otpCode, stored: otpRecord.otpCode })) {
-        await db
-          .update(otpVerifications)
-          .set({ attempts: otpRecord.attempts + 1 })
-          .where(eq(otpVerifications.id, otpRecord.id));
+        await credentials.setOtpAttempts(otpRecord.id, otpRecord.attempts + 1);
 
         return res.status(400).json({ 
           error: `Invalid verification code. ${3 - (otpRecord.attempts + 1)} attempts remaining.` 
         });
       }
 
-      await db
-        .update(otpVerifications)
-        .set({ verified: true })
-        .where(eq(otpVerifications.id, otpRecord.id));
+      await credentials.markOtpVerified(otpRecord.id);
 
       logger.info(`Email verified: ${email}`, undefined, 'Auth');
       
@@ -174,22 +154,16 @@ export function createAuthRoutes(ctx: RouteContext): Router {
 
       // Calculate cutoff time in application code to avoid SQL injection via sql.raw
       const cutoffTime = new Date(Date.now() - expiryMinutes * 60 * 1000);
-      const recentOTPs = await db
-        .select()
-        .from(otpVerifications)
-        .where(and(
-          eq(otpVerifications.email, email),
-          gte(otpVerifications.createdAt, cutoffTime)
-        ));
+      const recentOtpCount = await credentials.countOtpsSince(email, cutoffTime);
 
-      if (recentOTPs.length >= 3) {
+      if (recentOtpCount >= 3) {
         return res.status(429).json({ error: `Too many OTP requests. Please try again in ${expiryMinutes} minutes.` });
       }
 
       const otpCode = generateOtpCode();
       const expiresAt = new Date(Date.now() + expiryMinutes * 60 * 1000);
 
-      await db.insert(otpVerifications).values({
+      await credentials.createOtp({
         email,
         otpCode: hashOtpCode(email, otpCode),
         expiresAt,
@@ -216,15 +190,7 @@ export function createAuthRoutes(ctx: RouteContext): Router {
         return res.status(400).json({ error: "Email and OTP code are required" });
       }
 
-      const [otpRecord] = await db
-        .select()
-        .from(otpVerifications)
-        .where(and(
-          eq(otpVerifications.email, email),
-          eq(otpVerifications.verified, false)
-        ))
-        .orderBy(desc(otpVerifications.createdAt))
-        .limit(1);
+      const otpRecord = await credentials.latestOtp(email, false);
 
       if (!otpRecord) {
         return res.status(404).json({ error: "No verification code found. Please request a new code." });
@@ -239,10 +205,7 @@ export function createAuthRoutes(ctx: RouteContext): Router {
       }
 
       if (!verifyOtpCode({ email, presented: otpCode, stored: otpRecord.otpCode })) {
-        await db
-          .update(otpVerifications)
-          .set({ attempts: otpRecord.attempts + 1 })
-          .where(eq(otpVerifications.id, otpRecord.id));
+        await credentials.setOtpAttempts(otpRecord.id, otpRecord.attempts + 1);
 
         return res.status(400).json({ 
           error: `Invalid verification code. ${3 - (otpRecord.attempts + 1)} attempts remaining.` 
@@ -250,10 +213,7 @@ export function createAuthRoutes(ctx: RouteContext): Router {
       }
 
       const { token: resetToken, hash: resetTokenHash } = issueResetToken();
-      await db
-        .update(otpVerifications)
-        .set({ verified: true, otpCode: resetTokenHash })
-        .where(eq(otpVerifications.id, otpRecord.id));
+      await credentials.markOtpVerified(otpRecord.id, resetTokenHash);
 
       logger.info(`Password reset: OTP verified for ${email}`, undefined, 'Auth');
 
@@ -276,20 +236,12 @@ export function createAuthRoutes(ctx: RouteContext): Router {
         return res.status(400).json({ error: "Password must be at least 6 characters" });
       }
 
-      const [verifiedOTP] = await db
-        .select()
-        .from(otpVerifications)
-        .where(and(
-          eq(otpVerifications.email, email),
-          eq(otpVerifications.verified, true)
-        ))
-        .orderBy(desc(otpVerifications.createdAt))
-        .limit(1);
+      const verifiedOTP = await credentials.latestOtp(email, true);
 
       if (!verifiedOTP || !canResetWithToken({
         presentedToken: resetToken,
         storedHash: verifiedOTP.otpCode,
-        verifiedAt: verifiedOTP.createdAt!,
+        verifiedAt: verifiedOTP.createdAt,
         now: new Date(),
       })) {
         return res.status(400).json({ error: "Password reset session expired. Please start over." });
@@ -302,14 +254,9 @@ export function createAuthRoutes(ctx: RouteContext): Router {
 
       const hashedPassword = await bcrypt.hash(newPassword, 10);
       
-      await db
-        .update(users)
-        .set({ password: hashedPassword })
-        .where(eq(users.email, email));
+      await credentials.setPasswordHash(existingUser.id, hashedPassword);
 
-      await db
-        .delete(otpVerifications)
-        .where(eq(otpVerifications.email, email));
+      await credentials.deleteOtpsForEmail(email);
 
       logger.info(`Password reset: Password updated for ${email}`, undefined, 'Auth');
       
@@ -337,15 +284,7 @@ export function createAuthRoutes(ctx: RouteContext): Router {
         return res.status(400).json({ error: "Email already registered" });
       }
 
-      const [verifiedOTP] = await db
-        .select()
-        .from(otpVerifications)
-        .where(and(
-          eq(otpVerifications.email, email),
-          eq(otpVerifications.verified, true)
-        ))
-        .orderBy(desc(otpVerifications.createdAt))
-        .limit(1);
+      const verifiedOTP = await credentials.latestOtp(email, true);
 
       if (!verifiedOTP) {
         return res.status(400).json({ error: "Email not verified. Please complete OTP verification first." });
@@ -358,6 +297,7 @@ export function createAuthRoutes(ctx: RouteContext): Router {
         name,
         role: "user",
       });
+      await credentials.afterUserCreated(user.id, hashedPassword);
 
       const [freePlan] = await db.select().from(plans).where(eq(plans.name, 'free')).limit(1);
       const initialCredits = freePlan?.includedCredits ?? 0;
@@ -401,7 +341,7 @@ export function createAuthRoutes(ctx: RouteContext): Router {
       const ipAddress = req.ip || req.connection.remoteAddress || undefined;
       const refreshTokenData = createRefreshTokenData(user.id, userAgent, ipAddress);
       
-      await db.insert(refreshTokens).values({
+      await credentials.createRefreshToken({
         userId: user.id,
         token: refreshTokenData.hashedToken,
         expiresAt: refreshTokenData.expiresAt,
@@ -459,6 +399,7 @@ export function createAuthRoutes(ctx: RouteContext): Router {
         name,
         role,
       });
+      await credentials.afterUserCreated(user.id, hashedPassword);
 
       const [freePlan] = await db.select().from(plans).where(eq(plans.name, 'free')).limit(1);
       
@@ -510,7 +451,8 @@ export function createAuthRoutes(ctx: RouteContext): Router {
 
       logger.debug('Login user from DB', { id: user.id, email: user.email, role: user.role }, 'Auth');
 
-      const validPassword = await bcrypt.compare(password, user.password);
+      const passwordHash = await credentials.getPasswordHash(user.id);
+      const validPassword = passwordHash ? await bcrypt.compare(password, passwordHash) : false;
       if (!validPassword) {
         return res.status(401).json({ error: "Invalid credentials" });
       }
@@ -531,7 +473,7 @@ export function createAuthRoutes(ctx: RouteContext): Router {
       const ipAddress = req.ip || req.connection.remoteAddress || undefined;
       const refreshTokenData = createRefreshTokenData(user.id, userAgent, ipAddress);
       
-      await db.insert(refreshTokens).values({
+      await credentials.createRefreshToken({
         userId: user.id,
         token: refreshTokenData.hashedToken,
         expiresAt: refreshTokenData.expiresAt,
@@ -581,24 +523,14 @@ export function createAuthRoutes(ctx: RouteContext): Router {
 
       const hashedToken = hashRefreshToken(refreshToken);
       
-      const [tokenRecord] = await db
-        .select()
-        .from(refreshTokens)
-        .where(and(
-          eq(refreshTokens.token, hashedToken),
-          eq(refreshTokens.isValid, true)
-        ))
-        .limit(1);
+      const tokenRecord = await credentials.findValidRefreshToken(hashedToken);
 
       if (!tokenRecord) {
         return res.status(401).json({ error: "Invalid refresh token" });
       }
 
       if (new Date() > tokenRecord.expiresAt) {
-        await db
-          .update(refreshTokens)
-          .set({ isValid: false })
-          .where(eq(refreshTokens.id, tokenRecord.id));
+        await credentials.invalidateRefreshToken(tokenRecord.id);
         return res.status(401).json({ error: "Refresh token has expired" });
       }
 
@@ -614,19 +546,13 @@ export function createAuthRoutes(ctx: RouteContext): Router {
         });
       }
 
-      await db
-        .update(refreshTokens)
-        .set({ lastUsedAt: new Date() })
-        .where(eq(refreshTokens.id, tokenRecord.id));
+      await credentials.touchRefreshToken(tokenRecord.id);
 
       // #471 phase 2: keep the company the refresh token is bound to, and refuse it once the
       // user is no longer a member of that company.
-      const company = await resolveRefreshCompany(db, user, tokenRecord);
+      const company = await resolveRefreshCompany(db, user, tokenRecord, credentials);
       if (!company.ok) {
-        await db
-          .update(refreshTokens)
-          .set({ isValid: false })
-          .where(eq(refreshTokens.id, tokenRecord.id));
+        await credentials.invalidateRefreshToken(tokenRecord.id);
         return res.status(401).json({
           error: "Your access to that company has ended. Please sign in again.",
           code: "COMPANY_ACCESS_ENDED"
@@ -656,10 +582,7 @@ export function createAuthRoutes(ctx: RouteContext): Router {
 
       if (refreshToken) {
         const hashedToken = hashRefreshToken(refreshToken);
-        await db
-          .update(refreshTokens)
-          .set({ isValid: false })
-          .where(eq(refreshTokens.token, hashedToken));
+        await credentials.invalidateRefreshTokenByHash(hashedToken);
       }
 
       // Clear the refresh token cookie

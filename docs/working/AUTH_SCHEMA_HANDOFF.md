@@ -1,0 +1,94 @@
+# Login secrets: handoff for the `auth` schema migration (#471 phase 5)
+
+Status: the code side is in this PR. The database side (schema, role, tables, copy, drop) is for the
+migration owner (ChatGPT account, per docs/AI_EXECUTION/README.md), with Claude account 1 reviewing.
+Nothing here has been applied to any database.
+
+## What this PR already does
+
+- Every login secret the auth routes use goes through `server/auth/credential-store.ts`. The routes no
+  longer touch `users.password`, `otp_verifications` or `refresh_tokens` directly.
+- The store runs on `authPool` from `server/db.ts`. When `AUTH_DATABASE_URL` is set, that is a separate
+  connection (max 5). When it is not set, it is the main pool, so production behaves exactly as before.
+- The store is in "legacy" layout: it reads and writes the tables the secrets live in today. The table and
+  column names are in one block, `LEGACY_LAYOUT`.
+- Times are written and read as UTC regardless of the connection's time zone (tested in three zones).
+
+## Where each secret lives today
+
+| Secret | Table and column | Read by | Written by |
+| --- | --- | --- | --- |
+| Password hash (bcrypt) | `users.password` (text, NOT NULL) | login, change password, delete account | register, admin create user (2 places), password reset, change password, installer |
+| Emailed codes (sign-up and reset) | `otp_verifications.otp_code` (keyed hash), then the reset token's hash | sign-up and reset verify, reset, register | sign-up and reset send, verify |
+| Refresh tokens | `refresh_tokens.token` (sha256) | refresh | register, login, switch company, logout, revoke all, admin prune |
+| Two-step secret | `user_two_step.secret_encrypted` | two-step verify (PR #638) | two-step enrol |
+| Two-step backup codes | `user_two_step_backup_codes.code_hash` | two-step verify | two-step enrol |
+| Two-step challenge tokens | `two_step_challenges.token_hash` | two-step verify | login when two-step is on |
+| Invite tokens | `company_invitations.token_hash` | accept invite (PR #635) | send invite |
+
+User rows are also created with a password hash outside the auth routes, in
+`server/routes/admin/users-routes.ts` and the installer in `server/routes/public-routes.ts`. Those still
+write `users.password` directly. The copy step below covers them with a trigger until the drop.
+
+## Migration steps asked for
+
+Each step is its own migration with a down file, and each lands in a separate PR.
+
+### Step A: schema, role and tables (copy)
+
+1. `CREATE SCHEMA auth`.
+2. A login role, for example `auth_login` (NOLOGIN, NOSUPERUSER, NOBYPASSRLS), granted USAGE on `auth` and
+   SELECT, INSERT, UPDATE, DELETE on its tables. Production gives a login user this role and puts that
+   user's connection string in `AUTH_DATABASE_URL`; the migration does not create a login user or password.
+3. `REVOKE ALL ON SCHEMA auth FROM PUBLIC` and from `desk_app`. Also set default privileges in `auth` so
+   new tables are not readable by `desk_app`.
+   The user in `DATABASE_URL` must not own the `auth` schema or its tables and must not be a superuser,
+   since an owner or superuser can always read them. If production's main user owns everything today, that
+   is a production setting for the owner to change; the migration should say so, not change it.
+4. Tables, same columns and types as today so the store's SQL changes only in its table names:
+   - `auth.user_passwords (user_id varchar PRIMARY KEY REFERENCES public.users(id) ON DELETE CASCADE, password_hash text NOT NULL, updated_at timestamp DEFAULT now())`
+   - `auth.otp_verifications` with today's columns
+   - `auth.refresh_tokens` with today's columns, indexes on user_id and expires_at, unique token
+   - The three two-step tables and the invite token hash (see "Two-step and invites" below).
+5. Copy today's rows into the new tables (`INSERT ... SELECT`, idempotent on the primary keys).
+6. Mirror triggers on `public.users`, `public.otp_verifications` and `public.refresh_tokens` so writes that
+   still go to the old place (the two user-creation paths above, and any deploy still on the old code) land
+   in the new tables too. The triggers are `SECURITY DEFINER`, owned by the migration owner.
+
+Down: drop the triggers, the `auth` tables, the role and the schema. The old tables are untouched, so login
+keeps working.
+
+### Step B: switch reads (code)
+
+Claude account 1 adds an `AUTH_LAYOUT` next to `LEGACY_LAYOUT` and a setting to choose it, then turns it on
+once step A is in every environment. At that point `afterUserCreated` writes `auth.user_passwords`, and
+`setPasswordHash` still bumps `public.users.updated_at`. All refresh tokens issued before the switch are
+ended once (users sign in again), as the plan's cutover rule says.
+
+### Step C: drop the old copies
+
+Only after step B has run cleanly:
+1. `ALTER TABLE public.users ALTER COLUMN password DROP NOT NULL`, then the two user-creation paths stop
+   writing it, then drop the column.
+2. Drop the mirror triggers and the old `public.otp_verifications` and `public.refresh_tokens`.
+3. `shared/schema.ts` loses the old definitions in the same PR.
+
+Down: recreate the columns and tables and copy back from `auth`.
+
+## Two-step and invites
+
+- The two-step tables arrive in PR #638 and the invite table in PR #635, both waiting on the company
+  foundation (#641). If those land first, step A moves the three two-step tables into `auth` whole
+  (`ALTER TABLE ... SET SCHEMA auth`), since they hold nothing else.
+- For invites, only `token_hash` is a secret; the rest is business data the company admin screens list. Keep
+  `company_invitations` in `public` and move the hash to `auth.invitation_tokens (invitation_id, token_hash)`,
+  or leave it and note why. The owner decides.
+
+## Tests asked for with step A
+
+- `desk_app` gets "permission denied" on `SELECT` from every `auth` table.
+- `auth_login` can read and write them, and cannot read business tables it was not granted.
+- After the copy, every password hash, unexpired code and valid refresh token matches the old row.
+- Down file returns the database to its state before step A.
+- `tests/postgres/tenant-postgres-credential-store.test.mjs` passes against the new tables once the store
+  has its auth layout.
