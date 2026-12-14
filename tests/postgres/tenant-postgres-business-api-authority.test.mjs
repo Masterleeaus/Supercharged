@@ -1,0 +1,43 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import pg from 'pg';
+import {withTenant} from '../../server/infrastructure/database/tenant-context.ts';
+import {createScratchDatabase,enabled,ensureRestrictedRole,readMigration} from './support/tenancy-migration-chain.mjs';
+const A='11111111-1111-4111-8111-111111111111',B='22222222-2222-4222-8222-222222222222',R='33333333-3333-4333-8333-333333333333';
+test('business authority reads current scoped membership and writes receipts atomically',{skip:enabled?false:'requires disposable PostgreSQL'},async()=>{
+ const scratch=await createScratchDatabase();
+ const db=new pg.Client({connectionString:scratch.url}),pool=new pg.Pool({connectionString:scratch.url});
+ await db.connect();
+ try{
+  await ensureRestrictedRole(db);
+  await db.query('CREATE TABLE users(id varchar PRIMARY KEY,is_active boolean NOT NULL DEFAULT true,is_deleted boolean NOT NULL DEFAULT false)');
+  await db.query('CREATE TABLE user_company_memberships(user_id varchar NOT NULL REFERENCES users(id),company_id uuid NOT NULL,role text NOT NULL,PRIMARY KEY(user_id,company_id))');
+  await db.query("CREATE TABLE audit_logs(id varchar PRIMARY KEY DEFAULT gen_random_uuid()::text,company_id uuid NOT NULL,user_id varchar REFERENCES users(id),action text NOT NULL,resource_type text,resource_id varchar,metadata jsonb,severity text)");
+  await db.query("INSERT INTO users(id) VALUES('alice'),('bob'),('carol')");
+  await db.query("INSERT INTO user_company_memberships VALUES('alice',$1,'owner'),('bob',$2,'admin'),('carol',$1,'member')",[A,B]);
+  await db.query(readMigration('0050_business_api_authority'));
+  await db.query(readMigration('0050_business_api_authority'));
+  const scope=(co,fn)=>withTenant(pool,co,fn,{appRole:'desk_app'});
+  const role=(c,co,actor)=>c.query('SELECT public.business_actor_role($1,$2) AS role',[co,actor]).then(r=>r.rows[0].role);
+  const audit=(c,co,actor,action='business.job.create')=>c.query('SELECT public.business_append_audit($1,$2,$3,$4)',[co,actor,action,R]);
+  assert.equal(await scope(A,c=>role(c,A,'alice')),'owner');
+  assert.equal(await scope(A,c=>role(c,B,'bob')),null);
+  assert.equal(await scope(A,c=>role(c,A,'bob')),null);
+  assert.equal(await scope(A,c=>role(c,A,'carol')),'member');
+  await assert.rejects(scope(A,c=>audit(c,A,'carol')),{code:'42501'});
+  await assert.rejects(scope(A,c=>audit(c,B,'bob')),{code:'42501'});
+  await assert.rejects(scope(A,c=>audit(c,A,'alice','user.login')),{code:'23514'});
+  await assert.rejects(scope(A,async c=>{await audit(c,A,'alice');throw Error('rollback sentinel');}),/rollback sentinel/);
+  assert.equal((await db.query('SELECT count(*)::int AS n FROM audit_logs')).rows[0].n,0);
+  await scope(A,c=>audit(c,A,'alice'));
+  assert.deepEqual((await db.query('SELECT company_id,user_id,action,resource_type,resource_id FROM audit_logs')).rows,[{company_id:A,user_id:'alice',action:'business.job.create',resource_type:'work_order',resource_id:R}]);
+  await db.query("UPDATE user_company_memberships SET role='member' WHERE user_id='alice'");
+  await assert.rejects(scope(A,c=>audit(c,A,'alice')),{code:'42501'});
+  await db.query("UPDATE users SET is_active=false WHERE id='bob'");
+  assert.equal(await scope(B,c=>role(c,B,'bob')),null);
+  await db.query(readMigration('0050_business_api_authority','down'));
+  assert.equal((await db.query('SELECT count(*)::int AS n FROM audit_logs')).rows[0].n,1);
+  await db.query(readMigration('0050_business_api_authority'));
+  assert.equal(await scope(A,c=>role(c,A,'alice')),'member');
+ }finally{await pool.end();await db.end();await scratch.drop();}
+});
