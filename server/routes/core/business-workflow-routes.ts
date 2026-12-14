@@ -52,8 +52,8 @@ const invoiceColumns = 'id,company_id AS "companyId",quote_id AS "quoteId",work_
 export function registerBusinessWorkflowRoutes(app: Express): void {
   const prefix = "/api/desk/business";
   const transact = (companyId, work) => withTenant(pool,companyId,work);
-  const register = (method: "get"|"post"|"patch"|"put", path: string, parse, run, action: string|null = null, resource = (data,input)=>data.id) => {
-    const handler = businessHandler({transact,parse,run,action,resource,log:error=>logger.error("[Business workflow] request failed",error)});
+  const register = (method: "get"|"post"|"patch"|"put", path: string, parse, run, action: string|null = null, resource = (data,input)=>data.id, shouldAudit = (data,input)=>true) => {
+    const handler = businessHandler({transact,parse,run,action,resource,shouldAudit,log:error=>logger.error("[Business workflow] request failed",error)});
     app[method](prefix+path,authenticateToken as RequestHandler,handler as RequestHandler);
   };
   register("get","/services",req=>checked(z.object({includeInactive:z.enum(["true","false"]).optional()}).strict(),req.query),
@@ -72,7 +72,7 @@ export function registerBusinessWorkflowRoutes(app: Express): void {
     durationMinutes:z.number().int().min(5).max(480),taxRateBps:z.number().int().min(0).max(10000),
     creationKey:z.string().regex(/^[A-Za-z0-9_-]{1,128}$/),
     notes:z.string().max(4000).nullable().optional(),expiresAt:date.nullable().optional(),
-  }).strict()),(c,co,i)=>createCatalogueQuote(c,co,i),"business.quote.create",data=>data.quote.id);
+  }).strict()),(c,co,i)=>createCatalogueQuote(c,co,i),"business.quote.create",data=>data.quote.id,data=>data.created !== false);
   register("get","/quotes",input(empty),async(c,co)=>(await c.query('SELECT '+quoteColumns+' FROM estimates WHERE company_id=$1 ORDER BY updated_at DESC,id DESC LIMIT 100',[co])).rows);
   register("patch","/quotes/:quoteId/status",input(quoteId,z.object({status:quoteStatus}).strict()),async(c,co,i)=>{
     const q=(await c.query('SELECT '+quoteColumns+',now() AS "transactionTime" FROM estimates WHERE company_id=$1 AND id=$2 FOR UPDATE',[co,i.quoteId])).rows[0];
@@ -81,7 +81,7 @@ export function registerBusinessWorkflowRoutes(app: Express): void {
     if(!plan){const {transactionTime,...row}=q;return row;}
     return (await c.query('UPDATE estimates SET status=$3,sent_at=$4,updated_at=now() WHERE company_id=$1 AND id=$2 RETURNING '+quoteColumns,[co,i.quoteId,plan.status,plan.sentAt??q.sentAt])).rows[0]??null;
   },"business.quote.transition");
-  register("post","/quotes/:quoteId/job",input(quoteId,z.object({title:z.string().trim().min(1).max(200)}).strict()),(c,co,i)=>createJobFromApprovedQuote(c,co,i.quoteId,i.title),"business.job.create");
+  register("post","/quotes/:quoteId/job",input(quoteId,z.object({title:z.string().trim().min(1).max(200)}).strict()),(c,co,i)=>createJobFromApprovedQuote(c,co,i.quoteId,i.title),"business.job.create",data=>data.id,data=>data.created !== false);
   register("get","/jobs",input(empty),async(c,co)=>(await c.query('SELECT '+jobColumns+' FROM work_orders WHERE company_id=$1 ORDER BY updated_at DESC,id DESC LIMIT 100',[co])).rows);
   register("patch","/jobs/:jobId/status",input(jobId,z.object({status:jobStatus}).strict()),(c,co,i)=>changeWorkOrder(c,co,i.jobId,i.status),"business.job.transition");
   register("get","/jobs/:jobId/visits",input(jobId),async(c,co,i)=>(await c.query('SELECT '+visitColumns+' FROM visits WHERE company_id=$1 AND work_order_id=$2 ORDER BY scheduled_start,id LIMIT 100',[co,i.jobId])).rows);
@@ -89,7 +89,7 @@ export function registerBusinessWorkflowRoutes(app: Express): void {
   register("patch","/jobs/:jobId/visits/:visitId/assignment",input(visitId,z.object({userId:uuid}).strict()),(c,co,i)=>assignJobVisit(c,co,i.jobId,i.visitId,i.userId),"business.visit.assign");
   register("patch","/jobs/:jobId/visits/:visitId/status",input(visitId,z.object({status:visitStatus,completionNote:z.string().trim().min(1).max(4000).nullable().optional()}).strict()),(c,co,i)=>changeJobVisit(c,co,i.jobId,i.visitId,i.status,i.completionNote??null),"business.visit.transition");
   register("get","/invoices",input(empty),async(c,co)=>(await c.query('SELECT '+invoiceColumns+' FROM service_invoices WHERE company_id=$1 ORDER BY updated_at DESC,id DESC LIMIT 100',[co])).rows);
-  register("post","/quotes/:quoteId/invoice",input(quoteId,z.object({dueAt:date.nullable().optional()}).strict()),(c,co,i)=>createServiceInvoice(c,co,i.quoteId,i.dueAt??null),"business.invoice.create",data=>data.invoice.id);
+  register("post","/quotes/:quoteId/invoice",input(quoteId,z.object({dueAt:date.nullable().optional()}).strict()),(c,co,i)=>createServiceInvoice(c,co,i.quoteId,i.dueAt??null),"business.invoice.create",data=>data.invoice.id,data=>data.created !== false);
   register("patch","/invoices/:invoiceId/status",input(invoiceId,z.object({action:z.enum(["issue","mark_overdue","void"])}).strict()),(c,co,i)=>changeServiceInvoice(c,co,i.invoiceId,i.action),"business.invoice.transition");
-  register("post","/invoices/:invoiceId/payments",input(invoiceId,payment),(c,co,{invoiceId,...p})=>recordServicePayment(c,co,invoiceId,p),"business.payment.record",data=>data.paymentId);
+  register("post","/invoices/:invoiceId/payments",input(invoiceId,payment),(c,co,{invoiceId,...p})=>recordServicePayment(c,co,invoiceId,p),"business.payment.record",data=>data.paymentId,data=>data.created !== false);
 }
