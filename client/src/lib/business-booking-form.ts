@@ -9,6 +9,10 @@ export type Booking = { id: string; calendarId: number; startsAt: string; endsAt
 export type Selection = { calendarId: number; serviceId: string; staffUserId: string; from: string; to: string; durationMinutes: number };
 export type Availability = { calendarId: number; timezone: string; durationMinutes: number; from: string; to: string; slots: Slot[] };
 export type Operation = { method: "POST" | "PATCH"; path: string; body: Record<string, unknown>; key: string };
+// Discard only the exact pending operation reviewed after a successful list refresh.
+export function canDiscardBookingRetry(pending:Operation|null,reviewed:Operation|null,busy:boolean,fresh:boolean) {
+  return pending!==null && pending===reviewed && !busy && fresh;
+}
 function validId(id: string) { return UUID.test(id); }
 function validCalendar(id: number) { return Number.isSafeInteger(id) && id > 0; }
 function epoch(value: string) {
