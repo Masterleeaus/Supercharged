@@ -26,7 +26,7 @@ export function suggestStarter(input) {
     throw new TypeError("Choose industry, currency and timezone");
   }
   // Reject offset-only timezones and unknown identifiers; never guess from currency.
-  if (!/^(?:UTC|[A-Za-z_]+(?:\/[A-Za-z0-9_+\-]+)+)$/.test(timezone)) throw new TypeError("Invalid timezone");
+  if (!/^(?:UTC|[A-Za-z_]+(?:\/[A-Za-z0-9_+-]+)+)$/.test(timezone)) throw new TypeError("Invalid timezone");
   new Intl.DateTimeFormat("en", { timeZone: timezone });
   return {
     version: STARTER_VERSION,
