@@ -295,6 +295,13 @@
       "when": 1796320000000,
       "tag": "0041a_company_registry",
       "breakpoints": true
+    },
+    {
+      "idx": 42,
+      "version": "7",
+      "when": 1796350000000,
+      "tag": "0042_user_two_step",
+      "breakpoints": true
     }
   ]
 }

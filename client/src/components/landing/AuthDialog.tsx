@@ -25,6 +25,7 @@ import { useToast } from "@/hooks/use-toast";
 import { useBranding } from "@/components/BrandingProvider";
 import { Link } from "wouter";
 import { AuthStorage } from "@/lib/auth-storage";
+import { isTwoStepChallenge, startTwoStep } from "@/lib/two-step";
 import { AILoadingAnimation } from "./AILoadingAnimation";
 
 interface AuthDialogContextType {
@@ -209,6 +210,12 @@ function AuthDialogContent({ isOpen, onClose, activeTab, setActiveTab, onAuthSuc
       
       if (!response.ok) {
         throw new Error(data.error || "Login failed");
+      }
+
+      // #471 phase 4: a code from the authenticator app is needed first.
+      if (isTwoStepChallenge(data)) {
+        startTwoStep(data);
+        return;
       }
       
       AuthStorage.setAuthData(data.token, data.user, data.refreshToken, data.expiresIn);
