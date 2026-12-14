@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
 import { Button } from "@/components/ui/button";
@@ -8,7 +8,7 @@ import { Label } from "@/components/ui/label";
 import { canRemoveCustomer, scopedRows, customerPath, type CustomerDetail } from "@/lib/customer-directory";
 import { quotesPath, quoteMoney, type Quote } from "@/lib/business-quote-form";
 import { jobsPath, type Job } from "@/lib/business-job-form";
-import { invoiceListPath, invoicePageSize, invoiceDetailPath, verifiedInvoice, invoiceExport, invoicePath, quoteInvoicePath, invoiceCandidates, invoiceBalance, invoiceActions, duePayload, canRecordPayment, paymentMethods, paymentPayload, paymentStorageKey, pendingPayment, paymentReceipt, type Invoice, type InvoiceAction, type Payment, type PaymentMethod } from "@/lib/business-invoice-form";
+import { invoiceListPath, invoicePageSize, invoiceDetailPath, verifiedInvoice, invoiceExport, invoicePath, quoteInvoicePath, invoiceCandidates, invoiceBalance, invoiceActions, duePayload, canRecordPayment, paymentMethods, paymentPayload, paymentStorageKey, readPaymentJournal, executePaymentAttempt, requireFreshPaymentInvoice, paymentReceipt, type Invoice, type InvoiceAction, type Payment, type PaymentMethod } from "@/lib/business-invoice-form";
 
 type CompanyList = { activeCompanyId: string | null; companies: Array<{ id: string; role: string | null }> };
 type PaymentRetry = { payment: Payment | null; error: string | null };
@@ -19,8 +19,8 @@ const localTime = (s:string|null) => s ? new Date(s).toLocaleString() : "—";
 function ErrorNotice({error}:{error:unknown}){return error?<p role="alert" className="rounded border border-destructive p-3 text-sm text-destructive">{message(error)}</p>:null;}
 function loadRetry(i:Invoice):PaymentRetry {
   try {
-    const raw=sessionStorage.getItem(paymentStorageKey(i.companyId,i.id));
-    return {payment:raw===null?null:pendingPayment(raw,i.currency),error:null};
+    if(!navigator.locks)throw new Error("This browser cannot safely coordinate payment retries. Use a supported secure browser.");
+    return {payment:readPaymentJournal(i,localStorage,sessionStorage),error:null};
   } catch(e){return {payment:null,error:message(e)};}
 }
 function InvoiceEditor({invoice:i,refresh,busy}:{invoice:Invoice;refresh:()=>Promise<unknown>;busy:boolean}){
@@ -30,17 +30,29 @@ function InvoiceEditor({invoice:i,refresh,busy}:{invoice:Invoice;refresh:()=>Pro
   const [retry,setRetry]=useState<PaymentRetry>(()=>loadRetry(i));
   const [error,setError]=useState<string|null>(null);
   const [receipt,setReceipt]=useState<string|null>(null);
+  useEffect(()=>{
+    const sync=()=>setRetry(loadRetry(i));
+    const onStorage=(event:StorageEvent)=>{if(event.key===null||event.key===paymentStorageKey(i.companyId,i.id))sync();};
+    window.addEventListener("storage",onStorage);window.addEventListener("focus",sync);
+    sync();
+    return()=>{window.removeEventListener("storage",onStorage);window.removeEventListener("focus",sync);};
+  },[i]);
   const payment=useMutation({
-    mutationFn:async(p:Payment)=>{
-      const response=await(await apiRequest("POST",invoicePath(i.id,"payments"),p,{expectedCompanyId:i.companyId})).json() as {data:unknown};
-      return paymentReceipt(response.data,i);
+    mutationFn:async(op:{expected:Payment|null;amount:string;method:PaymentMethod})=>{
+      if(!navigator.locks)throw new Error("Secure payment coordination is unavailable in this browser.");
+      return navigator.locks.request(paymentStorageKey(i.companyId,i.id),{mode:"exclusive",ifAvailable:true},async lock=>{
+        if(!lock)throw new Error("This invoice is being reconciled in another tab. Refresh before retrying.");
+        return executePaymentAttempt(i,op.expected,localStorage,sessionStorage,async()=>{
+          const fresh=await(await apiRequest("GET",invoiceDetailPath(i.id),undefined,{expectedCompanyId:i.companyId})).json() as {data:Invoice};
+          return paymentPayload(requireFreshPaymentInvoice(i,fresh.data),op.amount,op.method,crypto.randomUUID());
+        },async p=>{
+          const response=await(await apiRequest("POST",invoicePath(i.id,"payments"),p,{expectedCompanyId:i.companyId})).json() as {data:unknown};
+          return paymentReceipt(response.data,i);
+        });
+      });
     },
     onSuccess:async(id)=>{
-      setReceipt(id);
-      try {
-        sessionStorage.removeItem(paymentStorageKey(i.companyId,i.id));
-        setRetry({payment:null,error:null});setAmount("");
-      }catch(e){setRetry(loadRetry(i));setError(message(e));}
+      setReceipt(id);setRetry(loadRetry(i));setAmount("");
       await refresh();
     },
     onError:async()=>{setRetry(loadRetry(i));await refresh();},
@@ -60,14 +72,10 @@ function InvoiceEditor({invoice:i,refresh,busy}:{invoice:Invoice;refresh:()=>Pro
   const record=(e:FormEvent)=>{
     e.preventDefault();if(locked)return;setError(null);setReceipt(null);
     try{
-      const saved=loadRetry(i);
-      if(saved.error)throw new Error(saved.error);
-      if(saved.payment){setRetry(saved);payment.mutate(saved.payment);return;}
-      const p=paymentPayload(i,amount,method,crypto.randomUUID());
-      // Persist before the request. A reload in this tab reuses the same key;
-      // a storage failure refuses the write rather than losing retry identity.
-      sessionStorage.setItem(paymentStorageKey(i.companyId,i.id),JSON.stringify(p));
-      setRetry({payment:p,error:null});payment.mutate(p);
+      if(retry.error)throw new Error(retry.error);
+      // Never silently turn an explicit retry into a new payment, or a new
+      // payment into a retry discovered in a different tab.
+      payment.mutate({expected:retry.payment,amount,method});
     }catch(e){setError(message(e));}
   };
   const customer=useQuery({queryKey:["invoice-customer",i.companyId,i.clientId],queryFn:async()=>{
@@ -104,8 +112,8 @@ function InvoiceEditor({invoice:i,refresh,busy}:{invoice:Invoice;refresh:()=>Pro
     {receipt&&<p role="status" className="break-all text-sm">Recorded payment receipt: {receipt}</p>}
     {(canRecordPayment(i)||retry.payment||retry.error)&&<form onSubmit={record} className="space-y-3 border-t pt-4">
       <h3 className="font-semibold">Record payment received</h3>
-      <p className="text-sm text-muted-foreground">Only record money already received. This does not charge a card, transfer funds or independently confirm bank settlement.</p>
-      {retry.payment?<p role="status" className="text-sm">Pending receipt: {quoteMoney(retry.payment.amountCents,retry.payment.currency)} · {retry.payment.method.replaceAll("_"," ")}. Retry the exact same request to avoid duplicate recording.</p>:<>
+      <p className="text-sm text-muted-foreground">Only record money already received. This does not charge a card, transfer funds or independently confirm bank settlement. Pending receipts are saved in this browser; reconcile them before using another device or clearing browser data.</p>
+      {retry.payment?<p role="status" className="text-sm">Pending receipt: {quoteMoney(retry.payment.amountCents,retry.payment.currency)} · {retry.payment.method.replaceAll("_"," ")}. Saved in this browser until confirmed. Retry the exact same request to avoid duplicate recording.</p>:<>
         <Label className="grid gap-2">Amount ({i.currency})<Input inputMode="decimal" value={amount} onChange={e=>setAmount(e.target.value)} required disabled={locked||!!retry.error}/></Label>
         <Label className="grid gap-2">Method<select className="h-11 rounded border bg-background px-3" value={method} onChange={e=>setMethod(e.target.value as PaymentMethod)} disabled={locked||!!retry.error}>{paymentMethods.map(m=><option key={m} value={m}>{m.replaceAll("_"," ")}</option>)}</select></Label>
       </>}
