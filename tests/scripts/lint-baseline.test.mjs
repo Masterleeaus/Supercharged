@@ -1,8 +1,11 @@
 // Issue #699: the lint ratchet. Pure functions only; the full ESLint run happens in the Lint workflow.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
-import { compare, countErrors, total } from '../../scripts/check-lint-baseline.mjs';
+import { readFileSync, mkdtempSync, mkdirSync, writeFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { execFileSync } from 'node:child_process';
+import { compare, countErrors, total, assertNoBaselineIncrease, readBaseBaseline } from '../../scripts/check-lint-baseline.mjs';
 import { gitignoreToGlobs } from '../../eslint.config.js';
 
 const read = (p) => readFileSync(new URL(`../../${p}`, import.meta.url), 'utf8');
@@ -78,4 +81,39 @@ test('the Lint workflow gates pull requests and main pushes with the ratchet', (
   assert.match(wf, /push:\n\s+branches: \[main\]/);
   assert.match(wf, /run: node scripts\/check-lint-baseline\.mjs/);
   assert.doesNotMatch(wf, /--update/);
+});
+
+test('allowances can decrease but cannot be transferred across files or rules', () => {
+  const original = { 'a.ts': { semi: 4, radix: 1 } };
+  assert.doesNotThrow(() => assertNoBaselineIncrease(original, { 'a.ts': { semi: 2 } }));
+  assert.throws(() => assertNoBaselineIncrease(original, { 'a.ts': { semi: 1 }, 'b.ts': { semi: 1 } }), /b\.ts: semi 0 -> 1/);
+  assert.throws(() => assertNoBaselineIncrease(original, { 'a.ts': { semi: 1, radix: 2 } }), /radix 1 -> 2/);
+});
+
+test('CI reads the committed base baseline, not working tree or candidate baseline', () => {
+  const cwd = mkdtempSync(join(tmpdir(), 'lint-base-'));
+  const git = (...args) => execFileSync('git', args, { cwd, encoding: 'utf8' }).trim();
+  try {
+    git('init', '-q');
+    mkdirSync(join(cwd, 'scripts'));
+    const file = join(cwd, 'scripts/lint-baseline.json');
+    writeFileSync(file, '{"a.ts":{"semi":2}}');
+    git('add', '.');
+    git('-c', 'user.name=Test', '-c', 'user.email=test@example.invalid', 'commit', '-qm', 'base');
+    const base = git('rev-parse', 'HEAD');
+    writeFileSync(file, '{"a.ts":{"semi":3}}');
+    assert.deepEqual(readBaseBaseline(base, cwd), { 'a.ts': { semi: 2 } });
+    assert.throws(() => assertNoBaselineIncrease(readBaseBaseline(base, cwd), JSON.parse(readFileSync(file, 'utf8'))), /semi 2 -> 3/);
+    assert.throws(() => readBaseBaseline('HEAD', cwd), /full Git commit SHA/);
+    assert.throws(() => readBaseBaseline('0'.repeat(40), cwd), /nonzero/);
+    assert.throws(() => readBaseBaseline('f'.repeat(40), cwd), /Cannot read/);
+  } finally {
+    rmSync(cwd, { recursive: true, force: true });
+  }
+});
+
+test('workflow uses the exact PR base or prior push SHA and fetches that revision', () => {
+  const wf = read('.github/workflows/lint.yml');
+  assert.equal((wf.match(/github\.event\.pull_request\.base\.sha \|\| github\.event\.before/g) || []).length, 2);
+  assert.match(wf, /git fetch --no-tags --depth=1 origin "\$LINT_BASE_SHA"/);
 });
