@@ -69,7 +69,7 @@ Claude account 1 is the preferred reviewer for auth/tenant/schema/migration safe
 
 ## Ownership register
 
-The issue comment is the live claim record until atomic coordination is deployed; see ROSTER.md. The table below describes standing ownership, not live session activity. Explicit product-owner delegation recorded in the owning issue may temporarily permit a non-overlapping exception; confirm shared-file handoff before edits.
+The owning issue/PR is the live claim record; [#654](https://github.com/Masterleeaus/Supercharged/issues/654) is a snapshot. Self-claim ready, non-overlapping work and start without waiting for Zero or optional roster tooling; see [ROSTER.md](ROSTER.md). The table below describes standing ownership, not live session activity. Explicit product-owner delegation recorded in the owning issue may temporarily permit a non-overlapping exception; confirm shared-file handoff before edits.
 
 | Workstream | Owner | Issue/files | Status |
 |---|---|---|---|
