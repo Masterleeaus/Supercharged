@@ -58,7 +58,14 @@ export interface TokenBudget {
 
 /** Remembers run keys. claim() is true only the first time a key is seen. */
 export interface RunClaims {
-  claim(key: string): boolean;
+  claim(key: string): boolean | Promise<boolean>;
+}
+
+/** Invocation-scoped checkpoint hooks; errors abort rather than being converted into retries. */
+export interface StepJournal {
+  runKey: string;
+  beginStep(index: number): Promise<void>;
+  completeStep(index: number): Promise<void>;
 }
 
 export interface RunnerDeps {
@@ -66,6 +73,7 @@ export interface RunnerDeps {
   ai?: AiPort;
   budget?: TokenBudget;
   claims: RunClaims;
+  journal?: StepJournal;
   now: () => number;
 }
 
@@ -144,7 +152,7 @@ export function matchesOutput(value: unknown, schema: Readonly<Record<string, Ai
 export async function runSmartTask(task: SmartTask, trigger: TriggerInput, deps: RunnerDeps): Promise<RunResult> {
   const startedAt = deps.now();
   const receipt: SmartTaskReceipt = {
-    runKey: makeRunKey(task, trigger.kind, trigger.ref),
+    runKey: deps.journal?.runKey ?? makeRunKey(task, trigger.kind, trigger.ref),
     companyId: task.companyId,
     taskId: task.id,
     taskVersion: task.version,
@@ -169,7 +177,7 @@ export async function runSmartTask(task: SmartTask, trigger: TriggerInput, deps:
   if (typeof trigger.ref !== 'string' || trigger.ref.length === 0 || trigger.ref.length > 200) return end('refused', 'trigger_ref_invalid');
   const factCompany = readPath(trigger.facts, 'companyId');
   if (factCompany !== undefined && factCompany !== task.companyId) return end('refused', 'company_mismatch');
-  if (!deps.claims.claim(receipt.runKey)) return end('duplicate');
+  if (!(await deps.claims.claim(receipt.runKey))) return end('duplicate');
 
   if (!checkAll({ ...trigger.facts, steps: {} }, task.conditions)) return end('skipped', 'conditions_not_met');
 
@@ -181,6 +189,7 @@ export async function runSmartTask(task: SmartTask, trigger: TriggerInput, deps:
  * cancels it too, so switching a task off stops runs that were waiting.
  */
 export async function resumeSmartTask(task: SmartTask, paused: PausedRun, decision: { approved: boolean }, deps: RunnerDeps): Promise<RunResult> {
+  if (deps.journal) throw new Error('durable_approval_resume_not_configured');
   const receipt: SmartTaskReceipt = { ...paused.receipt, steps: [...paused.receipt.steps] };
   delete receipt.pending;
   const pending = paused.receipt.pending;
@@ -230,6 +239,8 @@ async function continueRun(task: SmartTask, deps: RunnerDeps, state: PausedRun, 
       idempotencyKey: `${receipt.runKey}#escalation`,
       approved: false,
     });
+    // A lost escalation response can hide a committed effect, just like a normal step.
+    if (deps.journal && result.ok === false && result.retryable) throw new Error('durable_escalation_outcome_uncertain');
     receipt.escalated = result.ok;
   };
   const end = async (outcome: RunState, reason?: string, escalateReason?: string): Promise<RunResult> => {
@@ -242,14 +253,17 @@ async function continueRun(task: SmartTask, deps: RunnerDeps, state: PausedRun, 
 
   for (let i = state.nextStep; i < task.steps.length; i += 1) {
     const step = task.steps[i];
+    if (deps.journal) await deps.journal.beginStep(i);
     if (elapsed() > task.timeoutMs) return end('failed', 'timeout', 'The task ran past its time limit.');
 
     if (step.kind === 'stop_if') {
       if (checkAll(scope(), step.when)) {
         receipt.steps.push({ stepId: step.id, kind: step.kind, status: 'stopped' });
+        if (deps.journal) await deps.journal.completeStep(i);
         return end(step.outcome, `stopped_at_${step.id}`);
       }
       receipt.steps.push({ stepId: step.id, kind: step.kind, status: 'skipped' });
+      if (deps.journal) await deps.journal.completeStep(i);
       continue;
     }
 
@@ -259,10 +273,12 @@ async function continueRun(task: SmartTask, deps: RunnerDeps, state: PausedRun, 
         return end('cancelled', 'approval_conditions_changed');
       }
       receipt.steps.push({ stepId: step.id, kind: step.kind, status: 'skipped' });
+      if (deps.journal) await deps.journal.completeStep(i);
       continue;
     }
 
     if (step.kind === 'ai') {
+      if (deps.journal) throw new Error('durable_ai_not_configured');
       const record: StepRecord = { stepId: step.id, kind: 'ai', status: 'fallback' };
       receipt.steps.push(record);
       const fallback = async (error: string): Promise<RunResult | null> => {
@@ -340,6 +356,7 @@ async function continueRun(task: SmartTask, deps: RunnerDeps, state: PausedRun, 
       return end('cancelled', 'approval_input_changed');
     }
     if (spec.risk === 'approval' && !approved) {
+      if (deps.journal) throw new Error('durable_approval_not_configured');
       receipt.steps.push({ stepId: step.id, kind: 'action', status: 'awaiting_approval' });
       receipt.outcome = 'awaiting_approval';
       receipt.pending = Object.freeze({ stepId: step.id, action: step.action, input: Object.freeze({ ...input }) });
@@ -362,9 +379,11 @@ async function continueRun(task: SmartTask, deps: RunnerDeps, state: PausedRun, 
           idempotencyKey: `${receipt.runKey}#${step.id}`,
           approved,
         });
-      } catch {
+      } catch (error) {
+        if (deps.journal) throw error;
         result = { ok: false, error: 'action_error', retryable: true };
       }
+      if (deps.journal && result.ok === false && result.retryable) throw new Error('durable_action_outcome_uncertain');
       if (result.ok === true || !(result as { retryable: boolean }).retryable) break;
     }
     if (result.ok !== true) {
@@ -373,6 +392,7 @@ async function continueRun(task: SmartTask, deps: RunnerDeps, state: PausedRun, 
     }
     outputs[step.id] = (result as { output?: Readonly<Record<string, unknown>> }).output ?? {};
     receipt.steps.push({ stepId: step.id, kind: 'action', status: 'done', attempts });
+    if (deps.journal) await deps.journal.completeStep(i);
   }
   return end('completed');
 }
