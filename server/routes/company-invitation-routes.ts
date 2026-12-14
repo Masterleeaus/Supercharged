@@ -189,7 +189,7 @@ export function registerCompanyInvitationRoutes(router: Router, ctx: RouteContex
         : undefined;
 
       const decision = acceptDecision({ invitation: found, presentedToken: token, userEmail: user.email, now: new Date() });
-      if (!decision.ok) return res.status(decision.status).json({ error: decision.error, code: decision.code });
+      if (decision.ok === false) return res.status(decision.status).json({ error: decision.error, code: decision.code });
       const invitation = found!;
 
       // Claim and join in one transaction: a failed insert leaves the invitation open. The claim also checks
