@@ -1,3 +1,5 @@
+> **Session startup:** Read [START_HERE.md](../../START_HERE.md) first. Use the [live roster protocol](ROSTER.md) before claiming work.
+
 # Claude account 2 — donor-source analyst and migration mapper
 
 > Shared rules: [AI execution guide](README.md). Programme: [#636](https://github.com/Masterleeaus/Supercharged/issues/636).
@@ -37,3 +39,6 @@ ChatGPT owns all Supercharged target-side domain code, business schema, SQL migr
 ## Handoff requirements
 
 For each capability, provide source-to-target mapping, exact source commit and paths, provenance/licence notes, canonical entity implications, API/event assumptions, edge cases, acceptance/test scenarios and deferred capabilities. Hand the package to ChatGPT; do not open target-code PRs unless explicitly delegated.
+
+## Existing delegated Scheduled work
+The owner explicitly delegated booking rules, rescheduling and booking database work in #630 (PRs #645, #647, #649). Preserve these existing branches and draft status; this is a scoped exception, not blanket permission to edit target files. Coordinate migration numbering and shared registry changes with ChatGPT before further schema edits. Do not duplicate the booking tables or service catalogue. Check current issue claims before resuming.

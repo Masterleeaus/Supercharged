@@ -1,4 +1,4 @@
--- PROMOTED: migrations/0044_chatbot_booking_tables.sql applies this file unchanged (issue #630). Kept for reference.
+-- PROMOTED: migrations/0045_chatbot_booking_tables.sql applies this file unchanged (issue #630). Kept for reference.
 -- DRAFT. NOT APPLIED. UNVERIFIED against a live database. The harness applies it to a fresh database only.
 --
 -- SQL DDL for the chatbot booking tables, generated from server/modules/chatbot/db/bookings.ts.

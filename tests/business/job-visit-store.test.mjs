@@ -1,0 +1,18 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {createJobVisit,assignJobVisit,changeJobVisit,changeWorkOrder} from '../../server/modules/business/job-visit-store.mjs';
+const uuid=n=>`00000000-0000-4000-8000-${String(n).padStart(12,'0')}`;
+const A=uuid(1),J=uuid(2),V=uuid(3),U=uuid(4);
+const now=new Date('2026-12-14T07:41:00Z');
+const later=new Date('2026-12-14T08:41:00Z');
+const job=(status='scheduled')=>({id:J,companyId:A,status,completedAt:null,transactionTime:now});
+const visit=(status='scheduled',more={})=>({id:V,companyId:A,workOrderId:J,status,assignedUserId:U,arrivedAt:null,completedAt:null,techNotes:null,...more});
+function db(responses){const calls=[];return {calls,async query(sql,args){calls.push({sql,args});assert.ok(responses.length,'unexpected query');const rows=responses.shift();return {rows};}};}
+test('invalid intervals do not query the database',async()=>{const c=db([]);await assert.rejects(createJobVisit(c,A,J,later,now),/interval/);assert.equal(c.calls.length,0);});
+test('missing or closed job prevents visit creation',async()=>{const c=db([[]]);assert.equal(await createJobVisit(c,A,J,now,later),null);assert.match(c.calls[0].sql,/company_id=\$1.*FOR UPDATE/);await assert.rejects(createJobVisit(db([[job('completed')]]),A,J,now,later),/closed/);});
+test('visit creation locks parent then inserts tenant-scoped record',async()=>{const row=visit('scheduled',{assignedUserId:null});const c=db([[job('draft')],[row]]);assert.equal(await createJobVisit(c,A,J,now,later),row);assert.match(c.calls[0].sql,/work_orders.*FOR UPDATE/);assert.match(c.calls[1].sql,/INSERT INTO visits/);assert.deepEqual(c.calls[1].args,[A,J,now,later]);});
+test('assignment checks current membership before any write',async()=>{const c=db([[job()],[visit('scheduled',{assignedUserId:null})],[{active:false}]]);await assert.rejects(assignJobVisit(c,A,J,V,U),/membership/);assert.equal(c.calls.length,3);assert.match(c.calls[2].sql,/business_staff_is_active/);});
+test('active staff assigned only to the locked scoped visit; repeat is a no-op',async()=>{const row=visit();const c=db([[job()],[visit('scheduled',{assignedUserId:null})],[{active:true}],[row]]);assert.equal(await assignJobVisit(c,A,J,V,U),row);assert.deepEqual(c.calls[3].args,[A,J,V,U]);const repeat=db([[job()],[row],[{active:true}]]);assert.equal(await assignJobVisit(repeat,A,J,V,U),row);assert.equal(repeat.calls.length,3);});
+test('completion note is written with the visit transition using transaction time',async()=>{const row=visit('completed',{techNotes:'Done',completedAt:now});const c=db([[job('in_progress')],[visit('in_progress')],[row]]);assert.equal(await changeJobVisit(c,A,J,V,'completed',' Done '),row);assert.deepEqual(c.calls[2].args,[A,J,V,'completed',null,now,'Done']);await assert.rejects(changeJobVisit(db([]),A,J,V,'arrived','note'),/Invalid completion note/);});
+test('work order completion refuses unfinished persisted criteria',async()=>{const c=db([[job('in_progress')],[visit('completed',{techNotes:'Done'})],[],[{required:true,completed:false}]]);await assert.rejects(changeWorkOrder(c,A,J,'completed'),/criteria outstanding/);assert.equal(c.calls.length,4);assert.match(c.calls[3].sql,/visit_checklist_items/);});
+test('work order completes only after persisted visits and evidence are loaded',async()=>{const row={id:J,companyId:A,status:'completed',completedAt:now};const c=db([[job('in_progress')],[visit('completed')],[{id:uuid(5),companyId:A,visitId:V,signerName:'Customer'}],[{required:true,completed:true}],[row]]);assert.equal(await changeWorkOrder(c,A,J,'completed'),row);assert.match(c.calls[1].sql,/FOR UPDATE/);assert.match(c.calls[2].sql,/job_signoffs/);assert.deepEqual(c.calls[4].args,[A,J,'completed',now]);});

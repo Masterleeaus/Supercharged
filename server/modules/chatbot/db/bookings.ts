@@ -1,7 +1,7 @@
 /*
  * Drizzle tables for the chatbot bookings slice.
  *
- * Not added to shared/schema.ts. migrations/0044_chatbot_booking_tables.sql creates every table here (issue #630); keep
+ * Not added to shared/schema.ts. migrations/0045_chatbot_booking_tables.sql creates every table here (issue #630); keep
  * the two in step. Parent tables (chatbots, chatbot_conversations) are imported from shared/schema.ts.
  *
  * Every table carries company_id. Child tables use composite foreign keys on (company_id, id), so a row cannot point

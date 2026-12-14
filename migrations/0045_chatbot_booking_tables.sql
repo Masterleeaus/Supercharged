@@ -31,7 +31,7 @@
 -- Row-level security: the same shape as 0031 (tenant boundary for desk_app, full access for the role that
 -- runs this file, grants to desk_app). 0031 skipped these tables where they did not exist yet.
 --
--- Idempotent (IF NOT EXISTS, guarded constraint and policy steps). Reversal: 0044_chatbot_booking_tables.down.sql.
+-- Idempotent (IF NOT EXISTS, guarded constraint and policy steps). Reversal: 0045_chatbot_booking_tables.down.sql.
 -- ============================================================
 BEGIN;
 
@@ -126,7 +126,7 @@ CREATE UNIQUE INDEX IF NOT EXISTS chatbot_booking_settings_company_uidx
   ON chatbot_booking_settings (company_id);
 
 -- ---------- Promoted from migrations-draft/0001_bookings_exclusion.sql ----------
--- Layer 2 of the double-booking guard. blocked_range includes the calendar buffer; the storage writes it.
+-- Layer 2 of the double-booking guard. blocked_range includes the calendar buffer; the guard trigger below derives it.
 DO $excl$ BEGIN
  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'chatbot_appointments_no_overlap') THEN
   ALTER TABLE chatbot_appointments
@@ -210,6 +210,101 @@ CREATE UNIQUE INDEX IF NOT EXISTS chatbot_booking_holds_company_id_uidx
   ON chatbot_booking_holds (company_id, id);
 CREATE INDEX IF NOT EXISTS chatbot_booking_holds_live_idx
   ON chatbot_booking_holds (company_id, calendar_id, expires_at) WHERE released_at IS NULL;
+
+-- ---------- Fail-closed overlap range and staff checks (review on #649) ----------
+-- The database derives blocked_range itself, so a writer that leaves it out (or sends NULL, an empty or short range)
+-- cannot slip a confirmed booking past the no-overlap constraint. The calendar row is locked (FOR SHARE) while the
+-- range is worked out, so its buffer cannot change under the write. The range is kept as booked unless the time,
+-- calendar or status changes, so a later buffer change never blocks an unrelated edit.
+
+-- Same-company, active staff only. Mirrors 0049's business_staff_is_active, kept here so this file has no forward
+-- dependency on a later migration. SECURITY DEFINER: desk_app gets no direct access to users or memberships.
+CREATE OR REPLACE FUNCTION public.chatbot_booking_staff_is_active(p_company uuid, p_user text)
+RETURNS boolean LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog AS $fn$
+BEGIN
+ IF p_company IS NULL OR p_user IS NULL
+  OR p_company IS DISTINCT FROM nullif(current_setting('app.company_id', true), '')::uuid THEN
+  RETURN false;
+ END IF;
+ PERFORM 1 FROM public.user_company_memberships m JOIN public.users u ON u.id = m.user_id
+ WHERE m.company_id = p_company AND m.user_id = p_user AND u.is_active IS TRUE AND u.is_deleted IS FALSE
+ FOR SHARE OF m, u;
+ RETURN FOUND;
+END $fn$;
+REVOKE ALL ON FUNCTION public.chatbot_booking_staff_is_active(uuid, text) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION public.chatbot_booking_staff_is_active(uuid, text) TO desk_app;
+
+CREATE OR REPLACE FUNCTION public.chatbot_appointment_guard() RETURNS trigger LANGUAGE plpgsql AS $fn$
+DECLARE
+ buffer_mins integer;
+ needs_range boolean;
+BEGIN
+ IF TG_OP = 'UPDATE' AND (NEW.id, NEW.company_id) IS DISTINCT FROM (OLD.id, OLD.company_id) THEN
+  RAISE EXCEPTION 'Booking identity is immutable' USING ERRCODE = '23514';
+ END IF;
+ IF NEW.starts_at IS NULL OR NEW.ends_at IS NULL OR NEW.ends_at <= NEW.starts_at THEN
+  RAISE EXCEPTION 'Booking must end after it starts' USING ERRCODE = '23514';
+ END IF;
+ needs_range := TG_OP = 'INSERT'
+  OR (NEW.starts_at, NEW.ends_at, NEW.calendar_id, NEW.status)
+     IS DISTINCT FROM (OLD.starts_at, OLD.ends_at, OLD.calendar_id, OLD.status)
+  OR OLD.blocked_range IS NULL OR isempty(OLD.blocked_range)
+  OR lower_inf(OLD.blocked_range) OR upper_inf(OLD.blocked_range)
+  OR NOT OLD.blocked_range @> tstzrange(NEW.starts_at, NEW.ends_at, '[)');
+ IF needs_range THEN
+  SELECT c.buffer_minutes INTO buffer_mins FROM public.chatbot_booking_calendars c
+  WHERE c.company_id = NEW.company_id AND c.id = NEW.calendar_id FOR SHARE;
+  IF NOT FOUND THEN
+   RAISE EXCEPTION 'Booking calendar not found' USING ERRCODE = '23503';
+  END IF;
+  NEW.blocked_range := tstzrange(NEW.starts_at - make_interval(mins => buffer_mins),
+                                 NEW.ends_at + make_interval(mins => buffer_mins), '[)');
+ ELSE
+  NEW.blocked_range := OLD.blocked_range;
+ END IF;
+ IF current_user = 'desk_app' AND NEW.staff_user_id IS NOT NULL AND NEW.status <> 'cancelled'
+  AND (TG_OP = 'INSERT' OR (NEW.staff_user_id, NEW.status) IS DISTINCT FROM (OLD.staff_user_id, OLD.status))
+  AND NOT public.chatbot_booking_staff_is_active(NEW.company_id, NEW.staff_user_id) THEN
+  RAISE EXCEPTION 'Active staff membership required' USING ERRCODE = '23514';
+ END IF;
+ RETURN NEW;
+END $fn$;
+DROP TRIGGER IF EXISTS chatbot_appointments_guard ON chatbot_appointments;
+CREATE TRIGGER chatbot_appointments_guard BEFORE INSERT OR UPDATE ON chatbot_appointments
+ FOR EACH ROW EXECUTE FUNCTION public.chatbot_appointment_guard();
+
+CREATE OR REPLACE FUNCTION public.chatbot_booking_hold_guard() RETURNS trigger LANGUAGE plpgsql AS $fn$
+BEGIN
+ IF TG_OP = 'UPDATE' AND (NEW.id, NEW.company_id) IS DISTINCT FROM (OLD.id, OLD.company_id) THEN
+  RAISE EXCEPTION 'Hold identity is immutable' USING ERRCODE = '23514';
+ END IF;
+ IF current_user = 'desk_app' AND NEW.staff_user_id IS NOT NULL AND NEW.released_at IS NULL
+  AND (TG_OP = 'INSERT' OR NEW.staff_user_id IS DISTINCT FROM OLD.staff_user_id)
+  AND NOT public.chatbot_booking_staff_is_active(NEW.company_id, NEW.staff_user_id) THEN
+  RAISE EXCEPTION 'Active staff membership required' USING ERRCODE = '23514';
+ END IF;
+ RETURN NEW;
+END $fn$;
+DROP TRIGGER IF EXISTS chatbot_booking_holds_guard ON chatbot_booking_holds;
+CREATE TRIGGER chatbot_booking_holds_guard BEFORE INSERT OR UPDATE ON chatbot_booking_holds
+ FOR EACH ROW EXECUTE FUNCTION public.chatbot_booking_hold_guard();
+
+-- Reconcile rows written before this file (for example from the drafts): the touch below makes the trigger
+-- derive a missing, empty, unbounded or short range. If two confirmed bookings then overlap, the no-overlap
+-- constraint stops this migration: such rows are not repaired by guesswork.
+UPDATE chatbot_appointments SET updated_at = updated_at
+ WHERE blocked_range IS NULL OR isempty(blocked_range) OR lower_inf(blocked_range) OR upper_inf(blocked_range)
+  OR NOT blocked_range @> tstzrange(starts_at, ends_at, '[)');
+
+DO $range$ BEGIN
+ IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'chatbot_appointments_blocked_range_chk') THEN
+  ALTER TABLE chatbot_appointments ADD CONSTRAINT chatbot_appointments_blocked_range_chk CHECK (
+   blocked_range IS NOT NULL AND NOT isempty(blocked_range)
+   AND NOT lower_inf(blocked_range) AND NOT upper_inf(blocked_range)
+   AND blocked_range @> tstzrange(starts_at, ends_at, '[)')) NOT VALID;
+ END IF;
+END $range$;
+ALTER TABLE chatbot_appointments VALIDATE CONSTRAINT chatbot_appointments_blocked_range_chk;
 
 -- ---------- Row-level security, as 0031 ----------
 DO $guard$ BEGIN

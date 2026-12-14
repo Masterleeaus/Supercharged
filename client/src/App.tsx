@@ -70,6 +70,8 @@ import Blog from "@/pages/Blog";
 import BlogPost from "@/pages/BlogPost";
 import Contact from "@/pages/Contact";
 import LoginPage from "@/pages/LoginPage";
+import AcceptInvitation from "@/pages/AcceptInvitation";
+import TwoStepSignIn from "@/pages/TwoStepSignIn";
 import TeamMemberLogin from "@/pages/TeamMemberLogin";
 import AdminTeamLogin from "@/pages/AdminTeamLogin";
 import FeaturesPage from "@/pages/FeaturesPage";
@@ -205,6 +207,8 @@ function PublicRouter() {
       <Switch>
         <Route path="/" component={LandingPage} />
         <Route path="/login" component={LoginPage} />
+        <Route path="/two-step" component={TwoStepSignIn} />
+        <Route path="/invite/:token" component={AcceptInvitation} />
         <Route path="/register" component={LoginPage} />
         <Route path="/team/login" component={TeamMemberLogin} />
         <Route path="/admin/team/login" component={AdminTeamLogin} />
@@ -394,6 +398,7 @@ function UserRouter() {
                   component={chatbotAdminFlagOn ? ChatbotContactsPage : NotFound}
                 />
                 <Route path="/app/settings" component={Settings} />
+                <Route path="/invite/:token" component={AcceptInvitation} />
                 <Route component={NotFound} />
               </Switch>
             </div>
@@ -481,6 +486,7 @@ function TeamMemberRouter() {
                 <Route path="/app/flows/:id" component={FlowBuilderPage} />
                 <Route path="/app/flows" component={FlowsPage} />
                 <Route path="/app/settings" component={Settings} />
+                <Route path="/invite/:token" component={AcceptInvitation} />
                 <Route path="/admin" component={AdminDashboard} />
                 <Route component={NotFound} />
               </Switch>
