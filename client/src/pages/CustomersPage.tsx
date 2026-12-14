@@ -149,7 +149,7 @@ function Directory({ companyId, role }: { companyId: string; role: string | null
 }
 export default function CustomersPage() {
   const companies = useQuery({ queryKey: ["/api/auth/companies"], queryFn: () => read<CompanyList>("/api/auth/companies"), retry: false, refetchOnMount: "always" });
-  if (companies.isFetching) return <p role="status">Checking your company…</p>;
+  if (companies.isPending) return <p role="status">Checking your company…</p>;
   if (companies.isError) return <div className="space-y-3"><ErrorNotice error={companies.error} /><Button onClick={() => void companies.refetch()}>Try again</Button></div>;
   const active = companies.data?.companies.find(c => c.id === companies.data?.activeCompanyId);
   if (!active || !["owner","admin","member"].includes(active.role ?? "")) return <p role="alert">Select a company with an active membership to manage customers.</p>;
