@@ -27,6 +27,13 @@
 - [`_TITAN_HANDOFF/README_FIRST.md`](../_TITAN_HANDOFF/README_FIRST.md) — archived handoff checkpoint, not current architecture.
 - [`vendor/dbos/README.md`](../vendor/dbos/README.md)
 
+## Parallel AI execution guides
+
+- [`docs/AI_EXECUTION/README.md`](AI_EXECUTION/README.md) — shared operating model, ownership, coordination and release protocol.
+- [`docs/AI_EXECUTION/CHATGPT.md`](AI_EXECUTION/CHATGPT.md) — ChatGPT coordinator/reviewer instructions.
+- [`docs/AI_EXECUTION/CLAUDE_ACCOUNT_1.md`](AI_EXECUTION/CLAUDE_ACCOUNT_1.md) — platform foundations workstream.
+- [`docs/AI_EXECUTION/CLAUDE_ACCOUNT_2.md`](AI_EXECUTION/CLAUDE_ACCOUNT_2.md) — donor/domain consolidation workstream.
+
 ## This directory
 
 - [`docs/README_DIRECTORY.md`](README_DIRECTORY.md) — this linked inventory.
