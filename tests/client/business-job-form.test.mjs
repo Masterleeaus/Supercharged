@@ -54,3 +54,14 @@ test('staff choices fail closed for foreign, malformed, duplicate and absent row
  assert.throws(()=>eligibleStaff([row,row],A));
  assert.throws(()=>selectedStaffAssignment([row],A));
 });
+
+test('recovery actions expose normal parent steps for persisted advanced assigned visits',()=>{
+ for(const status of ['arrived','in_progress','completed']){
+  const row={status,assignedUserId:A};
+  assert.ok(jobActions('draft',[row]).includes('scheduled'));
+  assert.ok(jobActions('scheduled',[row]).includes('in_progress'));
+  assert.ok(!jobActions('draft',[{...row,assignedUserId:null}]).includes('scheduled'));
+  assert.deepEqual(jobActions('draft',[row],false),[]);
+ }
+ assert.ok(!jobActions('draft',[{status:'cancelled',assignedUserId:A}]).includes('scheduled'));
+});
