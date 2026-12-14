@@ -30,6 +30,7 @@ BEGIN
     ALTER TABLE public.company_role_changes
       DROP CONSTRAINT IF EXISTS company_role_changes_company_registry_fk;
     DROP POLICY IF EXISTS company_role_changes_tenant_boundary ON public.company_role_changes;
+    DROP POLICY IF EXISTS company_role_changes_tenant_insert ON public.company_role_changes;
     DROP POLICY IF EXISTS company_role_changes_migration_role_access ON public.company_role_changes;
     ALTER TABLE public.company_role_changes DISABLE ROW LEVEL SECURITY;
     REVOKE SELECT, INSERT, UPDATE, DELETE ON public.company_role_changes FROM desk_app;
