@@ -28,7 +28,7 @@ Targets:
 
 - `wordpress:<plugin-slug>` for any WordPress plugin.
 - `wordpress:<plugin-slug>:tzfd` for a plugin that talks to Supercharged over the Front Desk AI contract (`tzfd-ai/1`).
-- `app:<app-id>` for any app, for example `app:sorted`.
+- `app:<app-id>` for any app, for example `app:jobber`.
 - `connector:<connector-id>` for a connector, for example `connector:jobber`.
 
 When none of the nine packs covers the plugin's work, make a new pack in the same command and name the team that does it:
@@ -40,7 +40,7 @@ node scripts/new-plugin-connection.mjs pool-care --target app:pool-care \
 
 This also writes one safe starter role, `pool-servicing-specialist`. It answers as the pack's Assistant, sits on the named team, and has one daily check. It only reads a customer record and raises staff tasks, and sends nothing.
 
-Other options: `--name`, `--description`, `--record-owner supercharged|sorted|scheduled|skilled|central` (with `--new-capability`), `--dry-run`.
+Other options: `--name`, `--description`, `--record-owner platform|business-management|scheduling|workforce-capability` (with `--new-capability`), `--dry-run`.
 
 Then run:
 
@@ -55,7 +55,7 @@ Packs are in `server/workforce/capabilities/packs/`, teams in `teams/`, connecti
 A pack:
 
 - `id`, `version`, `name`, `description`.
-- `recordOwner`: the system that owns its records. Sorted owns jobs, quotes, invoices, customers and staff; Scheduled owns bookings and calendars; Skilled owns competencies; Central owns sign-in and entitlements.
+- `recordOwner`: the Supercharged module that owns its records: `platform` (communications, marketing, AI work), `business-management` (customers, quotes, jobs, invoices, staff; from Sorted), `scheduling` (bookings and calendars; from Scheduled) or `workforce-capability` (training and verified competencies; from Skilled). Until a donor's migration is accepted, the donor stays the authority behind that module.
 - `primaryTeams`: the teams that use it, from the #489 mapping.
 - `workload`: light, standard or heavy, matching the website price bands.
 - `releaseState`: `planned` (shown, cannot be switched on) or `available`.

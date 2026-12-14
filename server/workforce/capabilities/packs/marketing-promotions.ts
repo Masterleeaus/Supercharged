@@ -7,7 +7,7 @@ export const pack: CapabilityPack = {
   name: "Marketing & Promotions",
   description:
     "Repeat work and reputation: watch reviews, win back lapsed customers, ask for referrals and send service reminders, only to customers who agreed and with every send approved.",
-  recordOwner: "supercharged",
+  recordOwner: "platform",
   primaryTeams: ["growth"],
   workload: "heavy",
   releaseState: 'planned',

@@ -7,7 +7,7 @@ export const pack: CapabilityPack = {
   name: "Teams & Payroll",
   description:
     "Staff admin: suggest rosters, check timesheets and track expiring licences and certificates. No payroll submission or employment decision by an agent.",
-  recordOwner: "sorted",
+  recordOwner: "business-management",
   primaryTeams: ["operations", "finance-admin"],
   workload: "light",
   releaseState: 'planned',

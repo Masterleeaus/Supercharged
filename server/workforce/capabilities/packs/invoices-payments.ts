@@ -7,7 +7,7 @@ export const pack: CapabilityPack = {
   name: "Invoices & Payments",
   description:
     "Getting paid: check payments against invoices, prepare reminders for overdue invoices and take in disputes, with every send approved and no money moved by an agent.",
-  recordOwner: "sorted",
+  recordOwner: "business-management",
   primaryTeams: ["finance-admin"],
   workload: "standard",
   releaseState: 'planned',

@@ -7,7 +7,7 @@ export const pack: CapabilityPack = {
   name: "Workspace & Customers",
   description:
     "Customer records for every team: look up and tidy customer details, welcome new customers, find duplicates and take in complaints and warranty callbacks.",
-  recordOwner: "sorted",
+  recordOwner: "business-management",
   primaryTeams: ["sales", "customer-service"],
   workload: "light",
   releaseState: 'planned',

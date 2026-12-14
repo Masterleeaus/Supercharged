@@ -7,7 +7,7 @@ export const pack: CapabilityPack = {
   name: "Scheduling & Enquiries",
   description:
     "Website enquiries and booking requests, including the Front Desk plugin's five roles: reception, booking coordination, callbacks, quote intake and routing.",
-  recordOwner: "scheduled",
+  recordOwner: "scheduling",
   primaryTeams: ["sales", "customer-service", "operations"],
   workload: "standard",
   releaseState: 'planned',

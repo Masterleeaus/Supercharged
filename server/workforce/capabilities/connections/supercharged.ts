@@ -6,7 +6,7 @@ export const connection: PluginConnection = {
   version: '1.0.0',
   name: "Supercharged workspace",
   description:
-    "The unified Supercharged business workspace. It brings all nine capability packs, so the Assistant and all five teams can work across the business.",
+    "The one Supercharged business app at titanzero.pro. It brings all nine capability packs, so the Assistant and all five teams can work across the business.",
   target: { kind: "app", appId: "supercharged" },
   capabilities: [
     "workspace-customers",
@@ -21,6 +21,6 @@ export const connection: PluginConnection = {
   ],
   releaseState: 'planned',
   notes: [
-    "Unified workspace direction from issue 614.",
+    "Unified workspace direction from issues 614 and 615: Sorted, Scheduled and Skilled become modules of this app, so they have no connections of their own.",
   ],
 };

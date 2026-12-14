@@ -5,8 +5,6 @@
 import type { PluginConnection } from '../types.ts';
 import { connection as frontDesk } from './front-desk.ts';
 import { connection as supercharged } from './supercharged.ts';
-import { connection as sorted } from './sorted.ts';
-import { connection as scheduled } from './scheduled.ts';
 import { connection as workspaceCustomersPlugin } from './workspace-customers-plugin.ts';
 import { connection as quotesPricingPlugin } from './quotes-pricing-plugin.ts';
 import { connection as invoicesPaymentsPlugin } from './invoices-payments-plugin.ts';
@@ -20,8 +18,6 @@ import { connection as financePlugin } from './finance-plugin.ts';
 export const PLUGIN_CONNECTIONS: readonly PluginConnection[] = Object.freeze([
   frontDesk,
   supercharged,
-  sorted,
-  scheduled,
   workspaceCustomersPlugin,
   quotesPricingPlugin,
   invoicesPaymentsPlugin,

@@ -57,7 +57,7 @@ function pack(overrides = {}) {
     version: '1.0.0',
     name: 'Bookings',
     description: 'A demo pack with a reception assistant and booking specialists for tests.',
-    recordOwner: 'scheduled',
+    recordOwner: 'scheduling',
     primaryTeams: ['customer-service', 'operations', 'sales'],
     workload: 'light',
     releaseState: 'available',
@@ -123,7 +123,7 @@ test('a pack names real roles, one of the five teams for each, and a record owne
   assert.ok(errorsOf(pack({ roles: [{ roleId: 'chaser', teams: [] }] })).some((e) => /at least one team/.test(e)));
   assert.ok(errorsOf(pack({ roles: [{ roleId: 'chaser', teams: ['sales'] }, { roleId: 'chaser', teams: ['sales'] }] })).some((e) => /listed twice/.test(e)));
   assert.ok(errorsOf(pack({ primaryTeams: [] })).some((e) => /primaryTeams/.test(e)));
-  assert.ok(errorsOf(pack({ recordOwner: 'wordpress' })).some((e) => /recordOwner/.test(e)));
+  assert.ok(errorsOf(pack({ recordOwner: 'central' })).some((e) => /recordOwner/.test(e)));
 });
 
 test('a planned pack may have no roles yet; an available one may not', () => {
@@ -181,7 +181,7 @@ test('connections: targets are checked, packs must exist, and an available one n
   const packs = [pack(), pack({ id: 'later', releaseState: 'planned' })];
   const errs = (c, x = ctx()) => validatePluginConnection(c, x, packs).errors.map((e) => `${e.path}: ${e.message}`).join(' | ');
   assert.equal(errs(connection()), '');
-  assert.equal(errs(connection({ target: { kind: 'app', appId: 'sorted' } })), '');
+  assert.equal(errs(connection({ target: { kind: 'app', appId: 'jobber' } })), '');
   assert.match(errs(connection({ target: { kind: 'wordpress_plugin', slug: 'Bad Slug' } })), /target\.slug/);
   assert.match(errs(connection({ target: { kind: 'app', appId: 'Sorted App' } })), /target\.appId/);
   assert.match(errs(connection({ target: { kind: 'ftp' } })), /target\.kind/);

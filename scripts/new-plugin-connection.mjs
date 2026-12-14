@@ -8,7 +8,7 @@
  * Targets:
  *   wordpress:<plugin-slug>         a WordPress plugin, e.g. wordpress:woocommerce
  *   wordpress:<plugin-slug>:tzfd    a WordPress plugin on the Front Desk AI contract (tzfd-ai/1)
- *   app:<app-id>                    any app, e.g. app:sorted
+ *   app:<app-id>                    any app, e.g. app:jobber
  *   connector:<connector-id>        a connector, e.g. connector:jobber
  *
  * Options:
@@ -18,8 +18,8 @@
  *   --new-capability <pack-id>    also make a new capability pack, for work none of the nine packs covers
  *   --team <team-id>              the team that does the new pack's work: sales, customer-service, growth,
  *                                 operations or finance-admin (required with --new-capability)
- *   --record-owner <owner>        which system owns the new pack's records: supercharged (default), sorted,
- *                                 scheduled, skilled or central
+ *   --record-owner <module>       which Supercharged module owns the new pack's records: platform (default),
+ *                                 business-management, scheduling or workforce-capability
  *   --dry-run                     print what would be written, write nothing
  *   --root <dir>                  operate on another repository root (used by tests)
  *
@@ -39,7 +39,7 @@ const DEFAULT_ROOT = path.resolve(SCRIPT_DIR, "..");
 const ID_RE = /^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/;
 const WP_SLUG_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 export const TEAMS = ["sales", "customer-service", "growth", "operations", "finance-admin"];
-const RECORD_OWNERS = ["supercharged", "sorted", "scheduled", "skilled", "central"];
+const RECORD_OWNERS = ["platform", "business-management", "scheduling", "workforce-capability"];
 const CATEGORY_BY_TEAM = {
   sales: "sales",
   "customer-service": "customer_care",
@@ -60,7 +60,7 @@ export function camelOf(id) {
 }
 
 export function parseTarget(text) {
-  if (typeof text !== "string") throw new Error("--target is required, e.g. wordpress:woocommerce or app:sorted");
+  if (typeof text !== "string") throw new Error("--target is required, e.g. wordpress:woocommerce or app:jobber");
   const [kind, value, extra] = text.split(":");
   if (kind === "wordpress") {
     if (!value || !WP_SLUG_RE.test(value)) throw new Error(`invalid WordPress plugin slug "${value ?? ""}"`);
@@ -252,7 +252,7 @@ export function plan(options) {
     if (!ID_RE.test(packId) || packId.length > 50) throw new Error(`invalid capability pack id "${packId}"`);
     if (fs.existsSync(path.join(packsDir, `${packId}.ts`))) throw new Error(`a capability pack "${packId}" already exists; add it with --capabilities`);
     if (!TEAMS.includes(options.team)) throw new Error(`--team must be one of ${TEAMS.join(", ")}`);
-    const recordOwner = options.recordOwner ?? "supercharged";
+    const recordOwner = options.recordOwner ?? "platform";
     if (!RECORD_OWNERS.includes(recordOwner)) throw new Error(`--record-owner must be one of ${RECORD_OWNERS.join(", ")}`);
     const roleId = `${packId}-specialist`;
     if (fs.existsSync(path.join(rolesDir, `${roleId}.ts`))) throw new Error(`role "${roleId}" already exists`);

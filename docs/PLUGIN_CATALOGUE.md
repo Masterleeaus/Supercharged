@@ -4,37 +4,39 @@ Checked on 14 December 2026 against the website source (`Masterleeaus/Titan-zero
 
 Updated the same day for the new direction in #489: the nine plugins are nine capability packs that five shared Agent Teams use (Sales, Customer Service, Growth, Operations, Finance Administration). They are not nine separate AI teams. Each plugin is a planned plugin connection in `server/workforce/capabilities/connections/` that brings its pack. All packs and connections are `planned`. The guide is `docs/CAPABILITY_PACKS.md`.
 
+Updated again for #615: Supercharged is the one app, and Sorted, Scheduled and Skilled become its modules, so each pack names the module that holds its records. The donor app stays the authority behind a module until its move is accepted. The website catalogue should market one platform at titanzero.pro (#615 workstream 9).
+
 ## Scheduling & Enquiries
 
 - Website: "Available from support". AI Assistant A$29, Agent Team A$99 (standard workload).
 - Owning repository: `Masterleeaus/Titan-Zero-Trades-Front-Desk`, plugin folder `titan-zero-scheduling-enquiries-manager`.
-- Booking authority: the plugin when standalone; Scheduled when integrated (#489 task 4).
-- Pack `scheduling-enquiries`, records owned by Scheduled. Assistant `front-desk-enquiry-reception`. Front Desk keeps its five roles as workflows, not a sixth team: reception, the supervisor (now a workflow router) and callback follow-up on Customer Service, the booking coordinator on Operations, quote intake on Sales.
+- Booking authority: the plugin when standalone; the scheduling module (Scheduled until its move is accepted) when connected (#489 task 4, #615).
+- Pack `scheduling-enquiries`, records in the scheduling module (from Scheduled). Assistant `front-desk-enquiry-reception`. Front Desk keeps its five roles as workflows, not a sixth team: reception, the supervisor (now a workflow router) and callback follow-up on Customer Service, the booking coordinator on Operations, quote intake on Sales.
 - Still needed before it can be switched on: the Front Desk contract serving `assistant.turn` and `agent.run`, and a handler for `booking_requests.create` (#364, #477).
 
 ## Workspace & Customers
 
 - Website: planned. A$19 and A$79 (light).
 - Owning repository: not named on the website.
-- Pack `workspace-customers`, records owned by Sorted. Assistant `customer-data-hygiene`. New customer onboarding on Sales; data hygiene, complaint triage and warranty callbacks on Customer Service. Merges always need review.
+- Pack `workspace-customers`, records in the business management module (from Sorted). Assistant `customer-data-hygiene`. New customer onboarding on Sales; data hygiene, complaint triage and warranty callbacks on Customer Service. Merges always need review.
 
 ## Quotes & Pricing
 
 - Website: planned. A$29 and A$99 (standard).
 - Owning repository: not named on the website.
-- Pack `quotes-pricing`, records owned by Sorted. Assistant `trades-quote-drafting-assist`. Quote intake, drafting and follow-up on Sales; Finance Administration is a primary team for pricing checks. Agents never set a price.
+- Pack `quotes-pricing`, records in the business management module (from Sorted). Assistant `trades-quote-drafting-assist`. Quote intake, drafting and follow-up on Sales; Finance Administration is a primary team for pricing checks. Agents never set a price.
 
 ## Invoices & Payments
 
 - Website: planned. A$29 and A$99 (standard).
 - Owning repository: not named on the website.
-- Pack `invoices-payments`, records owned by Sorted. Assistant `payment-reconciliation-check`. All five roles on Finance Administration. Reminders, refunds and payment plans always wait for the owner.
+- Pack `invoices-payments`, records in the business management module (from Sorted). Assistant `payment-reconciliation-check`. All five roles on Finance Administration. Reminders, refunds and payment plans always wait for the owner.
 
 ## Jobs & Operations
 
 - Website: planned. A$29 and A$99 (standard).
-- Job authority: Sorted (#489 task 7).
-- Pack `jobs-operations`, records owned by Sorted. Assistant `trades-job-notes-summariser`. All six roles on Operations.
+- Job authority: Sorted until its move into Supercharged is accepted (#489 task 7, #615).
+- Pack `jobs-operations`, records in the business management module (from Sorted). Assistant `trades-job-notes-summariser`. All six roles on Operations.
 
 ## Marketing & Promotions
 
@@ -49,12 +51,12 @@ Updated the same day for the new direction in #489: the nine plugins are nine ca
 ## Teams & Payroll
 
 - Website: planned. A$19 and A$79 (light).
-- Pack `teams-payroll`, records owned by Sorted. Assistant `staff-roster-suggestions`. Roster suggestions and licence expiry tracking on Operations; timesheet check on Finance Administration. No payroll submission.
+- Pack `teams-payroll`, records in the business management module (from Sorted). Assistant `staff-roster-suggestions`. Roster suggestions and licence expiry tracking on Operations; timesheet check on Finance Administration. No payroll submission.
 
 ## Finance Manager
 
 - Website: planned. A$29 and A$99 (standard).
-- Pack `finance`, records owned by Sorted. Assistant `weekly-business-report`. Weekly report, supplier bill check and stock reorder suggestions on Finance Administration. No accounting writes.
+- Pack `finance`, records in the business management module (from Sorted). Assistant `weekly-business-report`. Weekly report, supplier bill check and stock reorder suggestions on Finance Administration. No accounting writes.
 
 ## Open questions for the owner
 

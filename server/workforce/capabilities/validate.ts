@@ -385,7 +385,7 @@ export function validatePluginConnection(
   } else if (target.kind === 'app') {
     unknownKeys(target, ['kind', 'appId'], 'target', errors);
     if (typeof target.appId !== 'string' || target.appId.length > 64 || !PACK_ID_PATTERN.test(target.appId)) {
-      errors.push({ path: 'target.appId', message: 'appId must be kebab case, e.g. "sorted"' });
+      errors.push({ path: 'target.appId', message: 'appId must be kebab case, e.g. "supercharged"' });
     }
   } else if (target.kind === 'connector') {
     unknownKeys(target, ['kind', 'connectorId'], 'target', errors);

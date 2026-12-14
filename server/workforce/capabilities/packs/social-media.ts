@@ -7,7 +7,7 @@ export const pack: CapabilityPack = {
   name: "Social Media",
   description:
     "Social posts for the business: plan, draft and schedule posts for owner approval. No roles yet, because there is no social media connector or tool in this repository.",
-  recordOwner: "supercharged",
+  recordOwner: "platform",
   primaryTeams: ["growth"],
   workload: "heavy",
   releaseState: 'planned',

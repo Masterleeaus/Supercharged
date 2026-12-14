@@ -29,11 +29,16 @@ export const TEAM_IDS = ['sales', 'customer-service', 'growth', 'operations', 'f
 export type TeamId = (typeof TEAM_IDS)[number];
 
 /**
- * The system that owns a pack's records. Agents read and ask for changes through that system's API; they never
- * write its tables directly. Supercharged owns communications and AI work; Sorted owns customers, quotes, jobs,
- * invoices and staff; Scheduled owns bookings and calendars; Skilled owns verified competencies.
+ * The Supercharged module that owns a pack's records (#615: Sorted, Scheduled and Skilled become modules of the one
+ * Supercharged app, and Central is retired). Agents read and ask for changes through that module's API; they never
+ * write its tables directly.
+ * - platform: companies, customers' conversations, communications, marketing and AI work.
+ * - business-management: customers, quotes, jobs, invoices, payment status and staff (Sorted is the donor and stays
+ *   the authority until its migration is accepted).
+ * - scheduling: services, availability, bookings and calendars (Scheduled is the donor, as above).
+ * - workforce-capability: learning, assessments and verified competencies (Skilled is the donor, as above).
  */
-export const RECORD_OWNERS = ['supercharged', 'sorted', 'scheduled', 'skilled', 'central'] as const;
+export const RECORD_OWNERS = ['platform', 'business-management', 'scheduling', 'workforce-capability'] as const;
 export type RecordOwner = (typeof RECORD_OWNERS)[number];
 
 export const WORKLOADS = ['light', 'standard', 'heavy'] as const;
@@ -77,7 +82,7 @@ export type PackTarget =
     }
   | {
       kind: 'app';
-      /** Any app id in kebab case, e.g. "supercharged", "sorted", "scheduled". */
+      /** Any app id in kebab case, e.g. "supercharged" or "jobber". */
       appId: string;
     }
   | {

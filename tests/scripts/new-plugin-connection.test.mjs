@@ -75,7 +75,7 @@ test('--new-capability makes a planned pack with a safe starter role on the name
   const { roles, catalogue, validateWorkforceCatalogue, ctx } = await loadAll(root);
   const pack = catalogue.packs.find((p) => p.id === 'pool-servicing');
   assert.deepEqual(pack.primaryTeams, ['operations']);
-  assert.equal(pack.recordOwner, 'supercharged');
+  assert.equal(pack.recordOwner, 'platform');
   assert.equal(pack.assistant.roleId, 'pool-servicing-specialist');
   assert.deepEqual(pack.roles[0].teams, ['operations']);
   const role = roles.find((r) => r.id === 'pool-servicing-specialist');

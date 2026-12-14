@@ -7,7 +7,7 @@ export const pack: CapabilityPack = {
   name: "Finance",
   description:
     "The books: a weekly business report, supplier bill checks and stock reorder suggestions. No accounting writes or financial commitments by an agent.",
-  recordOwner: "sorted",
+  recordOwner: "business-management",
   primaryTeams: ["finance-admin"],
   workload: "standard",
   releaseState: 'planned',

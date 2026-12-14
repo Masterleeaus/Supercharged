@@ -7,7 +7,7 @@ export const pack: CapabilityPack = {
   name: "Jobs & Operations",
   description:
     "The working day: summarise job notes, brief crews each morning, check parts and help with dispatch and rescheduling. Job changes go through the job system.",
-  recordOwner: "sorted",
+  recordOwner: "business-management",
   primaryTeams: ["operations"],
   workload: "standard",
   releaseState: 'planned',

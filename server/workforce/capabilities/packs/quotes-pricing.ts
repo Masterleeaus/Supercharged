@@ -7,7 +7,7 @@ export const pack: CapabilityPack = {
   name: "Quotes & Pricing",
   description:
     "Quotes from the company's own rate card: take in quote requests, draft estimates for approval and follow up quotes that have gone quiet. Agents never set a price.",
-  recordOwner: "sorted",
+  recordOwner: "business-management",
   primaryTeams: ["sales", "finance-admin"],
   workload: "standard",
   releaseState: 'planned',
