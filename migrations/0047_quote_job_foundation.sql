@@ -60,17 +60,25 @@ END $constraints$;
 CREATE OR REPLACE FUNCTION public.guard_sent_estimate() RETURNS trigger LANGUAGE plpgsql AS $fn$
 BEGIN
  IF TG_OP = 'INSERT' THEN
-  IF NEW.status <> 'draft' OR NEW.work_order_id IS NOT NULL THEN
+  IF NEW.status <> 'draft' OR NEW.work_order_id IS NOT NULL OR NEW.sent_at IS NOT NULL THEN
    RAISE EXCEPTION 'New quote must be a draft' USING ERRCODE='23514';
   END IF;
   RETURN NEW;
  END IF;
- IF OLD.status <> 'draft' AND (NEW.company_id,NEW.client_id,NEW.property_id,NEW.subtotal_cents,NEW.tax_cents,NEW.total_cents,NEW.currency,NEW.notes,NEW.expires_at)
- IS DISTINCT FROM (OLD.company_id,OLD.client_id,OLD.property_id,OLD.subtotal_cents,OLD.tax_cents,OLD.total_cents,OLD.currency,OLD.notes,OLD.expires_at) THEN
+ IF OLD.status <> 'draft' AND (NEW.id,NEW.company_id,NEW.client_id,NEW.property_id,NEW.subtotal_cents,NEW.tax_cents,NEW.total_cents,NEW.currency,NEW.notes,NEW.expires_at,NEW.sent_at,NEW.created_at)
+ IS DISTINCT FROM (OLD.id,OLD.company_id,OLD.client_id,OLD.property_id,OLD.subtotal_cents,OLD.tax_cents,OLD.total_cents,OLD.currency,OLD.notes,OLD.expires_at,OLD.sent_at,OLD.created_at) THEN
   RAISE EXCEPTION 'Sent quote is immutable' USING ERRCODE='23514';
  END IF;
  IF OLD.status='draft' AND NEW.status='sent' AND (NEW.currency IS NULL OR (NEW.expires_at IS NOT NULL AND NEW.expires_at <= now())) THEN
   RAISE EXCEPTION 'Quote requires currency and valid expiry' USING ERRCODE='23514';
+ END IF;
+ IF OLD.status='draft' AND NEW.status='sent' THEN
+  NEW.sent_at := now();
+ ELSIF OLD.status='draft' AND NEW.sent_at IS NOT NULL THEN
+  RAISE EXCEPTION 'Draft quote cannot have a sent timestamp' USING ERRCODE='23514';
+ END IF;
+ IF OLD.status='sent' AND NEW.status='expired' AND (OLD.expires_at IS NULL OR OLD.expires_at > now()) THEN
+  RAISE EXCEPTION 'Quote has not expired' USING ERRCODE='23514';
  END IF;
  IF OLD.status='sent' AND NEW.status IN ('approved','declined') AND OLD.expires_at IS NOT NULL AND OLD.expires_at <= now() THEN
   RAISE EXCEPTION 'Quote expired' USING ERRCODE='23514';
@@ -78,8 +86,16 @@ BEGIN
  IF OLD.status <> NEW.status AND NOT ((OLD.status='draft' AND NEW.status='sent') OR (OLD.status='sent' AND NEW.status IN ('approved','declined','expired'))) THEN
   RAISE EXCEPTION 'Invalid quote transition' USING ERRCODE='23514';
  END IF;
- IF OLD.work_order_id IS DISTINCT FROM NEW.work_order_id AND (OLD.work_order_id IS NOT NULL OR NEW.status<>'approved') THEN
-  RAISE EXCEPTION 'Invalid quote job link' USING ERRCODE='23514';
+ IF OLD.work_order_id IS DISTINCT FROM NEW.work_order_id THEN
+  IF OLD.work_order_id IS NOT NULL OR OLD.status<>'approved' OR NEW.status<>'approved'
+     OR NEW.currency IS NULL OR NOT EXISTS (
+      SELECT 1 FROM public.work_orders j
+      WHERE j.company_id=NEW.company_id AND j.id=NEW.work_order_id
+        AND j.client_id=NEW.client_id AND j.property_id IS NOT DISTINCT FROM NEW.property_id
+        AND j.status='draft' AND j.total_cents=NEW.total_cents AND j.currency=NEW.currency
+     ) THEN
+   RAISE EXCEPTION 'Invalid quote job link' USING ERRCODE='23514';
+  END IF;
  END IF;
  RETURN NEW;
 END $fn$;
