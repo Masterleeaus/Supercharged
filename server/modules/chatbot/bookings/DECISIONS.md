@@ -222,10 +222,10 @@ Open for review. Each was the best option I could see; say if any should change.
 - SP2. **Fixed price needs the service's length.** A fixed service must be booked for exactly `duration_minutes`.
   Hourly is `rate_cents` per hour times the booking length, rounded to the nearest cent (half up).
 - SP3. **Inactive service:** 422. A service of another company or a missing one: 404, the same answer, so nothing leaks.
-- SP4. **Service id is not stored on the booking.** 0045 has no column for it and the price is the snapshot. If the
+- SP4. **Service id is not stored on the booking.** 0052 has no column for it and the price is the snapshot. If the
   quote handoff (#668) needs the service later, a `service_id` column is a small follow-up migration.
 - SP5. **Staff must be an active, undeleted member of the company**, checked by the service (422) and again by the
-  0045 trigger for desk_app. The check runs the 0045 SECURITY DEFINER function; outside withTenant() the storage sets
+  0052 trigger for desk_app. The check runs the 0052 SECURITY DEFINER function; outside withTenant() the storage sets
   `app.company_id` for that one transaction, and never overrides one that is already set.
 - SP6. **One person cannot be in two places.** A confirmed booking with staff is checked against that person's other
   confirmed bookings on every calendar of the company, using the new booking's calendar buffer. In Postgres the
@@ -240,7 +240,7 @@ Open for review. Each was the best option I could see; say if any should change.
   `busy` (times only). With a service, the slot length is the service's duration; a fixed service with a different
   `duration_minutes` is refused (422), an hourly one keeps the length asked for.
 - SP10. **Holds not started.** The Scheduled map leaves "holds in MVP or deferred" to ChatGPT. The table exists in
-  0045; the service waits for that call.
+  0052; the service waits for that call.
 
 ## Service link for the quote handoff (#630, #668)
 
@@ -249,8 +249,8 @@ Open for review. Each was the best option I could see; say if any should change.
   `service_id` (composite key to `business_services (company_id, id)`, so only the same company's service) and
   `service_version` (the catalogue `version` when the booking was made). Both null or both set, and a booking with a
   service always has a price.
-- SL2. **Separate migration, 0053.** 0045 runs before 0046, so its key to the catalogue cannot live in 0045. 0052 is
-  taken by #668. The journal and runner order still need the usual reconcile when these merge.
+- SL2. **Separate migration, 0053.** The booking tables are now 0052, appended after the published 0051 (Zero's
+  correction on #677), and the service link is 0053. #668's `0052_booking_quote_link` needs the next free number.
 - SL3. **Fixed once set.** A trigger refuses any change to the service, version, price or currency of a booking that
   has a service, and refuses adding a service later. A different service or price is a new booking. Moves and
   cancels still work, because they keep these fields.
@@ -260,7 +260,7 @@ Open for review. Each was the best option I could see; say if any should change.
 - SL5. **Down refuses while any booking names a service** (55000), so the link is never silently lost.
 - SL6. **Holds deferred for the first release (replaces SP10).** The Scheduled map defers holds unless Front Desk
   connected mode needs them. #477 asks only for the booking handoff, not a checkout hold, and the scheduling agent is
-  parked. The 0045 table stays unused until someone needs it.
+  parked. The 0052 table stays unused until someone needs it.
 - SL7. **Test isolation.** `tenant-postgres-chatbot.test.mjs` reset its tables with `TRUNCATE ... CASCADE`, which also
   emptied the booking tables while the booking test file was running in parallel, and caused deadlocks. It now
   deletes its own tables, child tables first. Behaviour of the tests is the same.

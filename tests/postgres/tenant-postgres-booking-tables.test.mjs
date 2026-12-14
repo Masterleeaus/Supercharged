@@ -1,4 +1,4 @@
-// Migrations 0045 and 0053 (issue #630): the booking tables and the Scheduled booking fields, on real PostgreSQL.
+// Migrations 0052 and 0053 (issue #630): the booking tables and the Scheduled booking fields, on real PostgreSQL.
 // Runs only against the disposable database built by scripts/tenant-postgres-prepare.mjs (CI job tenant-postgres).
 // Covers: chatbot_booking_calendars, chatbot_appointments, chatbot_booking_reminders, chatbot_booking_settings,
 // chatbot_booking_requests and chatbot_booking_holds, and the booking service on the Drizzle storage (repeat-request
@@ -74,7 +74,7 @@ async function rejects(promise, code) {
   await assert.rejects(promise, (e) => e.code === code, `expected SQLSTATE ${code}`);
 }
 
-test('0045: two confirmed bookings on one calendar cannot overlap, and a cancelled one does not block', { skip: !enabled }, async () => {
+test('0052: two confirmed bookings on one calendar cannot overlap, and a cancelled one does not block', { skip: !enabled }, async () => {
   const f = await setup();
   try {
     const cal = await calendar(f.pool, A);
@@ -87,7 +87,7 @@ test('0045: two confirmed bookings on one calendar cannot overlap, and a cancell
   }
 });
 
-test('0045: new booking fields start at version 1 and keep their rules', { skip: !enabled }, async () => {
+test('0052: new booking fields start at version 1 and keep their rules', { skip: !enabled }, async () => {
   const f = await setup();
   try {
     const cal = await calendar(f.pool, A);
@@ -112,7 +112,7 @@ test('0045: new booking fields start at version 1 and keep their rules', { skip:
   }
 });
 
-test('0045: the repeat-request ledger keeps one row per company, operation, actor and key', { skip: !enabled }, async () => {
+test('0052: the repeat-request ledger keeps one row per company, operation, actor and key', { skip: !enabled }, async () => {
   const f = await setup();
   try {
     const calA = await calendar(f.pool, A);
@@ -138,7 +138,7 @@ test('0045: the repeat-request ledger keeps one row per company, operation, acto
   }
 });
 
-test('0045: a hold lasts between 60 and 1800 seconds and must sit on its own company calendar', { skip: !enabled }, async () => {
+test('0052: a hold lasts between 60 and 1800 seconds and must sit on its own company calendar', { skip: !enabled }, async () => {
   const f = await setup();
   try {
     const calA = await calendar(f.pool, A);
@@ -156,7 +156,7 @@ test('0045: a hold lasts between 60 and 1800 seconds and must sit on its own com
   }
 });
 
-test('0045: desk_app sees and writes only its own company booking rows', { skip: !enabled }, async () => {
+test('0052: desk_app sees and writes only its own company booking rows', { skip: !enabled }, async () => {
   const f = await setup();
   try {
     const calA = await calendar(f.pool, A);
@@ -190,7 +190,7 @@ test('0045: desk_app sees and writes only its own company booking rows', { skip:
   }
 });
 
-test('0045: applying the migration a second time changes nothing', { skip: !enabled }, async () => {
+test('0052: applying the migration a second time changes nothing', { skip: !enabled }, async () => {
   const f = await setup();
   try {
     const sql = readFileSync(new URL('../../migrations/0052_chatbot_booking_tables.sql', import.meta.url), 'utf8');
@@ -203,7 +203,7 @@ test('0045: applying the migration a second time changes nothing', { skip: !enab
   }
 });
 
-test('0045: the database derives the blocked range, so a missing, empty or short range cannot bypass overlap', { skip: !enabled }, async () => {
+test('0052: the database derives the blocked range, so a missing, empty or short range cannot bypass overlap', { skip: !enabled }, async () => {
   const f = await setup();
   try {
     const cal = await calendar(f.pool, A, 15);
@@ -231,7 +231,7 @@ test('0045: the database derives the blocked range, so a missing, empty or short
   }
 });
 
-test('0045: with the guard trigger switched off, the check constraint still refuses a NULL, empty or short range', { skip: !enabled }, async () => {
+test('0052: with the guard trigger switched off, the check constraint still refuses a NULL, empty or short range', { skip: !enabled }, async () => {
   const f = await setup();
   const c = await f.pool.connect();
   try {
@@ -253,7 +253,7 @@ test('0045: with the guard trigger switched off, the check constraint still refu
   }
 });
 
-test('0045: staff on a booking or hold must be an active member of the same company', { skip: !enabled }, async () => {
+test('0052: staff on a booking or hold must be an active member of the same company', { skip: !enabled }, async () => {
   const f = await setup();
   try {
     const cal = await calendar(f.pool, A);
@@ -283,7 +283,7 @@ test('0045: staff on a booking or hold must be an active member of the same comp
   }
 });
 
-test('0045: two sessions racing for overlapping times with different starts: only one booking lands', { skip: !enabled }, async () => {
+test('0052: two sessions racing for overlapping times with different starts: only one booking lands', { skip: !enabled }, async () => {
   const f = await setup();
   const c1 = await f.pool.connect();
   const c2 = await f.pool.connect();
@@ -314,7 +314,7 @@ test('0045: two sessions racing for overlapping times with different starts: onl
   }
 });
 
-test('0045: the down file refuses to drop booking tables that still hold rows', { skip: !enabled }, async () => {
+test('0052: the down file refuses to drop booking tables that still hold rows', { skip: !enabled }, async () => {
   const f = await setup();
   const c = await f.pool.connect();
   try {
@@ -367,7 +367,7 @@ async function rejectsStatus(promise, status) {
   await assert.rejects(promise, (e) => e.status === status, `expected status ${status}`);
 }
 
-test('0045 ledger: a repeated create key returns the first booking and writes one ledger row', { skip: !enabled }, async () => {
+test('0052 ledger: a repeated create key returns the first booking and writes one ledger row', { skip: !enabled }, async () => {
   const f = await serviceSetup();
   try {
     const cal = await serviceCalendar(f.service);
@@ -389,7 +389,7 @@ test('0045 ledger: a repeated create key returns the first booking and writes on
   }
 });
 
-test('0045 ledger: two concurrent creates with one key make one booking', { skip: !enabled }, async () => {
+test('0052 ledger: two concurrent creates with one key make one booking', { skip: !enabled }, async () => {
   const f = await serviceSetup();
   try {
     const cal = await serviceCalendar(f.service);
@@ -406,7 +406,7 @@ test('0045 ledger: two concurrent creates with one key make one booking', { skip
   }
 });
 
-test('0045 ledger: version checks and who cancelled are stored', { skip: !enabled }, async () => {
+test('0052 ledger: version checks and who cancelled are stored', { skip: !enabled }, async () => {
   const f = await serviceSetup();
   try {
     const cal = await serviceCalendar(f.service);
@@ -444,7 +444,7 @@ async function addService(pool, company, extra = {}) {
 const priced = (calendarId, start, end, extra) => ({ ...body(calendarId, start, end), ...extra });
 const T1_END = '2026-12-15T02:00:00.000Z';
 
-test('0045 price: the booking price comes from the company catalogue', { skip: !enabled }, async () => {
+test('0052 price: the booking price comes from the company catalogue', { skip: !enabled }, async () => {
   const f = await serviceSetup();
   try {
     await f.pool.query('DELETE FROM business_services');
@@ -472,7 +472,7 @@ test('0045 price: the booking price comes from the company catalogue', { skip: !
   }
 });
 
-test('0045 staff: only active staff of the same company can be booked', { skip: !enabled }, async () => {
+test('0052 staff: only active staff of the same company can be booked', { skip: !enabled }, async () => {
   const f = await serviceSetup();
   try {
     const cal = await serviceCalendar(f.service);
@@ -485,7 +485,7 @@ test('0045 staff: only active staff of the same company can be booked', { skip: 
   }
 });
 
-test('0045 staff: two calendars, one staff member, concurrent bookings: one wins', { skip: !enabled }, async () => {
+test('0052 staff: two calendars, one staff member, concurrent bookings: one wins', { skip: !enabled }, async () => {
   const f = await serviceSetup();
   try {
     const front = await serviceCalendar(f.service);
@@ -509,7 +509,7 @@ test('0045 staff: two calendars, one staff member, concurrent bookings: one wins
   }
 });
 
-test('0045 staff: availability leaves out the staff member\'s bookings on other calendars', { skip: !enabled }, async () => {
+test('0052 staff: availability leaves out the staff member\'s bookings on other calendars', { skip: !enabled }, async () => {
   const f = await serviceSetup();
   try {
     const front = await serviceCalendar(f.service);

@@ -1,11 +1,11 @@
 -- Issue #630 (with #629 and PR #668): each booking keeps the catalogue service and the service version that
 -- priced it. The quote handoff reads these instead of matching on price, so a booking and its quote name the
--- same service. 0052 is used by PR #668; reconcile the final registry order before merge.
--- Needs 0045 (chatbot_appointments) and 0046 (business_services).
+-- same service. Runs after 0052 (booking tables). PR #668 also used 0052 and needs the next free number.
+-- Needs 0052 (chatbot_appointments) and 0046 (business_services).
 BEGIN;
 DO $guard$ BEGIN
  IF to_regclass('public.chatbot_appointments') IS NULL OR to_regclass('public.business_services') IS NULL THEN
-  RAISE EXCEPTION '0053 needs chatbot_appointments (0045) and business_services (0046)';
+  RAISE EXCEPTION '0053 needs chatbot_appointments (0052) and business_services (0046)';
  END IF;
 END $guard$;
 
