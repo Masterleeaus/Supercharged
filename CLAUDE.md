@@ -1,3 +1,16 @@
+## Authoritative product boundary — 14 December 2026
+
+- **Only customer-facing business application:** Supercharged. Do not create or market separate Sorted, Scheduled, Skilled, Synced, Solo, Central, Agent Team or Smart Tasks applications, logins, subscriptions or deployment targets.
+- **Public website:** https://titanzero.io for marketing, product information, documentation, pricing and support.
+- **Application entry point:** https://titanzero.pro for Supercharged registration, login, account recovery and the authenticated workspace.
+- **Donor repositories:** Sorted, Scheduled and Skilled are source/history only. Migrate only required capabilities into Supercharged modules; do not retain their app shells or competing data authorities.
+- **Front Desk:** the single WordPress plugin and distribution channel. Free local booking remains independent; optional connected mode uses the secure, tenant-bound Supercharged contract.
+- **Identity:** Supercharged owns native authentication, companies, memberships, roles, permissions, entitlements and audit. Central/Logto are not target dependencies.
+
+This boundary is governed by the root [README](https://github.com/Masterleeaus/Supercharged/blob/main/README.md), [master roadmap #615](https://github.com/Masterleeaus/Supercharged/issues/615) and [MVP scope](https://github.com/Masterleeaus/Supercharged/blob/main/docs/MVP_SCOPE.md). If older text conflicts, treat it as historical and do not implement it.
+
+---
+
 # Working rules for this project
 
 These rules apply to every session in this repository. Jason has asked for them to be followed every time.

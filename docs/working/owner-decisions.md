@@ -1,3 +1,5 @@
+> **Supersession notice — 14 December 2026:** This file is a historical owner-decision log, not the current architecture authority. Earlier answers below include now-obsolete Central sign-in, Logto, multi-app hostname and product-scope assumptions. Do not use those statements as current instructions. The binding product decision is [Supercharged master roadmap #615](https://github.com/Masterleeaus/Supercharged/issues/615); the current first-release boundary is [docs/MVP_SCOPE.md](../MVP_SCOPE.md); deferred scope is [#637](https://github.com/Masterleeaus/Supercharged/issues/637). Supercharged alone owns user auth/tenancy; `titanzero.io` is public and `titanzero.pro` is platform/login. Central/Logto are retired from the target architecture.
+
 # Open owner decisions
 
 Date: 2026-11-15
@@ -17,7 +19,7 @@ The owner asked for earlier answers to be found before anything is asked again. 
 - B15 (`hasHumanAgents`): defaults to allow (owner, 2026-11-08).
 - B13 (Cal.com versions, O-10): checked against Cal.com's own API docs on 2026-12-13. List bookings must send `2026-05-01`; create and cancel use `2026-02-25`. The code matches.
 - B12 (voice credit rate, O-05): decided on 2026-12-13 for review. The rate is the admin setting `credits_per_minute` (default 1), editable without a code change.
-- B14 (public webhook URL, O-24): the app runs at https://app.superchargedat.work, matching app.scheduledat.work, app.sortedat.work and app.skilledat.work (owner, 2026-12-13). Set `APP_URL` to it; webhooks are built from `APP_URL`. Central signs in at titanzero.pro. The desk-mode host list includes app.superchargedat.work and app.syncedat.work.
+- B14 (public webhook URL, O-24): the previously recorded `app.*at.work` hostnames and Central sign-in statement are historical and superseded. Current public site is `titanzero.io`; the single Supercharged platform/login entry is `titanzero.pro`. Do not use separate Sorted/Scheduled/Skilled app hostnames or Central/Logto sign-in as current configuration.
 - #395 (counsel review of the Apache NOTICE for copied Mastra files): done about a month before 2026-12-13 (owner, 2026-12-13: "Lawyers check is done a month ago"). #395 closes on that.
 - #383 (MCP server): internal-only at first. Read-only tools first; write tools only through the approval gate; gate G5 security review before anything wider (owner, Mastra integration plan chat). The route stays behind `VOLTAGENT_MCP_ENABLED` and is not public.
 - #556 opt-out scope (decided by Claude, 13 December 2026, for review): a STOP by SMS, WhatsApp or on a call suppresses that number on all three phone channels, as the issue asks, replacing the earlier per-channel rule. A START still lifts only the channel it came in on. An escalation (a person asked for, urgent, or a complaint) opens a handoff for the thread, and no automated callback or booking goes ahead until a person closes it.
