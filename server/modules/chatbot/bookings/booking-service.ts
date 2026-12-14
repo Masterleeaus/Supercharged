@@ -9,6 +9,7 @@
  * disabled unless the feature flag is on: every method then throws a 503 ChatbotError.
  */
 import { ChatbotError, requireCompanyId } from "../chatbot-scope.ts";
+import { emitBridgeEvent } from "../../../connectors/bridge/event-bus.ts";
 import { coveredByWindows, generateSlots, workingWindows } from "./availability.ts";
 import type { BookingStorage, OverlapGuard } from "./booking-storage.ts";
 import { isBookingsEnabled } from "./flags.ts";
@@ -102,6 +103,20 @@ function summarise(record: AppointmentRecord): Record<string, unknown> {
   };
 }
 
+/** Business fields sent with booking.created (#359). The bridge belongs to the same company as the booking. */
+export function bookingEventData(record: AppointmentRecord): Record<string, unknown> {
+  return {
+    bookingId: record.id,
+    calendarId: record.calendarId,
+    startsAt: record.startsAt.toISOString(),
+    endsAt: record.endsAt.toISOString(),
+    status: record.status,
+    customerName: record.customerName,
+    customerEmail: record.customerEmail,
+    customerPhone: record.customerPhone,
+  };
+}
+
 export function createBookingService(deps: BookingServiceDeps): BookingService {
   const storage = deps.storage;
   const now = deps.now ?? (() => new Date());
@@ -184,6 +199,8 @@ export function createBookingService(deps: BookingServiceDeps): BookingService {
       if (result.reason === "calendar_not_found") throw new ChatbotError("Calendar not found", 404);
       throw new ChatbotError("That time is no longer available", 409);
     }
+    // Zapier, Make and n8n bridges that asked for booking.created get it signed (#359). Never blocks the booking.
+    emitBridgeEvent(scope, "booking.created", bookingEventData(result.record));
     return result.record;
   };
 

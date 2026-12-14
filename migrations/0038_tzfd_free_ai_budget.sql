@@ -1,5 +1,5 @@
 -- ============================================================
--- Migration 0036: Free hosted AI spending cap for the Front Desk (Scheduling & Enquiries Manager) plugin.
+-- Migration 0038: Free hosted AI spending cap for the Front Desk (Scheduling & Enquiries Manager) plugin.
 -- Front Desk issue #542, Supercharged issues #477 and #474. Design: docs/FRONT_DESK_FREE_AI_BUDGET.md.
 --
 -- tzfd_ai_budget_ledger: one row per month (Australia/Melbourne), per scope: each site, each company and one
@@ -16,7 +16,7 @@
 -- desk_app SELECT ledger rows of app.company_id only (the global row has no company and is never visible).
 -- Receipts and controls are owner only.
 --
--- Idempotent (IF NOT EXISTS / DROP POLICY IF EXISTS). Reversal: 0036_tzfd_free_ai_budget.down.sql.
+-- Idempotent (IF NOT EXISTS / DROP POLICY IF EXISTS). Reversal: 0038_tzfd_free_ai_budget.down.sql.
 -- ============================================================
 BEGIN;
 

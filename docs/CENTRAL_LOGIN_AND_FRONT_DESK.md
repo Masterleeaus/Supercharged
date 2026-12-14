@@ -8,14 +8,14 @@ This covers two things Supercharged now does:
 2. **Front Desk (WordPress plugin) connection.** Supercharged hosts the two endpoints the plugin calls:
    pairing (`central-pairing/1`) and AI answers (`tzfd-ai/1`).
 
-Background on the earlier SSO pieces is in `CENTRAL_SUPERCHARGED_SSO.md`. This file is the setup guide.
+Background on the earlier SSO pieces is in `CENTRAL_SUPERCHARGED_SSO.md`. The step-by-step setup, with every Logto, server and WordPress value, is [README_CENTRAL_LOGIN.md](../README_CENTRAL_LOGIN.md) at the repository root.
 
 ## 1. Sign in with Titan Central
 
 ### How it works
 
 - `GET /auth/titan/desk/start` sends the browser to Logto with `scope=openid profile email` and
-  `resource=<TITAN_DESK_AUDIENCE>`. These are Central's product paths for Supercharged (legacy app id `desk`).
+  `resource=<TITAN_OIDC_RESOURCE>` (falls back to `TITAN_DESK_AUDIENCE` when unset). These are Central's product paths for Supercharged (legacy app id `desk`).
   `/api/auth/central/start` and `/api/auth/central/callback` still work as aliases.
 - `GET /auth/titan/desk/callback` checks state, PKCE, nonce and the ID token (audience = the Logto client id).
 - The company is taken from `CENTRAL_COMPANY_CLAIM` when that is set. Otherwise it is the one company where
@@ -63,7 +63,8 @@ operator action, but Supercharged supplies everything it needs with `scripts/cen
 - Application type: Traditional web.
 - Redirect URI: `https://<supercharged host>/auth/titan/desk/callback`
 - Post sign-out redirect URI: `https://<supercharged host>/`
-- API resource: the value you put in `TITAN_DESK_AUDIENCE`. Allow the application to request it.
+- API resource: `urn:titan-central:app:supercharged`, set as `TITAN_OIDC_RESOURCE`. `TITAN_DESK_AUDIENCE` is the Logto
+  App ID (Central's `supercharged.env` writes both).
 
 ### Environment
 
@@ -73,7 +74,8 @@ CENTRAL_OIDC_ISSUER=https://<logto host>/oidc
 CENTRAL_OIDC_CLIENT_ID=<Logto app id>
 CENTRAL_OIDC_CLIENT_SECRET=<Logto app secret>
 CENTRAL_OIDC_REDIRECT_URI=https://<supercharged host>/auth/titan/desk/callback
-TITAN_DESK_AUDIENCE=<Logto API resource indicator>
+TITAN_DESK_AUDIENCE=<Logto App ID>
+TITAN_OIDC_RESOURCE=urn:titan-central:app:supercharged
 CENTRAL_API_BASE_URL=https://<central control api host>
 # optional
 CENTRAL_COMPANY_CLAIM=<claim name holding the company uuid>
@@ -128,7 +130,7 @@ the `tzfd_ai_feature_hosts` filter.
 
 ### Database
 
-Migrations **0030** (`tzfd_site_connections`, `tzfd_request_nonces`) and **0036** (Free AI ledger, receipts, kill switch) run with the normal migration runner.
+Migrations **0030** (`tzfd_site_connections`, `tzfd_request_nonces`) and **0038** (Free AI ledger, receipts, kill switch) run with the normal migration runner.
 The company admin routes run in `withTenant()` as `desk_app`, behind the
 `tzfd_site_connections_tenant_boundary` row-level security policy, so the `desk_app` role must exist
 when 0030 runs (the admin routes fail closed without it). The pairing and AI endpoints look the site up

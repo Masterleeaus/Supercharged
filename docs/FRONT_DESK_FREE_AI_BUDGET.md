@@ -94,7 +94,7 @@ compared each month.
 
 ## Database
 
-Migration `0036_tzfd_free_ai_budget.sql` (reversal `.down.sql`) adds `tzfd_ai_budget_ledger`,
+Migration `0038_tzfd_free_ai_budget.sql` (reversal `.down.sql`) adds `tzfd_ai_budget_ledger`,
 `tzfd_ai_usage_receipts` and `tzfd_ai_controls`. The AI endpoint runs as the owning role, like the rest of the
 pre-tenant Front Desk calls. `desk_app` can only read its own company's ledger rows; receipts and the kill
 switch are owner only.

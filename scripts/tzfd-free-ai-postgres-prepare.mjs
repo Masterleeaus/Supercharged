@@ -1,7 +1,7 @@
 /**
  * CI-only PostgreSQL fixture for the Front Desk Free AI spending cap tests (issue #542).
  * Creates the restricted desk_app role (test-only; the app does not create roles), then applies
- * migrations 0030 (site connections) and 0036 (ledger, receipts, kill switch) unchanged.
+ * migrations 0030 (site connections) and 0038 (ledger, receipts, kill switch) unchanged.
  * Never run against a persistent database.
  */
 import { readFileSync } from 'node:fs';
@@ -9,7 +9,7 @@ import pg from 'pg';
 
 const MIGRATIONS = [
   new URL('../migrations/0030_tzfd_site_connections.sql', import.meta.url),
-  new URL('../migrations/0036_tzfd_free_ai_budget.sql', import.meta.url),
+  new URL('../migrations/0038_tzfd_free_ai_budget.sql', import.meta.url),
 ];
 
 export async function prepareFreeAiPostgres(connectionString) {
@@ -37,5 +37,5 @@ export async function prepareFreeAiPostgres(connectionString) {
 
 if (process.argv[1] && import.meta.url === new URL('file://' + process.argv[1]).href) {
   await prepareFreeAiPostgres(process.env.TZFD_PG_INTEGRATION_URL);
-  console.log('Disposable Front Desk Free AI PostgreSQL schema prepared (migrations 0030 and 0036).');
+  console.log('Disposable Front Desk Free AI PostgreSQL schema prepared (migrations 0030 and 0038).');
 }

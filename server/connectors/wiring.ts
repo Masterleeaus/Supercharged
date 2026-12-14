@@ -14,7 +14,7 @@
  */
 import { featureEnabled } from '../lib/feature-flags.ts';
 import type { HttpClient } from '../modules/chatbot/contracts/http.ts';
-import { createSecretBox } from '../modules/chatbot/secrets/secret-box.ts';
+import { createSecretBox, type SecretBox } from '../modules/chatbot/secrets/secret-box.ts';
 import type { TenantPool } from '../infrastructure/database/tenant-context.ts';
 import { createConnectorAdmin } from './admin/actions.ts';
 import type { ConnectorRouteDeps } from './admin/routes.ts';
@@ -91,7 +91,13 @@ export function connectorsEnabled(env: Env = process.env): boolean {
 }
 
 /** Builds the admin API dependencies, or returns null when connectors are off or not configured. */
-export function buildConnectorRouteDeps(options: ConnectorWiringOptions): ConnectorRouteDeps | null {
+/** The admin API's dependencies plus what the bridge routes (#359) reuse. */
+export type ConnectorWiring = ConnectorRouteDeps & {
+  box: SecretBox;
+  credentialsFor(companyId: string, connectorId: string): Promise<ConnectorCredentials>;
+};
+
+export function buildConnectorRouteDeps(options: ConnectorWiringOptions): ConnectorWiring | null {
   const env = options.env ?? process.env;
   if (!connectorsEnabled(env) || !options.pool) return null;
 
@@ -116,23 +122,25 @@ export function buildConnectorRouteDeps(options: ConnectorWiringOptions): Connec
   );
   const oauth = providers.size > 0 ? createOAuthFlow({ providers, vault, pending: stores.pending, poster: createHttpFormPoster(options.http) }) : null;
 
+  const credentialsFor = async (companyId: string, connectorId: string): Promise<ConnectorCredentials> => {
+    if (registry.get(connectorId)?.definition.auth === 'none') return { type: 'none' };
+    const creds = oauth && providers.has(connectorId) ? await oauth.credentialsFor(companyId, connectorId) : await vault.load(companyId, connectorId);
+    if (!creds) throw new ConnectorError('auth', 'connector is not connected');
+    if (creds.type === 'api_key') return { type: 'api_key', apiKey: creds.apiKey };
+    return {
+      type: 'oauth2',
+      accessToken: creds.accessToken,
+      ...(creds.tokenType ? { tokenType: creds.tokenType } : {}),
+      ...(creds.expiresAt !== undefined ? { expiresAt: creds.expiresAt } : {}),
+    };
+  };
+
   const admin = createConnectorAdmin({
     registry,
     vault,
     state: stores.state,
     audit: options.audit,
-    credentialsFor: async (companyId, connectorId): Promise<ConnectorCredentials> => {
-      if (registry.get(connectorId)?.definition.auth === 'none') return { type: 'none' };
-      const creds = oauth && providers.has(connectorId) ? await oauth.credentialsFor(companyId, connectorId) : await vault.load(companyId, connectorId);
-      if (!creds) throw new ConnectorError('auth', 'connector is not connected');
-      if (creds.type === 'api_key') return { type: 'api_key', apiKey: creds.apiKey };
-      return {
-        type: 'oauth2',
-        accessToken: creds.accessToken,
-        ...(creds.tokenType ? { tokenType: creds.tokenType } : {}),
-        ...(creds.expiresAt !== undefined ? { expiresAt: creds.expiresAt } : {}),
-      };
-    },
+    credentialsFor,
     ...(oauth
       ? {
           beginOAuth: (companyId: string, connectorId: string) => oauth.beginConnect(companyId, connectorId),
@@ -152,5 +160,7 @@ export function buildConnectorRouteDeps(options: ConnectorWiringOptions): Connec
     admin,
     oauth,
     oauthConfigured: new Set(providers.keys()),
+    box,
+    credentialsFor,
   };
 }

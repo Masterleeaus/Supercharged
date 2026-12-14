@@ -93,8 +93,12 @@ const MIGRATIONS = [
   { file: '0034_connectors.sql', required: true },
   // Issue #361: per-company follow-up schedules.
   { file: '0035_follow_up_schedules.sql', required: true },
+  // Issue #359: Zapier, Make and n8n bridges, and the company lead inbox.
+  { file: '0036_bridges_and_intake_leads.sql', required: true },
+  // Issue #358: lead origin and same-customer link.
+  { file: '0037_intake_lead_origin.sql', required: true },
   // Front Desk issue #542: Free hosted AI spending cap (ledger, receipts, kill switch).
-  { file: '0036_tzfd_free_ai_budget.sql', required: true },
+  { file: '0038_tzfd_free_ai_budget.sql', required: true },
 ];
 
 const migrationPath = (file) => resolve(rootDir, 'migrations', file);

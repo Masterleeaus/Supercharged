@@ -1,4 +1,4 @@
-/** Postgres store for the Free hosted AI spending cap (migrations/0036_tzfd_free_ai_budget.sql, Front Desk #542).
+/** Postgres store for the Free hosted AI spending cap (migrations/0038_tzfd_free_ai_budget.sql, Front Desk #542).
  *
  * Reserve and settle each run in one transaction. Ledger rows are locked with SELECT ... FOR UPDATE in a fixed
  * order (company, global, site: the scope names sort that way), so two calls never deadlock and two calls for the

@@ -11,13 +11,23 @@
 import { createHmac, timingSafeEqual } from 'node:crypto';
 import type { ConnectorDefinition } from '../sdk/contract.ts';
 
-export const LEAD_SOURCES = ['web_form', 'widget', 'google_business_profile'] as const;
+export const LEAD_SOURCES = ['web_form', 'widget', 'google_business_profile', 'bridge'] as const;
 export type LeadSource = (typeof LEAD_SOURCES)[number];
+
+/**
+ * Where an enquiry first came from when it reaches us through a bridge or the website (#358). Hipages, Oneflare
+ * and Airtasker publish no lead API, so their enquiries arrive by email or by an automation, and this keeps the
+ * attribution. A fixed list, so a caller cannot write free text into reports.
+ */
+export const LEAD_ORIGINS = ['website', 'hipages', 'oneflare', 'airtasker', 'google', 'facebook', 'instagram', 'referral', 'other'] as const;
+export type LeadOrigin = (typeof LEAD_ORIGINS)[number];
 
 export interface CanonicalLead {
   source: LeadSource;
   /** Source-side id for the enquiry, when the source sent one. Used to stop a replay creating two leads. */
   sourceRef?: string;
+  /** The marketplace or channel behind the source, when known (#358). */
+  origin?: LeadOrigin;
   name: string;
   email?: string;
   phone?: string;
@@ -81,6 +91,12 @@ export function normalizeLead(source: unknown, raw: unknown, receivedAt: Date): 
     errors.push({ path: 'sourceRef', message: 'sourceRef has invalid characters' });
   }
 
+  const originRaw = text(body.origin);
+  const origin = originRaw?.toLowerCase();
+  if (origin !== undefined && !(LEAD_ORIGINS as readonly string[]).includes(origin)) {
+    errors.push({ path: 'origin', message: `origin must be one of ${LEAD_ORIGINS.join(', ')}` });
+  }
+
   if (errors.length > 0 || !name || source === undefined) return { ok: false, errors };
   const lead: CanonicalLead = {
     source: source as LeadSource,
@@ -89,6 +105,7 @@ export function normalizeLead(source: unknown, raw: unknown, receivedAt: Date): 
     receivedAt: receivedAt.toISOString(),
   };
   if (ref !== undefined) lead.sourceRef = ref;
+  if (origin !== undefined) lead.origin = origin as LeadOrigin;
   if (email !== undefined) lead.email = email.toLowerCase();
   if (phone !== undefined) lead.phone = phone;
   return { ok: true, lead };

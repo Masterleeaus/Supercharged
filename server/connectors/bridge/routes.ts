@@ -1,0 +1,104 @@
+/**
+ * Bridge HTTP routes (#359).
+ *
+ * The one public address, POST /api/bridge/:companyId/:bridgeId, is in inbound-route.ts. Everything here is
+ * admin only, with the company taken from the verified session: create a bridge (the secret
+ * is shown once), list bridges (never the secret), remove a bridge, and read the lead inbox.
+ */
+import { Router, type Request, type RequestHandler, type Response } from 'express';
+import { isCompanyId } from '../../infrastructure/database/tenant-context.ts';
+import type { BridgeRequest, BridgeResponse } from './inbound.ts';
+import { BridgeLimitError, validateNewBridge, type BridgeStore } from './bridge-store.ts';
+import type { LeadInboxStore } from '../leads/intake-lead-store.ts';
+
+export interface BridgeRouteDeps {
+  handler: { handle(req: BridgeRequest): Promise<BridgeResponse> };
+  /** Routes the handler's bridge lookup to the right company. */
+  forCompany<T>(companyId: string, run: () => Promise<T>): Promise<T>;
+  store: BridgeStore;
+  leads: LeadInboxStore;
+  knownActions(connectorId: string): readonly string[] | null;
+  audit?(entry: { companyId: string; actorId: string | null; change: 'created' | 'removed'; bridgeId: string }): void;
+}
+
+export interface BridgeRouteGuards {
+  authenticate: RequestHandler;
+  requireAdmin: RequestHandler;
+  requireCompanyScope: RequestHandler;
+}
+
+type UserRequest = Request & { user?: { id?: unknown; userId?: unknown } };
+
+function actorOf(req: Request): string | null {
+  const user = (req as UserRequest).user;
+  const id = user?.id ?? user?.userId;
+  return typeof id === 'string' || typeof id === 'number' ? String(id) : null;
+}
+
+/** The company comes only from the verified session (res.locals.companyId), never from the body or path. */
+function scope(_req: Request, res: Response): string | null {
+  const companyId = res.locals?.companyId;
+  if (!isCompanyId(companyId)) {
+    res.status(403).json({ error: 'company_scope_required' });
+    return null;
+  }
+  return companyId;
+}
+
+export function createBridgeRouter(deps: BridgeRouteDeps, guards: BridgeRouteGuards): Router {
+  const router = Router();
+
+  router.get('/api/connectors/bridges', guards.authenticate, guards.requireAdmin, guards.requireCompanyScope, async (req: Request, res: Response) => {
+    const companyId = scope(req, res);
+    if (!companyId) return;
+    try {
+      return res.json({ bridges: await deps.store.list(companyId) });
+    } catch {
+      return res.status(503).json({ error: 'Bridges are not available right now.' });
+    }
+  });
+
+  router.post('/api/connectors/bridges', guards.authenticate, guards.requireAdmin, guards.requireCompanyScope, async (req: Request, res: Response) => {
+    const companyId = scope(req, res);
+    if (!companyId) return;
+    const checked = validateNewBridge(req.body, deps.knownActions);
+    if (checked.ok === false) return res.status(400).json({ error: 'invalid_bridge', errors: checked.errors });
+    try {
+      const actorId = actorOf(req);
+      const created = await deps.store.create(companyId, checked.value, actorId);
+      deps.audit?.({ companyId, actorId, change: 'created', bridgeId: created.bridge.bridgeId });
+      res.setHeader('Cache-Control', 'no-store');
+      // The secret is returned this once and never again.
+      return res.status(201).json({ bridge: created.bridge, secret: created.secret, address: `/api/bridge/${companyId}/${created.bridge.bridgeId}` });
+    } catch (error) {
+      if (error instanceof BridgeLimitError) return res.status(409).json({ error: 'bridge_limit_reached' });
+      return res.status(503).json({ error: 'Bridges are not available right now.' });
+    }
+  });
+
+  router.delete('/api/connectors/bridges/:bridgeId', guards.authenticate, guards.requireAdmin, guards.requireCompanyScope, async (req: Request, res: Response) => {
+    const companyId = scope(req, res);
+    if (!companyId) return;
+    try {
+      const removed = await deps.store.remove(companyId, req.params.bridgeId);
+      if (!removed) return res.status(404).json({ error: 'not_found' });
+      deps.audit?.({ companyId, actorId: actorOf(req), change: 'removed', bridgeId: req.params.bridgeId });
+      return res.status(204).end();
+    } catch {
+      return res.status(503).json({ error: 'Bridges are not available right now.' });
+    }
+  });
+
+  router.get('/api/connectors/lead-inbox', guards.authenticate, guards.requireAdmin, guards.requireCompanyScope, async (req: Request, res: Response) => {
+    const companyId = scope(req, res);
+    if (!companyId) return;
+    const limit = Number.parseInt(String(req.query.limit ?? '50'), 10);
+    try {
+      return res.json({ leads: await deps.leads.list(companyId, Number.isFinite(limit) ? limit : 50) });
+    } catch {
+      return res.status(503).json({ error: 'The lead inbox is not available right now.' });
+    }
+  });
+
+  return router;
+}

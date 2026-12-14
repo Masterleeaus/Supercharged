@@ -20,6 +20,8 @@ import * as chrono from "chrono-node";
 import { apiRateLimiter } from "../../middleware/rateLimiter";
 import { isWidgetDomainAllowed, widgetRequestDomain } from "./domain-gate";
 import type { AgentSelectRow, GetAgentEngineType } from "./public-widget-routes";
+import { captureLead } from '../../connectors/leads/lead-capture.ts';
+import { emitBridgeEvent } from '../../connectors/bridge/event-bus.ts';
 
 export function registerWidgetSessionToolRoutes(router: Router, deps: { getAgentEngineType: GetAgentEngineType }): void {
   const { getAgentEngineType } = deps;
@@ -507,6 +509,27 @@ router.post('/widget/session/:sessionId/book-appointment', async (req: Request, 
     }).returning();
     
     logger.info(`[Widget] Appointment booked: ${appointment.id} for ${customerName} at ${scheduledAt.toISOString()}`);
+
+    // The booking is also an enquiry: it goes to the company lead inbox as a widget lead (#358), and bridges
+    // that asked for booking.created get it signed (#359). Neither can fail or slow the booking.
+    void captureLead(companyId, 'widget', {
+      name: customerName,
+      email: customerEmail || undefined,
+      phone: customerPhone,
+      message: `Booked through the website widget for ${normalizedDate} at ${normalizedTime}${notes ? `: ${notes}` : ''}`,
+      sourceRef: appointment.id,
+      origin: 'website',
+    });
+    emitBridgeEvent(companyId, 'booking.created', {
+      bookingId: appointment.id,
+      date: appointment.appointmentDate,
+      time: appointment.appointmentTime,
+      durationMinutes: appointment.duration,
+      status: appointment.status,
+      customerName: appointment.contactName,
+      customerEmail: appointment.contactEmail,
+      customerPhone: appointment.contactPhone,
+    });
     
     res.json({
       success: true,

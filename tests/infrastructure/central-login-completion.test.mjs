@@ -73,6 +73,31 @@ test('company claim is optional and post-logout goes back to the app origin', ()
  assert.equal(c.apiBaseUrl, 'https://central-api.example');
 });
 
+test('the sign-in resource falls back to TITAN_DESK_AUDIENCE when no resource is set', () => {
+ assert.equal(loadCentralSsoConfig(env).resource, 'https://api.desk.example');
+});
+
+test("Central's supercharged.env works as written: resource from TITAN_OIDC_RESOURCE, audience = client id", () => {
+ const c = loadCentralSsoConfig({...env, TITAN_DESK_AUDIENCE: 'c', TITAN_OIDC_RESOURCE: 'urn:titan-central:app:supercharged'});
+ assert.equal(c.resource, 'urn:titan-central:app:supercharged');
+ assert.equal(c.audience, 'c');
+});
+
+test('CENTRAL_OIDC_RESOURCE wins over TITAN_OIDC_RESOURCE', () => {
+ const c = loadCentralSsoConfig({...env, TITAN_OIDC_RESOURCE: 'urn:a', CENTRAL_OIDC_RESOURCE: 'urn:b'});
+ assert.equal(c.resource, 'urn:b');
+});
+
+test('a resource equal to the client id is refused with a clear message', () => {
+ assert.throws(() => loadCentralSsoConfig({...env, TITAN_DESK_AUDIENCE: 'c'}), /TITAN_OIDC_RESOURCE/);
+});
+
+test('start sends the configured resource, not the audience, when both are set', async () => {
+ const {login} = setup({config: {...base, resource: 'urn:titan-central:app:supercharged'}});
+ const {url} = await login();
+ assert.equal(url.searchParams.get('resource'), 'urn:titan-central:app:supercharged');
+});
+
 // ---- start ----
 
 test('start asks for openid profile email and the Supercharged API resource', async () => {

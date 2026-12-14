@@ -305,7 +305,7 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - name: Build disposable Front Desk schema (migrations 0030 and 0036)
+      - name: Build disposable Front Desk schema (migrations 0030 and 0038)
         run: node scripts/tzfd-free-ai-postgres-prepare.mjs
       - name: Verify the Free AI cap holds under concurrent load on real PostgreSQL
         run: node --test --experimental-transform-types tests/postgres/tzfd-free-ai-budget-postgres.test.mjs

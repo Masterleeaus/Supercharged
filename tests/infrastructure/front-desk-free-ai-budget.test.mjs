@@ -495,12 +495,12 @@ test('Postgres store: reserve locks ledger rows in one order inside one transact
  assert.equal(calls.at(-1), 'COMMIT');
 });
 
-test('migration 0036: ledger, receipts and kill switch, owner only except a tenant read of ledger rows', () => {
- const sql = readFileSync(new URL('../../migrations/0036_tzfd_free_ai_budget.sql', import.meta.url), 'utf8');
+test('migration 0038: ledger, receipts and kill switch, owner only except a tenant read of ledger rows', () => {
+ const sql = readFileSync(new URL('../../migrations/0038_tzfd_free_ai_budget.sql', import.meta.url), 'utf8');
  assert.match(sql, /idempotency_key\s+varchar\(140\) NOT NULL UNIQUE/);
  assert.match(sql, /CHECK \(reserved_micro >= 0\)/);
  assert.match(sql, /CREATE POLICY tzfd_ai_budget_ledger_tenant_read ON tzfd_ai_budget_ledger\s+FOR SELECT TO desk_app/);
  assert.doesNotMatch(sql, /GRANT [A-Z, ]+ ON tzfd_ai_usage_receipts TO desk_app/);
  const runner = readFileSync(new URL('../../scripts/run-safe-migration.mjs', import.meta.url), 'utf8');
- assert.match(runner, /0036_tzfd_free_ai_budget\.sql/);
+ assert.match(runner, /0038_tzfd_free_ai_budget\.sql/);
 });
