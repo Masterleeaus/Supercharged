@@ -3,7 +3,7 @@
 The owning issue or PR is the live claim record. [Roster #654](https://github.com/Masterleeaus/Supercharged/issues/654) is the current snapshot, #636 is for cross-lane decisions, and the execution guide defines standing lanes. **Self-claim ready work in your existing authorized lane; do not wait for a coordinator, roster edit, or automated claim tool.**
 
 ## Claim format
-Post a claim on the owning issue or PR. Use #636 only if cross-lane coordination is needed:
+Post one claim on the owning issue or PR; don't duplicate it across channels. Use #636 only if cross-lane coordination is needed:
 ```yaml
 session: provider-account-unique-session
 issue: 629
@@ -32,4 +32,4 @@ Use a dedicated coordination branch separate from main and application PRs. Stor
 Record last heartbeat, exact PR head, test commands/results/skips, remaining acceptance criteria, blocking PRs, and next owner or unassigned status. Never put credentials or customer data in roster entries.
 
 ## Implementation status
-The optional coordination/roster branch and docs/AI_EXECUTION/ROSTER.json are experimental. Their bootstrap state applies only to the optional client; it never blocks issue/PR self-claims. scripts/agent-roster.mjs provides pure claim/renew/release transitions and active view; run node --test tests/coordination/agent-roster.test.mjs. The caller must enforce session identity, load the exact roster branch head, commit the resulting JSON and advance the ref with expected SHA and no force. No production client or scheduled cleanup is enabled yet. Do not edit the JSON directly to bypass validation.
+The optional coordination/roster branch and docs/AI_EXECUTION/ROSTER.json are experimental. Their bootstrap state applies only to the optional client; it never blocks issue/PR self-claims. scripts/agent-roster.mjs provides pure claim/renew/release transitions and active view; run node --test tests/coordination/agent-roster.test.mjs. The caller must enforce session identity, load the exact roster branch head, commit the resulting JSON and advance the ref with expected SHA and no force. The experimental JSON store has no production client or cleanup enabled. This is separate from scheduled cleanup of the GitHub roster snapshot #654. Do not edit the JSON directly to bypass validation.
