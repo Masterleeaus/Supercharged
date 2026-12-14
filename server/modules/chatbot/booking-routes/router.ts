@@ -20,6 +20,7 @@ import {
   type NewBookingInput,
 } from "./contract.ts";
 import {
+  availabilityQuery,
   bookingIdParam,
   cancelBookingBody,
   createBookingBody,
@@ -161,6 +162,24 @@ export function createBookingRouter(deps: BookingRouterDeps): Router {
   const invalidInput = (res: Response, issues: unknown) => {
     res.status(400).json({ error: "Invalid input", issues });
   };
+
+  router.get(
+    "/calendars",
+    ...guard(READ_ROLES, async (_req, res, companyId) => {
+      if (!service.listCalendars) { res.status(503).json({ error: "Calendar discovery unavailable" }); return; }
+      res.json({ data: await service.listCalendars(companyId) });
+    }, false),
+  );
+
+  router.get(
+    "/availability",
+    ...guard(READ_ROLES, async (req, res, companyId) => {
+      const parsed = availabilityQuery.safeParse(req.query);
+      if (!parsed.success) { invalidInput(res, parsed.error.issues); return; }
+      if (!service.getAvailability) { res.status(503).json({ error: "Availability unavailable" }); return; }
+      res.json(await service.getAvailability(companyId, parsed.data));
+    }, false),
+  );
 
   router.get(
     "/bookings",
