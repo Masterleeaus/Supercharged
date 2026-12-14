@@ -37,7 +37,9 @@ test('assertKnowledgeScope refuses a missing company and a company the user does
   const body = source.slice(start, source.indexOf('\n}\n', start));
   assert.match(body, /companyId !== 'string' \|\| !UUID_PATTERN\.test/);
   assert.match(body, /throw new KnowledgeScopeError\('company_scope_required'\)/);
+  assert.match(body, /eq\(userCompanyMemberships\.userId, candidate\.userId\), eq\(userCompanyMemberships\.companyId, candidate\.companyId\)/);
   assert.match(body, /eq\(users\.companyId, candidate\.companyId\)/);
+  assert.match(body, /if \(!member && !legacy\)/);
   assert.match(body, /throw new KnowledgeScopeError\('scope_mismatch'\)/);
 });
 
