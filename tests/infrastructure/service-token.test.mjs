@@ -336,10 +336,12 @@ test('guard: rejects empty and non-string tenant selectors instead of coercing t
 });
 
 test('guard: normalizes signed tenant UUID and freezes the verified scope list', async () => {
-  const token = forge({ ...baseClaims(), cid: COMPANY.toUpperCase(), uid: 'user_7' });
-  const r = await run(guard().handler, fakeReq({ token, query: { companyId: COMPANY.toUpperCase() } }));
+  const company = 'abcdefab-1234-4abc-8def-abcdefabcdef';
+  const token = forge({ ...baseClaims(), cid: company.toUpperCase(), uid: 'user_7' });
+  const { handler } = guard({ isMember: async (userId, companyId) => userId === 'user_7' && companyId === company });
+  const r = await run(handler, fakeReq({ token, query: { companyId: company.toUpperCase() } }));
   assert.equal(r.nexted, true);
-  assert.equal(r.req.serviceAuth.companyId, COMPANY);
+  assert.equal(r.req.serviceAuth.companyId, company);
   assert.ok(Object.isFrozen(r.req.serviceAuth.scopes));
   assert.throws(() => r.req.serviceAuth.scopes.push('bookings.write'), TypeError);
 });
