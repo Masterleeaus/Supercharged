@@ -906,14 +906,24 @@
         "evidence": "Related owner issue #475; exact equivalent and duplication to be verified by A2."
       },
       "selected_canonical_implementation": "Pure evidence-bound clarification preparation; no voice integration.",
-      "assigned_agent": null,
-      "exclusive_claim": null,
+      "assigned_agent": "IMP-f0de0367-3700-430b-9720-618cc5a45dcb",
+      "exclusive_claim": {
+        "agent": "IMP-f0de0367-3700-430b-9720-618cc5a45dcb",
+        "issue": 870,
+        "branch": "agent/imp-f0de0367/870-call-qualification",
+        "paths": [
+          "tests/donors/call-qualification.test.mjs",
+          "tests/donors/support/call-qualification.mjs"
+        ],
+        "claimed_at_utc": "2026-12-15T22:21:40Z",
+        "expires_at_utc": "2026-12-16T01:21:40Z"
+      },
       "issue": 870,
       "related_issues": [
         475,
         330
       ],
-      "status": "DISCOVERED",
+      "status": "CLAIMED",
       "selection": {
         "stage": "PROVISIONAL_A1",
         "priority": "medium",
