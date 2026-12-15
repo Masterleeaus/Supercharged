@@ -70,18 +70,16 @@ test('today: nothing is ready until tenant-pinned checks pass, and every tool is
   assert.ok(r.toolsToFinish.every((t) => t.reasons.includes('tenant_check_pending')));
 });
 
-test('legacy sources keep Operations and Finance Administration blocked even with checks passed', () => {
+test('legacy sources keep Operations blocked even with checks passed; Finance Administration reads are canonical', () => {
   const r = mvpTeamReadiness(allLive, new Set(ALL_TOOLS));
   const byTeam = Object.fromEntries(r.teams.map((t) => [t.team, t]));
   assert.equal(byTeam.sales.ready, true);
   assert.equal(byTeam.operations.ready, false);
-  assert.equal(byTeam['finance-admin'].ready, false);
+  assert.equal(byTeam['finance-admin'].ready, true);
   assert.deepEqual(r.toolsToFinish, [
     { tool: 'availability.read', reasons: ['legacy_source'] },
     { tool: 'booking_requests.get', reasons: ['legacy_source'] },
     { tool: 'booking_requests.list', reasons: ['legacy_source'] },
-    { tool: 'invoices.list', reasons: ['legacy_source'] },
-    { tool: 'payments.list', reasons: ['legacy_source'] },
     { tool: 'users.list', reasons: ['legacy_source'] },
   ]);
   const brief = byTeam.operations.duties.find((d) => d.key === 'jobs-operations/field-daily-schedule-brief/morning-schedule-brief');

@@ -239,7 +239,7 @@ test('output has no secrets, gateway ids or personal contact fields', async () =
 
 test('input validation rejects unknown keys and bad values, naming fields only', async () => {
   const specs = specById(seededStore());
-  await assert.rejects(() => specs['invoices.list'].run(CO_A, { status: 'overdue' }), /invalid input: status/);
+  await assert.rejects(() => specs['invoices.list'].run(CO_A, { status: 'cancelled' }), /invalid input: status/);
   await assert.rejects(() => specs['booking_requests.list'].run(CO_A, { fromDate: '10/11/2026' }), /invalid input: fromDate/);
   await assert.rejects(() => specs['invoices.get'].run(CO_A, { id: '' }), /invalid input: id/);
   await assert.rejects(() => specs['payments.list'].run(CO_A, { sneaky: true }), /invalid input: sneaky/);
