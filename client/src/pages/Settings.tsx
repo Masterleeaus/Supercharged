@@ -30,6 +30,7 @@ import { usePluginStatus } from "@/hooks/use-plugin-status";
 import { AuthStorage } from "@/lib/auth-storage";
 import { TeamInvitations } from "@/components/team/TeamInvitations";
 import { TwoStepSettings } from "@/components/settings/TwoStepSettings";
+import { SmartTaskSettings } from "@/components/settings/SmartTaskSettings";
 import { useBranding } from "@/components/BrandingProvider";
 import {
   AlertDialog,
@@ -391,7 +392,7 @@ export default function Settings() {
       </div>
 
       <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
-        <TabsList data-testid="tabs-settings">
+        <TabsList className="h-auto flex-wrap justify-start gap-1" data-testid="tabs-settings">
           <TabsTrigger value="profile" data-testid="tab-profile">{t('settings.profile')}</TabsTrigger>
           <TabsTrigger value="kyc" data-testid="tab-kyc">
             <ShieldCheck className="h-4 w-4 mr-2" />
@@ -425,6 +426,7 @@ export default function Settings() {
             {t('team.tab', 'Team')}
           </TabsTrigger>
           {/* Notifications tab hidden */}
+          <TabsTrigger value="smart-tasks" data-testid="tab-smart-tasks">Smart Tasks</TabsTrigger>
           <TabsTrigger value="account" data-testid="tab-account">{t('settings.account')}</TabsTrigger>
         </TabsList>
 
@@ -634,6 +636,10 @@ export default function Settings() {
 
         <TabsContent value="team" className="space-y-6">
           <TeamInvitations />
+        </TabsContent>
+
+        <TabsContent value="smart-tasks" className="space-y-6">
+          <SmartTaskSettings />
         </TabsContent>
 
         <TabsContent value="account" className="space-y-6">

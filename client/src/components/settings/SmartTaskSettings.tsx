@@ -1,0 +1,111 @@
+import { useEffect, useRef, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { apiRequest, ApiError } from "@/lib/queryClient";
+import { AuthStorage } from "@/lib/auth-storage";
+import { checkedWorkspaceAuthorization, workspaceActorId } from "@/lib/workspace-company-request";
+import { OVERDUE_TASK_PATH, checkedOverdueTask, checkedOverdueChange, nextOverdueAction, overdueChangePayload, type OverdueTaskView } from "@/lib/overdue-task-settings";
+
+type CompanyList={activeCompanyId:string|null;companies:Array<{id:string;role:string|null}>};
+
+function message(error:unknown):string{
+  if(error instanceof ApiError){
+    if(error.status===403)return "Your current company permissions do not allow this change.";
+    if(error.status===409)return "Settings changed. Reload and confirm the current settings.";
+    if(error.status===503)return "Smart Task settings are unavailable. Check your business calendar and try again.";
+  }
+  return "Settings could not be verified. Reload before making another change.";
+}
+
+function OverdueOutcome({companyId,actorId}:{companyId:string;actorId:string}){
+  const [confirmation,setConfirmation]=useState<OverdueTaskView|null>(null);
+  const [busy,setBusy]=useState(false);
+  const [notice,setNotice]=useState("");
+  const [error,setError]=useState("");
+  const [sessionValid,setSessionValid]=useState(true);
+  const running=useRef(false);
+  const scope={expectedCompanyId:companyId,expectedActorId:actorId};
+  function verifySession(){checkedWorkspaceAuthorization(AuthStorage.getAuthHeader(),companyId,actorId);}
+  async function read(){
+    verifySession();
+    const response=await apiRequest("GET",OVERDUE_TASK_PATH,undefined,scope);
+    const payload:unknown=await response.json();
+    verifySession();
+    return checkedOverdueTask(payload,companyId);
+  }
+  const query=useQuery({queryKey:["overdue-task-settings",companyId,actorId],queryFn:read,retry:false,staleTime:0,refetchOnMount:"always",refetchOnWindowFocus:true});
+  useEffect(()=>{
+    const sync=()=>{
+      try{checkedWorkspaceAuthorization(AuthStorage.getAuthHeader(),companyId,actorId);setSessionValid(true);}
+      catch{setSessionValid(false);setConfirmation(null);setNotice("");}
+    };
+    sync();
+    window.addEventListener("storage",sync);window.addEventListener("focus",sync);
+    return()=>{window.removeEventListener("storage",sync);window.removeEventListener("focus",sync);};
+  },[companyId,actorId]);
+  const current=sessionValid&&query.isSuccess?query.data:null;
+  const action=current?nextOverdueAction(current):null;
+  const locked=busy||query.isFetching||!sessionValid;
+  async function confirm(){
+    if(!confirmation||locked||running.current)return;
+    running.current=true;setBusy(true);setNotice("");setError("");
+    try{
+      const fresh=await read();
+      const body=overdueChangePayload(confirmation,fresh);
+      verifySession();
+      const response=await apiRequest("PUT",OVERDUE_TASK_PATH,body,scope);
+      const payload:unknown=await response.json();
+      verifySession();
+      const result=checkedOverdueChange(payload,fresh,body);
+      setNotice(result.state==="paused"?"Overdue invoice check paused.":"Overdue invoice check scheduled.");
+    }catch(e){setError(message(e));}
+    finally{
+      setConfirmation(null);
+      try{await query.refetch();}finally{running.current=false;setBusy(false);}
+    }
+  }
+  return <Card className="space-y-4 p-4 md:p-6" data-testid="overdue-task-settings">
+    <div className="space-y-1">
+      <h2 className="text-lg font-semibold">Overdue invoice check</h2>
+      <p className="text-sm text-muted-foreground">Each morning at 9 am in your business calendar timezone, check overdue invoices and create an internal task for your team when review is needed. No customer messages, payments or AI usage.</p>
+    </div>
+    {!sessionValid&&<p role="alert">Your company or user session changed. Reload Settings before continuing.</p>}
+    {query.isPending&&<p role="status">Checking saved settings…</p>}
+    {query.isError&&<p role="alert" className="text-destructive">{message(query.error)}</p>}
+    {error&&<p role="alert" className="text-destructive">{error}</p>}
+    {notice&&sessionValid&&<p role="status">{notice}</p>}
+    {current&&<div className="space-y-2">
+      <p className="font-medium">{current.state==="active"?(current.scheduleRegistered?(current.rolloutEnabled?"Scheduled":"Configured — execution disabled"):"Not scheduled — pause before restarting"):current.state==="paused"?"Paused":current.state==="cancelled"?"Cancelled":"Not enabled"}</p>
+      {current.scheduleRegistered&&<p className="text-sm">Daily at 9 am · {current.timezone}</p>}
+      {!current.rolloutEnabled&&<p className="text-sm text-muted-foreground">This automation is not enabled for your business yet. You can still pause a saved schedule.</p>}
+    </div>}
+    <div className="flex flex-wrap gap-2">
+      {action&&!confirmation&&<Button disabled={locked} onClick={()=>{if(current){setConfirmation(current);setError("");setNotice("");}}}>{action==="pause"?"Pause check":"Enable check"}</Button>}
+      <Button variant="outline" disabled={locked} onClick={()=>{setConfirmation(null);setNotice("");setError("");void query.refetch();}}>Reload settings</Button>
+    </div>
+    {confirmation&&sessionValid&&<div className="space-y-3 rounded-md border p-3">
+      <p className="font-medium">{nextOverdueAction(confirmation)==="pause"?"Pause the daily check?":"Enable the daily check?"}</p>
+      <p className="text-sm text-muted-foreground">{nextOverdueAction(confirmation)==="pause"?"Future scheduled checks will stop. Existing staff tasks remain available.":"The server will use your existing business calendar timezone. It will only create internal review tasks; it will never contact customers."}</p>
+      <div className="flex flex-wrap gap-2">
+        <Button disabled={locked||!current||JSON.stringify(current)!==JSON.stringify(confirmation)} onClick={()=>void confirm()}>{busy?"Saving…":"Confirm"}</Button>
+        <Button variant="outline" disabled={busy} onClick={()=>setConfirmation(null)}>Cancel</Button>
+      </div>
+      {current&&JSON.stringify(current)!==JSON.stringify(confirmation)&&<p role="alert">Settings changed. Cancel and review the new settings.</p>}
+    </div>}
+  </Card>;
+}
+
+export function SmartTaskSettings(){
+  const companies=useQuery({queryKey:["/api/auth/companies"],queryFn:async()=>{
+    const response=await apiRequest("GET","/api/auth/companies");
+    return response.json() as Promise<CompanyList>;
+  },retry:false,staleTime:0,refetchOnMount:"always",refetchOnWindowFocus:true});
+  if(companies.isPending||companies.isFetching)return <p role="status">Checking company access…</p>;
+  if(companies.isError)return <div className="space-y-3"><p role="alert">Company access unavailable.</p><Button onClick={()=>void companies.refetch()}>Try again</Button></div>;
+  const active=companies.data?.companies.find(c=>c.id===companies.data?.activeCompanyId);
+  if(!active||!["owner","admin"].includes(active.role??""))return <p role="alert">A company owner or administrator is required to manage Smart Tasks.</p>;
+  let actorId:string;
+  try{actorId=workspaceActorId(AuthStorage.getAuthHeader(),active.id);}catch{return <p role="alert">Your session changed. Reload Settings.</p>;}
+  return <section className="space-y-4"><div><h1 className="text-xl font-semibold">Smart Tasks</h1><p className="text-sm text-muted-foreground">Choose business outcomes and review exactly what each automation will do before enabling it.</p></div><OverdueOutcome key={active.id+":"+actorId} companyId={active.id} actorId={actorId}/></section>;
+}
