@@ -379,17 +379,25 @@
       "claim_timestamp": "2026-12-15T21:04:19.134Z",
       "claim_expiry": "2026-12-16T00:04:19.134Z",
       "issue": 853,
-      "pull_request": null,
+      "pull_request": 863,
       "destination_files": [
         "docs/architecture/UNIVERSAL_ENGINE_RUNTIME.md",
         "docs/architecture/engine-contract/v1.json",
         "docs/architecture/engine-contract/fixtures-v1.json"
       ],
       "integration_boundaries": "Both agents agree; no single agent changes shared contract unilaterally",
-      "status": "CLAIMED",
-      "test_evidence": [],
+      "status": "REVIEW",
+      "test_evidence": [
+        {
+          "head": "dfe0a6e8d9ee572baa309a80d17a4c11a0242002",
+          "result": "16/16 structural fixture cases passed limited in-session schema-keyword checker; independent Draft 2020-12 validators, cross-runtime transport and digest vectors not executed; 13 semantic scenarios specified",
+          "scope": "proposal only, awaiting PHP ACK and independent review"
+        }
+      ],
       "blockers": [
-        "Post-MVP #473 GO; contract #853 agreement required for dependent work; CAS claim and exact file claim required before implementation."
+        "Exact contract revision must be acknowledged by PHP lead before dependent implementation",
+        "Independent full schema validation and digest vectors outstanding",
+        "Post-MVP #473 GO for production implementation/activation"
       ]
     },
     {
