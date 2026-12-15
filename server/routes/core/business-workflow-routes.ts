@@ -11,7 +11,7 @@ import { suggestStarter } from "../../modules/business/onboarding-starter.mjs";
 import { planQuoteTransition } from "../../modules/business/quote-lifecycle.mjs";
 import { createCatalogueQuote, quoteProjection } from "../../modules/business/quote-create-store.mjs";
 import { bindBookingCustomer, createQuoteForBooking, createJobWithBookingVisit, lockQuoteForTransition } from "../../modules/business/booking-quote-store.mjs";
-import { createJobVisit, assignJobVisit, changeJobVisit, changeWorkOrder } from "../../modules/business/job-visit-store.mjs";
+import { createJobVisit, assignJobVisit, changeJobVisit, changeWorkOrder, getJobVisitPage } from "../../modules/business/job-visit-store.mjs";
 import { createServiceInvoice, changeServiceInvoice, recordServicePayment } from "../../modules/business/service-invoice-store.mjs";
 
 const uuid = z.string().uuid();
@@ -111,6 +111,9 @@ export function registerBusinessWorkflowRoutes(app: Express): void {
   register("get","/jobs",input(empty),async(c,co)=>(await c.query('SELECT '+jobColumns+' FROM work_orders WHERE company_id=$1 ORDER BY updated_at DESC,id DESC LIMIT 100',[co])).rows);
   register("patch","/jobs/:jobId/status",input(jobId,z.object({status:jobStatus}).strict()),(c,co,i)=>changeWorkOrder(c,co,i.jobId,i.status),"business.job.transition");
   register("get","/jobs/:jobId/visits",input(jobId),async(c,co,i)=>(await c.query('SELECT '+visitColumns+' FROM visits WHERE company_id=$1 AND work_order_id=$2 ORDER BY scheduled_start,id LIMIT 100',[co,i.jobId])).rows);
+  register("get","/jobs/:jobId/visit-page",req=>({...checked(jobId,req.params),...checked(z.object({
+    offset:z.string().regex(/^(?:0|[1-9][0-9]{0,5})$/).transform(Number).refine(v=>v<=100000&&v%100===0).optional(),
+  }).strict(),req.query)}),(c,co,i)=>getJobVisitPage(c,co,i.jobId,i.offset??0));
   register("post","/jobs/:jobId/visits",input(jobId,z.object({start:date,end:date}).strict()),(c,co,i)=>createJobVisit(c,co,i.jobId,i.start,i.end),"business.visit.create");
   register("patch","/jobs/:jobId/visits/:visitId/assignment",input(visitId,z.object({userId:uuid}).strict()),(c,co,i)=>assignJobVisit(c,co,i.jobId,i.visitId,i.userId),"business.visit.assign");
   register("patch","/jobs/:jobId/visits/:visitId/status",input(visitId,z.object({status:visitStatus,completionNote:z.string().trim().min(1).max(4000).nullable().optional()}).strict()),(c,co,i)=>changeJobVisit(c,co,i.jobId,i.visitId,i.status,i.completionNote??null),"business.visit.transition");
