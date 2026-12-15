@@ -611,6 +611,83 @@
     {
       "name": "approved action uncertain outcome",
       "expected": "unknown_outcome; reconcile via canonical journal, no blind retry"
+    },
+    {
+      "name": "Titan Prime parity: mismatched capability/version or manifest identity",
+      "expected": "invalid_output; no effect"
+    },
+    {
+      "name": "Titan Prime parity: unbound bridge",
+      "expected": "unavailable; no fallback to unapproved engine"
+    }
+  ],
+  "digestVectors": [
+    {
+      "name": "empty object",
+      "value": {},
+      "canonical": "{}",
+      "sha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+    },
+    {
+      "name": "ordered keys",
+      "value": {
+        "b": 2,
+        "a": 1
+      },
+      "canonical": "{\"a\":1,\"b\":2}",
+      "sha256": "43258cff783fe7036d8a43033f830adfc60ec037382473548ac742b888292777"
+    }
+  ],
+  "rawJsonCases": [
+    {
+      "name": "duplicate top-level",
+      "raw": "{\"a\":1,\"a\":2}",
+      "valid": false
+    },
+    {
+      "name": "escaped equivalent nested key",
+      "raw": "{\"nested\":{\"a\":1,\"\\u0061\":2}}",
+      "valid": false
+    },
+    {
+      "name": "same key separate objects",
+      "raw": "{\"a\":{\"x\":1},\"b\":{\"x\":2}}",
+      "valid": true
+    },
+    {
+      "name": "unsafe integer",
+      "raw": "{\"a\":9007199254740992}",
+      "valid": false
+    },
+    {
+      "name": "exponent lexeme",
+      "raw": "{\"a\":1e0}",
+      "valid": false
+    },
+    {
+      "name": "negative zero",
+      "raw": "{\"a\":-0}",
+      "valid": false
+    },
+    {
+      "name": "fractional lexeme",
+      "raw": "{\"a\":1.0}",
+      "valid": false
+    },
+    {
+      "name": "overflow",
+      "raw": "{\"a\":1e309}",
+      "valid": false
+    },
+    {
+      "name": "unpaired surrogate",
+      "raw": "{\"a\":\"\\ud800\"}",
+      "valid": false
+    },
+    {
+      "name": "trailing bytes",
+      "raw": "{}{}",
+      "valid": false
     }
   ]
 }
