@@ -774,13 +774,13 @@
         "claimed_at_utc": "2026-12-15T23:18:01.932Z",
         "expires_at_utc": "2026-12-16T02:18:01.932Z",
         "pr": 875,
-        "head_sha": "fae7c515cfddef89b44344328b73eddb66ab3af1"
+        "head_sha": "9c531d5cb84e0158a84617fde7b168706175475f"
       },
       "issue": 871,
       "related_issues": [
         706
       ],
-      "status": "IMPLEMENTING",
+      "status": "REVIEW",
       "selection": {
         "stage": "PROVISIONAL_A1",
         "priority": "high",
@@ -798,12 +798,12 @@
       "implementation_evidence": {
         "scope": "Isolated preparation only; no runtime activation",
         "pr": 875,
-        "head_sha": "fae7c515cfddef89b44344328b73eddb66ab3af1",
-        "tests": "Node 22.16.0 22 passed, 0 failed/skipped; exact local/remote file hashes match",
+        "head_sha": "9c531d5cb84e0158a84617fde7b168706175475f",
+        "tests": "Node 22.16.0 23/23; reproduced prior same-revision cross-job recommendation; repaired mandatory jobId binding and verified both exact remote/local blobs",
         "benchmark": "10000 x 20 workers in 2416.1 ms; zero model/provider calls by construction",
         "fabric": "Native exception; #865 unreleased",
         "licence": "Independent behavioral implementation; no donor code copied",
-        "remaining": "Exact-head CI, independent review; mounted acceptance and activation under #706 after #473 GO"
+        "remaining": "Fresh exact-head CI and independent acceptance; #706 mounted workflow after #473 GO"
       }
     },
     {
