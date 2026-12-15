@@ -241,7 +241,9 @@
         "#792 requires #473 MVP GO; #473 remains open",
         "Native integration register absent on main at inspected path; Agent 1 owns distinct intent capability",
         "Historical nested source and licence checks incomplete"
-      ]
+      ],
+      "assessment_pull_request": 850,
+      "assessment_commit": "1f6920c4258a817175bbb866521ba3e73e948a89"
     }
   ]
 }
