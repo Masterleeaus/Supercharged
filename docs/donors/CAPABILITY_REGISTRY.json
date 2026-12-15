@@ -739,13 +739,15 @@
           "tests/donors/support/dispatch-eligibility.mjs"
         ],
         "claimed_at_utc": "2026-12-15T22:21:25Z",
-        "expires_at_utc": "2026-12-16T01:21:25Z"
+        "expires_at_utc": "2026-12-16T01:21:25Z",
+        "pr": 875,
+        "head_sha": "fae7c515cfddef89b44344328b73eddb66ab3af1"
       },
       "issue": 871,
       "related_issues": [
         706
       ],
-      "status": "CLAIMED",
+      "status": "REVIEW",
       "selection": {
         "stage": "PROVISIONAL_A1",
         "priority": "high",
@@ -759,6 +761,16 @@
         "licence": "No donor copying without rights verification",
         "fabric": "Native exception; no verified applicable Fabric tool",
         "date": "2026-12-16"
+      },
+      "implementation_evidence": {
+        "scope": "Isolated preparation only; no runtime activation",
+        "pr": 875,
+        "head_sha": "fae7c515cfddef89b44344328b73eddb66ab3af1",
+        "tests": "Node 22.16.0 22 passed, 0 failed/skipped; exact local/remote file hashes match",
+        "benchmark": "10000 x 20 workers in 2416.1 ms; zero model/provider calls by construction",
+        "fabric": "Native exception; #865 unreleased",
+        "licence": "Independent behavioral implementation; no donor code copied",
+        "remaining": "Exact-head CI, independent review; mounted acceptance and activation under #706 after #473 GO"
       }
     },
     {
