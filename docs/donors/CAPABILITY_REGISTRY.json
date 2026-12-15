@@ -625,6 +625,21 @@
             "packages/titan-platform/src/ported/titan-reliability/recovery-fencing-token.ts"
           ],
           "inspection": "Representative actual source read; no donor tests or deep host equivalence assessment this pass."
+        },
+        {
+          "archive": "titan-business-ops-monica-historical-preservation.zip",
+          "location": "/Google Drive/100GB Storage/ChatGPT Library Migration/MASTER Software/Preserved Source Archives",
+          "file_id": "external-gdrive:account:106564342764121692689:file:1o5XcRprb64bYR9NJae0K3iRoVxhoYZip",
+          "sha256": "9d2f6fe228fb4ffa13da824ca320e4630011f8822e057131efb1a0878e7cecb7",
+          "language": "TypeScript",
+          "version": "Titan-Business-Ops-Pass21-TITAN-PLATFORM-CONVERGENCE-DELTA.zip",
+          "inspection": "Verified object and actual source; advisory consumed-token membership check only. Existing idempotency must remain authoritative.",
+          "source_paths": [
+            "packages/titan-platform/src/ported/titan-reliability/recovery-plan-replay-guard.ts"
+          ],
+          "object_sha256": [
+            "b7447362e2bebf53c6c7dfc6b5b5f060e64975108d7225121e26a5830f046f16"
+          ]
         }
       ],
       "existing_supercharged": {
@@ -1524,6 +1539,334 @@
         "pathway": "Native exception candidate; no verified Fabric capability as of this pass.",
         "release_scope": "A2 confirm; optional additions post-MVP",
         "next": "A2 compare exact existing services and tests, consolidate overlaps and verify licence."
+      }
+    },
+    {
+      "id": "events.feed.causal-projection",
+      "name": "Causal operational feed projection",
+      "description": "Preserve canonical event/operation/correlation lineage and separate presentation ownership; compare existing activity feed and outbox.",
+      "aliases": [],
+      "domain": "events",
+      "donor_implementations": [
+        {
+          "archive": "titan-business-ops-monica-historical-preservation.zip",
+          "location": "/Google Drive/100GB Storage/ChatGPT Library Migration/MASTER Software/Preserved Source Archives",
+          "file_id": "external-gdrive:account:106564342764121692689:file:1o5XcRprb64bYR9NJae0K3iRoVxhoYZip",
+          "sha256": "9d2f6fe228fb4ffa13da824ca320e4630011f8822e057131efb1a0878e7cecb7",
+          "language": "TypeScript",
+          "version": "Titan-Business-Ops-Pass21-TITAN-PLATFORM-CONVERGENCE-DELTA.zip",
+          "inspection": "Manifest object bytes verified by SHA256; representative source and exports read; no tests run. TS ports use @ts-nocheck; some quarantined.",
+          "source_paths": [
+            "packages/titan-platform/src/ported/titan-runtime/feed/feed-causality.ts",
+            "packages/titan-platform/src/ported/titan-runtime/feed/feed-source-ownership.ts"
+          ],
+          "object_sha256": [
+            "30270c18458ca6d435bb891368457a3d43da40ece011b1b9f85c613f091f5864",
+            "7572e286075007af3a3a11440f477a3ea01b1b25cf49e9b9d8243257513b111d"
+          ]
+        }
+      ],
+      "existing_supercharged": {
+        "paths": [
+          "server/workforce/runtime/activity-feed.ts"
+        ],
+        "evidence": "Current repository tree confirms path; exact functional gap to be established by A2."
+      },
+      "selected_canonical_implementation": null,
+      "assigned_agent": null,
+      "exclusive_claim": null,
+      "issue": null,
+      "related_issues": [
+        196
+      ],
+      "status": "DISCOVERED",
+      "selection": {
+        "stage": "PROVISIONAL_A1",
+        "priority": "high",
+        "rationale": "Preserve canonical event/operation/correlation lineage and separate presentation ownership; compare existing activity feed and outbox.",
+        "pathway": "Native exception candidate; no verified Fabric release in catalogue.",
+        "release_scope": "A2 verify; additions post-MVP",
+        "next": "Compare equivalent and consolidate related selections before issue creation; verify dependencies/licence/tests."
+      }
+    },
+    {
+      "id": "events.feed.presentation-dedup",
+      "name": "Repeated feed entry collapse",
+      "description": "Presentation-only collapse window and deduplication keys; never suppress canonical event, approval or audit evidence.",
+      "aliases": [],
+      "domain": "events",
+      "donor_implementations": [
+        {
+          "archive": "titan-business-ops-monica-historical-preservation.zip",
+          "location": "/Google Drive/100GB Storage/ChatGPT Library Migration/MASTER Software/Preserved Source Archives",
+          "file_id": "external-gdrive:account:106564342764121692689:file:1o5XcRprb64bYR9NJae0K3iRoVxhoYZip",
+          "sha256": "9d2f6fe228fb4ffa13da824ca320e4630011f8822e057131efb1a0878e7cecb7",
+          "language": "TypeScript",
+          "version": "Titan-Business-Ops-Pass21-TITAN-PLATFORM-CONVERGENCE-DELTA.zip",
+          "inspection": "Manifest object bytes verified by SHA256; representative source and exports read; no tests run. TS ports use @ts-nocheck; some quarantined.",
+          "source_paths": [
+            "packages/titan-platform/src/ported/titan-runtime/feed/feed-deduplication.ts"
+          ],
+          "object_sha256": [
+            "21ae497a0d39281da25d80e213d8d09c798bc12a4368e2afeb33cc87d2fe2889"
+          ]
+        }
+      ],
+      "existing_supercharged": {
+        "paths": [
+          "server/workforce/runtime/activity-feed.ts"
+        ],
+        "evidence": "Current repository tree confirms path; exact functional gap to be established by A2."
+      },
+      "selected_canonical_implementation": null,
+      "assigned_agent": null,
+      "exclusive_claim": null,
+      "issue": null,
+      "related_issues": [
+        196
+      ],
+      "status": "DISCOVERED",
+      "selection": {
+        "stage": "PROVISIONAL_A1",
+        "priority": "medium",
+        "rationale": "Presentation-only collapse window and deduplication keys; never suppress canonical event, approval or audit evidence.",
+        "pathway": "Native exception candidate; no verified Fabric release in catalogue.",
+        "release_scope": "A2 verify; additions post-MVP",
+        "next": "Compare equivalent and consolidate related selections before issue creation; verify dependencies/licence/tests."
+      }
+    },
+    {
+      "id": "events.notification.delivery-replay",
+      "name": "Notification delivery replay protection",
+      "description": "Delivery fingerprints and leased/delivered/failed state; compare canonical outbox/idempotency, do not import second delivery store.",
+      "aliases": [],
+      "domain": "events",
+      "donor_implementations": [
+        {
+          "archive": "titan-business-ops-monica-historical-preservation.zip",
+          "location": "/Google Drive/100GB Storage/ChatGPT Library Migration/MASTER Software/Preserved Source Archives",
+          "file_id": "external-gdrive:account:106564342764121692689:file:1o5XcRprb64bYR9NJae0K3iRoVxhoYZip",
+          "sha256": "9d2f6fe228fb4ffa13da824ca320e4630011f8822e057131efb1a0878e7cecb7",
+          "language": "TypeScript",
+          "version": "Titan-Business-Ops-Pass21-TITAN-PLATFORM-CONVERGENCE-DELTA.zip",
+          "inspection": "Manifest object bytes verified by SHA256; representative source and exports read; no tests run. TS ports use @ts-nocheck; some quarantined.",
+          "source_paths": [
+            "packages/titan-platform/src/ported/titan-runtime/feed/feed-delivery-replay-guard.ts"
+          ],
+          "object_sha256": [
+            "87a5417deae213b97a5c9cfb94789998d8f498540410ada6d84aa9577cc1c140"
+          ]
+        }
+      ],
+      "existing_supercharged": {
+        "paths": [
+          "server/modules/inbox/outbox-dispatcher.ts"
+        ],
+        "evidence": "Current repository tree confirms path; exact functional gap to be established by A2."
+      },
+      "selected_canonical_implementation": null,
+      "assigned_agent": null,
+      "exclusive_claim": null,
+      "issue": null,
+      "related_issues": [
+        196
+      ],
+      "status": "DISCOVERED",
+      "selection": {
+        "stage": "PROVISIONAL_A1",
+        "priority": "high",
+        "rationale": "Delivery fingerprints and leased/delivered/failed state; compare canonical outbox/idempotency, do not import second delivery store.",
+        "pathway": "Native exception candidate; no verified Fabric release in catalogue.",
+        "release_scope": "A2 verify; additions post-MVP",
+        "next": "Compare equivalent and consolidate related selections before issue creation; verify dependencies/licence/tests."
+      }
+    },
+    {
+      "id": "events.feed.human-decision-routing",
+      "name": "Human decision surface projection",
+      "description": "Route presentation among feed, approval queue and review surfaces; no new permission authority.",
+      "aliases": [],
+      "domain": "events",
+      "donor_implementations": [
+        {
+          "archive": "titan-business-ops-monica-historical-preservation.zip",
+          "location": "/Google Drive/100GB Storage/ChatGPT Library Migration/MASTER Software/Preserved Source Archives",
+          "file_id": "external-gdrive:account:106564342764121692689:file:1o5XcRprb64bYR9NJae0K3iRoVxhoYZip",
+          "sha256": "9d2f6fe228fb4ffa13da824ca320e4630011f8822e057131efb1a0878e7cecb7",
+          "language": "TypeScript",
+          "version": "Titan-Business-Ops-Pass21-TITAN-PLATFORM-CONVERGENCE-DELTA.zip",
+          "inspection": "Manifest object bytes verified by SHA256; representative source and exports read; no tests run. TS ports use @ts-nocheck; some quarantined.",
+          "source_paths": [
+            "packages/titan-platform/src/ported/titan-runtime/feed/feed-human-decision-routing.ts"
+          ],
+          "object_sha256": [
+            "65738ff88b93f584b21197b4f74339ff52ee7be67df27e738637c74a49b6f78f"
+          ]
+        }
+      ],
+      "existing_supercharged": {
+        "paths": [
+          "server/modules/approvals/approval-view.ts"
+        ],
+        "evidence": "Current repository tree confirms path; exact functional gap to be established by A2."
+      },
+      "selected_canonical_implementation": null,
+      "assigned_agent": null,
+      "exclusive_claim": null,
+      "issue": null,
+      "related_issues": [
+        474
+      ],
+      "status": "DISCOVERED",
+      "selection": {
+        "stage": "PROVISIONAL_A1",
+        "priority": "medium",
+        "rationale": "Route presentation among feed, approval queue and review surfaces; no new permission authority.",
+        "pathway": "Native exception candidate; no verified Fabric release in catalogue.",
+        "release_scope": "A2 verify; additions post-MVP",
+        "next": "Compare equivalent and consolidate related selections before issue creation; verify dependencies/licence/tests."
+      }
+    },
+    {
+      "id": "offline.assignment.restart",
+      "name": "Offline assignment restart reconciliation",
+      "description": "Assignment envelope and restart reconciliation; compare existing offline outbox and canonical schedule authority.",
+      "aliases": [],
+      "domain": "offline",
+      "donor_implementations": [
+        {
+          "archive": "titan-business-ops-monica-historical-preservation.zip",
+          "location": "/Google Drive/100GB Storage/ChatGPT Library Migration/MASTER Software/Preserved Source Archives",
+          "file_id": "external-gdrive:account:106564342764121692689:file:1o5XcRprb64bYR9NJae0K3iRoVxhoYZip",
+          "sha256": "9d2f6fe228fb4ffa13da824ca320e4630011f8822e057131efb1a0878e7cecb7",
+          "language": "TypeScript",
+          "version": "Titan-Business-Ops-Pass21-TITAN-PLATFORM-CONVERGENCE-DELTA.zip",
+          "inspection": "Manifest object bytes verified by SHA256; representative source and exports read; no tests run. TS ports use @ts-nocheck; some quarantined.",
+          "source_paths": [
+            "packages/titan-platform/src/ported/titan-workforce/scheduling/assignment-offline-restart-runtime.ts"
+          ],
+          "object_sha256": [
+            "f745edb40b7076c628b1362dc7a01eb26d5ce740bcb64f4f60ec3026f5d05e16"
+          ]
+        }
+      ],
+      "existing_supercharged": {
+        "paths": [
+          "server/engines/interaction/offline/command-outbox.ts"
+        ],
+        "evidence": "Current repository tree confirms path; exact functional gap to be established by A2."
+      },
+      "selected_canonical_implementation": null,
+      "assigned_agent": null,
+      "exclusive_claim": null,
+      "issue": null,
+      "related_issues": [
+        794
+      ],
+      "status": "DISCOVERED",
+      "selection": {
+        "stage": "PROVISIONAL_A1",
+        "priority": "high",
+        "rationale": "Assignment envelope and restart reconciliation; compare existing offline outbox and canonical schedule authority.",
+        "pathway": "Native exception candidate; no verified Fabric release in catalogue.",
+        "release_scope": "A2 verify; additions post-MVP",
+        "next": "Compare equivalent and consolidate related selections before issue creation; verify dependencies/licence/tests."
+      }
+    },
+    {
+      "id": "workforce.schedule.conflict-evaluation",
+      "name": "Workforce scheduling conflict evaluation",
+      "description": "Conflict evaluation and escalation candidates; consolidate with assignment skill/capacity and existing authorization.",
+      "aliases": [],
+      "domain": "workforce",
+      "donor_implementations": [
+        {
+          "archive": "titan-business-ops-monica-historical-preservation.zip",
+          "location": "/Google Drive/100GB Storage/ChatGPT Library Migration/MASTER Software/Preserved Source Archives",
+          "file_id": "external-gdrive:account:106564342764121692689:file:1o5XcRprb64bYR9NJae0K3iRoVxhoYZip",
+          "sha256": "9d2f6fe228fb4ffa13da824ca320e4630011f8822e057131efb1a0878e7cecb7",
+          "language": "TypeScript",
+          "version": "Titan-Business-Ops-Pass21-TITAN-PLATFORM-CONVERGENCE-DELTA.zip",
+          "inspection": "Manifest object bytes verified by SHA256; representative source and exports read; no tests run. TS ports use @ts-nocheck; some quarantined.",
+          "source_paths": [
+            "packages/titan-platform/src/ported/titan-workforce/scheduling/workforce-scheduling-conflict-evaluator.ts",
+            "packages/titan-platform/src/ported/titan-workforce/scheduling/scheduling-approval-escalation-runtime.ts"
+          ],
+          "object_sha256": [
+            "3dc44b9daa8804e3d262b93893c6e68993676cbd307c927cf9b5bf278967033d",
+            "b3ec79c3b89a22cb8ea55526ad4ff696fdc8a70b0cda90a44588f996ecca1601"
+          ]
+        }
+      ],
+      "existing_supercharged": {
+        "paths": [
+          "server/workforce/smart-tasks/calendar-recovery.ts"
+        ],
+        "evidence": "Current repository tree confirms path; exact functional gap to be established by A2."
+      },
+      "selected_canonical_implementation": null,
+      "assigned_agent": null,
+      "exclusive_claim": null,
+      "issue": null,
+      "related_issues": [
+        706
+      ],
+      "status": "DISCOVERED",
+      "selection": {
+        "stage": "PROVISIONAL_A1",
+        "priority": "high",
+        "rationale": "Conflict evaluation and escalation candidates; consolidate with assignment skill/capacity and existing authorization.",
+        "pathway": "Native exception candidate; no verified Fabric release in catalogue.",
+        "release_scope": "A2 verify; additions post-MVP",
+        "next": "Compare equivalent and consolidate related selections before issue creation; verify dependencies/licence/tests."
+      }
+    },
+    {
+      "id": "offline.restart.evidence",
+      "name": "Restart checkpoints and recovery evidence",
+      "description": "Scoped restart checkpoint and continuity evidence; do not import alternate database/authority; compare existing recovery, offline retry and fencing.",
+      "aliases": [],
+      "domain": "offline",
+      "donor_implementations": [
+        {
+          "archive": "titan-business-ops-monica-historical-preservation.zip",
+          "location": "/Google Drive/100GB Storage/ChatGPT Library Migration/MASTER Software/Preserved Source Archives",
+          "file_id": "external-gdrive:account:106564342764121692689:file:1o5XcRprb64bYR9NJae0K3iRoVxhoYZip",
+          "sha256": "9d2f6fe228fb4ffa13da824ca320e4630011f8822e057131efb1a0878e7cecb7",
+          "language": "TypeScript",
+          "version": "Titan-Business-Ops-Pass21-TITAN-PLATFORM-CONVERGENCE-DELTA.zip",
+          "inspection": "Manifest object bytes verified by SHA256; representative source and exports read; no tests run. TS ports use @ts-nocheck; some quarantined.",
+          "source_paths": [
+            "packages/titan-platform/src/ported/titan-offline/restart-checkpoint.ts",
+            "packages/titan-platform/src/ported/titan-offline/restart-evidence-ledger.ts"
+          ],
+          "object_sha256": [
+            "7b7be189d2c8d815fcb153cd24eaebac1872edaee63cb0199c7299fbd5997f9a",
+            "03c4cec7e71820bc8161be2eca90bbd741df1b055a19300a1a3b0b8f64af7408"
+          ]
+        }
+      ],
+      "existing_supercharged": {
+        "paths": [
+          "server/workforce/runtime/recovery.ts"
+        ],
+        "evidence": "Current repository tree confirms path; exact functional gap to be established by A2."
+      },
+      "selected_canonical_implementation": null,
+      "assigned_agent": null,
+      "exclusive_claim": null,
+      "issue": null,
+      "related_issues": [
+        794
+      ],
+      "status": "DISCOVERED",
+      "selection": {
+        "stage": "PROVISIONAL_A1",
+        "priority": "high",
+        "rationale": "Scoped restart checkpoint and continuity evidence; do not import alternate database/authority; compare existing recovery, offline retry and fencing.",
+        "pathway": "Native exception candidate; no verified Fabric release in catalogue.",
+        "release_scope": "A2 verify; additions post-MVP",
+        "next": "Compare equivalent and consolidate related selections before issue creation; verify dependencies/licence/tests."
       }
     }
   ]
