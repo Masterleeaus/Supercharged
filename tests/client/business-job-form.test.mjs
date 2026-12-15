@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {jobPath,visitPath,assignmentPayload,visitInterval,visitStatusPayload,jobActions,visitActions,staffSearchPath,eligibleStaff,selectedStaffAssignment} from '../../client/src/lib/business-job-form.ts';
+import {jobPath,visitPath,assignmentPayload,visitInterval,visitStatusPayload,jobActions,visitActions,staffSearchPath,eligibleStaff,selectedStaffAssignment,jobVisitPagePath,validatedJobVisitPage} from '../../client/src/lib/business-job-form.ts';
 const A='11111111-1111-4111-8111-111111111111', B='22222222-2222-4222-8222-222222222222';
 test('paths and assignment validate canonical identifiers',()=>{
  assert.equal(jobPath(A,'visits'),'/api/desk/business/jobs/'+A+'/visits');
@@ -64,4 +64,16 @@ test('recovery actions expose normal parent steps for persisted advanced assigne
   assert.deepEqual(jobActions('draft',[row],false),[]);
  }
  assert.ok(!jobActions('draft',[{status:'cancelled',assignedUserId:A}]).includes('scheduled'));
+});
+
+test('visit pages validate scope, complete-page length, and server eligibility independently of the page size',()=>{
+ const rows=Array.from({length:100},(_,i)=>({id:'00000000-0000-4000-8000-'+String(i+1000).padStart(12,'0'),companyId:A,workOrderId:B,status:'completed'}));
+ const p={companyId:A,jobId:B,jobStatus:'in_progress',total:100,offset:0,rows,actions:['completed','cancelled']};
+ assert.equal(jobVisitPagePath(B,100),'/api/desk/business/jobs/'+B+'/visit-page?offset=100');
+ assert.deepEqual(validatedJobVisitPage(p,A,B,0).actions,['completed','cancelled']);
+ assert.deepEqual(validatedJobVisitPage({...p,total:101,actions:[]},A,B,0).actions,[]);
+ const tail={...p,total:101,offset:100,rows:[{...rows[0],status:'scheduled'}],actions:[]};
+ assert.deepEqual(validatedJobVisitPage(tail,A,B,100).rows,tail.rows);
+ for(const patch of [{companyId:B},{jobId:A},{offset:100},{total:99},{rows:[...rows.slice(0,99),rows[0]]},{actions:['complete']},{actions:['completed','completed']}])assert.throws(()=>validatedJobVisitPage({...p,...patch},A,B,0),/unavailable/);
+ assert.throws(()=>jobVisitPagePath(B,1),/page/);
 });
