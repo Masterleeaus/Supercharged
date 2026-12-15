@@ -243,8 +243,8 @@
         ],
         "evidence": "Current store/form inspected: single-service snapshot, exact BigInt tax/total; no observed multi-option cost/margin guard. #658/#672 merged."
       },
-      "selected_canonical_implementation": "Provisional hybrid after MVP GO: preserve quote authority and exact minor-unit arithmetic; recover PHP cost and margin policies with strict validation and conservative floor rounding; recover native package scopes where useful. Finish historical/native comparison and licence check first.",
-      "assigned_agent": null,
+      "selected_canonical_implementation": "Provisional original PHP MarginApprovalService + Decimal via governed shared PHP runtime; preserve native quote/approval authority and exact monetary wire representation. Selectively adapt only unsafe or incompatible boundaries. #859 pilot is pure policy, #792 canonical quoting remains post-MVP.",
+      "assigned_agent": "php-runtime-recovery-lead",
       "exclusive_claim": null,
       "claim_timestamp": null,
       "claim_expiry": null,
@@ -258,15 +258,168 @@
           "command": "php tests/run.php",
           "result": "45 passed, 0 failed, exit 0 after required view fixtures extracted",
           "scope": "Original donor standalone suite only"
+        },
+        {
+          "command": "Local PHP 8.4.24 persistent CLI pipe benchmark (original MarginApprovalService + Decimal, 100 warmups, 10,000 sequential measured requests)",
+          "result": "p50 0.0317 ms; p95 0.0603 ms; 26875 req/s; RSS 9792 kB; 50 cold process p50 8.595 ms/p95 11.6692 ms; 10154 total verified responses",
+          "scope": "Local experiment; not frozen contract, production sandbox, gateway, or broker"
         }
       ],
       "blockers": [
         "#792 requires #473 MVP GO; #473 remains open",
         "Native integration register absent on main at inspected path; Agent 1 owns distinct intent capability",
-        "Historical nested source and licence checks incomplete"
+        "Historical nested source and licence checks incomplete",
+        "Shared contract #853 awaiting gateway/native lead ACK; #856/#859 post-MVP; no active implementation lease."
       ],
       "assessment_pull_request": 850,
-      "assessment_commit": "1f6920c4258a817175bbb866521ba3e73e948a89"
+      "assessment_commit": "1f6920c4258a817175bbb866521ba3e73e948a89",
+      "selected_runtime": "PHP (provisional; contract, licence and isolation pending)",
+      "related_issues": [
+        792,
+        859,
+        856,
+        853
+      ]
+    },
+    {
+      "id": "runtime.engine.php",
+      "name": "Persistent shared PHP execution runtime",
+      "description": "Private worker pool, reviewed dependency groups, validation and resource supervision; no canonical data authority",
+      "aliases": [],
+      "domain": "runtime",
+      "sub_capabilities": [],
+      "donor_implementations": [],
+      "existing_supercharged": {
+        "paths": [],
+        "evidence": "Existing #735/#710/#364/#196 infrastructure must be reused; exact path comparison pending."
+      },
+      "selected_canonical_implementation": null,
+      "selected_runtime": null,
+      "assigned_agent": "php-runtime-recovery-lead",
+      "exclusive_claim": null,
+      "claim_timestamp": null,
+      "claim_expiry": null,
+      "issue": 856,
+      "pull_request": null,
+      "destination_files": [],
+      "integration_boundaries": "Private worker pool, reviewed dependency groups, validation and resource supervision; no canonical data authority",
+      "status": "DISCOVERED",
+      "test_evidence": [],
+      "blockers": [
+        "Post-MVP #473 GO; contract #853 agreement required for dependent work; CAS claim and exact file claim required before implementation."
+      ]
+    },
+    {
+      "id": "runtime.engine.import",
+      "name": "Static donor import and dependency analysis",
+      "description": "Quarantine, source/dependency inventories, proposed manifests and scaffolding; no automatic execution",
+      "aliases": [],
+      "domain": "runtime",
+      "sub_capabilities": [],
+      "donor_implementations": [],
+      "existing_supercharged": {
+        "paths": [],
+        "evidence": "Existing #735/#710/#364/#196 infrastructure must be reused; exact path comparison pending."
+      },
+      "selected_canonical_implementation": null,
+      "selected_runtime": null,
+      "assigned_agent": "php-runtime-recovery-lead",
+      "exclusive_claim": null,
+      "claim_timestamp": null,
+      "claim_expiry": null,
+      "issue": 857,
+      "pull_request": null,
+      "destination_files": [],
+      "integration_boundaries": "Quarantine, source/dependency inventories, proposed manifests and scaffolding; no automatic execution",
+      "status": "DISCOVERED",
+      "test_evidence": [],
+      "blockers": [
+        "Post-MVP #473 GO; contract #853 agreement required for dependent work; CAS claim and exact file claim required before implementation."
+      ]
+    },
+    {
+      "id": "runtime.engine.contract",
+      "name": "Versioned universal engine execution contract",
+      "description": "Both agents agree; no single agent changes shared contract unilaterally",
+      "aliases": [],
+      "domain": "runtime",
+      "sub_capabilities": [],
+      "donor_implementations": [],
+      "existing_supercharged": {
+        "paths": [],
+        "evidence": "Existing #735/#710/#364/#196 infrastructure must be reused; exact path comparison pending."
+      },
+      "selected_canonical_implementation": null,
+      "selected_runtime": null,
+      "assigned_agent": null,
+      "exclusive_claim": null,
+      "claim_timestamp": null,
+      "claim_expiry": null,
+      "issue": 853,
+      "pull_request": null,
+      "destination_files": [],
+      "integration_boundaries": "Both agents agree; no single agent changes shared contract unilaterally",
+      "status": "DISCOVERED",
+      "test_evidence": [],
+      "blockers": [
+        "Post-MVP #473 GO; contract #853 agreement required for dependent work; CAS claim and exact file claim required before implementation."
+      ]
+    },
+    {
+      "id": "runtime.engine.gateway",
+      "name": "Universal engine gateway and approved executable catalogue",
+      "description": "Extend native catalogue; validate and dispatch approved capability; no worker infrastructure",
+      "aliases": [],
+      "domain": "runtime",
+      "sub_capabilities": [],
+      "donor_implementations": [],
+      "existing_supercharged": {
+        "paths": [],
+        "evidence": "Existing #735/#710/#364/#196 infrastructure must be reused; exact path comparison pending."
+      },
+      "selected_canonical_implementation": null,
+      "selected_runtime": null,
+      "assigned_agent": "gateway-native-integration-lead",
+      "exclusive_claim": null,
+      "claim_timestamp": null,
+      "claim_expiry": null,
+      "issue": 854,
+      "pull_request": null,
+      "destination_files": [],
+      "integration_boundaries": "Extend native catalogue; validate and dispatch approved capability; no worker infrastructure",
+      "status": "DISCOVERED",
+      "test_evidence": [],
+      "blockers": [
+        "Post-MVP #473 GO; contract #853 agreement required for dependent work; CAS claim and exact file claim required before implementation."
+      ]
+    },
+    {
+      "id": "runtime.engine.broker",
+      "name": "Governed data and action broker",
+      "description": "Canonical scoped reads/actions/approvals/receipts only",
+      "aliases": [],
+      "domain": "runtime",
+      "sub_capabilities": [],
+      "donor_implementations": [],
+      "existing_supercharged": {
+        "paths": [],
+        "evidence": "Existing #735/#710/#364/#196 infrastructure must be reused; exact path comparison pending."
+      },
+      "selected_canonical_implementation": null,
+      "selected_runtime": null,
+      "assigned_agent": "gateway-native-integration-lead",
+      "exclusive_claim": null,
+      "claim_timestamp": null,
+      "claim_expiry": null,
+      "issue": 855,
+      "pull_request": null,
+      "destination_files": [],
+      "integration_boundaries": "Canonical scoped reads/actions/approvals/receipts only",
+      "status": "DISCOVERED",
+      "test_evidence": [],
+      "blockers": [
+        "Post-MVP #473 GO; contract #853 agreement required for dependent work; CAS claim and exact file claim required before implementation."
+      ]
     }
   ]
 }
