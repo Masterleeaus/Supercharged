@@ -25,6 +25,11 @@ function version(value: unknown): number {
   return value;
 }
 
+function generation(value: unknown): string {
+  if (typeof value !== 'string' || !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(value)) return invalid();
+  return value;
+}
+
 /** Native owner settings. Reuse 0056's query builders on the actual pinned pg
  * client, not a new pool or a nested transaction that could commit the role lock.
  * The shared staff advisory lock also serializes leave with booking writes. */
@@ -55,31 +60,37 @@ export function registerStaffSettingsRoutes(app: Express, deps: { pool: Pool; au
 
   app.get(prefix + '/hours', deps.authenticate, scoped(async (db, co, staff, req) => {
     noQuery(req); emptyBody(req);
-    return (await bookingQueries.staffHoursRow(db, co, staff))[0] ?? null;
+    return (await bookingQueries.staffHoursSettingsRow(db, co, staff))[0] ?? null;
   }));
   app.put(prefix + '/hours', deps.authenticate, scoped(async (db, co, staff, req) => {
     noQuery(req);
-    const { expectedVersion, ...input } = plain(req.body);
+    const { expectedVersion, expectedGeneration, ...input } = plain(req.body);
     const expected = expectedVersion === null ? null : version(expectedVersion);
+    const lifetime = expected === null && expectedGeneration === null ? null : generation(expectedGeneration);
+    if ((expected === null) !== (lifetime === null)) invalid();
     const hours = validateStaffHoursInput(input);
     await bookingQueries.lockStaff(db, co, staff);
-    const current = (await bookingQueries.staffHoursRow(db, co, staff))[0];
-    if ((current?.version ?? null) !== expected) throw new ChatbotError('Staff hours changed, reload and try again', 409);
-    const rows = expected === null
-      ? await bookingQueries.upsertStaffHours(db, co, staff, hours, new Date())
-      : await bookingQueries.updateStaffHoursAtVersion(db, co, staff, hours, expected, new Date());
+    const current = (await bookingQueries.staffHoursSettingsRow(db, co, staff, true))[0];
+    if ((current?.version ?? null) !== expected || (current?.generation ?? null) !== lifetime) throw new ChatbotError('Staff hours changed, reload and try again', 409);
+    if (expected === null) {
+      const rows = await bookingQueries.insertStaffHoursIfAbsent(db, co, staff, hours, new Date());
+      if (rows.length !== 1) throw new ChatbotError('Staff hours changed, reload and try again', 409);
+      return rows[0];
+    }
+    const rows = await bookingQueries.updateStaffHoursAtVersion(db, co, staff, hours, expected, new Date());
     if (rows.length !== 1) throw new ChatbotError('Staff hours changed, reload and try again', 409);
-    return rows[0];
+    return { ...rows[0], generation: lifetime };
   }));
   app.delete(prefix + '/hours', deps.authenticate, scoped(async (db, co, staff, req) => {
     noQuery(req);
     const body = plain(req.body);
-    if (Object.keys(body).length !== 1) invalid();
+    if (Object.keys(body).length !== 2) invalid();
     const expected = version(body.expectedVersion);
+    const lifetime = generation(body.expectedGeneration);
     await bookingQueries.lockStaff(db, co, staff);
-    const current = (await bookingQueries.staffHoursRow(db, co, staff))[0];
+    const current = (await bookingQueries.staffHoursSettingsRow(db, co, staff, true))[0];
     if (!current) return { removed: false };
-    if (current.version !== expected) throw new ChatbotError('Staff hours changed, reload and try again', 409);
+    if (current.version !== expected || current.generation !== lifetime) throw new ChatbotError('Staff hours changed, reload and try again', 409);
     return { removed: (await bookingQueries.deleteStaffHours(db, co, staff)).length === 1 };
   }));
   app.get(prefix + '/time-off', deps.authenticate, scoped(async (db, co, staff, req) => {
