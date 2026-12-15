@@ -592,6 +592,22 @@
           "object_sha256": [
             "b4c0c63a0a01928b5233eca889949ca90aebc9a5706b1863fd5426e724af08c6"
           ]
+        },
+        {
+          "archive": "titan-zero-agent3-hatchet-pass20-v0.20.0-CUMULATIVE.zip",
+          "location": "/Google Drive/100GB Storage/ChatGPT Library - Complete Archive",
+          "file_id": "external-gdrive:account:106564342764121692689:file:1w0XqUPcstlvLTxkf97Lpl5YBNPFDjQCX",
+          "sha256": "cebc5b9df3e7b44da167336ea01c15e1f47634b03574afd58c1844772dd0796c",
+          "language": "JavaScript",
+          "inspection": "Source prefix inspected: read-only reconciliation, requires scoped authority, absent provider result is not proof of nonexecution, bounded nonretryable uncertain error. Alternative evidence for #867 only; no scheduler or transport import. Strict page completeness must not be optional.",
+          "source_paths": [
+            "canonical-release/repo-overlay/services/workforce/src/agent3/titan-hatchet-run-reconciler.mjs",
+            "canonical-release/repo-overlay/services/workforce/src/agent3/titan-hosted-error-response.mjs"
+          ],
+          "object_sha256": [
+            "745f0ee994e4d372dabd0145cb503091058118d8ea8f2d22b3b366e0aaf0a135",
+            "95cef768007dcb30a35c8c7ee004c7140abdd9a58b3e2355a03faa0434ff7cbf"
+          ]
         }
       ],
       "existing_supercharged": {
@@ -2569,6 +2585,174 @@
         "pathway": "Potential native exception; no verified Fabric release. A2 confirm.",
         "release_scope": "Post-MVP additions only",
         "next": "A2 compare current host, validate licence, exact scope, security and tests."
+      }
+    },
+    {
+      "id": "workforce.execution.lock-order",
+      "name": "Nested execution lock-order guard",
+      "description": "AsyncLocalStorage tracks active exclusive placement scope and rejects nested acquisition before deadlock. Assess whether existing canonical runtime locks need this; process-local guard is not distributed locking or permission authority.",
+      "aliases": [],
+      "domain": "workforce",
+      "donor_implementations": [
+        {
+          "archive": "titan-zero-agent3-hatchet-pass20-v0.20.0-CUMULATIVE.zip",
+          "location": "/Google Drive/100GB Storage/ChatGPT Library - Complete Archive",
+          "file_id": "external-gdrive:account:106564342764121692689:file:1w0XqUPcstlvLTxkf97Lpl5YBNPFDjQCX",
+          "sha256": "cebc5b9df3e7b44da167336ea01c15e1f47634b03574afd58c1844772dd0796c",
+          "language": "JavaScript",
+          "inspection": "Actual archive and representative source inspected; no execution or licence clearance.",
+          "source_paths": [
+            "canonical-release/repo-overlay/services/workforce/src/agent3/titan-hosted-lock-order.mjs"
+          ],
+          "object_sha256": [
+            "77c58fa4bd0d5221f75f99cc7c4589c4c5f6adf09d557cb4dcb1e4a01558a77f"
+          ]
+        }
+      ],
+      "existing_supercharged": {
+        "evidence": "Existing related issue #196; functional gap and scope to be verified by A2."
+      },
+      "selected_canonical_implementation": null,
+      "assigned_agent": null,
+      "exclusive_claim": null,
+      "issue": null,
+      "related_issues": [
+        196
+      ],
+      "status": "DISCOVERED",
+      "selection": {
+        "stage": "PROVISIONAL_A1",
+        "priority": "high",
+        "rationale": "AsyncLocalStorage tracks active exclusive placement scope and rejects nested acquisition before deadlock. Assess whether existing canonical runtime locks need this; process-local guard is not distributed locking or permission authority.",
+        "pathway": "Potential native exception; Fabric catalogue not certified. A2 must justify and confirm rights.",
+        "release_scope": "Optional additions post-MVP; existing MVP gap only if independently established.",
+        "next": "A2 compare existing code, consolidate dependencies, validate licence and tests."
+      }
+    },
+    {
+      "id": "interface.workflow.run-status-reconciliation",
+      "name": "Workflow run-status reconciliation",
+      "description": "Bounded polling and cancellation tokens for workflow run status. Do not infer completion from changed last_run; check exact run ID, company and terminal evidence; cancel in-flight responses before cache writes. Reference pattern only until rights confirmed.",
+      "aliases": [],
+      "domain": "interface",
+      "donor_implementations": [
+        {
+          "archive": "titan-zero-workforce-data-machine-pass99-v0.3.97-source.zip",
+          "location": "/Google Drive/100GB Storage/ChatGPT Library Migration",
+          "file_id": "external-gdrive:account:106564342764121692689:file:17PFj1z9e0bY8FVA7Rh8aAmDbZFiOMDyH",
+          "sha256": "03b3e4b600f098cd2069c07c82b9ac09f906cd87aa8e5eda7f652b5a0449d8a6",
+          "language": "JavaScript",
+          "inspection": "Actual source inspected; WordPress/TanStack dependencies; mixed third-party provenance, reference only until rights verified.",
+          "source_paths": [
+            "titan-zero-workforce/inc/Core/Admin/Pages/Pipelines/assets/react/hooks/useFlowReconciliation.js"
+          ],
+          "object_sha256": [
+            "a64a99e7ecef2c0fb7b8f97f643348cd90f7a1de0e54a0920fa39127e5fa45b0"
+          ]
+        }
+      ],
+      "existing_supercharged": {
+        "evidence": "Existing related issue #474; functional gap and scope to be verified by A2."
+      },
+      "selected_canonical_implementation": null,
+      "assigned_agent": null,
+      "exclusive_claim": null,
+      "issue": null,
+      "related_issues": [
+        474
+      ],
+      "status": "DISCOVERED",
+      "selection": {
+        "stage": "PROVISIONAL_A1",
+        "priority": "medium",
+        "rationale": "Bounded polling and cancellation tokens for workflow run status. Do not infer completion from changed last_run; check exact run ID, company and terminal evidence; cancel in-flight responses before cache writes. Reference pattern only until rights confirmed.",
+        "pathway": "Potential native exception; Fabric catalogue not certified. A2 must justify and confirm rights.",
+        "release_scope": "Optional additions post-MVP; existing MVP gap only if independently established.",
+        "next": "A2 compare existing code, consolidate dependencies, validate licence and tests."
+      }
+    },
+    {
+      "id": "interface.pwa.install-lifecycle",
+      "name": "PWA installation lifecycle",
+      "description": "Capture install event early, show install prompt only on user gesture, clear consumed prompt, provide platform-specific manual guidance. Verify existing shell and real browser compatibility; no second app.",
+      "aliases": [],
+      "domain": "interface",
+      "donor_implementations": [
+        {
+          "archive": "titan-zero-mobile-apps-1.8.99-install-ready-pass94.zip",
+          "location": "/Google Drive/100GB Storage/ChatGPT Library Migration",
+          "file_id": "external-gdrive:account:106564342764121692689:file:1ywHfb0BgyoxeY_J-y6MQVygOt1Dhn-Vz",
+          "sha256": "a7f9160a5105ec79ca4810e5ea33dc4d152e41c2ac6997c2c0c6abf9ff37c654",
+          "language": "JavaScript",
+          "inspection": "Actual archive and source prefixes inspected; no browser/runtime tests or licence clearance.",
+          "source_paths": [
+            "titan-zero-mobile-apps/apps/titan/install.js"
+          ],
+          "object_sha256": [
+            "e3b11dcb9930318279eb94a7a2686b0434fb0f9a5c8efc5129138a6756f835f6"
+          ]
+        }
+      ],
+      "existing_supercharged": {
+        "evidence": "Existing related issue #790; functional gap and scope to be verified by A2."
+      },
+      "selected_canonical_implementation": null,
+      "assigned_agent": null,
+      "exclusive_claim": null,
+      "issue": null,
+      "related_issues": [
+        790
+      ],
+      "status": "DISCOVERED",
+      "selection": {
+        "stage": "PROVISIONAL_A1",
+        "priority": "medium",
+        "rationale": "Capture install event early, show install prompt only on user gesture, clear consumed prompt, provide platform-specific manual guidance. Verify existing shell and real browser compatibility; no second app.",
+        "pathway": "Potential native exception; Fabric catalogue not certified. A2 must justify and confirm rights.",
+        "release_scope": "Optional additions post-MVP; existing MVP gap only if independently established.",
+        "next": "A2 compare existing code, consolidate dependencies, validate licence and tests."
+      }
+    },
+    {
+      "id": "events.notification.role-reminder-policy",
+      "name": "Role-specific opt-in mobile reminders",
+      "description": "Explicit opt-in, role-scoped reminder categories and burst limits. Existing notification authority and delivery dedup remain canonical; localStorage keyed by pathname is insufficient for tenant/account isolation, background delivery unverified.",
+      "aliases": [],
+      "domain": "events",
+      "donor_implementations": [
+        {
+          "archive": "titan-zero-mobile-apps-1.8.99-install-ready-pass94.zip",
+          "location": "/Google Drive/100GB Storage/ChatGPT Library Migration",
+          "file_id": "external-gdrive:account:106564342764121692689:file:1ywHfb0BgyoxeY_J-y6MQVygOt1Dhn-Vz",
+          "sha256": "a7f9160a5105ec79ca4810e5ea33dc4d152e41c2ac6997c2c0c6abf9ff37c654",
+          "language": "JavaScript",
+          "inspection": "Actual archive and source prefixes inspected; no browser/runtime tests or licence clearance.",
+          "source_paths": [
+            "titan-zero-mobile-apps/apps/titan/reminders.js"
+          ],
+          "object_sha256": [
+            "2504a4e9a08f0f7bf77dc5145bb94df3658c781c0069dd4a92f486efef8c88d6"
+          ]
+        }
+      ],
+      "existing_supercharged": {
+        "evidence": "Existing related issue #794; functional gap and scope to be verified by A2."
+      },
+      "selected_canonical_implementation": null,
+      "assigned_agent": null,
+      "exclusive_claim": null,
+      "issue": null,
+      "related_issues": [
+        794
+      ],
+      "status": "DISCOVERED",
+      "selection": {
+        "stage": "PROVISIONAL_A1",
+        "priority": "medium",
+        "rationale": "Explicit opt-in, role-scoped reminder categories and burst limits. Existing notification authority and delivery dedup remain canonical; localStorage keyed by pathname is insufficient for tenant/account isolation, background delivery unverified.",
+        "pathway": "Potential native exception; Fabric catalogue not certified. A2 must justify and confirm rights.",
+        "release_scope": "Optional additions post-MVP; existing MVP gap only if independently established.",
+        "next": "A2 compare existing code, consolidate dependencies, validate licence and tests."
       }
     }
   ]
