@@ -102,6 +102,137 @@
       "integration_boundaries": "Server-owned scoped capability catalogue, no new authority, no model or mutations.",
       "status": "IMPLEMENTING",
       "test_evidence": []
+    },
+    {
+      "id": "commercial.quote.cost-and-margin-policy",
+      "name": "Cost-aware quote pricing and margin approval policy",
+      "description": "Evidenced line costs, target-margin prices, post-discount profit, safe discount and approval/block outcomes for canonical quote options.",
+      "aliases": [
+        "Titan Financial Engine",
+        "Good Better Best",
+        "Budget Standard Premium",
+        "quote costing",
+        "margin floor",
+        "safe discount",
+        "target margin"
+      ],
+      "domain": "commercial",
+      "sub_capabilities": [
+        {
+          "id": "commercial.quote.cost-lines",
+          "name": "Cost line aggregation",
+          "boundary": "Cost inputs and rounding; no catalogue writes",
+          "owner": null
+        },
+        {
+          "id": "commercial.quote.margin-policy",
+          "name": "Margin and discount guard",
+          "boundary": "Pure policy; native approvals authoritative",
+          "owner": null
+        },
+        {
+          "id": "commercial.quote.options",
+          "name": "Package composition",
+          "boundary": "Distinct scope, canonical quote versions and acceptance #792",
+          "owner": null
+        }
+      ],
+      "donor_implementations": [
+        {
+          "archive": "Titan Financial Engine Master v0.4.0.zip",
+          "location": "/MASTER Software/Masters/Operations/Titan Financial Engine",
+          "sha256": "8c36b99bea0970e412682a222a264abc0d9e673910b8bf46d5548f68462db06f",
+          "source_paths": [
+            "System/Commercial/Services/QuoteCostService.php",
+            "System/Commercial/Services/MarginApprovalService.php",
+            "System/Commercial/Services/QuoteOptionBuilder.php",
+            "System/Calculating/Engines/MarginProfitabilityEngine.php",
+            "System/Calculating/Support/Decimal.php",
+            "tests/run.php"
+          ],
+          "language": "PHP",
+          "version": "0.4.0",
+          "inspection": "Actual code inspected; original standalone 45/45 passed. Laravel not verified; licence unresolved.",
+          "unique_features": [
+            "six-decimal quantity and line rounding",
+            "separate blocked and approval_required thresholds",
+            "safe discount ceiling",
+            "ordered target-margin options with staged tax rounding"
+          ]
+        },
+        {
+          "archive": "Titan-Zero-CANONICAL-MERGE84-OWNER-DIRECTED-2026-09-21.zip",
+          "location": "/Google Drive/100GB Storage/Library Codebase Backups - 2026-11-03",
+          "sha256": "b0c73340c827556be1c487fbbe919593a80b693da38fff45436b408525c90ac7",
+          "source_paths": [
+            "packages/domain/src/pricing.ts",
+            "apps/web/lib/pricing/cleaning-pricing.ts",
+            "apps/web/lib/pricing/cleaning-packages.ts"
+          ],
+          "language": "TypeScript",
+          "version": "Merge84",
+          "inspection": "Actual code inspected; margin >=1 returns cost, uses Number/Math.round; no inspected cost-margin approval guard. Tests not run.",
+          "unique_features": [
+            "hourly/fixed packages",
+            "minimum charges, frequency discounts, travel, deposits"
+          ]
+        },
+        {
+          "archive": "TZ-INTERFACE-RUNTIME-CUMULATIVE-SUBGOAL-FINAL.zip",
+          "location": "/Google Drive/100GB Storage/Library Codebase Backups - 2026-11-03",
+          "sha256": "decf28b36bd64478a824a4ef4371d356756e8a9b0e7ecff3b8a123f3a60e63ca",
+          "source_paths": [
+            "packages/domain/src/pricing.ts",
+            "apps/web/lib/pricing/cleaning-pricing.ts",
+            "apps/web/lib/pricing/cleaning-packages.ts"
+          ],
+          "language": "TypeScript",
+          "version": "cumulative final",
+          "inspection": "Paths located; content equivalence and tests pending.",
+          "unique_features": []
+        },
+        {
+          "archive": "Interaction-engine repository",
+          "location": "Masterleeaus/Interaction-engine",
+          "source_paths": [
+            "src/Engines/BusinessIntelligence/Implementations/FinancialInsightEngine.php"
+          ],
+          "language": "PHP",
+          "version": "b05f4fda4e80771bb7308935cf25d0a69a4b7e08",
+          "inspection": "Search excerpt shows constant gross/net margin; not equivalent verified costing. Decision Engine search found no margin match; not exhaustive.",
+          "unique_features": []
+        }
+      ],
+      "existing_supercharged": {
+        "paths": [
+          "server/modules/business/quote-create-store.mjs",
+          "server/modules/business/service-pricing.mjs",
+          "client/src/lib/business-quote-form.ts"
+        ],
+        "evidence": "Current store/form inspected: single-service snapshot, exact BigInt tax/total; no observed multi-option cost/margin guard. #658/#672 merged."
+      },
+      "selected_canonical_implementation": "Provisional hybrid after MVP GO: preserve quote authority and exact minor-unit arithmetic; recover PHP cost and margin policies with strict validation and conservative floor rounding; recover native package scopes where useful. Finish historical/native comparison and licence check first.",
+      "assigned_agent": null,
+      "exclusive_claim": null,
+      "claim_timestamp": null,
+      "claim_expiry": null,
+      "issue": 792,
+      "pull_request": null,
+      "destination_files": [],
+      "integration_boundaries": "Post-MVP #792/#707; existing quote and approval authority. Exact paths only after release and claim checks.",
+      "status": "BLOCKED",
+      "test_evidence": [
+        {
+          "command": "php tests/run.php",
+          "result": "45 passed, 0 failed, exit 0 after required view fixtures extracted",
+          "scope": "Original donor standalone suite only"
+        }
+      ],
+      "blockers": [
+        "#792 requires #473 MVP GO; #473 remains open",
+        "Native integration register absent on main at inspected path; Agent 1 owns distinct intent capability",
+        "Historical nested source and licence checks incomplete"
+      ]
     }
   ]
 }
