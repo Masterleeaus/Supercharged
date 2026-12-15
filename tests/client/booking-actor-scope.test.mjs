@@ -1,0 +1,29 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { checkedWorkspaceAuthorization, workspaceActorId } from "../../client/src/lib/workspace-company-request.ts";
+const A="11111111-1111-4111-8111-111111111111",B="22222222-2222-4222-8222-222222222222";
+const token=(companyId,userId)=>"Bearer e30."+Buffer.from(JSON.stringify({companyId,userId})).toString("base64url")+".sig";
+test("a same-company user switch is a different booking session, including after an in-flight read",()=>{
+ const before=token(A,"owner-a"), actor=workspaceActorId(before,A);
+ assert.equal(checkedWorkspaceAuthorization(before,A,actor),before);
+ assert.throws(()=>checkedWorkspaceAuthorization(token(A,"owner-b"),A,actor),/session changed/);
+ assert.throws(()=>checkedWorkspaceAuthorization(token(B,"owner-a"),A,actor),/session changed/);
+ assert.throws(()=>checkedWorkspaceAuthorization(null,A,actor),/session changed/);
+});
+test("the existing booking workspace propagates the pinned actor to all booking reads and mutations",()=>{
+ const source=path=>readFileSync(new URL("../../client/src/"+path,import.meta.url),"utf8");
+ const page=source("pages/BusinessBookingsPage.tsx");
+ const staff=source("components/business/StaffBookingSettings.tsx");
+ const initial=source("components/business/InitialCalendarSetup.tsx");
+ for(const key of ["booking-calendars","booking-services","booking-staff","booking-list","booking-availability"])assert.ok(page.includes('queryKey:["'+key+'",companyId,actorId'));
+ assert.ok(page.includes("expectedActorId:actorId,idempotencyKey:op.key"));
+ assert.ok(page.includes('key={active.id+":"+actorId}'));
+ assert.ok(page.includes("if(!scopeValid)return"));
+ assert.ok(page.includes("<InitialCalendarSetup companyId={companyId} actorId={actorId}"));
+ assert.ok(staff.includes("expectedActorId:actorId"));
+ assert.ok(staff.includes('["staff-booking-hours",companyId,actorId,staff.id]'));
+ assert.ok(staff.includes("checkedWorkspaceAuthorization(AuthStorage.getAuthHeader(),companyId,actorId)"));
+ assert.ok(initial.includes("const expectedActorId=actorId"));
+ assert.ok(!initial.includes("actor.current"));
+});

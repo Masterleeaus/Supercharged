@@ -6,7 +6,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { apiRequest } from "@/lib/queryClient";
 import { AuthStorage } from "@/lib/auth-storage";
-import { workspaceActorId, checkedWorkspaceAuthorization } from "@/lib/workspace-company-request";
+import { checkedWorkspaceAuthorization } from "@/lib/workspace-company-request";
 
 const DAYS = ["Monday","Tuesday","Wednesday","Thursday","Friday","Saturday","Sunday"];
 type Hours = {day:number; enabled:boolean; start:string; end:string};
@@ -19,7 +19,7 @@ function parseResult(body:unknown,companyId:string):Result {
   return data;
 }
 
-export function InitialCalendarSetup({companyId,onReady}:{companyId:string;onReady:(id:number|null)=>void}) {
+export function InitialCalendarSetup({companyId,actorId,onReady}:{companyId:string;actorId:string;onReady:(id:number|null)=>void}) {
   const [name,setName]=useState("Business hours");
   const [timezone,setTimezone]=useState(()=>Intl.DateTimeFormat().resolvedOptions().timeZone||"UTC");
   const [hours,setHours]=useState<Hours[]>(()=>DAYS.map((_,i)=>({day:i+1,enabled:i<5,start:"09:00",end:"17:00"})));
@@ -27,11 +27,9 @@ export function InitialCalendarSetup({companyId,onReady}:{companyId:string;onRea
   const [confirmed,setConfirmed]=useState(false);
   const [error,setError]=useState("");
   const sending=useRef(false);
-  const actor=useRef<string|null>(null);
   const mutation=useMutation({
     mutationFn:async(body:{version:number;name:string;timezone:string;hours:{day:number;start:string;end:string}[];bufferMinutes:number})=>{
-      const expectedActorId=actor.current;
-      if(!expectedActorId)throw new Error("Session unavailable.");
+      const expectedActorId=actorId;
       const res=await apiRequest("POST","/api/desk/business/onboarding/calendar",body,{expectedCompanyId:companyId,expectedActorId});
       const result=parseResult(await res.json(),companyId);
       checkedWorkspaceAuthorization(AuthStorage.getAuthHeader(),companyId,expectedActorId);
@@ -47,9 +45,7 @@ export function InitialCalendarSetup({companyId,onReady}:{companyId:string;onRea
     event.preventDefault();
     if(sending.current||!confirmed)return;
     try{
-      const actorId=workspaceActorId(AuthStorage.getAuthHeader(),companyId);
-      if(actor.current&&actor.current!==actorId)throw new Error("Your session changed. Reload the workspace.");
-      actor.current=actorId;
+      checkedWorkspaceAuthorization(AuthStorage.getAuthHeader(),companyId,actorId);
       const active=hours.filter(h=>h.enabled);
       if(!name.trim()||!timezone.trim()||!/^\d+$/.test(buffer)||Number(buffer)>240||active.some(h=>!h.start||!h.end||h.start>=h.end))throw new Error("Check the calendar name, timezone, working hours and buffer.");
       sending.current=true;setError("");

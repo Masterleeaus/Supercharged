@@ -12,6 +12,7 @@ import { createControlState } from '../../server/workforce/runtime/controls.ts';
 import { createMemoryRunStore, createTeam } from '../../server/workforce/runtime/index.ts';
 import { NIGHTLY_JOB_ID } from '../../server/workforce/runtime/reconcile-schedule.ts';
 import { RETENTION_JOB_ID } from '../../server/workforce/runtime/retention.ts';
+import { OVERDUE_SWEEP_JOB_ID, OVERDUE_SWEEP_OWNER, OVERDUE_SWEEP_INTERVAL_MS } from '../../server/workforce/smart-tasks/overdue-sweep.ts';
 import { StoreUnavailableError } from '../../server/workforce/runtime/store.ts';
 
 const CO = 'co-1';
@@ -186,5 +187,59 @@ test('stop is safe to call twice', async () => {
   resetCompanySweepsForTests();
   const result = await startWorkforceRuntime(baseDeps({ startTimer: true, tickMs: 60_000 }));
   result.stop();
+  result.stop();
+});
+
+test('startup registers overdue sweep only with explicit trusted configuration and uses existing scheduler', async () => {
+  resetCompanySweepsForTests();
+  const baseline=await startWorkforceRuntime(baseDeps());
+  assert.equal(baseline.jobs.includes(OVERDUE_SWEEP_JOB_ID),false);
+  baseline.stop();
+  let clock=NOW, enabled=false, pages=0;
+  const logger=recordingLogger();
+  const overdueSweep={
+    companyDb:{async query(sql,values){pages++;assert.match(sql,/FROM public\.companies/);assert.deepEqual(values,[null,64]);return {rows:[],rowCount:0};}},
+    pool:{async connect(){assert.fail('empty registry must not open tenant connection');}},
+    enabled:()=>enabled,
+    authorize:async()=>{assert.fail('no company means no authorization call');},
+  };
+  const result=await startWorkforceRuntime(baseDeps({overdueSweep,logger,now:()=>clock}));
+  assert.ok(result.runtime);
+  assert.ok(result.jobs.includes(OVERDUE_SWEEP_JOB_ID));
+  assert.equal(result.scheduler.list(OVERDUE_SWEEP_OWNER).filter(job=>job.id===OVERDUE_SWEEP_JOB_ID).length,1);
+  await result.scheduler.tick();
+  assert.equal(pages,0);
+  enabled=true;clock=new Date(clock.getTime()+OVERDUE_SWEEP_INTERVAL_MS);
+  await result.scheduler.tick();
+  assert.equal(pages,1);
+  assert.ok(logger.lines.some(line=>line.includes('"status":"complete"')));
+  result.stop();clock=new Date(clock.getTime()+OVERDUE_SWEEP_INTERVAL_MS);
+  await result.scheduler.tick();
+  assert.equal(pages,1);
+  assert.ok(logger.lines.some(line=>line.includes('"status":"disabled"')));
+});
+
+test('startup refuses malformed sweep configuration without disabling reactive runtime', async()=>{
+  resetCompanySweepsForTests();
+  const logger=recordingLogger();
+  const result=await startWorkforceRuntime(baseDeps({overdueSweep:{enabled:()=>true},logger}));
+  assert.ok(result.runtime);
+  assert.equal(result.jobs.includes(OVERDUE_SWEEP_JOB_ID),false);
+  assert.ok(logger.lines.includes('error [workforce] overdue_sweep_not_configured'));
+  result.stop();
+});
+
+test('failed runtime composition never registers overdue sweep',async()=>{
+  resetCompanySweepsForTests();
+  const result=await startWorkforceRuntime(baseDeps({
+    store:{},
+    overdueSweep:{
+      companyDb:{async query(){assert.fail('unexpected registry read');}},
+      pool:{async connect(){assert.fail('unexpected tenant connection');}},
+      enabled:()=>true,authorize:async()=>true,
+    },
+  }));
+  assert.equal(result.runtime,null);
+  assert.equal(result.jobs.includes(OVERDUE_SWEEP_JOB_ID),false);
   result.stop();
 });
