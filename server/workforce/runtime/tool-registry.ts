@@ -24,6 +24,7 @@
  * Only this module and the injected gate touch approvals. It does not import the approval service or the database.
  */
 import { createHash } from 'node:crypto';
+import { describeScalarRead, type ReadCapabilityDescription } from '../../intelligence/read-catalogue.ts';
 import { isRiskTier, RISK_TIERS, type RiskTier, type ToolAccess } from '../../modules/approvals/authority-ladder.ts';
 import { evaluatePolicy, type ActionCategory, type CompanyPolicy, type PolicyInput } from '../../modules/approvals/policy-evaluator.ts';
 import { DEFAULT_TOOL_TIMEOUT_MS, ToolExecutor, type ToolHandler, type ToolResult } from '../../services/ai-runtime/tools.ts';
@@ -90,6 +91,8 @@ const TOOL_CATEGORIES: readonly string[] = ['money', 'customer_send', 'delete', 
 
 export interface ToolHandlerContext {
   companyId: CompanyId;
+  /** Normalized human identity from the registry invocation, not tool parameters. */
+  humanActorId?: string;
   signal: AbortSignal;
   /**
    * The idempotency key of this write call, when it has one. A retry of the same call carries the same key, so the
@@ -302,6 +305,8 @@ export type ToolInvocationResult =
 export interface ToolRegistry {
   register(definition: ToolDefinition): void;
   has(toolId: string): boolean;
+  /** Metadata only; not proof of handler availability or actor permission. */
+  describeRead?(toolId: string): ReadCapabilityDescription | null;
   list(): Array<{ id: string; risk: RiskTier }>;
   invoke(invocation: ToolInvocation): Promise<ToolInvocationResult>;
 }
@@ -651,6 +656,7 @@ export function createToolRegistry(options: ToolRegistryOptions): ToolRegistry {
     params: Record<string, unknown>,
     idem: IdemClaim | null,
     db: SqlExecutor | undefined,
+    humanActorId: string | undefined,
   ): Promise<AttemptRun> {
     const toolId = definition.id;
     const isWrite = (definition.access ?? 'write') === 'write';
@@ -660,7 +666,7 @@ export function createToolRegistry(options: ToolRegistryOptions): ToolRegistry {
 
     const handler: ToolHandler = async (input, context) => {
       try {
-        return await definition.handler(input, { ...context, idempotencyKey: idem?.providerKey, db });
+        return await definition.handler(input, { ...context, idempotencyKey: idem?.providerKey, db, ...(humanActorId ? { humanActorId } : {}) });
       } catch (error) {
         transient = isTransientError(error);
         failure = errorText(error);
@@ -780,7 +786,7 @@ export function createToolRegistry(options: ToolRegistryOptions): ToolRegistry {
               },
             };
             try {
-              return await runAttempts(companyId, definition, params, idem, scoped);
+              return await runAttempts(companyId, definition, params, idem, scoped, base.actorKind === 'human' ? base.actorId ?? undefined : undefined);
             } finally {
               open = false;
             }
@@ -791,7 +797,7 @@ export function createToolRegistry(options: ToolRegistryOptions): ToolRegistry {
         attempted = null;
       }
     } else {
-      attempted = await runAttempts(companyId, definition, params, idem, undefined);
+      attempted = await runAttempts(companyId, definition, params, idem, undefined, base.actorKind === 'human' ? base.actorId ?? undefined : undefined);
     }
 
     const finish = async (data: Record<string, unknown>): Promise<void> => {
@@ -885,6 +891,10 @@ export function createToolRegistry(options: ToolRegistryOptions): ToolRegistry {
 
     has(toolId) {
       return tools.has(toolId);
+    },
+
+    describeRead(toolId) {
+      return describeScalarRead(tools.get(toolId));
     },
 
     list() {

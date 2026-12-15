@@ -13,7 +13,10 @@ import { createDeadLetterRouter } from "../../routes/dead-letter-routes.ts";
 import { createCampaignRouterForProduction, createDrizzleCampaignStore, type ApprovalPort, type SendTransport } from "../../modules/campaigns/index.ts";
 import { createCompanySettingsStore } from "../../modules/settings/company-settings.ts";
 import { pool } from "../../db";
-import type { TenantPool } from "../../infrastructure/database/tenant-context";
+import { withTenant, type TenantPool } from "../../infrastructure/database/tenant-context";
+import { customerCountDefinition, readCustomerCount } from "../../intelligence/assistant-customer-read.ts";
+import { businessCountDefinition, readBusinessCount, JOB_COUNT_TOOL, OVERDUE_COUNT_TOOL } from "../../intelligence/assistant-business-read.ts";
+import { registerAssistantReadRoutes } from "./assistant-read-routes.ts";
 import { createDurableSuppressionList } from "../../modules/comms/suppression.ts";
 import { createPostgresSuppressionPersistence } from "../../modules/comms/suppression-postgres.ts";
 import { logAuditEvent } from "../../services/audit-log";
@@ -30,7 +33,23 @@ export async function registerWorkforceCommsRoutes(app: Express, deps: { commsAu
   const { commsAudit } = deps;
 
   await loadCatalogueAtStartup();
-  await (await import("../../workforce/runtime/startup.ts")).startWorkforceRuntime();
+  const workforce = await (await import("../../workforce/runtime/startup.ts")).startWorkforceRuntime();
+  const assistantRegistry = workforce.runtime?.registry ?? null;
+  if (assistantRegistry) {
+    assistantRegistry.register(customerCountDefinition((companyId, signal) => withTenant(pool, companyId, async client => {
+      if (signal.aborted) throw new Error("Assistant read cancelled");
+      await client.query("SET LOCAL statement_timeout = 3000");
+      return readCustomerCount(client, companyId);
+    })));
+    for (const tool of [JOB_COUNT_TOOL, OVERDUE_COUNT_TOOL] as const) {
+      assistantRegistry.register(businessCountDefinition(tool, (companyId, actorId, capability, signal) => withTenant(pool, companyId, async client => {
+        if (signal.aborted) throw new Error("Assistant read cancelled");
+        await client.query("SET LOCAL statement_timeout = 3000");
+        return readBusinessCount(client, companyId, actorId, capability);
+      })));
+    }
+  }
+  registerAssistantReadRoutes(app, { registry: assistantRegistry, authenticate: authenticateToken as RequestHandler, requireMember: customerAccess(pool) as RequestHandler });
   app.get("/api/workforce/health", authenticateToken, requireRole("admin"), workforceHealthHandler);
   // Agent writes (create, configure, pause, resume, retire) use the Postgres roster, so they survive a restart and match
   // what the server stores. The retire guard reads running work through the run store. With no active catalogue the

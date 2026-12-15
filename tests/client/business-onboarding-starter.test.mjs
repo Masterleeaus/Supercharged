@@ -1,0 +1,34 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { starterPath, starterServiceFields } from '../../client/src/lib/business-onboarding-starter.ts';
+import { servicePayload } from '../../client/src/lib/business-service-form.ts';
+
+const selection = { industry: 'cleaning', currency: 'AUD', timezone: 'Australia/Melbourne' };
+const proposal = () => ({ data: { ...selection, version: 1, requiresConfirmation: true, taxRegistration: null, externalConsent: null,
+  services: [{ name: 'Regular clean', currency: 'AUD', rateCents: null, pricingMode: null, durationMinutes: 120 }] } });
+test('starter request is encoded and requires explicit valid selection', () => {
+  assert.equal(starterPath(selection), '/api/desk/business/onboarding/starter?industry=cleaning&currency=AUD&timezone=Australia%2FMelbourne');
+  for (const patch of [{ industry: 'unknown' }, { currency: '' }, { timezone: 'Unknown/Zone' }, { timezone: '+10:00' }]) assert.throws(() => starterPath({ ...selection, ...patch }));
+});
+test('suggestions prefill the existing service form but require a confirmed rate', () => {
+  const [fields] = starterServiceFields(proposal(), selection);
+  assert.equal(fields.name, 'Regular clean');
+  assert.equal(fields.duration, '120');
+  assert.equal(fields.currency, 'AUD');
+  assert.equal(fields.rate, '');
+  assert.throws(() => servicePayload(fields));
+  assert.equal(servicePayload({ ...fields, rate: '85.50' }).rateCents, 8550);
+});
+test('reject stale, unconfirmed, mismatched or priced proposals', () => {
+  for (const patch of [{ version: 2 }, { requiresConfirmation: false }, { currency: 'USD' }, { industry: 'trades' }, { timezone: 'UTC' },
+    { taxRegistration: true }, { externalConsent: true }, { services: [] }]) {
+    const response = proposal();
+    Object.assign(response.data, patch);
+    assert.throws(() => starterServiceFields(response, selection));
+  }
+  for (const patch of [{ rateCents: 0 }, { pricingMode: 'fixed' }, { currency: 'USD' }, { durationMinutes: 481 }]) {
+    const response = proposal();
+    Object.assign(response.data.services[0], patch);
+    assert.throws(() => starterServiceFields(response, selection));
+  }
+});
