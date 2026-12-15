@@ -556,9 +556,11 @@ const SPECS: ReadonlyArray<Spec<z.ZodTypeAny>> = [
     schema: fields({ limit: 'number' }),
     input: schemas['users.list'],
     run: async (db, companyId, a) => {
-      // Only id, name and active state. Email, password and every other login field stay out of the output.
+      // The canonical staff directory: active owner, admin and member staff of the pinned company, from their
+      // memberships (migration 0062). desk_app has no access to users, and the lookup returns only id and name, so
+      // email, password and every other login field never reach the tool. It refuses any company but app.company_id.
       const p = new Params(companyId);
-      const text = `SELECT company_id, id, name, is_active FROM users WHERE company_id = $1 AND is_active = true AND is_deleted = false ORDER BY name, id`;
+      const text = `SELECT company_id, id, name, true AS is_active FROM workforce_list_staff($1::uuid) AS staff WHERE company_id = $1 ORDER BY lower(name), id`;
       return listRows(db(), companyId, text, p, a.limit, userShape);
     },
   }),
