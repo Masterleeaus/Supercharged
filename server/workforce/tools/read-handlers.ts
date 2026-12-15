@@ -335,7 +335,8 @@ function tenantPinnedGroupReads(definitions: ToolDefinition[], tenantReads: Tena
     if (definition.access !== 'read') return definition;
     return {
       ...definition,
-      handler: (params, context) =>
+      // async, so a missing company id comes back as a rejected call, as from every other read tool.
+      handler: async (params, context) =>
         tenantReads.run(requireCompanyId(context.companyId), async (db) => {
           const bound = groupToolDefinitions(db).find((candidate) => candidate.id === definition.id);
           if (bound === undefined || bound.access !== 'read') throw new Error(`no tenant read is bound for ${definition.id}`);
