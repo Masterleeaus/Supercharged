@@ -86,9 +86,9 @@ test('only exact overdue-review intent is bound; input cannot set actor, assigne
   assert.equal(db.calls.length,before);
 });
 
-test('migration candidate uses canonical staff task FK, append-only receipt, tenant RLS and protected rollback', () => {
-  const up = readFileSync(new URL('../../migrations/candidates/smart_task_effect_receipts.sql',import.meta.url),'utf8');
-  const down = readFileSync(new URL('../../migrations/candidates/smart_task_effect_receipts.down.sql',import.meta.url),'utf8');
+test('registered migration uses canonical staff task FK, append-only receipt, tenant RLS and protected rollback', () => {
+  const up = readFileSync(new URL('../../migrations/0061_smart_task_effect_receipts.sql',import.meta.url),'utf8');
+  const down = readFileSync(new URL('../../migrations/0061_smart_task_effect_receipts.down.sql',import.meta.url),'utf8');
   assert.match(up,/PRIMARY KEY\(company_id,effect,review_day\)/);
   assert.match(up,/FOREIGN KEY\(company_id,staff_task_id\) REFERENCES public.staff_tasks\(company_id,id\) ON DELETE RESTRICT/);
   assert.match(up,/FORCE ROW LEVEL SECURITY/);

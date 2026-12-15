@@ -428,6 +428,13 @@
       "when": 1797250005000,
       "tag": "0060_smart_task_calendar_cursors",
       "breakpoints": true
+    },
+    {
+      "idx": 61,
+      "version": "7",
+      "when": 1797250006000,
+      "tag": "0061_smart_task_effect_receipts",
+      "breakpoints": true
     }
   ]
 }
