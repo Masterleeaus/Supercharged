@@ -31,8 +31,8 @@ export function recommendDispatch(context, projection) {
   if (!denseArray(projection.workers, MAX_WORKERS)) return result('invalid_worker_list');
   const eligible = [], excluded = [], seen = new Set();
   for (const w of projection.workers) {
-    if (!record(w, ['companyId', 'workerId', 'jobRevision', 'available', 'conflict', 'capacity', 'allocated', 'skills', 'human', 'allowedSites'], ['location']) || !id(w.companyId) || !id(w.workerId) || !integer(w.jobRevision)) return result('invalid_worker_evidence');
-    if (w.companyId !== context.companyId) return result('scope_mismatch');
+    if (!record(w, ['companyId', 'workerId', 'jobId', 'jobRevision', 'available', 'conflict', 'capacity', 'allocated', 'skills', 'human', 'allowedSites'], ['location']) || !id(w.companyId) || !id(w.workerId) || !id(w.jobId) || !integer(w.jobRevision)) return result('invalid_worker_evidence');
+    if (w.companyId !== context.companyId || w.jobId !== context.jobId) return result('scope_mismatch');
     if (w.jobRevision !== context.revision) return result('stale_worker_evidence');
     if (seen.has(w.workerId)) return result('duplicate_worker');
     seen.add(w.workerId);
