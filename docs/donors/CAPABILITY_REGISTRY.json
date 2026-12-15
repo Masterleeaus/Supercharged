@@ -482,6 +482,424 @@
       "blockers": [
         "Post-MVP #473 GO; contract #853 agreement required for dependent work; CAS claim and exact file claim required before implementation."
       ]
+    },
+    {
+      "id": "offline.causal-state-reconciliation",
+      "name": "Causal interaction-state reconciliation",
+      "description": "Vector clocks, concurrent field conflict proposals; no behavioural memory import.",
+      "aliases": [],
+      "domain": "offline",
+      "donor_implementations": [
+        {
+          "archive": "Titan-Zero-CANONICAL-MERGE84-OWNER-DIRECTED-2026-09-21.zip",
+          "location": "/Google Drive/100GB Storage/Library Codebase Backups - 2026-11-03",
+          "file_id": "external-gdrive:account:106564342764121692689:file:1vblpl4Epl7kAcgf5QV8VzzqxgxYUSrR0",
+          "sha256": "b0c73340c827556be1c487fbbe919593a80b693da38fff45436b408525c90ac7",
+          "language": "TypeScript",
+          "source_paths": [
+            "packages/titan-platform/src/ported/titan-runtime/interaction-engine/local-intelligence.ts"
+          ],
+          "inspection": "Representative actual source read; no donor tests or deep host equivalence assessment this pass."
+        }
+      ],
+      "existing_supercharged": {
+        "evidence": "Related owner issue #352; exact equivalent and duplication to be verified by A2."
+      },
+      "selected_canonical_implementation": null,
+      "assigned_agent": null,
+      "exclusive_claim": null,
+      "issue": null,
+      "related_issues": [
+        352
+      ],
+      "status": "DISCOVERED",
+      "selection": {
+        "stage": "PROVISIONAL_A1",
+        "priority": "high",
+        "rationale": "Vector clocks, concurrent field conflict proposals; no behavioural memory import.",
+        "release_scope": "A2 to verify; optional additions post-MVP",
+        "next": "A2 compare existing implementation and alternatives, then create/enrich issue only if gap verified."
+      }
+    },
+    {
+      "id": "offline.conflict-retry-policy",
+      "name": "Offline conflict and uncertain-effect retry policy",
+      "description": "Distinguishes pre-dispatch retry, stale conflict and unknown effects; compare current journal.",
+      "aliases": [],
+      "domain": "offline",
+      "donor_implementations": [
+        {
+          "archive": "Titan-Zero-CANONICAL-MERGE84-OWNER-DIRECTED-2026-09-21.zip",
+          "location": "/Google Drive/100GB Storage/Library Codebase Backups - 2026-11-03",
+          "file_id": "external-gdrive:account:106564342764121692689:file:1vblpl4Epl7kAcgf5QV8VzzqxgxYUSrR0",
+          "sha256": "b0c73340c827556be1c487fbbe919593a80b693da38fff45436b408525c90ac7",
+          "language": "TypeScript",
+          "source_paths": [
+            "packages/titan-platform/src/ported/titan-offline/conflict-retry-policy.ts"
+          ],
+          "inspection": "Representative actual source read; no donor tests or deep host equivalence assessment this pass."
+        }
+      ],
+      "existing_supercharged": {
+        "evidence": "Related owner issue #352; exact equivalent and duplication to be verified by A2."
+      },
+      "selected_canonical_implementation": null,
+      "assigned_agent": null,
+      "exclusive_claim": null,
+      "issue": null,
+      "related_issues": [
+        352
+      ],
+      "status": "DISCOVERED",
+      "selection": {
+        "stage": "PROVISIONAL_A1",
+        "priority": "high",
+        "rationale": "Distinguishes pre-dispatch retry, stale conflict and unknown effects; compare current journal.",
+        "release_scope": "A2 to verify; optional additions post-MVP",
+        "next": "A2 compare existing implementation and alternatives, then create/enrich issue only if gap verified."
+      }
+    },
+    {
+      "id": "offline.tab-lease",
+      "name": "Company-scoped browser tab lease",
+      "description": "In-memory lease registry; examine cross-tab persistence and fencing before use.",
+      "aliases": [],
+      "domain": "offline",
+      "donor_implementations": [
+        {
+          "archive": "Titan-Zero-CANONICAL-MERGE84-OWNER-DIRECTED-2026-09-21.zip",
+          "location": "/Google Drive/100GB Storage/Library Codebase Backups - 2026-11-03",
+          "file_id": "external-gdrive:account:106564342764121692689:file:1vblpl4Epl7kAcgf5QV8VzzqxgxYUSrR0",
+          "sha256": "b0c73340c827556be1c487fbbe919593a80b693da38fff45436b408525c90ac7",
+          "language": "TypeScript",
+          "source_paths": [
+            "packages/titan-platform/src/ported/titan-offline/tab-lease-registry.ts"
+          ],
+          "inspection": "Representative actual source read; no donor tests or deep host equivalence assessment this pass."
+        }
+      ],
+      "existing_supercharged": {
+        "evidence": "Related owner issue #788; exact equivalent and duplication to be verified by A2."
+      },
+      "selected_canonical_implementation": null,
+      "assigned_agent": null,
+      "exclusive_claim": null,
+      "issue": null,
+      "related_issues": [
+        788
+      ],
+      "status": "DISCOVERED",
+      "selection": {
+        "stage": "PROVISIONAL_A1",
+        "priority": "medium",
+        "rationale": "In-memory lease registry; examine cross-tab persistence and fencing before use.",
+        "release_scope": "A2 to verify; optional additions post-MVP",
+        "next": "A2 compare existing implementation and alternatives, then create/enrich issue only if gap verified."
+      }
+    },
+    {
+      "id": "workforce.recovery-fencing",
+      "name": "Recovery fencing-token evidence checks",
+      "description": "Checks expected/observed tokens and company evidence; extend existing recovery, not duplicate.",
+      "aliases": [],
+      "domain": "workforce",
+      "donor_implementations": [
+        {
+          "archive": "Titan-Zero-CANONICAL-MERGE84-OWNER-DIRECTED-2026-09-21.zip",
+          "location": "/Google Drive/100GB Storage/Library Codebase Backups - 2026-11-03",
+          "file_id": "external-gdrive:account:106564342764121692689:file:1vblpl4Epl7kAcgf5QV8VzzqxgxYUSrR0",
+          "sha256": "b0c73340c827556be1c487fbbe919593a80b693da38fff45436b408525c90ac7",
+          "language": "TypeScript",
+          "source_paths": [
+            "packages/titan-platform/src/ported/titan-reliability/recovery-fencing-token.ts"
+          ],
+          "inspection": "Representative actual source read; no donor tests or deep host equivalence assessment this pass."
+        }
+      ],
+      "existing_supercharged": {
+        "evidence": "Related owner issue #710; exact equivalent and duplication to be verified by A2."
+      },
+      "selected_canonical_implementation": null,
+      "assigned_agent": null,
+      "exclusive_claim": null,
+      "issue": null,
+      "related_issues": [
+        710
+      ],
+      "status": "DISCOVERED",
+      "selection": {
+        "stage": "PROVISIONAL_A1",
+        "priority": "high",
+        "rationale": "Checks expected/observed tokens and company evidence; extend existing recovery, not duplicate.",
+        "release_scope": "A2 to verify; optional additions post-MVP",
+        "next": "A2 compare existing implementation and alternatives, then create/enrich issue only if gap verified."
+      }
+    },
+    {
+      "id": "workforce.dispatch.recommendation",
+      "name": "Dispatch candidate recommendation",
+      "description": "Candidate selection and proposal draft; compare existing scheduling and dispatch.",
+      "aliases": [],
+      "domain": "workforce",
+      "donor_implementations": [
+        {
+          "archive": "Titan-Zero-CANONICAL-MERGE84-OWNER-DIRECTED-2026-09-21.zip",
+          "location": "/Google Drive/100GB Storage/Library Codebase Backups - 2026-11-03",
+          "file_id": "external-gdrive:account:106564342764121692689:file:1vblpl4Epl7kAcgf5QV8VzzqxgxYUSrR0",
+          "sha256": "b0c73340c827556be1c487fbbe919593a80b693da38fff45436b408525c90ac7",
+          "language": "JavaScript",
+          "source_paths": [
+            "packages/titan-platform/src/ported/titan-workforce/dispatch/dispatch-recommendation-runtime.mjs"
+          ],
+          "inspection": "Representative actual source read; no donor tests or deep host equivalence assessment this pass."
+        }
+      ],
+      "existing_supercharged": {
+        "evidence": "Related owner issue #706; exact equivalent and duplication to be verified by A2."
+      },
+      "selected_canonical_implementation": null,
+      "assigned_agent": null,
+      "exclusive_claim": null,
+      "issue": null,
+      "related_issues": [
+        706
+      ],
+      "status": "DISCOVERED",
+      "selection": {
+        "stage": "PROVISIONAL_A1",
+        "priority": "high",
+        "rationale": "Candidate selection and proposal draft; compare existing scheduling and dispatch.",
+        "release_scope": "A2 to verify; optional additions post-MVP",
+        "next": "A2 compare existing implementation and alternatives, then create/enrich issue only if gap verified."
+      }
+    },
+    {
+      "id": "customer.rebooking.opportunity",
+      "name": "Rebooking opportunity detection",
+      "description": "Completed service, paid invoice and customer-care evidence; governed follow-up only.",
+      "aliases": [],
+      "domain": "customer",
+      "donor_implementations": [
+        {
+          "archive": "Titan-Zero-CANONICAL-MERGE84-OWNER-DIRECTED-2026-09-21.zip",
+          "location": "/Google Drive/100GB Storage/Library Codebase Backups - 2026-11-03",
+          "file_id": "external-gdrive:account:106564342764121692689:file:1vblpl4Epl7kAcgf5QV8VzzqxgxYUSrR0",
+          "sha256": "b0c73340c827556be1c487fbbe919593a80b693da38fff45436b408525c90ac7",
+          "language": "TypeScript",
+          "source_paths": [
+            "packages/titan-platform/src/ported/titan-workforce/starter-agents/rebooking/rebooking-opportunity-detector.ts"
+          ],
+          "inspection": "Representative actual source read; no donor tests or deep host equivalence assessment this pass."
+        }
+      ],
+      "existing_supercharged": {
+        "evidence": "Related owner issue #720; exact equivalent and duplication to be verified by A2."
+      },
+      "selected_canonical_implementation": null,
+      "assigned_agent": null,
+      "exclusive_claim": null,
+      "issue": null,
+      "related_issues": [
+        720
+      ],
+      "status": "DISCOVERED",
+      "selection": {
+        "stage": "PROVISIONAL_A1",
+        "priority": "high",
+        "rationale": "Completed service, paid invoice and customer-care evidence; governed follow-up only.",
+        "release_scope": "A2 to verify; optional additions post-MVP",
+        "next": "A2 compare existing implementation and alternatives, then create/enrich issue only if gap verified."
+      }
+    },
+    {
+      "id": "commercial.lead-opportunity.lifecycle",
+      "name": "Lead and opportunity transition evidence",
+      "description": "Explicit lifecycle transitions and replay guard; compare acquisition programme.",
+      "aliases": [],
+      "domain": "commercial",
+      "donor_implementations": [
+        {
+          "archive": "Titan-Zero-CANONICAL-MERGE84-OWNER-DIRECTED-2026-09-21.zip",
+          "location": "/Google Drive/100GB Storage/Library Codebase Backups - 2026-11-03",
+          "file_id": "external-gdrive:account:106564342764121692689:file:1vblpl4Epl7kAcgf5QV8VzzqxgxYUSrR0",
+          "sha256": "b0c73340c827556be1c487fbbe919593a80b693da38fff45436b408525c90ac7",
+          "language": "TypeScript",
+          "source_paths": [
+            "packages/titan-platform/src/ported/titan-revenue-journey/revenue-lead-opportunity-lifecycle.ts"
+          ],
+          "inspection": "Representative actual source read; no donor tests or deep host equivalence assessment this pass."
+        }
+      ],
+      "existing_supercharged": {
+        "evidence": "Related owner issue #772; exact equivalent and duplication to be verified by A2."
+      },
+      "selected_canonical_implementation": null,
+      "assigned_agent": null,
+      "exclusive_claim": null,
+      "issue": null,
+      "related_issues": [
+        772
+      ],
+      "status": "DISCOVERED",
+      "selection": {
+        "stage": "PROVISIONAL_A1",
+        "priority": "high",
+        "rationale": "Explicit lifecycle transitions and replay guard; compare acquisition programme.",
+        "release_scope": "A2 to verify; optional additions post-MVP",
+        "next": "A2 compare existing implementation and alternatives, then create/enrich issue only if gap verified."
+      }
+    },
+    {
+      "id": "interface.wizard.presentation",
+      "name": "Semantic wizard presentation",
+      "description": "Wizard fields/actions/validation and rendering hints; reuse existing UI and onboarding.",
+      "aliases": [],
+      "domain": "interface",
+      "donor_implementations": [
+        {
+          "archive": "Titan-Zero-CANONICAL-MERGE84-OWNER-DIRECTED-2026-09-21.zip",
+          "location": "/Google Drive/100GB Storage/Library Codebase Backups - 2026-11-03",
+          "file_id": "external-gdrive:account:106564342764121692689:file:1vblpl4Epl7kAcgf5QV8VzzqxgxYUSrR0",
+          "sha256": "b0c73340c827556be1c487fbbe919593a80b693da38fff45436b408525c90ac7",
+          "language": "TypeScript",
+          "source_paths": [
+            "packages/titan-platform/src/ported/titan-runtime/interaction-engine/generated-ui-presenter.ts"
+          ],
+          "inspection": "Representative actual source read; no donor tests or deep host equivalence assessment this pass."
+        }
+      ],
+      "existing_supercharged": {
+        "evidence": "Related owner issue #788; exact equivalent and duplication to be verified by A2."
+      },
+      "selected_canonical_implementation": null,
+      "assigned_agent": null,
+      "exclusive_claim": null,
+      "issue": null,
+      "related_issues": [
+        788
+      ],
+      "status": "DISCOVERED",
+      "selection": {
+        "stage": "PROVISIONAL_A1",
+        "priority": "medium",
+        "rationale": "Wizard fields/actions/validation and rendering hints; reuse existing UI and onboarding.",
+        "release_scope": "A2 to verify; optional additions post-MVP",
+        "next": "A2 compare existing implementation and alternatives, then create/enrich issue only if gap verified."
+      }
+    },
+    {
+      "id": "commercial.call-lead.qualification",
+      "name": "Call evidence lead qualification",
+      "description": "Evidence-bound qualification and handoff drafts; no telephony dependency for selection.",
+      "aliases": [],
+      "domain": "commercial",
+      "donor_implementations": [
+        {
+          "archive": "Titan-Zero-CANONICAL-MERGE84-OWNER-DIRECTED-2026-09-21.zip",
+          "location": "/Google Drive/100GB Storage/Library Codebase Backups - 2026-11-03",
+          "file_id": "external-gdrive:account:106564342764121692689:file:1vblpl4Epl7kAcgf5QV8VzzqxgxYUSrR0",
+          "sha256": "b0c73340c827556be1c487fbbe919593a80b693da38fff45436b408525c90ac7",
+          "language": "TypeScript",
+          "source_paths": [
+            "packages/titan-platform/src/ported/titan-workforce/hierarchy/call-lead-qualification-runtime.ts"
+          ],
+          "inspection": "Representative actual source read; no donor tests or deep host equivalence assessment this pass."
+        }
+      ],
+      "existing_supercharged": {
+        "evidence": "Related owner issue #475; exact equivalent and duplication to be verified by A2."
+      },
+      "selected_canonical_implementation": null,
+      "assigned_agent": null,
+      "exclusive_claim": null,
+      "issue": null,
+      "related_issues": [
+        475
+      ],
+      "status": "DISCOVERED",
+      "selection": {
+        "stage": "PROVISIONAL_A1",
+        "priority": "medium",
+        "rationale": "Evidence-bound qualification and handoff drafts; no telephony dependency for selection.",
+        "release_scope": "A2 to verify; optional additions post-MVP",
+        "next": "A2 compare existing implementation and alternatives, then create/enrich issue only if gap verified."
+      }
+    },
+    {
+      "id": "commercial.invoice-payment.evidence",
+      "name": "Invoice/payment lifecycle evidence",
+      "description": "Correlation, provenance and replay checks; quarantined donor; native finance authority.",
+      "aliases": [],
+      "domain": "commercial",
+      "donor_implementations": [
+        {
+          "archive": "Titan-Zero-CANONICAL-MERGE84-OWNER-DIRECTED-2026-09-21.zip",
+          "location": "/Google Drive/100GB Storage/Library Codebase Backups - 2026-11-03",
+          "file_id": "external-gdrive:account:106564342764121692689:file:1vblpl4Epl7kAcgf5QV8VzzqxgxYUSrR0",
+          "sha256": "b0c73340c827556be1c487fbbe919593a80b693da38fff45436b408525c90ac7",
+          "language": "TypeScript",
+          "source_paths": [
+            "packages/titan-platform/src/ported/titan-revenue-journey/revenue-invoice-payment-lifecycle.ts"
+          ],
+          "inspection": "Representative actual source read; no donor tests or deep host equivalence assessment this pass."
+        }
+      ],
+      "existing_supercharged": {
+        "evidence": "Related owner issue #684; exact equivalent and duplication to be verified by A2."
+      },
+      "selected_canonical_implementation": null,
+      "assigned_agent": null,
+      "exclusive_claim": null,
+      "issue": null,
+      "related_issues": [
+        684
+      ],
+      "status": "DISCOVERED",
+      "selection": {
+        "stage": "PROVISIONAL_A1",
+        "priority": "high",
+        "rationale": "Correlation, provenance and replay checks; quarantined donor; native finance authority.",
+        "release_scope": "A2 to verify; optional additions post-MVP",
+        "next": "A2 compare existing implementation and alternatives, then create/enrich issue only if gap verified."
+      }
+    },
+    {
+      "id": "interface.template.runtime",
+      "name": "Template-aware interaction runtime",
+      "description": "Versioned template definitions and wizard/capability linkage.",
+      "aliases": [],
+      "domain": "interface",
+      "donor_implementations": [
+        {
+          "archive": "Titan-Zero-CANONICAL-MERGE84-OWNER-DIRECTED-2026-09-21.zip",
+          "location": "/Google Drive/100GB Storage/Library Codebase Backups - 2026-11-03",
+          "file_id": "external-gdrive:account:106564342764121692689:file:1vblpl4Epl7kAcgf5QV8VzzqxgxYUSrR0",
+          "sha256": "b0c73340c827556be1c487fbbe919593a80b693da38fff45436b408525c90ac7",
+          "language": "TypeScript",
+          "source_paths": [
+            "packages/titan-platform/src/ported/titan-runtime/interaction-engine/template-runtime.ts"
+          ],
+          "inspection": "Representative actual source read; no donor tests or deep host equivalence assessment this pass."
+        }
+      ],
+      "existing_supercharged": {
+        "evidence": "Related owner issue #788; exact equivalent and duplication to be verified by A2."
+      },
+      "selected_canonical_implementation": null,
+      "assigned_agent": null,
+      "exclusive_claim": null,
+      "issue": null,
+      "related_issues": [
+        788
+      ],
+      "status": "DISCOVERED",
+      "selection": {
+        "stage": "PROVISIONAL_A1",
+        "priority": "medium",
+        "rationale": "Versioned template definitions and wizard/capability linkage.",
+        "release_scope": "A2 to verify; optional additions post-MVP",
+        "next": "A2 compare existing implementation and alternatives, then create/enrich issue only if gap verified."
+      }
     }
   ]
 }
