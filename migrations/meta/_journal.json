@@ -393,6 +393,13 @@
       "when": 1797250000000,
       "tag": "0055_fresh_install_schema_parity",
       "breakpoints": true
+    },
+    {
+      "idx": 56,
+      "version": "7",
+      "when": 1797250001000,
+      "tag": "0056_chatbot_booking_staff_hours",
+      "breakpoints": true
     }
   ]
 }

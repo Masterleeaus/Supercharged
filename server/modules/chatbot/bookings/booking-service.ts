@@ -10,7 +10,7 @@
  */
 import { ChatbotError, requireCompanyId } from "../chatbot-scope.ts";
 import { emitBridgeEvent } from "../../../connectors/bridge/event-bus.ts";
-import { coveredByWindows, generateSlots, workingWindows } from "./availability.ts";
+import { coveredByWindows, generateSlots, intersectWindows, intervalsConflict, workingWindows } from "./availability.ts";
 import type { BookingRequestEntry, BookingStorage, OverlapGuard } from "./booking-storage.ts";
 import {
   assertIdempotencyKey,
@@ -28,6 +28,11 @@ import {
   validateReason,
   validateReminderInput,
   validateRescheduleInput,
+  validateStaffHoursInput,
+  validateStaffUserId,
+  validateTimeOffId,
+  validateTimeOffInput,
+  MAX_TIME_OFF_DAYS,
   type AppointmentInput,
 } from "./validation.ts";
 import { resolveLocalStart } from "./local-time.ts";
@@ -48,6 +53,8 @@ import {
   type Interval,
   type NewCalendar,
   type ReminderRecord,
+  type StaffHoursRecord,
+  type TimeOffRecord,
 } from "./types.ts";
 
 const MINUTE_MS = 60_000;
@@ -158,6 +165,34 @@ export interface BookingService {
   promote(companyId: string, appointmentId: string): Promise<AppointmentRecord>;
   scheduleReminder(companyId: string, appointmentId: string, input: unknown): Promise<ReminderRecord>;
   listReminders(companyId: string, appointmentId: string): Promise<ReminderRecord[]>;
+
+  /** The staff member's own weekly hours, or null when only the calendar's hours apply (#630). */
+  getStaffHours(companyId: string, staffUserId: unknown): Promise<StaffHoursRecord | null>;
+  /**
+   * Sets the staff member's weekly hours (#630). Body: timezone and availability (the calendar's weekly JSON). With
+   * expectedVersion, refuses with 409 when the stored hours changed since they were read. Existing bookings stay.
+   */
+  setStaffHours(
+    companyId: string,
+    staffUserId: unknown,
+    input: unknown,
+    options?: { expectedVersion?: unknown },
+  ): Promise<StaffHoursRecord>;
+  /** Removes the staff member's own hours, so only the calendar's apply again. False when none were stored. */
+  clearStaffHours(companyId: string, staffUserId: unknown): Promise<boolean>;
+  /** The staff member's time off overlapping from..to (at most 366 days), earliest first (#630). */
+  listTimeOff(companyId: string, staffUserId: unknown, query: unknown): Promise<TimeOffRecord[]>;
+  /**
+   * Adds time off (#630). Body: starts_at, ends_at, optional reason. Bookings already confirmed in that time stay as
+   * they are and come back in overlappingBookings, so the owner can move them.
+   */
+  addTimeOff(
+    companyId: string,
+    staffUserId: unknown,
+    input: unknown,
+  ): Promise<{ timeOff: TimeOffRecord; overlappingBookings: AppointmentRecord[] }>;
+  /** False when no such time off belongs to this staff member in the company. */
+  removeTimeOff(companyId: string, staffUserId: unknown, timeOffId: unknown): Promise<boolean>;
 }
 
 function toIso(date: Date): string {
@@ -225,6 +260,63 @@ export function createBookingService(deps: BookingServiceDeps): BookingService {
     if (staffUserId === null) return;
     if (!(await storage.isActiveStaff(scope, staffUserId))) {
       throw new ChatbotError("That staff member is not available for this business", 422);
+    }
+  };
+
+  /**
+   * Working windows for a booking (#630): the calendar's hours, narrowed to the staff member's own hours when they
+   * have some stored. A staff member without stored hours follows the calendar's.
+   */
+  const bookableWindows = async (
+    scope: string,
+    calendar: CalendarRecord,
+    staffUserId: string | null,
+    from: Date,
+    to: Date,
+  ): Promise<{ windows: Interval[]; calendarWindows: Interval[] }> => {
+    const calendarWindows = workingWindows(calendar, from, to);
+    if (staffUserId === null) return { windows: calendarWindows, calendarWindows };
+    const hours = await storage.findStaffHours(scope, staffUserId);
+    if (!hours) return { windows: calendarWindows, calendarWindows };
+    return { windows: intersectWindows(calendarWindows, workingWindows(hours, from, to)), calendarWindows };
+  };
+
+  /** The time must sit inside the calendar's hours and, with a staff member, inside theirs (#630). */
+  const requireWithinHours = async (
+    scope: string,
+    calendar: CalendarRecord,
+    staffUserId: string | null,
+    startsAt: Date,
+    endsAt: Date,
+  ): Promise<void> => {
+    const { windows, calendarWindows } = await bookableWindows(scope, calendar, staffUserId, startsAt, endsAt);
+    if (!coveredByWindows(calendarWindows, startsAt, endsAt)) {
+      throw new ChatbotError("Requested time is outside working hours", 422);
+    }
+    if (!coveredByWindows(windows, startsAt, endsAt)) {
+      throw new ChatbotError("Requested time is outside that staff member's working hours", 422);
+    }
+  };
+
+  /**
+   * Time off blocks the staff member, with the calendar's buffer, as a booking does (#630). Storage checks it again
+   * under the staff lock, so time off added in the meantime still wins (409 then).
+   */
+  const requireNotAway = async (
+    scope: string,
+    calendar: CalendarRecord,
+    staffUserId: string | null,
+    startsAt: Date,
+    endsAt: Date,
+  ): Promise<void> => {
+    if (staffUserId === null) return;
+    const bufferMs = calendar.bufferMinutes * MINUTE_MS;
+    const away = await storage.listTimeOff(scope, staffUserId, {
+      from: new Date(startsAt.getTime() - bufferMs),
+      to: new Date(endsAt.getTime() + bufferMs),
+    });
+    if (away.some((off) => intervalsConflict(off.startsAt, off.endsAt, startsAt, endsAt, bufferMs))) {
+      throw new ChatbotError("That staff member is away at that time", 422);
     }
   };
 
@@ -303,11 +395,9 @@ export function createBookingService(deps: BookingServiceDeps): BookingService {
     const value: AppointmentInput = validateAppointmentInput(input, now0);
     const calendar = await requireCalendar(scope, value.calendarId);
 
-    const windows = workingWindows(calendar, value.startsAt, value.endsAt);
-    if (!coveredByWindows(windows, value.startsAt, value.endsAt)) {
-      throw new ChatbotError("Requested time is outside working hours", 422);
-    }
     await requireActiveStaff(scope, value.staffUserId);
+    await requireWithinHours(scope, calendar, value.staffUserId, value.startsAt, value.endsAt);
+    await requireNotAway(scope, calendar, value.staffUserId, value.startsAt, value.endsAt);
     const price = await priceFromCatalogue(scope, value.serviceId, value.startsAt, value.endsAt);
 
     const guard: OverlapGuard | null =
@@ -375,6 +465,7 @@ export function createBookingService(deps: BookingServiceDeps): BookingService {
       if (to === "confirmed") {
         const calendar = await requireCalendar(scope, current.calendarId);
         await requireActiveStaff(scope, current.staffUserId);
+        await requireNotAway(scope, calendar, current.staffUserId, current.startsAt, current.endsAt);
         guard = {
           calendarId: calendar.id,
           startsAt: current.startsAt,
@@ -445,7 +536,8 @@ export function createBookingService(deps: BookingServiceDeps): BookingService {
       // The slot grid is anchored to the working-hours start, not to the query start or to now. Slots are
       // generated on that grid and then filtered to the requested range, so an unaligned query never shifts
       // the times that are offered.
-      const windows = workingWindows(calendar, range.from, range.to);
+      // With a staff member, their own hours narrow the calendar's (#630).
+      const { windows } = await bookableWindows(scope, calendar, range.staffUserId, range.from, range.to);
 
       const booked = (
         await storage.listAppointments(scope, calendar.id, {
@@ -463,9 +555,18 @@ export function createBookingService(deps: BookingServiceDeps): BookingService {
                 to: new Date(range.to.getTime() + bufferMs),
               })
             ).filter((a) => a.calendarId !== calendar.id);
-      const busy: Interval[] = [...booked, ...staffBooked]
-        .map((a) => ({ start: a.startsAt, end: a.endsAt }))
-        .sort((x, y) => x.start.getTime() - y.start.getTime());
+      // Their time off blocks slots like a booking, buffer included (#630). It shows as busy, with no reason.
+      const away =
+        range.staffUserId === null
+          ? []
+          : await storage.listTimeOff(scope, range.staffUserId, {
+              from: new Date(range.from.getTime() - bufferMs),
+              to: new Date(range.to.getTime() + bufferMs),
+            });
+      const busy: Interval[] = [
+        ...[...booked, ...staffBooked].map((a) => ({ start: a.startsAt, end: a.endsAt })),
+        ...away.map((off) => ({ start: off.startsAt, end: off.endsAt })),
+      ].sort((x, y) => x.start.getTime() - y.start.getTime());
 
       const slots = generateSlots(windows, busy, durationMs, bufferMs, current).filter(
         (s) => s.start.getTime() >= range.from.getTime() && s.end.getTime() <= range.to.getTime(),
@@ -545,11 +646,8 @@ export function createBookingService(deps: BookingServiceDeps): BookingService {
         throw new ChatbotError("A priced booking keeps its length when it moves. Cancel and book again to change it", 422);
       }
       await requireActiveStaff(scope, current.staffUserId);
-
-      const windows = workingWindows(calendar, startsAt, endsAt);
-      if (!coveredByWindows(windows, startsAt, endsAt)) {
-        throw new ChatbotError("Requested time is outside working hours", 422);
-      }
+      await requireWithinHours(scope, calendar, current.staffUserId, startsAt, endsAt);
+      await requireNotAway(scope, calendar, current.staffUserId, startsAt, endsAt);
 
       const request = { appointmentId, body, expectedVersion };
       const done = await withRepeatKey(scope, "reschedule", options, request, async (entry) => {
@@ -619,6 +717,61 @@ export function createBookingService(deps: BookingServiceDeps): BookingService {
         send_at: toIso(record.sendAt),
       });
       return record;
+    },
+
+    async getStaffHours(companyId, staffUserId) {
+      const scope = requireCompanyId(companyId);
+      ensureEnabled();
+      return storage.findStaffHours(scope, validateStaffUserId(staffUserId));
+    },
+
+    async setStaffHours(companyId, staffUserId, input, options) {
+      const scope = requireCompanyId(companyId);
+      ensureEnabled();
+      const staff = validateStaffUserId(staffUserId);
+      const value = validateStaffHoursInput(input);
+      const expectedVersion =
+        options?.expectedVersion === undefined || options.expectedVersion === null
+          ? undefined
+          : assertVersion(options.expectedVersion) ?? undefined;
+      await requireActiveStaff(scope, staff);
+      const result = await storage.saveStaffHours(scope, staff, value, expectedVersion, now());
+      if (result.ok === false) throw new ChatbotError("Staff hours changed, reload and try again", 409);
+      return result.record;
+    },
+
+    async clearStaffHours(companyId, staffUserId) {
+      const scope = requireCompanyId(companyId);
+      ensureEnabled();
+      return storage.deleteStaffHours(scope, validateStaffUserId(staffUserId));
+    },
+
+    async listTimeOff(companyId, staffUserId, query) {
+      const scope = requireCompanyId(companyId);
+      ensureEnabled();
+      const staff = validateStaffUserId(staffUserId);
+      const range = validateRangeQuery(query, MAX_TIME_OFF_DAYS);
+      return storage.listTimeOff(scope, staff, { from: range.from, to: range.to });
+    },
+
+    async addTimeOff(companyId, staffUserId, input) {
+      const scope = requireCompanyId(companyId);
+      ensureEnabled();
+      const staff = validateStaffUserId(staffUserId);
+      const value = validateTimeOffInput(input);
+      await requireActiveStaff(scope, staff);
+      const timeOff = await storage.insertTimeOff(scope, { staffUserId: staff, ...value }, now());
+      const overlappingBookings = await storage.listStaffAppointments(scope, staff, {
+        from: timeOff.startsAt,
+        to: timeOff.endsAt,
+      });
+      return { timeOff, overlappingBookings };
+    },
+
+    async removeTimeOff(companyId, staffUserId, timeOffId) {
+      const scope = requireCompanyId(companyId);
+      ensureEnabled();
+      return storage.deleteTimeOff(scope, validateStaffUserId(staffUserId), validateTimeOffId(timeOffId));
     },
 
     async listReminders(companyId, appointmentId) {

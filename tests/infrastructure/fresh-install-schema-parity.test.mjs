@@ -13,12 +13,18 @@ const UP = read('migrations/0055_fresh_install_schema_parity.sql');
 const DOWN = read('migrations/0055_fresh_install_schema_parity.down.sql');
 const code = (sql) => sql.split('\n').filter((line) => !line.trim().startsWith('--')).join('\n');
 
-test('0055 is appended after the published journal, so no earlier entry moves', () => {
+test('0055 retains its published journal position immediately after 0054', () => {
   const files = listedMigrations(read('scripts/run-safe-migration.mjs')).map((e) => e.file);
-  assert.equal(files.at(-1), '0055_fresh_install_schema_parity.sql');
+  const position = files.indexOf('0055_fresh_install_schema_parity.sql');
+  assert.ok(position > 0);
+  assert.equal(files[position - 1], '0054_booking_quote_link.sql');
   const { entries } = JSON.parse(read('migrations/meta/_journal.json'));
-  assert.equal(entries.at(-1).tag, '0055_fresh_install_schema_parity');
-  assert.equal(entries.at(-2).tag, '0054_booking_quote_link');
+  const journalPosition = entries.findIndex(entry => entry.tag === '0055_fresh_install_schema_parity');
+  assert.ok(journalPosition > 0);
+  assert.equal(entries[journalPosition].idx, 55);
+  assert.equal(entries[journalPosition - 1].idx, 54);
+  assert.equal(entries[journalPosition - 1].tag, '0054_booking_quote_link');
+  assert.equal(entries.filter(entry => entry.tag === '0055_fresh_install_schema_parity').length, 1);
 });
 
 const arrayIn = (sql, name) => {

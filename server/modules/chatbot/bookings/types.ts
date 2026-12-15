@@ -132,3 +132,40 @@ export interface Interval {
   start: Date;
   end: Date;
 }
+
+/**
+ * One staff member's own weekly hours (#630, migration 0055), in their own timezone. With a row, a booking with that
+ * person must fit these hours as well as the calendar's. Without one, only the calendar's hours apply.
+ */
+export interface StaffHoursRecord {
+  companyId: string;
+  staffUserId: string;
+  timezone: string;
+  availability: WeeklyAvailability;
+  version: number;
+  createdAt: Date;
+  updatedAt: Date;
+}
+
+export interface NewStaffHours {
+  timezone: string;
+  availability: WeeklyAvailability;
+}
+
+/** Leave, a day off or other blocked time for one staff member (#630, migration 0055). Always blocks. */
+export interface TimeOffRecord {
+  id: string;
+  companyId: string;
+  staffUserId: string;
+  startsAt: Date;
+  endsAt: Date;
+  reason: string | null;
+  createdAt: Date;
+}
+
+export interface NewTimeOff {
+  staffUserId: string;
+  startsAt: Date;
+  endsAt: Date;
+  reason: string | null;
+}

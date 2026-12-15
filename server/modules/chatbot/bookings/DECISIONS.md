@@ -264,3 +264,32 @@ Open for review. Each was the best option I could see; say if any should change.
 - SL7. **Test isolation.** `tenant-postgres-chatbot.test.mjs` reset its tables with `TRUNCATE ... CASCADE`, which also
   emptied the booking tables while the booking test file was running in parallel, and caused deadlocks. It now
   deletes its own tables, child tables first. Behaviour of the tests is the same.
+
+## Staff hours and time off (#630, Scheduled map scenario 10)
+
+- SH1. **Two new tables, migration 0055.** `chatbot_booking_staff_hours` holds one row per company and staff member: a
+  timezone and the same weekly hours JSON a calendar uses. `chatbot_booking_staff_time_off` holds leave, days off and
+  other blocked time (at most 366 days per entry, optional reason up to 500 characters). 0054 is left for #668's
+  `0054_booking_quote_link`.
+- SH2. **No hours row means the calendar's hours.** The map says "a missing hours row offers no slots". In Scheduled the
+  hours row belongs to the location, and here the calendar plays that part: a calendar with no hours already offers
+  nothing. A staff member with no hours of their own follows the calendar, so existing staff bookings keep working.
+  Once a staff member has hours, a weekday that is missing or switched off offers no time with them (fails closed).
+- SH3. **Both sets of hours apply.** A booking with a staff member must fit the calendar's hours and theirs. The error
+  names which one failed ("outside working hours" or "outside that staff member's working hours"). Each set of hours
+  is read in its own timezone. Overnight shifts are refused, as the map says for the first release.
+- SH4. **Time off always blocks, with the calendar's buffer,** like a confirmed booking. It applies when offering
+  times, booking, joining the waitlist, confirming from the waitlist and moving. Availability shows time off as busy,
+  without the reason.
+- SH5. **Hours are checked when a time is chosen (book, waitlist, move), not when a waitlisted booking is confirmed.**
+  The calendar's hours are not re-checked on confirm either, so the two stay alike. Time off is checked on confirm.
+- SH6. **No race between time off and a booking.** Adding time off takes the same per-staff lock as a booking, and the
+  booking re-checks time off under that lock. Either the booking is refused, or it landed first and the new time off
+  lists it in `overlappingBookings` for the owner to move. Existing bookings are never cancelled automatically.
+- SH7. **Database limits.** Both tables use the 0052 row-level security. The app role can only write rows for active
+  staff of its own company, and who a row belongs to never changes. Down refuses while either table holds rows (55000),
+  so blocked time is never silently reopened.
+- SH8. **Stale hours edits are refused.** Saving hours with an expected version that no longer matches (or with a
+  version when none is stored) is a 409. Clearing the hours returns the staff member to the calendar's hours.
+- SH9. **Service methods only.** `getStaffHours`, `setStaffHours`, `clearStaffHours`, `listTimeOff`, `addTimeOff` and
+  `removeTimeOff` are on the booking service. The HTTP routes for the owner's settings screen come in a separate PR.
