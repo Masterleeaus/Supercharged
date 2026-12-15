@@ -565,12 +565,13 @@
       "existing_supercharged": {
         "evidence": "Related owner issue #352; exact equivalent and duplication to be verified by A2."
       },
-      "selected_canonical_implementation": null,
+      "selected_canonical_implementation": "Pure native offline retry disposition reference and synthetic regression fixtures; no production imports or replay authority.",
       "assigned_agent": null,
       "exclusive_claim": null,
-      "issue": null,
+      "issue": 867,
       "related_issues": [
-        352
+        352,
+        794
       ],
       "status": "DISCOVERED",
       "selection": {
@@ -579,6 +580,14 @@
         "rationale": "Distinguishes pre-dispatch retry, stale conflict and unknown effects; compare current journal.",
         "release_scope": "A2 to verify; optional additions post-MVP",
         "next": "A2 compare existing implementation and alternatives, then create/enrich issue only if gap verified."
+      },
+      "assessment": {
+        "stage": "A2_PREPARATION_READY",
+        "readiness": "isolated native preparation only; post-MVP activation after #473 GO",
+        "issue": 867,
+        "licence": "No donor copying until verified licence; independent behavioural implementation and synthetic fixtures allowed",
+        "fabric": "Native exception; catalogue bootstrap, no verified applicable tooling",
+        "date": "2026-12-16"
       }
     },
     {
@@ -732,10 +741,10 @@
       "existing_supercharged": {
         "evidence": "Related owner issue #720; exact equivalent and duplication to be verified by A2."
       },
-      "selected_canonical_implementation": null,
+      "selected_canonical_implementation": "Pure native eligibility reference, no scheduling or sends; canonical event/consent and dedup mapping.",
       "assigned_agent": null,
       "exclusive_claim": null,
-      "issue": null,
+      "issue": 868,
       "related_issues": [
         720
       ],
@@ -746,6 +755,14 @@
         "rationale": "Completed service, paid invoice and customer-care evidence; governed follow-up only.",
         "release_scope": "A2 to verify; optional additions post-MVP",
         "next": "A2 compare existing implementation and alternatives, then create/enrich issue only if gap verified."
+      },
+      "assessment": {
+        "stage": "A2_PREPARATION_READY",
+        "readiness": "isolated native preparation only; post-MVP activation after #473 GO",
+        "issue": 868,
+        "licence": "No donor copying until verified licence; independent behavioural implementation and synthetic fixtures allowed",
+        "fabric": "Native exception; catalogue bootstrap, no verified applicable tooling",
+        "date": "2026-12-16"
       }
     },
     {
@@ -770,10 +787,10 @@
       "existing_supercharged": {
         "evidence": "Related owner issue #772; exact equivalent and duplication to be verified by A2."
       },
-      "selected_canonical_implementation": null,
+      "selected_canonical_implementation": "Native transition evidence fixture and mapping to #779 authoritative lifecycle; no CRM writer.",
       "assigned_agent": null,
       "exclusive_claim": null,
-      "issue": null,
+      "issue": 869,
       "related_issues": [
         772
       ],
@@ -784,6 +801,14 @@
         "rationale": "Explicit lifecycle transitions and replay guard; compare acquisition programme.",
         "release_scope": "A2 to verify; optional additions post-MVP",
         "next": "A2 compare existing implementation and alternatives, then create/enrich issue only if gap verified."
+      },
+      "assessment": {
+        "stage": "A2_PREPARATION_READY",
+        "readiness": "isolated native preparation only; post-MVP activation after #473 GO",
+        "issue": 869,
+        "licence": "No donor copying until verified licence; independent behavioural implementation and synthetic fixtures allowed",
+        "fabric": "Native exception; catalogue bootstrap, no verified applicable tooling",
+        "date": "2026-12-16"
       }
     },
     {
