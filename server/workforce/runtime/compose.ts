@@ -327,10 +327,10 @@ export function composeWorkforceRuntime(deps: WorkforceRuntimeDeps): WorkforceRu
         if (result.ok && !(await liveAuthorized(scoped,runId,runId))) result = { ok:false,reason:'unavailable' };
       } catch { result = { ok:false,reason:'unavailable' }; }
       const ended = await engineCore.finishPricedDraft(scoped,runId,activeVersion,
-        result.ok ? {ok:true,tokens:result.usage.totalTokens} : {ok:false,reason:result.reason});
+        result.ok === true ? {ok:true,tokens:result.usage.totalTokens} : {ok:false,reason:result.reason});
       notifyFinished(scoped,runId,ended);
       if (!ended.ok) return ended;
-      if (!result.ok) return { ok:false,reason:result.reason,run:ended.run };
+      if (result.ok === false) return { ok:false,reason:result.reason,run:ended.run };
       return { ok:true,run:ended.run,detail:{draft:result.text,usage:result.usage} };
     } catch {
       // A lost commit response or a competing run change cannot authorize replay
