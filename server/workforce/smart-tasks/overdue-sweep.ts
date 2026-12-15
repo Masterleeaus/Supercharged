@@ -40,6 +40,9 @@ export interface OverdueSweepOptions {
 function validId(id: unknown): id is string {
   return typeof id === 'string' && UUID.test(id);
 }
+function isEnabled(check: () => boolean): boolean {
+  try { return check() === true; } catch { return false; }
+}
 function pageIsValid(ids: readonly string[], after: string | null): boolean {
   if (!Array.isArray(ids) || ids.length > OVERDUE_SWEEP_PAGE_SIZE) return false;
   let previous = after;
@@ -81,7 +84,7 @@ export function scheduleOverdueSweep(options: OverdueSweepOptions) {
     busy = true;
     const result = report('complete');
     try {
-      if (options.enabled() !== true) {result.status='disabled';return result;}
+      if (!isEnabled(options.enabled)) {result.status='disabled';return result;}
       let ids: readonly string[];
       try {
         ids = await options.page(after,OVERDUE_SWEEP_PAGE_SIZE);
@@ -91,7 +94,7 @@ export function scheduleOverdueSweep(options: OverdueSweepOptions) {
         return result;
       }
       for (const id of ids) {
-        if (options.enabled() !== true) {result.status='disabled';return result;}
+        if (!isEnabled(options.enabled)) {result.status='disabled';return result;}
         result.visited++;
         try {
           const outcome = await options.tick(id);
@@ -133,11 +136,15 @@ export function scheduleTenantOverdueSweep(options: {
   enabled(): boolean;
   report(result: OverdueSweepReport): void;
 }) {
-  if (typeof options.deps.authorize !== 'function') throw Error('overdue_sweep_policy_required');
+  if (!options || !options.deps || typeof options.deps.authorize !== 'function' || typeof options.enabled !== 'function') throw Error('overdue_sweep_policy_required');
+  const deps: TenantOverdueRunnerDeps = {
+    ...options.deps,
+    authorize: async input => isEnabled(options.enabled) && await options.deps.authorize(input) === true,
+  };
   return scheduleOverdueSweep({
-    schedule:options.schedule,now:options.deps.now,enabled:options.enabled,
+    schedule:options.schedule,now:deps.now,enabled:options.enabled,
     page:createOverdueCompanyPage(options.companyDb),
-    tick:companyId=>tickTenantOverdueSchedule(companyId,options.deps),
+    tick:companyId=>tickTenantOverdueSchedule(companyId,deps),
     report:options.report,
   });
 }
