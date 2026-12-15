@@ -144,6 +144,7 @@ const MIGRATIONS = [
   { file: '0059_smart_task_run_claims.sql', required: true },
   { file: '0060_smart_task_calendar_cursors.sql', required: true },
   { file: '0061_smart_task_effect_receipts.sql', required: true },
+  { file: '0062_workforce_staff_directory.sql', required: true },
 ];
 
 const migrationPath = (file) => resolve(rootDir, 'migrations', file);

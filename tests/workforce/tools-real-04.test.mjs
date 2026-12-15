@@ -66,7 +66,7 @@ function tableRows() {
     water_test_results: both((company_id, n) => ({ company_id, id: `wtr-${n}`, water_test_id: null, pool_profile_id: P_A, tested_at: new Date('2026-11-02T00:00:00Z'), free_chlorine: '2.1', ph: '7.4', total_alkalinity_ppm: 90, notes: null })),
     job_notes: both((company_id, n) => ({ company_id, id: `note-${n}`, work_order_id: W_A, visit_id: null, body: `Note ${n}`, author_user_id: null, created_at: new Date('2026-11-02T00:00:00Z') })),
     work_orders: both((company_id, n) => ({ company_id, id: `wo-${n}`, client_id: C_A, property_id: null, title: `Job ${n}`, status: 'scheduled', total_cents: 0, completed_at: null, scope: 'internal scope', safety_notes: 'hazard' })),
-    users: both((company_id, n) => ({ company_id, id: `user-${n}`, name: `Worker ${n}`, is_active: true, email: `w${n}@example.test`, password: 'hash' })),
+    workforce_list_staff: both((company_id, n) => ({ company_id, id: `user-${n}`, name: `Worker ${n}`, is_active: true, email: `w${n}@example.test`, password: 'hash' })),
   };
 }
 
@@ -225,7 +225,7 @@ test('a query that ignores company scope still returns no other company rows (ha
 
 test('list reads report truncation and never exceed 50 rows', async () => {
   const many = Array.from({ length: 60 }, (_, i) => ({ company_id: CO_A, id: `u-${i}`, name: `W${i}`, is_active: true }));
-  const db = fakeDb({ respond: (text) => (/FROM users/.test(text) ? many : undefined) });
+  const db = fakeDb({ respond: (text) => (/FROM workforce_list_staff/.test(text) ? many : undefined) });
   const out = await defs(db)['users.list'].handler({}, ctx(CO_A));
   assert.equal(out.count, 50);
   assert.equal(out.truncated, true);
@@ -235,6 +235,15 @@ test('list reads report truncation and never exceed 50 rows', async () => {
 test('users.list returns only id, name and active state', async () => {
   const out = await defs(fakeDb())['users.list'].handler({}, ctx(CO_A));
   for (const row of out.rows) assert.deepEqual(Object.keys(row).sort(), ['id', 'isActive', 'name']);
+});
+
+test('users.list reads the canonical staff directory for the caller company, never the users table', async () => {
+  const db = fakeDb();
+  await defs(db)['users.list'].handler({}, ctx(CO_A));
+  assert.equal(db.calls.length, 1);
+  assert.match(db.calls[0].text, /FROM workforce_list_staff\(\$1::uuid\)/);
+  assert.doesNotMatch(db.calls[0].text, /FROM users\b|email|password/);
+  assert.equal(db.calls[0].values[0], CO_A);
 });
 
 test('site and work order lists leave out free-text access and safety notes', async () => {

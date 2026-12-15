@@ -435,6 +435,13 @@
       "when": 1797250006000,
       "tag": "0061_smart_task_effect_receipts",
       "breakpoints": true
+    },
+    {
+      "idx": 62,
+      "version": "7",
+      "when": 1797250007000,
+      "tag": "0062_workforce_staff_directory",
+      "breakpoints": true
     }
   ]
 }

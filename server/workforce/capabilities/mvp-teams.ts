@@ -69,7 +69,7 @@ export const MVP_TOOL_SOURCES: Readonly<Record<string, MvpToolSource>> = Object.
   'staff_tasks.create': { kind: 'task', canonical: 'staff_tasks', binding: 'canonical', current: 'staff_tasks table (group-04)' },
   'work_orders.list': { kind: 'read', canonical: 'work_orders', binding: 'canonical', current: 'work_orders table (group-04)' },
   'project_visits.list': { kind: 'read', canonical: 'visits', binding: 'canonical', current: 'visits table (group-02)' },
-  'users.list': { kind: 'read', canonical: 'user_company_memberships joined to active users', binding: 'legacy', current: 'users.company_id column (group-04)' },
+  'users.list': { kind: 'read', canonical: 'user_company_memberships joined to active users', binding: 'canonical', current: 'workforce_list_staff lookup over active memberships, tenant-pinned (migration 0062)' },
   'booking_requests.list': { kind: 'read', canonical: 'chatbot_appointments', binding: 'canonical', current: 'chatbot_appointments through the canonical booking read store, tenant-pinned' },
   'booking_requests.get': { kind: 'read', canonical: 'chatbot_appointments', binding: 'canonical', current: 'chatbot_appointments through the canonical booking read store, tenant-pinned' },
   'availability.read': { kind: 'read', canonical: 'native booking availability (#630, #688)', binding: 'legacy', current: 'business_hours table (group-00)' },
