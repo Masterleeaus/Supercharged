@@ -401,3 +401,12 @@ Actual ZIP central-directory inspection and SHA-256 verification; counts exclude
 - Reverified Prime v0.4.0 archive: 92 files, 86 PHP; SHA256 f8d7ba4842709d12b56bfab5a29314b38b44a206377fd8c312baf6f56f5da69a. Gateway contract/service filenames and eight engine gateways confirmed. No runtime execution or test claims.
 
 A0 discovery only. A1 selects, A2 analyses and prepares issues, A6 assesses reusable Fabric compatibility. Licence, dependency closure and actual compatibility remain unverified. No app changes.
+
+## Pass 17–18 — archive inventory verification
+- Interaction Engine v10.12.0, file_00000000602c81f58f5568b07af14d5f: 728 files, 531 PHP, 49 JS, 28 TS including declarations; SHA256 481c4fce6292a623d1cad265093593a2c0b7a0fd50d049d8a4ce770b818a6219. Verified paths resources/ts/offline/{cognitive-event-outbox,command-outbox,indexeddb-store,memory-reranker,naive-bayes-intent,sync-client}.ts; corresponding dist declarations. Compare existing implementation before selecting.
+- Payroll v0.1.0-rc.3, file_00000000ac1881fa95eb2230228b622c: 224 files, 200 PHP; SHA256 e55cc0587b5ec5f616cde7d55d29a3035ff621678100eef2482950d17cae5f05.
+- Time Attendance v0.1.8, file_00000000924081fa964ab0a368a15511: 138 files, 123 PHP; SHA256 4e68c4e1f173409a5816dbd134dedbb308e39fb225311c14d48f2c8409017c43.
+- Reverified Interface Runtime cumulative archive: 9626 files, 1677 TS, 368 TSX, 2171 MJS, 177 JS; SHA256 decf28b36bd64478a824a4ef4371d356756e8a9b0e7ecff3b8a123f3a60e63ca. Verified paths packages/titan-platform/src/ported/titan-runtime/interaction-engine/{presentation-intent,deterministic-intent-classifier}.ts and packages/titan-platform/src/ported/titan-capabilities/intent-capability-router.ts.
+- Reverified AIChatPro V2: 2323 files, 1549 PHP, 196 JS, 73 TS, 26 Rust; SHA256 7f8a807e818b3583fd78838fd3b50ae2befd126ecb5b651c040dfe28f6b796bd.
+- Reverified Universal Workspace V3 Pass01: 881 files, 165 PHP, 163 JS, 88 MJS; SHA256 3acbf0a06dc91ecd61bc8796a167742849a93e05f8303c59e519feb6be3c2cf7.
+Evidence: actual ZIP central directory and archive SHA256, not runtime tests or unique capability counts. A1/A2 must deduplicate generated and historical copies and compare current native implementation. No execution or licence clearance.
