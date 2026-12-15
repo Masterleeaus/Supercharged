@@ -7,4 +7,10 @@ DO $guard$ BEGIN
  END IF;
 END $guard$;
 DROP TABLE public.smart_task_effect_receipts;
+-- Remove only this effect's restricted access. Keep RLS and the legacy
+-- application access policy; rollback must not reopen cross-tenant reads.
+DROP POLICY IF EXISTS staff_tasks_overdue_effect_read ON public.staff_tasks;
+DROP POLICY IF EXISTS staff_tasks_overdue_effect_insert ON public.staff_tasks;
+REVOKE SELECT(id,company_id,kind) ON public.staff_tasks FROM desk_app;
+REVOKE INSERT(company_id,kind,title,description,priority) ON public.staff_tasks FROM desk_app;
 COMMIT;

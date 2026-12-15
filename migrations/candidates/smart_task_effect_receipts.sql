@@ -6,6 +6,26 @@ DO $guard$ BEGIN
   RAISE EXCEPTION 'Smart Task effects require restricted desk_app';
  END IF;
 END $guard$;
+-- The existing 0014 staff_tasks table is not in 0031's RLS inventory.
+-- Keep the legacy table owner/app-role access while granting only the columns
+-- and rows required by this particular effect to the restricted role.
+ALTER TABLE public.staff_tasks ENABLE ROW LEVEL SECURITY;
+DO $legacy$ BEGIN
+ IF current_user <> 'desk_app' THEN
+  EXECUTE format('DROP POLICY IF EXISTS staff_tasks_effect_legacy_access ON public.staff_tasks');
+  EXECUTE format('CREATE POLICY staff_tasks_effect_legacy_access ON public.staff_tasks FOR ALL TO %I USING (true) WITH CHECK (true)',current_user);
+ END IF;
+END $legacy$;
+DROP POLICY IF EXISTS staff_tasks_overdue_effect_read ON public.staff_tasks;
+CREATE POLICY staff_tasks_overdue_effect_read ON public.staff_tasks FOR SELECT TO desk_app
+ USING (company_id=nullif(current_setting('app.company_id',true),'')::uuid
+   AND kind='staff' AND title='Overdue invoices to review');
+DROP POLICY IF EXISTS staff_tasks_overdue_effect_insert ON public.staff_tasks;
+CREATE POLICY staff_tasks_overdue_effect_insert ON public.staff_tasks FOR INSERT TO desk_app
+ WITH CHECK (company_id=nullif(current_setting('app.company_id',true),'')::uuid
+   AND kind='staff' AND title='Overdue invoices to review');
+GRANT SELECT(id,company_id,kind) ON public.staff_tasks TO desk_app;
+GRANT INSERT(company_id,kind,title,description,priority) ON public.staff_tasks TO desk_app;
 CREATE TABLE IF NOT EXISTS public.smart_task_effect_receipts (
  company_id uuid NOT NULL REFERENCES public.companies(id) ON DELETE RESTRICT,
  effect text NOT NULL CHECK(effect='overdue_invoice_review'),
