@@ -32,6 +32,14 @@ Date: 2026-12-16 (Melbourne). GitHub CAPABILITY_REGISTRY.json remains authoritat
 | customer.review.eligibility | IR | Same package; neutral eligibility, reject sentiment-based gating and in-memory delivery proof | #882 | #801/#720/#336; prep ready |
 | workforce.skill.evidence | IR | Scoped competency evidence projection; reject heuristic proof/authority | #883 | #631/#724/#871; prep ready |
 
+| events.feed.causal-projection | IR + preservation alternative | Scoped projection, reuse #196 committed events | #892 | preparation only |
+| events.feed.presentation-dedup | IR + preservation alternative | Preserve distinct decisions and immutable payload conflicts | #892 | preparation only |
+| events.feed.human-decision-routing | IR + preservation alternative | Native review inbox/approval source, no new authority | #892 | #474/#489; preparation only |
+| offline.assignment.restart | M84 + preservation alternative | Canonical assignment receipt reconciliation only | #893 | #794/#867; preparation only |
+| offline.restart.evidence | M84 + preservation alternative | Strict checkpoint, CAS proposal, no inferred completion | #893 | #794; preparation only |
+| offline.tab-lease | M84 | Reject process-local lease; actual cross-tab fencing under parent | #794 | no separate issue |
+| offline.causal-state-reconciliation | M84 + mobile alternative | Strict scoped draft-only merge, not canonical mutation | #894 | #794/#352; preparation only |
+
 ## Evidence and concerns
 
 - M84 original rebooking 11, lead lifecycle 13, invoice payment 14 tests passed; original call qualification file passed. Additional offline 18 assertions; original dispatch test closure not run. See linked issues for exact paths and limitations.
@@ -41,3 +49,5 @@ Date: 2026-12-16 (Melbourne). GitHub CAPABILITY_REGISTRY.json remains authoritat
 - Registry coordination commits 55c21d668534e4486528446b810718b13c12b66c, 2396dddd5626c2fcc23b9b2db362f23d31f3647f, 7a567af3fece93e30000c5c0e0a37aa0edcefefb. Preserve all existing claims.
 
 - Pass recurrence/care/skills: original four customer-care triage, grounded-response, review-eligibility, skill-proof Node tests total 43/43 passed. Recurrence re-export resolves to investigation-installation-handover.mjs. Four targeted probes: DST uses fixed UTC duration, Jan 31 rolls to March 3, sequence 9999 accepted despite max 2, invalid timezone/NaN accepted. Existing schedule-slots.ts stronger. Skill proof accepted foreign-company child VERIFIED with zero evidence. Grounded response missing expected IDs/forged flags and selective review eligibility unsafe by source inspection. No original dedicated recurrence behavioral test run. Registry CAS 11b48e5faabd717cf289ed1bb603344c7ecaf621. No new implementation claims by A2.
+
+- Offline/feed pass: IR original feed causality, deduplication and human decision routing test files 3/3 passed (top-level assertions; not 3 individual assertions). Four adversarial probes reproduced nested foreign company acceptance, missing-time collapse, changed event body collapse and arbitrary external navigation. M84 checkpoint guard probes reproduced double claim of same snapshot, missing context, schema-less checkpoint and completion without receipt. Historical offline-native-pass05 suite not run (generated build required). M84 local-intelligence source executed unchanged as ESM JS with boundary; foreign dominating state accepted, numeric strings and unsafe integer accepted, NaN compared equal. No original full vector-clock suite run. Existing offline sync-client treats HTTP ok as synced and generic error as failed; command-outbox requeues failed. Mounting unverified; #794 must reconcile before activation. #867 closed after #872 merge; no production activation. Registry CAS f03c4a00713ce7a7a94251bf427922c916bef06f. No app edits by A2.
