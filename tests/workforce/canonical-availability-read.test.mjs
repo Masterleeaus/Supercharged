@@ -2,6 +2,7 @@
 // day range, and the slots kept and shaped for an agent. A fake booking service stands in for the real one.
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { createReadToolDefinitions } from '../../server/workforce/tools/read-handlers.ts';
 import {
   AVAILABILITY_MAX_SLOTS,
   canonicalAvailabilityDefinition,
@@ -122,4 +123,23 @@ test('a missing company or bad input opens no binding run', async () => {
   assert.equal(calls.runs.length, 0);
   assert.equal(def.access, 'read');
   assert.equal(def.id, 'availability.read');
+});
+
+test('production composition preserves canonical availability with both tenant bindings', async () => {
+  const { binding, calls } = fakeBinding([melbourne], [
+    { start: '2027-01-10T22:00:00.000Z', end: '2027-01-10T23:00:00.000Z' },
+  ]);
+  let genericCalls = 0;
+  const generic = { async run() { genericCalls++; throw Error('generic group binding must not replace canonical availability'); } };
+  const defs = createReadToolDefinitions({}, undefined, generic, binding);
+  assert.equal(defs.filter(d => d.id === 'availability.read').length, 1);
+  const tool = defs.find(d => d.id === 'availability.read');
+  const result = await tool.handler({ date: '2027-01-11', durationMinutes: 60 }, ctx(A));
+  assert.equal(result.calendarId, melbourne.id);
+  assert.equal(result.slots[0].localStart, '09:00');
+  assert.deepEqual(calls.runs, [A]);
+  assert.equal(genericCalls, 0);
+  // Other group reads must still use their own tenant binding.
+  await assert.rejects(defs.find(d => d.id === 'work_orders.list').handler({}, ctx(A)), /generic group binding/);
+  assert.equal(genericCalls, 1);
 });
