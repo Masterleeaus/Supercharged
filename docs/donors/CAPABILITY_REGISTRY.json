@@ -37,7 +37,7 @@
           "id": "intelligence.intent.ambiguity-options",
           "name": "Bounded clarification choices",
           "boundary": "Preserve exact-match ambiguity candidates for preparation consumers; no fuzzy scoring or dispatch.",
-          "owner": null
+          "owner": "native-recovery-merge84-20261215-2050"
         }
       ],
       "donor_implementations": [
@@ -67,8 +67,10 @@
           ],
           "language": "PHP",
           "version": "b05f4fda4e80771bb7308935cf25d0a69a4b7e08",
-          "inspection": "Identified in canonical architecture inventory; source verification pending in this pass.",
-          "unique_features": []
+          "inspection": "Actual pinned IntentEngine and ClarificationEngine inspected. First substring match and fixed heuristic confidence; clarification produces missing-field text/history. No unique ambiguity-choice structure; no direct reuse. Tests not executed.",
+          "unique_features": [
+            "missing-field clarification and history (existing host preparation and conversation own these)"
+          ]
         }
       ],
       "existing_supercharged": {
@@ -80,11 +82,17 @@
         "revision": "a371c022e6a8d020c287a79290f2c2b5bc76ee9d",
         "evidence": "Merged #747/#766. Exact matching already returns sorted ambiguous candidates; preparation currently discards them."
       },
-      "selected_canonical_implementation": "Existing exact matcher and preparation port; no duplicate classifier. Assess bounded clarification extension after alternate donor and claim checks.",
-      "assigned_agent": null,
-      "exclusive_claim": null,
-      "claim_timestamp": null,
-      "claim_expiry": null,
+      "selected_canonical_implementation": "Existing strict exact matcher + prepareLocalRequest; retain scoped ambiguity candidates as bounded clarification metadata only. No PHP or heuristic classifier import.",
+      "assigned_agent": "native-recovery-merge84-20261215-2050",
+      "exclusive_claim": {
+        "id": "intelligence.intent.recognition:ambiguity-options:20261215T2050Z",
+        "agent": "native-recovery-merge84-20261215-2050",
+        "scope": "Only bounded exact ambiguity choices in preparation; no matcher, routing, permissions, mounted UI or PHP engine edits",
+        "branch": "agent/native-recovery/736-merge84-ambiguity-options",
+        "issue": 736
+      },
+      "claim_timestamp": "2026-12-15T20:50:08Z",
+      "claim_expiry": "2026-12-15T23:50:08Z",
       "issue": 736,
       "pull_request": null,
       "destination_files": [
@@ -92,7 +100,7 @@
         "tests/infrastructure/intelligence-prepare-request.test.mjs"
       ],
       "integration_boundaries": "Server-owned scoped capability catalogue, no new authority, no model or mutations.",
-      "status": "ASSESSING",
+      "status": "CLAIMED",
       "test_evidence": []
     }
   ]
