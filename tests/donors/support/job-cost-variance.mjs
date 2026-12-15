@@ -38,13 +38,16 @@ function unique(rows, validate, keys) {
 }
 const validId = x => { if (!id(x)) fail('id'); };
 export function projectVariance(scope, input) {
-  record(scope, scopeKeys);
+  record(scope, [...scopeKeys, 'quoteId', 'quoteOption', 'quoteVersion']);
+  validId(scope.quoteId); validId(scope.quoteOption);
+  if (!int(scope.quoteVersion) || scope.quoteVersion === 0) fail('quote-scope');
   if (!id(scope.company) || !id(scope.job) || !int(scope.jobRevision) || scope.jobRevision === 0 ||
       typeof scope.currency !== 'string' || !/^[A-Z]{3}$/.test(scope.currency) || scope.basis !== 'ex-tax') fail('scope');
   record(input, ['quote', 'estimated', 'allowances', 'actualComplete', 'costs', 'variations', 'variationsComplete', 'billingComplete', 'invoices', 'receipts']);
   const q = input.quote;
   scoped(q, ['id', 'option', 'version', 'status', 'pricingMode', 'sold'], scope);
   validId(q.id); validId(q.option);
+  if (q.id !== scope.quoteId || q.option !== scope.quoteOption || q.version !== scope.quoteVersion) fail('quote-scope');
   if (!int(q.version) || q.version === 0 || q.status !== 'approved' || !['fixed', 'hourly'].includes(q.pricingMode)) fail('quote');
   const soldBase = amount(q.sold), estimated = moneyMap(input.estimated), allowances = moneyMap(input.allowances);
   const covered = list(input.actualComplete);
@@ -66,10 +69,10 @@ export function projectVariance(scope, input) {
     partial[r.bucket] = add(partial[r.bucket], cents);
   }
   const actual = Object.fromEntries(buckets.map(k => [k, covered.includes(k) ? partial[k] : null]));
-  const variationKeys = ['id', 'quote', 'quoteVersion', 'bucket', 'status', 'allowanceDelta', 'soldDelta'];
+  const variationKeys = ['id', 'quote', 'quoteVersion', 'quoteOption', 'bucket', 'status', 'allowanceDelta', 'soldDelta'];
   const changes = unique(input.variations, r => {
     scoped(r, variationKeys, scope); validId(r.id);
-    if (r.quote !== q.id || r.quoteVersion !== q.version || !buckets.includes(r.bucket) || !['draft', 'approved', 'cancelled'].includes(r.status)) fail('variation');
+    if (r.quote !== q.id || r.quoteVersion !== q.version || r.quoteOption !== q.option || !buckets.includes(r.bucket) || !['draft', 'approved', 'cancelled'].includes(r.status)) fail('variation');
     amount(r.allowanceDelta); amount(r.soldDelta);
   }, variationKeys);
   let sold = soldBase;
@@ -81,24 +84,37 @@ export function projectVariance(scope, input) {
     } else if (r.status === 'draft') pending[r.bucket] = add(pending[r.bucket], r.allowanceDelta);
   }
   if (!input.variationsComplete) sold = null;
-  const invoiceKeys = ['id', 'status', 'amount'];
+  // Canonical invoice statuses and amounts: subtotal is ex-tax; receipts are gross.
+  // Never allocate receipt tax implicitly. A complete ledger must reconcile to paidCents.
+  const issuedStates = ['sent', 'partial', 'overdue', 'paid'];
+  const invoiceKeys = ['id', 'quoteId', 'status', 'subtotalCents', 'taxCents', 'totalCents', 'paidCents'];
   const invoices = unique(input.invoices, r => {
-    scoped(r, invoiceKeys, scope); validId(r.id); amount(r.amount);
-    if (!['issued', 'void', 'draft'].includes(r.status)) fail('invoice');
+    scoped(r, invoiceKeys, scope); validId(r.id);
+    if (r.quoteId !== q.id) fail('quote-scope');
+    for (const k of ['subtotalCents', 'taxCents', 'totalCents', 'paidCents']) amount(r[k]);
+    if (add(r.subtotalCents, r.taxCents) !== r.totalCents || r.paidCents > r.totalCents) fail('invoice-totals');
+    const valid = (['draft', 'void'].includes(r.status) && r.paidCents === 0) ||
+      (r.status === 'sent' && r.paidCents === 0 && r.totalCents > 0) ||
+      (r.status === 'partial' && r.paidCents > 0 && r.paidCents < r.totalCents) ||
+      (r.status === 'overdue' && r.paidCents < r.totalCents) ||
+      (r.status === 'paid' && r.paidCents === r.totalCents);
+    if (!valid) fail('invoice-status');
   }, invoiceKeys);
-  const receiptKeys = ['id', 'invoice', 'status', 'amount'];
-  const issued = new Map(invoices.filter(r => r.status === 'issued').map(r => [r.id, r.amount]));
+  const receiptKeys = ['id', 'invoice', 'status', 'amountGross'];
+  const issued = new Map(invoices.filter(r => issuedStates.includes(r.status)).map(r => [r.id, r]));
   const receipts = unique(input.receipts, r => {
-    scoped(r, receiptKeys, scope); validId(r.id); validId(r.invoice); amount(r.amount);
-    if (!['settled', 'pending', 'uncertain'].includes(r.status) || !issued.has(r.invoice)) fail('receipt');
+    scoped(r, receiptKeys, scope); validId(r.id); validId(r.invoice); amount(r.amountGross);
+    if (!['settled', 'pending', 'uncertain'].includes(r.status) || !issued.has(r.invoice) || r.amountGross === 0) fail('receipt');
   }, receiptKeys);
   const balances = new Map();
   for (const r of receipts) if (r.status === 'settled') {
-    const total = add(balances.get(r.invoice) ?? 0, r.amount);
-    if (total > issued.get(r.invoice)) fail('overpayment'); balances.set(r.invoice, total);
+    const total = add(balances.get(r.invoice) ?? 0, r.amountGross);
+    if (total > issued.get(r.invoice).totalCents) fail('overpayment'); balances.set(r.invoice, total);
   }
-  const billed = input.billingComplete ? [...issued.values()].reduce(add, 0) : null;
-  const collected = input.billingComplete && receipts.every(r => r.status !== 'uncertain') ? [...balances.values()].reduce(add, 0) : null;
+  const reconciled = input.billingComplete && receipts.every(r => r.status !== 'uncertain');
+  if (reconciled && [...issued.values()].some(r => (balances.get(r.id) ?? 0) !== r.paidCents)) fail('receipt-balance-mismatch');
+  const billedExTax = input.billingComplete ? [...issued.values()].reduce((n, r) => add(n, r.subtotalCents), 0) : null;
+  const collectedGross = reconciled ? [...balances.values()].reduce(add, 0) : null;
   const estimatedTotal = sumKnown(Object.values(estimated)), actualTotal = sumKnown(Object.values(actual));
   const allowanceReview = buckets.map(bucket => {
     if (!input.variationsComplete || allowances[bucket] === null || actual[bucket] === null) return { bucket, covered: null, excess: null, uncovered: null, review: 'unknown' };
@@ -106,7 +122,7 @@ export function projectVariance(scope, input) {
     const uncovered = Math.max(0, excess - pending[bucket]);
     return { bucket, covered: Math.min(actual[bucket], allowances[bucket]), excess, uncovered, review: uncovered ? 'propose-scope-review' : 'none' };
   });
-  return { sold, billed, collected, estimated, actual, estimatedTotal, actualTotal,
+  return { sold, billedExTax, collectedGross, estimated, actual, estimatedTotal, actualTotal,
     variance: estimatedTotal === null || actualTotal === null ? null : actualTotal - estimatedTotal,
     grossContribution: sold === null || actualTotal === null ? null : sold - actualTotal, allowanceReview };
 }
