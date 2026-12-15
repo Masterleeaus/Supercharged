@@ -239,3 +239,51 @@ Library /MASTER Software/VITAL COMPONENTS/Code2Use/Base Extensions Apps (D; thir
 Drive /Google Drive/100GB Storage/ChatGPT Library Migration/plugins/2026-10-13 (D): Front Desk coding and upgrade plans, TEAM-1-Quote-Payment-Architecture-2026-10-13.md, TEAM-2-commercial-integrity-2.3.0-rc1.patch, TEAM-2-004-lifecycle-followup-v2.patch, TEAM-3-workspace-quality.patch, TEAM-5-security-reliability.patch, WAVE16-ALL.patch, PATCH-MANIFEST.json, SOURCE-OWNERSHIP.md, TEST-EVIDENCE.md, FEATURE-INVENTORY.md. Compare current Front Desk before applying any patch.
 
 Complete Archive/Root Page 2 checked; duplicates previously recorded. Drive migration MASTER Software has Historical Donors, Library Housekeeping, Lineage Recovery, Masters, Preserved Source Archives, System Manager, Titan AI Workforce and VITAL COMPONENTS. Continue unexplored branches. Five archives retrieved and inspected at structure/manifest level in this pass; no tests run or source imported.
+
+
+## Additional discovery — Lineage Recovery (2026-12-16)
+Library /MASTER Software/Lineage Recovery:
+- Field-Home-Services-Social-Extensions-Step21-Step24-Lineage-Recovery.zip (D)
+- Titan-Zero-31-Provider-Workforce-v0.77-v0.82-Lineage-Recovery.zip (R; outer archive contains six nested ZIPs and seven JSON files; inspect nested sources next)
+- Titan-Marketing-Extension-Bundle-Base-Lineage-Recovery.zip (D)
+- Titan-Custom-Extension-Manager-v1.7.6-v1.7.8-Lineage-Recovery.zip (D)
+- Titan-Omni-Extension-Bundle-v4.0.0-v4.3.0-Lineage-Recovery.zip (D)
+- Latestsite-Omnichannel-Campaigns-Pass1-Pass8-Lineage-Recovery.zip (D)
+- AI_Modules_Core4_PASS1-PASS3-Lineage-Recovery.zip (D)
+- Titan Zero Chrome Extension Recovery/Titan-Zero-CANONICAL-MASTER-2026-09-09-MERGE-46-BULK-AGENT-ANALYTICS-CONVERGED.zip (D)
+- Titan Zero Universal Workspace Donors/Titan-Zero-Universal-Workspace-v3-Pass01-Canonical-Baseline-Reconvergence-FULL-CUMULATIVE.zip (R; 881 files excluding vendor/node_modules/.git, 165 PHP, 163 JS, 88 MJS; includes titan-bos/src/providers/ollama-local-provider.js, titan-provider-router.mjs and provider tests, offline policy/queue donor snapshots). Same folder has upgrade plans v3, v2 and original.
+- Titan AI Workforce Recovery Programme: Titan-Progression-Regressions-Step08-FINAL.zip, Titan-Master-Recovery-Rules-Step07-FINAL.zip, Titan-Exact-Duplicate-Detection-Step06-FINAL.zip, Titan-Software-Family-Lineages-Step05-FINAL.zip, Titan-AI-Workforce-Step03-Tenant-Isolation-Rules-FROZEN-CUMULATIVE.zip, Titan-AI-Workforce-Step02-Authority-Hierarchy-FROZEN-CUMULATIVE.zip, Titan-AI-Workforce-Step01-Canonical-Product-Definition-FROZEN.zip (all D).
+- Titan BOS and Titan Decision Engine subfolders empty in native Library; migrated Drive counterparts not yet descended.
+
+Library /MASTER Software/Lineage Recovery/Consolidated Lineages:
+- Titan-Zero-Chatbot-Template-Aware-Shell-MASTER-LINEAGE.zip (R; 891 PHP, 54 JS, 3 MJS; unified five-tier AI governance and generative UI directory, messaging provider registry, WhatsApp/Telegram/Messenger/Instagram/Twilio/Vonage/MessageBird adapters, WorkCore contracts).
+- Agent-02-Finance-Execution-Interaction-Pass5-CONSOLIDATED-MASTER.zip (R; five nested ZIPs, four Markdown files; inner source not yet inspected).
+- Titan-Zero-Cleaning-Marketplace-Historical-to-Merge46-COLLISION-SAFE-RECOVERY.zip (R; 257 binary objects and JSON manifest; reconstruct before assessing).
+- Titan-Custom-Extension-Manager-v1.5.5-to-v1.7.9-BRANCH-RECOVERY.zip
+- Titan-Custom-Extension-Manager-Residual-Branches-to-v1.7.9-UNIFIED-RECOVERY.zip
+- Titan-Custom-Extension-Manager-v1.5.0-to-v1.7.9-HISTORICAL-RECOVERY.zip
+- Titan-Zero-MERGE45-Deploy-Slim-to-MERGE46-RECOVERY.zip
+- Fullsite-MagicAI-Historical-COLLISION-SAFE-RECOVERY.zip
+- Latestsite-Channel-Telegram-Historical-COLLISION-SAFE-RECOVERY.zip
+- Titan-Zero-Settings-Pass08-Pass22-to-Merge42-LINEAGE-RECOVERY-v5.zip
+- Titan-Zero-Chrome-Load-Repair01-02-04-05-07-08-to-Merge42-LINEAGE-RECOVERY-v3.zip
+- Titan-Zero-Merge39-Merge41-to-Merge42-LINEAGE-RECOVERY.zip
+- Titan-Zero-Workforce-PASS07A-to-PASS12A-LINEAGE-RECOVERY-v2.zip
+- Titan-Zero-Agent2-PASS01-to-PASS07-LINEAGE-RECOVERY.zip
+- Mobile-Apps-Legacy-CONSOLIDATED-RECOVERY-MASTER.zip
+- T0GM-Steps01-25-HISTORICAL-REVISION-RECOVERY-MASTER.zip
+- Titan-Omni-Nano-v0.1.37-v0.1.44-LEGACY-RECOVERY-MASTER.zip
+- Better-DeepSeek-Donor-MASTER-LINEAGE.zip
+- Zylos-Core-Donor-MASTER-LINEAGE.zip
+- AIOX-Core-Donor-MASTER-LINEAGE.zip
+- BlogPilot-Donor-MASTER-LINEAGE.zip
+- Themes-Donor-MASTER-LINEAGE.zip
+- Superpower-ChatGPT-Titan-Stabilized-8.32-to-8.47-MASTER-LINEAGE.zip
+- Historical-Donors-Loose-Sidecars-Batch001-100files-RECOVERY.zip and Batch002 equivalent.
+- WorkCore-ALL-Historical-Lineages-Verification.json; Titan-Decision-Engine-Research-Step01-Step15-to-Step25plusHistory-VERIFICATION.json; Titan-Create-Extension-Bundle-to-Phase-0-1-RECONSTRUCTION.json.
+Unmarked entries above are D.
+
+Library /MASTER Software/System Manager: SYSTEM-STATE.json, SYSTEM-CONFLICTS.json, SYSTEM-BACKLOG.json, WORKSTREAM-OWNERSHIP.json, SYSTEM-MERGE-QUEUE.json, UPLOAD-INBOX-RULES.md, SYSTEM-MANAGER-PROTOCOL.md, README.md and Agent Outputs folder. Useful for Nexus/agent coordination patterns; D only.
+
+Drive /Google Drive/100GB Storage/ChatGPT Library Migration/MASTER Software: Lineage Recovery mirrors six subfolders; Masters has Coding Workspace, Desktop, Mobile Apps, Operations, Platform, Workforce, At.Work Branding Preservation MASTER, Titan Brand Assets; System Manager/Agent Outputs; Titan AI Workforce/System Manager. Historical Donors both empty. Continue descending these branches.
+Five archives retrieved and actual outer ZIP structures inspected; no tests executed, no source imported. Prioritize Universal Workspace native JS and chatbot contract extraction, then nested workforce/finance and marketplace manifest recovery.
