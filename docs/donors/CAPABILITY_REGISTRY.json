@@ -500,6 +500,17 @@
             "packages/titan-platform/src/ported/titan-runtime/interaction-engine/local-intelligence.ts"
           ],
           "inspection": "Representative actual source read; no donor tests or deep host equivalence assessment this pass."
+        },
+        {
+          "archive": "Titan-Zero-v0.6.14-IndexedDB-Migration-PARTIAL-DONOR-SNAPSHOT.zip",
+          "location": "/Google Drive/100GB Storage/Library Codebase Backups - 2026-11-03",
+          "file_id": "external-gdrive:account:106564342764121692689:file:15gfo1NNKeCd-ZCLQv-Zb-NgQRFo99770",
+          "sha256": "356a89780503d8b1a14cf4ea8698e83308bfcb8924f3cf90faa25c6e1157e599",
+          "language": "JavaScript",
+          "source_paths": [
+            "titan-business-indexeddb.js"
+          ],
+          "inspection": "Alternative persistence/migration evidence only, not causal reconciliation; existing server/engines/interaction/offline/indexeddb-store.ts already present. Browser extension global and chrome.storage fallback; do not import local authority."
         }
       ],
       "existing_supercharged": {
@@ -1279,6 +1290,240 @@
         "pathway": "Native/manual exception candidate; Fabric catalogue bootstrap has no verified capabilities. A2 must justify pathway on issue.",
         "release_scope": "A2 verify existing scope; additions post-MVP",
         "next": "A2 deep compare, consolidate overlaps, validate licensing and dependencies; create/enrich issue only for verified gap."
+      }
+    },
+    {
+      "id": "commercial.job.cost-variance",
+      "name": "Job estimate versus actual commercial projection",
+      "description": "Pure estimate/actual job ledger with labour/materials/equipment buckets and change orders; replace hardcoded Dovetails labour rate; compare financial engine cost-and-margin policy, not competing ledger.",
+      "aliases": [],
+      "domain": "commercial",
+      "donor_implementations": [
+        {
+          "archive": "Titan-Business-Ops-Pass20-TITAN-ZERO-MIGRATION-STAGED-CUMULATIVE.zip",
+          "location": "/Google Drive/100GB Storage/Library Codebase Backups - 2026-11-03",
+          "file_id": "external-gdrive:account:106564342764121692689:file:1pzVfGBIlYcWRxqfkaSMbq4E_vBbGki4O",
+          "sha256": "d26c1188b2a808b4fed746f93a1c9d92d634ed071b63790620995ae3843b200c",
+          "language": "TypeScript",
+          "inspection": "Actual archive inventoried; representative source prefix inspected; no tests run.",
+          "source_paths": [
+            "Titan-Business-Ops-Pass20-with-Titan-Zero-Migration-Staging/packages/domain/src/job-ledger.ts"
+          ]
+        }
+      ],
+      "existing_supercharged": {
+        "evidence": "Related owner issue #792 and current tree reviewed; exact equivalent A2 to establish."
+      },
+      "selected_canonical_implementation": null,
+      "assigned_agent": null,
+      "exclusive_claim": null,
+      "issue": null,
+      "related_issues": [
+        792
+      ],
+      "status": "DISCOVERED",
+      "selection": {
+        "stage": "PROVISIONAL_A1",
+        "priority": "high",
+        "rationale": "Pure estimate/actual job ledger with labour/materials/equipment buckets and change orders; replace hardcoded Dovetails labour rate; compare financial engine cost-and-margin policy, not competing ledger.",
+        "pathway": "Native exception candidate; no verified Fabric capability as of this pass.",
+        "release_scope": "A2 confirm; optional additions post-MVP",
+        "next": "A2 compare exact existing services and tests, consolidate overlaps and verify licence."
+      }
+    },
+    {
+      "id": "commercial.job.material-suggestions",
+      "name": "Job materials suggestions",
+      "description": "Trade-specific materials defaults and expected usage; curate for vertical, do not treat suggestions as authoritative quantities or regulated trade eligibility.",
+      "aliases": [],
+      "domain": "commercial",
+      "donor_implementations": [
+        {
+          "archive": "Titan-Business-Ops-Pass20-TITAN-ZERO-MIGRATION-STAGED-CUMULATIVE.zip",
+          "location": "/Google Drive/100GB Storage/Library Codebase Backups - 2026-11-03",
+          "file_id": "external-gdrive:account:106564342764121692689:file:1pzVfGBIlYcWRxqfkaSMbq4E_vBbGki4O",
+          "sha256": "d26c1188b2a808b4fed746f93a1c9d92d634ed071b63790620995ae3843b200c",
+          "language": "TypeScript",
+          "inspection": "Actual archive inventoried; representative source prefix inspected; no tests run.",
+          "source_paths": [
+            "Titan-Business-Ops-Pass20-with-Titan-Zero-Migration-Staging/packages/domain/src/job-materials.ts"
+          ]
+        }
+      ],
+      "existing_supercharged": {
+        "evidence": "Related owner issue #797 and current tree reviewed; exact equivalent A2 to establish."
+      },
+      "selected_canonical_implementation": null,
+      "assigned_agent": null,
+      "exclusive_claim": null,
+      "issue": null,
+      "related_issues": [
+        797
+      ],
+      "status": "DISCOVERED",
+      "selection": {
+        "stage": "PROVISIONAL_A1",
+        "priority": "medium",
+        "rationale": "Trade-specific materials defaults and expected usage; curate for vertical, do not treat suggestions as authoritative quantities or regulated trade eligibility.",
+        "pathway": "Native exception candidate; no verified Fabric capability as of this pass.",
+        "release_scope": "A2 confirm; optional additions post-MVP",
+        "next": "A2 compare exact existing services and tests, consolidate overlaps and verify licence."
+      }
+    },
+    {
+      "id": "commercial.job.supply-reference",
+      "name": "Supply purchase reference",
+      "description": "Human-readable job-derived supplier reference; compare canonical job ID, check year and sequence collision; not a second purchasing authority.",
+      "aliases": [],
+      "domain": "commercial",
+      "donor_implementations": [
+        {
+          "archive": "Titan-Business-Ops-Pass20-TITAN-ZERO-MIGRATION-STAGED-CUMULATIVE.zip",
+          "location": "/Google Drive/100GB Storage/Library Codebase Backups - 2026-11-03",
+          "file_id": "external-gdrive:account:106564342764121692689:file:1pzVfGBIlYcWRxqfkaSMbq4E_vBbGki4O",
+          "sha256": "d26c1188b2a808b4fed746f93a1c9d92d634ed071b63790620995ae3843b200c",
+          "language": "TypeScript",
+          "inspection": "Actual archive inventoried; representative source prefix inspected; no tests run.",
+          "source_paths": [
+            "Titan-Business-Ops-Pass20-with-Titan-Zero-Migration-Staging/packages/domain/src/job-po.ts"
+          ]
+        }
+      ],
+      "existing_supercharged": {
+        "evidence": "Related owner issue #724 and current tree reviewed; exact equivalent A2 to establish."
+      },
+      "selected_canonical_implementation": null,
+      "assigned_agent": null,
+      "exclusive_claim": null,
+      "issue": null,
+      "related_issues": [
+        724
+      ],
+      "status": "DISCOVERED",
+      "selection": {
+        "stage": "PROVISIONAL_A1",
+        "priority": "low",
+        "rationale": "Human-readable job-derived supplier reference; compare canonical job ID, check year and sequence collision; not a second purchasing authority.",
+        "pathway": "Native exception candidate; no verified Fabric capability as of this pass.",
+        "release_scope": "A2 confirm; optional additions post-MVP",
+        "next": "A2 compare exact existing services and tests, consolidate overlaps and verify licence."
+      }
+    },
+    {
+      "id": "commercial.lead.service-fit",
+      "name": "Service fit scoring",
+      "description": "Pure lead fit scoring and reasons; adapt tenant-configured services, discard Dovetails-specific weights, never use score as sole licence/eligibility decision.",
+      "aliases": [],
+      "domain": "commercial",
+      "donor_implementations": [
+        {
+          "archive": "Titan-Business-Ops-Pass20-TITAN-ZERO-MIGRATION-STAGED-CUMULATIVE.zip",
+          "location": "/Google Drive/100GB Storage/Library Codebase Backups - 2026-11-03",
+          "file_id": "external-gdrive:account:106564342764121692689:file:1pzVfGBIlYcWRxqfkaSMbq4E_vBbGki4O",
+          "sha256": "d26c1188b2a808b4fed746f93a1c9d92d634ed071b63790620995ae3843b200c",
+          "language": "TypeScript",
+          "inspection": "Actual archive inventoried; representative source prefix inspected; no tests run.",
+          "source_paths": [
+            "Titan-Business-Ops-Pass20-with-Titan-Zero-Migration-Staging/packages/domain/src/job-fit.ts"
+          ]
+        }
+      ],
+      "existing_supercharged": {
+        "evidence": "Related owner issue #772 and current tree reviewed; exact equivalent A2 to establish."
+      },
+      "selected_canonical_implementation": null,
+      "assigned_agent": null,
+      "exclusive_claim": null,
+      "issue": null,
+      "related_issues": [
+        772
+      ],
+      "status": "DISCOVERED",
+      "selection": {
+        "stage": "PROVISIONAL_A1",
+        "priority": "medium",
+        "rationale": "Pure lead fit scoring and reasons; adapt tenant-configured services, discard Dovetails-specific weights, never use score as sole licence/eligibility decision.",
+        "pathway": "Native exception candidate; no verified Fabric capability as of this pass.",
+        "release_scope": "A2 confirm; optional additions post-MVP",
+        "next": "A2 compare exact existing services and tests, consolidate overlaps and verify licence."
+      }
+    },
+    {
+      "id": "workforce.job.stale-alert",
+      "name": "Stale job internal alerts",
+      "description": "Internal alert for jobs without future visits, weekly suppression; reuse canonical outbox and task scheduler, no donor SQL.",
+      "aliases": [],
+      "domain": "workforce",
+      "donor_implementations": [
+        {
+          "archive": "Titan-Business-Ops-Pass20-TITAN-ZERO-MIGRATION-STAGED-CUMULATIVE.zip",
+          "location": "/Google Drive/100GB Storage/Library Codebase Backups - 2026-11-03",
+          "file_id": "external-gdrive:account:106564342764121692689:file:1pzVfGBIlYcWRxqfkaSMbq4E_vBbGki4O",
+          "sha256": "d26c1188b2a808b4fed746f93a1c9d92d634ed071b63790620995ae3843b200c",
+          "language": "TypeScript",
+          "inspection": "Actual archive inventoried; representative source prefix inspected; no tests run.",
+          "source_paths": [
+            "Titan-Business-Ops-Pass20-with-Titan-Zero-Migration-Staging/services/worker/src/stale-job-nudge.ts"
+          ]
+        }
+      ],
+      "existing_supercharged": {
+        "evidence": "Related owner issue #724 and current tree reviewed; exact equivalent A2 to establish."
+      },
+      "selected_canonical_implementation": null,
+      "assigned_agent": null,
+      "exclusive_claim": null,
+      "issue": null,
+      "related_issues": [
+        724
+      ],
+      "status": "DISCOVERED",
+      "selection": {
+        "stage": "PROVISIONAL_A1",
+        "priority": "high",
+        "rationale": "Internal alert for jobs without future visits, weekly suppression; reuse canonical outbox and task scheduler, no donor SQL.",
+        "pathway": "Native exception candidate; no verified Fabric capability as of this pass.",
+        "release_scope": "A2 confirm; optional additions post-MVP",
+        "next": "A2 compare exact existing services and tests, consolidate overlaps and verify licence."
+      }
+    },
+    {
+      "id": "commercial.booking.stale-review",
+      "name": "Stale booking review proposals",
+      "description": "Donor automatically marks stale requests lost after 60 days; recommend configurable review/proposal only, no cross-tenant bulk SQL or silent cancellation.",
+      "aliases": [],
+      "domain": "commercial",
+      "donor_implementations": [
+        {
+          "archive": "Titan-Business-Ops-Pass20-TITAN-ZERO-MIGRATION-STAGED-CUMULATIVE.zip",
+          "location": "/Google Drive/100GB Storage/Library Codebase Backups - 2026-11-03",
+          "file_id": "external-gdrive:account:106564342764121692689:file:1pzVfGBIlYcWRxqfkaSMbq4E_vBbGki4O",
+          "sha256": "d26c1188b2a808b4fed746f93a1c9d92d634ed071b63790620995ae3843b200c",
+          "language": "TypeScript",
+          "inspection": "Actual archive inventoried; representative source prefix inspected; no tests run.",
+          "source_paths": [
+            "Titan-Business-Ops-Pass20-with-Titan-Zero-Migration-Staging/services/worker/src/stale-booking-requests.ts"
+          ]
+        }
+      ],
+      "existing_supercharged": {
+        "evidence": "Related owner issue #720 and current tree reviewed; exact equivalent A2 to establish."
+      },
+      "selected_canonical_implementation": null,
+      "assigned_agent": null,
+      "exclusive_claim": null,
+      "issue": null,
+      "related_issues": [
+        720
+      ],
+      "status": "DISCOVERED",
+      "selection": {
+        "stage": "PROVISIONAL_A1",
+        "priority": "medium",
+        "rationale": "Donor automatically marks stale requests lost after 60 days; recommend configurable review/proposal only, no cross-tenant bulk SQL or silent cancellation.",
+        "pathway": "Native exception candidate; no verified Fabric capability as of this pass.",
+        "release_scope": "A2 confirm; optional additions post-MVP",
+        "next": "A2 compare exact existing services and tests, consolidate overlaps and verify licence."
       }
     }
   ]
