@@ -287,3 +287,30 @@ Library /MASTER Software/System Manager: SYSTEM-STATE.json, SYSTEM-CONFLICTS.jso
 
 Drive /Google Drive/100GB Storage/ChatGPT Library Migration/MASTER Software: Lineage Recovery mirrors six subfolders; Masters has Coding Workspace, Desktop, Mobile Apps, Operations, Platform, Workforce, At.Work Branding Preservation MASTER, Titan Brand Assets; System Manager/Agent Outputs; Titan AI Workforce/System Manager. Historical Donors both empty. Continue descending these branches.
 Five archives retrieved and actual outer ZIP structures inspected; no tests executed, no source imported. Prioritize Universal Workspace native JS and chatbot contract extraction, then nested workforce/finance and marketplace manifest recovery.
+
+
+## Additional discovery — workforce gateway, frontend and communications (2026-12-16)
+Drive /Google Drive/100GB Storage/ChatGPT Library Migration/MASTER Software/Masters/Coding Workspace/Titan Frontend Builder:
+- Titan-Frontend-Builder-MASTER.zip.part001, part002, part003 (D; combined 212,895,466 bytes); Titan-Frontend-Builder-HANDOFF.md. Reconstruct after reading handoff.
+- AI Coding Studio and Codee Drive folders empty; Library counterparts contain status and plans only.
+Library /MASTER Software/System Manager/Agent Outputs/Workforce Gateway Pass01:
+- Titan-Workforce-Gateway-Connection-Pass01-RELEASE-BUNDLE-v2(1).zip (R; 56,386,360 bytes; seven nested ZIPs, verification JSON and README). Includes Titan-Code-v2.11.1-Full-Deployment-Workforce-Laravel-Gateway-CUMULATIVE.zip, Titan-Workforce-Laravel-Gateway-Connection-Pass01-CUMULATIVE.zip, Titan-Laravel-Workforce-Gateway-Extensions-Pass01-INSTALLABLE.zip, Titan-Zero-v0.18.3-Laravel-Client-Workforce-Gateway-Convergence-CUMULATIVE.zip and three deltas. Compare gateway contracts to current TS server; nested source not inspected.
+Library /MASTER Software/Masters/Desktop/Chrome Extensions/Library Management/Consolidated Lineages:
+- Titan-Zero-Historical-Workforce-Platform-ALL-LINEAGES-CONSOLIDATED-UNION-MASTER-v2.zip (R; 35,427,736 bytes; 67 nested ZIPs, 13 Markdown, 4 JSON, 1 bin). Includes orchestrator versions v0.72 31-provider, v0.77 32-provider, v0.82 37-provider and Titan Connect v0.10.8. Nested source not inspected.
+- Titan-Phone-CONSOLIDATED-MASTER-v1.7.2-Workforce37.zip (R; 126 PHP, 37 Markdown, 7 JSON; booking provider interface, CalCom/Calendly adapters, telephony execution gateway, Titan Connect contract, outbound call dispatch, Twilio relay, call history/training/webhooks).
+- AI-Agent-Outlook-Workforce-CONSOLIDATED-MASTER.zip (R; 10 PHP; OAuth, search/get email).
+- AI-Agent-Gmail-Workforce-CONSOLIDATED-MASTER.zip (R; 31 PHP; OAuth, MIME builder, connector policy, drafts, replies, send, search, attachment retrieval, labels, archive/delete).
+- Titan-Zero-Workforce-PASS11A-to-PASS12A-LINEAGE-EVIDENCE.zip (D)
+- Titan-Zero-v0.99.1-Apps-Convergence-Agents1-3-CONSOLIDATED-UNION-MASTER.zip (D)
+- Titan-Quality-Compliance-Team-CONSOLIDATED-UNION-MASTER-v0.8.0-Pass8.zip (D)
+- Titan-People-CONSOLIDATED-UNION-MASTER-v1.0.0-rc.1-Workforce31.zip (D)
+- Titan-Payroll-CONSOLIDATED-UNION-MASTER-v0.1.0-rc.2-Workforce31.zip (D)
+- Titan-Omnichannel-CONSOLIDATED-MASTER-v4.0.0-alpha.12-Pass12.zip (D)
+- Titan-Bookings-Quotes-CONSOLIDATED-MASTER-v1.0.0-rc.6-Pass13.zip (D)
+- Agent-06-Autonomy-Tools-Vision-Forge-Pass6-CONSOLIDATED-MASTER.zip (D)
+- Agent-05-Production-Orchestration-Operations-v1.6-CONSOLIDATED-MASTER.zip (D)
+- Agent-04-Runtime-Availability-Handoff-Pass5-CONSOLIDATED-MASTER.zip (D)
+- Agent-03-Governance-Risk-Assurance-Pass5-CONSOLIDATED-MASTER.zip (D)
+Other Chrome Extensions folders: Embedded Chrome Donors/Codee-Master-Control-Runtime-Recovery-Donor.zip; External Donor Extensions/Google-Docs-Offline-v1.109.1.zip (third-party licensing); Library Management/TITAN-LIBRARY-MANAGER-FULL-TAKEOVER-HANDOFF.md, DONOR-REGISTRY.json, Donor Handoffs/AgentLabs (D).
+Library /MASTER Software/Titan AI Workforce/System Manager: SYSTEM-WORK-CLAIMS.json, SYSTEM-AGENTS.json, SYSTEM-WORKSTREAMS.json, SYSTEM-CONFLICTS.json, SYSTEM-MERGE-QUEUE.json, SYSTEM-BACKLOG.json, SYSTEM-MANAGER-BACKLOG.json, TITAN-SYSTEM-MANAGER-STATE.json, SYSTEM-MANAGER-PROTOCOL.md, TITAN-SYSTEM-MANAGER-PROTOCOL.md, README.md (D). Eight subfolders empty in observed listing.
+Drive migrated Masters/Platform, Workforce, Lineage Recovery/Titan BOS, Titan Decision Engine, System Manager/Agent Outputs, Titan AI Workforce/System Manager empty in observed listings. Operations has six subfolders; still to inspect. Five archives retrieved and outer structures inspected via zipfile; no tests run or application code changed.
