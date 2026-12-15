@@ -794,13 +794,15 @@
           "tests/donors/support/rebooking-eligibility.mjs"
         ],
         "claimed_at_utc": "2026-12-15T22:22:00Z",
-        "expires_at_utc": "2026-12-16T01:22:00Z"
+        "expires_at_utc": "2026-12-16T01:22:00Z",
+        "pr": 874,
+        "head": "5e2f1552216108407726fa8132e8f70c2f52b471"
       },
       "issue": 868,
       "related_issues": [
         720
       ],
-      "status": "CLAIMED",
+      "status": "REVIEW",
       "selection": {
         "stage": "PROVISIONAL_A1",
         "priority": "high",
