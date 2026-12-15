@@ -709,7 +709,7 @@ export function createRunEngine(options: RunEngineOptions): RunEngine {
         const ended = await move(loaded.companyId, run, 'cancelled', 'run_stopped');
         return { ok: false, reason: 'run_stopped', run: ended };
       }
-      if (!outcome.ok) {
+      if (outcome.ok === false) {
         const exhausted = outcome.reason === 'budget_exhausted' || outcome.reason === 'usage_exceeded';
         const ended = await move(loaded.companyId, run, exhausted ? 'budget_exhausted' : 'failed', outcome.reason);
         return { ok: true, run: ended };
