@@ -85,3 +85,10 @@ test('missing live gate and invalid clock refuse registration',()=>{
  assert.throws(()=>scheduleOverdueSweep({...h.options,now:()=>NaN}),/clock_invalid/);
  assert.equal(h.scheduler.list(OVERDUE_SWEEP_OWNER).length,0);
 });
+
+test('throwing rollout switch fails closed without leaking dependency error',async()=>{
+ const h=harness();h.options.enabled=()=>{throw Error('secret gate failure');};
+ const result=await scheduleOverdueSweep(h.options).runNow();
+ assert.equal(result.status,'disabled');assert.deepEqual(h.pages,[]);assert.deepEqual(h.calls,[]);
+ assert.doesNotMatch(JSON.stringify(h.reports),/secret/);
+});
