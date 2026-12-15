@@ -92,3 +92,14 @@ test('throwing rollout switch fails closed without leaking dependency error',asy
  assert.equal(result.status,'disabled');assert.deepEqual(h.pages,[]);assert.deepEqual(h.calls,[]);
  assert.doesNotMatch(JSON.stringify(h.reports),/secret/);
 });
+
+test('reporter failure is redacted and cannot leave the sweep busy',async()=>{
+ const h=harness();
+ h.options.report=()=>{throw Error('private reporter error');};
+ const sweep=scheduleOverdueSweep(h.options);
+ await assert.rejects(sweep.runNow(),{message:'overdue_sweep_report_failed'});
+ h.options.report=r=>h.reports.push(r);
+ assert.equal((await sweep.runNow()).status,'complete');
+ assert.equal(h.calls.length,6);
+ assert.doesNotMatch(JSON.stringify(h.reports),/private reporter error/);
+});
