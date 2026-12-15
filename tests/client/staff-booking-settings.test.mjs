@@ -1,0 +1,30 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { settingsPath, normalizedHours, hoursPayload, checkedHours, leavePayload, checkedLeaveList, checkedLeaveResult } from "../../client/src/lib/staff-booking-settings.ts";
+const A="11111111-1111-4111-8111-111111111111",B="22222222-2222-4222-8222-222222222222",U="staff-1";
+const startsAt="2027-01-01T09:00:00.000Z",endsAt="2027-01-01T10:00:00.000Z";
+test("staff hours payload and response reject stale scope or malformed time",()=>{
+ const h=normalizedHours({monday:{enabled:true,start:"09:00",end:"17:00"}});
+ assert.equal(h.tuesday.enabled,false);
+ assert.equal(hoursPayload("Australia/Melbourne",h,null).expectedVersion,null);
+ assert.throws(()=>hoursPayload("Invalid/Zone",h,1));
+ assert.throws(()=>normalizedHours({monday:{enabled:true,start:"17:00",end:"09:00"}}));
+ const row={companyId:A,staffUserId:U,timezone:"UTC",availability:h,version:2,createdAt:startsAt,updatedAt:startsAt};
+ assert.equal(checkedHours(row,A,U).version,2);
+ assert.throws(()=>checkedHours(row,B,U));
+ assert.throws(()=>checkedHours(row,A,"staff-2"));
+ assert.throws(()=>settingsPath("../other","hours"));
+});
+test("UTC leave input and result scope are exact, malformed dates and duplicates fail",()=>{
+ const body=leavePayload("2027-01-01T09:00","2027-01-01T10:00"," leave ");
+ assert.deepEqual(body,{starts_at:startsAt,ends_at:endsAt,reason:"leave"});
+ assert.throws(()=>leavePayload("2027-02-30T09:00","2027-03-01T10:00",""));
+ assert.throws(()=>leavePayload("2027-01-01T10:00","2027-01-01T09:00",""));
+ const row={id:B,companyId:A,staffUserId:U,startsAt,endsAt,reason:null};
+ assert.equal(checkedLeaveList([row],A,U).length,1);
+ assert.throws(()=>checkedLeaveList([row,row],A,U));
+ assert.throws(()=>checkedLeaveList([row],B,U));
+ const conflict={id:A,startsAt,endsAt,status:"confirmed"};
+ assert.deepEqual(checkedLeaveResult({timeOff:row,created:true,overlappingBookings:[conflict]},A,U).overlappingBookings,[conflict]);
+ assert.throws(()=>checkedLeaveResult({timeOff:row,created:true,overlappingBookings:[{...conflict,status:"cancelled"}]},A,U));
+});
