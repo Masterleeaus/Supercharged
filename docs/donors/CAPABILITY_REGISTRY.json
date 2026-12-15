@@ -100,7 +100,7 @@
         "tests/infrastructure/intelligence-prepare-request.test.mjs"
       ],
       "integration_boundaries": "Server-owned scoped capability catalogue, no new authority, no model or mutations.",
-      "status": "CLAIMED",
+      "status": "IMPLEMENTING",
       "test_evidence": []
     }
   ]
