@@ -1356,14 +1356,16 @@
           "tests/donors/support/competency-evidence.mjs"
         ],
         "claimed_at_utc": "2026-12-15T23:25:00Z",
-        "expires_at_utc": "2026-12-16T02:25:00Z"
+        "expires_at_utc": "2026-12-16T02:25:00Z",
+        "pr": 888,
+        "head_sha": "c8023ddcdf6bae960a7574ebd2c0184ec6aa6382"
       },
       "issue": 883,
       "related_issues": [
         724,
         631
       ],
-      "status": "CLAIMED",
+      "status": "REVIEW",
       "selection": {
         "stage": "PROVISIONAL_A1",
         "priority": "medium",
@@ -1379,6 +1381,12 @@
         "fabric": "Native exception; catalogue bootstrap; no applicable released tool",
         "date": "2026-12-16",
         "evidence": "Actual originals read; combined 43/43 original care/skill tests passed; source limitations and foreign-child skill proof probe recorded"
+      },
+      "implementation_evidence": {
+        "pr": 888,
+        "head": "c8023ddcdf6bae960a7574ebd2c0184ec6aa6382",
+        "tests": "Node 22.16.0 9/9; 10k evaluations 214.71ms; exact remote blobs matched",
+        "scope": "isolated competency evidence reference; CI and independent review pending; no activation"
       }
     },
     {
