@@ -15,10 +15,10 @@ const draft = {
   timeoutMs: 10000, maxAttempts: 2, escalation: { action: 'staff_tasks.create' },
 };
 const identity = { companyId: A, taskId: draft.id, taskVersion: draft.version, kind: 'event', ref: 'synthetic-event-1' };
-const definitions = 'candidates/smart_task_definitions';
-const checkpoints = 'candidates/smart_task_run_claims';
+const definitions = '0058_smart_task_definitions';
+const checkpoints = '0059_smart_task_run_claims';
 
-test('candidate Smart Task stores preserve versions and checkpoints in real tenant transactions', { skip: enabled ? false : 'requires disposable PostgreSQL' }, async () => {
+test('registered Smart Task stores preserve versions and checkpoints in real tenant transactions', { skip: enabled ? false : 'requires disposable PostgreSQL' }, async () => {
   const scratch = await createScratchDatabase();
   const admin = new pg.Client({ connectionString: scratch.url });
   const pool = new pg.Pool({ connectionString: scratch.url, max: 4 });
@@ -88,6 +88,12 @@ test('candidate Smart Task stores preserve versions and checkpoints in real tena
     assert.equal(uncertain.phase, 'uncertain');
     assert.equal(await runs(A, store => store.advance(A, first.key, uncertain.revision, 'step_done')), null);
     assert.equal(await runs(A, store => store.claim(identity)), null);
+
+    // Verify reapplication with populated rows, and prohibit orphan checkpoints.
+    for (const name of [definitions, checkpoints]) await admin.query(readMigration(name));
+    assert.deepEqual(await runs(A, store => store.get(A, first.key)), uncertain);
+    assert.equal((await defs(A, store => store.current(A, draft.id))).head.currentVersion, current.currentVersion);
+    await assert.rejects(runs(A, store => store.claim({ ...identity, taskVersion: '9.9.9', ref: 'unknown-version' })), { code: '23503' });
 
     // Privileged rollback must reject nonempty tables. Roll back the aborted
     // migration transaction before issuing any further query.

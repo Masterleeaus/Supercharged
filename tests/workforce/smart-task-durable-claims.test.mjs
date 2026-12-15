@@ -103,9 +103,9 @@ test('rejects corrupt and cross-tenant rows rather than relabelling them', async
   await assert.rejects(store.get(A,durableRunKey(identity)), /invalid persisted/);
 });
 
-test('migration candidate scopes identity, restricts grants and refuses destructive rollback', () => {
-  const up = readFileSync(new URL('../../migrations/candidates/smart_task_run_claims.sql', import.meta.url), 'utf8');
-  const down = readFileSync(new URL('../../migrations/candidates/smart_task_run_claims.down.sql', import.meta.url), 'utf8');
+test('registered migration scopes identity, restricts grants and refuses destructive rollback', () => {
+  const up = readFileSync(new URL('../../migrations/0059_smart_task_run_claims.sql', import.meta.url), 'utf8');
+  const down = readFileSync(new URL('../../migrations/0059_smart_task_run_claims.down.sql', import.meta.url), 'utf8');
   assert.match(up, /PRIMARY KEY\(company_id,run_key\)/);
   assert.match(up, /FORCE ROW LEVEL SECURITY/);
   assert.match(up, /WITH CHECK \(company_id=nullif\(current_setting\('app.company_id',true\),''\)::uuid\)/);

@@ -1,4 +1,4 @@
--- #613 CANDIDATE ONLY: do not run on production or register until the migration owner reconciles #715.
+-- #613: durable Smart Task firing identities and checkpoints.
 -- Stores immutable hashed firing identity and small checkpoint metadata; no facts, message bodies or model output.
 BEGIN;
 DO $guard$ BEGIN
@@ -16,7 +16,8 @@ CREATE TABLE IF NOT EXISTS public.smart_task_run_claims (
  revision integer NOT NULL DEFAULT 1 CHECK (revision > 0),
  created_at timestamptz NOT NULL DEFAULT now(),
  updated_at timestamptz NOT NULL DEFAULT now(),
- PRIMARY KEY(company_id,run_key)
+ PRIMARY KEY(company_id,run_key),
+ FOREIGN KEY(company_id,task_id,task_version) REFERENCES public.smart_task_definitions(company_id,task_id,version) ON DELETE RESTRICT
 );
 CREATE INDEX IF NOT EXISTS smart_task_run_claims_recovery_idx ON public.smart_task_run_claims(company_id,phase,updated_at);
 ALTER TABLE public.smart_task_run_claims ENABLE ROW LEVEL SECURITY;

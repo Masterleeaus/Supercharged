@@ -1,5 +1,4 @@
--- #613 candidate: register with #764 run claims after migration-registry coordination.
--- Do not apply to production as an unregistered migration.
+-- #613: canonical immutable Smart Task definitions and current lifecycle heads.
 BEGIN;
 DO $guard$ BEGIN
  IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname='desk_app' AND NOT rolsuper AND NOT rolbypassrls) THEN
