@@ -860,6 +860,20 @@
       },
       "reason": "Marketing router mounted behind authenticate, company scope and actor check (optional-comms-routes.ts); write and list routes also use requireRole admin/manager.",
       "approvedBy": "n/a: guarded in code"
+    },
+    {
+      "file": "server/routes/core/onboarding-calendar-routes.ts",
+      "receiver": "app",
+      "method": "POST",
+      "path": "/api/desk/business/onboarding/calendar",
+      "guardedBy": {
+        "file": "server/routes/core/chatbot-wiring-routes.ts",
+        "needles": [
+          "registerOnboardingCalendarRoutes(app, { pool, authenticate: authenticateToken as RequestHandler });"
+        ]
+      },
+      "reason": "Native token authentication at mount; live company administrator and tenant pin checked by ensureInitialCalendar.",
+      "approvedBy": "n/a: guarded in code"
     }
   ]
 }
