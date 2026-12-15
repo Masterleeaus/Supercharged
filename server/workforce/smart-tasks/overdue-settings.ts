@@ -40,7 +40,8 @@ export type OverdueSettingsChange =
 export type OverdueSettingsErrorCode = 'invalid_scope' | 'invalid_change' | 'forbidden' | 'conflict' |
   'unsupported_definition' | 'unavailable' | 'activation_requires_pause';
 export class OverdueSettingsError extends Error {
-  constructor(readonly code: OverdueSettingsErrorCode) {super(code);this.name='OverdueSettingsError';}
+  readonly code: OverdueSettingsErrorCode;
+  constructor(code: OverdueSettingsErrorCode) {super(code);this.name='OverdueSettingsError';this.code=code;}
 }
 function invalid(code: OverdueSettingsErrorCode): never {throw new OverdueSettingsError(code);}
 function view(head: DefinitionHead | null, cursor: CalendarCursor | null): OverdueSettingsView {
