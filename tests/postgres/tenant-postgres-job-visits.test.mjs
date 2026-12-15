@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import pg from 'pg';
 import {withTenant} from '../../server/infrastructure/database/tenant-context.ts';
 import {createScratchDatabase,enabled,ensureRestrictedRole,readMigration} from './support/tenancy-migration-chain.mjs';
-import {createJobVisit,assignJobVisit,changeJobVisit,changeWorkOrder} from '../../server/modules/business/job-visit-store.mjs';
+import {createJobVisit,assignJobVisit,changeJobVisit,changeWorkOrder,getJobVisitPage} from '../../server/modules/business/job-visit-store.mjs';
 const A='11111111-1111-4111-8111-111111111111',B='22222222-2222-4222-8222-222222222222';
 const U='33333333-3333-4333-8333-333333333333',X='44444444-4444-4444-8444-444444444444';
 test('persisted field workflow: assignment, completion criteria, tenant isolation and recovery',{skip:enabled?false:'requires disposable PostgreSQL'},async()=>{
@@ -57,6 +57,30 @@ test('persisted field workflow: assignment, completion criteria, tenant isolatio
   assert.equal(await scope(B,c=>changeWorkOrder(c,B,legacy,'scheduled')),null);
   for(const status of ['scheduled','in_progress','completed']) assert.equal((await scope(A,c=>changeWorkOrder(c,A,legacy,status))).status,status);
   assert.deepEqual((await db.query('SELECT * FROM visits WHERE id=$1',[lv.id])).rows[0],before);
+  // The canonical eligibility snapshot must include visits beyond the visible page.
+  for(const n of [99,100,101]){
+   const large=(await db.query("INSERT INTO work_orders(company_id,client_id,title,status,total_cents,currency) VALUES($1,$2,'Paged job','in_progress',11000,'AUD') RETURNING id",[A,customer])).rows[0].id;
+   await db.query("INSERT INTO visits(company_id,work_order_id,assigned_user_id,scheduled_start,scheduled_end) SELECT $1,$2,$3,$4::timestamptz+(g*interval '1 day'),$4::timestamptz+(g*interval '1 day')+interval '1 hour' FROM generate_series(1,$5::int) AS g",[A,large,U,start,n]);
+   const ids=(await db.query("SELECT id FROM visits WHERE work_order_id=$1 ORDER BY scheduled_start,id",[large])).rows.map(row=>row.id);
+   const finish=ids.slice(0,n===101?100:n);
+   await db.query("UPDATE visits SET status='arrived',arrived_at=now() WHERE id=ANY($1::uuid[])",[finish]);
+   await db.query("UPDATE visits SET status='in_progress' WHERE id=ANY($1::uuid[])",[finish]);
+   await db.query("UPDATE visits SET status='completed',completed_at=now(),tech_notes='Done' WHERE id=ANY($1::uuid[])",[finish]);
+   const page=await scope(A,c=>getJobVisitPage(c,A,large));
+   assert.equal(page.total,n);assert.equal(page.rows.length,Math.min(100,n));
+   assert.equal(await scope(B,c=>getJobVisitPage(c,B,large)),null);
+   if(n===101){
+    assert.deepEqual(page.actions,[]);
+    const tail=await scope(A,c=>getJobVisitPage(c,A,large,100));
+    assert.equal(tail.rows.length,1);assert.equal(tail.rows[0].id,ids[100]);assert.deepEqual(tail.actions,[]);
+    await assert.rejects(scope(A,c=>changeWorkOrder(c,A,large,'completed')),/Finish all visits/);
+    await scope(A,c=>changeJobVisit(c,A,large,ids[100],'arrived'));
+    await scope(A,c=>changeJobVisit(c,A,large,ids[100],'in_progress'));
+    await scope(A,c=>changeJobVisit(c,A,large,ids[100],'completed','Final visit done'));
+   }else assert.ok(page.actions.includes('completed'));
+   assert.ok((await scope(A,c=>getJobVisitPage(c,A,large))).actions.includes('completed'));
+   assert.equal((await scope(A,c=>changeWorkOrder(c,A,large,'completed'))).status,'completed');
+  }
   await db.query(readMigration('0049_job_visits','down'));
   assert.equal((await db.query('SELECT status FROM visits WHERE id=$1',[visit.id])).rows[0].status,'completed');
   await assert.rejects(scope(A,c=>c.query('SELECT * FROM visits')),{code:'42501'});
