@@ -1467,14 +1467,16 @@
           "tests/donors/support/multiline-money.mjs"
         ],
         "claimed_at_utc": "2026-12-15T23:13:30Z",
-        "expires_at_utc": "2026-12-16T02:13:30Z"
+        "expires_at_utc": "2026-12-16T02:13:30Z",
+        "pr": 885,
+        "head_sha": "a7325ca14bb4a5331dbd27cd9c554f3e65aae202"
       },
       "issue": 876,
       "related_issues": [
         684,
         792
       ],
-      "status": "CLAIMED",
+      "status": "REVIEW",
       "selection": {
         "stage": "PROVISIONAL_A1",
         "priority": "high",
@@ -1490,6 +1492,16 @@
         "fabric": "Native exception; no verified applicable tool",
         "date": "2026-12-16",
         "evidence": "10 original tests passed; unbounded arithmetic and unbound provenance reproduced"
+      },
+      "implementation_evidence": {
+        "scope": "Isolated preparation only",
+        "pr": 885,
+        "head_sha": "a7325ca14bb4a5331dbd27cd9c554f3e65aae202",
+        "tests": "31/31 Node 22.16.0 local; parity with extracted canonical function; full module CI pending",
+        "benchmark": "10000 x 20 lines 521.4 ms; no model calls by construction",
+        "fabric": "Native exception; catalogue unreleased",
+        "licence": "Independent behavioral reference; no donor source copied",
+        "remaining": "CI, independent review; parent #792 approval, full mounted quote/invoice parity and #473 GO"
       }
     },
     {
