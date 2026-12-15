@@ -47,6 +47,24 @@ try{
  const storage=createDrizzleBookingStorage({db:database.db,now:clock});
  const bookingService=createBookingService({storage,now:clock,enabled:true});
  const app=express();app.use(express.json());registerBusinessWorkflowRoutes(app);
+ // Reuse the actual Assistant HTTP route and native membership guard. The
+ // registry uses a test audit sink, not production audit persistence.
+ const {registerAssistantReadRoutes}=await import('../../../server/routes/core/assistant-read-routes.ts');
+ const {customerAccess}=await import('../../../server/routes/core/customer-access.ts');
+ const {createToolRegistry}=await import('../../../server/workforce/runtime/tool-registry.ts');
+ const {customerCountDefinition,readCustomerCount}=await import('../../../server/intelligence/assistant-customer-read.ts');
+ const {businessCountDefinition,readBusinessCount,JOB_COUNT_TOOL,OVERDUE_COUNT_TOOL}=await import('../../../server/intelligence/assistant-business-read.ts');
+ const {withTenant}=await import('../../../server/infrastructure/database/tenant-context.ts');
+ const assistantAudit=[],assistantReads=[];
+ const unexpectedApproval=async()=>{throw Error('Assistant read must not request approval');};
+ const registry=createToolRegistry({gate:{gateAction:unexpectedApproval,readApproval:unexpectedApproval,claimApproval:unexpectedApproval},audit:{record:event=>{assistantAudit.push(event);}},redact:value=>value});
+ registry.register(customerCountDefinition((co,signal)=>withTenant(pool,co,async client=>{
+  assert.equal(signal.aborted,false);assistantReads.push([co,'customers']);return readCustomerCount(client,co);
+ })));
+ for(const tool of [JOB_COUNT_TOOL,OVERDUE_COUNT_TOOL])registry.register(businessCountDefinition(tool,(co,actor,capability,signal)=>withTenant(pool,co,async client=>{
+  assert.equal(signal.aborted,false);assistantReads.push([co,actor,capability]);return readBusinessCount(client,co,actor,capability);
+ })));
+ registerAssistantReadRoutes(app,{authenticate:authenticateToken,requireMember:customerAccess(pool),registry});
  app.use('/booking-test',authenticateToken,requireCompanyScope(),createBookingRouter({
   service:createBookingRoutesService({service:bookingService,storage}),
   authenticate:authenticateToken,requireRole,env:{ENABLE_CHATBOT_BOOKING_ROUTES:'true'},
@@ -265,6 +283,50 @@ try{
   visit_status:'arrived',scheduled_start:new Date(movedStart)}]);
  const mutations=(await db.query('SELECT operation,count(*)::int AS n FROM chatbot_booking_requests WHERE appointment_id=$1 GROUP BY operation',[booking])).rows;
  assert.deepEqual(mutations,[{operation:'reschedule',n:1}]);
+ // Assistant queries must use live native membership, not the JWT's admin role.
+ // Seed one historical unpaid invoice in the disposable DB, preserving the
+ // immutable quote/job snapshot. The earlier paid invoice stays excluded.
+ await db.query("UPDATE service_invoices SET status='sent',issued_at=now()-interval '3 days',due_at=now()-interval '2 days' WHERE id=$1 AND status='draft'",[recovered.invoice.id]);
+ const assistantUrl='http://127.0.0.1:'+server.address().port+'/api/desk/assistant/read';
+ async function ask(body,auth,expected=200){
+  const response=await fetch(assistantUrl,{method:'POST',headers:{'content-type':'application/json',...(auth?{authorization:'Bearer '+auth}:{})},body:JSON.stringify(body)});
+  const result=await response.json();
+  assert.equal(response.status,expected,JSON.stringify(result));
+  if(expected===200){assert.equal(response.headers.get('cache-control'),'no-store');return result.data;}
+  assert.equal(Object.hasOwn(result,'data'),false);
+ }
+ const snapshot=async()=>({
+  jobs:(await db.query('SELECT id,status FROM work_orders ORDER BY id')).rows,
+  invoices:(await db.query('SELECT id,status,paid_cents,due_at FROM service_invoices ORDER BY id')).rows,
+  receipts:(await db.query('SELECT id FROM service_invoice_payments ORDER BY id')).rows,
+  businessAudit:(await db.query('SELECT id FROM audit_logs ORDER BY id')).rows,
+ });
+ const prior=await snapshot();
+ const question=text=>({text});
+ const noReadCount=assistantReads.length;
+ await ask(question('job count'),null,401);
+ await ask(question('job count'),revoked,403);
+ await ask(question('job count'),token('suspended',A),403);
+ await ask(question('job count'),token('a-owner',B),403);
+ await ask({text:'job count',companyId:B},owner,400);
+ assert.equal(assistantReads.length,noReadCount);
+ assert.deepEqual(await ask(question('customer count'),member),{kind:'answer',text:'Your company has 2 customers.',count:2,source:'clients'});
+ assert.deepEqual(await ask(question('job count'),owner),{kind:'answer',text:'Your company has 3 jobs.',count:3,source:'work_orders'});
+ assert.deepEqual(await ask(question('overdue invoice count'),owner),{kind:'answer',text:'Your company has 1 overdue invoice.',count:1,source:'service_invoices'});
+ assert.equal((await ask(question('job count'),other)).count,0);
+ assert.equal((await ask(question('overdue invoice count'),other)).count,0);
+ await ask(question('job count'),member,503);
+ await ask(question('overdue invoice count'),member,503);
+ // Promote/demote in the canonical membership table without changing the token.
+ await db.query("UPDATE user_company_memberships SET role='admin' WHERE user_id='a-member' AND company_id=$1",[A]);
+ assert.equal((await ask(question('job count'),member)).count,3);
+ await db.query("UPDATE user_company_memberships SET role='member' WHERE user_id='a-member' AND company_id=$1",[A]);
+ await ask(question('job count'),member,503);
+ const readCount=assistantReads.length;
+ assert.deepEqual(await ask(question('count jobs and delete them'),owner),{kind:'unsupported'});
+ assert.equal(assistantReads.length,readCount);
+ assert.ok(assistantAudit.some(event=>event.companyId===A&&event.data?.actorId==='a-owner'&&event.data?.toolId===JOB_COUNT_TOOL));
+ assert.deepEqual(await snapshot(),prior);
  console.log('BUSINESS_HTTP_ACCEPTANCE_OK');
 }finally{
  if(server)await new Promise(resolve=>{server.close(resolve);server.closeAllConnections();});
