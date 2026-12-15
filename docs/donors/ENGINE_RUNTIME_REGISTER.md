@@ -89,3 +89,29 @@ Locker manifest requires CRM >=1.3.0-alpha.17 and Titan Assets >=0.2.0-alpha.2; 
 - PHP json_decode with JSON_THROW_ON_ERROR silently accepts duplicate JSON members: {"a":1,"a":2} yields a=2. Do not rely on that flag for strict wire validation. Require duplicate-member rejection before ordinary decoding (including nested objects and escaped equivalent names), strict UTF-8, numeric bounds and size/depth limits. Gateway lead notified on #853.
 
 Next eligible work: review exact #853 schema and fixtures once published, identify any implementation discrepancies and explicitly freeze together; continue standalone dependency preparation until #473 GO. No contract-dependent code written. Both risk and inventory need native equivalence review and individual capability claims before integration. No source files modified in original donors.
+
+
+## Pass 03 — exact shared contract review and cross-language wire vectors
+
+Reviewed gateway lead's PR #863 at head dfe0a6e8d9ee572baa309a80d17a4c11a0242002; schema blob fb7ed86cb025d6e893f38bede51a8d516edf3cbd and fixture blob 7d4cd9624a62e5e9e30b26dba2f4d99d202cd5e9. An independently written limited JavaScript structural checker covering the observed keywords agreed with 16/16 fixtures. Not a full Draft 2020-12 validator certification. Additional probes rejected unsafe integers, fractional timeout, nested prohibited property and duplicate permissions. Structural validation alone accepts excessive nesting, pure capability grants, remote/invalid/unrestricted embedded schemas; these require the separate semantic/raw-wire gates already described in the proposal.
+
+PHP 8.4.24 -n actual decoder results: 1.0 and 1e0 become float 1.0; -0 becomes int 0; 9007199254740992 becomes an int outside JS safe range; 1e309 becomes INF; escaped duplicate key {"a":1,"\\u0061":2} collapses to a=2. Preserve object-versus-array and numeric key spelling (stdClass, not associative arrays); reject invalid Unicode, duplicate decoded names, unsafe/noncanonical numeric lexemes before materialization. Lone surrogate throws JsonException.
+
+### Restricted canonical byte vectors (proposed)
+
+Node 22 generated eight canonical JSON byte strings with UTF-16 member ordering for the permitted integer-only subset. PHP and Python independently checked all eight SHA-256 digests, UTF-8 byte lengths and 4-byte unsigned big-endian prefixes; 8/8 each. This checks byte compatibility, not an independent complete RFC8785 canonicalizer. Empty array is a value/digest vector, not an admissible root message.
+
+| Canonical bytes (UTF-8) | Bytes | Prefix hex | SHA-256 |
+|---|---:|---|---|
+| {"a":1,"z":2} | 13 | 0000000d | 99168216144c7fed5d4c54916cf98d9c66096280c04a499822a99b6658bd177a |
+| {} | 2 | 00000002 | 44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a |
+| [] | 2 | 00000002 | 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945 |
+| {"10":"ten","2":"two"} | 22 | 00000016 | b71e124675fc80e7314688bffdb68e83515851fb51474125db9a0c4c8aca3808 |
+| {"𐀀":2,"":1} (U+10000, U+E000) | 18 | 00000012 | 9d4cdc71dda603c42f9b21d88d0c2ffc31a76cd1bd461d7359406cf169845f1e |
+| {"cost":{"amount":"12.34","currency":"AUD","scale":2}} | 54 | 00000036 | 2e8ee783b7305211514f773b09e70ead55773349843eb29a78510f2024d0ce3b |
+| {"max":9007199254740991,"min":-9007199254740991} | 48 | 00000030 | 63546eb60913dcb1cdd5118f7bf4885beed344af930c8a9d5f38fad243fd4819 |
+| Escaped string x: a newline b tab quote backslash slash é | 21 | 00000015 | 144f984dbe99c3811e6eb3cc28c83d079af99907f7165ce837da7d32ec175fba |
+
+Review posted #853/#863. Overall direction accepted; exact digest preimages, stable logical-operation uniqueness/idempotency scope, zero/truncated/oversize framing behavior, depth convention, output envelope vs output value caps and embedded schema approval gates require final agreement. No competing changes to gateway contract files. #473 remains HOLD. No app implementation.
+
+Independent MVP review #832: exact head 58d8fb077f8361b633ca097e47e2d803e262492f, oracle blob ec60e52b1423f0140d02a83088c08bf01ed5a921 verified with git hash-object, 31/31 independent Node assertions pass and zero input getter/method invocations. GitHub PR checks run 49494484321: 22/22 success, lint 49494484353 success. Review comment submitted; latest mergeable=false, no merge attempted, formal identity-distinct approval still unverified. Not a release/staging acceptance claim.
