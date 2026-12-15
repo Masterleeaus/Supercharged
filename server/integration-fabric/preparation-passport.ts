@@ -18,7 +18,7 @@ function exact(v: Record<string, unknown>, keys: string[]): boolean {
   return Object.keys(v).length === keys.length && keys.every(k => Object.hasOwn(v,k));
 }
 function bounded(v: unknown): v is string {
-  return typeof v === "string" && v.length <= 2048 && v.trim().length > 0 && !/[\u0000-\u001f\u007f]/.test(v);
+  return typeof v === "string" && v.length <= 2048 && v.trim().length > 0 && !Array.from(v).some(ch => { const code = ch.charCodeAt(0); return code < 32 || code === 127; });
 }
 export function validatePreparationPassport(input: unknown): { valid: boolean; errors: string[]; activationAllowed: false } {
   const errors: string[] = [];
