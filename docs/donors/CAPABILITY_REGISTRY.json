@@ -16,7 +16,30 @@
       "BLOCKED",
       "SUPERSEDED"
     ],
-    "ownership": "One capability, one canonical implementation, one accountable owner; explicit disjoint subcapability boundaries."
+    "ownership": "One capability, one canonical implementation, one accountable owner; explicit disjoint subcapability boundaries.",
+    "source_selection": {
+      "principle": "Prefer reusing a compatible native implementation when functionally equivalent or superior, but preserve all proven unique features from other donors and stronger existing Supercharged code. Discovery credit does not confer implementation ownership. Architecture, license, security, tenancy and MVP constraints are mandatory gates, not tradeable scores.",
+      "weights_percent": {
+        "functional_completeness": 20,
+        "native_architectural_compatibility": 20,
+        "integration_effort": 15,
+        "test_coverage_and_reliability": 15,
+        "security_and_tenancy_compatibility": 10,
+        "unique_functionality": 10,
+        "maintainability": 5,
+        "deterministic_execution_efficiency": 5
+      },
+      "assessment": "Score 0–5 per criterion with actual source/test evidence; higher means better (lower effort scores higher). Unknown is null, not zero or assumed pass. Compare existing Supercharged and all material alternatives; do not declare a winner with material unresolved evidence. Record unique-feature coverage, rejected behavior, adaptation costs, provenance and rationale; select a native foundation plus complementary features when justified.",
+      "native_preference": "For comparable proven functionality and safety, prefer native code or existing canonical implementation. Native language alone cannot supersede a more complete safe implementation; choose a hybrid if needed."
+    },
+    "collaboration": {
+      "discovery": "Either agent may register alternative sources for any capability without claiming implementation. Preserve every donor, provenance, and contributor; deduplicate by capability and content hash where available. Notify owning issue of significant new evidence.",
+      "handoff": "A superior native candidate may trigger reassignment even if the other agent discovered or claimed the capability. Record transfer proposal with comparative evidence, unique-feature mapping, current owner/claim, target owner and affected branch/PR. Notify current owner on issue. If active implementation exists, incumbent stops affected writes and checkpoints/hands off or agrees to disjoint sub-capabilities before transfer. Never overwrite, force-push, delete, abandon or silently supersede an active branch/PR. If disputed or incumbent unavailable, preserve claim and record BLOCKED transfer proposal for owner decision; continue elsewhere. Unclaimed allocations may be reassigned by CAS after checking existing branches/PRs; expired claims require the same checks plus recorded handoff or explicit owner decision before reassignment.",
+      "atomic_transfer": "Use latest main file SHA and verify expected old claim/owner, exact branch/PR state, handoff evidence, and absence of competing writer. In one CAS update append immutable transfer history (old/new owner, claims, timestamp, issue, evidence, rationale, branch/PR disposition), set new owner/claim/expiry, and preserve every donor and test record. Reload and reassess on conflict; no application edits until new claim verified. Original claim no longer grants writes after transfer.",
+      "review": "Other agent may independently review source completeness, equivalence, tests and security without sharing writer ownership. Follow START_HERE.md independent review/merge rules and actual CI. Review status retains exclusivity until recorded merge/release or formal transfer.",
+      "parallelism": "Prioritize unclaimed MVP gaps, permit concurrent discovery, and split only with explicit interface contracts and disjoint file ownership. Avoid blocking unrelated capabilities while selection or transfer is unresolved.",
+      "register_fields": "Add per-capability selection_assessments, transfer_proposals, ownership_history, unique_feature_dispositions and donor contributor metadata when applicable; preserve existing entries and unknowns."
+    }
   },
   "capabilities": [
     {
