@@ -77,26 +77,34 @@ export function parseAvailabilityArgs(params: Record<string, unknown>): Availabi
   if (check.getUTCFullYear() !== year || check.getUTCMonth() !== month - 1 || check.getUTCDate() !== day) {
     throw new Error('Invalid availability date: use YYYY-MM-DD');
   }
-  const calendarId = params.calendarId;
-  if (calendarId !== undefined && (typeof calendarId !== 'string' || !CALENDAR_ID_RE.test(calendarId))) {
-    throw new Error('Invalid availability calendarId');
+  const rawCalendar = params.calendarId;
+  let calendarId: string | null = null;
+  if (rawCalendar !== undefined) {
+    if (typeof rawCalendar !== 'string' || !CALENDAR_ID_RE.test(rawCalendar)) throw new Error('Invalid availability calendarId');
+    calendarId = rawCalendar;
   }
-  const serviceId = params.serviceId;
-  if (serviceId !== undefined && (typeof serviceId !== 'string' || !UUID_RE.test(serviceId))) {
-    throw new Error('Invalid availability serviceId: use the service id');
+  const rawService = params.serviceId;
+  let serviceId: string | null = null;
+  if (rawService !== undefined) {
+    if (typeof rawService !== 'string' || !UUID_RE.test(rawService)) throw new Error('Invalid availability serviceId: use the service id');
+    serviceId = rawService.toLowerCase();
   }
-  const duration = params.durationMinutes;
-  if (duration !== undefined && (typeof duration !== 'number' || !Number.isInteger(duration) || duration < 5 || duration > 480)) {
-    throw new Error('Invalid availability durationMinutes: use 5 to 480');
+  const rawDuration = params.durationMinutes;
+  let durationMinutes: number | null = null;
+  if (rawDuration !== undefined) {
+    if (typeof rawDuration !== 'number' || !Number.isInteger(rawDuration) || rawDuration < 5 || rawDuration > 480) {
+      throw new Error('Invalid availability durationMinutes: use 5 to 480');
+    }
+    durationMinutes = rawDuration;
   }
   return {
     year,
     month,
     day,
     date: date as string,
-    calendarId: calendarId === undefined ? null : calendarId,
-    serviceId: serviceId === undefined ? null : serviceId.toLowerCase(),
-    durationMinutes: duration === undefined ? null : duration,
+    calendarId,
+    serviceId,
+    durationMinutes,
   };
 }
 

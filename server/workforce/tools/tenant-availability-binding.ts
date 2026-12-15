@@ -5,13 +5,13 @@
  * it would end the tenant transaction early.
  */
 import { drizzle } from 'drizzle-orm/node-postgres';
+import type { PoolClient } from 'pg';
 import { withTenant, type TenantPool } from '../../infrastructure/database/tenant-context.ts';
 import { createBookingService } from '../../modules/chatbot/bookings/booking-service.ts';
 import { createDrizzleBookingStorage } from '../../modules/chatbot/bookings/drizzle-booking-storage.ts';
 import type { AvailabilityBinding, AvailabilityService } from './canonical-availability-read.ts';
 
 type StorageDb = Parameters<typeof createDrizzleBookingStorage>[0]['db'];
-type DrizzleClient = Parameters<typeof drizzle>[0];
 
 export function createTenantAvailabilityBinding(options: { pool: TenantPool; appRole?: string; now?: () => Date }): AvailabilityBinding {
   const appRole = options.appRole ?? 'desk_app';
@@ -21,7 +21,7 @@ export function createTenantAvailabilityBinding(options: { pool: TenantPool; app
         options.pool,
         companyId,
         (client) => {
-          const base = drizzle(client as unknown as DrizzleClient);
+          const base = drizzle(client as unknown as PoolClient);
           const db = Object.assign(Object.create(base) as object, {
             transaction: () => Promise.reject(new Error('availability reads open no nested transaction')),
           }) as unknown as StorageDb;
