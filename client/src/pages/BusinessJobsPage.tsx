@@ -8,7 +8,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { customerPath, scopedRows, canRemoveCustomer, type CustomerDetail } from "@/lib/customer-directory";
 import { quoteMoney } from "@/lib/business-quote-form";
-import { jobsPath, jobPath, visitPath, staffSearchPath, eligibleStaff, selectedStaffAssignment, visitInterval, visitStatusPayload, jobActions, visitActions, jobClosed, type Job, type Visit, type JobStatus, type VisitStatus, type Staff } from "@/lib/business-job-form";
+import { jobsPath, jobPath, visitPath, staffSearchPath, eligibleStaff, selectedStaffAssignment, visitInterval, visitStatusPayload, jobVisitPagePath, validatedJobVisitPage, visitActions, jobClosed, type Job, type Visit, type JobStatus, type VisitStatus, type Staff } from "@/lib/business-job-form";
 
 type CompanyList = { activeCompanyId: string | null; companies: Array<{ id: string; name: string | null; role: string | null }> };
 type Operation = { method: "POST"|"PATCH"; path: string; body: unknown; visitCreation?: boolean };
@@ -72,17 +72,19 @@ function JobDetails({job,busy,perform,uncertain,acknowledge}:{job:Job;busy:boole
   const [end,setEnd]=useState("");
   const [error,setError]=useState<Error|null>(null);
   const [confirm,setConfirm]=useState<Exclude<JobStatus,"draft">|null>(null);
-  const visits=useQuery({queryKey:["business-visits",job.companyId,job.id],queryFn:async()=>{
-    const rows=scopedRows((await read<{data:Visit[]}>(jobPath(job.id,"visits"))).data,job.companyId);
-    if(rows.some(v=>v.workOrderId!==job.id))throw new Error("Visit belongs to a different job.");
-    return rows;
-  },retry:false});
+  const [offset,setOffset]=useState(0);
+  const visits=useQuery({queryKey:["business-visits",job.companyId,job.id,offset],queryFn:async()=>{
+    const response=await apiRequest("GET",jobVisitPagePath(job.id,offset),undefined,{expectedCompanyId:job.companyId});
+    return validatedJobVisitPage((await response.json()).data,job.companyId,job.id,offset);
+  },staleTime:0,refetchOnMount:"always",refetchOnWindowFocus:true,retry:false});
   const customer=useQuery({queryKey:["job-customer",job.companyId,job.clientId],queryFn:async()=>{
     const row=scopedRows([(await read<{data:CustomerDetail}>(customerPath(job.clientId))).data],job.companyId)[0];
     if(row.id!==job.clientId||scopedRows(row.properties,job.companyId).some(p=>p.clientId!==job.clientId))throw new Error("Customer changed.");
     return row;
   },retry:false});
-  const rows=visits.isSuccess?visits.data:[];
+  const page=visits.isSuccess?visits.data:null;
+  const rows=page?.rows??[];
+  const actions=page&&page.jobStatus===job.status&&!visits.isFetching?page.actions:[];
   const property=customer.data?.properties.find(p=>p.id===job.propertyId);
   const schedule=(e:FormEvent)=>{e.preventDefault();setError(null);try{if(!busy&&!uncertain)perform({method:"POST",path:jobPath(job.id,"visits"),body:visitInterval(start,end),visitCreation:true});}catch(e){setError(e instanceof Error?e:new Error("Invalid schedule"));}};
   return <div className="space-y-5">
@@ -92,20 +94,25 @@ function JobDetails({job,busy,perform,uncertain,acknowledge}:{job:Job;busy:boole
       <p>{quoteMoney(job.totalCents,job.currency)}</p>
       {job.completedAt&&<p className="text-sm">Completed: {localTime(job.completedAt)}</p>}
       {visits.isSuccess && (job.status==="draft"||job.status==="scheduled") && rows.some(v=>["arrived","in_progress","completed"].includes(v.status)&&v.assignedUserId) && <p role="status" className="text-sm text-muted-foreground">Recorded visit activity exists. Advance the job through its available status actions to reconcile it without changing visit history.</p>}
-      {confirm?<div className="space-y-2 rounded border p-3"><p>Confirm: {labels[confirm]} this job. The server validates all visits and required evidence.</p><div className="flex gap-2"><Button disabled={busy||uncertain} onClick={()=>{perform({method:"PATCH",path:jobPath(job.id,"status"),body:{status:confirm}});setConfirm(null);}}>Confirm</Button><Button variant="outline" disabled={busy} onClick={()=>setConfirm(null)}>Back</Button></div></div>:<div className="flex flex-wrap gap-2">{visits.isSuccess&&jobActions(job.status,rows,rows.length<100).map(status=><Button key={status} variant="outline" disabled={busy||uncertain} onClick={()=>setConfirm(status)}>{labels[status]}</Button>)}</div>}
+      {confirm?<div className="space-y-2 rounded border p-3"><p>Confirm: {labels[confirm]} this job. The server validates all visits and required evidence.</p><div className="flex gap-2"><Button disabled={busy||uncertain||!actions.includes(confirm)} onClick={()=>{perform({method:"PATCH",path:jobPath(job.id,"status"),body:{status:confirm}});setConfirm(null);}}>Confirm</Button><Button variant="outline" disabled={busy} onClick={()=>setConfirm(null)}>Back</Button></div></div>:<div className="flex flex-wrap gap-2">{actions.map(status=><Button key={status} variant="outline" disabled={busy||uncertain} onClick={()=>setConfirm(status)}>{labels[status]}</Button>)}</div>}
     </Card>
     <Card className="space-y-4 p-4 md:p-6">
       <h2 className="text-lg font-semibold">Scheduled visits and evidence</h2>
       {visits.isLoading&&<p role="status">Loading visits…</p>}<ErrorNotice error={visits.error}/>{visits.isError&&<Button variant="outline" onClick={()=>void visits.refetch()}>Try again</Button>}
       {visits.isSuccess&&rows.length===0&&<p className="text-sm text-muted-foreground">No visits recorded.</p>}
-      {rows.map(v=><VisitEditor key={v.id+":"+v.status+":"+v.assignedUserId} job={job} visit={v} busy={busy||uncertain} perform={perform}/>)}
-      {rows.length===100&&<p className="text-sm text-muted-foreground">List may be incomplete. Job status actions require a complete visit list.</p>}
+      {rows.map(v=><VisitEditor key={v.id+":"+v.status+":"+v.assignedUserId} job={job} visit={v} busy={busy||uncertain||visits.isFetching||page?.jobStatus!==job.status} perform={perform}/>)}
+      {page&&<div className="flex flex-wrap items-center gap-2">
+        <p className="text-sm text-muted-foreground">{page.total===0?"0 visits":rows.length===0?"No visits on this page":(offset+1)+"–"+(offset+rows.length)+" of "+page.total+" visits"}.</p>
+        {offset>0&&<Button variant="outline" disabled={busy||visits.isFetching} onClick={()=>{setConfirm(null);setOffset(Math.max(0,offset-100));}}>Previous visits</Button>}
+        {offset+rows.length<page.total&&offset<100000&&<Button variant="outline" disabled={busy||visits.isFetching} onClick={()=>{setConfirm(null);setOffset(offset+100);}}>More visits</Button>}
+      </div>}
+      {page&&page.jobStatus!==job.status&&<p role="status" className="text-sm">Job status changed. Refresh the workspace before making changes.</p>}
       {!jobClosed(job.status)&&<form onSubmit={schedule} className="space-y-3 border-t pt-4">
         <h3 className="font-semibold">Add a visit</h3><p className="text-xs text-muted-foreground">Times use your device's local timezone. Check staff and calendar availability before adding a visit; this form does not reserve a booking slot.</p>
         <Label className="grid gap-2">Start<Input type="datetime-local" value={start} onChange={e=>setStart(e.target.value)} required className="h-11"/></Label>
         <Label className="grid gap-2">End<Input type="datetime-local" value={end} onChange={e=>setEnd(e.target.value)} required className="h-11"/></Label>
         <ErrorNotice error={error}/>
-        {uncertain?<div className="space-y-2"><p role="alert">Visit creation could not be confirmed. Check the refreshed visit list before attempting another creation.</p><Button type="button" variant="outline" disabled={busy} onClick={async()=>{const result=await visits.refetch();if(result.isSuccess&&window.confirm("I checked the visit list and am ready to continue."))acknowledge();}}>Refresh and reconcile</Button></div>:<Button type="submit" disabled={busy||!visits.isSuccess}>Add visit</Button>}
+        {uncertain?<div className="space-y-2"><p role="alert">Visit creation could not be confirmed. Check the refreshed visit list before attempting another creation.</p><Button type="button" variant="outline" disabled={busy} onClick={async()=>{const result=await visits.refetch();if(result.isSuccess&&window.confirm("I checked the visit list and am ready to continue."))acknowledge();}}>Refresh and reconcile</Button></div>:<Button type="submit" disabled={busy||!page||page.jobStatus!==job.status||visits.isFetching}>Add visit</Button>}
       </form>}
     </Card>
   </div>;
