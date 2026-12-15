@@ -24,8 +24,17 @@ export interface TenantOverdueRunnerDeps {
   authorize(input: { companyId: string; ownerUserId: string; action?: string }): Promise<boolean>;
 }
 
-export async function runTenantOverdueReview(companyId: string, slotRef: string, deps: TenantOverdueRunnerDeps): Promise<RunResult> {
+export interface OverdueActivation {
+  version: string;
+  headRevision: number;
+}
+
+export async function runTenantOverdueReview(companyId: string, slotRef: string, activation: OverdueActivation, deps: TenantOverdueRunnerDeps): Promise<RunResult> {
   if (typeof deps.authorize !== 'function' || typeof deps.now !== 'function') throw Error('overdue_runner_policy_required');
+  if (!activation || typeof activation.version !== 'string' || !Number.isSafeInteger(activation.headRevision) || activation.headRevision < 1) {
+    throw Error('overdue_runner_activation_mismatch');
+  }
+  const expected = { version: activation.version, headRevision: activation.headRevision };
   const started = deps.now();
   const due = typeof slotRef === 'string' && slotRef.startsWith('schedule:') ? Date.parse(slotRef.slice(9)) : NaN;
   if (!Number.isSafeInteger(started) || !Number.isFinite(due) || due > started ||
@@ -38,6 +47,7 @@ export async function runTenantOverdueReview(companyId: string, slotRef: string,
   if (!current || !template || current.head.state !== 'active' ||
       canonicalJson(current.definition) !== canonicalJson(template)) throw Error('overdue_runner_definition_not_supported');
   const head = current.head;
+  if (head.currentVersion !== expected.version || head.revision !== expected.headRevision) throw Error('overdue_runner_activation_mismatch');
   const runKey = durableRunKey({companyId, taskId:TASK, taskVersion:head.currentVersion, kind:'schedule', ref:slotRef});
   const entitlement = async (action?: string) => {
     if (await deps.authorize({companyId,ownerUserId:head.ownerUserId,action}) !== true) {
@@ -45,7 +55,7 @@ export async function runTenantOverdueReview(companyId: string, slotRef: string,
     }
   };
   // Hold the head and the membership/user locks inside the same transaction
-  // as any canonical read/write, so pause, owner revocation or version changes
+  // as the canonical read/write, so pause, owner revocation or version changes
   // cannot race the actual effect. No outer transaction spans the runner.
   async function authorized<T>(action: string | undefined, request: ActionRequest | undefined,
       work: (db: SqlExecutor, actorId: string) => Promise<T>): Promise<T> {
