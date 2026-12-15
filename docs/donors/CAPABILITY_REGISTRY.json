@@ -854,13 +854,23 @@
         "evidence": "Related owner issue #772; exact equivalent and duplication to be verified by A2."
       },
       "selected_canonical_implementation": "Native transition evidence fixture and mapping to #779 authoritative lifecycle; no CRM writer.",
-      "assigned_agent": null,
-      "exclusive_claim": null,
+      "assigned_agent": "IMP-595186eb-0073-4d3f-be15-d24b725f5126",
+      "exclusive_claim": {
+        "agent": "IMP-595186eb-0073-4d3f-be15-d24b725f5126",
+        "issue": 869,
+        "branch": "imp-595186eb/869-lead-evidence",
+        "paths": [
+          "tests/donors/lead-opportunity-evidence.test.mjs",
+          "tests/donors/support/lead-opportunity-evidence.mjs"
+        ],
+        "claimed_at_utc": "2026-12-15T23:13:05.114Z",
+        "expires_at_utc": "2026-12-16T02:13:05.118Z"
+      },
       "issue": 869,
       "related_issues": [
         772
       ],
-      "status": "DISCOVERED",
+      "status": "CLAIMED",
       "selection": {
         "stage": "PROVISIONAL_A1",
         "priority": "high",
