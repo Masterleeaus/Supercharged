@@ -10,7 +10,8 @@ type KnownFact = Extract<FactResolution, { value: Scalar }>;
 export type PreparedRequest =
   | { readonly kind: 'prepared'; readonly intent: Intent; readonly provenance: Readonly<Record<string, KnownFact>> }
   | { readonly kind: 'clarify'; readonly missing: readonly string[] }
-  | { readonly kind: 'ambiguous' | 'unsupported' | 'invalid' };
+  | { readonly kind: 'ambiguous'; readonly candidates: readonly string[] }
+  | { readonly kind: 'unsupported' | 'invalid' };
 const invalid = (): PreparedRequest => ({ kind: 'invalid' });
 const reserved = new Set(['__proto__', 'prototype', 'constructor', 'companyid', 'company_id', 'tenantid', 'tenant_id', 'tenant', 'actorid', 'actor_id']);
 const slotName = (v: unknown): v is string => typeof v === 'string' && /^[A-Za-z][A-Za-z0-9_.:-]{0,127}$/.test(v) && !v.toLowerCase().split(/[.:]/).some(p => reserved.has(p));
@@ -23,7 +24,9 @@ export function prepareLocalRequest(context: TrustedContext, text: unknown, defi
     const trusted = validateContext(context);
     const match = matchExactIntent(text, definitions);
     if (match.kind === 'invalid') return invalid();
-    if (match.kind === 'ambiguous') return { kind: 'ambiguous' };
+    // Merge84 preserves clarification options; retain only exact, server-scoped matches.
+    // No heuristic ranking, chosen capability, evidence slots or execution authority.
+    if (match.kind === 'ambiguous') return Object.freeze({ kind: 'ambiguous', candidates: match.candidates });
     if (match.kind === 'unmatched') return { kind: 'unsupported' };
     const definition = definitions.find(d => d.name === match.name);
     if (!definition || !Array.isArray(definition.requiredSlots) || definition.requiredSlots.length > 32 || !Array.isArray(facts) || facts.length > 64) return invalid();
