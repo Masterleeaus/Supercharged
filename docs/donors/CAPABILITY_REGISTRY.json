@@ -958,14 +958,16 @@
           "tests/donors/support/call-qualification.mjs"
         ],
         "claimed_at_utc": "2026-12-15T23:13:10Z",
-        "expires_at_utc": "2026-12-16T02:13:10Z"
+        "expires_at_utc": "2026-12-16T02:13:10Z",
+        "pr": 873,
+        "head": "95dcdc32912f0bf2c1517082232bceb9a3fc1aa2"
       },
       "issue": 870,
       "related_issues": [
         475,
         330
       ],
-      "status": "IMPLEMENTING",
+      "status": "REVIEW",
       "selection": {
         "stage": "PROVISIONAL_A1",
         "priority": "medium",
@@ -982,11 +984,13 @@
       },
       "implementation_evidence": {
         "pr": 873,
-        "head": "566780272a327fd957454069bf1c715f4ff1ee03",
-        "tests": "17/17 Node 22.16.0; both committed blobs match locally tested hashes",
+        "head": "95dcdc32912f0bf2c1517082232bceb9a3fc1aa2",
+        "tests": "Node 22.16.0: 20/20 passed, 0 failed/skipped; exact committed blobs match tested hashes; 10k evaluations 95.8ms including assertions",
         "fabric": "native exception, #865 unreleased",
         "activation": "isolated preparation; #473 GO and parent prerequisites",
-        "handoff": "writer released; review ownership retained"
+        "handoff": "writer released; independent review pending",
+        "previous_head_ci": "566780272a327fd957454069bf1c715f4ff1ee03: PR checks 49662453476 and lint 49662453475 success; new head CI pending",
+        "security": "Reproduced unsupported-service bypass via custom includes; dense own-data service copy and record descriptor validation; no arbitrary Proxy sandbox"
       }
     },
     {
