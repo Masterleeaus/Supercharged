@@ -576,14 +576,16 @@
           "tests/donors/support/offline-retry-policy.mjs"
         ],
         "claimed_at_utc": "2026-12-15T22:20:41Z",
-        "expires_at_utc": "2026-12-16T01:20:41Z"
+        "expires_at_utc": "2026-12-16T01:20:41Z",
+        "pr": 872,
+        "head": "fca028ed3e8b6eb85d60d3575059f00248d606b4"
       },
       "issue": 867,
       "related_issues": [
         352,
         794
       ],
-      "status": "CLAIMED",
+      "status": "REVIEW",
       "selection": {
         "stage": "PROVISIONAL_A1",
         "priority": "high",
@@ -598,6 +600,12 @@
         "licence": "No donor copying until verified licence; independent behavioural implementation and synthetic fixtures allowed",
         "fabric": "Native exception; catalogue bootstrap, no verified applicable tooling",
         "date": "2026-12-16"
+      },
+      "implementation_evidence": {
+        "pr": 872,
+        "head": "fca028ed3e8b6eb85d60d3575059f00248d606b4",
+        "tests": "Node 22.16.0 8/8; 10k evaluations 79.91ms; remote blobs verified",
+        "scope": "isolated reference only; independent review and full CI pending; no activation"
       }
     },
     {
