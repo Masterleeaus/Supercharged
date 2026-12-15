@@ -1,6 +1,8 @@
 import { useRef, useState, type FormEvent } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
+import { AuthStorage } from "@/lib/auth-storage";
+import { checkedWorkspaceAuthorization } from "@/lib/workspace-company-request";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -11,7 +13,7 @@ import type { Staff } from "@/lib/business-job-form";
 type Draft={timezone:string;availability:Hours;original:HoursRow|null};
 type PendingRemoval={kind:"hours";snapshot:HoursRow}|{kind:"leave";id:string};
 const utcDate=(days:number)=>new Date(Date.now()+days*86400000).toISOString().slice(0,10);
-export function StaffBookingSettings({companyId,staff,timezone,disabled,onChanged}:{companyId:string;staff:Staff;timezone:string;disabled:boolean;onChanged:()=>void}){
+export function StaffBookingSettings({companyId,actorId,staff,timezone,disabled,onChanged}:{companyId:string;actorId:string;staff:Staff;timezone:string;disabled:boolean;onChanged:()=>void}){
   const client=useQueryClient();
   const [draft,setDraft]=useState<Draft|null>(null),[busy,setBusy]=useState(false),[error,setError]=useState(""),[notice,setNotice]=useState("");
   const [from,setFrom]=useState(()=>utcDate(0)),[to,setTo]=useState(()=>utcDate(31));
@@ -19,10 +21,11 @@ export function StaffBookingSettings({companyId,staff,timezone,disabled,onChange
   const [conflicts,setConflicts]=useState<Conflict[]>([]);
   const [pendingRemoval,setPendingRemoval]=useState<PendingRemoval|null>(null);
   const running=useRef(false);
-  const hoursKey=["staff-booking-hours",companyId,staff.id], leaveKey=["staff-booking-leave",companyId,staff.id];
+  const hoursKey=["staff-booking-hours",companyId,actorId,staff.id], leaveKey=["staff-booking-leave",companyId,actorId,staff.id];
   async function request(method:string,path:string,body?:unknown){
-    const response=await apiRequest(method,path,body,{expectedCompanyId:companyId});
+    const response=await apiRequest(method,path,body,{expectedCompanyId:companyId,expectedActorId:actorId});
     const result=await response.json();
+    checkedWorkspaceAuthorization(AuthStorage.getAuthHeader(),companyId,actorId);
     if(!result||!Object.hasOwn(result,"data"))throw new Error("Staff settings response unavailable.");
     return result.data as unknown;
   }
