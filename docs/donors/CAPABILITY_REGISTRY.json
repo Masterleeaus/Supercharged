@@ -1032,7 +1032,8 @@
         "activation": "isolated preparation; #473 GO and parent prerequisites",
         "handoff": "writer released; independent review pending",
         "previous_head_ci": "566780272a327fd957454069bf1c715f4ff1ee03: PR checks 49662453476 and lint 49662453475 success; new head CI pending",
-        "security": "Reproduced unsupported-service bypass via custom includes; dense own-data service copy and record descriptor validation; no arbitrary Proxy sandbox"
+        "security": "Reproduced unsupported-service bypass via custom includes; dense own-data service copy and record descriptor validation; no arbitrary Proxy sandbox",
+        "ci": "Exact head PR checks 49671684611 and lint 49671684373 completed success"
       }
     },
     {
@@ -1155,13 +1156,15 @@
           "tests/donors/support/customer-care-evidence.mjs"
         ],
         "claimed_at_utc": "2026-12-15T23:37:00Z",
-        "expires_at_utc": "2026-12-16T02:37:00Z"
+        "expires_at_utc": "2026-12-16T02:37:00Z",
+        "pr": 889,
+        "head": "fab325a74903097da821ff2b37498231d9e7b74f"
       },
       "issue": 882,
       "related_issues": [
         801
       ],
-      "status": "CLAIMED",
+      "status": "REVIEW",
       "selection": {
         "stage": "PROVISIONAL_A1",
         "priority": "high",
@@ -1177,6 +1180,14 @@
         "fabric": "Native exception; catalogue bootstrap; no applicable released tool",
         "date": "2026-12-16",
         "evidence": "Actual originals read; combined 43/43 original care/skill tests passed; source limitations and foreign-child skill proof probe recorded"
+      },
+      "implementation_evidence": {
+        "pr": 889,
+        "head": "fab325a74903097da821ff2b37498231d9e7b74f",
+        "tests": "28/28 Node 22.16.0; 10k 179.64ms including assertions; remote blobs match",
+        "fabric": "native exception; no verified release",
+        "scope": "isolated reference, no production activation",
+        "handoff": "writer released, review ownership retained"
       }
     },
     {
@@ -1215,13 +1226,15 @@
           "tests/donors/support/customer-care-evidence.mjs"
         ],
         "claimed_at_utc": "2026-12-15T23:37:00Z",
-        "expires_at_utc": "2026-12-16T02:37:00Z"
+        "expires_at_utc": "2026-12-16T02:37:00Z",
+        "pr": 889,
+        "head": "fab325a74903097da821ff2b37498231d9e7b74f"
       },
       "issue": 882,
       "related_issues": [
         801
       ],
-      "status": "CLAIMED",
+      "status": "REVIEW",
       "selection": {
         "stage": "PROVISIONAL_A1",
         "priority": "low",
@@ -1237,6 +1250,14 @@
         "fabric": "Native exception; catalogue bootstrap; no applicable released tool",
         "date": "2026-12-16",
         "evidence": "Actual originals read; combined 43/43 original care/skill tests passed; source limitations and foreign-child skill proof probe recorded"
+      },
+      "implementation_evidence": {
+        "pr": 889,
+        "head": "fab325a74903097da821ff2b37498231d9e7b74f",
+        "tests": "28/28 Node 22.16.0; 10k 179.64ms including assertions; remote blobs match",
+        "fabric": "native exception; no verified release",
+        "scope": "isolated reference, no production activation",
+        "handoff": "writer released, review ownership retained"
       }
     },
     {
