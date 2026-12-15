@@ -32,6 +32,13 @@ export function connectionUrl() {
 }
 
 export function readMigration(name, kind = 'up') {
+  // Compatibility for in-flight acceptance tests referencing promoted candidates.
+  // Both names resolve to the same canonical SQL file; no duplicate migration.
+  const promoted = {
+    'candidates/smart_task_definitions': '0058_smart_task_definitions',
+    'candidates/smart_task_run_claims': '0059_smart_task_run_claims',
+  };
+  name = Object.hasOwn(promoted,name) ? promoted[name] : name;
   const file = kind === 'down' ? `${name}.down.sql` : `${name}.sql`;
   return readFileSync(new URL(file, MIGRATIONS_DIR), 'utf8');
 }

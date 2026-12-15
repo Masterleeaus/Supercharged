@@ -407,6 +407,20 @@
       "when": 1797250002000,
       "tag": "0057_workforce_model_budget",
       "breakpoints": true
+    },
+    {
+      "idx": 58,
+      "version": "7",
+      "when": 1797250003000,
+      "tag": "0058_smart_task_definitions",
+      "breakpoints": true
+    },
+    {
+      "idx": 59,
+      "version": "7",
+      "when": 1797250004000,
+      "tag": "0059_smart_task_run_claims",
+      "breakpoints": true
     }
   ]
 }

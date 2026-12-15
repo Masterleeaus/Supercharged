@@ -98,9 +98,9 @@ test('corrupt persisted tenant or definition identity is rejected and DB failure
   await assert.rejects(failed.create(A,'owner-1',draft),/database unavailable/);
 });
 
-test('migration candidate enforces version identity and protected history', () => {
-  const up = readFileSync(new URL('../../migrations/candidates/smart_task_definitions.sql',import.meta.url),'utf8');
-  const down = readFileSync(new URL('../../migrations/candidates/smart_task_definitions.down.sql',import.meta.url),'utf8');
+test('registered migration enforces version identity and protected history', () => {
+  const up = readFileSync(new URL('../../migrations/0058_smart_task_definitions.sql',import.meta.url),'utf8');
+  const down = readFileSync(new URL('../../migrations/0058_smart_task_definitions.down.sql',import.meta.url),'utf8');
   assert.match(up,/PRIMARY KEY\(company_id,task_id,version\)/);
   assert.equal((up.match(/FORCE ROW LEVEL SECURITY/g) ?? []).length,2);
   assert.match(up,/DEFERRABLE INITIALLY DEFERRED/);
