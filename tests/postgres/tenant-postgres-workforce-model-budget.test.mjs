@@ -9,14 +9,14 @@ const A = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
 const B = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
 const C = 'cccccccc-cccc-4ccc-8ccc-cccccccccccc';
 const D = 'dddddddd-dddd-4ddd-8ddd-dddddddddddd';
-const migration = 'candidates/workforce_model_budget';
+const migration = '0057_workforce_model_budget';
 const policy = {
   model: 'approved', inputMicrosPerMillion: 1000000, outputMicrosPerMillion: 2000000,
   maxRunTokens: 100, maxRunMicros: 60, maxCompanyDayTokens: 100, maxCompanyDayMicros: 60,
 };
 const request = { companyId: A, runId: 'run-1', callId: C, attempt: 1, model: 'approved', maxInputTokens: 30, maxOutputTokens: 10 };
 
-test('model budget candidate serializes tenant reservations and preserves receipts under rollback', { skip: enabled ? false : 'requires disposable PostgreSQL' }, async () => {
+test('registered model budget serializes tenant reservations and preserves receipts under rollback', { skip: enabled ? false : 'requires disposable PostgreSQL' }, async () => {
   const scratch = await createScratchDatabase();
   const admin = new pg.Client({ connectionString: scratch.url });
   const pool = new pg.Pool({ connectionString: scratch.url, max: 4 });
@@ -75,6 +75,9 @@ test('model budget candidate serializes tenant reservations and preserves receip
     const totals = await admin.query('SELECT company_id, sum(accounted_micros)::text AS micros FROM public.workforce_model_budget GROUP BY company_id ORDER BY company_id');
     assert.deepEqual(totals.rows, [{ company_id: A, micros: '59' }, { company_id: B, micros: '50' }]);
 
+    // Full migration runner may repeat with populated ledger. Preserve every receipt.
+    await admin.query(readMigration(migration));
+    assert.deepEqual((await admin.query('SELECT company_id, sum(accounted_micros)::text AS micros FROM public.workforce_model_budget GROUP BY company_id ORDER BY company_id')).rows, totals.rows);
     await assert.rejects(admin.query(readMigration(migration, 'down')), { code: '55000' });
     await admin.query('ROLLBACK');
     await admin.query('ALTER TABLE public.workforce_model_budget OWNER TO desk_app');

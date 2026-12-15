@@ -137,6 +137,8 @@ const MIGRATIONS = [
   { file: '0055_fresh_install_schema_parity.sql', required: true },
   // Issue #630: staff weekly hours and time off.
   { file: '0056_chatbot_booking_staff_hours.sql', required: true },
+  // Issue #710: durable priced model reservation/settlement ledger.
+  { file: '0057_workforce_model_budget.sql', required: true },
 ];
 
 const migrationPath = (file) => resolve(rootDir, 'migrations', file);

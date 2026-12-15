@@ -38,15 +38,39 @@ export async function changeJobVisit(c,co,j,v,next,completionNote=null){
  if(!plan)return unchangedBusinessRow(visit);
  return returned(await c.query('UPDATE visits SET status=$4,arrived_at=$5,completed_at=$6,tech_notes=$7,updated_at=now() WHERE company_id=$1 AND work_order_id=$2 AND id=$3 RETURNING '+vc,[co,j,v,plan.status,plan.arrivedAt??visit.arrivedAt,plan.completedAt??visit.completedAt,completionNote?.trim()??visit.techNotes]));
 }
-export async function changeWorkOrder(c,co,j,next){
- ids(co,j);
- const job=await lockJob(c,co,j);if(!job)return null;
- const rows=(await c.query('SELECT '+vc+' FROM visits WHERE company_id=$1 AND work_order_id=$2 ORDER BY id FOR UPDATE',[co,j])).rows;
+async function jobSnapshot(c,co,j,needsEvidence,pageOrder=false){
+ const rows=(await c.query('SELECT '+vc+' FROM visits WHERE company_id=$1 AND work_order_id=$2 ORDER BY '+(pageOrder?'scheduled_start,id':'id')+' FOR UPDATE',[co,j])).rows;
  const snapshot={visits:rows,signoffs:[],criteria:[]};
- if(next==='completed'&&job.status!==next){
+ if(needsEvidence){
   snapshot.signoffs=(await c.query('SELECT s.id,s.company_id AS "companyId",s.visit_id AS "visitId",s.signer_name AS "signerName" FROM job_signoffs s JOIN visits v ON v.company_id=s.company_id AND v.id=s.visit_id WHERE v.company_id=$1 AND v.work_order_id=$2',[co,j])).rows;
   snapshot.criteria=(await c.query("SELECT c.disposition IS DISTINCT FROM 'optional' AS required,COALESCE(c.disposition IN ('ok','monitor','optional'),false) AS completed FROM visit_checklist_items c JOIN visits v ON v.company_id=c.company_id AND v.id=c.visit_id WHERE v.company_id=$1 AND v.work_order_id=$2 AND v.status<>'cancelled'",[co,j])).rows;
  }
+ return snapshot;
+}
+const expectedBlockers=new Set(['Invalid job transition','Scheduled visit required','Active assigned visit required','Cancel outstanding visits first','Finish all visits and complete at least one','Completion evidence required','Required completion criteria outstanding']);
+// A page is a bounded display projection, never the completion evidence snapshot.
+// Use the same locked canonical lifecycle snapshot as the mutation; the mutation
+// still rechecks everything on submission.
+export async function getJobVisitPage(c,co,j,offset=0){
+ ids(co,j);
+ if(!Number.isSafeInteger(offset)||offset<0||offset>100000||offset%100!==0)throw TypeError('Invalid visit page');
+ const job=await lockJob(c,co,j);if(!job)return null;
+ const snapshot=await jobSnapshot(c,co,j,job.status==='in_progress',true);
+ const actions=[];
+ for(const next of ['scheduled','in_progress','completed','cancelled']){
+  try{
+   if(planJobTransition(co,job,next,job.transactionTime,snapshot))actions.push(next);
+  }catch(error){
+   if(!expectedBlockers.has(error?.message))throw error;
+  }
+ }
+ const total=snapshot.visits.length;
+ return {companyId:co,jobId:j,jobStatus:job.status,total,offset,rows:snapshot.visits.slice(offset,offset+100),actions};
+}
+export async function changeWorkOrder(c,co,j,next){
+ ids(co,j);
+ const job=await lockJob(c,co,j);if(!job)return null;
+ const snapshot=await jobSnapshot(c,co,j,next==='completed'&&job.status!==next);
  const plan=planJobTransition(co,job,next,job.transactionTime,snapshot);
  if(!plan){const {transactionTime,...row}=job;return unchangedBusinessRow(row);}
  return returned(await c.query('UPDATE work_orders SET status=$3,completed_at=$4,updated_at=now() WHERE company_id=$1 AND id=$2 RETURNING id,company_id AS "companyId",status,completed_at AS "completedAt"',[co,j,plan.status,plan.completedAt??job.completedAt]));

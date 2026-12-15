@@ -71,3 +71,22 @@ export function jobActions(job: JobStatus, visits: Pick<Visit,"status"|"assigned
   if (terminal) actions.push("cancelled");
   return actions;
 }
+
+export type JobVisitPage = { companyId: string; jobId: string; jobStatus: JobStatus; total: number; offset: number; rows: Visit[]; actions: Exclude<JobStatus,"draft">[] };
+export function jobVisitPagePath(id: string, offset = 0) {
+  if (!UUID.test(id) || !Number.isSafeInteger(offset) || offset < 0 || offset > 100000 || offset % 100 !== 0) throw new Error("Invalid visit page.");
+  return jobsPath + "/" + id + "/visit-page?offset=" + offset;
+}
+export function validatedJobVisitPage(value: unknown, companyId: string, jobId: string, offset: number): JobVisitPage {
+  const page = value as Partial<JobVisitPage> | null;
+  if (!page || page.companyId !== companyId || page.jobId !== jobId || page.offset !== offset ||
+      typeof page.total !== "number" || !Number.isSafeInteger(page.total) || page.total < 0 ||
+      !["draft","scheduled","in_progress","completed","cancelled"].includes(page.jobStatus ?? "") ||
+      !Array.isArray(page.rows) || page.rows.length !== Math.max(0, Math.min(100, page.total - offset)) ||
+      page.rows.some(v => !v || v.companyId !== companyId || v.workOrderId !== jobId || typeof v.id !== "string" || !UUID.test(v.id) ||
+        !["scheduled","arrived","in_progress","completed","cancelled"].includes(v.status)) ||
+      new Set(page.rows.map(v => v.id)).size !== page.rows.length ||
+      !Array.isArray(page.actions) || page.actions.some(a => !["scheduled","in_progress","completed","cancelled"].includes(a)) ||
+      new Set(page.actions).size !== page.actions.length) throw new Error("Visit page unavailable. Reload the job.");
+  return page as JobVisitPage;
+}
