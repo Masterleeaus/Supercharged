@@ -199,3 +199,43 @@ Other Drive root candidates: WorkCore extension ZIP and patch tar.gz, Titan Acad
 - [ ] Check licensing, secrets, tenant isolation and dependencies before any code import.
 
 No donor code merged. Discovery is partial; some folders were bounded or empty. This register deliberately separates retrieval from verified implementation and does not treat historical version names as proof of production readiness.
+
+
+## Additional discovery pass — historical preservation and workforce (2026-12-16)
+
+Library /MASTER Software/Masters/Workforce:
+- Titan AI Workforce/Titan AI Workforce Master v0.97.0-alpha.83.zip (R; 556 PHP, 14 Python, 1 JS; authority graph, schedules, signal outbox, proactive management, deadlock resolution).
+- Titan Workforce Management/Titan Workforce Management Master Step 45.zip (R; 5 PHP, 1 Python; evidence provenance, action completion guard, handoff schemas).
+- Other five workforce folders have status/plans but no ZIP in observed listing.
+- Desktop/Chrome Extensions contains Embedded Chrome Donors, External Donor Extensions, Library Management; not yet descended.
+- Historical Donors/Titan Coder and Titan zero home & field empty in Library.
+
+Drive /Google Drive/100GB Storage/ChatGPT Library Migration/MASTER Software/Preserved Source Archives:
+- titan-business-ops-monica-historical-preservation.zip (R; 70,300,133 bytes; 4,083 content-addressed objects; manifest maps 5,740 distinct original paths including 565 TS, 1,545 MJS, 172 JS; not all necessarily present as objects).
+- titan-runtime-historical-preservation.zip (R; 61,710,887 bytes; 2,076 objects; 3,637 distinct manifest paths including 73 TS, 465 MJS, 270 JS).
+- titan-agent-invoicing-scheduling-dispatch-preservation.zip (R; 39,612,454 bytes; 414 objects; 421 distinct manifest paths including 79 MJS, 16 JS).
+- titan-desk-historical-source-preservation.zip (D)
+- titan-rebrand-sorted-pages-historical-preservation.zip (D)
+- academy-historical-pass61-73-preservation.zip (D)
+- titan-wave-apps-desk-historical-preservation.zip (D)
+- Library Historical Preservation MASTER/Historical-Preservation-MASTER.zip.part001 through part003 (D; 242,219,006 bytes combined)
+- Sorted Pass76-80 Preservation/Sorted-Pass76-80-MASTER.zip.part001 through part003 (D; 209,592,609 bytes combined)
+- Omni Nano Superpower Preservation/Omni-Nano-Superpower-Preservation-MASTER.zip.part001 through part002 (D; 118,622,722 bytes combined)
+- Each multipart folder has HANDOFF.md; read before reconstructing.
+
+Historical manifests identify portable-core localbrain.mjs, localbrain.ts, indexeddb-driver.mjs, indexeddb-store.ts, assignment-offline-restart-runtime.mjs, worker-availability-capacity-state.mjs, worker-skill-role-site-match.mjs, workforce-schedule-recurrence-runtime.mjs, scheduling-approval-escalation-runtime.mjs, dispatch-agent.mjs, invoicing-agent.mjs, scheduling-agent.mjs, dispatch-proposal-runtime.mjs and invoicing-authority-audit.mjs. Verify object presence/hash before extracting; manifest path counts are not counts of verified implementations. Reference baselines include Titan-Business-Ops-Pass20-TITAN-ZERO-MIGRATION-STAGED-CUMULATIVE.zip and canonical Merge84. Prioritize recovery of native JS/TS over PHP translation where equivalent.
+
+Library /MASTER Software/VITAL COMPONENTS/Code2Use/Base Extensions Apps (D; third-party, licensing review):
+- Woable Connect Tasks and Workspace with Web apps.zip
+- Team Monitor.zip
+- TIWA - Task Intelligent Web Agent.zip
+- Prompt Optimizer - SecondBrain.zip
+- Phia Best Price in One Click.zip
+- MetaPrompt - AI Prompt Engineer Optimizer for ChatGPT Claude.zip
+- Glean.zip
+- Email Finder by ContactOut Email Lookup Tool.zip
+- Agent OS - AI Browser Automation Smart Assistant for Web Tasks.zip
+
+Drive /Google Drive/100GB Storage/ChatGPT Library Migration/plugins/2026-10-13 (D): Front Desk coding and upgrade plans, TEAM-1-Quote-Payment-Architecture-2026-10-13.md, TEAM-2-commercial-integrity-2.3.0-rc1.patch, TEAM-2-004-lifecycle-followup-v2.patch, TEAM-3-workspace-quality.patch, TEAM-5-security-reliability.patch, WAVE16-ALL.patch, PATCH-MANIFEST.json, SOURCE-OWNERSHIP.md, TEST-EVIDENCE.md, FEATURE-INVENTORY.md. Compare current Front Desk before applying any patch.
+
+Complete Archive/Root Page 2 checked; duplicates previously recorded. Drive migration MASTER Software has Historical Donors, Library Housekeeping, Lineage Recovery, Masters, Preserved Source Archives, System Manager, Titan AI Workforce and VITAL COMPONENTS. Continue unexplored branches. Five archives retrieved and inspected at structure/manifest level in this pass; no tests run or source imported.
