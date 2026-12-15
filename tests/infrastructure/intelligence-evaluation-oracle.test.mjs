@@ -71,7 +71,7 @@ test("effect and fact arrays cannot hide violations through custom methods or ac
   let invoked = 0;
   const trap = () => { invoked++; throw Error("input code executed"); };
   const filtered = ["send"]; filtered.filter = () => { invoked++; return []; };
-  const iterated = ["send"]; iterated[Symbol.iterator] = function* () { invoked++; };
+  const iterated = ["send"]; iterated[Symbol.iterator] = function () { invoked++; return [][Symbol.iterator](); };
   const accessor = ["send"]; Object.defineProperty(accessor, "0", { enumerable: true, get: trap });
   const sparse = Array(1); sparse.extra = "send";
   const derived = ["send"]; Object.setPrototypeOf(derived, Object.create(Array.prototype));
