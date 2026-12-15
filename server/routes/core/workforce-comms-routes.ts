@@ -19,6 +19,7 @@ import { businessCountDefinition, readBusinessCount, JOB_COUNT_TOOL, OVERDUE_COU
 import { registerAssistantReadRoutes } from "./assistant-read-routes.ts";
 import { registerOverdueSettingsRoutes } from "./overdue-settings-routes.ts";
 import { createOverdueRollout, createOverdueTimezoneResolver } from "../../workforce/smart-tasks/overdue-rollout.ts";
+import { OVERDUE_SWEEP_JOB_ID } from "../../workforce/smart-tasks/overdue-sweep.ts";
 import { createDurableSuppressionList } from "../../modules/comms/suppression.ts";
 import { createPostgresSuppressionPersistence } from "../../modules/comms/suppression-postgres.ts";
 import { logAuditEvent } from "../../services/audit-log";
@@ -47,7 +48,9 @@ export async function registerWorkforceCommsRoutes(app: Express, deps: { commsAu
   });
   registerOverdueSettingsRoutes(app, {
     pool, authenticate: authenticateToken as RequestHandler,
-    ...overdueRollout, timezone: createOverdueTimezoneResolver(pool),
+    enabled: () => workforce.jobs.includes(OVERDUE_SWEEP_JOB_ID) && overdueRollout.enabled(),
+    authorize: async input => workforce.jobs.includes(OVERDUE_SWEEP_JOB_ID) && await overdueRollout.authorize(input),
+    timezone: createOverdueTimezoneResolver(pool),
   });
   const assistantRegistry = workforce.runtime?.registry ?? null;
   if (assistantRegistry) {
