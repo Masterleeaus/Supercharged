@@ -11,7 +11,6 @@ const fixture=(changes={})=>({schedule,window:window(),exceptions:[],receipts:[]
 const run=(changes={},ctx=context)=>planRecurrence(ctx,fixture(changes),seam);
 const row=(original)=>JSON.stringify(['c','s',original]);
 const ex=(original,kind,target)=>({...context,occurrenceId:row(original),kind,target});
-const localTime=(date,at='09:00')=>`${date}T${at}`;
 const dates=x=>x.map(r=>r.originalLocal.slice(0,10));
 const single=(s,w)=>run({schedule:{...schedule,...s},window:w});
 const base=()=>run()[0];
