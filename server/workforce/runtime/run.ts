@@ -258,6 +258,8 @@ export interface RunEngine {
    * token headroom or a daily or spend quota is already used up.
    */
   beginModelTurn(companyId: unknown, runId: string): Promise<RunResult>;
+  /** Internal single-turn text draft settlement, after the priced ledger commits. No second charge. */
+  finishPricedDraft(companyId: unknown, runId: string, expectedVersion: number, outcome: { ok: true; tokens: number } | { ok: false; reason: string }): Promise<RunResult>;
   callTool(companyId: unknown, runId: string, call: RunToolCall): Promise<RunToolResult>;
   resumeAfterApproval(companyId: unknown, runId: string, call: RunToolCall): Promise<RunToolResult>;
   handoff(companyId: unknown, runId: string, input: { actor: unknown; toRole: string }): Promise<RunResult>;
@@ -691,6 +693,35 @@ export function createRunEngine(options: RunEngineOptions): RunEngine {
         }
       }
       return { ok: true, run };
+    },
+
+    async finishPricedDraft(companyId, runId, expectedVersion, outcome) {
+      const loaded = await loadLive(companyId, runId);
+      if (!loaded.ok) return loaded;
+      const { run } = loaded;
+      // This path is exclusively for a one-turn text draft with the priced
+      // model ledger as the accounting authority. Mixed ledgers are refused.
+      if (port || run.budget.maxToolCalls !== 0 || run.budget.tokensUsed !== 0 ||
+          run.status !== 'running' || run.version !== expectedVersion) {
+        return { ok: false, reason: 'outcome_uncertain', run };
+      }
+      if (controlSource && isRunStopped(controlSource.state(), runId, loaded.companyId)) {
+        const ended = await move(loaded.companyId, run, 'cancelled', 'run_stopped');
+        return { ok: false, reason: 'run_stopped', run: ended };
+      }
+      if (!outcome.ok) {
+        const exhausted = outcome.reason === 'budget_exhausted' || outcome.reason === 'usage_exceeded';
+        const ended = await move(loaded.companyId, run, exhausted ? 'budget_exhausted' : 'failed', outcome.reason);
+        return { ok: true, run: ended };
+      }
+      if (!isCount(outcome.tokens)) return { ok: false, reason: 'invalid_amount', run };
+      const budget = { ...run.budget, tokensUsed: outcome.tokens };
+      if (outcome.tokens > run.budget.maxTokens) {
+        const ended = await move(loaded.companyId, run, 'budget_exhausted', 'token_cap', { budget });
+        return { ok: false, reason: 'budget_exhausted', run: ended };
+      }
+      const saved = await move(loaded.companyId, run, 'completed', 'model_draft_completed', { budget });
+      return { ok: true, run: saved };
     },
 
     async callTool(companyId, runId, call) {
