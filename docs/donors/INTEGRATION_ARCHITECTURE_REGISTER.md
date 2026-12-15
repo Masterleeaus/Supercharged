@@ -27,6 +27,11 @@ Date: 2026-12-16 (Melbourne). GitHub CAPABILITY_REGISTRY.json remains authoritat
 | commercial.payment.monitoring | IR | same package; receipt dedupe and exceptions, no reminder duplication | #877 | #613/#336; prep ready |
 | commercial.job.cost-variance | BO20 | independent read projection; no competing ledger or hardcoded business rates | #878 | #792/#859/#797; prep ready |
 
+| workforce.schedule.recurrence | IR | Native local-calendar resolver reuse; explicit short-month/DST, exception and occurrence identity | #881 | #706/#630/#613; prep ready |
+| customer.care.triage | IR | Grounded proposal and safety/human escalation, reuse native inbox/send gate | #882 | #801/#337/#336; prep ready |
+| customer.review.eligibility | IR | Same package; neutral eligibility, reject sentiment-based gating and in-memory delivery proof | #882 | #801/#720/#336; prep ready |
+| workforce.skill.evidence | IR | Scoped competency evidence projection; reject heuristic proof/authority | #883 | #631/#724/#871; prep ready |
+
 ## Evidence and concerns
 
 - M84 original rebooking 11, lead lifecycle 13, invoice payment 14 tests passed; original call qualification file passed. Additional offline 18 assertions; original dispatch test closure not run. See linked issues for exact paths and limitations.
@@ -34,3 +39,5 @@ Date: 2026-12-16 (Melbourne). GitHub CAPABILITY_REGISTRY.json remains authoritat
 - BO20 job-ledger.ts and dovetails.ts compiled strict with existing tsc, no new dependencies. Targeted Node probes: flat-rate actual 0 despite labour/transport, NaN, whole receipt marked excess instead of split, duplicate change order double counted. Original Vitest suite not executed. Separate billed rates from costs, never infer missing actuals.
 - #473 remains open; all optional production integration blocked pending GO. No historical licence cleared. Fabric #865 candidate unreleased. Existing PRs require independent exact-head CI/review; no merges claimed.
 - Registry coordination commits 55c21d668534e4486528446b810718b13c12b66c, 2396dddd5626c2fcc23b9b2db362f23d31f3647f, 7a567af3fece93e30000c5c0e0a37aa0edcefefb. Preserve all existing claims.
+
+- Pass recurrence/care/skills: original four customer-care triage, grounded-response, review-eligibility, skill-proof Node tests total 43/43 passed. Recurrence re-export resolves to investigation-installation-handover.mjs. Four targeted probes: DST uses fixed UTC duration, Jan 31 rolls to March 3, sequence 9999 accepted despite max 2, invalid timezone/NaN accepted. Existing schedule-slots.ts stronger. Skill proof accepted foreign-company child VERIFIED with zero evidence. Grounded response missing expected IDs/forged flags and selective review eligibility unsafe by source inspection. No original dedicated recurrence behavioral test run. Registry CAS 11b48e5faabd717cf289ed1bb603344c7ecaf621. No new implementation claims by A2.
