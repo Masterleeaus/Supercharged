@@ -3,7 +3,14 @@
 const MAX_WORKERS = 200;
 const id = v => typeof v === 'string' && /^[A-Za-z0-9_-]{1,80}$/.test(v);
 const integer = v => Number.isSafeInteger(v) && v >= 0 && v <= 1_000_000;
-const ids = v => Array.isArray(v) && v.length <= 100 && Array.from(v).every(id) && new Set(v).size === v.length;
+function denseArray(v, max) {
+  if (!Array.isArray(v) || Object.getPrototypeOf(v) !== Array.prototype || v.length > max) return false;
+  const d = Object.getOwnPropertyDescriptors(v);
+  if (Reflect.ownKeys(d).length !== v.length + 1) return false;
+  for (let i = 0; i < v.length; i++) if (!d[i]?.enumerable || !Object.hasOwn(d[i], 'value')) return false;
+  return true;
+}
+const ids = v => denseArray(v, 100) && v.every(id) && new Set(v).size === v.length;
 const bool = v => typeof v === 'boolean';
 const compare = (a, b) => a < b ? -1 : a > b ? 1 : 0;
 const coord = v => typeof v === 'number' && Number.isFinite(v);
@@ -21,7 +28,7 @@ export function recommendDispatch(context, projection) {
   if (projection.revision !== context.revision) return result('stale_revision');
   if (!ids(projection.requiredSkills) || !bool(projection.humanRequired) || !id(projection.siteId) || !integer(projection.demand) || projection.demand === 0 || !bool(projection.dispatchable)) return result('invalid_job_evidence');
   if (!projection.dispatchable) return result('not_dispatchable');
-  if (!Array.isArray(projection.workers) || projection.workers.length > MAX_WORKERS) return result('invalid_worker_list');
+  if (!denseArray(projection.workers, MAX_WORKERS)) return result('invalid_worker_list');
   const eligible = [], excluded = [], seen = new Set();
   for (const w of projection.workers) {
     if (!record(w, ['companyId', 'workerId', 'jobRevision', 'available', 'conflict', 'capacity', 'allocated', 'skills', 'human', 'allowedSites'], ['location']) || !id(w.companyId) || !id(w.workerId) || !integer(w.jobRevision)) return result('invalid_worker_evidence');
