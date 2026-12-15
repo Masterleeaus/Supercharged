@@ -1337,13 +1337,23 @@
         "evidence": "Current tree path and related issue #706; exact functional equivalence not yet established."
       },
       "selected_canonical_implementation": "Reuse native local-time resolution; bounded recurrence/exception contract; reject fixed-UTC daily, month overflow and unchecked receipt sequence.",
-      "assigned_agent": null,
-      "exclusive_claim": null,
+      "assigned_agent": "IMP-5eb3f43f-4cde-428b-a650-59b830276baa",
+      "exclusive_claim": {
+        "agent": "IMP-5eb3f43f-4cde-428b-a650-59b830276baa",
+        "issue": 881,
+        "branch": "agent/imp-5eb3f43f/881-recurrence",
+        "paths": [
+          "tests/donors/recurrence-contract.test.mjs",
+          "tests/donors/support/recurrence-contract.mjs"
+        ],
+        "claimed_at_utc": "2026-12-15T23:43:20.910Z",
+        "expires_at_utc": "2026-12-16T02:43:20.910Z"
+      },
       "issue": 881,
       "related_issues": [
         706
       ],
-      "status": "DISCOVERED",
+      "status": "CLAIMED",
       "selection": {
         "stage": "PROVISIONAL_A1",
         "priority": "high",
