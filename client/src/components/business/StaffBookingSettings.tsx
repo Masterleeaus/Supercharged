@@ -9,6 +9,7 @@ import { weekdays, normalizedHours, checkedHours, checkedLeaveList, checkedLeave
 import type { Staff } from "@/lib/business-job-form";
 
 type Draft={timezone:string;availability:Hours;original:HoursRow|null};
+type PendingRemoval={kind:"hours";snapshot:HoursRow}|{kind:"leave";id:string};
 const utcDate=(days:number)=>new Date(Date.now()+days*86400000).toISOString().slice(0,10);
 export function StaffBookingSettings({companyId,staff,timezone,disabled,onChanged}:{companyId:string;staff:Staff;timezone:string;disabled:boolean;onChanged:()=>void}){
   const client=useQueryClient();
@@ -16,6 +17,7 @@ export function StaffBookingSettings({companyId,staff,timezone,disabled,onChange
   const [from,setFrom]=useState(()=>utcDate(0)),[to,setTo]=useState(()=>utcDate(31));
   const [start,setStart]=useState(""),[end,setEnd]=useState(""),[reason,setReason]=useState("");
   const [conflicts,setConflicts]=useState<Conflict[]>([]);
+  const [pendingRemoval,setPendingRemoval]=useState<PendingRemoval|null>(null);
   const running=useRef(false);
   const hoursKey=["staff-booking-hours",companyId,staff.id], leaveKey=["staff-booking-leave",companyId,staff.id];
   async function request(method:string,path:string,body?:unknown){
@@ -31,7 +33,7 @@ export function StaffBookingSettings({companyId,staff,timezone,disabled,onChange
   const unchanged=hours.isSuccess&&!hours.isFetching&&draft!==null&&JSON.stringify(hours.data)===JSON.stringify(draft.original);
   async function mutate(work:()=>Promise<void>){
     if(blocked||running.current)return;
-    running.current=true;setBusy(true);setError("");setNotice("");onChanged();
+    running.current=true;setBusy(true);setError("");setNotice("");setPendingRemoval(null);onChanged();
     try{await work();}catch(e){setError(e instanceof Error?e.message:"Request failed. Reload current settings before trying again.");}
     finally{
       setDraft(null);
@@ -57,16 +59,32 @@ export function StaffBookingSettings({companyId,staff,timezone,disabled,onChange
       setStart("");setEnd("");setReason("");
     });
   };
+  const confirmRemoval=()=>{
+    if(blocked||!pendingRemoval)return;
+    if(pendingRemoval.kind==="hours"){
+      const row=pendingRemoval.snapshot;
+      if(!hours.isSuccess||hours.isFetching||JSON.stringify(hours.data)!==JSON.stringify(row)){
+        setPendingRemoval(null);setError("Working hours changed. Reload before removing them.");return;
+      }
+      void mutate(async()=>{await request("DELETE",settingsPath(staff.id,"hours"),{expectedVersion:row.version});setNotice("Hours cleared. Verify the refreshed settings.");});
+    }else{
+      const id=pendingRemoval.id;
+      if(!validRange||!leave.isSuccess||leave.isFetching||!leave.data.some(row=>row.id===id)){
+        setPendingRemoval(null);setError("Leave list changed. Reload before removing leave.");return;
+      }
+      void mutate(async()=>{await request("DELETE",settingsPath(staff.id,"time-off",id));setNotice("Leave removal requested. Verify the refreshed list.");});
+    }
+  };
   return <Card className="space-y-4 p-4 md:p-6">
     <h2 className="text-lg font-semibold">Staff availability settings — {staff.name||staff.id}</h2>
     <p className="text-sm text-muted-foreground">Custom working hours narrow calendar hours. Leave blocks new bookings; existing bookings are not automatically moved.</p>
     {error&&<p role="alert" className="text-destructive">{error}</p>}{notice&&<p role="status">{notice}</p>}
     {hours.isError&&<p role="alert">Working hours unavailable.</p>}{leave.isError&&<p role="alert">Leave unavailable.</p>}
-    <Button variant="outline" disabled={blocked} onClick={()=>{setDraft(null);void hours.refetch();if(validRange)void leave.refetch();}}>Reload staff settings</Button>
+    <Button variant="outline" disabled={blocked} onClick={()=>{setDraft(null);setPendingRemoval(null);void hours.refetch();if(validRange)void leave.refetch();}}>Reload staff settings</Button>
     {hours.isSuccess&&<p>{hours.data?"Custom hours: "+hours.data.timezone+" · version "+hours.data.version:"Follows calendar hours."}</p>}
     {hours.isSuccess&&!draft&&<div className="flex flex-wrap gap-2">
       <Button variant="outline" disabled={blocked||hours.isFetching} onClick={()=>setDraft({timezone:hours.data?.timezone??timezone,availability:normalizedHours(hours.data?.availability??{}),original:hours.data})}>Edit weekly hours</Button>
-      {hours.data&&<Button variant="outline" disabled={blocked||hours.isFetching} onClick={()=>{const row=hours.data;if(row&&window.confirm("Remove custom hours and return to the calendar's hours?"))void mutate(async()=>{await request("DELETE",settingsPath(staff.id,"hours"),{expectedVersion:row.version});setNotice("Hours cleared. Verify the refreshed settings.");});}}>Use calendar hours</Button>}
+      {hours.data&&<Button variant="outline" disabled={blocked||hours.isFetching} onClick={()=>{const row=hours.data;if(row)setPendingRemoval({kind:"hours",snapshot:row});}}>Use calendar hours</Button>}
     </div>}
     {draft&&<form className="space-y-3" onSubmit={save}>
       <Label className="grid gap-2">IANA timezone<Input value={draft.timezone} maxLength={64} disabled={blocked} onChange={e=>setDraft({...draft,timezone:e.target.value})}/></Label>
@@ -81,11 +99,12 @@ export function StaffBookingSettings({companyId,staff,timezone,disabled,onChange
     <h3 className="font-semibold">Time off</h3>
     <div className="grid gap-2 sm:grid-cols-2"><Label>From date (UTC)<Input type="date" value={from} disabled={blocked} onChange={e=>setFrom(e.target.value)}/></Label><Label>End date (exclusive, UTC)<Input type="date" value={to} disabled={blocked} onChange={e=>setTo(e.target.value)}/></Label></div>
     {!validRange&&<p role="alert">Choose an increasing range of up to 366 days.</p>}
-    {leave.isSuccess&&validRange&&leave.data.map(row=><div key={row.id} className="flex flex-wrap items-center justify-between gap-2 rounded border p-2"><span>{row.startsAt} – {row.endsAt}{row.reason?" · "+row.reason:""}</span><Button variant="outline" disabled={blocked||leave.isFetching} onClick={()=>{if(window.confirm("Remove this leave block? The time may become bookable."))void mutate(async()=>{await request("DELETE",settingsPath(staff.id,"time-off",row.id));setNotice("Leave removal requested. Verify the refreshed list.");});}}>Remove</Button></div>)}
+    {leave.isSuccess&&validRange&&leave.data.map(row=><div key={row.id} className="flex flex-wrap items-center justify-between gap-2 rounded border p-2"><span>{row.startsAt} – {row.endsAt}{row.reason?" · "+row.reason:""}</span><Button variant="outline" disabled={blocked||leave.isFetching} onClick={()=>setPendingRemoval({kind:"leave",id:row.id})}>Remove</Button></div>)}
     <form className="space-y-2" onSubmit={add}>
       <div className="grid gap-2 sm:grid-cols-2"><Label>Leave starts (UTC)<Input type="datetime-local" required value={start} disabled={blocked} onChange={e=>setStart(e.target.value)}/></Label><Label>Leave ends (UTC)<Input type="datetime-local" required value={end} disabled={blocked} onChange={e=>setEnd(e.target.value)}/></Label></div>
       <Label>Reason (optional)<Input value={reason} maxLength={500} disabled={blocked} onChange={e=>setReason(e.target.value)}/></Label><Button type="submit" disabled={blocked||!start||!end}>Record leave</Button>
     </form>
+    {pendingRemoval&&<div role="group" aria-label="Confirm removal" className="space-y-2 rounded border p-3"><p>{pendingRemoval.kind==="hours"?"Remove custom hours and return to the calendar’s hours?":"Remove the selected leave block? The time may become bookable."}</p><div className="flex gap-2"><Button variant="destructive" disabled={blocked} onClick={confirmRemoval}>Confirm removal</Button><Button variant="outline" disabled={blocked} onClick={()=>setPendingRemoval(null)}>Cancel</Button></div></div>}
     {conflicts.length>0&&<div role="status" className="space-y-1 rounded border p-3"><p className="font-medium">Existing bookings need manual review ({conflicts.length})</p>{conflicts.map(row=><p key={row.id} className="break-all text-sm">{row.id} · {row.startsAt} – {row.endsAt}</p>)}</div>}
   </Card>;
 }
