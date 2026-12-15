@@ -1,0 +1,616 @@
+{
+  "version": "1.0",
+  "note": "Synthetic structural fixtures only. Repeated-character hashes are placeholders, never valid integrity evidence. Semantic cases require host/worker implementations and recomputed RFC 8785 digests.",
+  "schemaCases": [
+    {
+      "name": "manifest",
+      "value": {
+        "kind": "manifest",
+        "contractVersion": "1.0",
+        "capabilityId": "fixture.quote.cost",
+        "capabilityVersion": "1.0.0",
+        "runtime": "php",
+        "entrypoint": "fixture.quote.cost",
+        "sourceDigest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "license": "fixture-only",
+        "requiredPermissions": [
+          "quote.read"
+        ],
+        "allowedReadCapabilities": [],
+        "allowedActionCapabilities": [],
+        "executionModes": [
+          "deterministic"
+        ],
+        "sideEffect": "pure",
+        "limits": {
+          "timeoutMs": 1000,
+          "maxInputBytes": 8192,
+          "maxOutputBytes": 4096
+        },
+        "inputSchema": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "cost": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "currency": {
+                  "const": "AUD"
+                },
+                "scale": {
+                  "const": 2
+                },
+                "amount": {
+                  "type": "string",
+                  "pattern": "^(?:0|[1-9][0-9]*)\\.[0-9]{2}$",
+                  "minLength": 1,
+                  "maxLength": 32
+                }
+              },
+              "required": [
+                "currency",
+                "scale",
+                "amount"
+              ]
+            }
+          },
+          "required": [
+            "cost"
+          ]
+        },
+        "outputSchema": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "costMinor": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            }
+          },
+          "required": [
+            "costMinor"
+          ]
+        }
+      },
+      "valid": true
+    },
+    {
+      "name": "request",
+      "value": {
+        "kind": "request",
+        "contractVersion": "1.0",
+        "capabilityId": "fixture.quote.cost",
+        "capabilityVersion": "1.0.0",
+        "requestId": "request-1",
+        "correlationId": "correlation-1",
+        "manifestDigest": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "idempotencyKey": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+        "inputDigest": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+        "executionMode": "deterministic",
+        "sideEffect": "pure",
+        "timeoutMs": 1000,
+        "context": {
+          "tenantId": "company-fixture-1",
+          "principal": {
+            "kind": "human",
+            "id": "user-fixture-1"
+          },
+          "permissions": [
+            "quote.read"
+          ],
+          "dataGrants": []
+        },
+        "input": {
+          "cost": {
+            "currency": "AUD",
+            "scale": 2,
+            "amount": "12.34"
+          }
+        }
+      },
+      "valid": true
+    },
+    {
+      "name": "success",
+      "value": {
+        "kind": "result",
+        "contractVersion": "1.0",
+        "capabilityId": "fixture.quote.cost",
+        "capabilityVersion": "1.0.0",
+        "requestId": "request-1",
+        "correlationId": "correlation-1",
+        "manifestDigest": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "status": "success",
+        "output": {
+          "costMinor": 1234
+        }
+      },
+      "valid": true
+    },
+    {
+      "name": "error",
+      "value": {
+        "kind": "result",
+        "contractVersion": "1.0",
+        "capabilityId": "fixture.quote.cost",
+        "capabilityVersion": "1.0.0",
+        "requestId": "request-1",
+        "correlationId": "correlation-1",
+        "manifestDigest": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "status": "error",
+        "error": {
+          "code": "unavailable"
+        }
+      },
+      "valid": true
+    },
+    {
+      "name": "unexpected tenant field",
+      "value": {
+        "kind": "request",
+        "contractVersion": "1.0",
+        "capabilityId": "fixture.quote.cost",
+        "capabilityVersion": "1.0.0",
+        "requestId": "request-1",
+        "correlationId": "correlation-1",
+        "manifestDigest": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "idempotencyKey": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+        "inputDigest": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+        "executionMode": "deterministic",
+        "sideEffect": "pure",
+        "timeoutMs": 1000,
+        "context": {
+          "tenantId": "company-fixture-1",
+          "principal": {
+            "kind": "human",
+            "id": "user-fixture-1"
+          },
+          "permissions": [
+            "quote.read"
+          ],
+          "dataGrants": []
+        },
+        "input": {
+          "cost": {
+            "currency": "AUD",
+            "scale": 2,
+            "amount": "12.34"
+          }
+        },
+        "tenantId": "other"
+      },
+      "valid": false
+    },
+    {
+      "name": "unknown version",
+      "value": {
+        "kind": "request",
+        "contractVersion": "2.0",
+        "capabilityId": "fixture.quote.cost",
+        "capabilityVersion": "1.0.0",
+        "requestId": "request-1",
+        "correlationId": "correlation-1",
+        "manifestDigest": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "idempotencyKey": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+        "inputDigest": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+        "executionMode": "deterministic",
+        "sideEffect": "pure",
+        "timeoutMs": 1000,
+        "context": {
+          "tenantId": "company-fixture-1",
+          "principal": {
+            "kind": "human",
+            "id": "user-fixture-1"
+          },
+          "permissions": [
+            "quote.read"
+          ],
+          "dataGrants": []
+        },
+        "input": {
+          "cost": {
+            "currency": "AUD",
+            "scale": 2,
+            "amount": "12.34"
+          }
+        }
+      },
+      "valid": false
+    },
+    {
+      "name": "timeout exceeds cap",
+      "value": {
+        "kind": "request",
+        "contractVersion": "1.0",
+        "capabilityId": "fixture.quote.cost",
+        "capabilityVersion": "1.0.0",
+        "requestId": "request-1",
+        "correlationId": "correlation-1",
+        "manifestDigest": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "idempotencyKey": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+        "inputDigest": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+        "executionMode": "deterministic",
+        "sideEffect": "pure",
+        "timeoutMs": 30001,
+        "context": {
+          "tenantId": "company-fixture-1",
+          "principal": {
+            "kind": "human",
+            "id": "user-fixture-1"
+          },
+          "permissions": [
+            "quote.read"
+          ],
+          "dataGrants": []
+        },
+        "input": {
+          "cost": {
+            "currency": "AUD",
+            "scale": 2,
+            "amount": "12.34"
+          }
+        }
+      },
+      "valid": false
+    },
+    {
+      "name": "noninteger JSON",
+      "value": {
+        "kind": "request",
+        "contractVersion": "1.0",
+        "capabilityId": "fixture.quote.cost",
+        "capabilityVersion": "1.0.0",
+        "requestId": "request-1",
+        "correlationId": "correlation-1",
+        "manifestDigest": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "idempotencyKey": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+        "inputDigest": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+        "executionMode": "deterministic",
+        "sideEffect": "pure",
+        "timeoutMs": 1000,
+        "context": {
+          "tenantId": "company-fixture-1",
+          "principal": {
+            "kind": "human",
+            "id": "user-fixture-1"
+          },
+          "permissions": [
+            "quote.read"
+          ],
+          "dataGrants": []
+        },
+        "input": {
+          "amount": 12.34
+        }
+      },
+      "valid": false
+    },
+    {
+      "name": "invalid digest",
+      "value": {
+        "kind": "request",
+        "contractVersion": "1.0",
+        "capabilityId": "fixture.quote.cost",
+        "capabilityVersion": "1.0.0",
+        "requestId": "request-1",
+        "correlationId": "correlation-1",
+        "manifestDigest": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "idempotencyKey": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+        "inputDigest": "not-a-hash",
+        "executionMode": "deterministic",
+        "sideEffect": "pure",
+        "timeoutMs": 1000,
+        "context": {
+          "tenantId": "company-fixture-1",
+          "principal": {
+            "kind": "human",
+            "id": "user-fixture-1"
+          },
+          "permissions": [
+            "quote.read"
+          ],
+          "dataGrants": []
+        },
+        "input": {
+          "cost": {
+            "currency": "AUD",
+            "scale": 2,
+            "amount": "12.34"
+          }
+        }
+      },
+      "valid": false
+    },
+    {
+      "name": "invalid principal",
+      "value": {
+        "kind": "request",
+        "contractVersion": "1.0",
+        "capabilityId": "fixture.quote.cost",
+        "capabilityVersion": "1.0.0",
+        "requestId": "request-1",
+        "correlationId": "correlation-1",
+        "manifestDigest": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "idempotencyKey": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+        "inputDigest": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+        "executionMode": "deterministic",
+        "sideEffect": "pure",
+        "timeoutMs": 1000,
+        "context": {
+          "tenantId": "company-fixture-1",
+          "principal": {
+            "kind": "root",
+            "id": "1"
+          },
+          "permissions": [
+            "quote.read"
+          ],
+          "dataGrants": []
+        },
+        "input": {
+          "cost": {
+            "currency": "AUD",
+            "scale": 2,
+            "amount": "12.34"
+          }
+        }
+      },
+      "valid": false
+    },
+    {
+      "name": "forged receipt",
+      "value": {
+        "kind": "result",
+        "contractVersion": "1.0",
+        "capabilityId": "fixture.quote.cost",
+        "capabilityVersion": "1.0.0",
+        "requestId": "request-1",
+        "correlationId": "correlation-1",
+        "manifestDigest": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "status": "success",
+        "output": {
+          "costMinor": 1234
+        },
+        "receiptId": "receipt-1"
+      },
+      "valid": false
+    },
+    {
+      "name": "mixed error success",
+      "value": {
+        "kind": "result",
+        "contractVersion": "1.0",
+        "capabilityId": "fixture.quote.cost",
+        "capabilityVersion": "1.0.0",
+        "requestId": "request-1",
+        "correlationId": "correlation-1",
+        "manifestDigest": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "status": "success",
+        "output": {
+          "costMinor": 1234
+        },
+        "error": {
+          "code": "internal"
+        }
+      },
+      "valid": false
+    },
+    {
+      "name": "unknown error",
+      "value": {
+        "kind": "result",
+        "contractVersion": "1.0",
+        "capabilityId": "fixture.quote.cost",
+        "capabilityVersion": "1.0.0",
+        "requestId": "request-1",
+        "correlationId": "correlation-1",
+        "manifestDigest": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "status": "error",
+        "error": {
+          "code": "anything"
+        }
+      },
+      "valid": false
+    },
+    {
+      "name": "direct write mode",
+      "value": {
+        "kind": "request",
+        "contractVersion": "1.0",
+        "capabilityId": "fixture.quote.cost",
+        "capabilityVersion": "1.0.0",
+        "requestId": "request-1",
+        "correlationId": "correlation-1",
+        "manifestDigest": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "idempotencyKey": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+        "inputDigest": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+        "executionMode": "deterministic",
+        "sideEffect": "write",
+        "timeoutMs": 1000,
+        "context": {
+          "tenantId": "company-fixture-1",
+          "principal": {
+            "kind": "human",
+            "id": "user-fixture-1"
+          },
+          "permissions": [
+            "quote.read"
+          ],
+          "dataGrants": []
+        },
+        "input": {
+          "cost": {
+            "currency": "AUD",
+            "scale": 2,
+            "amount": "12.34"
+          }
+        }
+      },
+      "valid": false
+    },
+    {
+      "name": "unknown runtime",
+      "value": {
+        "kind": "manifest",
+        "contractVersion": "1.0",
+        "capabilityId": "fixture.quote.cost",
+        "capabilityVersion": "1.0.0",
+        "runtime": "shell",
+        "entrypoint": "fixture.quote.cost",
+        "sourceDigest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "license": "fixture-only",
+        "requiredPermissions": [
+          "quote.read"
+        ],
+        "allowedReadCapabilities": [],
+        "allowedActionCapabilities": [],
+        "executionModes": [
+          "deterministic"
+        ],
+        "sideEffect": "pure",
+        "limits": {
+          "timeoutMs": 1000,
+          "maxInputBytes": 8192,
+          "maxOutputBytes": 4096
+        },
+        "inputSchema": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "cost": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "currency": {
+                  "const": "AUD"
+                },
+                "scale": {
+                  "const": 2
+                },
+                "amount": {
+                  "type": "string",
+                  "pattern": "^(?:0|[1-9][0-9]*)\\.[0-9]{2}$",
+                  "minLength": 1,
+                  "maxLength": 32
+                }
+              },
+              "required": [
+                "currency",
+                "scale",
+                "amount"
+              ]
+            }
+          },
+          "required": [
+            "cost"
+          ]
+        },
+        "outputSchema": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "costMinor": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            }
+          },
+          "required": [
+            "costMinor"
+          ]
+        }
+      },
+      "valid": false
+    },
+    {
+      "name": "prototype field",
+      "value": {
+        "kind": "request",
+        "contractVersion": "1.0",
+        "capabilityId": "fixture.quote.cost",
+        "capabilityVersion": "1.0.0",
+        "requestId": "request-1",
+        "correlationId": "correlation-1",
+        "manifestDigest": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "idempotencyKey": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+        "inputDigest": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+        "executionMode": "deterministic",
+        "sideEffect": "pure",
+        "timeoutMs": 1000,
+        "context": {
+          "tenantId": "company-fixture-1",
+          "principal": {
+            "kind": "human",
+            "id": "user-fixture-1"
+          },
+          "permissions": [
+            "quote.read"
+          ],
+          "dataGrants": []
+        },
+        "input": {
+          "__proto__": {
+            "x": 1
+          }
+        }
+      },
+      "valid": false
+    }
+  ],
+  "semanticCases": [
+    {
+      "name": "different tenant replay",
+      "expected": "denied or distinct scoped operation; never prior output"
+    },
+    {
+      "name": "same key changed input",
+      "expected": "conflict; no dispatch"
+    },
+    {
+      "name": "response requestId mismatch",
+      "expected": "invalid_output; no action"
+    },
+    {
+      "name": "permission absent",
+      "expected": "denied before dispatch"
+    },
+    {
+      "name": "pure manifest requests broker read or action",
+      "expected": "denied"
+    },
+    {
+      "name": "schema mismatch output",
+      "expected": "invalid_output"
+    },
+    {
+      "name": "worker late success after deadline",
+      "expected": "timeout; discard"
+    },
+    {
+      "name": "runtime disabled",
+      "expected": "unavailable; native unaffected"
+    },
+    {
+      "name": "duplicate JSON keys",
+      "expected": "invalid_input before object materialization"
+    },
+    {
+      "name": "oversized frame or depth > 16",
+      "expected": "reject before dispatch; discard worker on malformed response"
+    },
+    {
+      "name": "decimal scale mismatch",
+      "expected": "invalid_input"
+    },
+    {
+      "name": "manifest digest mismatch",
+      "expected": "unavailable; no dispatch"
+    },
+    {
+      "name": "approved action uncertain outcome",
+      "expected": "unknown_outcome; reconcile via canonical journal, no blind retry"
+    }
+  ]
+}
