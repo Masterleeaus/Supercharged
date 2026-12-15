@@ -1346,14 +1346,24 @@
         "evidence": "Current tree path and related issue #724; exact functional equivalence not yet established."
       },
       "selected_canonical_implementation": "Strict scoped competency proof with canonical evidence, expiry and revocation; no heuristic scores or new registry.",
-      "assigned_agent": null,
-      "exclusive_claim": null,
+      "assigned_agent": "IMP-ee825b4c-a807-435b-9192-af43a0d0b218",
+      "exclusive_claim": {
+        "agent": "IMP-ee825b4c-a807-435b-9192-af43a0d0b218",
+        "issue": 883,
+        "branch": "imp-ee825b4c/883-competency",
+        "paths": [
+          "tests/donors/competency-evidence.test.mjs",
+          "tests/donors/support/competency-evidence.mjs"
+        ],
+        "claimed_at_utc": "2026-12-15T23:25:00Z",
+        "expires_at_utc": "2026-12-16T02:25:00Z"
+      },
       "issue": 883,
       "related_issues": [
         724,
         631
       ],
-      "status": "DISCOVERED",
+      "status": "CLAIMED",
       "selection": {
         "stage": "PROVISIONAL_A1",
         "priority": "medium",
