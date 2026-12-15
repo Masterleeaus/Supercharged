@@ -864,13 +864,15 @@
           "tests/donors/support/lead-opportunity-evidence.mjs"
         ],
         "claimed_at_utc": "2026-12-15T23:13:05.114Z",
-        "expires_at_utc": "2026-12-16T02:13:05.118Z"
+        "expires_at_utc": "2026-12-16T02:13:05.118Z",
+        "pr": 884,
+        "head": "cf6501938d3132ac39c39d12af042c53981a64e8"
       },
       "issue": 869,
       "related_issues": [
         772
       ],
-      "status": "CLAIMED",
+      "status": "REVIEW",
       "selection": {
         "stage": "PROVISIONAL_A1",
         "priority": "high",
