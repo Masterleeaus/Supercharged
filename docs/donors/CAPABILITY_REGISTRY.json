@@ -100,8 +100,15 @@
         "tests/infrastructure/intelligence-prepare-request.test.mjs"
       ],
       "integration_boundaries": "Server-owned scoped capability catalogue, no new authority, no model or mutations.",
-      "status": "IMPLEMENTING",
-      "test_evidence": []
+      "status": "TESTING",
+      "test_evidence": [
+        {
+          "head": "57bbc3e5d1916caed53ca81ce8860ba3f341d439",
+          "result": "Node 22.16.0 focused prepare-request 7/7 passed; strict and strictNullChecks=false standalone tsc passed; 5 Git blob hashes matched exact reconstructed local files. Full checkout DNS failed; CI pending.",
+          "source_blob": "b199d8cbfb3513cbf1ecaeeabe5c189588f3c83d",
+          "test_blob": "827dc3c35a16d0a7c69ef19f7889f220cbdd6afb"
+        }
+      ]
     },
     {
       "id": "commercial.quote.cost-and-margin-policy",
