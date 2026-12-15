@@ -17,3 +17,33 @@ test('closed inputs reject unknown fields, non-string IDs and oversized text',()
 test('exact replay suppressed; changed payload and revision conflict',()=>{const {operationKey,inputDigest}=run();const prior={operationKey,inputDigest};assert.equal(run({},ctx,prior).status,'duplicate');assert.equal(run({excerpt:'I would like to book'},ctx,prior).reasons[0],'receipt-conflict');assert.equal(run({revision:2},{...ctx,revision:2},prior).reasons[0],'receipt-conflict');});
 test('receipt cannot be reused across tenants',()=>{const {operationKey,inputDigest}=run();assert.equal(run({companyId:'co2'},{...ctx,companyId:'co2'},{operationKey,inputDigest}).reasons[0],'receipt-conflict');});
 test('10k bounded deterministic evaluations, no model or external effect interface',()=>{const expected=run();const start=performance.now();for(let i=0;i<10000;i++) assert.deepEqual(run(),expected);console.log(`10000 evaluations: ${(performance.now()-start).toFixed(1)} ms`);});
+test('service list cannot spoof eligibility or execute caller methods',()=>{
+  let invoked=0;
+  const trap=()=>{invoked++;throw Error('caller method executed');};
+  const includes=['other']; includes.includes=()=>{invoked++;return true;};
+  const every=[null]; every.every=()=>{invoked++;return true;};
+  const iterated=['other']; iterated[Symbol.iterator]=trap;
+  const accessor=['other']; Object.defineProperty(accessor,'0',{enumerable:true,get:trap});
+  const hidden=['clean']; Object.defineProperty(hidden,'hidden',{value:true});
+  const derived=['clean']; Object.setPrototypeOf(derived,Object.create(Array.prototype));
+  for(const allowedServices of [includes,every,iterated,accessor,hidden,derived,Array(1),Array(101).fill('clean'),[null]]) {
+    assert.equal(run({},{...ctx,allowedServices}).reasons[0],'invalid-context');
+  }
+  assert.equal(invoked,0);
+});
+test('record properties must be enumerable own data, not accessors',()=>{
+  let invoked=0;
+  const context={...ctx}; Object.defineProperty(context,'allowedServices',{enumerable:true,get(){invoked++;return ['clean'];}});
+  assert.equal(run({},context).reasons[0],'invalid-context');
+  const evidence={...base}; Object.defineProperty(evidence,'consent',{enumerable:true,get:undefined,set:undefined});
+  assert.equal(qualifyCall(ctx,evidence).reasons[0],'invalid-evidence');
+  const hidden={...ctx}; Object.defineProperty(hidden,'revision',{enumerable:false});
+  assert.equal(run({},hidden).reasons[0],'invalid-context');
+  assert.equal(invoked,0);
+});
+test('ordinary service sets canonicalize order and duplicate IDs',()=>{
+  const first=run({},{...ctx,allowedServices:['clean','other']});
+  const second=run({},{...ctx,allowedServices:['other','clean','clean']});
+  assert.equal(first.inputDigest,second.inputDigest);
+  assert.equal(run({},{...ctx,allowedServices:['other']}).reasons[0],'unsupported-service');
+});
