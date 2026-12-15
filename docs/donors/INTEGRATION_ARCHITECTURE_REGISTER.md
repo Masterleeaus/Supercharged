@@ -1,0 +1,36 @@
+# Integration architecture assessment register — A2
+
+Date: 2026-12-16 (Melbourne). GitHub CAPABILITY_REGISTRY.json remains authoritative for claims and issue ownership. This register records dispositions, not claims or executable manifests. Integration- title prefix is the owner-selected identification convention. Readiness means isolated preparation only unless existing MVP work explicitly permits more; #473 GO gates optional activation. No production changes by A2. Native exception rationale: Fabric catalogue bootstrap; no verified applicable release. Licence clearance required before donor code copying; independently authored behavioural fixtures only. Keep superseded assessments.
+
+## Sources
+
+- M84: Titan-Zero-CANONICAL-MERGE84-OWNER-DIRECTED-2026-09-21.zip, /Google Drive/100GB Storage/Library Codebase Backups - 2026-11-03, Drive file 1vblpl4Epl7kAcgf5QV8VzzqxgxYUSrR0, SHA256 b0c73340c827556be1c487fbbe919593a80b693da38fff45436b408525c90ac7.
+- IR: TZ-INTERFACE-RUNTIME-CUMULATIVE-SUBGOAL-FINAL.zip, same folder, Drive file 1nrNYryYzfxg9oVdUxqa-J1jjOsQ2h9lG, SHA256 decf28b36bd64478a824a4ef4371d356756e8a9b0e7ecff3b8a123f3a60e63ca.
+- BO20: Titan-Business-Ops-Pass20-TITAN-ZERO-MIGRATION-STAGED-CUMULATIVE.zip, same folder, Drive file 1pzVfGBIlYcWRxqfkaSMbq4E_vBbGki4O, SHA256 d26c1188b2a808b4fed746f93a1c9d92d634ed071b63790620995ae3843b200c.
+- Conflict-evaluation alternative: titan-business-ops-monica-historical-preservation.zip, A1 registry source reference; A2 tested IR original JS, not preservation archive TS object.
+
+## Assessed proposals (stable capability ID is proposal identifier)
+
+| Capability | Source | Decision / existing equivalent | Issue | Dependencies / readiness |
+|---|---|---|---|---|
+| offline.conflict-retry-policy | M84 | Native retry disposition, not journal writer | #867 | #794/#352; prep PR #872 open |
+| customer.rebooking.opportunity | M84 | Native eligibility reference, reuse #720 retention | #868 | #336/#801; prep PR #874 open |
+| commercial.lead-opportunity.lifecycle | M84 | Evidence mapping to #779, no state authority | #869 | #772/#781; prep ready |
+| commercial.call-lead.qualification | M84 | Native clarification, no fixed confidence or caller identity | #870 | #330/#475/#736; prep PR #873 open |
+| workforce.dispatch.recommendation | M84 | Native strict eligibility/ranking, no scheduler | #871 | #706/#629/#630/#631; prep PR #875 open |
+| commercial.invoice-payment.evidence | M84 | Native stronger existing invoice ledger + #734; mounted acceptance only | #684 | MVP #473, staging access required |
+| workforce.recovery-fencing | M84 | Reject competing guard: existing CAS/uncertainty/terminal recovery | #710 existing owner | no new work without proven gap |
+| workforce.assignment.skill-capacity | IR | Consolidate under dispatch, no second ranking engine | #871 | existing claim #875 unchanged; residual gap review |
+| workforce.schedule.conflict-evaluation | IR + preservation alternative | Consolidate interval/travel evidence under dispatch | #871 | #706; existing claim unchanged |
+| commercial.money.exact-calculation | IR | bounded multiline BigInt reference, keep native single-price and PHP pilot | #876 | #792/#859; prep ready |
+| commercial.invoice.correction | IR | immutable correction proposals, no refund/writer | #877 | #723/#684/#356; prep ready |
+| commercial.payment.monitoring | IR | same package; receipt dedupe and exceptions, no reminder duplication | #877 | #613/#336; prep ready |
+| commercial.job.cost-variance | BO20 | independent read projection; no competing ledger or hardcoded business rates | #878 | #792/#859/#797; prep ready |
+
+## Evidence and concerns
+
+- M84 original rebooking 11, lead lifecycle 13, invoice payment 14 tests passed; original call qualification file passed. Additional offline 18 assertions; original dispatch test closure not run. See linked issues for exact paths and limitations.
+- IR reviewed exact-money, invoice-corrections, payment-monitoring, worker-skill-role-site-match, worker-availability-capacity-state, workforce-scheduling-conflict-evaluator originals. Six original Node test files: 44/44 pass (finance 30; scheduling 14). Duplicate payment receipt counted twice; unbounded 26-digit total and unlisted pricing provenance accepted. Missing company proof, numeric coercion, duplicate map overwrite not acceptable. Original passing tests are not host acceptance.
+- BO20 job-ledger.ts and dovetails.ts compiled strict with existing tsc, no new dependencies. Targeted Node probes: flat-rate actual 0 despite labour/transport, NaN, whole receipt marked excess instead of split, duplicate change order double counted. Original Vitest suite not executed. Separate billed rates from costs, never infer missing actuals.
+- #473 remains open; all optional production integration blocked pending GO. No historical licence cleared. Fabric #865 candidate unreleased. Existing PRs require independent exact-head CI/review; no merges claimed.
+- Registry coordination commits 55c21d668534e4486528446b810718b13c12b66c, 2396dddd5626c2fcc23b9b2db362f23d31f3647f, 7a567af3fece93e30000c5c0e0a37aa0edcefefb. Preserve all existing claims.
