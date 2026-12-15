@@ -1,0 +1,201 @@
+# Supercharged donor discovery — living README
+
+Last updated: 2026-12-16. Purpose: preserve every relevant donor discovered during Library and Google Drive scans, avoid repeated discovery, and support post-MVP integration. This is an inventory, not approval to merge code.
+
+## Rules
+- Read START_HERE.md and current MVP scope first. Supercharged remains one TypeScript/Node/PostgreSQL application; adapt donor logic into canonical services rather than introducing duplicate authority.
+- D = discovered by filename/folder/registry; R = retrieved archive (prior scan reported structural inspection, not independently reproduced here); V = implementation verified with tests (none yet).
+- Preserve exact filenames and source locations; verify latest canonical version, ownership/licensing, hashes, dependencies, tests, overlap and security before reuse. Do not commit archive binaries or credentials.
+- Add new discoveries here on every pass; never silently remove older lineage. Mark superseded versions and record evidence, target issue and disposition.
+
+## Library — master registries
+Root: /MASTER Software/Masters
+- MASTER-PRODUCT-REGISTRY.json
+- MASTER-CODEBASE-REGISTRY.json
+- MASTER-LOCATION-INDEX.json
+- MASTER-WHOLE-LIBRARY-ZIP-INVENTORY-PASS7.json
+- AGENT-DISCOVERY.md
+- FINAL-MASTER-SET-CERTIFICATION.json
+- /MASTER Software/VITAL COMPONENTS/TITAN-COMMERCIAL-DECISION-MARKET-INTELLIGENCE-CAPABILITY-MAP.md
+- /MASTER Software/VITAL COMPONENTS/TITAN-VITAL-COMPONENTS-base-extensions-INVENTORY.json
+
+## Library — platform masters
+Each archive is under /MASTER Software/Masters/Platform/<product name>/.
+
+| Archive | Status | Candidate capability |
+|---|---|---|
+| Titan Signal Engine Master v0.20.0-rc.8.4.zip | R | Event correlation |
+| Titan Wisdom Engine Master v0.3.2.zip | R | Outcome learning |
+| Titan AI Assurance Engine Master v2.3.3.zip | R | Evidence and validation |
+| Titan Maps Intelligence Master v2.0.9.zip | R | Dispatch, territory and market intelligence |
+| Titan Risk Engine Master v1.0.0-rc.4.zip | R | Risk policies |
+| Titan Model Council Master v1.0.0-rc.2.zip | R | Model selection |
+| Titan Rewind Master v1.0.9.zip | R | Replay and recovery |
+| Titan Command Bus Master v0.5.4.zip | R | Governed execution |
+| Titan Autonomy Master v1.8.3.zip | R | Autonomous workflows |
+
+Additional discovered platform folders (D; exact archive names pending): Knowledge Authority, Security, Shared Platform Services, T0GM, Titan AI, Titan AI Core, Titan AI Vision, Titan Connect, Titan Decision Engine, Titan Forge, Titan Governance, Titan Locker, Titan MCP, Titan Nexus, Titan Prime, Titan Shield, Titan Trust.
+
+## Library — operations masters
+Root: /MASTER Software/Masters/Operations/<product name>/
+
+| Archive | Status | Candidate capability |
+|---|---|---|
+| Titan CRM Master Step 41.zip | R | CRM integration |
+| Titan Commerce Master Step 37.zip | R | Commerce integration |
+| Titan Bookings Quotes Master v1.1.1.zip | R | Booking and quote workflows |
+| Titan Omnichannel Master v4.0.0-rc.4.zip | R | Unified communications |
+| Titan Field Master v1.0.12.zip | R | Field service |
+| OnboardingPro Master v6.0.0-rc.4.zip | R | Automatic onboarding |
+| Titan Reach Campaigns Master v4.55.5.zip | R | Campaign automation |
+| Titan Reach Pro Master v5.59.8.zip | R | Local marketing |
+| Titan Reach Flow Master v1.43.5.zip | R | Acquisition workflows |
+| Titan Financial Engine Master v0.4.0.zip | R | Costing, margin, three-tier quotes |
+| Titan People Master v1.0.0-rc.3.zip | D | Staff |
+| Titan Ledger Master v1.20.0-rc.5.zip | D | Ledger |
+| Titan Time Attendance Master v0.1.8.zip | D | Time tracking |
+| Titan Assets Master v0.2.0-alpha.8.zip | D | Equipment |
+| Titan Payroll Master v0.1.0-rc.3.zip | D | Payroll |
+
+Titan Reach Agent folder empty; Drive backup exists below.
+
+## Library — mobile and interface masters
+Root: /MASTER Software/Masters/Mobile Apps/<product name>/
+
+| Archive | Status | Candidate capability |
+|---|---|---|
+| Titan Go Master v1.10.0.zip | R | Staff PWA |
+| Titan Builder Master v0.10.2.zip | R | Custom applications |
+| Titan Hub Master v1.0.0-alpha.8.zip | R | Customer portal |
+| Titan Core Master v0.19.0-alpha.1.zip | R | Offline infrastructure |
+| Titan Visual Runtime Master v1.9.0.zip | R | Generative UI |
+| Titan Interface Runtime Master v1.0.4-recovery.3.zip | R | Governed dynamic UI |
+| Titan Zero Apps Master v0.19.0-alpha.1.zip | R | Component transformation |
+| Titan Interaction Engine Master v10.12.0.zip | D | Deterministic interaction |
+
+Titan Mobile Core folder contains status/plan documents but no ZIP in observed listing. Also retain TITAN-APPS-DEPLOYMENT-RUNBOOK.md, TITAN-APPS-DEPLOYMENT-READINESS.json, TITAN-APPS-SUITE-SOURCE-CERTIFICATION.json.
+
+## Library — other locations
+- Titan-Code-Pass32-Memory-PWA-CUMULATIVE.zip (D)
+- Titan-Code-Pass32-PWA-v3.0.4-PRODUCTION.zip (D)
+- /Sorted: master pass 160 and deltas through 186 (D; exact filenames pending)
+- /Titan Zero/PWA Workspace: Titan Command, Titan Go, Titan Hub, Shared Source, WORK, INBOX, EVIDENCE, REGISTRY.
+- /Titan Zero: Agent Mesh Manager, Core Platform Workspace, Flutter Mobile App Workspace, LLM Plugin Workspace, Studio, Shared Package Workspace, Vertical Profile Workspace, Canonical Releases.
+- /MASTER Software/Historical Donors/Titan Coder and Titan zero home & field (D).
+- /MASTER Software/VITAL COMPONENTS/Code2Use/Base Extensions Apps (D); App Builders and Generic App Bundles empty in observed listing.
+- Registry-only candidates (D; exact source location/version to verify): Titan BOS Consolidated Step 23, Titan Investigation Workforce Step 25, Titan Solution Engineering Workforce Step 26, Titan Workforce Management Step 45, Titan Workforce Manager Step 30, Titan Shared Platform Services Step 14, Titan Omni 0.1.61.11.
+
+## Google Drive — backup pass 2
+Root: /Google Drive/100GB Storage/Library Codebase Backups - Pass 2 - 2026-11-03
+All D:
+- Titan Reach Agent Master v1.55.7.zip
+- Titan Investigation Workforce Master Step 25.zip
+- Hunter-Email-Finder-v3.1.4.zip
+- JasprAi-AI-Web-Agent-Automation-v0.1.13.zip
+- Phia-Decision-Engine-Donor-v1.10.37.zip
+- AIChatPro-CONSOLIDATED-MASTER-v2.zip
+- Titan Shared Platform Services Master Step 14.zip
+- Titan-Mobile-Apps-Five-FULL-MOBILE-SUITE-CUMULATIVES-2026-09-04.zip
+- Titan-Decision-Engine-Research-Lineage-CONSOLIDATED-MASTER-Step25-plus-history.zip
+- fieldflow-main (1).zip
+
+## Google Drive — backup pass 1
+Root: /Google Drive/100GB Storage/Library Codebase Backups - 2026-11-03
+All D:
+- Titan Decision Engine Master Step 25.zip
+- Titan-Zero-v0.6.14-IndexedDB-Migration-PARTIAL-DONOR-SNAPSHOT.zip
+- Titan-Business-Ops-Pass20-TITAN-ZERO-MIGRATION-STAGED-CUMULATIVE.zip
+- Titan-Zero-Historical-Recovery-Infrastructure-SUPERMASTER-Merge46-v1.zip
+- TZ-INTERFACE-RUNTIME-CUMULATIVE-SUBGOAL-FINAL.zip
+- Titan Workforce Manager Master Step 30.zip
+- Titan Installed Client Workforce Master Step 28.zip
+- Titan-Zero-CANONICAL-MERGE84-OWNER-DIRECTED-2026-09-21.zip
+
+## Google Drive — canonical backups
+Root: /Google Drive/100GB Storage/Titan Zero Canonical Backups/Canonical ZIPs (D)
+- Titan-Zero-CANONICAL-MERGE84-OWNER-DIRECTED-2026-09-21.zip
+- Titan-Zero-CANONICAL-MERGE83-QUEUE-REMERGE-2026-09-19.zip
+- Titan-Zero-CANONICAL-MERGE82-DELTA-QUEUE-CONVERGED-2026-09-19-VERIFIED.zip
+- Titan-Zero-CANONICAL-MERGE80-CUSTOMER-CARE-RUNTIME-CLOSURE-2026-09-17.zip
+- Titan-Zero-CANONICAL-MERGE79-LEGACY-TOOLS-CONVERGED-2026-09-17.zip
+- Titan-Zero-CANONICAL-MERGE78-LEGACY-WORKFORCE-CONVERGED-2026-09-16.zip
+- Titan-Zero-CANONICAL-MERGE77-LEGACY-EVIDENCE-CONVERGED-2026-09-16.zip
+- Titan-Zero-CANONICAL-MERGE76-FINAL-FULLY-MERGED-2026-09-16.zip
+- Titan-Zero-RECOVERED-MERGE75-CANONICAL-CANDIDATE.zip
+- Titan-Zero-CANONICAL-2026-09-13-MERGE67-ALL-CURRENT-DELTAS-CONVERGED.zip
+Parent folder also contains Titan-Zero-CANONICAL-MERGE81-FINISH002-REACHABILITY-CLOSURE-2026-09-19.zip.
+
+## Google Drive — migration
+Root: /Google Drive/100GB Storage/ChatGPT Library Migration
+- Titan-Architect-Cleaning-Studio-v5.5.0-Pass55-Deep-Website-Scanner.zip (D)
+- Titan-Architect-Cleaning-Studio-v5.6.0-Pass56-Academy-Vertical-Bridge.zip (D)
+- Titan-Architect-Cleaning-Studio-v5.7.0-Pass57-Prospect-Intelligence.zip (D)
+- titan-zero-mobile-apps-1.8.99-install-ready-pass94.zip (R)
+- titan-zero-mobile-apps-1.8.98-academy-start-preflight-pass93.zip (D)
+- titan-zero-workforce-data-machine-pass99-v0.3.97-source.zip (R)
+- titan-zero-workforce-data-machine-pass98-v0.3.96-source.zip (D)
+- titan-zero-leads-pass19.zip (R; Thrive-derived, licensing review)
+- titan-zero-leads-pass16.zip, titan-zero-leads-pass17.zip, titan-zero-leads-pass18.zip (D)
+- titan-zero-pages-source-integrated-pass84.zip (D; passes 79–83 also located)
+- titan-zero-reviews-r17-source-preserving.zip (D; r16 also located)
+- titan-zero-eight-plugin-suite-pass85.zip (D; passes 83–84 also located)
+- titan-zero-plugins-handoff.zip (D)
+- titan-connect-pass71-magenta.zip (D; passes 67–70 also located)
+- titan-academy-pass72-integrated-v4p62-verticalV59-assessmentA48E-CUMULATIVE.zip (D)
+- titan-academy-v10.2.0-pass72-cumulative.zip (D)
+- titan-academy-vertical-passV59-CUMULATIVE.zip (D)
+- Titan-Academy-ASSESSMENT-A48E-CUMULATIVE.zip (D)
+- titan-academy-v4-pass62-verticalV59-assessmentA48E-MERGED-CUMULATIVE.zip (D)
+- cleansmart-academy-course-completion-agent-handover.zip (D)
+- cleansmart-partnership-academy-sales-4.60.0.zip (D)
+- Titan-Zero-Archives-Pass-5-Complete-Source.zip (D; passes 2–3 also located)
+- Titan-Operations-Pass-22-Identity-Authority-Audit.zip (D)
+- Titan-Operations-Pass-23-Suite-Event-Ledger.zip (D)
+- Titan-Operations-Pass-24-Tenant-Access-Fix.zip (D)
+- Titan-Operations-Pass-25-Visit-Isolation.zip (D)
+- NextScripts Social Networks Auto-Poster Pro v4.4.2.zip (D; third-party)
+- ChatGPT Library Migration — Master Ledger (D)
+
+## Google Drive — complete archive
+Root: /Google Drive/100GB Storage/ChatGPT Library - Complete Archive
+- titan-zero-agent3-hatchet-pass18-v0.18.0-CUMULATIVE.zip (R)
+- titan-zero-agent3-hatchet-pass20-v0.20.0-CUMULATIVE.zip (D; passes 16–19 and overlays/deltas also located)
+- titan-zero-agent5-security-v2.4.1-Pass24-FINAL-CUMULATIVE.zip (R; earlier passes 13–16 and 24 also located)
+- Titan_Zero_Agent_2_DirectAdmin_Bridge_Pass_27_CODE_FREEZE.zip (D; earlier passes 15–18 and 27 also located)
+- Titan-Zero-Agent4-Pass28-Cockpit-RELEASE-HARDENED-CUMULATIVE.zip (D)
+- Titan-Zero-Agent4-Pass28-Cockpit-RELEASE-CONSOLIDATION-CUMULATIVE.zip (D)
+- Titan-Zero-Cockpit-Bridge-Agent4-Pass28-SOURCE-AND-TESTS.zip (D; earlier passes 16–20 also located)
+- Titan_Zero_Meta_Cockpit_CUMULATIVE_Pass_06.zip (D)
+- titan-zero-agent6-pass32-cumulative.zip (D; passes 20–23 also located)
+- titan-zero-system-uixpress-apps-atomic-preflight-pass30g.zip (D; 30d–30f also located)
+- Titan-Zero-Operations-Pass54-Activation-Hardening-4.37.0.zip (D)
+- titan-zero-money-repair129-1.63.4.zip (D)
+- titan-zero-workspace-repair129-2.55.2.zip (D)
+- cleansmart-wordpress-theme-v3.9-privacy-retention-acceptance.zip (D; 3.6–3.8 also located)
+- cleansmart-sigmaforms-v1.5.8.zip (D; 1.5.7 also located)
+- cleansmart-easyreach-support-v1.1.13.zip (D; 1.1.11–12 also located)
+
+Other Drive root candidates: WorkCore extension ZIP and patch tar.gz, Titan Academy LMS, TitanZero-Meetup-TitanMoney-TitanPay ZIP (D; exact names pending).
+
+## Integration order (provisional)
+1. Financial Engine: cost-aware budget/standard/premium quotes.
+2. Architect, Reach Agent, Reach Campaigns/Flow/Pro: lead discovery, offers, follow-up, booking.
+3. Workforce Data Machine and Hatchet: compare with existing BullMQ, extract parallel execution and recovery.
+4. Interface/Visual Runtime, Builder, Core, Go, Hub, AIChatPro: generative workspace and universal role-aware offline PWA.
+5. Maps Intelligence and Field: dispatch, travel and territory opportunities.
+6. OnboardingPro: ready-to-use business setup.
+7. Academy: workforce training and certification.
+8. Omnichannel, Connect, Reviews: communications and reputation.
+9. Signal, Wisdom, Risk, Assurance, Command Bus, Autonomy, Rewind, Model Council: selective deterministic intelligence.
+10. Existing Decision and Interaction Engine adaptation plans: avoid duplicate work.
+
+## Next scan checklist
+- [ ] Continue bounded Drive migration and complete archive listings, including Migration 2026-10-24, Batch 2, Root Page 2, and nested MASTER Software/Titan Zero/plugins.
+- [ ] Continue backup pass 2 pagination; inspect canonical backups and historical donors.
+- [ ] Locate native TypeScript/React/Flutter donors and original Titan BOS.
+- [ ] Inspect remaining platform, workforce, desktop, mobile and operations masters.
+- [ ] Reproduce prior structural inspection with archive hashes, source manifests, representative code and test evidence; prior reported counts are not certification.
+- [ ] Compare every candidate with current Supercharged main, existing issues and post-MVP roadmap; record integration disposition.
+- [ ] Check licensing, secrets, tenant isolation and dependencies before any code import.
+
+No donor code merged. Discovery is partial; some folders were bounded or empty. This register deliberately separates retrieval from verified implementation and does not treat historical version names as proof of production readiness.
