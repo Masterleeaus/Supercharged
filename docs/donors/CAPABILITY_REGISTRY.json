@@ -721,13 +721,23 @@
         "evidence": "Related owner issue #706; exact equivalent and duplication to be verified by A2."
       },
       "selected_canonical_implementation": "Pure strict candidate ranking preparation; no assignment authority.",
-      "assigned_agent": null,
-      "exclusive_claim": null,
+      "assigned_agent": "IMP-5eb3f43f-4cde-428b-a650-59b830276baa",
+      "exclusive_claim": {
+        "agent": "IMP-5eb3f43f-4cde-428b-a650-59b830276baa",
+        "issue": 871,
+        "branch": "agent/imp-5eb3f43f/871-dispatch",
+        "paths": [
+          "tests/donors/dispatch-eligibility.test.mjs",
+          "tests/donors/support/dispatch-eligibility.mjs"
+        ],
+        "claimed_at_utc": "2026-12-15T22:21:25Z",
+        "expires_at_utc": "2026-12-16T01:21:25Z"
+      },
       "issue": 871,
       "related_issues": [
         706
       ],
-      "status": "DISCOVERED",
+      "status": "CLAIMED",
       "selection": {
         "stage": "PROVISIONAL_A1",
         "priority": "high",
