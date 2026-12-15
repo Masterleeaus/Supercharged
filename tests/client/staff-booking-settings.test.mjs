@@ -6,11 +6,15 @@ const startsAt="2027-01-01T09:00:00.000Z",endsAt="2027-01-01T10:00:00.000Z";
 test("staff hours payload and response reject stale scope or malformed time",()=>{
  const h=normalizedHours({monday:{enabled:true,start:"09:00",end:"17:00"}});
  assert.equal(h.tuesday.enabled,false);
- assert.equal(hoursPayload("Australia/Melbourne",h,null).expectedVersion,null);
- assert.throws(()=>hoursPayload("Invalid/Zone",h,1));
+ assert.equal(hoursPayload("Australia/Melbourne",h,null,null).expectedVersion,null);
+ assert.throws(()=>hoursPayload("Invalid/Zone",h,1,A));
  assert.throws(()=>normalizedHours({monday:{enabled:true,start:"17:00",end:"09:00"}}));
- const row={companyId:A,staffUserId:U,timezone:"UTC",availability:h,version:2,createdAt:startsAt,updatedAt:startsAt};
+ const row={companyId:A,staffUserId:U,timezone:"UTC",availability:h,version:2,generation:A,createdAt:startsAt,updatedAt:startsAt};
  assert.equal(checkedHours(row,A,U).version,2);
+ assert.equal(hoursPayload("UTC",h,2,A).expectedGeneration,A);
+ assert.throws(()=>hoursPayload("UTC",h,2,null));
+ assert.throws(()=>hoursPayload("UTC",h,null,A));
+ assert.throws(()=>checkedHours({...row,generation:undefined},A,U));
  assert.throws(()=>checkedHours(row,B,U));
  assert.throws(()=>checkedHours(row,A,"staff-2"));
  assert.throws(()=>settingsPath("../other","hours"));

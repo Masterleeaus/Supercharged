@@ -48,9 +48,9 @@ export function StaffBookingSettings({companyId,actorId,staff,timezone,disabled,
     event.preventDefault();
     if(!draft||!unchanged)return;
     void mutate(async()=>{
-      const body=hoursPayload(draft.timezone,draft.availability,draft.original?.version??null);
+      const body=hoursPayload(draft.timezone,draft.availability,draft.original?.version??null,draft.original?.generation??null);
       const row=checkedHours(await request("PUT",settingsPath(staff.id,"hours"),body),companyId,staff.id);
-      if(!row||row.version!==(body.expectedVersion??0)+1)throw new Error("Save could not be confirmed; reload.");
+      if(!row||row.version!==(body.expectedVersion??0)+1||(body.expectedGeneration!==null&&row.generation!==body.expectedGeneration))throw new Error("Save could not be confirmed; reload.");
       setNotice("Staff working hours saved.");
     });
   };
@@ -69,7 +69,7 @@ export function StaffBookingSettings({companyId,actorId,staff,timezone,disabled,
       if(!hours.isSuccess||hours.isFetching||JSON.stringify(hours.data)!==JSON.stringify(row)){
         setPendingRemoval(null);setError("Working hours changed. Reload before removing them.");return;
       }
-      void mutate(async()=>{await request("DELETE",settingsPath(staff.id,"hours"),{expectedVersion:row.version});setNotice("Hours cleared. Verify the refreshed settings.");});
+      void mutate(async()=>{await request("DELETE",settingsPath(staff.id,"hours"),{expectedVersion:row.version,expectedGeneration:row.generation});setNotice("Hours cleared. Verify the refreshed settings.");});
     }else{
       const id=pendingRemoval.id;
       if(!validRange||!leave.isSuccess||leave.isFetching||!leave.data.some(row=>row.id===id)){

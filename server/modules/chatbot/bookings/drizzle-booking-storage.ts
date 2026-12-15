@@ -13,7 +13,7 @@
  *
  * Not wired to a database. Nothing in this file runs a migration. The tests render SQL only.
  */
-import { and, asc, eq, gt, lt, ne, sql } from "drizzle-orm";
+import { and, asc, eq, getTableColumns, gt, lt, ne, sql } from "drizzle-orm";
 import type { NodePgDatabase } from "drizzle-orm/node-postgres";
 import { requireCompanyId } from "../chatbot-scope.ts";
 import {
@@ -253,6 +253,25 @@ export const bookingQueries = {
       .from(staffHours)
       .where(and(eq(staffHours.companyId, companyId), eq(staffHours.staffUserId, staffUserId)))
       .limit(1);
+  },
+
+  /** HTTP settings projection of SQL-owned lifetime token (0063). A write
+   * locks the row as well as taking the shared staff advisory lock. */
+  staffHoursSettingsRow(db: Executor, companyId: string, staffUserId: string, lock = false) {
+    const query = db.select({ ...getTableColumns(staffHours), generation: sql<string>`generation::text` })
+      .from(staffHours)
+      .where(and(eq(staffHours.companyId, companyId), eq(staffHours.staffUserId, staffUserId)))
+      .limit(1);
+    return lock ? query.for("update") : query;
+  },
+
+  /** A null expected revision means create only, never update a competing row. */
+  insertStaffHoursIfAbsent(db: Executor, companyId: string, staffUserId: string, input: NewStaffHours, now: Date) {
+    const availability = input.availability as Record<string, { enabled: boolean; start: string; end: string }>;
+    return db.insert(staffHours)
+      .values({ companyId, staffUserId, timezone: input.timezone, availability, version: 1, createdAt: now, updatedAt: now })
+      .onConflictDoNothing({ target: [staffHours.companyId, staffHours.staffUserId] })
+      .returning({ ...getTableColumns(staffHours), generation: sql<string>`generation::text` });
   },
 
   /** Writes the hours whatever is stored, raising the version (#630). */

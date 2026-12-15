@@ -16,7 +16,7 @@ try{
  await db.query(`CREATE TABLE users(id varchar PRIMARY KEY,name text NOT NULL DEFAULT '',is_active boolean NOT NULL DEFAULT true,is_deleted boolean NOT NULL DEFAULT false);
  CREATE TABLE audit_logs(id varchar PRIMARY KEY DEFAULT gen_random_uuid()::text,user_id varchar REFERENCES users(id),company_id uuid,
  action text NOT NULL,resource_type text,resource_id varchar,metadata jsonb,severity text NOT NULL DEFAULT 'info',created_at timestamp NOT NULL DEFAULT now());`);
- for(const m of ['0010c_chatbot','0014_workforce_tool_tables','0017_user_company_memberships','0041_company_invitations','0044_clients_properties','0046_business_services','0047_quote_job_foundation','0048_service_invoices','0049_job_visits','0050_business_api_authority','0051_quote_price_snapshots','0052_chatbot_booking_tables','0053_chatbot_booking_service_link','0054_booking_quote_link','0056_chatbot_booking_staff_hours'])await db.query(readMigration(m));
+ for(const m of ['0010c_chatbot','0014_workforce_tool_tables','0017_user_company_memberships','0041_company_invitations','0044_clients_properties','0046_business_services','0047_quote_job_foundation','0048_service_invoices','0049_job_visits','0050_business_api_authority','0051_quote_price_snapshots','0052_chatbot_booking_tables','0053_chatbot_booking_service_link','0054_booking_quote_link','0056_chatbot_booking_staff_hours','0063_staff_hours_generation'])await db.query(readMigration(m));
  await db.query("INSERT INTO companies(id,name) VALUES($1,'Alpha'),($2,'Beta')",[A,B]);
  await db.query("INSERT INTO users(id) VALUES('a-owner'),('b-owner'),('a-member'),('suspended'),('revoked'),($1),($2)",[U,X]);
  await db.query("UPDATE users SET is_active=false WHERE id='suspended'");
@@ -334,7 +334,7 @@ try{
  // Native owner staff settings: fresh version, stale edit, time-off replay and
  // scoped conflict projection; use the booking already created above.
  const hoursPath='/staff/'+U+'/hours', offPath='/staff/'+U+'/time-off';
- const hoursInput={timezone:'Australia/Melbourne',availability:{friday:{enabled:true,start:'09:00',end:'17:00'}},expectedVersion:null};
+ const hoursInput={timezone:'Australia/Melbourne',availability:{friday:{enabled:true,start:'09:00',end:'17:00'}},expectedVersion:null,expectedGeneration:null};
  await call('GET',hoursPath,null,undefined,401);
  await call('GET',hoursPath,member,undefined,403);
  await call('GET',hoursPath,revoked,undefined,403);
@@ -347,9 +347,9 @@ try{
  assert.equal(hours.version,1);
  assert.equal(hours.staffUserId,U);
  await call('PUT',hoursPath,owner,hoursInput,409);
- const edited=await call('PUT',hoursPath,owner,{...hoursInput,expectedVersion:1});
+ const edited=await call('PUT',hoursPath,owner,{...hoursInput,expectedVersion:1,expectedGeneration:hours.generation});
  assert.equal(edited.version,2);
- await call('DELETE',hoursPath,owner,{expectedVersion:1},409);
+ await call('DELETE',hoursPath,owner,{expectedVersion:1,expectedGeneration:hours.generation},409);
  const offInput={starts_at:movedStart,ends_at:movedEnd,reason:'Leave'};
  await call('POST',offPath,member,offInput,403);
  await call('POST',offPath,other,offInput,404);
@@ -364,8 +364,20 @@ try{
  assert.equal((await db.query('SELECT count(*)::int AS n FROM chatbot_booking_staff_time_off')).rows[0].n,1);
  assert.deepEqual(await call('DELETE',offPath+'/'+off.timeOff.id,owner),{removed:true});
  assert.deepEqual(await call('DELETE',offPath+'/'+off.timeOff.id,owner),{removed:false});
- assert.deepEqual(await call('DELETE',hoursPath,owner,{expectedVersion:2}),{removed:true});
+ assert.deepEqual(await call('DELETE',hoursPath,owner,{expectedVersion:2,expectedGeneration:edited.generation}),{removed:true});
  assert.equal(await call('GET',hoursPath,owner),null);
+ // Recreate at version one: old version-one edit/delete must not affect it.
+ const recreated=await call('PUT',hoursPath,owner,hoursInput);
+ assert.equal(recreated.version,1);
+ assert.match(recreated.generation,/^[0-9a-f-]{36}$/);
+ assert.notEqual(recreated.generation,hours.generation);
+ await call('PUT',hoursPath,owner,{...hoursInput,expectedVersion:1,expectedGeneration:hours.generation},409);
+ await call('DELETE',hoursPath,owner,{expectedVersion:1,expectedGeneration:hours.generation},409);
+ await call('DELETE',hoursPath,owner,{expectedVersion:1},400);
+ await db.query(readMigration('0063_staff_hours_generation'));
+ assert.deepEqual(await call('GET',hoursPath,owner),recreated);
+ await assert.rejects(db.query('UPDATE chatbot_booking_staff_hours SET generation=gen_random_uuid() WHERE company_id=$1 AND staff_user_id=$2',[A,U]),{code:'23514'});
+ assert.deepEqual(await call('DELETE',hoursPath,owner,{expectedVersion:1,expectedGeneration:recreated.generation}),{removed:true});
  assert.deepEqual(await snapshot(),prior);
  console.log('BUSINESS_HTTP_ACCEPTANCE_OK');
 }finally{

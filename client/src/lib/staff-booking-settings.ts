@@ -1,7 +1,7 @@
 export const weekdays = ["monday","tuesday","wednesday","thursday","friday","saturday","sunday"] as const;
 export type Day = typeof weekdays[number];
 export type Hours = Record<Day,{enabled:boolean;start:string;end:string}>;
-export type HoursRow = {companyId:string;staffUserId:string;timezone:string;availability:Partial<Hours>;version:number;createdAt:string;updatedAt:string};
+export type HoursRow = {companyId:string;staffUserId:string;timezone:string;availability:Partial<Hours>;version:number;generation:string;createdAt:string;updatedAt:string};
 export type LeaveRow = {id:string;companyId:string;staffUserId:string;startsAt:string;endsAt:string;reason:string|null};
 export type Conflict = {id:string;startsAt:string;endsAt:string;status:"confirmed"};
 const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -23,15 +23,16 @@ export function normalizedHours(value:unknown):Hours{
     return [day,{enabled:v.enabled,start:v.start,end:v.end}];
   })) as Hours;
 }
-export function hoursPayload(timezone:string,availability:unknown,expectedVersion:number|null){
+export function hoursPayload(timezone:string,availability:unknown,expectedVersion:number|null,expectedGeneration:string|null){
   if(typeof timezone!=="string"||!timezone||timezone.length>64||(expectedVersion!==null&&(!Number.isInteger(expectedVersion)||expectedVersion<1||expectedVersion>2147483646)))return fail();
+  if(expectedVersion===null?expectedGeneration!==null:typeof expectedGeneration!=="string"||!uuid.test(expectedGeneration)||expectedGeneration!==expectedGeneration.toLowerCase())return fail();
   try{new Intl.DateTimeFormat("en",{timeZone:timezone});}catch{return fail();}
-  return {timezone,availability:normalizedHours(availability),expectedVersion};
+  return {timezone,availability:normalizedHours(availability),expectedVersion,expectedGeneration};
 }
 export function checkedHours(v:unknown,company:string,staff:string):HoursRow|null{
   if(v===null)return null;
-  if(!object(v)||v.companyId!==company||v.staffUserId!==staff||typeof v.timezone!=="string"||typeof v.version!=="number"||!instant(v.createdAt)||!instant(v.updatedAt))return fail();
-  hoursPayload(v.timezone,v.availability,v.version);
+  if(!object(v)||v.companyId!==company||v.staffUserId!==staff||typeof v.timezone!=="string"||typeof v.version!=="number"||typeof v.generation!=="string"||!instant(v.createdAt)||!instant(v.updatedAt))return fail();
+  hoursPayload(v.timezone,v.availability,v.version,v.generation);
   return v as HoursRow;
 }
 export function checkedLeave(v:unknown,company:string,staff:string):LeaveRow{
