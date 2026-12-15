@@ -47,7 +47,8 @@ export async function inspectModelCallReceipt(db, companyId, runId, callId) {
     attempts:Object.freeze(attempts), reservationCount:rows.length, settledCount:settled,
     knownUsageAttempts:known, unknownUsageAttempts:rows.length-known,
     accountedTokens:String(tokens), accountedMicros:String(micros),
-    knownUsage, completeUsage:known===rows.length ? knownUsage : null,
+    // Complete for recorded attempts only; a rate-limited call may still retry.
+    knownUsage, allRecordedUsage:known===rows.length ? knownUsage : null,
     // Only a transport observation can establish dispatch count, and only
     // billing reconciliation can establish the actual invoiced charge.
     providerCalls:null, billedMicros:null,
