@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 // Offline candidate evidence only. Never authorizes installation or execution.
 export type PreparationPassport = {
   schemaVersion: 1;
@@ -41,7 +42,17 @@ export function validatePreparationPassport(input: unknown): { valid: boolean; e
     }
   }
   const p = input.permissions;
-  if (!Array.isArray(p) || p.length > 256 || p.some(x => !bounded(x) || !token.test(x)) || new Set(p).size !== p.length) errors.push("permissions.shape");
+  if (!Array.isArray(p) || p.length > 256 || Array.from(p).some(x => !bounded(x) || !token.test(x)) || new Set(p).size !== p.length) errors.push("permissions.shape");
   if (!["native","php","python","rust","mixed"].some(x => x === input.pathway)) errors.push("pathway.invalid");
   return {valid:errors.length===0,errors,activationAllowed:false};
+}
+
+/** Verify supplied bytes only; no filesystem, network, installation or execution. */
+export function verifyPreparationSource(input: unknown, bytes: unknown): { valid: boolean; errors: string[]; activationAllowed: false } {
+  const validation = validatePreparationPassport(input);
+  if (!validation.valid) return validation;
+  if (!(bytes instanceof Uint8Array)) return {valid:false,errors:["source.bytes"],activationAllowed:false};
+  const expected = (input as PreparationPassport).source.sha256;
+  const actual = createHash("sha256").update(bytes).digest("hex");
+  return actual === expected ? validation : {valid:false,errors:["source.digestMismatch"],activationAllowed:false};
 }
