@@ -1,0 +1,63 @@
+# Engine runtime register
+
+Owner directive 2026-12-16: preserve original engines wherever practical; selective conversion is an evidence-based exception. Programme #851, contract #853, PHP runtime #856, importer #857, pilots #859. Post-MVP implementation and activation after #473 GO. The authoritative capability ownership registry is [CAPABILITY_REGISTRY.json](CAPABILITY_REGISTRY.json) on main; all claims use current blob SHA and normal path claims. Production routing uses approved manifests, never development claims. Prior [conversion assessment PR #850](https://github.com/Masterleeaus/Supercharged/pull/850) is preserved; its conversion preference is superseded, not its evidence.
+
+## Pass 01 — dependencies and runtime qualification (not integrated)
+
+PHP lead: worker, compatibility adapters, dependency groups, original PHP packages, importer, runtime-side security, approved specialist runtimes. Gateway/native lead: gateway, broker, canonical native adapters. #853 has proposed contract and PHP lead acknowledgement; other acknowledgement and freeze are not yet verified. No application edits or implementation lease.
+
+| Pilot | Original source and evidence | Disposition |
+|---|---|---|
+| Financial v0.4.0 | Library /MASTER Software/Masters/Operations/Titan Financial Engine/Titan Financial Engine Master v0.4.0.zip; SHA256 8c36b99bea0970e412682a222a264abc0d9e673910b8bf46d5548f68462db06f; 144 entries, 104 PHP. Original standalone tests 45/45. | Preserve original pure MarginApprovalService and Decimal first; extend to quote pricing, labour, materials, break-even only after separate capability checks. #792 owns canonical quote state. |
+| Risk v1.0.0-rc.4 | Library /MASTER Software/Masters/Platform/Titan Risk Engine/Titan Risk Engine Master v1.0.0-rc.4.zip; SHA256 9f434be5d91c9bca8749e677dc8e649685c6cb55691a6024f6649298c3fe7f18; 326 entries, 214 PHP. | BaselineRiskScorer uses local enums/value objects and DateTimeImmutable; DeterministicRiskPolicyResolver uses store contracts. StaticRiskPolicyRegistry available. DatabaseRiskPolicyChangeStore/OverlayStore use Illuminate ConnectionInterface. Preserve pure scoring; inject reviewed read-only projections for policy context; native approvals final. Tests not run. |
+| Locker v1.1.0-alpha.7 | Library /MASTER Software/Masters/Platform/Titan Locker/Titan Locker Master v1.1.0-alpha.7.zip; SHA256 6c551f0ca698706bbbedbde241e1de175e56628548741383bfe1b9caf1faf294; 112 entries, 54 PHP. | InventoryQuantityPolicy and StockMovementPolicy use InvalidArgumentException only at direct import boundary; JobConsumptionService, ReorderService, AllocationService depend on CRM company scope, Illuminate ConnectionInterface and Str. Keep canonical transaction/stock authority, no unrestricted DB; broker projections and typed proposals. Original standalone convergence test present; not run. |
+
+No Composer manifest or licence filename observed in these archive inventories; provenance/licensing review remains mandatory. No package installed or donor binaries committed. All donor versions are candidates pending native comparisons and capability claims. Runtime selection: preserve original code when dependency closure and tests support it; do not duplicate working native capabilities.
+
+## Financial pilot baseline
+
+Reviewed paths: System/Commercial/Services/MarginApprovalService.php and System/Calculating/Support/Decimal.php. Both use PHP standard library only. Direct load succeeds on PHP 8.4.24 NTS, x86_64, 64-bit integers, even with php -n. No Laravel bootstrap, Composer, database or AI provider used. Full original suite tests/run.php passed 45/45 after extracting view fixtures (prior incomplete extraction initially failed two tests). Original threshold logic: below block => blocked; below approval => approval_required; otherwise approved; reversed thresholds invalid. Require explicit trusted policy, validated decimal strings, bounds and no implication of actual action approval. Decimal uses signed scaled integers; overflow and conservative financial floor rounding must be independently checked before using broader cost/discount methods.
+
+Measured 2026-12-15 UTC, local single process, anonymous pipes, 100 warmups, 10,000 measured sequential request/response pairs, 4 rotating threshold/error vectors, 50 one-shot processes. All 10,154 responses validated. No network, gateway, broker or concurrent load. Worker ran php -n -d memory_limit=32M -d allow_url_fopen=0 -d display_errors=0, with minimal PATH environment. Local isolation is not production sandbox certification.
+
+| Metric | Result |
+|---|---:|
+| Persistent round-trip p50 | 0.0317 ms |
+| Persistent round-trip p95 | 0.0603 ms |
+| Sequential throughput | 26,875 requests/s |
+| Observed worker VmRSS | 9,792 kB |
+| One-shot process p50 | 8.595 ms |
+| One-shot process p95 | 11.6692 ms |
+
+RoadRunner, FrankenPHP, Composer and Docker executables not available in this environment. No comparative numbers or production runtime decision claimed. Minimal persistent CLI worker is the baseline to beat; compare production transport authentication, supervisor/cancellation, memory, queue saturation, per-request reset, crash recovery, deployment compatibility and p50/p95 under identical concurrency. Consider RoadRunner/FrankenPHP only if measurable operational benefits justify added dependencies. Production worker must be private, authenticated, least privilege, no public endpoint, no raw credentials/DB, bounded filesystem/network/CPU/memory/process count, and must not compromise native startup. Use pinned reviewed Composer groups for compatible dependencies; separate worker pools if conflicting classes/versions cannot be isolated. No Laravel app unless proven necessary. Framework facades/database writes cannot be emulated as unrestricted authority.
+
+## Reproduction — local experiment only
+
+Extract the reviewed financial archive into a disposable directory after checking archive entries for traversal/symlinks; keep original paths. Run original tests: php tests/run.php from extracted root. For the microbenchmark, save the following as bench-worker.php in that root (not a production adapter or frozen #853 contract).
+
+```php
+<?php
+declare(strict_types=1);
+require __DIR__.'/System/Calculating/Support/Decimal.php';
+require __DIR__.'/System/Commercial/Services/MarginApprovalService.php';
+use App\Extensions\TitanFinancialEngine\System\Commercial\Services\MarginApprovalService;
+$service = new MarginApprovalService();
+while (($line = fgets(STDIN,4097)) !== false) {
+    try {
+        if (!str_ends_with($line,"\n") || strlen($line)>4096) exit(2);
+        $r=json_decode($line,true,8,JSON_THROW_ON_ERROR);
+        if (!is_array($r)||count($r)!==3||array_diff(array_keys($r),['margin','approval','block'])) throw new InvalidArgumentException();
+        foreach (['margin','approval','block'] as $k)
+            if (!isset($r[$k])||!is_string($r[$k])||!preg_match('/^-?\d{1,3}(?:\.\d{1,4})?$/D',$r[$k])) throw new InvalidArgumentException();
+        echo json_encode($service->evaluate($r['margin'],['approval_below_percent'=>$r['approval'],'block_below_percent'=>$r['block']]),JSON_THROW_ON_ERROR)."\n";
+    } catch (Throwable $e) { echo "{\"error\":\"invalid_input\"}\n"; }
+}
+```
+
+Drive with a host process using line-delimited JSON and monotonic time around write/flush/read. The exact four vectors are margin 14.9999/15/25 with approval 25 and block 15, expected blocked/approval_required/approved; margin 0 with approval 15 and block 25, expected invalid_input. Use 100 warmups then 10,000 rotating vectors; assert every response. For cold measurements spawn same command 50 times and send first vector. Record median, sorted 95th percentile, elapsed throughput and /proc/PID/status VmRSS. This small harness does not prove production authentication, timeout termination, frame resynchronization, tenant isolation, schema validation or arbitrary-code containment.
+
+## Importer and outstanding work
+
+#857: static ZIP inspection, path safety and size caps, inventory/hash and PHP namespace/import/class/method analysis, Composer manifests/lock and framework dependency detection, candidate manifest/adapter/test scaffolding, licence/SBOM and security review; never auto-install or execute. Automated duplicate classification remains provisional and all source alternatives go to current capability owner. Reuse discovery registry and existing native catalogue. No importer implementation yet.
+
+Next: explicit contract agreement #853 and shared fixtures, verified release gate #473, CAS capability claim and file claim, benchmark actual runtime options and implement supervised private worker. First real integration must run the original pure financial capability via frozen gateway contract with receipt, validated data and error mapping. No production runtime or gateway integration exists yet. Reconcile #850 when independently merged; do not discard historical evidence.
