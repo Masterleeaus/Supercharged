@@ -1346,8 +1346,8 @@
           "tests/donors/recurrence-contract.test.mjs",
           "tests/donors/support/recurrence-contract.mjs"
         ],
-        "claimed_at_utc": "2026-12-15T23:43:20.910Z",
-        "expires_at_utc": "2026-12-16T02:43:20.910Z",
+        "claimed_at_utc": "2026-12-15T23:45:49.137Z",
+        "expires_at_utc": "2026-12-16T02:45:49.137Z",
         "pr": 890,
         "head_sha": "f5647580808cfc334d1c2b0158433beab14b6aad"
       },
@@ -1355,7 +1355,7 @@
       "related_issues": [
         706
       ],
-      "status": "REVIEW",
+      "status": "IMPLEMENTING",
       "selection": {
         "stage": "PROVISIONAL_A1",
         "priority": "high",
@@ -1487,8 +1487,8 @@
           "tests/donors/invoice-correction-evidence.test.mjs",
           "tests/donors/support/invoice-correction-evidence.mjs"
         ],
-        "claimed_at_utc": "2026-12-15T23:20:02.551Z",
-        "expires_at_utc": "2026-12-16T02:20:02.551Z",
+        "claimed_at_utc": "2026-12-15T23:45:49.137Z",
+        "expires_at_utc": "2026-12-16T02:45:49.137Z",
         "pr": 887,
         "head_sha": "243fbded03a55cb32a9acd011cf8660d5b28e041"
       },
@@ -1496,7 +1496,7 @@
       "related_issues": [
         723
       ],
-      "status": "REVIEW",
+      "status": "IMPLEMENTING",
       "selection": {
         "stage": "PROVISIONAL_A1",
         "priority": "high",
@@ -1559,8 +1559,8 @@
           "tests/donors/invoice-correction-evidence.test.mjs",
           "tests/donors/support/invoice-correction-evidence.mjs"
         ],
-        "claimed_at_utc": "2026-12-15T23:20:02.551Z",
-        "expires_at_utc": "2026-12-16T02:20:02.551Z",
+        "claimed_at_utc": "2026-12-15T23:45:49.137Z",
+        "expires_at_utc": "2026-12-16T02:45:49.137Z",
         "pr": 887,
         "head_sha": "243fbded03a55cb32a9acd011cf8660d5b28e041"
       },
@@ -1568,7 +1568,7 @@
       "related_issues": [
         723
       ],
-      "status": "REVIEW",
+      "status": "IMPLEMENTING",
       "selection": {
         "stage": "PROVISIONAL_A1",
         "priority": "high",
