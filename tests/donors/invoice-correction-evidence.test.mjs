@@ -74,7 +74,7 @@ test('zero/negative/fractional/overflow evidence and invalid status denied',()=>
 });
 test('strict JSON evidence rejects caller methods, getters and extra fields',()=>{
   let invoked=false; const r=receipt();Object.defineProperty(r,'status',{enumerable:true,get(){invoked=true;return 'settled';}});
-  assert.throws(()=>run({receipts:[r]}),/shape/);const rows=[receipt()];rows[Symbol.iterator]=function*(){invoked=true;};assert.throws(()=>run({receipts:rows}),/array/);
+  assert.throws(()=>run({receipts:[r]}),/shape/);const rows=[receipt()];rows[Symbol.iterator]=function*(){invoked=true;yield receipt();};assert.throws(()=>run({receipts:rows}),/array/);
   assert.throws(()=>run({receipts:[receipt({verified:true})]}),/shape/);assert.equal(invoked,false);
 });
 test('10k evaluations, no mutation or external effects',t=>{
