@@ -65,6 +65,8 @@ try{
   assert.equal(signal.aborted,false);assistantReads.push([co,actor,capability]);return readBusinessCount(client,co,actor,capability);
  })));
  registerAssistantReadRoutes(app,{authenticate:authenticateToken,requireMember:customerAccess(pool),registry});
+ const {registerStaffSettingsRoutes}=await import('../../../server/routes/core/staff-settings-routes.ts');
+ registerStaffSettingsRoutes(app,{pool,authenticate:authenticateToken});
  app.use('/booking-test',authenticateToken,requireCompanyScope(),createBookingRouter({
   service:createBookingRoutesService({service:bookingService,storage}),
   authenticate:authenticateToken,requireRole,env:{ENABLE_CHATBOT_BOOKING_ROUTES:'true'},
@@ -328,6 +330,42 @@ try{
  assert.deepEqual(await ask(question('count jobs and delete them'),owner),{kind:'unsupported'});
  assert.equal(assistantReads.length,readCount);
  assert.ok(assistantAudit.some(event=>event.companyId===A&&event.data?.actorId==='a-owner'&&event.data?.toolId===JOB_COUNT_TOOL));
+ assert.deepEqual(await snapshot(),prior);
+ // Native owner staff settings: fresh version, stale edit, time-off replay and
+ // scoped conflict projection; use the booking already created above.
+ const hoursPath='/staff/'+U+'/hours', offPath='/staff/'+U+'/time-off';
+ const hoursInput={timezone:'Australia/Melbourne',availability:{friday:{enabled:true,start:'09:00',end:'17:00'}},expectedVersion:null};
+ await call('GET',hoursPath,null,undefined,401);
+ await call('GET',hoursPath,member,undefined,403);
+ await call('GET',hoursPath,revoked,undefined,403);
+ await call('GET',hoursPath,other,undefined,404);
+ await call('GET','/staff/'+X+'/hours',owner,undefined,404);
+ await call('PUT',hoursPath,member,hoursInput,403);
+ await call('PUT',hoursPath,owner,{...hoursInput,companyId:B},422);
+ assert.equal(await call('GET',hoursPath,owner),null);
+ const hours=await call('PUT',hoursPath,owner,hoursInput);
+ assert.equal(hours.version,1);
+ assert.equal(hours.staffUserId,U);
+ await call('PUT',hoursPath,owner,hoursInput,409);
+ const edited=await call('PUT',hoursPath,owner,{...hoursInput,expectedVersion:1});
+ assert.equal(edited.version,2);
+ await call('DELETE',hoursPath,owner,{expectedVersion:1},409);
+ const offInput={starts_at:movedStart,ends_at:movedEnd,reason:'Leave'};
+ await call('POST',offPath,member,offInput,403);
+ await call('POST',offPath,other,offInput,404);
+ const off=await call('POST',offPath,owner,offInput);
+ assert.equal(off.created,true);
+ assert.deepEqual(off.overlappingBookings,[{id:booking,startsAt:new Date(movedStart).toISOString(),endsAt:new Date(movedEnd).toISOString(),status:'confirmed'}]);
+ const replay=await call('POST',offPath,owner,offInput);
+ assert.equal(replay.created,false);assert.equal(replay.timeOff.id,off.timeOff.id);
+ const range='?from='+encodeURIComponent(movedStart)+'&to='+encodeURIComponent(movedEnd);
+ assert.equal((await call('GET',offPath+range,owner))[0].id,off.timeOff.id);
+ await call('GET',offPath+range+'&companyId='+B,owner,undefined,400);
+ assert.equal((await db.query('SELECT count(*)::int AS n FROM chatbot_booking_staff_time_off')).rows[0].n,1);
+ assert.deepEqual(await call('DELETE',offPath+'/'+off.timeOff.id,owner),{removed:true});
+ assert.deepEqual(await call('DELETE',offPath+'/'+off.timeOff.id,owner),{removed:false});
+ assert.deepEqual(await call('DELETE',hoursPath,owner,{expectedVersion:2}),{removed:true});
+ assert.equal(await call('GET',hoursPath,owner),null);
  assert.deepEqual(await snapshot(),prior);
  console.log('BUSINESS_HTTP_ACCEPTANCE_OK');
 }finally{
