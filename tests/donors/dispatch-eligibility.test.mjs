@@ -64,6 +64,15 @@ test('bounded list and malformed projection; getters never invoked for ordinary 
   assert.equal(run([w]).reason, 'invalid_worker_evidence'); assert.equal(called, false);
   assert.equal(run([Object.create(worker())]).reason, 'invalid_worker_evidence');
 });
+test('reject sparse, accessor and custom-iterator arrays without invoking supplied methods', () => {
+  let called = false;
+  const rows = [worker()]; Object.defineProperty(rows, '0', {get() {called = true; return worker();}});
+  assert.equal(run(rows).reason, 'invalid_worker_list');
+  const skills = ['clean']; skills[Symbol.iterator] = function* () {called = true; yield 'clean';};
+  assert.equal(run([worker('w', {skills})]).kind, 'abstain');
+  assert.equal(run(new Array(1)).reason, 'invalid_worker_list');
+  assert.equal(called, false);
+});
 test('pure provider-off reference: bounded 10k evaluations; no mutation or assignment', () => {
   const input = job(Array.from({length: 20}, (_, i) => worker(`w${i}`)));
   const before = JSON.stringify(input);
