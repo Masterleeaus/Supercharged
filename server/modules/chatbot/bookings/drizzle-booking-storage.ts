@@ -153,6 +153,16 @@ export const bookingQueries = {
       .for("update");
   },
 
+  /** Serialize initial-calendar provisioning against normal calendar creation. */
+  lockCalendarCreation(db: Executor, companyId: string) {
+    return db.execute(sql`select pg_advisory_xact_lock(hashtextextended(${`chatbot_booking_calendar_creation:${companyId}`}, 0))`);
+  },
+
+  firstCalendars(db: Executor, companyId: string) {
+    return db.select().from(calendars).where(eq(calendars.companyId, companyId))
+      .orderBy(asc(calendars.calendarNumber)).limit(2);
+  },
+
   insertCalendar(db: Executor, companyId: string, input: CalendarInsertInput, now: Date) {
     return db
       .insert(calendars)
@@ -760,8 +770,11 @@ export function createDrizzleBookingStorage(options: DrizzleBookingStorageOption
   return {
     async insertCalendar(companyId, input, at) {
       const scope = requireCompanyId(companyId);
-      const rows = await bookingQueries.insertCalendar(db, scope, input, at);
-      return toCalendar(rows[0]!);
+      return db.transaction(async tx => {
+        await bookingQueries.lockCalendarCreation(tx, scope);
+        const rows = await bookingQueries.insertCalendar(tx, scope, input, at);
+        return toCalendar(rows[0]!);
+      });
     },
 
     async findCalendar(companyId, id) {

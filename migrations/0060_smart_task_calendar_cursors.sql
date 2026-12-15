@@ -1,4 +1,4 @@
--- #613 candidate; apply after definitions and run claims. No new scheduler.
+-- #613: persistent activation-bound calendar cursor; apply after definitions and claims.
 BEGIN;
 DO $guard$ BEGIN
  IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname='desk_app' AND NOT rolsuper AND NOT rolbypassrls) THEN

@@ -1,4 +1,8 @@
-import { useRef, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
+import { AuthStorage } from "@/lib/auth-storage";
+import { workspaceActorId, checkedWorkspaceAuthorization } from "@/lib/workspace-company-request";
+import { StaffBookingSettings } from "@/components/business/StaffBookingSettings";
+import { InitialCalendarSetup } from "@/components/business/InitialCalendarSetup";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
 import { Button } from "@/components/ui/button";
@@ -16,11 +20,26 @@ type Companies = {activeCompanyId: string|null; companies: Array<{id:string;role
 const selectClass = "h-11 rounded border bg-background px-3";
 const day = (offset: number) => new Date(Date.now()+offset*86400000).toISOString().slice(0,10);
 function ErrorNotice({error}:{error:unknown}) { return error ? <p role="alert" className="rounded border border-destructive p-3 text-sm text-destructive">{error instanceof Error?error.message:"Request failed."}</p> : null; }
-async function read<T>(path:string,companyId?:string):Promise<T> {
-  return (await apiRequest("GET",path,undefined,companyId?{expectedCompanyId:companyId}:undefined)).json() as Promise<T>;
+function currentBookingScope(companyId:string,actorId:string):boolean {
+  try{checkedWorkspaceAuthorization(AuthStorage.getAuthHeader(),companyId,actorId);return true;}catch{return false;}
 }
-function Workspace({companyId}:{companyId:string}) {
+async function read<T>(path:string,companyId?:string,actorId?:string):Promise<T> {
+  if(companyId&&!actorId)throw new Error("Booking session unavailable.");
+  const data=await (await apiRequest("GET",path,undefined,companyId?{expectedCompanyId:companyId,expectedActorId:actorId}:undefined)).json() as T;
+  if(companyId&&actorId)checkedWorkspaceAuthorization(AuthStorage.getAuthHeader(),companyId,actorId);
+  return data;
+}
+function Workspace({companyId,actorId}:{companyId:string;actorId:string}) {
   const client=useQueryClient();
+  const [scopeLost,setScopeLost]=useState(false);
+  const scopeValid=!scopeLost&&currentBookingScope(companyId,actorId);
+  useEffect(()=>{
+    const check=()=>{if(!currentBookingScope(companyId,actorId))setScopeLost(true);};
+    check();
+    window.addEventListener("storage",check);
+    window.addEventListener("focus",check);
+    return ()=>{window.removeEventListener("storage",check);window.removeEventListener("focus",check);};
+  },[companyId,actorId]);
   const [calendarId,setCalendarId]=useState(0),[serviceId,setServiceId]=useState(""),[staffId,setStaffId]=useState("");
   const [from,setFrom]=useState(()=>day(0)),[to,setTo]=useState(()=>day(7)),[offset,setOffset]=useState(0);
   const [staffSearch,setStaffSearch]=useState(""),[staffOffset,setStaffOffset]=useState(0);
@@ -33,29 +52,30 @@ function Workspace({companyId}:{companyId:string}) {
   const sending=useRef(false);
   const reconciling=useRef(false);
   const [reconcileBusy,setReconcileBusy]=useState(false),[reviewed,setReviewed]=useState<Operation|null>(null);
-  const calendars=useQuery({queryKey:["booking-calendars",companyId],queryFn:async()=>calendarRows((await read<{data:Calendar[]}>(bookingBase+"/calendars",companyId)).data),staleTime:0,refetchOnMount:"always",refetchOnWindowFocus:true});
-  const services=useQuery({queryKey:["booking-services",companyId],queryFn:async()=>scopedRows((await read<{data:Service[]}>(servicesPath+"?includeInactive=false",companyId)).data,companyId).filter(s=>s.active),staleTime:0,refetchOnMount:"always",refetchOnWindowFocus:true});
-  const staff=useQuery({queryKey:["booking-staff",companyId,staffSearch,staffOffset],queryFn:async()=>eligibleStaff((await read<{data:Staff[]}>(staffSearchPath(staffSearch,staffOffset),companyId)).data,companyId),staleTime:0,refetchOnMount:"always",refetchOnWindowFocus:true});
+  const calendars=useQuery({queryKey:["booking-calendars",companyId,actorId],enabled:scopeValid,queryFn:async()=>calendarRows((await read<{data:Calendar[]}>(bookingBase+"/calendars",companyId,actorId)).data),staleTime:0,refetchOnMount:"always",refetchOnWindowFocus:true});
+  const services=useQuery({queryKey:["booking-services",companyId,actorId],enabled:scopeValid,queryFn:async()=>scopedRows((await read<{data:Service[]}>(servicesPath+"?includeInactive=false",companyId,actorId)).data,companyId).filter(s=>s.active),staleTime:0,refetchOnMount:"always",refetchOnWindowFocus:true});
+  const staff=useQuery({queryKey:["booking-staff",companyId,actorId,staffSearch,staffOffset],enabled:scopeValid,queryFn:async()=>eligibleStaff((await read<{data:Staff[]}>(staffSearchPath(staffSearch,staffOffset),companyId,actorId)).data,companyId),staleTime:0,refetchOnMount:"always",refetchOnWindowFocus:true});
   const calendar=calendars.isSuccess?calendars.data.find(c=>c.id===calendarId):undefined;
   const service=services.isSuccess?services.data.find(s=>s.id===serviceId):undefined;
   const selectedStaff=staff.isSuccess?staff.data.find(s=>s.id===staffId):undefined;
   let listUrl:string|null=null;
   try { if(calendar)listUrl=listPath(calendar.id,from,to,offset); } catch { /* invalid range: no request */ }
-  const list=useQuery({queryKey:["booking-list",companyId,listUrl],enabled:!!listUrl,queryFn:async()=>bookingRows((await read<{data:Booking[]}>(listUrl!,companyId)).data,calendarId),staleTime:0,refetchOnMount:"always",refetchOnWindowFocus:true});
-  const availability=useQuery({queryKey:["booking-availability",companyId,selection],enabled:!!selection&&!!calendar,queryFn:async()=>checkedAvailability(await read<Availability>(availabilityPath(selection!),companyId),selection!,calendar!.timezone),staleTime:0,refetchOnMount:"always",refetchOnWindowFocus:true});
+  const list=useQuery({queryKey:["booking-list",companyId,actorId,listUrl],enabled:scopeValid&&!!listUrl,queryFn:async()=>bookingRows((await read<{data:Booking[]}>(listUrl!,companyId,actorId)).data,calendarId),staleTime:0,refetchOnMount:"always",refetchOnWindowFocus:true});
+  const availability=useQuery({queryKey:["booking-availability",companyId,actorId,selection],enabled:scopeValid&&!!selection&&!!calendar,queryFn:async()=>checkedAvailability(await read<Availability>(availabilityPath(selection!),companyId,actorId),selection!,calendar!.timezone),staleTime:0,refetchOnMount:"always",refetchOnWindowFocus:true});
   const clearSlots=()=>{setSelection(null);setStart("");};
   const refresh=async()=>{clearSlots();await Promise.all([client.invalidateQueries({queryKey:["booking-list",companyId]}),client.invalidateQueries({queryKey:["business-quotes",companyId]}),client.invalidateQueries({queryKey:["business-jobs",companyId]}),client.invalidateQueries({queryKey:["business-visits",companyId]})]);};
   const mutation=useMutation({mutationFn:async(op:Operation)=>{
-    const response=await apiRequest(op.method,op.path,op.body,{expectedCompanyId:companyId,idempotencyKey:op.key});
+    const response=await apiRequest(op.method,op.path,op.body,{expectedCompanyId:companyId,expectedActorId:actorId,idempotencyKey:op.key});
     const row=await response.json() as Booking;
+    checkedWorkspaceAuthorization(AuthStorage.getAuthHeader(),companyId,actorId);
     bookingRows([row],calendarId);
     if(op.path!==bookingsPath&&op.path!==bookingsPath+"/"+row.id&&op.path!==bookingsPath+"/"+row.id+"/cancel")throw new Error("Booking response could not be verified.");
     if(row.status!==(op.path.endsWith("/cancel")?"cancelled":"confirmed"))throw new Error("Booking confirmation could not be verified.");
     return row;
   },onSuccess:async(row)=>{pendingRef.current=null;setPending(null);setReviewed(null);setMove(null);setCancel(null);setReason("");setNotice("Booking "+row.id+" — "+row.status+".");setName("");setEmail("");setPhone("");await refresh();},onError:async()=>{clearSlots();await client.invalidateQueries({queryKey:["booking-list",companyId]});},onSettled:()=>{sending.current=false;},retry:false});
-  const locked=!!pending||mutation.isPending;
+  const locked=!scopeValid||!!pending||mutation.isPending;
   const execute=(op:Operation)=>{
-    if(sending.current||reconciling.current)return;
+    if(!scopeValid||!currentBookingScope(companyId,actorId)||sending.current||reconciling.current)return;
     if(pendingRef.current&&pendingRef.current!==op)return;
     pendingRef.current=op;setPending(op);setReviewed(null);sending.current=true;setError(null);setNotice("");mutation.mutate(op);
   };
@@ -90,6 +110,7 @@ function Workspace({companyId}:{companyId:string}) {
     attempt(()=>move?moveOperation(move,availability.data!,selection,calendar.timezone,start,crypto.randomUUID()):createOperation(availability.data!,selection,calendar.timezone,start,{name,email,phone},crypto.randomUUID()));
   };
   const showTime=(value:string)=>slotLabel(value,calendar?.timezone??"UTC");
+  if(!scopeValid)return <p role="alert">Your company or user session changed. Reload the bookings workspace.</p>;
   return <div className="space-y-5">
     <header><h1 className="text-2xl font-semibold">Bookings</h1><p className="text-muted-foreground">Find availability, confirm a booking, move it or cancel it. Prices and booking conflicts are checked by the server.</p></header>
     <ErrorNotice error={error}/><ErrorNotice error={mutation.error}/>{notice&&<p role="status">{notice}</p>}
@@ -114,13 +135,14 @@ function Workspace({companyId}:{companyId:string}) {
       <ErrorNotice error={calendars.error}/><ErrorNotice error={services.error}/><ErrorNotice error={staff.error}/>
       {calendars.isError&&<Button variant="outline" disabled={locked} onClick={()=>void calendars.refetch()}>Reload calendars</Button>}
       <Label className="grid gap-2">Calendar<select className={selectClass} value={calendarId||""} disabled={locked||calendars.isFetching} onChange={e=>{setCalendarId(Number(e.target.value));setOffset(0);setMove(null);setCancel(null);clearSlots();}}><option value="">Select calendar</option>{(calendars.isSuccess?calendars.data:[]).map(c=><option key={c.id} value={c.id}>{c.name} · {c.timezone}</option>)}</select></Label>
-      {calendars.isSuccess&&!calendars.data.length&&<p>No calendars configured. Set up a calendar before booking.</p>}
+      {calendars.isSuccess&&!calendars.isFetching&&!calendars.data.length&&!locked&&<InitialCalendarSetup companyId={companyId} actorId={actorId} onReady={id=>{if(id!==null)setCalendarId(id);clearSlots();void client.invalidateQueries({queryKey:["booking-calendars",companyId]});}}/>}
       <div className="grid gap-3 sm:grid-cols-2">
         <Label className="grid gap-2">From date (UTC)<Input type="date" value={from} disabled={locked} onChange={e=>{setFrom(e.target.value);setOffset(0);clearSlots();}}/></Label>
         <Label className="grid gap-2">End date, exclusive (UTC)<Input type="date" value={to} disabled={locked} onChange={e=>{setTo(e.target.value);setOffset(0);clearSlots();}}/></Label>
       </div>
       <p className="text-sm text-muted-foreground">Search ranges use midnight UTC; times below display in {calendar?.timezone??"the selected calendar timezone"}. Maximum 31 days.</p>
     </Card>
+    {selectedStaff&&!staff.isFetching&&<StaffBookingSettings key={companyId+":"+actorId+":"+selectedStaff.id} companyId={companyId} actorId={actorId} staff={selectedStaff} timezone={calendar?.timezone??"UTC"} disabled={locked} onChanged={()=>{clearSlots();void client.invalidateQueries({queryKey:["booking-availability",companyId]});void client.invalidateQueries({queryKey:["booking-list",companyId]});}}/>}
     <div className="grid gap-5 lg:grid-cols-2">
       <Card className="space-y-4 p-4 md:p-6">
         <h2 className="text-lg font-semibold">{move?"Move booking "+move.id:"Find and confirm a booking"}</h2>
@@ -167,5 +189,7 @@ export default function BusinessBookingsPage(){
   if(companies.isError)return <div className="space-y-3"><ErrorNotice error={companies.error}/><Button onClick={()=>void companies.refetch()}>Try again</Button></div>;
   const active=companies.data?.companies.find(c=>c.id===companies.data?.activeCompanyId);
   if(!active||!canRemoveCustomer(active.role))return <p role="alert">A company owner or administrator is required to manage bookings.</p>;
-  return <Workspace key={active.id} companyId={active.id}/>;
+  let actorId:string;
+  try{actorId=workspaceActorId(AuthStorage.getAuthHeader(),active.id);}catch{return <p role="alert">Your company or user session changed. Reload the bookings workspace.</p>;}
+  return <Workspace key={active.id+":"+actorId} companyId={active.id} actorId={actorId}/>;
 }

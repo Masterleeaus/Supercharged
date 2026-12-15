@@ -5,6 +5,7 @@ import { createPostgresPreSendGate } from "../../modules/comms/production-presen
 import { logAuditEvent } from "../../services/audit-log";
 import { authenticateToken, requireRole } from "../../middleware/auth";
 import { registerStaffSettingsRoutes } from "./staff-settings-routes.ts";
+import { registerOnboardingCalendarRoutes } from "./onboarding-calendar-routes.ts";
 import { registerChatbotModule } from "../../modules/chatbot/index.ts";
 import { mountChatbotModule, WIRING_FLAGS } from "../../modules/chatbot/wiring/mount.ts";
 import { resolveAgentStaffIdentity } from "../../modules/chatbot/agent-routes/staff-identity.ts";
@@ -31,6 +32,7 @@ export function registerChatbotWiringRoutes(app: Express, deps: { routeContext: 
   const { routeContext } = deps;
   // Native business owner settings use the registered 0056 tables and signed native identity.
   registerStaffSettingsRoutes(app, { pool, authenticate: authenticateToken as RequestHandler });
+  registerOnboardingCalendarRoutes(app, { pool, authenticate: authenticateToken as RequestHandler });
 
   // Channel webhooks need the raw bytes. Only POST channel webhook paths are touched; other paths pass through.
   // Mounted before the core chatbot route so it runs ahead of the core auth on those paths.

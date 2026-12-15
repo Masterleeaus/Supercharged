@@ -37,6 +37,7 @@ export function readMigration(name, kind = 'up') {
   const promoted = {
     'candidates/smart_task_definitions': '0058_smart_task_definitions',
     'candidates/smart_task_run_claims': '0059_smart_task_run_claims',
+    'candidates/smart_task_effect_receipts': '0061_smart_task_effect_receipts',
   };
   name = Object.hasOwn(promoted,name) ? promoted[name] : name;
   const file = kind === 'down' ? `${name}.down.sql` : `${name}.sql`;

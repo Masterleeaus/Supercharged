@@ -22,7 +22,9 @@ import { AiRuntimeError } from '../../services/ai-runtime/types.ts';
 import type { ApprovalServiceLike } from '../../modules/approvals/approval-gate-adapter.ts';
 import type { RoleCatalogue } from '../catalogue/loader.ts';
 import { getActiveCatalogue } from '../catalogue/startup.ts';
-import type { ReadStore } from '../tools/read-handlers.ts';
+import type { ReadStore, TenantReadBinding } from '../tools/read-handlers.ts';
+import type { AvailabilityBinding } from '../tools/canonical-availability-read.ts';
+import type { TenantPool } from '../../infrastructure/database/tenant-context.ts';
 import { composeWorkforceRuntime, setActiveWorkforceRuntime, type ControlSource, type WorkforceRuntime } from './compose.ts';
 import { NIGHTLY_JOB_ID, scheduleReconciliation, type ReconcileFn } from './reconcile-schedule.ts';
 import { redactForAudit } from './redact.ts';
@@ -31,6 +33,8 @@ import { createScheduler, type Scheduler } from './scheduler.ts';
 import { StoreUnavailableError, type RunStore } from './store.ts';
 import { createPgRunStore, type SqlExecutor, type SqlResult } from './pg-store.ts';
 import { runtimeHealth } from './health.ts';
+import { OVERDUE_SWEEP_JOB_ID, scheduleTenantOverdueSweep } from '../smart-tasks/overdue-sweep.ts';
+import type { TenantOverdueRunnerDeps } from '../smart-tasks/tenant-overdue-runner.ts';
 
 export type StartupLogger = Pick<Console, 'log' | 'error'>;
 
@@ -46,6 +50,13 @@ export interface WorkforceStartupDeps {
   reconcile?: ReconcileFn;
   /** A dry run unless exactly false. */
   retentionDryRun?: boolean;
+  /** Explicit trusted server configuration only. No default or inferred subscription entitlement. */
+  overdueSweep?: {
+    companyDb: SqlExecutor;
+    pool: TenantPool;
+    enabled: () => boolean;
+    authorize: TenantOverdueRunnerDeps['authorize'];
+  };
   now?: () => Date;
   /** How often the scheduler is ticked. Defaults to one minute. */
   tickMs?: number;
@@ -100,6 +111,66 @@ async function pgStores(): Promise<{ store: RunStore; retentionStore: RetentionS
   return { store: createPgRunStore(executor), retentionStore: createPgRetentionStore(executor) };
 }
 
+/**
+ * The production read store: invoice, payment and booking reads on the canonical records, tenant-pinned per call
+ * over the app pool. Falls back to the unavailable store when the database module cannot load, so read tools fail
+ * closed.
+ */
+async function readStoreDefault(): Promise<ReadStore> {
+  const unavailable = createUnavailableReadStore();
+  try {
+    const { pool } = await import('../../db.ts');
+    const { createCanonicalFinanceReadStore } = await import('../tools/canonical-finance-read-store.ts');
+    const { createCanonicalBookingReads } = await import('../tools/canonical-booking-read-store.ts');
+    const tenantPool = pool as unknown as TenantPool;
+    return createCanonicalFinanceReadStore({ pool: tenantPool, bookings: createCanonicalBookingReads({ pool: tenantPool }) });
+  } catch {
+    return unavailable;
+  }
+}
+
+/**
+ * The production binding for handler-group reads (groups 00 to 04): each call runs in its own withTenant transaction
+ * on the restricted desk_app role over the app pool. Undefined when the database module cannot load, so those reads
+ * keep refusing.
+ */
+async function tenantReadsDefault(): Promise<TenantReadBinding | undefined> {
+  try {
+    const { pool } = await import('../../db.ts');
+    const { withTenant } = await import('../../infrastructure/database/tenant-context.ts');
+    const tenantPool = pool as unknown as TenantPool;
+    return {
+      run: (companyId, work) =>
+        withTenant(
+          tenantPool,
+          companyId,
+          (client) =>
+            work({
+              async query(text, values) {
+                const result = await client.query<Record<string, unknown>>(text, [...values]);
+                // Reads only: the row count is the number of rows returned.
+                return { rows: result.rows, rowCount: result.rows.length };
+              },
+            }),
+          { appRole: 'desk_app' },
+        ),
+    };
+  } catch {
+    return undefined;
+  }
+}
+
+/** The production binding for availability.read (tools/tenant-availability-binding.ts). Undefined when a module cannot load, so the group 00 read stays. */
+async function availabilityReadsDefault(): Promise<AvailabilityBinding | undefined> {
+  try {
+    const { pool } = await import('../../db.ts');
+    const { createTenantAvailabilityBinding } = await import('../tools/tenant-availability-binding.ts');
+    return createTenantAvailabilityBinding({ pool: pool as unknown as TenantPool });
+  } catch {
+    return undefined;
+  }
+}
+
 async function approvalDefault(): Promise<ApprovalServiceLike> {
   const approvals = await import('../../modules/approvals/index.ts');
   return new approvals.ApprovalService({ tenant: approvals.poolTenantRunner, redact: approvals.defaultRedact });
@@ -126,7 +197,9 @@ export async function startWorkforceRuntime(deps: WorkforceStartupDeps = {}): Pr
   const jobs: string[] = [];
   let scheduler: Scheduler | null = null;
   let timer: ReturnType<typeof setInterval> | null = null;
+  let stopped = false;
   const stop = (): void => {
+    stopped = true;
     if (timer !== null) clearInterval(timer);
     timer = null;
   };
@@ -178,7 +251,12 @@ export async function startWorkforceRuntime(deps: WorkforceStartupDeps = {}): Pr
         store,
         catalogue,
         approvalService,
-        readStore: deps.readStore ?? createUnavailableReadStore(),
+        // Only the production path (no injected run store) gets database reads; injected stores keep reads unavailable.
+        readStore: deps.readStore ?? (deps.store === undefined ? await readStoreDefault() : createUnavailableReadStore()),
+        // Handler-group reads get a tenant-pinned executor on the production path only, as above.
+        tenantReads: deps.store === undefined ? await tenantReadsDefault() : undefined,
+        // Canonical availability owns its own tenant transaction.
+        availabilityReads: deps.store === undefined ? await availabilityReadsDefault() : undefined,
         redact: redactForAudit,
         controls,
         now,
@@ -188,6 +266,33 @@ export async function startWorkforceRuntime(deps: WorkforceStartupDeps = {}): Pr
   } catch (err) {
     reason = reasonOf(err, 'compose_failed');
     runtime = null;
+  }
+
+  // Use the one existing scheduler and timer. Do not start automation on an
+  // uncomposed runtime or invent entitlement when the trusted policy is absent.
+  if (runtime !== null && scheduler !== null && deps.overdueSweep !== undefined) {
+    try {
+      const config = deps.overdueSweep;
+      if (!config || typeof config.enabled !== 'function' || typeof config.authorize !== 'function' ||
+          typeof config.companyDb?.query !== 'function' || typeof config.pool?.connect !== 'function') {
+        throw Error('overdue_sweep_config_invalid');
+      }
+      scheduleTenantOverdueSweep({
+        schedule: scheduler.schedule,
+        companyDb: config.companyDb,
+        enabled: () => !stopped && config.enabled() === true,
+        deps: {
+          pool: config.pool,
+          now: () => now().getTime(),
+          authorize: config.authorize,
+        },
+        report: result => logger.log(`[workforce] overdue sweep ${JSON.stringify(result)}`),
+      });
+      jobs.push(OVERDUE_SWEEP_JOB_ID);
+    } catch {
+      // Optional automation failure cannot disable unrelated reactive work.
+      logger.error('[workforce] overdue_sweep_not_configured');
+    }
   }
 
   setActiveWorkforceRuntime(runtime);

@@ -1,6 +1,7 @@
 -- Fail closed if durable deduplication/audit evidence exists.
 BEGIN;
 SET LOCAL row_security=off;
+LOCK TABLE public.smart_task_effect_receipts IN ACCESS EXCLUSIVE MODE;
 DO $guard$ BEGIN
  IF EXISTS (SELECT 1 FROM public.smart_task_effect_receipts) THEN
   RAISE EXCEPTION 'Cannot remove nonempty Smart Task effect receipts' USING ERRCODE='55000';
