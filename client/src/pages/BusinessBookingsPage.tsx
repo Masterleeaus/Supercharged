@@ -1,4 +1,5 @@
 import { useRef, useState, type FormEvent } from "react";
+import { InitialCalendarSetup } from "@/components/business/InitialCalendarSetup";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
 import { Button } from "@/components/ui/button";
@@ -114,7 +115,7 @@ function Workspace({companyId}:{companyId:string}) {
       <ErrorNotice error={calendars.error}/><ErrorNotice error={services.error}/><ErrorNotice error={staff.error}/>
       {calendars.isError&&<Button variant="outline" disabled={locked} onClick={()=>void calendars.refetch()}>Reload calendars</Button>}
       <Label className="grid gap-2">Calendar<select className={selectClass} value={calendarId||""} disabled={locked||calendars.isFetching} onChange={e=>{setCalendarId(Number(e.target.value));setOffset(0);setMove(null);setCancel(null);clearSlots();}}><option value="">Select calendar</option>{(calendars.isSuccess?calendars.data:[]).map(c=><option key={c.id} value={c.id}>{c.name} · {c.timezone}</option>)}</select></Label>
-      {calendars.isSuccess&&!calendars.data.length&&<p>No calendars configured. Set up a calendar before booking.</p>}
+      {calendars.isSuccess&&!calendars.isFetching&&!calendars.data.length&&!locked&&<InitialCalendarSetup companyId={companyId} onReady={id=>{if(id!==null)setCalendarId(id);clearSlots();void client.invalidateQueries({queryKey:["booking-calendars",companyId]});}}/>}
       <div className="grid gap-3 sm:grid-cols-2">
         <Label className="grid gap-2">From date (UTC)<Input type="date" value={from} disabled={locked} onChange={e=>{setFrom(e.target.value);setOffset(0);clearSlots();}}/></Label>
         <Label className="grid gap-2">End date, exclusive (UTC)<Input type="date" value={to} disabled={locked} onChange={e=>{setTo(e.target.value);setOffset(0);clearSlots();}}/></Label>
