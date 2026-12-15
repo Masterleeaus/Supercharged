@@ -32,6 +32,8 @@ import { createScheduler, type Scheduler } from './scheduler.ts';
 import { StoreUnavailableError, type RunStore } from './store.ts';
 import { createPgRunStore, type SqlExecutor, type SqlResult } from './pg-store.ts';
 import { runtimeHealth } from './health.ts';
+import { OVERDUE_SWEEP_JOB_ID, scheduleTenantOverdueSweep } from '../smart-tasks/overdue-sweep.ts';
+import type { TenantOverdueRunnerDeps } from '../smart-tasks/tenant-overdue-runner.ts';
 
 export type StartupLogger = Pick<Console, 'log' | 'error'>;
 
@@ -47,6 +49,13 @@ export interface WorkforceStartupDeps {
   reconcile?: ReconcileFn;
   /** A dry run unless exactly false. */
   retentionDryRun?: boolean;
+  /** Explicit trusted server configuration only. No default or inferred subscription entitlement. */
+  overdueSweep?: {
+    companyDb: SqlExecutor;
+    pool: TenantPool;
+    enabled: () => boolean;
+    authorize: TenantOverdueRunnerDeps['authorize'];
+  };
   now?: () => Date;
   /** How often the scheduler is ticked. Defaults to one minute. */
   tickMs?: number;
@@ -176,7 +185,9 @@ export async function startWorkforceRuntime(deps: WorkforceStartupDeps = {}): Pr
   const jobs: string[] = [];
   let scheduler: Scheduler | null = null;
   let timer: ReturnType<typeof setInterval> | null = null;
+  let stopped = false;
   const stop = (): void => {
+    stopped = true;
     if (timer !== null) clearInterval(timer);
     timer = null;
   };
@@ -241,6 +252,33 @@ export async function startWorkforceRuntime(deps: WorkforceStartupDeps = {}): Pr
   } catch (err) {
     reason = reasonOf(err, 'compose_failed');
     runtime = null;
+  }
+
+  // Use the one existing scheduler and timer. Do not start automation on an
+  // uncomposed runtime or invent entitlement when the trusted policy is absent.
+  if (runtime !== null && scheduler !== null && deps.overdueSweep !== undefined) {
+    try {
+      const config = deps.overdueSweep;
+      if (!config || typeof config.enabled !== 'function' || typeof config.authorize !== 'function' ||
+          typeof config.companyDb?.query !== 'function' || typeof config.pool?.connect !== 'function') {
+        throw Error('overdue_sweep_config_invalid');
+      }
+      scheduleTenantOverdueSweep({
+        schedule: scheduler.schedule,
+        companyDb: config.companyDb,
+        enabled: () => !stopped && config.enabled() === true,
+        deps: {
+          pool: config.pool,
+          now: () => now().getTime(),
+          authorize: config.authorize,
+        },
+        report: result => logger.log(`[workforce] overdue sweep ${JSON.stringify(result)}`),
+      });
+      jobs.push(OVERDUE_SWEEP_JOB_ID);
+    } catch {
+      // Optional automation failure cannot disable unrelated reactive work.
+      logger.error('[workforce] overdue_sweep_not_configured');
+    }
   }
 
   setActiveWorkforceRuntime(runtime);
