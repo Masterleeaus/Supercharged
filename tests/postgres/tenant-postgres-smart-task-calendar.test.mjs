@@ -10,7 +10,7 @@ import { runDurableSmartTask } from '../../server/workforce/smart-tasks/durable-
 import { createScratchDatabase, enabled, ensureRestrictedRole, readMigration } from './support/tenancy-migration-chain.mjs';
 
 const A='aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', B='bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
-const migration='candidates/smart_task_calendar_cursors';
+const migration='0060_smart_task_calendar_cursors';
 const owner='owner-1';
 const definition={id:'calendar-metrics',version:'1.0.0',name:'Read calendar metrics',objective:'Read verified business metrics.',team:'operations',
  trigger:{type:'schedule',every:'1d',at:'09:00'},steps:[{id:'read',kind:'action',action:'reports.daily_metrics'}],
@@ -27,7 +27,7 @@ test('calendar recovery uses real tenant cursor CAS and committed runner checkpo
   await admin.query('GRANT USAGE ON SCHEMA public TO desk_app');
   await admin.query('INSERT INTO public.users(id) VALUES($1)',[owner]);
   await admin.query('INSERT INTO public.companies(id) VALUES($1),($2)',[A,B]);
-  for(const m of ['candidates/smart_task_definitions','candidates/smart_task_run_claims',migration]) await admin.query(readMigration(m));
+  for(const m of ['0058_smart_task_definitions','0059_smart_task_run_claims',migration]) await admin.query(readMigration(m));
   await admin.query(readMigration(migration,'down'));
   await admin.query(readMigration(migration));
   const scope=(co,fn)=>withTenant(pool,co,fn,{appRole:'desk_app'});

@@ -421,6 +421,13 @@
       "when": 1797250004000,
       "tag": "0059_smart_task_run_claims",
       "breakpoints": true
+    },
+    {
+      "idx": 60,
+      "version": "7",
+      "when": 1797250005000,
+      "tag": "0060_smart_task_calendar_cursors",
+      "breakpoints": true
     }
   ]
 }
