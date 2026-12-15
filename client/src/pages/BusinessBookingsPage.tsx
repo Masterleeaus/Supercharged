@@ -1,4 +1,5 @@
 import { useRef, useState, type FormEvent } from "react";
+import { StaffBookingSettings } from "@/components/business/StaffBookingSettings";
 import { InitialCalendarSetup } from "@/components/business/InitialCalendarSetup";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
@@ -122,6 +123,7 @@ function Workspace({companyId}:{companyId:string}) {
       </div>
       <p className="text-sm text-muted-foreground">Search ranges use midnight UTC; times below display in {calendar?.timezone??"the selected calendar timezone"}. Maximum 31 days.</p>
     </Card>
+    {selectedStaff&&!staff.isFetching&&<StaffBookingSettings key={companyId+":"+selectedStaff.id} companyId={companyId} staff={selectedStaff} timezone={calendar?.timezone??"UTC"} disabled={locked} onChanged={()=>{clearSlots();void client.invalidateQueries({queryKey:["booking-availability",companyId]});void client.invalidateQueries({queryKey:["booking-list",companyId]});}}/>}
     <div className="grid gap-5 lg:grid-cols-2">
       <Card className="space-y-4 p-4 md:p-6">
         <h2 className="text-lg font-semibold">{move?"Move booking "+move.id:"Find and confirm a booking"}</h2>
