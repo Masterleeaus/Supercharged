@@ -1518,13 +1518,23 @@
         "evidence": "Related owner issue #792 and current tree reviewed; exact equivalent A2 to establish."
       },
       "selected_canonical_implementation": "Read-only estimate/actual and internal cost variance reference, unknowns explicit.",
-      "assigned_agent": null,
-      "exclusive_claim": null,
+      "assigned_agent": "IMP-ee825b4c-a807-435b-9192-af43a0d0b218",
+      "exclusive_claim": {
+        "agent": "IMP-ee825b4c-a807-435b-9192-af43a0d0b218",
+        "issue": 878,
+        "branch": "imp-ee825b4c/878-job-variance",
+        "paths": [
+          "tests/donors/job-cost-variance.test.mjs",
+          "tests/donors/support/job-cost-variance.mjs"
+        ],
+        "claimed_at_utc": "2026-12-15T23:14:20Z",
+        "expires_at_utc": "2026-12-16T02:14:20Z"
+      },
       "issue": 878,
       "related_issues": [
         792
       ],
-      "status": "DISCOVERED",
+      "status": "CLAIMED",
       "selection": {
         "stage": "PROVISIONAL_A1",
         "priority": "high",
