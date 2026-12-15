@@ -26,7 +26,7 @@ export function resolveDependencies(roots: readonly Requirement[], snapshot: rea
   }
   const nodes = new Map<string, CapabilitySnapshotEntry>();
   let edges = roots.length;
-  for (const item of snapshot) {
+  for (const item of snapshot as readonly CapabilitySnapshotEntry[]) {
     if (!requirement(item) || typeof item.owner !== "string" || !item.owner.trim() ||
         !["declared","discovered","implemented","verified","activated"].includes(item.state) ||
         !Array.isArray(item.dependencies)) { errors.add("snapshot.invalid"); continue; }
