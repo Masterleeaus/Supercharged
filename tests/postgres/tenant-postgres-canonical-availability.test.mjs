@@ -3,6 +3,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import pg from 'pg';
+import { withTenant } from '../../server/infrastructure/database/tenant-context.ts';
 import { createReadToolDefinitions } from '../../server/workforce/tools/read-handlers.ts';
 import { createTenantAvailabilityBinding } from '../../server/workforce/tools/tenant-availability-binding.ts';
 import { createScratchDatabase, enabled, ensureRestrictedRole, readMigration } from './support/tenancy-migration-chain.mjs';
@@ -46,7 +47,16 @@ test('availability.read returns the pinned company’s free slots after confirme
     await book(B, calB, '2027-01-11T09:00:00Z', '2027-01-11T12:00:00Z', 'confirmed');
 
     const binding = createTenantAvailabilityBinding({ pool, appRole: 'desk_app', now: () => new Date('2026-12-15T00:00:00Z') });
-    const tool = createReadToolDefinitions({}, undefined, undefined, binding).find((d) => d.id === 'availability.read');
+    let genericCalls = 0;
+    const generic = { run: (companyId, work) => withTenant(pool, companyId, async client => {
+      genericCalls++;
+      return work({ async query(text, values) {
+        const result = await client.query(text, [...values]);
+        return { rows: result.rows, rowCount: result.rows.length };
+      }});
+    }, { appRole: 'desk_app' }) };
+    // Match production composition: both bindings are present.
+    const tool = createReadToolDefinitions({}, undefined, generic, binding).find((d) => d.id === 'availability.read');
 
     const a = await tool.handler({ date: '2027-01-11', durationMinutes: 60 }, ctx(A));
     assert.equal(a.calendarId, calA);
@@ -64,6 +74,7 @@ test('availability.read returns the pinned company’s free slots after confirme
     await assert.rejects(tool.handler({ date: '2027-01-11', calendarId: calB }, ctx(A)), /Calendar not found/);
     assert.deepEqual((await tool.handler({ date: '2027-01-12' }, ctx(A))).slots, []);
 
+    assert.equal(genericCalls, 0, 'availability must use its canonical binding, never the generic legacy handler');
     // Reads change nothing.
     assert.equal((await admin.query('SELECT count(*)::int AS n FROM chatbot_appointments')).rows[0].n, 3);
     assert.equal((await admin.query('SELECT count(*)::int AS n FROM chatbot_appointments WHERE version<>1')).rows[0].n, 0);
