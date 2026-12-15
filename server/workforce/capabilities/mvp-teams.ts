@@ -73,8 +73,8 @@ export const MVP_TOOL_SOURCES: Readonly<Record<string, MvpToolSource>> = Object.
   'booking_requests.list': { kind: 'read', canonical: 'chatbot_booking_requests', binding: 'legacy', current: 'appointments through the read store, which is unavailable at start-up' },
   'booking_requests.get': { kind: 'read', canonical: 'chatbot_booking_requests', binding: 'legacy', current: 'appointments through the read store, which is unavailable at start-up' },
   'availability.read': { kind: 'read', canonical: 'native booking availability (#630, #688)', binding: 'legacy', current: 'business_hours table (group-00)' },
-  'invoices.list': { kind: 'read', canonical: 'service_invoices', binding: 'legacy', current: 'invoices through the read store, which is unavailable at start-up' },
-  'payments.list': { kind: 'read', canonical: 'service_invoice_payments', binding: 'legacy', current: 'payment_transactions through the read store, which is unavailable at start-up' },
+  'invoices.list': { kind: 'read', canonical: 'service_invoices', binding: 'canonical', current: 'service_invoices through the canonical finance read store, tenant-pinned (#835)' },
+  'payments.list': { kind: 'read', canonical: 'service_invoice_payments', binding: 'canonical', current: 'service_invoice_payments through the canonical finance read store, tenant-pinned (#835)' },
 } satisfies Record<string, MvpToolSource>);
 
 const dutyKey = (d: { packId: string; roleId: string; dutyId: string }): string => `${d.packId}/${d.roleId}/${d.dutyId}`;
