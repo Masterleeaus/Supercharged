@@ -1,0 +1,99 @@
+{
+  "schema_version": 1,
+  "protocol": {
+    "authority": "docs/donors/CAPABILITY_REGISTRY.json on main",
+    "claim_ttl_hours": 3,
+    "concurrency": "Read latest main blob SHA; update only with that SHA. On conflict reload and reassess. Initial creation must fail if file exists. Branch copies and issue labels are not ownership. Registry-only coordination writes are owner-directed; application code remains PR-only. Never bypass branch protection.",
+    "expired_claims": "Check branches, PRs, partial implementation and owner handoff before reassignment.",
+    "status_values": [
+      "DISCOVERED",
+      "ASSESSING",
+      "CLAIMED",
+      "IMPLEMENTING",
+      "TESTING",
+      "REVIEW",
+      "MERGED",
+      "BLOCKED",
+      "SUPERSEDED"
+    ],
+    "ownership": "One capability, one canonical implementation, one accountable owner; explicit disjoint subcapability boundaries."
+  },
+  "capabilities": [
+    {
+      "id": "intelligence.intent.recognition",
+      "name": "Deterministic intent recognition and ambiguity resolution",
+      "description": "Recognize a bounded request against scoped capability aliases; abstain or clarify ambiguity without granting authority.",
+      "aliases": [
+        "deterministic intent classifier",
+        "LocalBrain",
+        "adaptive interaction",
+        "IntentEngine",
+        "zero-token routing",
+        "exact intent match"
+      ],
+      "domain": "intelligence",
+      "sub_capabilities": [
+        {
+          "id": "intelligence.intent.ambiguity-options",
+          "name": "Bounded clarification choices",
+          "boundary": "Preserve exact-match ambiguity candidates for preparation consumers; no fuzzy scoring or dispatch.",
+          "owner": null
+        }
+      ],
+      "donor_implementations": [
+        {
+          "archive": "Titan-Zero-CANONICAL-MERGE84-OWNER-DIRECTED-2026-09-21.zip",
+          "location": "Google Drive/100GB Storage/Library Codebase Backups - 2026-11-03",
+          "sha256": "b0c73340c827556be1c487fbbe919593a80b693da38fff45436b408525c90ac7",
+          "source_paths": [
+            "packages/titan-platform/src/ported/titan-runtime/interaction-engine/deterministic-intent-classifier.ts",
+            "packages/titan-platform/src/ported/titan-runtime/interaction-engine/localbrain.ts",
+            "packages/titan-platform/migration-tests/titan-runtime/tests/step12-deterministic-intent-classifier.test.mjs"
+          ],
+          "language": "TypeScript/JavaScript",
+          "version": "Merge84 / classifier 1.1.0",
+          "inspection": "Actual classifier and LocalBrain source inspected; donor tests not executed. Quarantined TS port, heuristic confidence and substring matching not safe to import.",
+          "unique_features": [
+            "bounded ambiguity choices",
+            "authority-neutral escalation metadata"
+          ]
+        },
+        {
+          "archive": "Interaction-engine GitHub repository",
+          "location": "Masterleeaus/Interaction-engine",
+          "source_paths": [
+            "src/Engines/HumanInteraction/Implementations/IntentEngine.php",
+            "src/Engines/HumanInteraction/Implementations/ClarificationEngine.php"
+          ],
+          "language": "PHP",
+          "version": "b05f4fda4e80771bb7308935cf25d0a69a4b7e08",
+          "inspection": "Identified in canonical architecture inventory; source verification pending in this pass.",
+          "unique_features": []
+        }
+      ],
+      "existing_supercharged": {
+        "paths": [
+          "server/intelligence/exact-intent-match.ts",
+          "server/intelligence/prepare-request.ts",
+          "server/intelligence/read-catalogue.ts"
+        ],
+        "revision": "a371c022e6a8d020c287a79290f2c2b5bc76ee9d",
+        "evidence": "Merged #747/#766. Exact matching already returns sorted ambiguous candidates; preparation currently discards them."
+      },
+      "selected_canonical_implementation": "Existing exact matcher and preparation port; no duplicate classifier. Assess bounded clarification extension after alternate donor and claim checks.",
+      "assigned_agent": null,
+      "exclusive_claim": null,
+      "claim_timestamp": null,
+      "claim_expiry": null,
+      "issue": 736,
+      "pull_request": null,
+      "destination_files": [
+        "server/intelligence/prepare-request.ts",
+        "tests/infrastructure/intelligence-prepare-request.test.mjs"
+      ],
+      "integration_boundaries": "Server-owned scoped capability catalogue, no new authority, no model or mutations.",
+      "status": "ASSESSING",
+      "test_evidence": []
+    }
+  ]
+}
