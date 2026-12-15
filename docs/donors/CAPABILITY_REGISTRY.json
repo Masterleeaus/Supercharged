@@ -771,8 +771,8 @@
           "tests/donors/dispatch-eligibility.test.mjs",
           "tests/donors/support/dispatch-eligibility.mjs"
         ],
-        "claimed_at_utc": "2026-12-15T22:21:25Z",
-        "expires_at_utc": "2026-12-16T01:21:25Z",
+        "claimed_at_utc": "2026-12-15T23:18:01.932Z",
+        "expires_at_utc": "2026-12-16T02:18:01.932Z",
         "pr": 875,
         "head_sha": "fae7c515cfddef89b44344328b73eddb66ab3af1"
       },
@@ -780,7 +780,7 @@
       "related_issues": [
         706
       ],
-      "status": "REVIEW",
+      "status": "IMPLEMENTING",
       "selection": {
         "stage": "PROVISIONAL_A1",
         "priority": "high",
