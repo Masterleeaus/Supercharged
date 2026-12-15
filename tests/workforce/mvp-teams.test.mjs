@@ -70,7 +70,7 @@ test('today: nothing is ready until tenant-pinned checks pass, and every tool is
   assert.ok(r.toolsToFinish.every((t) => t.reasons.includes('tenant_check_pending')));
 });
 
-test('legacy sources keep Operations blocked even with checks passed; Finance Administration reads are canonical', () => {
+test('staff list and availability keep Operations blocked even with checks passed; finance and booking reads are canonical', () => {
   const r = mvpTeamReadiness(allLive, new Set(ALL_TOOLS));
   const byTeam = Object.fromEntries(r.teams.map((t) => [t.team, t]));
   assert.equal(byTeam.sales.ready, true);
@@ -78,12 +78,12 @@ test('legacy sources keep Operations blocked even with checks passed; Finance Ad
   assert.equal(byTeam['finance-admin'].ready, true);
   assert.deepEqual(r.toolsToFinish, [
     { tool: 'availability.read', reasons: ['legacy_source'] },
-    { tool: 'booking_requests.get', reasons: ['legacy_source'] },
-    { tool: 'booking_requests.list', reasons: ['legacy_source'] },
     { tool: 'users.list', reasons: ['legacy_source'] },
   ]);
   const brief = byTeam.operations.duties.find((d) => d.key === 'jobs-operations/field-daily-schedule-brief/morning-schedule-brief');
   assert.deepEqual(brief.blockers, [{ tool: 'users.list', reasons: ['legacy_source'] }]);
+  const sweep = byTeam.operations.duties.find((d) => d.key === 'scheduling-enquiries/front-desk-booking-coordinator/stale-booking-sweep');
+  assert.deepEqual(sweep.blockers, []);
 });
 
 test('a team is ready only when every duty is: canonical, live and tenant-checked', () => {

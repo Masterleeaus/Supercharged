@@ -6,7 +6,7 @@
  * transaction on the restricted desk_app role with app.company_id set, so row-level security pins the company.
  * Each query also names the company and checks the pinned setting, and every returned row is checked again.
  *
- * Read-only. Booking reads are passed through to the base store (still unavailable until their own slice).
+ * Read-only. Booking reads are passed through to the given store (canonical-booking-read-store.ts in production).
  * Type-only imports apart from withTenant, so the module loads without installed packages.
  */
 import { withTenant, type TenantPool, type TenantQueryClient } from '../../infrastructure/database/tenant-context.ts';
