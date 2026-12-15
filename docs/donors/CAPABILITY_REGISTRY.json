@@ -549,6 +549,17 @@
             "packages/titan-platform/src/ported/titan-offline/conflict-retry-policy.ts"
           ],
           "inspection": "Representative actual source read; no donor tests or deep host equivalence assessment this pass."
+        },
+        {
+          "archive": "Titan-Zero-Universal-Workspace-v3-Pass01-Canonical-Baseline-Reconvergence-FULL-CUMULATIVE.zip",
+          "location": "/MASTER Software/Lineage Recovery/Titan Zero Universal Workspace Donors",
+          "file_id": "file_0000000091b08210ae731b974ecf2f97",
+          "sha256": "3acbf0a06dc91ecd61bc8796a167742849a93e05f8303c59e519feb6be3c2cf7",
+          "language": "JavaScript",
+          "inspection": "Actual source read: retryable defaults to true; reject direct use for unknown effects; no import recommended.",
+          "source_paths": [
+            "titan-bos/workflow/retry-policy.mjs"
+          ]
         }
       ],
       "existing_supercharged": {
@@ -1844,6 +1855,17 @@
             "7b7be189d2c8d815fcb153cd24eaebac1872edaee63cb0199c7299fbd5997f9a",
             "03c4cec7e71820bc8161be2eca90bbd741df1b055a19300a1a3b0b8f64af7408"
           ]
+        },
+        {
+          "archive": "Titan-Zero-Universal-Workspace-v3-Pass01-Canonical-Baseline-Reconvergence-FULL-CUMULATIVE.zip",
+          "location": "/MASTER Software/Lineage Recovery/Titan Zero Universal Workspace Donors",
+          "file_id": "file_0000000091b08210ae731b974ecf2f97",
+          "sha256": "3acbf0a06dc91ecd61bc8796a167742849a93e05f8303c59e519feb6be3c2cf7",
+          "language": "JavaScript",
+          "inspection": "Actual source read: read-modify-write Chrome storage, not fenced or tenant-scoped; no direct import.",
+          "source_paths": [
+            "titan-bos/workflow/checkpoint-store.mjs"
+          ]
         }
       ],
       "existing_supercharged": {
@@ -1867,6 +1889,215 @@
         "pathway": "Native exception candidate; no verified Fabric release in catalogue.",
         "release_scope": "A2 verify; additions post-MVP",
         "next": "Compare equivalent and consolidate related selections before issue creation; verify dependencies/licence/tests."
+      }
+    },
+    {
+      "id": "intelligence.decision.adaptive-validity",
+      "name": "Adaptive decision review and expiry policy",
+      "description": "Risk, evidence freshness, reversibility and blast radius determine proposed review/expiry timing. Preserve canonical approval authority; cannot extend permission validity.",
+      "aliases": [],
+      "domain": "intelligence",
+      "donor_implementations": [
+        {
+          "archive": "Titan-Zero-Universal-Workspace-v3-Pass01-Canonical-Baseline-Reconvergence-FULL-CUMULATIVE.zip",
+          "location": "/MASTER Software/Lineage Recovery/Titan Zero Universal Workspace Donors",
+          "file_id": "file_0000000091b08210ae731b974ecf2f97",
+          "sha256": "3acbf0a06dc91ecd61bc8796a167742849a93e05f8303c59e519feb6be3c2cf7",
+          "language": "JavaScript",
+          "inspection": "Actual ZIP SHA256 verified; representative source read; tests not executed; archive-level licence unknown.",
+          "source_paths": [
+            "titan-bos/src/decision/adaptive-time-policy.js",
+            "titan-bos/src/decision/correlation-layer.js"
+          ]
+        }
+      ],
+      "existing_supercharged": {
+        "paths": [
+          "server/modules/approvals/policy-evaluator.ts"
+        ],
+        "evidence": "Related issue #474; host tree checked, functional gap not verified."
+      },
+      "selected_canonical_implementation": null,
+      "assigned_agent": null,
+      "exclusive_claim": null,
+      "issue": null,
+      "related_issues": [
+        474
+      ],
+      "status": "DISCOVERED",
+      "selection": {
+        "stage": "PROVISIONAL_A1",
+        "priority": "high",
+        "rationale": "Risk, evidence freshness, reversibility and blast radius determine proposed review/expiry timing. Preserve canonical approval authority; cannot extend permission validity.",
+        "pathway": "Potential native exception; no certified Fabric release; A2 verify rights and existing equivalent.",
+        "release_scope": "Optional additions post-MVP; no scope expansion.",
+        "next": "A2 verify exact host gap and license, dependencies, tests, and issue scope."
+      }
+    },
+    {
+      "id": "intelligence.provider.local-model",
+      "name": "Local model capability and health adapter",
+      "description": "Loopback Ollama endpoint, model inventory, health and bounded request pattern; device-only loopback semantics, no arbitrary server endpoint or unbounded response. Optional post-MVP.",
+      "aliases": [],
+      "domain": "intelligence",
+      "donor_implementations": [
+        {
+          "archive": "Titan-Zero-Universal-Workspace-v3-Pass01-Canonical-Baseline-Reconvergence-FULL-CUMULATIVE.zip",
+          "location": "/MASTER Software/Lineage Recovery/Titan Zero Universal Workspace Donors",
+          "file_id": "file_0000000091b08210ae731b974ecf2f97",
+          "sha256": "3acbf0a06dc91ecd61bc8796a167742849a93e05f8303c59e519feb6be3c2cf7",
+          "language": "JavaScript",
+          "inspection": "Actual ZIP SHA256 verified; representative source read; tests not executed; archive-level licence unknown.",
+          "source_paths": [
+            "titan-bos/src/providers/ollama-local-provider.js",
+            "titan-bos/src/providers/tests/titan-omni-provider-bridge.test.mjs"
+          ]
+        }
+      ],
+      "existing_supercharged": {
+        "paths": [
+          "server/workforce/runtime/model-provider.ts"
+        ],
+        "evidence": "Related issue #710; host tree checked, functional gap not verified."
+      },
+      "selected_canonical_implementation": null,
+      "assigned_agent": null,
+      "exclusive_claim": null,
+      "issue": null,
+      "related_issues": [
+        710
+      ],
+      "status": "DISCOVERED",
+      "selection": {
+        "stage": "PROVISIONAL_A1",
+        "priority": "medium",
+        "rationale": "Loopback Ollama endpoint, model inventory, health and bounded request pattern; device-only loopback semantics, no arbitrary server endpoint or unbounded response. Optional post-MVP.",
+        "pathway": "Potential native exception; no certified Fabric release; A2 verify rights and existing equivalent.",
+        "release_scope": "Optional additions post-MVP; no scope expansion.",
+        "next": "A2 verify exact host gap and license, dependencies, tests, and issue scope."
+      }
+    },
+    {
+      "id": "intelligence.scheduled.briefing",
+      "name": "Scheduled intelligence briefing preferences",
+      "description": "Recurring briefing prompt, interval, history and notifications; reuse canonical scheduler, budget and tenant policy, not Chrome alarm/storage or direct provider calls.",
+      "aliases": [],
+      "domain": "intelligence",
+      "donor_implementations": [
+        {
+          "archive": "Titan-Zero-Universal-Workspace-v3-Pass01-Canonical-Baseline-Reconvergence-FULL-CUMULATIVE.zip",
+          "location": "/MASTER Software/Lineage Recovery/Titan Zero Universal Workspace Donors",
+          "file_id": "file_0000000091b08210ae731b974ecf2f97",
+          "sha256": "3acbf0a06dc91ecd61bc8796a167742849a93e05f8303c59e519feb6be3c2cf7",
+          "language": "JavaScript",
+          "inspection": "Actual ZIP SHA256 verified; representative source read; tests not executed; archive-level licence unknown.",
+          "source_paths": [
+            "titan-bos/src/scheduled-intelligence/titan-scheduled-intelligence.mjs",
+            "titan-bos/src/scheduled-intelligence/tests/titan-scheduled-intelligence.test.mjs"
+          ]
+        }
+      ],
+      "existing_supercharged": {
+        "paths": [
+          "server/workforce/runtime/tenant-model-provider.ts"
+        ],
+        "evidence": "Related issue #724; host tree checked, functional gap not verified."
+      },
+      "selected_canonical_implementation": null,
+      "assigned_agent": null,
+      "exclusive_claim": null,
+      "issue": null,
+      "related_issues": [
+        724
+      ],
+      "status": "DISCOVERED",
+      "selection": {
+        "stage": "PROVISIONAL_A1",
+        "priority": "medium",
+        "rationale": "Recurring briefing prompt, interval, history and notifications; reuse canonical scheduler, budget and tenant policy, not Chrome alarm/storage or direct provider calls.",
+        "pathway": "Potential native exception; no certified Fabric release; A2 verify rights and existing equivalent.",
+        "release_scope": "Optional additions post-MVP; no scope expansion.",
+        "next": "A2 verify exact host gap and license, dependencies, tests, and issue scope."
+      }
+    },
+    {
+      "id": "interface.field.workflow-guide",
+      "name": "Role-aware field workflow guide",
+      "description": "Role-aware workflow steps and contextual shortcuts; adapt to canonical job lifecycle, accessibility and actual permissions; reference design only until ownership verified.",
+      "aliases": [],
+      "domain": "interface",
+      "donor_implementations": [
+        {
+          "archive": "fieldflow-main (1).zip",
+          "location": "/Google Drive/100GB Storage/Library Codebase Backups - Pass 2 - 2026-11-03",
+          "file_id": "external-gdrive:account:106564342764121692689:file:1O3y-oZ2yxllYica5Zs3HLpe2CFsLxHHI",
+          "sha256": "f9f196a8aa37afdcc1824079305bfa37f06057aa511ce20cc9168da69f13514c",
+          "language": "TypeScript/React",
+          "inspection": "Actual source prefix read; no tests; licence unknown; reference only pending rights review.",
+          "source_paths": [
+            "fieldflow-main/components/dashboard/WorkOrderWorkflowGuide.tsx"
+          ]
+        }
+      ],
+      "existing_supercharged": {
+        "paths": [],
+        "evidence": "Related issue #796; host tree checked, functional gap not verified."
+      },
+      "selected_canonical_implementation": null,
+      "assigned_agent": null,
+      "exclusive_claim": null,
+      "issue": null,
+      "related_issues": [
+        796
+      ],
+      "status": "DISCOVERED",
+      "selection": {
+        "stage": "PROVISIONAL_A1",
+        "priority": "medium",
+        "rationale": "Role-aware workflow steps and contextual shortcuts; adapt to canonical job lifecycle, accessibility and actual permissions; reference design only until ownership verified.",
+        "pathway": "Potential native exception; no certified Fabric release; A2 verify rights and existing equivalent.",
+        "release_scope": "Optional additions post-MVP; no scope expansion.",
+        "next": "A2 verify exact host gap and license, dependencies, tests, and issue scope."
+      }
+    },
+    {
+      "id": "interface.customer.search-select",
+      "name": "Customer selection with contextual creation",
+      "description": "Search customer choices by name/company/contact, quick-create callback. Check existing selector, accessibility, minimal data projection and server scoped search; no new CRM.",
+      "aliases": [],
+      "domain": "interface",
+      "donor_implementations": [
+        {
+          "archive": "fieldflow-main (1).zip",
+          "location": "/Google Drive/100GB Storage/Library Codebase Backups - Pass 2 - 2026-11-03",
+          "file_id": "external-gdrive:account:106564342764121692689:file:1O3y-oZ2yxllYica5Zs3HLpe2CFsLxHHI",
+          "sha256": "f9f196a8aa37afdcc1824079305bfa37f06057aa511ce20cc9168da69f13514c",
+          "language": "TypeScript/React",
+          "inspection": "Actual source prefix read; no tests; licence unknown; reference only pending rights review.",
+          "source_paths": [
+            "fieldflow-main/components/dashboard/SearchableCustomerSelect.tsx"
+          ]
+        }
+      ],
+      "existing_supercharged": {
+        "paths": [],
+        "evidence": "Related issue #614; host tree checked, functional gap not verified."
+      },
+      "selected_canonical_implementation": null,
+      "assigned_agent": null,
+      "exclusive_claim": null,
+      "issue": null,
+      "related_issues": [
+        614
+      ],
+      "status": "DISCOVERED",
+      "selection": {
+        "stage": "PROVISIONAL_A1",
+        "priority": "low",
+        "rationale": "Search customer choices by name/company/contact, quick-create callback. Check existing selector, accessibility, minimal data projection and server scoped search; no new CRM.",
+        "pathway": "Potential native exception; no certified Fabric release; A2 verify rights and existing equivalent.",
+        "release_scope": "Optional additions post-MVP; no scope expansion.",
+        "next": "A2 verify exact host gap and license, dependencies, tests, and issue scope."
       }
     }
   ]
