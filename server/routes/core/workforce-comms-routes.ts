@@ -17,6 +17,9 @@ import { withTenant, type TenantPool } from "../../infrastructure/database/tenan
 import { customerCountDefinition, readCustomerCount } from "../../intelligence/assistant-customer-read.ts";
 import { businessCountDefinition, readBusinessCount, JOB_COUNT_TOOL, OVERDUE_COUNT_TOOL } from "../../intelligence/assistant-business-read.ts";
 import { registerAssistantReadRoutes } from "./assistant-read-routes.ts";
+import { registerOverdueSettingsRoutes } from "./overdue-settings-routes.ts";
+import { createOverdueRollout, createOverdueTimezoneResolver } from "../../workforce/smart-tasks/overdue-rollout.ts";
+import { OVERDUE_SWEEP_JOB_ID } from "../../workforce/smart-tasks/overdue-sweep.ts";
 import { createDurableSuppressionList } from "../../modules/comms/suppression.ts";
 import { createPostgresSuppressionPersistence } from "../../modules/comms/suppression-postgres.ts";
 import { logAuditEvent } from "../../services/audit-log";
@@ -33,7 +36,22 @@ export async function registerWorkforceCommsRoutes(app: Express, deps: { commsAu
   const { commsAudit } = deps;
 
   await loadCatalogueAtStartup();
-  const workforce = await (await import("../../workforce/runtime/startup.ts")).startWorkforceRuntime();
+  const overdueRollout = createOverdueRollout();
+  const companyDb: SqlExecutor = {
+    async query(text, values) {
+      const result = await pool.query<Record<string, unknown>>(text, [...values]);
+      return { rows: result.rows, rowCount: result.rowCount };
+    },
+  };
+  const workforce = await (await import("../../workforce/runtime/startup.ts")).startWorkforceRuntime({
+    overdueSweep: { pool, companyDb, ...overdueRollout },
+  });
+  registerOverdueSettingsRoutes(app, {
+    pool, authenticate: authenticateToken as RequestHandler,
+    enabled: () => workforce.jobs.includes(OVERDUE_SWEEP_JOB_ID) && overdueRollout.enabled(),
+    authorize: async input => workforce.jobs.includes(OVERDUE_SWEEP_JOB_ID) && await overdueRollout.authorize(input),
+    timezone: createOverdueTimezoneResolver(pool),
+  });
   const assistantRegistry = workforce.runtime?.registry ?? null;
   if (assistantRegistry) {
     assistantRegistry.register(customerCountDefinition((companyId, signal) => withTenant(pool, companyId, async client => {
