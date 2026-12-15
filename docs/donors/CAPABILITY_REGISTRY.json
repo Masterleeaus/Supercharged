@@ -1102,10 +1102,10 @@
         ],
         "evidence": "Current tree path and related issue #801; exact functional equivalence not yet established."
       },
-      "selected_canonical_implementation": null,
+      "selected_canonical_implementation": "Read-only triage and grounded draft evidence; canonical inbox and send gate remain authority.",
       "assigned_agent": null,
       "exclusive_claim": null,
-      "issue": null,
+      "issue": 882,
       "related_issues": [
         801
       ],
@@ -1117,6 +1117,14 @@
         "pathway": "Native/manual exception candidate; Fabric catalogue bootstrap has no verified capabilities. A2 must justify pathway on issue.",
         "release_scope": "A2 verify existing scope; additions post-MVP",
         "next": "A2 deep compare, consolidate overlaps, validate licensing and dependencies; create/enrich issue only for verified gap."
+      },
+      "assessment": {
+        "stage": "A2_PREPARATION_READY",
+        "readiness": "isolated native preparation only; post-MVP activation after #473 GO",
+        "licence": "No donor copying until rights verified",
+        "fabric": "Native exception; catalogue bootstrap; no applicable released tool",
+        "date": "2026-12-16",
+        "evidence": "Actual originals read; combined 43/43 original care/skill tests passed; source limitations and foreign-child skill proof probe recorded"
       }
     },
     {
@@ -1144,10 +1152,10 @@
         ],
         "evidence": "Current tree path and related issue #801; exact functional equivalence not yet established."
       },
-      "selected_canonical_implementation": null,
+      "selected_canonical_implementation": "Neutral objective invitation eligibility and consent/dedupe; reject satisfaction-based review gating and process-local delivery ledger.",
       "assigned_agent": null,
       "exclusive_claim": null,
-      "issue": null,
+      "issue": 882,
       "related_issues": [
         801
       ],
@@ -1159,6 +1167,14 @@
         "pathway": "Native/manual exception candidate; Fabric catalogue bootstrap has no verified capabilities. A2 must justify pathway on issue.",
         "release_scope": "A2 verify existing scope; additions post-MVP",
         "next": "A2 deep compare, consolidate overlaps, validate licensing and dependencies; create/enrich issue only for verified gap."
+      },
+      "assessment": {
+        "stage": "A2_PREPARATION_READY",
+        "readiness": "isolated native preparation only; post-MVP activation after #473 GO",
+        "licence": "No donor copying until rights verified",
+        "fabric": "Native exception; catalogue bootstrap; no applicable released tool",
+        "date": "2026-12-16",
+        "evidence": "Actual originals read; combined 43/43 original care/skill tests passed; source limitations and foreign-child skill proof probe recorded"
       }
     },
     {
@@ -1237,10 +1253,10 @@
         ],
         "evidence": "Current tree path and related issue #706; exact functional equivalence not yet established."
       },
-      "selected_canonical_implementation": null,
+      "selected_canonical_implementation": "Reuse native local-time resolution; bounded recurrence/exception contract; reject fixed-UTC daily, month overflow and unchecked receipt sequence.",
       "assigned_agent": null,
       "exclusive_claim": null,
-      "issue": null,
+      "issue": 881,
       "related_issues": [
         706
       ],
@@ -1252,6 +1268,14 @@
         "pathway": "Native/manual exception candidate; Fabric catalogue bootstrap has no verified capabilities. A2 must justify pathway on issue.",
         "release_scope": "A2 verify existing scope; additions post-MVP",
         "next": "A2 deep compare, consolidate overlaps, validate licensing and dependencies; create/enrich issue only for verified gap."
+      },
+      "assessment": {
+        "stage": "A2_PREPARATION_READY",
+        "readiness": "isolated native preparation only; post-MVP activation after #473 GO",
+        "licence": "No donor copying until rights verified",
+        "fabric": "Native exception; catalogue bootstrap; no applicable released tool",
+        "date": "2026-12-16",
+        "evidence": "Actual implementation read; 4 targeted Node recurrence probes; inventory tests located not run"
       }
     },
     {
@@ -1279,12 +1303,13 @@
         ],
         "evidence": "Current tree path and related issue #724; exact functional equivalence not yet established."
       },
-      "selected_canonical_implementation": null,
+      "selected_canonical_implementation": "Strict scoped competency proof with canonical evidence, expiry and revocation; no heuristic scores or new registry.",
       "assigned_agent": null,
       "exclusive_claim": null,
-      "issue": null,
+      "issue": 883,
       "related_issues": [
-        724
+        724,
+        631
       ],
       "status": "DISCOVERED",
       "selection": {
@@ -1294,6 +1319,14 @@
         "pathway": "Native/manual exception candidate; Fabric catalogue bootstrap has no verified capabilities. A2 must justify pathway on issue.",
         "release_scope": "A2 verify existing scope; additions post-MVP",
         "next": "A2 deep compare, consolidate overlaps, validate licensing and dependencies; create/enrich issue only for verified gap."
+      },
+      "assessment": {
+        "stage": "A2_PREPARATION_READY",
+        "readiness": "isolated native preparation only; post-MVP activation after #473 GO",
+        "licence": "No donor copying until rights verified",
+        "fabric": "Native exception; catalogue bootstrap; no applicable released tool",
+        "date": "2026-12-16",
+        "evidence": "Actual originals read; combined 43/43 original care/skill tests passed; source limitations and foreign-child skill proof probe recorded"
       }
     },
     {
