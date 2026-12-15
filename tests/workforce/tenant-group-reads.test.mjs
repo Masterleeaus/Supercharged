@@ -72,10 +72,12 @@ test('every group read is wrapped and no group write is', async () => {
   assert.equal(b.runs.length, 0);
 });
 
-test('an invalid company id never opens a transaction', async () => {
+test('a missing company id never opens a transaction', async () => {
+  // withTenant itself also refuses a company id that is not a uuid, before it takes a connection.
   const b = binding(() => []);
   const defs = byId(createReadToolDefinitions(store, undefined, b));
-  await assert.rejects(defs['work_orders.list'].handler({}, ctx('not-a-company')));
+  await assert.rejects(defs['work_orders.list'].handler({}, ctx('')), /companyId is required/);
+  await assert.rejects(defs['work_orders.list'].handler({}, ctx(undefined)), /companyId is required/);
   assert.equal(b.runs.length, 0);
 });
 
