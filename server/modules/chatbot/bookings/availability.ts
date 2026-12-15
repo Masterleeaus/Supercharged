@@ -115,7 +115,11 @@ export function zonedWallTimeToInstant(
  * caller can check whether a requested time sits fully inside working hours. Returns [] when the
  * calendar has no availability (fail closed: no hours means no bookable time).
  */
-export function workingWindows(calendar: CalendarRecord, from: Date, to: Date): Interval[] {
+export function workingWindows(
+  calendar: Pick<CalendarRecord, "availability" | "timezone">,
+  from: Date,
+  to: Date,
+): Interval[] {
   if (!calendar.availability || to.getTime() <= from.getTime()) return [];
   const timezone = calendar.timezone;
   const fromWall = wallPartsOf(from, timezone);
@@ -143,6 +147,22 @@ export function workingWindows(calendar: CalendarRecord, from: Date, to: Date): 
     }
   }
   return windows;
+}
+
+/**
+ * The parts of a that also lie in b (#630): a calendar's hours narrowed to one staff member's own hours. Both lists
+ * come from workingWindows(), so each holds windows that do not overlap. The result keeps a's order.
+ */
+export function intersectWindows(a: Interval[], b: Interval[]): Interval[] {
+  const out: Interval[] = [];
+  for (const x of a) {
+    for (const y of b) {
+      const start = Math.max(x.start.getTime(), y.start.getTime());
+      const end = Math.min(x.end.getTime(), y.end.getTime());
+      if (start < end) out.push({ start: new Date(start), end: new Date(end) });
+    }
+  }
+  return out.sort((p, q) => p.start.getTime() - q.start.getTime());
 }
 
 /** True when [start, end) lies fully inside one working window. */

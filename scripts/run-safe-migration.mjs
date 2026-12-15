@@ -135,6 +135,8 @@ const MIGRATIONS = [
   // Issue #696: columns, tables and indexes the app reads that no earlier migration created on a fresh
   // database, plus row-level security for the sign-in tables that 0031 skipped because they had no company_id.
   { file: '0055_fresh_install_schema_parity.sql', required: true },
+  // Issue #630: staff weekly hours and time off.
+  { file: '0056_chatbot_booking_staff_hours.sql', required: true },
 ];
 
 const migrationPath = (file) => resolve(rootDir, 'migrations', file);

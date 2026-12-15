@@ -1,4 +1,5 @@
-// Migrations 0052 and 0053 (issue #630): the booking tables and the Scheduled booking fields, on real PostgreSQL.
+// Migrations 0052, 0053 and 0055 (issue #630): the booking tables, the Scheduled booking fields and staff hours and
+// time off, on real PostgreSQL.
 // Runs only against the disposable database built by scripts/tenant-postgres-prepare.mjs (CI job tenant-postgres).
 // Covers: chatbot_booking_calendars, chatbot_appointments, chatbot_booking_reminders, chatbot_booking_settings,
 // chatbot_booking_requests and chatbot_booking_holds, and the booking service on the Drizzle storage (repeat-request
@@ -15,6 +16,7 @@ import { createDrizzleBookingStorage } from '../../server/modules/chatbot/bookin
 const TABLES = [
   'chatbot_booking_requests', 'chatbot_booking_holds', 'chatbot_booking_reminders',
   'chatbot_appointments', 'chatbot_booking_settings', 'chatbot_booking_calendars',
+  'chatbot_booking_staff_time_off', 'chatbot_booking_staff_hours',
 ];
 const STAFF = 'booking-staff-1';
 const STAFF_B = 'booking-staff-b';
@@ -603,6 +605,154 @@ test('0053: applying it twice changes nothing, and the down file refuses while b
     c.release();
     await f.pool.query(`TRUNCATE ${TABLES.join(', ')} CASCADE`);
     await f.pool.query('DELETE FROM business_services');
+    await f.close();
+  }
+});
+
+/* ---------- 0056: staff weekly hours and time off ---------- */
+
+const TUESDAY_9_TO_5 = JSON.stringify({ tuesday: { enabled: true, start: '09:00', end: '17:00' } });
+
+test('0056: desk_app writes hours and time off only for active staff of its own company', { skip: !enabled }, async () => {
+  const f = await setup();
+  try {
+    const hours = (c, staff) => c.query(
+      `INSERT INTO chatbot_booking_staff_hours (company_id, staff_user_id, timezone, availability)
+       VALUES ($1, $2, 'Australia/Melbourne', $3::jsonb)`, [A, staff, TUESDAY_9_TO_5]);
+    const away = (c, staff, start = '2026-12-29T00:00:00Z', end = '2026-12-29T08:00:00Z') => c.query(
+      `INSERT INTO chatbot_booking_staff_time_off (company_id, staff_user_id, starts_at, ends_at) VALUES ($1, $2, $3, $4)`,
+      [A, staff, start, end]);
+    await asTenant(f.pool, A, async (c) => {
+      await hours(c, STAFF);
+      await away(c, STAFF);
+    });
+    for (const staff of [STAFF_B, STAFF_OFF]) {
+      await rejects(asTenant(f.pool, A, (c) => hours(c, staff)), '23514');
+      await rejects(asTenant(f.pool, A, (c) => away(c, staff)), '23514');
+    }
+    // The owner of a row never changes, and ranges and shapes are checked.
+    await rejects(asTenant(f.pool, A, async (c) => {
+      await hours(c, STAFF);
+      await c.query('UPDATE chatbot_booking_staff_hours SET staff_user_id = $1', [STAFF_OFF]);
+    }), '23514');
+    await rejects(asTenant(f.pool, A, async (c) => {
+      await away(c, STAFF);
+      await c.query('UPDATE chatbot_booking_staff_time_off SET company_id = $1', [B]);
+    }), '23514');
+    await rejects(asTenant(f.pool, A, (c) => away(c, STAFF, '2026-12-29T08:00:00Z', '2026-12-29T08:00:00Z')), '23514');
+    await rejects(asTenant(f.pool, A, (c) => away(c, STAFF, '2026-01-01T00:00:00Z', '2027-01-03T00:00:00Z')), '23514');
+    await rejects(asTenant(f.pool, A, (c) => c.query(
+      `INSERT INTO chatbot_booking_staff_hours (company_id, staff_user_id, timezone, availability)
+       VALUES ($1, $2, 'Australia/Melbourne', '[]'::jsonb)`, [A, STAFF])), '23514');
+  } finally {
+    await f.close();
+  }
+});
+
+test('0056: each company sees only its own staff hours and time off', { skip: !enabled }, async () => {
+  const f = await setup();
+  try {
+    await f.pool.query(
+      `INSERT INTO chatbot_booking_staff_hours (company_id, staff_user_id, timezone, availability)
+       VALUES ($1, $2, 'Australia/Melbourne', $3::jsonb)`, [A, STAFF, TUESDAY_9_TO_5]);
+    await f.pool.query(
+      `INSERT INTO chatbot_booking_staff_time_off (company_id, staff_user_id, starts_at, ends_at)
+       VALUES ($1, $2, '2026-12-29T00:00:00Z', '2026-12-29T08:00:00Z')`, [A, STAFF]);
+    const count = (c, table) => c.query(`SELECT count(*)::int AS n FROM ${table}`).then((r) => r.rows[0].n);
+    await asTenant(f.pool, B, async (c) => {
+      assert.equal(await count(c, 'chatbot_booking_staff_hours'), 0);
+      assert.equal(await count(c, 'chatbot_booking_staff_time_off'), 0);
+      const del = await c.query('DELETE FROM chatbot_booking_staff_time_off');
+      assert.equal(del.rowCount, 0);
+    });
+    await asTenant(f.pool, A, async (c) => {
+      assert.equal(await count(c, 'chatbot_booking_staff_hours'), 1);
+      assert.equal(await count(c, 'chatbot_booking_staff_time_off'), 1);
+    });
+  } finally {
+    await f.close();
+  }
+});
+
+test('0056 service: staff hours and time off shape availability and bookings on the Drizzle storage', { skip: !enabled }, async () => {
+  const f = await serviceSetup();
+  try {
+    const cal = await serviceCalendar(f.service);
+    // T1 is 12:00 on Tuesday 15 December in Melbourne; 07:00Z is 18:00.
+    const evening = ['2026-12-15T07:00:00.000Z', '2026-12-15T08:00:00.000Z'];
+    const first = await f.service.setStaffHours(A, STAFF, { timezone: 'Australia/Melbourne', availability: JSON.parse(TUESDAY_9_TO_5) });
+    assert.equal(first.version, 1);
+    const second = await f.service.setStaffHours(A, STAFF, { timezone: 'Australia/Melbourne', availability: JSON.parse(TUESDAY_9_TO_5) }, { expectedVersion: 1 });
+    assert.equal(second.version, 2);
+    await rejectsStatus(f.service.setStaffHours(A, STAFF, { timezone: 'Australia/Melbourne', availability: {} }, { expectedVersion: 1 }), 409);
+    assert.equal((await f.service.getStaffHours(A, STAFF)).version, 2);
+
+    await rejectsStatus(f.service.book(A, { ...body(cal.id, ...evening), staff_user_id: STAFF }), 422);
+    const range = { from: '2026-12-14T13:00:00.000Z', to: '2026-12-15T13:00:00.000Z', duration_minutes: 60 };
+    const free = await f.service.getAvailability(A, cal.id, { ...range, staff_user_id: STAFF });
+    assert.equal(free.slots[0].start, '2026-12-14T22:00:00.000Z');
+    assert.equal(free.slots.at(-1).start, '2026-12-15T05:00:00.000Z');
+
+    const { timeOff } = await f.service.addTimeOff(A, STAFF, { starts_at: T1, ends_at: T3, reason: 'Training' });
+    await rejectsStatus(f.service.book(A, { ...body(cal.id, T2, T3), staff_user_id: STAFF }), 422);
+    const after = await f.service.getAvailability(A, cal.id, { ...range, staff_user_id: STAFF });
+    assert.ok(!after.slots.some((s) => s.start === T1 || s.start === T2));
+    assert.equal((await f.service.listTimeOff(B, STAFF, range)).length, 0);
+    assert.equal(await f.service.removeTimeOff(B, STAFF, timeOff.id), false);
+    assert.equal(await f.service.removeTimeOff(A, STAFF, timeOff.id), true);
+    await f.service.book(A, { ...body(cal.id, T2, T3), staff_user_id: STAFF });
+    assert.equal(await f.service.clearStaffHours(A, STAFF), true);
+    await f.service.book(A, { ...body(cal.id, ...evening), staff_user_id: STAFF });
+  } finally {
+    await f.close();
+  }
+});
+
+test('0056 service: time off and a booking racing for the same hour never both slip through', { skip: !enabled }, async () => {
+  const f = await serviceSetup();
+  try {
+    const cal = await serviceCalendar(f.service);
+    for (let round = 0; round < 5; round += 1) {
+      const start = new Date(Date.parse(T1) + round * 24 * 3_600_000);
+      const end = new Date(start.getTime() + 3_600_000);
+      const [away, booked] = await Promise.allSettled([
+        f.service.addTimeOff(A, STAFF, { starts_at: start.toISOString(), ends_at: end.toISOString() }),
+        f.service.book(A, { ...body(cal.id, start.toISOString(), end.toISOString()), staff_user_id: STAFF }),
+      ]);
+      assert.equal(away.status, 'fulfilled');
+      if (booked.status === 'fulfilled') {
+        // The booking landed first, so the time off reports it for the owner to move.
+        assert.deepEqual(away.value.overlappingBookings.map((b) => b.id), [booked.value.id]);
+      } else {
+        assert.ok([409, 422].includes(booked.reason.status), `unexpected ${booked.reason.status}`);
+        assert.deepEqual(away.value.overlappingBookings, []);
+      }
+    }
+  } finally {
+    await f.close();
+  }
+});
+
+test('0056: applying it twice changes nothing, and the down file refuses while rows are stored', { skip: !enabled }, async () => {
+  const f = await setup();
+  const c = await f.pool.connect();
+  try {
+    const up = readFileSync(new URL('../../migrations/0056_chatbot_booking_staff_hours.sql', import.meta.url), 'utf8');
+    await c.query(up);
+    const { rows: policies } = await f.pool.query(
+      `SELECT count(*)::int AS n FROM pg_policies
+       WHERE tablename IN ('chatbot_booking_staff_hours', 'chatbot_booking_staff_time_off') AND policyname LIKE '%_tenant_boundary'`);
+    assert.equal(policies[0].n, 2);
+    await f.pool.query(
+      `INSERT INTO chatbot_booking_staff_time_off (company_id, staff_user_id, starts_at, ends_at)
+       VALUES ($1, $2, '2026-12-29T00:00:00Z', '2026-12-29T08:00:00Z')`, [A, STAFF]);
+    const down = readFileSync(new URL('../../migrations/0056_chatbot_booking_staff_hours.down.sql', import.meta.url), 'utf8');
+    await rejects(c.query(down), '55000');
+    await c.query('ROLLBACK');
+    const { rows } = await f.pool.query(`SELECT to_regclass('public.chatbot_booking_staff_time_off') IS NOT NULL AS kept`);
+    assert.equal(rows[0].kept, true);
+  } finally {
+    c.release();
     await f.close();
   }
 });

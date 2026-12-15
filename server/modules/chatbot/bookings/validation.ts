@@ -10,6 +10,7 @@ import {
   WEEKDAYS,
   type NewCalendar,
   type NewReminder,
+  type NewStaffHours,
   type ReminderChannel,
   type WeeklyAvailability,
 } from "./types.ts";
@@ -365,4 +366,64 @@ export function validateReason(value: unknown): string | null {
     throw new BookingValidationError(["reason must be a string of at most 500 characters"]);
   }
   return value.trim();
+}
+
+/** A staff member's users.id (#630), as in an availability query. */
+export function validateStaffUserId(value: unknown): string {
+  if (typeof value !== "string" || !STAFF_ID_RE.test(value)) {
+    throw new BookingValidationError(["staff_user_id is not a valid id"]);
+  }
+  return value;
+}
+
+/** Id of one time off entry (#630). */
+export function validateTimeOffId(value: unknown): string {
+  if (typeof value !== "string" || !UUID_RE.test(value)) {
+    throw new BookingValidationError(["time off id must be a UUID"]);
+  }
+  return value.toLowerCase();
+}
+
+/**
+ * A staff member's weekly hours (#630, migration 0055): a timezone and the same weekly JSON a calendar takes. Both are
+ * required. A day left out, or switched off, offers no time with that person.
+ */
+export function validateStaffHoursInput(input: unknown): NewStaffHours {
+  const issues: string[] = [];
+  const obj = asObject(input, issues, "staff hours");
+  if (!obj) throwIfIssues(issues);
+  const body = obj as Obj;
+  rejectUnknownKeys(body, ["timezone", "availability"], issues);
+  const timezone = readText(body, "timezone", 64, issues, true) ?? "";
+  if (timezone && !isValidTimezone(timezone)) issues.push("timezone must be an IANA timezone");
+  if (body.availability === undefined || body.availability === null) issues.push("availability is required");
+  const availability = validateWeeklyAvailability(body.availability, issues);
+  throwIfIssues(issues);
+  return { timezone, availability: availability ?? {} };
+}
+
+export const MAX_TIME_OFF_DAYS = 366;
+
+export interface TimeOffInput {
+  startsAt: Date;
+  endsAt: Date;
+  reason: string | null;
+}
+
+/** One time off entry (#630): starts_at and ends_at as ISO instants, at most a year apart, and an optional reason. */
+export function validateTimeOffInput(input: unknown): TimeOffInput {
+  const issues: string[] = [];
+  const obj = asObject(input, issues, "time off");
+  if (!obj) throwIfIssues(issues);
+  const body = obj as Obj;
+  rejectUnknownKeys(body, ["starts_at", "ends_at", "reason"], issues);
+  const startsAt = readInstant(body, "starts_at", issues);
+  const endsAt = readInstant(body, "ends_at", issues);
+  if (startsAt && endsAt) {
+    const spanMs = endsAt.getTime() - startsAt.getTime();
+    if (spanMs <= 0) issues.push("ends_at must be after starts_at");
+    else if (spanMs > MAX_TIME_OFF_DAYS * 24 * 60 * 60 * 1000) issues.push(`time off must be at most ${MAX_TIME_OFF_DAYS} days`);
+  }
+  throwIfIssues(issues);
+  return { startsAt: startsAt as Date, endsAt: endsAt as Date, reason: validateReason(body.reason) };
 }

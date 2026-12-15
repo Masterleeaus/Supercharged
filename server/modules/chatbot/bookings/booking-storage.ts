@@ -22,13 +22,18 @@ import type {
   NewAppointment,
   NewCalendar,
   NewReminder,
+  NewStaffHours,
+  NewTimeOff,
   ReminderRecord,
+  StaffHoursRecord,
+  TimeOffRecord,
 } from "./types.ts";
 
 /**
  * Guard for a confirmed-slot check. The calendar must match, and the buffer applies to the new interval. With
  * staffUserId set, the staff member must also be free across every calendar of the company (#630), with the same
- * buffer. For a status change or a move, storage reads the staff member from the stored row, not from the guard.
+ * buffer, and their time off (#630, migration 0055) blocks the slot too. For a status change or a move, storage reads
+ * the staff member from the stored row, not from the guard.
  */
 export interface OverlapGuard {
   calendarId: string;
@@ -90,6 +95,10 @@ export interface RescheduleChange {
   request?: BookingRequestEntry | null;
 }
 
+export type SaveStaffHoursResult =
+  | { ok: true; record: StaffHoursRecord }
+  | { ok: false; reason: "version_conflict" };
+
 export type RescheduleResult =
   | { ok: true; record: AppointmentRecord }
   | { ok: false; reason: "not_found" | "stale" | "overlap" | "duplicate_request" | "visit_review" | "visit_busy" };
@@ -150,6 +159,31 @@ export interface BookingStorage {
   /** True when the user is an active, undeleted member of the company (#630). */
   isActiveStaff(companyId: string, userId: string): Promise<boolean>;
 
+  /** The staff member's own weekly hours, or null when only the calendar's hours apply (#630, migration 0055). */
+  findStaffHours(companyId: string, staffUserId: string): Promise<StaffHoursRecord | null>;
+  /**
+   * Stores the staff member's weekly hours and raises the version. With expectedVersion, only while the stored row
+   * still has that version (a missing row is a conflict too). Without it, the hours are written whatever is stored.
+   */
+  saveStaffHours(
+    companyId: string,
+    staffUserId: string,
+    input: NewStaffHours,
+    expectedVersion: number | undefined,
+    now: Date,
+  ): Promise<SaveStaffHoursResult>;
+  /** Removes the staff member's own hours, so only the calendar's apply again. False when none were stored. */
+  deleteStaffHours(companyId: string, staffUserId: string): Promise<boolean>;
+  /** The staff member's time off overlapping [from, to), earliest first. */
+  listTimeOff(companyId: string, staffUserId: string, range: { from: Date; to: Date }): Promise<TimeOffRecord[]>;
+  /**
+   * Adds time off. Taken under the same per-staff lock as a booking, so a booking and the time off that covers it
+   * never both slip through. Existing bookings are left as they are.
+   */
+  insertTimeOff(companyId: string, input: NewTimeOff, now: Date): Promise<TimeOffRecord>;
+  /** False when no such time off belongs to this staff member in the company. */
+  deleteTimeOff(companyId: string, staffUserId: string, id: string): Promise<boolean>;
+
   /** Returns null when the appointment does not belong to companyId. */
   insertReminder(companyId: string, input: NewReminder, now: Date): Promise<ReminderRecord | null>;
   listReminders(companyId: string, appointmentId: string): Promise<ReminderRecord[]>;
@@ -176,6 +210,9 @@ export function createMemoryBookingStorage(seed: MemoryBookingSeed = {}): Bookin
   const calendars = new Map<string, Map<string, CalendarRecord>>();
   const appointments = new Map<string, Map<string, AppointmentRecord>>();
   const reminders = new Map<string, Map<string, ReminderRecord>>();
+  // Staff hours are keyed by staff user id, time off by its own id, both inside the company bucket.
+  const staffHours = new Map<string, Map<string, StaffHoursRecord>>();
+  const timeOff = new Map<string, Map<string, TimeOffRecord>>();
   const requests = new Map<string, Map<string, StoredBookingRequest>>();
   const requestKey = (operation: string, actor: string, key: string) => `${operation}\u0000${actor}\u0000${key}`;
   /** True when the entry is new. Check before any change, so a duplicate leaves nothing half done. */
@@ -200,7 +237,10 @@ export function createMemoryBookingStorage(seed: MemoryBookingSeed = {}): Bookin
   const readBucket = <T>(store: Map<string, Map<string, T>>, companyId: string): Map<string, T> =>
     store.get(companyId) ?? new Map<string, T>();
 
-  /** Calendar conflict, or (with a staff member) a conflict for that person on any calendar of the company. */
+  /**
+   * Calendar conflict, or (with a staff member) a conflict for that person on any calendar of the company, or with
+   * their time off.
+   */
   const conflictsWithConfirmed = (
     companyId: string,
     guard: OverlapGuard,
@@ -213,7 +253,13 @@ export function createMemoryBookingStorage(seed: MemoryBookingSeed = {}): Bookin
         a.status === "confirmed" &&
         (a.calendarId === guard.calendarId || (staffUserId !== null && a.staffUserId === staffUserId)) &&
         intervalsConflict(a.startsAt, a.endsAt, guard.startsAt, guard.endsAt, guard.bufferMs),
-    );
+    ) ||
+    (staffUserId !== null &&
+      [...readBucket(timeOff, companyId).values()].some(
+        (off) =>
+          off.staffUserId === staffUserId &&
+          intervalsConflict(off.startsAt, off.endsAt, guard.startsAt, guard.endsAt, guard.bufferMs),
+      ));
 
   return {
     async insertCalendar(companyId, input, now) {
@@ -361,6 +407,68 @@ export function createMemoryBookingStorage(seed: MemoryBookingSeed = {}): Bookin
 
     async isActiveStaff(companyId, userId) {
       return staff.has(`${requireCompanyId(companyId)}\u0000${userId}`);
+    },
+
+    async findStaffHours(companyId, staffUserId) {
+      const row = readBucket(staffHours, requireCompanyId(companyId)).get(staffUserId);
+      return row ? copy(row) : null;
+    },
+
+    async saveStaffHours(companyId, staffUserId, input, expectedVersion, now) {
+      const scope = requireCompanyId(companyId);
+      const rows = bucket(staffHours, scope);
+      const current = rows.get(staffUserId);
+      if (expectedVersion !== undefined && current?.version !== expectedVersion) {
+        return { ok: false, reason: "version_conflict" };
+      }
+      const record: StaffHoursRecord = {
+        companyId: scope,
+        staffUserId,
+        timezone: input.timezone,
+        availability: copy(input.availability),
+        version: (current?.version ?? 0) + 1,
+        createdAt: current?.createdAt ?? now,
+        updatedAt: now,
+      };
+      rows.set(staffUserId, record);
+      return { ok: true, record: copy(record) };
+    },
+
+    async deleteStaffHours(companyId, staffUserId) {
+      return readBucket(staffHours, requireCompanyId(companyId)).delete(staffUserId);
+    },
+
+    async listTimeOff(companyId, staffUserId, range) {
+      return [...readBucket(timeOff, requireCompanyId(companyId)).values()]
+        .filter(
+          (off) =>
+            off.staffUserId === staffUserId &&
+            off.startsAt.getTime() < range.to.getTime() &&
+            off.endsAt.getTime() > range.from.getTime(),
+        )
+        .sort((x, y) => x.startsAt.getTime() - y.startsAt.getTime())
+        .map(copy);
+    },
+
+    async insertTimeOff(companyId, input, now) {
+      const scope = requireCompanyId(companyId);
+      const record: TimeOffRecord = {
+        id: randomUUID(),
+        companyId: scope,
+        staffUserId: input.staffUserId,
+        startsAt: input.startsAt,
+        endsAt: input.endsAt,
+        reason: input.reason,
+        createdAt: now,
+      };
+      bucket(timeOff, scope).set(record.id, record);
+      return copy(record);
+    },
+
+    async deleteTimeOff(companyId, staffUserId, id) {
+      const rows = readBucket(timeOff, requireCompanyId(companyId));
+      if (rows.get(id)?.staffUserId !== staffUserId) return false;
+      return rows.delete(id);
     },
 
     async insertReminder(companyId, input, now) {
