@@ -22,7 +22,7 @@ import { AiRuntimeError } from '../../services/ai-runtime/types.ts';
 import type { ApprovalServiceLike } from '../../modules/approvals/approval-gate-adapter.ts';
 import type { RoleCatalogue } from '../catalogue/loader.ts';
 import { getActiveCatalogue } from '../catalogue/startup.ts';
-import type { ReadStore } from '../tools/read-handlers.ts';
+import type { ReadStore, TenantReadBinding } from '../tools/read-handlers.ts';
 import type { TenantPool } from '../../infrastructure/database/tenant-context.ts';
 import { composeWorkforceRuntime, setActiveWorkforceRuntime, type ControlSource, type WorkforceRuntime } from './compose.ts';
 import { NIGHTLY_JOB_ID, scheduleReconciliation, type ReconcileFn } from './reconcile-schedule.ts';
@@ -102,9 +102,9 @@ async function pgStores(): Promise<{ store: RunStore; retentionStore: RetentionS
 }
 
 /**
- * The production read store: invoice and payment reads on the canonical records, tenant-pinned per call over the
- * app pool. Booking reads stay unavailable until they move to canonical records too. Falls back to the unavailable
- * store when the database module cannot load, so read tools fail closed.
+ * The production read store: invoice, payment and booking reads on the canonical records, tenant-pinned per call
+ * over the app pool. Falls back to the unavailable store when the database module cannot load, so read tools fail
+ * closed.
  */
 async function readStoreDefault(): Promise<ReadStore> {
   const unavailable = createUnavailableReadStore();
@@ -116,6 +116,37 @@ async function readStoreDefault(): Promise<ReadStore> {
     return createCanonicalFinanceReadStore({ pool: tenantPool, bookings: createCanonicalBookingReads({ pool: tenantPool }) });
   } catch {
     return unavailable;
+  }
+}
+
+/**
+ * The production binding for handler-group reads (groups 00 to 04): each call runs in its own withTenant transaction
+ * on the restricted desk_app role over the app pool. Undefined when the database module cannot load, so those reads
+ * keep refusing.
+ */
+async function tenantReadsDefault(): Promise<TenantReadBinding | undefined> {
+  try {
+    const { pool } = await import('../../db.ts');
+    const { withTenant } = await import('../../infrastructure/database/tenant-context.ts');
+    const tenantPool = pool as unknown as TenantPool;
+    return {
+      run: (companyId, work) =>
+        withTenant(
+          tenantPool,
+          companyId,
+          (client) =>
+            work({
+              async query(text, values) {
+                const result = await client.query<Record<string, unknown>>(text, [...values]);
+                // Reads only: the row count is the number of rows returned.
+                return { rows: result.rows, rowCount: result.rows.length };
+              },
+            }),
+          { appRole: 'desk_app' },
+        ),
+    };
+  } catch {
+    return undefined;
   }
 }
 
@@ -199,6 +230,8 @@ export async function startWorkforceRuntime(deps: WorkforceStartupDeps = {}): Pr
         approvalService,
         // Only the production path (no injected run store) gets database reads; injected stores keep reads unavailable.
         readStore: deps.readStore ?? (deps.store === undefined ? await readStoreDefault() : createUnavailableReadStore()),
+        // Handler-group reads get a tenant-pinned executor on the production path only, as above.
+        tenantReads: deps.store === undefined ? await tenantReadsDefault() : undefined,
         redact: redactForAudit,
         controls,
         now,
