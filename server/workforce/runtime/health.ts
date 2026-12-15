@@ -1,6 +1,6 @@
 /**
  * Health report for the workforce runtime. Each dependency gets its own status, and the overall status is
- * ready only when every dependency is ready. The model is never ready in this build, so overall is never ready.
+ * ready only when every dependency is configured. This is configuration health, not proof of provider reachability.
  *
  * The check reads only what the runtime already holds. It makes no database or network call.
  */
@@ -16,7 +16,7 @@ export interface RuntimeHealth {
     catalogue: DependencyStatus;
     approvals: DependencyStatus;
     policy: DependencyStatus;
-    model: 'NOT CONFIGURED';
+    model: 'NOT CONFIGURED' | 'CONFIGURED';
     identity: DependencyStatus;
   };
 }
@@ -39,12 +39,11 @@ export function runtimeHealth(runtime: WorkforceRuntime | null): RuntimeHealth {
     catalogue: status(runtime !== null && runtime.catalogue instanceof Map && runtime.catalogue.size > 0),
     approvals: status(runtime !== null && hasMethods(runtime.gate, GATE_METHODS)),
     policy: status(runtime !== null && typeof runtime.policyEvaluator === 'function'),
-    // No model provider exists in this build. This entry is fixed and never ready.
-    model: 'NOT CONFIGURED',
+    model: runtime?.model?.version === 'workforce-model-v1' && typeof runtime.model.model === 'string' && runtime.model.model.length > 0 ? 'CONFIGURED' : 'NOT CONFIGURED',
     identity: status(runtime !== null && runtime.companyScope !== null),
   };
 
-  const modelReady = false;
+  const modelReady = dependencies.model === 'CONFIGURED';
   const allReady =
     dependencies.store === 'ready' &&
     dependencies.catalogue === 'ready' &&

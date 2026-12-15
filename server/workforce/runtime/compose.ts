@@ -3,9 +3,9 @@
  * injected dependencies and fails closed: a missing store, catalogue, approval service, read store or
  * redactor throws at startup, so a half-built runtime is never returned.
  *
- * No model provider exists in this build. The runtime reports model NOT CONFIGURED (see health.ts), and
- * its engine refuses startRun, because a run cannot progress without a model. No database, network or
- * environment access happens here. Every dependency is passed in by the caller.
+ * A trusted, tenant-pinned priced model configuration enables a single-turn text draft through startRun.
+ * Without it, or when a legacy spend ledger would create competing authority, model execution is disabled.
+ * No database or network access occurs at composition; every dependency is supplied by the caller.
  *
  * Optional controls, budgets and company policy are passed through to the run engine and tool registry.
  * An absent dependency means that check does not run, as before. A roster, when given, seeds the controls
@@ -26,12 +26,14 @@ import { createApprovalGate, type ApprovalServiceLike } from '../../modules/appr
 import { evaluatePolicy, type CompanyPolicy } from '../../modules/approvals/policy-evaluator.ts';
 import type { RoleCatalogue } from '../catalogue/loader.ts';
 import { registerReadTools, type ReadStore } from '../tools/read-handlers.ts';
-import { createRunEngine, type RunEngine, type RunResult } from './run.ts';
+import { createRunEngine, type RunEngine, type RunRecord, type RunResult } from './run.ts';
+import { createTenantModelProvider, type TenantModelDeps } from './tenant-model-provider.ts';
+import type { ModelFailure, ModelProvider, ModelResult } from './model-provider.ts';
 import { createTelemetry, withRunTelemetry, type Telemetry } from '../../infrastructure/telemetry/index.ts';
 import { createToolRegistry, type ApprovalGate, type Redactor, type ToolRegistry } from './tool-registry.ts';
 import type { AuditSink, RunStore } from './store.ts';
 import type { BudgetLedger } from './budgets.ts';
-import { createControlState, seedControls, type ControlState, type RosterSeed } from './controls.ts';
+import { canStartWork, createControlState, isRunStopped, seedControls, type ControlState, type RosterSeed } from './controls.ts';
 import { recoverInterruptedRuns } from './recovery.ts';
 
 export type PolicyEvaluator = typeof evaluatePolicy;
@@ -84,6 +86,8 @@ export interface WorkforceRuntimeDeps {
   onRunFinished?: (companyId: string, runId: string) => unknown;
   /** Optional. Run start, finish and failure spans (issue #381). Absent: no spans are emitted. */
   telemetry?: Telemetry;
+  /** Internal server configuration; authorize must verify the persisted actor/run/consent and current entitlement. */
+  modelDraft?: Omit<TenantModelDeps, 'companyId'> & { env: Record<string, string | undefined> };
 }
 
 export interface ModelRefusal {
@@ -99,10 +103,12 @@ export interface RosterRefusal {
   run: null;
 }
 
-/** The run engine as the runtime exposes it. startRun is replaced: no run can start without a model. handoff may refuse on the roster. */
-// beginModelTurn is internal to the run engine: compose does not expose it, so it is omitted from this type.
-export interface WorkforceEngine extends Omit<RunEngine, 'startRun' | 'handoff' | 'beginModelTurn'> {
-  startRun(companyId: unknown, runId: string): Promise<ModelRefusal>;
+export interface ModelDraftInput { system: string; prompt: string; maxOutputTokens: number }
+export type ModelRunResult = RunResult | { ok: false; reason: ModelFailure | 'model_not_configured' | 'model_input_required' | 'model_run_not_supported' | 'model_authorization_denied'; run: RunRecord | null };
+
+/** startRun accepts an explicitly prepared text-only draft; lower-level model settlement stays internal. */
+export interface WorkforceEngine extends Omit<RunEngine, 'startRun' | 'handoff' | 'beginModelTurn' | 'finishPricedDraft'> {
+  startRun(companyId: unknown, runId: string, input?: ModelDraftInput): Promise<ModelRunResult>;
   handoff(companyId: unknown, runId: string, input: { actor: unknown; toRole: string }): Promise<RunResult | RosterRefusal>;
 }
 
@@ -116,8 +122,8 @@ export interface WorkforceRuntime {
   engine: WorkforceEngine;
   /** The controls source passed to the engine, or null when none was given and no roster seeded one. */
   controls: ControlSource | null;
-  /** Always null in this build. A model provider would be injected here. */
-  model: null;
+  /** Configuration metadata only. No transport callable is exposed to consumers. */
+  model: Readonly<Pick<ModelProvider, 'version' | 'model'>> | null;
 }
 
 const REQUIRED_STORE_METHODS = ['insertRun', 'updateRun', 'getRun', 'listRuns', 'appendAudit', 'listAudit'] as const;
@@ -180,6 +186,10 @@ export function composeWorkforceRuntime(deps: WorkforceRuntimeDeps): WorkforceRu
   requireDep(deps.redact, 'a redactor');
 
   const scoped = deps.companyScope === undefined ? null : tryCompanyId(deps.companyScope);
+  const modelConfig = deps.modelDraft;
+  // Model drafts use the priced ledger alone. Never silently bypass or double
+  // charge an existing legacy tool/spend budget. Mixed-mode runs stay disabled.
+  const configuredModel = scoped && modelConfig && !deps.budgets ? createTenantModelProvider(modelConfig.env, { ...modelConfig, companyId: scoped }) : null;
 
   let controls: ControlSource | null = deps.controls ?? null;
   if (deps.roster !== undefined) {
@@ -252,6 +262,83 @@ export function composeWorkforceRuntime(deps: WorkforceRuntimeDeps): WorkforceRu
       return result;
     };
 
+  async function startDraft(companyId: unknown, runId: string, input?: ModelDraftInput): Promise<ModelRunResult> {
+    if (!configuredModel || !modelConfig || scoped === null) return { ok: false, reason: 'model_not_configured', run: null };
+    if (companyId !== scoped || typeof runId !== 'string' ||
+        !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(runId)) {
+      return { ok: false, reason: 'model_authorization_denied', run: null };
+    }
+    if (!input || typeof input !== 'object' || ![Object.prototype,null].includes(Object.getPrototypeOf(input)) ||
+        Reflect.ownKeys(input).length !== 3) return { ok: false, reason: 'model_input_required', run: null };
+    const system = Object.getOwnPropertyDescriptor(input,'system');
+    const prompt = Object.getOwnPropertyDescriptor(input,'prompt');
+    const limit = Object.getOwnPropertyDescriptor(input,'maxOutputTokens');
+    if (!system || !('value' in system) || typeof system.value !== 'string' ||
+        !prompt || !('value' in prompt) || typeof prompt.value !== 'string' || !prompt.value.trim() ||
+        !limit || !('value' in limit) || !Number.isSafeInteger(limit.value) || limit.value < 1 || limit.value > 2048) {
+      return { ok: false, reason: 'invalid_input', run: null };
+    }
+    const request = { companyId:scoped, runId, callId:runId, system:system.value as string, prompt:prompt.value as string, maxOutputTokens:limit.value as number };
+    // The persisted run UUID is the one logical call id. No client turn id,
+    // random replay id or additional call record can grant another dispatch.
+    const allowed = async (run: RunRecord): Promise<boolean> => {
+      try {
+        if (controls) {
+          const state = controls.state();
+          if (isRunStopped(state,runId,scoped)) return false;
+          const agents = rosterAgents(scoped,run.team.coordinator);
+          if (agents.length !== 1 || !canStartWork(state,scoped,agents[0]).allowed) return false;
+        }
+        return (await modelConfig.authorize(scoped,runId,runId)) === true;
+      } catch { return false; }
+    };
+    try {
+      await ready(scoped);
+      const queued = await engineCore.getRun(scoped,runId);
+      if (!queued || queued.companyId !== scoped || !(await allowed(queued))) return { ok: false, reason: 'model_authorization_denied', run: null };
+      if (queued.status !== 'queued') return { ok: false, reason: 'run_not_queued', run: queued };
+      if (queued.budget.maxToolCalls !== 0 || queued.budget.toolCalls !== 0 || queued.budget.tokensUsed !== 0 ||
+          !Number.isSafeInteger(queued.budget.maxTokens) || queued.budget.maxTokens < 1 ||
+          queued.path.length !== 1 || queued.path[0] !== queued.team.coordinator ||
+          queued.delegations.length !== 0 || queued.pendingApproval !== null) {
+        return { ok: false, reason: 'model_run_not_supported', run: null };
+      }
+      let activeVersion: number | null = null;
+      const liveAuthorized = async (co: string, id: string, call: string): Promise<boolean> => {
+        if (co !== scoped || id !== runId || call !== runId || activeVersion === null) return false;
+        const current = await engineCore.getRun(scoped,runId);
+        return !!current && current.companyId === scoped && current.status === 'running' &&
+          current.version === activeVersion && await allowed(current);
+      };
+      const provider = createTenantModelProvider(modelConfig.env,{
+        ...modelConfig, companyId:scoped, authorize:liveAuthorized,
+        policy:{...modelConfig.policy,maxRunTokens:Math.min(modelConfig.policy.maxRunTokens,queued.budget.maxTokens)},
+      });
+      if (!provider) return { ok: false, reason: 'model_not_configured', run: null };
+      const started = await engineCore.startRun(scoped,runId);
+      if (!started.ok) return started;
+      activeVersion = started.run.version;
+      const headroom = await engineCore.beginModelTurn(scoped,runId);
+      if (!headroom.ok) return headroom;
+      if (headroom.run.version !== activeVersion) return { ok: false, reason: 'outcome_uncertain', run: null };
+      let result: ModelResult;
+      try {
+        result = await provider.complete(request);
+        if (result.ok && !(await liveAuthorized(scoped,runId,runId))) result = { ok:false,reason:'unavailable' };
+      } catch { result = { ok:false,reason:'unavailable' }; }
+      const ended = await engineCore.finishPricedDraft(scoped,runId,activeVersion,
+        result.ok === true ? {ok:true,tokens:result.usage.totalTokens} : {ok:false,reason:result.reason});
+      notifyFinished(scoped,runId,ended);
+      if (!ended.ok) return ended;
+      if (result.ok === false) return { ok:false,reason:result.reason,run:ended.run };
+      return { ok:true,run:ended.run,detail:{draft:result.text,usage:result.usage} };
+    } catch {
+      // A lost commit response or a competing run change cannot authorize replay
+      // or delivery of uncommitted model text. The durable ledger retains usage.
+      return {ok:false,reason:'outcome_uncertain',run:null};
+    }
+  }
+
   const engine: WorkforceEngine = {
     createRun: gated(engineCore.createRun),
     getRun: gated(engineCore.getRun),
@@ -272,9 +359,7 @@ export function composeWorkforceRuntime(deps: WorkforceRuntimeDeps): WorkforceRu
       }
       return engineCore.handoff(companyId, runId, input);
     },
-    async startRun(): Promise<ModelRefusal> {
-      return { ok: false, reason: 'model_not_configured', run: null };
-    },
+    startRun: startDraft,
   };
 
   return {
@@ -286,7 +371,7 @@ export function composeWorkforceRuntime(deps: WorkforceRuntimeDeps): WorkforceRu
     policyEvaluator: deps.policyEvaluator ?? evaluatePolicy,
     engine,
     controls,
-    model: null,
+    model: configuredModel ? Object.freeze({model:configuredModel.model,version:configuredModel.version}) : null,
   };
 }
 
