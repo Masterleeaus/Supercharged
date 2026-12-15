@@ -23,6 +23,7 @@ import type { ApprovalServiceLike } from '../../modules/approvals/approval-gate-
 import type { RoleCatalogue } from '../catalogue/loader.ts';
 import { getActiveCatalogue } from '../catalogue/startup.ts';
 import type { ReadStore } from '../tools/read-handlers.ts';
+import type { TenantPool } from '../../infrastructure/database/tenant-context.ts';
 import { composeWorkforceRuntime, setActiveWorkforceRuntime, type ControlSource, type WorkforceRuntime } from './compose.ts';
 import { NIGHTLY_JOB_ID, scheduleReconciliation, type ReconcileFn } from './reconcile-schedule.ts';
 import { redactForAudit } from './redact.ts';
@@ -98,6 +99,22 @@ async function pgStores(): Promise<{ store: RunStore; retentionStore: RetentionS
     query: async (text, values) => (await pool.query(text, [...values])) as unknown as SqlResult,
   };
   return { store: createPgRunStore(executor), retentionStore: createPgRetentionStore(executor) };
+}
+
+/**
+ * The production read store: invoice and payment reads on the canonical records, tenant-pinned per call over the
+ * app pool. Booking reads stay unavailable until they move to canonical records too. Falls back to the unavailable
+ * store when the database module cannot load, so read tools fail closed.
+ */
+async function readStoreDefault(): Promise<ReadStore> {
+  const unavailable = createUnavailableReadStore();
+  try {
+    const { pool } = await import('../../db.ts');
+    const { createCanonicalFinanceReadStore } = await import('../tools/canonical-finance-read-store.ts');
+    return createCanonicalFinanceReadStore({ pool: pool as unknown as TenantPool, bookings: unavailable });
+  } catch {
+    return unavailable;
+  }
 }
 
 async function approvalDefault(): Promise<ApprovalServiceLike> {
@@ -178,7 +195,8 @@ export async function startWorkforceRuntime(deps: WorkforceStartupDeps = {}): Pr
         store,
         catalogue,
         approvalService,
-        readStore: deps.readStore ?? createUnavailableReadStore(),
+        // Only the production path (no injected run store) gets database reads; injected stores keep reads unavailable.
+        readStore: deps.readStore ?? (deps.store === undefined ? await readStoreDefault() : createUnavailableReadStore()),
         redact: redactForAudit,
         controls,
         now,

@@ -48,13 +48,15 @@ export interface BookingRow {
   status: string;
 }
 
-/** Invoice rows (table `invoices`, scoped by company_id). */
+/** Invoice rows, scoped by company_id. The production store reads canonical `service_invoices` (canonical-finance-read-store.ts). */
 export interface InvoiceRow {
   companyId: CompanyId;
   id: string;
   invoiceNumber: string;
   customerName: string;
   total: string;
+  /** Unpaid balance, when the source records one (canonical service invoices do). */
+  outstanding?: string;
   currency: string;
   status: string;
   issuedAt: string;
@@ -62,10 +64,12 @@ export interface InvoiceRow {
   paidAt: string | null;
 }
 
-/** Payment rows (table `payment_transactions`, scoped by company_id). */
+/** Payment rows, scoped by company_id. The production store reads canonical `service_invoice_payments`. */
 export interface PaymentRow {
   companyId: CompanyId;
   id: string;
+  /** The invoice this payment was recorded against, when the source links them (canonical payments do). */
+  invoiceId?: string;
   type: string;
   amount: string;
   currency: string;
@@ -86,7 +90,8 @@ export interface BookingQuery {
   limit: number;
 }
 export interface InvoiceQuery {
-  status?: 'draft' | 'sent' | 'paid' | 'void';
+  /** overdue: issued, unpaid and past its due date, whatever the stored label says. */
+  status?: 'draft' | 'sent' | 'partial' | 'overdue' | 'paid' | 'void';
   limit: number;
 }
 export interface PaymentQuery {
@@ -118,7 +123,7 @@ const bookingListInput = z
   .strict();
 const bookingGetInput = z.object({ id: idField }).strict();
 const invoiceListInput = z
-  .object({ status: z.enum(['draft', 'sent', 'paid', 'void']).optional(), limit: limitField })
+  .object({ status: z.enum(['draft', 'sent', 'partial', 'overdue', 'paid', 'void']).optional(), limit: limitField })
   .strict();
 const invoiceGetInput = z.object({ id: idField }).strict();
 const paymentListInput = z
@@ -198,6 +203,7 @@ function invoiceShape(row: InvoiceRow) {
     invoiceNumber: row.invoiceNumber,
     customerName: row.customerName,
     total: row.total,
+    ...(row.outstanding !== undefined ? { outstanding: row.outstanding } : {}),
     currency: row.currency,
     status: row.status,
     issuedAt: row.issuedAt,
@@ -210,6 +216,7 @@ function paymentShape(row: PaymentRow) {
   // No gateway transaction ids, subscription ids or metadata.
   return {
     id: row.id,
+    ...(row.invoiceId !== undefined ? { invoiceId: row.invoiceId } : {}),
     type: row.type,
     amount: row.amount,
     currency: row.currency,
