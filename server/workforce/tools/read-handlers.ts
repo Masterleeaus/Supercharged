@@ -361,9 +361,12 @@ export function createReadToolDefinitions(
   availability?: AvailabilityBinding,
 ): ToolDefinition[] {
   const built = groupToolDefinitions(group00Db);
+  const pinned = group00Db === undefined && tenantReads !== undefined ? tenantPinnedGroupReads(built, tenantReads) : built;
   // With a booking availability binding, availability.read answers from canonical booking availability (free slots
   // after confirmed bookings), not from configured business_hours.
-  const groups = availability === undefined ? built : built.map((d) => (d.id === AVAILABILITY_TOOL_ID ? canonicalAvailabilityDefinition(availability) : d));
+  // Override AFTER binding generic group reads: the canonical availability
+  // handler owns its tenant transaction and must not be rebuilt as group 00.
+  const groups = availability === undefined ? pinned : pinned.map((d) => (d.id === AVAILABILITY_TOOL_ID ? canonicalAvailabilityDefinition(availability) : d));
   return [
     ...createReadToolSpecs(store).map((spec) => ({
       id: spec.id,
@@ -373,7 +376,7 @@ export function createReadToolDefinitions(
       timeoutMs: READ_TOOL_TIMEOUT_MS,
       handler: (params: Record<string, unknown>, context: { companyId: CompanyId }) => spec.run(context.companyId, params),
     })),
-    ...(group00Db === undefined && tenantReads !== undefined ? tenantPinnedGroupReads(groups, tenantReads) : groups),
+    ...groups,
     // Declared ids with no handler group yet: not_implemented stubs (handlers/group-missing.ts).
     ...createGroupMissingToolDefinitions(group00Db),
   ];
