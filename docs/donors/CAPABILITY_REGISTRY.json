@@ -1416,13 +1416,15 @@
           "tests/donors/support/invoice-correction-evidence.mjs"
         ],
         "claimed_at_utc": "2026-12-15T23:20:02.551Z",
-        "expires_at_utc": "2026-12-16T02:20:02.551Z"
+        "expires_at_utc": "2026-12-16T02:20:02.551Z",
+        "pr": 887,
+        "head_sha": "243fbded03a55cb32a9acd011cf8660d5b28e041"
       },
       "issue": 877,
       "related_issues": [
         723
       ],
-      "status": "CLAIMED",
+      "status": "REVIEW",
       "selection": {
         "stage": "PROVISIONAL_A1",
         "priority": "high",
@@ -1438,6 +1440,16 @@
         "fabric": "Native exception; no verified applicable tool",
         "date": "2026-12-16",
         "evidence": "20 original tests passed; duplicated receipt sum reproduced"
+      },
+      "implementation_evidence": {
+        "scope": "Isolated preparation only, no financial effects",
+        "pr": 887,
+        "head_sha": "243fbded03a55cb32a9acd011cf8660d5b28e041",
+        "tests": "Node 22.16.0 22/22; both exact local/remote blobs match",
+        "benchmark": "10,000 evaluations 158.29 ms, zero model/provider calls by construction",
+        "fabric": "Native exception; no applicable verified release",
+        "licence": "No donor copying; independent behavioral fixture",
+        "remaining": "Exact-head CI, independent review, canonical provenance/transaction/approval and mounted acceptance after #473 GO"
       }
     },
     {
@@ -1476,13 +1488,15 @@
           "tests/donors/support/invoice-correction-evidence.mjs"
         ],
         "claimed_at_utc": "2026-12-15T23:20:02.551Z",
-        "expires_at_utc": "2026-12-16T02:20:02.551Z"
+        "expires_at_utc": "2026-12-16T02:20:02.551Z",
+        "pr": 887,
+        "head_sha": "243fbded03a55cb32a9acd011cf8660d5b28e041"
       },
       "issue": 877,
       "related_issues": [
         723
       ],
-      "status": "CLAIMED",
+      "status": "REVIEW",
       "selection": {
         "stage": "PROVISIONAL_A1",
         "priority": "high",
@@ -1498,6 +1512,16 @@
         "fabric": "Native exception; no verified applicable tool",
         "date": "2026-12-16",
         "evidence": "20 original tests passed; duplicated receipt sum reproduced"
+      },
+      "implementation_evidence": {
+        "scope": "Isolated preparation only, no financial effects",
+        "pr": 887,
+        "head_sha": "243fbded03a55cb32a9acd011cf8660d5b28e041",
+        "tests": "Node 22.16.0 22/22; both exact local/remote blobs match",
+        "benchmark": "10,000 evaluations 158.29 ms, zero model/provider calls by construction",
+        "fabric": "Native exception; no applicable verified release",
+        "licence": "No donor copying; independent behavioral fixture",
+        "remaining": "Exact-head CI, independent review, canonical provenance/transaction/approval and mounted acceptance after #473 GO"
       }
     },
     {
