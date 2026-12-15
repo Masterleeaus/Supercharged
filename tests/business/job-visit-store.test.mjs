@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {createJobVisit,assignJobVisit,changeJobVisit,changeWorkOrder} from '../../server/modules/business/job-visit-store.mjs';
+import {createJobVisit,assignJobVisit,changeJobVisit,changeWorkOrder,getJobVisitPage} from '../../server/modules/business/job-visit-store.mjs';
 import {isUnchangedBusinessRow} from '../../server/modules/business/business-mutation-result.mjs';
 const uuid=n=>`00000000-0000-4000-8000-${String(n).padStart(12,'0')}`;
 const A=uuid(1),J=uuid(2),V=uuid(3),U=uuid(4);
@@ -51,4 +51,27 @@ test('legacy completed visit reconciles parent through explicit status writes on
   assert.match(c.calls[2].sql,/UPDATE work_orders/);
   assert.deepEqual(c.calls[2].args,[A,J,to,null]);
  }
+});
+
+test('paged visit eligibility uses all canonical evidence at 99, 100 and 101 visits',async()=>{
+ for(const n of [99,100,101]){
+  const rows=Array.from({length:n},(_,i)=>visit('completed',{id:uuid(1000+i),techNotes:'Done',completedAt:now}));
+  const c=db([[job('in_progress')],rows,[],[]]);
+  const page=await getJobVisitPage(c,A,J);
+  assert.equal(page.total,n);assert.equal(page.rows.length,Math.min(n,100));
+  assert.deepEqual(page.actions,['completed','cancelled']);
+  assert.equal(page.jobStatus,'in_progress');
+  assert.ok(c.calls.every(x=>!x.sql.includes('UPDATE work_orders')));
+  if(n===101){
+   const later=await getJobVisitPage(db([[job('in_progress')],rows,[],[]]),A,J,100);
+   assert.deepEqual(later.rows,[rows[100]]);
+   const outstanding=[...rows.slice(0,100),{...rows[100],status:'scheduled'}];
+   assert.deepEqual((await getJobVisitPage(db([[job('in_progress')],outstanding,[],[]]),A,J)).actions,[]);
+   assert.deepEqual((await getJobVisitPage(db([[job('in_progress')],rows,[],[{required:true,completed:false}]]),A,J)).actions,['cancelled']);
+   const noEvidence=[...rows.slice(0,100),{...rows[100],techNotes:null}];
+   assert.deepEqual((await getJobVisitPage(db([[job('in_progress')],noEvidence,[],[]]),A,J)).actions,['cancelled']);
+  }
+ }
+ assert.equal(await getJobVisitPage(db([[]]),A,J),null);
+ for(const offset of [-100,1,100001,NaN])await assert.rejects(getJobVisitPage(db([]),A,J,offset),/page/);
 });
