@@ -615,25 +615,13 @@
       },
       "selected_canonical_implementation": "Pure native offline retry disposition reference and synthetic regression fixtures; no production imports or replay authority.",
       "assigned_agent": "IMP-ee825b4c-a807-435b-9192-af43a0d0b218",
-      "exclusive_claim": {
-        "agent": "IMP-ee825b4c-a807-435b-9192-af43a0d0b218",
-        "issue": 867,
-        "branch": "imp-ee825b4c/867-offline-retry",
-        "paths": [
-          "tests/donors/offline-retry-policy.test.mjs",
-          "tests/donors/support/offline-retry-policy.mjs"
-        ],
-        "claimed_at_utc": "2026-12-15T22:20:41Z",
-        "expires_at_utc": "2026-12-16T01:20:41Z",
-        "pr": 872,
-        "head": "fca028ed3e8b6eb85d60d3575059f00248d606b4"
-      },
+      "exclusive_claim": null,
       "issue": 867,
       "related_issues": [
         352,
         794
       ],
-      "status": "REVIEW",
+      "status": "MERGED",
       "selection": {
         "stage": "PROVISIONAL_A1",
         "priority": "high",
@@ -653,8 +641,11 @@
         "pr": 872,
         "head": "fca028ed3e8b6eb85d60d3575059f00248d606b4",
         "tests": "Node 22.16.0 8/8; 10k evaluations 79.91ms; remote blobs verified",
-        "scope": "isolated reference only; independent review and full CI pending; no activation",
-        "ci": "PR checks 49662358902 and Lint 49662358863 success on fca028ed3e8b6eb85d60d3575059f00248d606b4; independent review/merge pending"
+        "scope": "merged isolated reference only, operational activation pending #794/#473 GO",
+        "ci": "PR checks 49662358902 and Lint 49662358863 success on fca028ed3e8b6eb85d60d3575059f00248d606b4; independent review/merge pending",
+        "merge_commit": "41823cc182c9fada212d98cf161337827445f636",
+        "issue_state": "closed",
+        "remaining": "Parent must enforce durable monotonic time/backoff and sticky-state receipt reconciliation; #794 comment 7753235036"
       }
     },
     {
@@ -1674,7 +1665,7 @@
         "claimed_at_utc": "2026-12-15T23:14:20Z",
         "expires_at_utc": "2026-12-16T02:14:20Z",
         "pr": 886,
-        "head_sha": "df43d85c8eedaff69a6550e0b2570f513e1e81e2"
+        "head_sha": "e715e0a36d714764370ada6666223cca46471b5a"
       },
       "issue": 878,
       "related_issues": [
@@ -1699,9 +1690,9 @@
       },
       "implementation_evidence": {
         "pr": 886,
-        "head": "df43d85c8eedaff69a6550e0b2570f513e1e81e2",
-        "tests": "Node 22.16.0 10/10; 10k evaluations 2345.60ms; exact remote blobs matched",
-        "scope": "isolated preparation; CI and independent review pending, no activation"
+        "head": "e715e0a36d714764370ada6666223cca46471b5a",
+        "tests": "Node 22.16.0 12/12; 10k evaluations 719.16ms; both exact tested blobs matched",
+        "scope": "review repair: quote identity binding, canonical states, billedExTax/collectedGross and receipt balance reconciliation; fresh CI/review pending; no activation"
       }
     },
     {
