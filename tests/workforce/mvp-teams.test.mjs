@@ -70,19 +70,18 @@ test('today: nothing is ready until tenant-pinned checks pass, and every tool is
   assert.ok(r.toolsToFinish.every((t) => t.reasons.includes('tenant_check_pending')));
 });
 
-test('availability keeps Operations blocked even with checks passed; finance, booking and staff reads are canonical', () => {
+test('with tenant checks passed, all three teams are ready: every MVP tool reads or writes canonical records', () => {
   const r = mvpTeamReadiness(allLive, new Set(ALL_TOOLS));
   const byTeam = Object.fromEntries(r.teams.map((t) => [t.team, t]));
-  assert.equal(byTeam.sales.ready, true);
-  assert.equal(byTeam.operations.ready, false);
-  assert.equal(byTeam['finance-admin'].ready, true);
-  assert.deepEqual(r.toolsToFinish, [{ tool: 'availability.read', reasons: ['legacy_source'] }]);
-  const brief = byTeam.operations.duties.find((d) => d.key === 'jobs-operations/field-daily-schedule-brief/morning-schedule-brief');
-  assert.deepEqual(brief.blockers, []);
-  const sweep = byTeam.operations.duties.find((d) => d.key === 'scheduling-enquiries/front-desk-booking-coordinator/stale-booking-sweep');
-  assert.deepEqual(sweep.blockers, []);
-  const check = byTeam.operations.duties.find((d) => d.key === 'scheduling-enquiries/front-desk-booking-coordinator/new-booking-check');
-  assert.deepEqual(check.blockers, [{ tool: 'availability.read', reasons: ['legacy_source'] }]);
+  assert.deepEqual(Object.fromEntries(r.teams.map((t) => [t.team, t.ready])), { sales: true, operations: true, 'finance-admin': true });
+  assert.deepEqual(r.toolsToFinish, []);
+  for (const duty of byTeam.operations.duties) assert.deepEqual(duty.blockers, [], duty.key);
+  assert.ok(ALL_TOOLS.every((tool) => MVP_TOOL_SOURCES[tool].binding === 'canonical'), 'no legacy binding left');
+  // A tool put back on a legacy source blocks its team again.
+  const legacy = { ...MVP_TOOL_SOURCES, 'availability.read': { ...MVP_TOOL_SOURCES['availability.read'], binding: 'legacy' } };
+  const back = mvpTeamReadiness(allLive, new Set(ALL_TOOLS), MVP_TEAM_DUTIES, legacy);
+  assert.deepEqual(back.toolsToFinish, [{ tool: 'availability.read', reasons: ['legacy_source'] }]);
+  assert.equal(back.teams.find((t) => t.team === 'operations').ready, false);
 });
 
 test('a team is ready only when every duty is: canonical, live and tenant-checked', () => {

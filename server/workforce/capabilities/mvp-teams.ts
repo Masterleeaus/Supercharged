@@ -72,7 +72,7 @@ export const MVP_TOOL_SOURCES: Readonly<Record<string, MvpToolSource>> = Object.
   'users.list': { kind: 'read', canonical: 'user_company_memberships joined to active users', binding: 'canonical', current: 'workforce_list_staff lookup over active memberships, tenant-pinned (migration 0062)' },
   'booking_requests.list': { kind: 'read', canonical: 'chatbot_appointments', binding: 'canonical', current: 'chatbot_appointments through the canonical booking read store, tenant-pinned' },
   'booking_requests.get': { kind: 'read', canonical: 'chatbot_appointments', binding: 'canonical', current: 'chatbot_appointments through the canonical booking read store, tenant-pinned' },
-  'availability.read': { kind: 'read', canonical: 'native booking availability (#630, #688)', binding: 'legacy', current: 'business_hours table (group-00)' },
+  'availability.read': { kind: 'read', canonical: 'native booking availability (#630, #688)', binding: 'canonical', current: 'booking service free slots for one calendar-local day, tenant-pinned (canonical-availability-read)' },
   'invoices.list': { kind: 'read', canonical: 'service_invoices', binding: 'canonical', current: 'service_invoices through the canonical finance read store, tenant-pinned (#835)' },
   'payments.list': { kind: 'read', canonical: 'service_invoice_payments', binding: 'canonical', current: 'service_invoice_payments through the canonical finance read store, tenant-pinned (#835)' },
 } satisfies Record<string, MvpToolSource>);

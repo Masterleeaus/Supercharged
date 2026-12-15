@@ -23,6 +23,7 @@ import type { ApprovalServiceLike } from '../../modules/approvals/approval-gate-
 import type { RoleCatalogue } from '../catalogue/loader.ts';
 import { getActiveCatalogue } from '../catalogue/startup.ts';
 import type { ReadStore, TenantReadBinding } from '../tools/read-handlers.ts';
+import type { AvailabilityBinding } from '../tools/canonical-availability-read.ts';
 import type { TenantPool } from '../../infrastructure/database/tenant-context.ts';
 import { composeWorkforceRuntime, setActiveWorkforceRuntime, type ControlSource, type WorkforceRuntime } from './compose.ts';
 import { NIGHTLY_JOB_ID, scheduleReconciliation, type ReconcileFn } from './reconcile-schedule.ts';
@@ -159,6 +160,17 @@ async function tenantReadsDefault(): Promise<TenantReadBinding | undefined> {
   }
 }
 
+/** The production binding for availability.read (tools/tenant-availability-binding.ts). Undefined when a module cannot load, so the group 00 read stays. */
+async function availabilityReadsDefault(): Promise<AvailabilityBinding | undefined> {
+  try {
+    const { pool } = await import('../../db.ts');
+    const { createTenantAvailabilityBinding } = await import('../tools/tenant-availability-binding.ts');
+    return createTenantAvailabilityBinding({ pool: pool as unknown as TenantPool });
+  } catch {
+    return undefined;
+  }
+}
+
 async function approvalDefault(): Promise<ApprovalServiceLike> {
   const approvals = await import('../../modules/approvals/index.ts');
   return new approvals.ApprovalService({ tenant: approvals.poolTenantRunner, redact: approvals.defaultRedact });
@@ -243,6 +255,8 @@ export async function startWorkforceRuntime(deps: WorkforceStartupDeps = {}): Pr
         readStore: deps.readStore ?? (deps.store === undefined ? await readStoreDefault() : createUnavailableReadStore()),
         // Handler-group reads get a tenant-pinned executor on the production path only, as above.
         tenantReads: deps.store === undefined ? await tenantReadsDefault() : undefined,
+        // Canonical availability owns its own tenant transaction.
+        availabilityReads: deps.store === undefined ? await availabilityReadsDefault() : undefined,
         redact: redactForAudit,
         controls,
         now,

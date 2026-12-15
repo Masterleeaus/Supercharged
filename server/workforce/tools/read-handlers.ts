@@ -21,6 +21,7 @@ import { createGroup02ToolDefinitions } from './handlers/group-02.ts';
 import { createGroup03ToolDefinitions } from './handlers/group-03.ts';
 import { createGroup04ToolDefinitions } from './handlers/group-04.ts';
 import { createGroupMissingToolDefinitions } from './handlers/group-missing.ts';
+import { AVAILABILITY_TOOL_ID, canonicalAvailabilityDefinition, type AvailabilityBinding } from './canonical-availability-read.ts';
 
 export const MAX_READ_ROWS = 50;
 
@@ -353,8 +354,19 @@ function tenantPinnedGroupReads(definitions: ToolDefinition[], tenantReads: Tena
  * executor for groups 00 to 04. Without one, tenantReads (when given) pins each group read to its company per call.
  * Groups 01 to 04 declare their own access and risk per tool.
  */
-export function createReadToolDefinitions(store: ReadStore, group00Db?: SqlExecutor, tenantReads?: TenantReadBinding): ToolDefinition[] {
-  const groups = groupToolDefinitions(group00Db);
+export function createReadToolDefinitions(
+  store: ReadStore,
+  group00Db?: SqlExecutor,
+  tenantReads?: TenantReadBinding,
+  availability?: AvailabilityBinding,
+): ToolDefinition[] {
+  const built = groupToolDefinitions(group00Db);
+  const pinned = group00Db === undefined && tenantReads !== undefined ? tenantPinnedGroupReads(built, tenantReads) : built;
+  // With a booking availability binding, availability.read answers from canonical booking availability (free slots
+  // after confirmed bookings), not from configured business_hours.
+  // Override AFTER binding generic group reads: the canonical availability
+  // handler owns its tenant transaction and must not be rebuilt as group 00.
+  const groups = availability === undefined ? pinned : pinned.map((d) => (d.id === AVAILABILITY_TOOL_ID ? canonicalAvailabilityDefinition(availability) : d));
   return [
     ...createReadToolSpecs(store).map((spec) => ({
       id: spec.id,
@@ -364,7 +376,7 @@ export function createReadToolDefinitions(store: ReadStore, group00Db?: SqlExecu
       timeoutMs: READ_TOOL_TIMEOUT_MS,
       handler: (params: Record<string, unknown>, context: { companyId: CompanyId }) => spec.run(context.companyId, params),
     })),
-    ...(group00Db === undefined && tenantReads !== undefined ? tenantPinnedGroupReads(groups, tenantReads) : groups),
+    ...groups,
     // Declared ids with no handler group yet: not_implemented stubs (handlers/group-missing.ts).
     ...createGroupMissingToolDefinitions(group00Db),
   ];
@@ -376,6 +388,12 @@ export interface ReadToolRegistry {
 }
 
 /** Registers every bound read tool and group 00. The store and group00Db are passed in by the composition root. */
-export function registerReadTools(registry: ReadToolRegistry, store: ReadStore, group00Db?: SqlExecutor, tenantReads?: TenantReadBinding): void {
-  for (const definition of createReadToolDefinitions(store, group00Db, tenantReads)) registry.register(definition);
+export function registerReadTools(
+  registry: ReadToolRegistry,
+  store: ReadStore,
+  group00Db?: SqlExecutor,
+  tenantReads?: TenantReadBinding,
+  availability?: AvailabilityBinding,
+): void {
+  for (const definition of createReadToolDefinitions(store, group00Db, tenantReads, availability)) registry.register(definition);
 }
