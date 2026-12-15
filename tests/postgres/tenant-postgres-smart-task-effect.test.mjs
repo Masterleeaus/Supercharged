@@ -45,7 +45,10 @@ test('overdue review effect commits one canonical staff task with tenant-scoped 
   await assert.rejects(migrate(),/Unexpected broad desk_app staff_tasks privileges/);
   await asLegacy(()=>admin.query('REVOKE SELECT ON public.staff_tasks FROM desk_app'));
   await migrate();
-  await migrate('down');
+  // A FORCE RLS-protected table cannot be inspected by its non-bypass owner
+  // with row_security=off, even when empty. Never relax RLS for rollback.
+  await assert.rejects(migrate('down'),{code:'42501'});
+  await admin.query(readMigration(migration,'down'));
   await assert.rejects(scope(A,db=>db.query('SELECT id FROM public.staff_tasks')),{code:'42501'});
   await migrate();
   // Role drift cannot silently replace the application policy.
@@ -97,6 +100,7 @@ test('overdue review effect commits one canonical staff task with tenant-scoped 
   assert.equal((await effect(A,'a-owner',5)).staffTaskId,taskId);
   await admin.query("DELETE FROM user_company_memberships WHERE user_id='a-owner' AND company_id=$1",[A]);
   await assert.rejects(effect(A,'a-owner',5),/authorization denied/);
+  await assert.rejects(migrate('down'),{code:'42501'});
   await assert.rejects(admin.query(readMigration(migration,'down')),{code:'55000'});
   await admin.query('ROLLBACK');
   assert.equal((await admin.query('SELECT count(*)::int AS n FROM smart_task_effect_receipts')).rows[0].n,1);
