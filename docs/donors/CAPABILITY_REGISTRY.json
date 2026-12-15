@@ -637,7 +637,8 @@
         "pr": 872,
         "head": "fca028ed3e8b6eb85d60d3575059f00248d606b4",
         "tests": "Node 22.16.0 8/8; 10k evaluations 79.91ms; remote blobs verified",
-        "scope": "isolated reference only; independent review and full CI pending; no activation"
+        "scope": "isolated reference only; independent review and full CI pending; no activation",
+        "ci": "PR checks 49662358902 and Lint 49662358863 success on fca028ed3e8b6eb85d60d3575059f00248d606b4; independent review/merge pending"
       }
     },
     {
@@ -1611,13 +1612,15 @@
           "tests/donors/support/job-cost-variance.mjs"
         ],
         "claimed_at_utc": "2026-12-15T23:14:20Z",
-        "expires_at_utc": "2026-12-16T02:14:20Z"
+        "expires_at_utc": "2026-12-16T02:14:20Z",
+        "pr": 886,
+        "head_sha": "df43d85c8eedaff69a6550e0b2570f513e1e81e2"
       },
       "issue": 878,
       "related_issues": [
         792
       ],
-      "status": "CLAIMED",
+      "status": "REVIEW",
       "selection": {
         "stage": "PROVISIONAL_A1",
         "priority": "high",
@@ -1633,6 +1636,12 @@
         "fabric": "Native exception; no verified applicable tool",
         "date": "2026-12-16",
         "evidence": "Strict tsc and four targeted Node probes; original Vitest not run"
+      },
+      "implementation_evidence": {
+        "pr": 886,
+        "head": "df43d85c8eedaff69a6550e0b2570f513e1e81e2",
+        "tests": "Node 22.16.0 10/10; 10k evaluations 2345.60ms; exact remote blobs matched",
+        "scope": "isolated preparation; CI and independent review pending, no activation"
       }
     },
     {
