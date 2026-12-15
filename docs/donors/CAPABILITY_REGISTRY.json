@@ -511,6 +511,22 @@
             "titan-business-indexeddb.js"
           ],
           "inspection": "Alternative persistence/migration evidence only, not causal reconciliation; existing server/engines/interaction/offline/indexeddb-store.ts already present. Browser extension global and chrome.storage fallback; do not import local authority."
+        },
+        {
+          "archive": "Titan-Mobile-Apps-Five-FULL-MOBILE-SUITE-CUMULATIVES-2026-09-04.zip",
+          "location": "/Google Drive/100GB Storage/Library Codebase Backups - Pass 2 - 2026-11-03",
+          "file_id": "external-gdrive:account:106564342764121692689:file:1XGvvwiXYp1GaArHDvlZ35x3vULdnwpM7",
+          "sha256": "e1910f06f3f0fbcb25b6275006bdb3ff88684d14b7464781e73e4d8146e1d9d0",
+          "nested_archive": "Titan-Go-FULL-MOBILE-SUITE-CUMULATIVE-2026-09-04.zip",
+          "nested_sha256": "ecba6e610c8bee36ec12185295cde5930e51fe68fa3c652ec6ec54df4933d3a4",
+          "language": "TypeScript",
+          "inspection": "Actual source read; vector clocks, merge/compare and manual field conflicts. Equal clock, malformed counters, arbitrary keys and last-writer allowlist require validation.",
+          "source_paths": [
+            "Titan-Go-FULL-MOBILE-SUITE/app/Extensions/InteractionEngine/resources/ts/offline/vector-clock.ts"
+          ],
+          "object_sha256": [
+            "57bb0d431b406a46981b6bb707f72388e10c858ea502757c4a06997aa673ee72"
+          ]
         }
       ],
       "existing_supercharged": {
@@ -559,6 +575,22 @@
           "inspection": "Actual source read: retryable defaults to true; reject direct use for unknown effects; no import recommended.",
           "source_paths": [
             "titan-bos/workflow/retry-policy.mjs"
+          ]
+        },
+        {
+          "archive": "Titan-Mobile-Apps-Five-FULL-MOBILE-SUITE-CUMULATIVES-2026-09-04.zip",
+          "location": "/Google Drive/100GB Storage/Library Codebase Backups - Pass 2 - 2026-11-03",
+          "file_id": "external-gdrive:account:106564342764121692689:file:1XGvvwiXYp1GaArHDvlZ35x3vULdnwpM7",
+          "sha256": "e1910f06f3f0fbcb25b6275006bdb3ff88684d14b7464781e73e4d8146e1d9d0",
+          "nested_archive": "Titan-Go-FULL-MOBILE-SUITE-CUMULATIVE-2026-09-04.zip",
+          "nested_sha256": "ecba6e610c8bee36ec12185295cde5930e51fe68fa3c652ec6ec54df4933d3a4",
+          "language": "JavaScript",
+          "inspection": "Negative donor evidence only: stale sending operations automatically requeued after ten minutes. Reject blind uncertain-effect retries; preserve #867 canonical direction.",
+          "source_paths": [
+            "Titan-Go-FULL-MOBILE-SUITE/app/Extensions/InteractionEngine/compatibility/chatbot-pwa-donor/resources/workcore/hardening.js"
+          ],
+          "object_sha256": [
+            "b4c0c63a0a01928b5233eca889949ca90aebc9a5706b1863fd5426e724af08c6"
           ]
         }
       ],
@@ -2352,6 +2384,182 @@
         "pathway": "Potential native exception; no certified Fabric release; A2 verify rights and existing equivalent.",
         "release_scope": "Optional additions post-MVP; no scope expansion.",
         "next": "A2 verify exact host gap and license, dependencies, tests, and issue scope."
+      }
+    },
+    {
+      "id": "offline.device.capability-status",
+      "name": "Device capability detection and lifecycle",
+      "description": "Browser support detection, wake lock, media/location and share feature lifecycle; require explicit permission and user action, no location/background capture by default.",
+      "aliases": [],
+      "domain": "offline",
+      "donor_implementations": [
+        {
+          "archive": "Titan-Mobile-Apps-Five-FULL-MOBILE-SUITE-CUMULATIVES-2026-09-04.zip",
+          "location": "/Google Drive/100GB Storage/Library Codebase Backups - Pass 2 - 2026-11-03",
+          "file_id": "external-gdrive:account:106564342764121692689:file:1XGvvwiXYp1GaArHDvlZ35x3vULdnwpM7",
+          "sha256": "e1910f06f3f0fbcb25b6275006bdb3ff88684d14b7464781e73e4d8146e1d9d0",
+          "nested_archive": "Titan-Go-FULL-MOBILE-SUITE-CUMULATIVE-2026-09-04.zip",
+          "nested_sha256": "ecba6e610c8bee36ec12185295cde5930e51fe68fa3c652ec6ec54df4933d3a4",
+          "language": "JavaScript",
+          "inspection": "Actual outer and nested ZIP inspected, source bytes hashed and representative source read. No tests or licence verification.",
+          "source_paths": [
+            "Titan-Go-FULL-MOBILE-SUITE/app/Extensions/InteractionEngine/compatibility/chatbot-pwa-donor/resources/workcore/device-capabilities.js"
+          ],
+          "object_sha256": [
+            "ed047b5fee6feb29306cb8ca168e071ad33c7add937c20344c208610bb3ee5b2"
+          ]
+        }
+      ],
+      "existing_supercharged": {
+        "evidence": "Related issue #794; existing interaction offline modules and chatbot PWA present, precise gap A2 to establish."
+      },
+      "selected_canonical_implementation": null,
+      "assigned_agent": null,
+      "exclusive_claim": null,
+      "issue": null,
+      "related_issues": [
+        794
+      ],
+      "status": "DISCOVERED",
+      "selection": {
+        "stage": "PROVISIONAL_A1",
+        "priority": "medium",
+        "rationale": "Browser support detection, wake lock, media/location and share feature lifecycle; require explicit permission and user action, no location/background capture by default.",
+        "pathway": "Potential native exception; no verified Fabric release. A2 confirm.",
+        "release_scope": "Post-MVP additions only",
+        "next": "A2 compare current host, validate licence, exact scope, security and tests."
+      }
+    },
+    {
+      "id": "offline.data.scoped-packs",
+      "name": "Scoped offline work packs",
+      "description": "Selectable record and attachment packs, expiry, refresh cancellation, download progress and storage estimate. Server-authorized tenant grants, encrypted device storage and bounded quotas mandatory; do not trust local selected IDs.",
+      "aliases": [],
+      "domain": "offline",
+      "donor_implementations": [
+        {
+          "archive": "Titan-Mobile-Apps-Five-FULL-MOBILE-SUITE-CUMULATIVES-2026-09-04.zip",
+          "location": "/Google Drive/100GB Storage/Library Codebase Backups - Pass 2 - 2026-11-03",
+          "file_id": "external-gdrive:account:106564342764121692689:file:1XGvvwiXYp1GaArHDvlZ35x3vULdnwpM7",
+          "sha256": "e1910f06f3f0fbcb25b6275006bdb3ff88684d14b7464781e73e4d8146e1d9d0",
+          "nested_archive": "Titan-Go-FULL-MOBILE-SUITE-CUMULATIVE-2026-09-04.zip",
+          "nested_sha256": "ecba6e610c8bee36ec12185295cde5930e51fe68fa3c652ec6ec54df4933d3a4",
+          "language": "JavaScript",
+          "inspection": "Actual outer and nested ZIP inspected, source bytes hashed and representative source read. No tests or licence verification.",
+          "source_paths": [
+            "Titan-Go-FULL-MOBILE-SUITE/app/Extensions/InteractionEngine/compatibility/chatbot-pwa-donor/resources/workcore/offline-packs.js"
+          ],
+          "object_sha256": [
+            "d0398f0c8d5f43d158353732b32895ba25bad13cf808c1f0f9cc4138589f8537"
+          ]
+        }
+      ],
+      "existing_supercharged": {
+        "evidence": "Related issue #794; existing interaction offline modules and chatbot PWA present, precise gap A2 to establish."
+      },
+      "selected_canonical_implementation": null,
+      "assigned_agent": null,
+      "exclusive_claim": null,
+      "issue": null,
+      "related_issues": [
+        794
+      ],
+      "status": "DISCOVERED",
+      "selection": {
+        "stage": "PROVISIONAL_A1",
+        "priority": "high",
+        "rationale": "Selectable record and attachment packs, expiry, refresh cancellation, download progress and storage estimate. Server-authorized tenant grants, encrypted device storage and bounded quotas mandatory; do not trust local selected IDs.",
+        "pathway": "Potential native exception; no verified Fabric release. A2 confirm.",
+        "release_scope": "Post-MVP additions only",
+        "next": "A2 compare current host, validate licence, exact scope, security and tests."
+      }
+    },
+    {
+      "id": "offline.device.readiness",
+      "name": "Device offline readiness diagnostics",
+      "description": "Readiness projection of service worker, vault, storage, queued changes, local database and connectivity. Reuse existing sync/outbox; avoid exposing record counts across tenant.",
+      "aliases": [],
+      "domain": "offline",
+      "donor_implementations": [
+        {
+          "archive": "Titan-Mobile-Apps-Five-FULL-MOBILE-SUITE-CUMULATIVES-2026-09-04.zip",
+          "location": "/Google Drive/100GB Storage/Library Codebase Backups - Pass 2 - 2026-11-03",
+          "file_id": "external-gdrive:account:106564342764121692689:file:1XGvvwiXYp1GaArHDvlZ35x3vULdnwpM7",
+          "sha256": "e1910f06f3f0fbcb25b6275006bdb3ff88684d14b7464781e73e4d8146e1d9d0",
+          "nested_archive": "Titan-Go-FULL-MOBILE-SUITE-CUMULATIVE-2026-09-04.zip",
+          "nested_sha256": "ecba6e610c8bee36ec12185295cde5930e51fe68fa3c652ec6ec54df4933d3a4",
+          "language": "JavaScript",
+          "inspection": "Actual outer and nested ZIP inspected, source bytes hashed and representative source read. No tests or licence verification.",
+          "source_paths": [
+            "Titan-Go-FULL-MOBILE-SUITE/app/Extensions/InteractionEngine/compatibility/chatbot-pwa-donor/resources/workcore/readiness.js"
+          ],
+          "object_sha256": [
+            "7df9fea10474bfa8e8ed141eca3618e097f5a00058a38bcca4bcab44bcff47e5"
+          ]
+        }
+      ],
+      "existing_supercharged": {
+        "evidence": "Related issue #794; existing interaction offline modules and chatbot PWA present, precise gap A2 to establish."
+      },
+      "selected_canonical_implementation": null,
+      "assigned_agent": null,
+      "exclusive_claim": null,
+      "issue": null,
+      "related_issues": [
+        794
+      ],
+      "status": "DISCOVERED",
+      "selection": {
+        "stage": "PROVISIONAL_A1",
+        "priority": "high",
+        "rationale": "Readiness projection of service worker, vault, storage, queued changes, local database and connectivity. Reuse existing sync/outbox; avoid exposing record counts across tenant.",
+        "pathway": "Potential native exception; no verified Fabric release. A2 confirm.",
+        "release_scope": "Post-MVP additions only",
+        "next": "A2 compare current host, validate licence, exact scope, security and tests."
+      }
+    },
+    {
+      "id": "interface.visual.accessibility-policy",
+      "name": "Visual runtime accessibility preferences",
+      "description": "Reduced-motion and contrast detection with declarative visual treatment. Do not copy regex-only validation or unrestricted keys; typed allowlist and existing renderer required.",
+      "aliases": [],
+      "domain": "interface",
+      "donor_implementations": [
+        {
+          "archive": "Titan-Mobile-Apps-Five-FULL-MOBILE-SUITE-CUMULATIVES-2026-09-04.zip",
+          "location": "/Google Drive/100GB Storage/Library Codebase Backups - Pass 2 - 2026-11-03",
+          "file_id": "external-gdrive:account:106564342764121692689:file:1XGvvwiXYp1GaArHDvlZ35x3vULdnwpM7",
+          "sha256": "e1910f06f3f0fbcb25b6275006bdb3ff88684d14b7464781e73e4d8146e1d9d0",
+          "nested_archive": "Titan-Go-FULL-MOBILE-SUITE-CUMULATIVE-2026-09-04.zip",
+          "nested_sha256": "ecba6e610c8bee36ec12185295cde5930e51fe68fa3c652ec6ec54df4933d3a4",
+          "language": "JavaScript",
+          "inspection": "Actual outer and nested ZIP inspected, source bytes hashed and representative source read. No tests or licence verification.",
+          "source_paths": [
+            "Titan-Go-FULL-MOBILE-SUITE/app/Extensions/TitanVisualRuntime/resources/js/titan-visual-runtime.js"
+          ],
+          "object_sha256": [
+            "eb7022923644b4bda9dfe1545659e1601ba3763203bc81ce8dfa8969f5d6761d"
+          ]
+        }
+      ],
+      "existing_supercharged": {
+        "evidence": "Related issue #791; existing interaction offline modules and chatbot PWA present, precise gap A2 to establish."
+      },
+      "selected_canonical_implementation": null,
+      "assigned_agent": null,
+      "exclusive_claim": null,
+      "issue": null,
+      "related_issues": [
+        791
+      ],
+      "status": "DISCOVERED",
+      "selection": {
+        "stage": "PROVISIONAL_A1",
+        "priority": "medium",
+        "rationale": "Reduced-motion and contrast detection with declarative visual treatment. Do not copy regex-only validation or unrestricted keys; typed allowlist and existing renderer required.",
+        "pathway": "Potential native exception; no verified Fabric release. A2 confirm.",
+        "release_scope": "Post-MVP additions only",
+        "next": "A2 compare current host, validate licence, exact scope, security and tests."
       }
     }
   ]
