@@ -7,12 +7,18 @@ import { ensureOverdueReviewTask, OVERDUE_REVIEW_TITLE } from '../../server/modu
 import { createScratchDatabase, enabled, ensureRestrictedRole, readMigration } from './support/tenancy-migration-chain.mjs';
 
 const A='11111111-1111-4111-8111-111111111111', B='22222222-2222-4222-8222-222222222222';
-const migration='candidates/smart_task_effect_receipts';
+const migration='0061_smart_task_effect_receipts';
 const run=n=>String(n).repeat(64);
 
 test('overdue review effect commits one canonical staff task with tenant-scoped receipt', {skip:!enabled}, async()=>{
  const scratch=await createScratchDatabase(), admin=new pg.Client({connectionString:scratch.url});
  const pool=new pg.Pool({connectionString:scratch.url,max:4});
+ const legacy='smart_task_legacy_'+process.pid+'_'+Date.now().toString(36);
+ let legacyCreated=false;
+ async function asLegacy(work){
+  await admin.query('SET ROLE '+legacy);
+  try{return await work();}catch(error){await admin.query('ROLLBACK');throw error;}finally{await admin.query('RESET ROLE');}
+ }
  try{
   await admin.connect();
   await ensureRestrictedRole(admin);
@@ -26,10 +32,31 @@ test('overdue review effect commits one canonical staff task with tenant-scoped 
   await admin.query("INSERT INTO user_company_memberships(user_id,company_id,role) VALUES('a-owner',$1,'owner'),('a-member',$1,'member'),('b-owner',$2,'owner')",[A,B]);
   const scope=(co,fn)=>withTenant(pool,co,fn,{appRole:'desk_app'});
   await assert.rejects(scope(A,db=>db.query('SELECT id FROM public.staff_tasks')),{code:'42501'});
-  await admin.query(readMigration(migration));
-  await admin.query(readMigration(migration,'down'));
+  // Non-superuser legacy DATABASE_URL role owns the existing staff task table.
+  await admin.query('CREATE ROLE '+legacy+' NOLOGIN NOSUPERUSER NOBYPASSRLS NOCREATEDB NOCREATEROLE');
+  legacyCreated=true;
+  await admin.query('GRANT USAGE,CREATE ON SCHEMA public TO '+legacy);
+  await admin.query('GRANT REFERENCES ON companies,users TO '+legacy);
+  await admin.query('GRANT EXECUTE ON FUNCTION public.business_actor_role(uuid,text) TO '+legacy);
+  await admin.query('ALTER TABLE public.staff_tasks OWNER TO '+legacy);
+  const migrate=kind=>asLegacy(()=>admin.query(readMigration(migration,kind)));
+  // Reject broad privileges rather than accidentally permitting unrelated access.
+  await asLegacy(()=>admin.query('GRANT SELECT ON public.staff_tasks TO desk_app'));
+  await assert.rejects(migrate(),/Unexpected broad desk_app staff_tasks privileges/);
+  await asLegacy(()=>admin.query('REVOKE SELECT ON public.staff_tasks FROM desk_app'));
+  await migrate();
+  await migrate('down');
   await assert.rejects(scope(A,db=>db.query('SELECT id FROM public.staff_tasks')),{code:'42501'});
-  await admin.query(readMigration(migration));
+  await migrate();
+  // Role drift cannot silently replace the application policy.
+  await assert.rejects(admin.query(readMigration(migration)),/Unexpected staff_tasks policy or legacy migration role/);
+  await admin.query('ROLLBACK');
+  await asLegacy(async()=>{
+   const inserted=(await admin.query("INSERT INTO staff_tasks(company_id,kind,title,description) VALUES($1,'technician','Legacy task','legacy') RETURNING id",[A])).rows[0].id;
+   assert.equal((await admin.query("UPDATE staff_tasks SET status='done' WHERE id=$1 RETURNING status",[inserted])).rows[0].status,'done');
+   assert.equal((await admin.query('SELECT description FROM staff_tasks WHERE id=$1',[inserted])).rows[0].description,'legacy');
+   await admin.query('DELETE FROM staff_tasks WHERE id=$1',[inserted]);
+  });
   async function invoice(co){
    const client=(await admin.query("INSERT INTO clients(company_id,name) VALUES($1,'Synthetic') RETURNING id",[co])).rows[0].id;
    const q=(await admin.query("INSERT INTO estimates(company_id,client_id,subtotal_cents,tax_cents,total_cents,currency) VALUES($1,$2,1000,0,1000,'AUD') RETURNING id",[co,client])).rows[0].id;
@@ -65,11 +92,17 @@ test('overdue review effect commits one canonical staff task with tenant-scoped 
   await assert.rejects(scope(A,db=>db.query("INSERT INTO staff_tasks(company_id,kind,title) VALUES($1,'staff',$2)",[B,OVERDUE_REVIEW_TITLE])),{code:'42501'});
   await assert.rejects(scope(A,db=>db.query("INSERT INTO staff_tasks(company_id,kind,title) VALUES($1,'staff','Not an overdue review')",[A])),{code:'42501'});
   await assert.rejects(scope(A,db=>db.query("UPDATE staff_tasks SET status='done' WHERE id=$1",[taskId])),{code:'42501'});
+  // Populated reapply preserves the canonical effect and legacy access.
+  await migrate();
+  assert.equal((await effect(A,'a-owner',5)).staffTaskId,taskId);
   await admin.query("DELETE FROM user_company_memberships WHERE user_id='a-owner' AND company_id=$1",[A]);
   await assert.rejects(effect(A,'a-owner',5),/authorization denied/);
   await assert.rejects(admin.query(readMigration(migration,'down')),{code:'55000'});
   await admin.query('ROLLBACK');
   assert.equal((await admin.query('SELECT count(*)::int AS n FROM smart_task_effect_receipts')).rows[0].n,1);
   assert.equal((await admin.query('SELECT count(*)::int AS n FROM staff_tasks')).rows[0].n,2);
- }finally{await pool.end();await admin.end();await scratch.drop();}
+ }finally{
+  await pool.end();await admin.end();await scratch.drop();
+  if(legacyCreated){const cleanup=new pg.Client({connectionString:process.env.TEST_DATABASE_URL||process.env.TENANT_PG_INTEGRATION_URL});await cleanup.connect();try{await cleanup.query('DROP ROLE '+legacy);}finally{await cleanup.end();}}
+ }
 });
