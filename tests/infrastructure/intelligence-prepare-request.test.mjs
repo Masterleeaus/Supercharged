@@ -36,3 +36,28 @@ test('zero-required-slot requests need no evidence or provider', () => {
   assert.deepEqual(Object.keys(result.intent.slots), []);
   assert.deepEqual(Object.keys(result.provenance), []);
 });
+
+test('ambiguity preserves only exact scoped choices, without ranking or selecting an action', () => {
+  const defs = [
+    { name: 'other.read', aliases: ['find booking'], requiredSlots: [] },
+    definitions[0],
+    { name: 'unrelated.read', aliases: ['other request'], requiredSlots: [] },
+  ];
+  const expected = { kind: 'ambiguous', candidates: ['booking.read', 'other.read'] };
+  for (const catalogue of [defs, [...defs].reverse()]) {
+    const result = prepare([], 'find booking', catalogue);
+    assert.deepEqual(result, expected);
+    assert.ok(Object.isFrozen(result) && Object.isFrozen(result.candidates));
+  }
+  assert.deepEqual(prepare([], 'find booking', [defs[0]]).kind, 'prepared');
+  assert.deepEqual(prepare([], 'find booking then cancel it', defs), { kind: 'unsupported' });
+  assert.equal(prepare([], 'find booking', [...defs, { name: 'constructor', aliases: [], requiredSlots: [] }]).kind, 'invalid');
+});
+
+test('ambiguity returns every exact candidate within the existing catalogue bound', () => {
+  const defs = Array.from({ length: 128 }, (_, i) => ({ name: `read.${String(i).padStart(3, '0')}`, aliases: ['find booking'], requiredSlots: [] }));
+  const result = prepare([], 'find booking', defs);
+  assert.equal(result.kind, 'ambiguous');
+  assert.deepEqual(result.candidates, defs.map(d => d.name));
+  assert.equal(prepare([], 'find booking', [...defs, { name: 'extra.read', aliases: ['find booking'], requiredSlots: [] }]).kind, 'invalid');
+});
