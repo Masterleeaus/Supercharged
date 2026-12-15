@@ -61,3 +61,31 @@ Drive with a host process using line-delimited JSON and monotonic time around wr
 #857: static ZIP inspection, path safety and size caps, inventory/hash and PHP namespace/import/class/method analysis, Composer manifests/lock and framework dependency detection, candidate manifest/adapter/test scaffolding, licence/SBOM and security review; never auto-install or execute. Automated duplicate classification remains provisional and all source alternatives go to current capability owner. Reuse discovery registry and existing native catalogue. No importer implementation yet.
 
 Next: explicit contract agreement #853 and shared fixtures, verified release gate #473, CAS capability claim and file claim, benchmark actual runtime options and implement supervised private worker. First real integration must run the original pure financial capability via frozen gateway contract with receipt, validated data and error mapping. No production runtime or gateway integration exists yet. Reconcile #850 when independently merged; do not discard historical evidence.
+
+
+## Pass 02 — original Risk, Prime and Locker tests (2026-12-16 AEDT)
+
+Re-read discovery README; Titan Prime gateway identified. Gateway lead has claimed #853 and acknowledged initial contract with wire refinements; PHP lead ACKed refinements on #853, exact schema/fixtures not yet accessible and not frozen. No application implementation. The shared registry CAS update contributes Prime as an alternative to the existing gateway owner, not a competing gateway.
+
+| Original donor command (run from extracted archive root) | Actual result |
+|---|---|
+| Risk: php -n tests/Smoke/pass2c_smoke.php | PASS |
+| Risk: php -n tests/Pass7/FailClosedGateSmokeTest.php | PASS |
+| Risk: php -n tests/Benchmarks/pass7_scorer_benchmark.php | PASS; 2,000 iterations p99 0.0034 ms; instrumented rerun p99 0.0059 ms |
+| Prime: php -n tests/smoke/pass3_engine_gateway_smoke.php | PASS |
+| Locker: php -n tests/standalone-agent3-titan-apps-convergence.php | PASS |
+| Locker: python tests/standalone/verify_locker_assets_convergence.py . | FAIL (one failure: version) |
+
+Original archives path/symlink and aggregate expansion checks performed before extraction; execution bounded with timeout and PHP memory limit, allow_url_fopen=0, no host bootstrap. These are targeted original tests, not full package, production sandbox or Supercharged integration tests. Locker manifest reports 1.1.0-alpha.7; Python test explicitly expects 1.1.0-alpha.6. Preserve failure; verify lineage before correcting test.
+
+### Observed dependency closure
+Risk benchmark loaded 12 donor source files, no Laravel: System/Enums/{ConnectivityState,Reversibility,RiskDecision,RiskLevel}.php; System/Services/{BaselineRiskScorer,MitigationSuggestionGenerator}.php; System/ValueObjects/{RiskAssessment,RiskContext,RiskFieldConstraints,RiskImpactVector,RiskReason,RiskRemediation}.php. Preserve actual scorer, but context/impact provenance must be host-derived, risk recommendation never authority. Score benchmark measures assess() only, not gateway overhead. Risk manifest no mandatory extension dependencies; optional signal/command-bus/assurance/autonomy/shield/model-council/rewind dependencies must remain optional. Full policy/runtime closure not proven.
+
+Titan Prime Master v0.4.0.zip, Library /MASTER Software/Masters/Platform/Titan Prime, SHA256 f8d7ba4842709d12b56bfab5a29314b38b44a206377fd8c312baf6f56f5da69a. Smoke loaded 28 original donor source files (gateway contracts, data, enum, services, payload guard, fail-closed bridge, TraceContext); no Laravel bootstrap. Full extension manifest requires Titan Signal and Titan Command Bus; gateway smoke does not. Reuse exception sanitization, response identity rejection, unbound bridge unavailability and causal trace fixtures. Gateway lead owns selection; no original bridge activation.
+
+Locker manifest requires CRM >=1.3.0-alpha.17 and Titan Assets >=0.2.0-alpha.2; do not pull in either historical database authority. Pure policy files directly load without framework. Actual boundary probes using original classes:
+- InventoryQuantityPolicy::assertAvailable(2,1,NAN) accepted. +INF, -INF and zero requested rejected; 1.000001 accepted (existing tolerance). All quantities, including available/reserved inputs, require finite bounds and explicit fixed-point scale before domain use.
+- StockMovementPolicy::assertQuantity('receive',NAN/+INF) accepted; 'adjust' accepted NAN/+INF/-INF. Preserve legitimate signed adjustment semantics but reject non-finite and out-of-range input, validate shape and rounding in approved adapter; native broker must revalidate canonical stock mutation.
+- PHP json_decode with JSON_THROW_ON_ERROR silently accepts duplicate JSON members: {"a":1,"a":2} yields a=2. Do not rely on that flag for strict wire validation. Require duplicate-member rejection before ordinary decoding (including nested objects and escaped equivalent names), strict UTF-8, numeric bounds and size/depth limits. Gateway lead notified on #853.
+
+Next eligible work: review exact #853 schema and fixtures once published, identify any implementation discrepancies and explicitly freeze together; continue standalone dependency preparation until #473 GO. No contract-dependent code written. Both risk and inventory need native equivalence review and individual capability claims before integration. No source files modified in original donors.
