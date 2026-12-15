@@ -1145,13 +1145,23 @@
         "evidence": "Current tree path and related issue #801; exact functional equivalence not yet established."
       },
       "selected_canonical_implementation": "Read-only triage and grounded draft evidence; canonical inbox and send gate remain authority.",
-      "assigned_agent": null,
-      "exclusive_claim": null,
+      "assigned_agent": "IMP-f0de0367-3700-430b-9720-618cc5a45dcb",
+      "exclusive_claim": {
+        "agent": "IMP-f0de0367-3700-430b-9720-618cc5a45dcb",
+        "issue": 882,
+        "branch": "agent/imp-f0de0367/882-customer-care",
+        "paths": [
+          "tests/donors/customer-care-evidence.test.mjs",
+          "tests/donors/support/customer-care-evidence.mjs"
+        ],
+        "claimed_at_utc": "2026-12-15T23:37:00Z",
+        "expires_at_utc": "2026-12-16T02:37:00Z"
+      },
       "issue": 882,
       "related_issues": [
         801
       ],
-      "status": "DISCOVERED",
+      "status": "CLAIMED",
       "selection": {
         "stage": "PROVISIONAL_A1",
         "priority": "high",
@@ -1195,13 +1205,23 @@
         "evidence": "Current tree path and related issue #801; exact functional equivalence not yet established."
       },
       "selected_canonical_implementation": "Neutral objective invitation eligibility and consent/dedupe; reject satisfaction-based review gating and process-local delivery ledger.",
-      "assigned_agent": null,
-      "exclusive_claim": null,
+      "assigned_agent": "IMP-f0de0367-3700-430b-9720-618cc5a45dcb",
+      "exclusive_claim": {
+        "agent": "IMP-f0de0367-3700-430b-9720-618cc5a45dcb",
+        "issue": 882,
+        "branch": "agent/imp-f0de0367/882-customer-care",
+        "paths": [
+          "tests/donors/customer-care-evidence.test.mjs",
+          "tests/donors/support/customer-care-evidence.mjs"
+        ],
+        "claimed_at_utc": "2026-12-15T23:37:00Z",
+        "expires_at_utc": "2026-12-16T02:37:00Z"
+      },
       "issue": 882,
       "related_issues": [
         801
       ],
-      "status": "DISCOVERED",
+      "status": "CLAIMED",
       "selection": {
         "stage": "PROVISIONAL_A1",
         "priority": "low",
