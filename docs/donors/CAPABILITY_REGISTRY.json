@@ -665,7 +665,7 @@
       "existing_supercharged": {
         "evidence": "Related owner issue #710; exact equivalent and duplication to be verified by A2."
       },
-      "selected_canonical_implementation": null,
+      "selected_canonical_implementation": "Reject standalone token equality guard; native run CAS, uncertainty and terminal recovery tests stronger; future distributed fence requires proven gap.",
       "assigned_agent": null,
       "exclusive_claim": null,
       "issue": null,
@@ -679,6 +679,13 @@
         "rationale": "Checks expected/observed tokens and company evidence; extend existing recovery, not duplicate.",
         "release_scope": "A2 to verify; optional additions post-MVP",
         "next": "A2 compare existing implementation and alternatives, then create/enrich issue only if gap verified."
+      },
+      "assessment": {
+        "stage": "A2_REJECT_DUPLICATE",
+        "readiness": "no new issue; native equivalent",
+        "licence": "No donor copying without rights verification",
+        "fabric": "Native exception; no verified applicable Fabric tool",
+        "date": "2026-12-16"
       }
     },
     {
@@ -703,10 +710,10 @@
       "existing_supercharged": {
         "evidence": "Related owner issue #706; exact equivalent and duplication to be verified by A2."
       },
-      "selected_canonical_implementation": null,
+      "selected_canonical_implementation": "Pure strict candidate ranking preparation; no assignment authority.",
       "assigned_agent": null,
       "exclusive_claim": null,
-      "issue": null,
+      "issue": 871,
       "related_issues": [
         706
       ],
@@ -717,6 +724,13 @@
         "rationale": "Candidate selection and proposal draft; compare existing scheduling and dispatch.",
         "release_scope": "A2 to verify; optional additions post-MVP",
         "next": "A2 compare existing implementation and alternatives, then create/enrich issue only if gap verified."
+      },
+      "assessment": {
+        "stage": "A2_PREPARATION_READY",
+        "readiness": "isolated native preparation; post-MVP activation after #473 GO",
+        "licence": "No donor copying without rights verification",
+        "fabric": "Native exception; no verified applicable Fabric tool",
+        "date": "2026-12-16"
       }
     },
     {
@@ -871,12 +885,13 @@
       "existing_supercharged": {
         "evidence": "Related owner issue #475; exact equivalent and duplication to be verified by A2."
       },
-      "selected_canonical_implementation": null,
+      "selected_canonical_implementation": "Pure evidence-bound clarification preparation; no voice integration.",
       "assigned_agent": null,
       "exclusive_claim": null,
-      "issue": null,
+      "issue": 870,
       "related_issues": [
-        475
+        475,
+        330
       ],
       "status": "DISCOVERED",
       "selection": {
@@ -885,6 +900,13 @@
         "rationale": "Evidence-bound qualification and handoff drafts; no telephony dependency for selection.",
         "release_scope": "A2 to verify; optional additions post-MVP",
         "next": "A2 compare existing implementation and alternatives, then create/enrich issue only if gap verified."
+      },
+      "assessment": {
+        "stage": "A2_PREPARATION_READY",
+        "readiness": "isolated native preparation; post-MVP activation after #473 GO",
+        "licence": "No donor copying without rights verification",
+        "fabric": "Native exception; no verified applicable Fabric tool",
+        "date": "2026-12-16"
       }
     },
     {
@@ -909,10 +931,10 @@
       "existing_supercharged": {
         "evidence": "Related owner issue #684; exact equivalent and duplication to be verified by A2."
       },
-      "selected_canonical_implementation": null,
+      "selected_canonical_implementation": "Reuse native invoice lifecycle and durable journal; extend mounted acceptance only; original donor float amounts and refund states not imported.",
       "assigned_agent": null,
       "exclusive_claim": null,
-      "issue": null,
+      "issue": 684,
       "related_issues": [
         684
       ],
@@ -923,6 +945,13 @@
         "rationale": "Correlation, provenance and replay checks; quarantined donor; native finance authority.",
         "release_scope": "A2 to verify; optional additions post-MVP",
         "next": "A2 compare existing implementation and alternatives, then create/enrich issue only if gap verified."
+      },
+      "assessment": {
+        "stage": "A2_EXISTING_OWNER",
+        "readiness": "Existing MVP acceptance only; check active claims",
+        "licence": "No donor copying without rights verification",
+        "fabric": "Native exception; no verified applicable Fabric tool",
+        "date": "2026-12-16"
       }
     },
     {
