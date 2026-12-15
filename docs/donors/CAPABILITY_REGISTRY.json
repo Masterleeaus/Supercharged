@@ -1406,13 +1406,23 @@
         "evidence": "Current tree path and related issue #723; exact functional equivalence not yet established."
       },
       "selected_canonical_implementation": "Immutable correction evidence proposals; no credit/refund mutation.",
-      "assigned_agent": null,
-      "exclusive_claim": null,
+      "assigned_agent": "IMP-5eb3f43f-4cde-428b-a650-59b830276baa",
+      "exclusive_claim": {
+        "agent": "IMP-5eb3f43f-4cde-428b-a650-59b830276baa",
+        "issue": 877,
+        "branch": "agent/imp-5eb3f43f/877-invoice-evidence",
+        "paths": [
+          "tests/donors/invoice-correction-evidence.test.mjs",
+          "tests/donors/support/invoice-correction-evidence.mjs"
+        ],
+        "claimed_at_utc": "2026-12-15T23:20:02.551Z",
+        "expires_at_utc": "2026-12-16T02:20:02.551Z"
+      },
       "issue": 877,
       "related_issues": [
         723
       ],
-      "status": "DISCOVERED",
+      "status": "CLAIMED",
       "selection": {
         "stage": "PROVISIONAL_A1",
         "priority": "high",
@@ -1456,13 +1466,23 @@
         "evidence": "Current tree path and related issue #723; exact functional equivalence not yet established."
       },
       "selected_canonical_implementation": "Consolidated receipt reconciliation evidence; preserve canonical balances and #613 reminder.",
-      "assigned_agent": null,
-      "exclusive_claim": null,
+      "assigned_agent": "IMP-5eb3f43f-4cde-428b-a650-59b830276baa",
+      "exclusive_claim": {
+        "agent": "IMP-5eb3f43f-4cde-428b-a650-59b830276baa",
+        "issue": 877,
+        "branch": "agent/imp-5eb3f43f/877-invoice-evidence",
+        "paths": [
+          "tests/donors/invoice-correction-evidence.test.mjs",
+          "tests/donors/support/invoice-correction-evidence.mjs"
+        ],
+        "claimed_at_utc": "2026-12-15T23:20:02.551Z",
+        "expires_at_utc": "2026-12-16T02:20:02.551Z"
+      },
       "issue": 877,
       "related_issues": [
         723
       ],
-      "status": "DISCOVERED",
+      "status": "CLAIMED",
       "selection": {
         "stage": "PROVISIONAL_A1",
         "priority": "high",
