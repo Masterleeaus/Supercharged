@@ -4,7 +4,7 @@ import { performance } from 'node:perf_hooks';
 import { recommendDispatch } from './support/dispatch-eligibility.mjs';
 
 const context = {companyId: 'a', jobId: 'j', revision: 4};
-const worker = (workerId = 'w', changes = {}) => ({companyId: 'a', workerId, jobRevision: 4, available: true, conflict: false, capacity: 10, allocated: 2, skills: ['clean'], human: true, allowedSites: ['site'], ...changes});
+const worker = (workerId = 'w', changes = {}) => ({companyId: 'a', workerId, jobId: 'j', jobRevision: 4, available: true, conflict: false, capacity: 10, allocated: 2, skills: ['clean'], human: true, allowedSites: ['site'], ...changes});
 const job = (workers = [worker()], changes = {}) => ({...context, requiredSkills: ['clean'], humanRequired: true, siteId: 'site', demand: 3, dispatchable: true, workers, ...changes});
 const run = (workers, changes) => recommendDispatch(context, job(workers, changes));
 
@@ -37,7 +37,7 @@ for (const [label, changes, reason] of [
   assert.equal(out.excluded[0].reason, reason);
 });
 test('foreign, unscoped, stale and duplicated rows fail closed without returning worker identifiers', () => {
-  for (const [changes, reason] of [[{companyId: 'b'}, 'scope_mismatch'], [{companyId: undefined}, 'invalid_worker_evidence'], [{jobRevision: 3}, 'stale_worker_evidence']]) {
+  for (const [changes, reason] of [[{companyId: 'b'}, 'scope_mismatch'], [{companyId: undefined}, 'invalid_worker_evidence'], [{jobRevision: 3}, 'stale_worker_evidence'], [{jobId: undefined}, 'invalid_worker_evidence'], [{jobId: 'other'}, 'scope_mismatch']]) {
     const out = run([worker('safe'), worker('secret', changes)]);
     assert.deepEqual(out, {kind: 'abstain', reason, eligible: [], excluded: [], requiresCanonicalRecheck: true});
   }
@@ -81,4 +81,12 @@ test('pure provider-off reference: bounded 10k evaluations; no mutation or assig
   const elapsed = performance.now() - start;
   assert.equal(JSON.stringify(input), before);
   console.log(`dispatch preparation benchmark: 10000 evaluations x 20 workers in ${elapsed.toFixed(1)}ms; zero model/provider calls by construction`);
+});
+test('same-company same-revision worker evidence cannot cross job boundaries', () => {
+  const other = {...context, jobId: 'other'};
+  const borrowed = job([worker()], {jobId: other.jobId});
+  assert.deepEqual(recommendDispatch(other, borrowed), {kind: 'abstain', reason: 'scope_mismatch', eligible: [], excluded: [], requiresCanonicalRecheck: true});
+  assert.equal(recommendDispatch(other, job([worker('w', {jobId: other.jobId})], {jobId: other.jobId})).kind, 'recommendation');
+  const missing = worker(); delete missing.jobId;
+  assert.equal(run([missing]).reason, 'invalid_worker_evidence');
 });
