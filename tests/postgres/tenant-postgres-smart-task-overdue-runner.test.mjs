@@ -42,16 +42,19 @@ test('native durable overdue runner commits one staff task with no model and den
   }
   await invoice(A);
   const template=getTemplate('overdue-invoice-check');
+  const activations=new Map();
   for(const [co,owner] of [[A,'a-owner'],[B,'b-owner']]){
    await scope(co,async db=>{
     const store=createDefinitionStore(db);
     const draft=await store.create(co,owner,template);
-    assert.equal((await store.move(co,template.id,draft.revision,'active')).state,'active');
+    const active=await store.move(co,template.id,draft.revision,'active');
+    assert.equal(active.state,'active');
+    activations.set(co,{version:active.currentVersion,headRevision:active.revision});
    });
   }
   const now=Date.now(), slot=(delta=0)=>'schedule:'+new Date(now-delta).toISOString();
   const deps={pool,now:()=>now,authorize:async()=>true};
-  const execute=(co,ref=slot(),extra={})=>runTenantOverdueReview(co,ref,{...deps,...extra});
+  const execute=(co,ref=slot(),extra={},activation=activations.get(co))=>runTenantOverdueReview(co,ref,activation,{...deps,...extra});
   await assert.rejects(execute(A,'schedule:not-a-date'),/invalid_slot/);
   await assert.rejects(execute(A,slot(-1000)),/invalid_slot/);
   await assert.rejects(execute(A,slot(32*86400000)),/invalid_slot/);
@@ -82,6 +85,18 @@ test('native durable overdue runner commits one staff task with no model and den
    await store.move(B,template.id,active.head.revision,'paused');
   });
   await assert.rejects(execute(B,slot(1000)),/definition_not_supported/);
+  const old=activations.get(B);
+  const before=(await admin.query('SELECT count(*)::int AS n FROM smart_task_run_claims WHERE company_id=$1',[B])).rows[0].n;
+  await scope(B,async db=>{
+   const store=createDefinitionStore(db), paused=await store.current(B,template.id);
+   const resumed=await store.move(B,template.id,paused.head.revision,'active');
+   activations.set(B,{version:resumed.currentVersion,headRevision:resumed.revision});
+   assert.equal(resumed.currentVersion,old.version);
+   assert.notEqual(resumed.revision,old.headRevision);
+  });
+  await assert.rejects(execute(B,slot(1000),{},old),/activation_mismatch/);
+  assert.equal((await admin.query('SELECT count(*)::int AS n FROM smart_task_run_claims WHERE company_id=$1',[B])).rows[0].n,before);
+  assert.equal((await execute(B,slot(1000))).receipt.outcome,'completed');
   assert.equal((await admin.query('SELECT count(*)::int AS n FROM staff_tasks')).rows[0].n,1);
   assert.equal((await admin.query('SELECT count(*)::int AS n FROM smart_task_effect_receipts')).rows[0].n,1);
  }finally{await pool.end();await admin.end();await scratch.drop();}
