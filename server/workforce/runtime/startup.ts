@@ -111,7 +111,9 @@ async function readStoreDefault(): Promise<ReadStore> {
   try {
     const { pool } = await import('../../db.ts');
     const { createCanonicalFinanceReadStore } = await import('../tools/canonical-finance-read-store.ts');
-    return createCanonicalFinanceReadStore({ pool: pool as unknown as TenantPool, bookings: unavailable });
+    const { createCanonicalBookingReads } = await import('../tools/canonical-booking-read-store.ts');
+    const tenantPool = pool as unknown as TenantPool;
+    return createCanonicalFinanceReadStore({ pool: tenantPool, bookings: createCanonicalBookingReads({ pool: tenantPool }) });
   } catch {
     return unavailable;
   }

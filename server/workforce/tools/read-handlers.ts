@@ -36,7 +36,7 @@ export class ReadToolInputError extends Error {
 
 // ---- Store port -----------------------------------------------------------------------------------------------
 
-/** Appointment rows (table `appointments`, scoped by company_id). */
+/** Booking rows, scoped by company_id. The production store reads canonical `chatbot_appointments` (canonical-booking-read-store.ts); date and time are the calendar's local values. */
 export interface BookingRow {
   companyId: CompanyId;
   id: string;
