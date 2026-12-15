@@ -1,0 +1,17 @@
+# Native integration register
+
+Authoritative ownership: [CAPABILITY_REGISTRY.json](CAPABILITY_REGISTRY.json). This register records donor dispositions, not exclusive claims. Status transitions are evidence-based.
+
+## Pass 001 — 2026-12-16 Melbourne: bounded intent clarification choices
+
+- Capability: `intelligence.intent.recognition` / `intelligence.intent.ambiguity-options`; owner issue #736. Status: TESTED (local focused slice only; not merged).
+- Archive: `Titan-Zero-CANONICAL-MERGE84-OWNER-DIRECTED-2026-09-21.zip`; Google Drive /100GB Storage/Library Codebase Backups - 2026-11-03; 25,170,177 bytes; SHA-256 `b0c73340c827556be1c487fbbe919593a80b693da38fff45436b408525c90ac7`.
+- Original TypeScript classifier v1.1.0: `packages/titan-platform/src/ported/titan-runtime/interaction-engine/deterministic-intent-classifier.ts`; companion `localbrain.ts`; historical tests `packages/titan-platform/migration-tests/titan-runtime/tests/step12-deterministic-intent-classifier.test.mjs`, `step13-localbrain-runtime.test.mjs` (same directory). Read actual source and test files; did not run donor tests (legacy .mjs index not present in archive).
+- Cross-language alternative: owner-authorized Interaction-engine pin `b05f4fda4e80771bb7308935cf25d0a69a4b7e08`, `src/Engines/HumanInteraction/Implementations/IntentEngine.php` and `ClarificationEngine.php`; actual source inspected. First substring match/fixed confidence is weaker; missing-field clarification already exists in native preparation. No separate PHP runtime or PHP code copied.
+- Existing equivalent: merged #747 exact intent matcher, #766 preparation and verified fact resolution, read catalogue. Historical fuzzy rule classifier/LocalBrain are SUPERSEDED for MVP routing. The useful donor behavior is bounded clarification options; current preparation discarded exact collision candidates.
+- Decision: adapt behavior only, not code, weights, confidence or fixed historical capability IDs. Return all exact scoped collision candidates (max 128, sorted/frozen) without choosing a capability, creating slots, invoking AI or granting permission. Historical top-three ranking is deliberately not adopted: equal exact matches have no evidence-based ranking.
+- Destination: `server/intelligence/prepare-request.ts` and `tests/infrastructure/intelligence-prepare-request.test.mjs`; no new dependencies, DB, registry runtime, UI, or tenant authority. Existing mounted consumer still abstains; UI clarification rendering remains separate.
+- Provenance/licensing: archive supplied from owner's historical repository; no LICENSE/NOTICE found by filename in this archive; no donor code copied, preserve third-party notices if later importing. PHP source authorization recorded in architecture; no PHP copied.
+- Claim: CAS registry commit `3eb6eafa2e12391c0584a951d6453924149ab31c`; #736 claim comment; branch `agent/native-recovery/736-merge84-ambiguity-options`.
+- Implementation/test head `57bbc3e5d1916caed53ca81ce8860ba3f341d439`; code blob `b199d8cbfb3513cbf1ecaeeabe5c189588f3c83d`; test blob `827dc3c35a16d0a7c69ef19f7889f220cbdd6afb`. Actual Node 22.16.0 focused tests 7/7 pass; standalone strict TS and strictNullChecks=false pass. All five local source/test blob hashes matched exact GitHub blobs. Full checkout unavailable (GitHub DNS); full CI, independent review, mounted/staging acceptance outstanding. PR link maintained in authoritative registry.
+- Next: review and merge independently, then consider additional Merge84 candidates; do not mark #736 complete.
