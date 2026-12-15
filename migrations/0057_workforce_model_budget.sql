@@ -1,11 +1,11 @@
--- #710 CANDIDATE ONLY. Register through the existing migration owner before use.
+-- #710: canonical durable priced model budget ledger.
 BEGIN;
 DO $guard$ BEGIN
  IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname='desk_app' AND NOT rolsuper AND NOT rolbypassrls) THEN
   RAISE EXCEPTION 'workforce_model_budget requires restricted desk_app';
  END IF;
 END $guard$;
-CREATE TABLE public.workforce_model_budget (
+CREATE TABLE IF NOT EXISTS public.workforce_model_budget (
  company_id uuid NOT NULL REFERENCES public.companies(id) ON DELETE RESTRICT,
  run_id text NOT NULL CHECK (run_id ~ '^[A-Za-z0-9._:-]{1,128}$'),
  call_id uuid NOT NULL,
@@ -32,9 +32,10 @@ CREATE TABLE public.workforce_model_budget (
  CHECK (accounted_tokens = COALESCE(actual_input_tokens::numeric+actual_output_tokens::numeric,max_input_tokens+max_output_tokens)),
  CHECK (accounted_micros = ceil((COALESCE(actual_input_tokens,max_input_tokens)::numeric*input_price_micros+COALESCE(actual_output_tokens,max_output_tokens)::numeric*output_price_micros)/1000000))
 );
-CREATE INDEX workforce_model_budget_day_idx ON public.workforce_model_budget(company_id,budget_day);
+CREATE INDEX IF NOT EXISTS workforce_model_budget_day_idx ON public.workforce_model_budget(company_id,budget_day);
 ALTER TABLE public.workforce_model_budget ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.workforce_model_budget FORCE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS workforce_model_budget_tenant ON public.workforce_model_budget;
 CREATE POLICY workforce_model_budget_tenant ON public.workforce_model_budget FOR ALL TO desk_app
  USING (company_id=nullif(current_setting('app.company_id',true),'')::uuid)
  WITH CHECK (company_id=nullif(current_setting('app.company_id',true),'')::uuid);

@@ -21,7 +21,7 @@ test('tenant provider reserves before dispatch, settles before delivery and refu
   await admin.query('CREATE TABLE public.companies(id uuid PRIMARY KEY)');
   await admin.query('GRANT USAGE ON SCHEMA public TO desk_app');
   await admin.query('INSERT INTO public.companies(id) VALUES($1),($2)',[A,B]);
-  await admin.query(readMigration('candidates/workforce_model_budget'));
+  await admin.query(readMigration('0057_workforce_model_budget'));
   const receipt=(co,call)=>withTenant(pool,co,db=>inspectModelCallReceipt(db,co,'run-1',call),{appRole:'desk_app'});
   let calls=0,allow=true,revokeOnSend=false;
   const deps={pool,companyId:A,policy,authorize:async(co,run,call)=>{
