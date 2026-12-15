@@ -399,7 +399,28 @@
       "aliases": [],
       "domain": "runtime",
       "sub_capabilities": [],
-      "donor_implementations": [],
+      "donor_implementations": [
+        {
+          "archive": "Titan Prime Master v0.4.0.zip",
+          "location": "/MASTER Software/Masters/Platform/Titan Prime",
+          "sha256": "f8d7ba4842709d12b56bfab5a29314b38b44a206377fd8c312baf6f56f5da69a",
+          "source_paths": [
+            "System/Gateways/Services/AbstractEngineGateway.php",
+            "System/Gateways/Data/EngineGatewayRequest.php",
+            "System/Gateways/Data/EngineGatewayResult.php",
+            "System/Gateways/Bridges/FailClosedEngineBridge.php",
+            "tests/smoke/pass3_engine_gateway_smoke.php"
+          ],
+          "language": "PHP",
+          "version": "0.4.0",
+          "inspection": "Original standalone gateway smoke PASS PHP 8.4.24 -n; 28 source files loaded. Fail-closed unbound bridge is not a cross-language transport.",
+          "unique_features": [
+            "Response identity mismatch rejection",
+            "Fail-closed availability and sanitized exceptions",
+            "Versioned causal trace and caller operation identifiers"
+          ]
+        }
+      ],
       "existing_supercharged": {
         "paths": [],
         "evidence": "Existing #735/#710/#364/#196 infrastructure must be reused; exact path comparison pending."
@@ -415,7 +436,13 @@
       "destination_files": [],
       "integration_boundaries": "Extend native catalogue; validate and dispatch approved capability; no worker infrastructure",
       "status": "DISCOVERED",
-      "test_evidence": [],
+      "test_evidence": [
+        {
+          "command": "php -n tests/smoke/pass3_engine_gateway_smoke.php",
+          "result": "PASS",
+          "scope": "Original Titan Prime donor only; no host integration"
+        }
+      ],
       "blockers": [
         "Post-MVP #473 GO; contract #853 agreement required for dependent work; CAS claim and exact file claim required before implementation."
       ]
