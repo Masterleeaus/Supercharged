@@ -1,6 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import pg from 'pg';
+import express from 'express';
+import { registerOverdueSettingsRoutes } from '../../server/routes/core/overdue-settings-routes.ts';
+import { createOverdueRollout, createOverdueTimezoneResolver } from '../../server/workforce/smart-tasks/overdue-rollout.ts';
 import { createOverdueSettings } from '../../server/workforce/smart-tasks/overdue-settings.ts';
 import { withTenant } from '../../server/infrastructure/database/tenant-context.ts';
 import { createDefinitionStore } from '../../server/workforce/smart-tasks/definition-store.ts';
@@ -15,6 +18,7 @@ const pause=expectedRevision=>({action:'pause',expectedRevision});
 test('owner settings activate and pause atomically with canonical calendar and live authority', {skip:!enabled}, async()=>{
  const scratch=await createScratchDatabase(), admin=new pg.Client({connectionString:scratch.url});
  const pool=new pg.Pool({connectionString:scratch.url,max:4});
+ let server;
  try{
   await admin.connect();await ensureRestrictedRole(admin);
   await admin.query(`CREATE TABLE users(id varchar PRIMARY KEY,name text NOT NULL DEFAULT '',is_active boolean NOT NULL DEFAULT true,is_deleted boolean NOT NULL DEFAULT false);
@@ -89,5 +93,59 @@ test('owner settings activate and pause atomically with canonical calendar and l
   assert.equal((await b.change(activate(3))).scheduleRegistered,true);
   assert.equal((await admin.query('SELECT count(*)::int AS n FROM staff_tasks')).rows[0].n,0);
   assert.equal((await admin.query('SELECT count(*)::int AS n FROM smart_task_effect_receipts')).rows[0].n,0);
- }finally{await pool.end();await admin.end();await scratch.drop();}
+  // Native settings HTTP boundary, using a test-only authenticated identity
+  // adapter. The production mount supplies authenticateToken instead.
+  await admin.query(readMigration('0010c_chatbot'));
+  await admin.query(readMigration('0052_chatbot_booking_tables'));
+  const env={SMART_TASK_OVERDUE_ENABLED:'true',SMART_TASK_OVERDUE_COMPANY_IDS:B};
+  const rollout=createOverdueRollout(env);
+  const app=express();app.use(express.json());
+  const sessions=new Map([
+    ['owner-b',{id:'b-owner',companyId:B}],
+    ['admin-a',{id:'a-admin',companyId:A}],
+    ['member-a',{id:'a-member',companyId:A}],
+    ['foreign-owner',{id:'b-owner',companyId:A}],
+    ['unscoped',{id:'b-owner'}],
+  ]);
+  registerOverdueSettingsRoutes(app,{pool,...rollout,timezone:createOverdueTimezoneResolver(pool),
+    authenticate(req,res,next){
+      const user=sessions.get(req.get('authorization'));
+      if(!user){res.status(401).json({error:'Authentication required'});return;}
+      req.user=user;req.userId=user.id;next();
+    },
+  });
+  server=await new Promise((resolve,reject)=>{const http=app.listen(0,'127.0.0.1',()=>resolve(http));http.once('error',reject);});
+  const url='http://127.0.0.1:'+server.address().port+'/api/desk/business/smart-tasks/overdue-invoice-check';
+  async function request(token,method='GET',body,suffix=''){
+    const response=await fetch(url+suffix,{method,headers:{...(token?{authorization:token}:{}),...(body===undefined?{}:{'content-type':'application/json'})},...(body===undefined?{}:{body:JSON.stringify(body)})});
+    assert.equal(response.headers.get('cache-control'),token?'no-store':null);
+    return {status:response.status,...await response.json()};
+  }
+  assert.equal((await request()).status,401);
+  assert.equal((await request('unscoped')).status,403);
+  assert.equal((await request('member-a')).status,403);
+  assert.equal((await request('foreign-owner')).status,403);
+  assert.equal((await request('owner-b','GET',undefined,'?companyId='+A)).status,400);
+  const initial=await request('owner-b');
+  assert.equal(initial.status,200);assert.equal(initial.data.companyId,B);assert.equal(initial.data.rolloutEnabled,true);
+  assert.equal((await request('admin-a')).data.rolloutEnabled,false);
+  assert.equal((await request('owner-b','PUT',{...pause(initial.data.revision),companyId:A})).status,400);
+  const pausedB=await request('owner-b','PUT',pause(initial.data.revision));
+  assert.equal(pausedB.status,200);assert.equal(pausedB.data.state,'paused');
+  assert.equal((await request('owner-b','PUT',activate(pausedB.data.revision))).status,503);
+  await admin.query("INSERT INTO chatbot_booking_calendars(company_id,name,timezone) VALUES($1,'Other company','Australia/Melbourne'),($2,'Main','UTC')",[A,B]);
+  const activeB=await request('owner-b','PUT',activate(pausedB.data.revision));
+  assert.equal(activeB.status,200);assert.equal(activeB.data.timezone,'UTC');assert.equal(activeB.data.scheduleRegistered,true);
+  assert.equal((await request('owner-b','PUT',pause(pausedB.data.revision))).status,409);
+  env.SMART_TASK_OVERDUE_ENABLED='false';
+  const stoppedB=await request('owner-b','PUT',pause(activeB.data.revision));
+  assert.equal(stoppedB.status,200);assert.equal(stoppedB.data.rolloutEnabled,false);
+  assert.equal((await request('owner-b','PUT',activate(stoppedB.data.revision))).status,403);
+  env.SMART_TASK_OVERDUE_ENABLED='true';
+  await admin.query("INSERT INTO chatbot_booking_calendars(company_id,name,timezone) VALUES($1,'Different zone','Australia/Melbourne')",[B]);
+  assert.equal((await request('owner-b','PUT',activate(stoppedB.data.revision))).status,503);
+  assert.equal((await request('owner-b')).data.state,'paused');
+  assert.equal((await admin.query('SELECT count(*)::int AS n FROM smart_task_effect_receipts')).rows[0].n,0);
+
+ }finally{if(server)await new Promise(resolve=>server.close(resolve));await pool.end();await admin.end();await scratch.drop();}
 });
