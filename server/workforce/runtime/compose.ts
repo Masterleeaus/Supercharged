@@ -26,6 +26,7 @@ import { createApprovalGate, type ApprovalServiceLike } from '../../modules/appr
 import { evaluatePolicy, type CompanyPolicy } from '../../modules/approvals/policy-evaluator.ts';
 import type { RoleCatalogue } from '../catalogue/loader.ts';
 import { registerReadTools, type ReadStore, type TenantReadBinding } from '../tools/read-handlers.ts';
+import type { AvailabilityBinding } from '../tools/canonical-availability-read.ts';
 import { createRunEngine, type RunEngine, type RunRecord, type RunResult } from './run.ts';
 import { createTenantModelProvider, type TenantModelDeps } from './tenant-model-provider.ts';
 import type { ModelFailure, ModelProvider, ModelResult } from './model-provider.ts';
@@ -64,6 +65,8 @@ export interface WorkforceRuntimeDeps {
   readStore: ReadStore;
   /** Optional: pins each handler-group read (groups 00 to 04) to its company in its own tenant transaction. Absent: those reads have no executor and refuse. */
   tenantReads?: TenantReadBinding;
+  /** Optional: answers availability.read from canonical booking availability, one tenant transaction per call. Absent: the group 00 business_hours read stays. */
+  availabilityReads?: AvailabilityBinding;
   /** Secret redactor for tool output and refusal messages. Required by the tool registry. */
   redact: Redactor;
   /** The company this process serves. Optional at compose time; health reports identity not ready when absent or invalid. */
@@ -217,7 +220,7 @@ export function composeWorkforceRuntime(deps: WorkforceRuntimeDeps): WorkforceRu
   const gate = createApprovalGate(deps.approvalService);
   const audit = deps.audit ?? { record: (event) => deps.store.appendAudit(event) };
   const registry = createToolRegistry({ gate, redact: deps.redact, audit, now: deps.now, companyPolicy: deps.companyPolicy });
-  registerReadTools(registry, deps.readStore, undefined, deps.tenantReads);
+  registerReadTools(registry, deps.readStore, undefined, deps.tenantReads, deps.availabilityReads);
 
   const engineCore = withRunTelemetry(createRunEngine({
     registry,
