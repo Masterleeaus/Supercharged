@@ -1349,13 +1349,13 @@
         "claimed_at_utc": "2026-12-15T23:45:49.137Z",
         "expires_at_utc": "2026-12-16T02:45:49.137Z",
         "pr": 890,
-        "head_sha": "f5647580808cfc334d1c2b0158433beab14b6aad"
+        "head_sha": "16fe85cb96fda28951bc8431688a019e2f84a3a8"
       },
       "issue": 881,
       "related_issues": [
         706
       ],
-      "status": "IMPLEMENTING",
+      "status": "REVIEW",
       "selection": {
         "stage": "PROVISIONAL_A1",
         "priority": "high",
@@ -1375,9 +1375,9 @@
       "implementation_evidence": {
         "scope": "Isolated recurrence contract; existing canonical resolver, no scheduler",
         "pr": 890,
-        "head_sha": "f5647580808cfc334d1c2b0158433beab14b6aad",
-        "tests": "21/21 local Node 22.16.0 using reconstructed canonical resolver excerpts; full module CI pending; exact local/remote fixture blobs matched",
-        "benchmark": "1000 evaluations 149.75 ms; no model/provider calls by construction",
+        "head_sha": "16fe85cb96fda28951bc8431688a019e2f84a3a8",
+        "tests": "21/21 Node 22.16.0 after unused test helper removal; local canonical resolver excerpts; exact tested blobs match; full module CI pending",
+        "benchmark": "1000 evaluations 154.03 ms",
         "fabric": "Native exception; no verified release",
         "licence": "Independent behavioral implementation, no copied historical donor",
         "remaining": "Exact-head CI and review; #706/#630 version migration, durable receipts, transactional availability/permissions and owner-approved policies after #473 GO"
@@ -1490,13 +1490,13 @@
         "claimed_at_utc": "2026-12-15T23:45:49.137Z",
         "expires_at_utc": "2026-12-16T02:45:49.137Z",
         "pr": 887,
-        "head_sha": "243fbded03a55cb32a9acd011cf8660d5b28e041"
+        "head_sha": "1f3cc1fdbb9c7b1d13b249a46883b934a12c3244"
       },
       "issue": 877,
       "related_issues": [
         723
       ],
-      "status": "IMPLEMENTING",
+      "status": "REVIEW",
       "selection": {
         "stage": "PROVISIONAL_A1",
         "priority": "high",
@@ -1516,9 +1516,9 @@
       "implementation_evidence": {
         "scope": "Isolated preparation only, no financial effects",
         "pr": 887,
-        "head_sha": "243fbded03a55cb32a9acd011cf8660d5b28e041",
-        "tests": "Node 22.16.0 22/22; both exact local/remote blobs match",
-        "benchmark": "10,000 evaluations 158.29 ms, zero model/provider calls by construction",
+        "head_sha": "1f3cc1fdbb9c7b1d13b249a46883b934a12c3244",
+        "tests": "22/22 Node 22.16.0 after require-yield fixture repair; exact tested blobs match; fresh CI pending",
+        "benchmark": "10000 evaluations 127.99 ms",
         "fabric": "Native exception; no applicable verified release",
         "licence": "No donor copying; independent behavioral fixture",
         "remaining": "Exact-head CI, independent review, canonical provenance/transaction/approval and mounted acceptance after #473 GO"
@@ -1562,13 +1562,13 @@
         "claimed_at_utc": "2026-12-15T23:45:49.137Z",
         "expires_at_utc": "2026-12-16T02:45:49.137Z",
         "pr": 887,
-        "head_sha": "243fbded03a55cb32a9acd011cf8660d5b28e041"
+        "head_sha": "1f3cc1fdbb9c7b1d13b249a46883b934a12c3244"
       },
       "issue": 877,
       "related_issues": [
         723
       ],
-      "status": "IMPLEMENTING",
+      "status": "REVIEW",
       "selection": {
         "stage": "PROVISIONAL_A1",
         "priority": "high",
@@ -1588,9 +1588,9 @@
       "implementation_evidence": {
         "scope": "Isolated preparation only, no financial effects",
         "pr": 887,
-        "head_sha": "243fbded03a55cb32a9acd011cf8660d5b28e041",
-        "tests": "Node 22.16.0 22/22; both exact local/remote blobs match",
-        "benchmark": "10,000 evaluations 158.29 ms, zero model/provider calls by construction",
+        "head_sha": "1f3cc1fdbb9c7b1d13b249a46883b934a12c3244",
+        "tests": "22/22 Node 22.16.0 after require-yield fixture repair; exact tested blobs match; fresh CI pending",
+        "benchmark": "10000 evaluations 127.99 ms",
         "fabric": "Native exception; no applicable verified release",
         "licence": "No donor copying; independent behavioral fixture",
         "remaining": "Exact-head CI, independent review, canonical provenance/transaction/approval and mounted acceptance after #473 GO"
