@@ -1347,13 +1347,15 @@
           "tests/donors/support/recurrence-contract.mjs"
         ],
         "claimed_at_utc": "2026-12-15T23:43:20.910Z",
-        "expires_at_utc": "2026-12-16T02:43:20.910Z"
+        "expires_at_utc": "2026-12-16T02:43:20.910Z",
+        "pr": 890,
+        "head_sha": "f5647580808cfc334d1c2b0158433beab14b6aad"
       },
       "issue": 881,
       "related_issues": [
         706
       ],
-      "status": "CLAIMED",
+      "status": "REVIEW",
       "selection": {
         "stage": "PROVISIONAL_A1",
         "priority": "high",
@@ -1369,6 +1371,16 @@
         "fabric": "Native exception; catalogue bootstrap; no applicable released tool",
         "date": "2026-12-16",
         "evidence": "Actual implementation read; 4 targeted Node recurrence probes; inventory tests located not run"
+      },
+      "implementation_evidence": {
+        "scope": "Isolated recurrence contract; existing canonical resolver, no scheduler",
+        "pr": 890,
+        "head_sha": "f5647580808cfc334d1c2b0158433beab14b6aad",
+        "tests": "21/21 local Node 22.16.0 using reconstructed canonical resolver excerpts; full module CI pending; exact local/remote fixture blobs matched",
+        "benchmark": "1000 evaluations 149.75 ms; no model/provider calls by construction",
+        "fabric": "Native exception; no verified release",
+        "licence": "Independent behavioral implementation, no copied historical donor",
+        "remaining": "Exact-head CI and review; #706/#630 version migration, durable receipts, transactional availability/permissions and owner-approved policies after #473 GO"
       }
     },
     {
