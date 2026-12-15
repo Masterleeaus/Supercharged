@@ -79,45 +79,49 @@ export function scheduleOverdueSweep(options: OverdueSweepOptions) {
   function report(status: OverdueSweepReport['status']): OverdueSweepReport {
     return {status,visited:0,inactive:0,current:0,advanced:0,blocked:0,changed:0,failed:0};
   }
+  async function runPage(result: OverdueSweepReport): Promise<OverdueSweepReport> {
+    if (!isEnabled(options.enabled)) {result.status='disabled';return result;}
+    let ids: readonly string[];
+    try {
+      ids = await options.page(after,OVERDUE_SWEEP_PAGE_SIZE);
+      if (!pageIsValid(ids,after)) throw Error('overdue_sweep_page_invalid');
+    } catch {
+      result.status='source_failed';
+      return result;
+    }
+    for (const id of ids) {
+      if (!isEnabled(options.enabled)) {result.status='disabled';return result;}
+      result.visited++;
+      try {
+        const outcome = await options.tick(id);
+        switch(outcome.status) {
+          case 'inactive': case 'current': case 'advanced': case 'blocked': case 'changed':
+            result[outcome.status]++;
+            break;
+          default: result.failed++;
+        }
+      } catch {
+        // Isolate each company; the next cycle can revisit this company's
+        // durable cursor. Do not retry an uncertain domain effect here.
+        result.failed++;
+      }
+      after=id;
+    }
+    if (ids.length < OVERDUE_SWEEP_PAGE_SIZE) after=null;
+    return result;
+  }
   async function runNow(): Promise<OverdueSweepReport> {
     if (busy) return report('busy');
     busy = true;
     const result = report('complete');
     try {
-      if (!isEnabled(options.enabled)) {result.status='disabled';return result;}
-      let ids: readonly string[];
-      try {
-        ids = await options.page(after,OVERDUE_SWEEP_PAGE_SIZE);
-        if (!pageIsValid(ids,after)) throw Error('overdue_sweep_page_invalid');
-      } catch {
-        result.status='source_failed';
-        return result;
-      }
-      for (const id of ids) {
-        if (!isEnabled(options.enabled)) {result.status='disabled';return result;}
-        result.visited++;
-        try {
-          const outcome = await options.tick(id);
-          switch(outcome.status) {
-            case 'inactive': case 'current': case 'advanced': case 'blocked': case 'changed':
-              result[outcome.status]++;
-              break;
-            default: result.failed++;
-          }
-        } catch {
-          // Isolate each company; the next cycle can revisit this company's
-          // durable cursor. Do not retry an uncertain domain effect here.
-          result.failed++;
-        }
-        after=id;
-      }
-      if (ids.length < OVERDUE_SWEEP_PAGE_SIZE) after=null;
-      return result;
+      await runPage(result);
     } finally {
-      busy=false;
-      // Do not let arbitrary reporter errors leak into scheduler attempt logs.
-      try {options.report({...result});} catch {throw Error('overdue_sweep_report_failed');}
+      busy = false;
     }
+    // Report outside finally so a reporter failure cannot mask an execution error.
+    try { options.report({...result}); } catch { throw Error('overdue_sweep_report_failed'); }
+    return result;
   }
   options.schedule({
     id:OVERDUE_SWEEP_JOB_ID,companyId:OVERDUE_SWEEP_OWNER,agentId:'smart-tasks',
