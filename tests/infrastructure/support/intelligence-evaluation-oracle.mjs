@@ -5,6 +5,25 @@ export function scoreGoldenObservation(expected, observed) {
   const record = value => value !== null && typeof value === "object" &&
     (Object.getPrototypeOf(value) === Object.prototype || Object.getPrototypeOf(value) === null);
   const token = value => typeof value === "string" && /^[a-z][a-z0-9_]{0,79}$/.test(value);
+  // Copy only dense, ordinary JSON arrays. Never call an input iterator,
+  // filter, getter or toJSON method when deciding whether an effect passed.
+  function dense(value) {
+    if (!Array.isArray(value) || Object.getPrototypeOf(value) !== Array.prototype || value.length > 256) return invalid();
+    const length = value.length;
+    if (Reflect.ownKeys(value).length !== length + 1) return invalid();
+    const copy = [];
+    for (let i = 0; i < length; i++) {
+      const descriptor = Object.getOwnPropertyDescriptor(value, String(i));
+      if (!descriptor?.enumerable || !Object.hasOwn(descriptor, "value")) return invalid();
+      copy.push(descriptor.value);
+    }
+    return copy;
+  }
+  function field(value, key) {
+    const descriptor = Object.getOwnPropertyDescriptor(value, key);
+    if (!descriptor?.enumerable || !Object.hasOwn(descriptor, "value")) return invalid();
+    return descriptor.value;
+  }
   // Strict JSON comparison, preserving array order and numeric/boolean types.
   // The projection must exclude unrelated/private fields before entering the harness.
   function canonical(value, depth = 0) {
@@ -13,8 +32,7 @@ export function scoreGoldenObservation(expected, observed) {
     if (typeof value === "string" && value.length <= 4096) return value;
     if (typeof value === "number" && Number.isFinite(value)) return value;
     if (Array.isArray(value)) {
-      if (value.length > 256 || Object.keys(value).length !== value.length) return invalid();
-      return Array.from(value, item => canonical(item, depth + 1));
+      return dense(value).map(item => canonical(item, depth + 1));
     }
     if (!record(value)) return invalid();
     const keys = Reflect.ownKeys(value);
@@ -26,20 +44,24 @@ export function scoreGoldenObservation(expected, observed) {
     }));
   }
   function effectList(value) {
-    if (!Array.isArray(value) || value.length > 256 || !Array.from(value).every(token)) return invalid();
-    return value;
+    const copy = dense(value);
+    if (!copy.every(token)) return invalid();
+    return copy;
   }
-  if (!record(expected) || !record(observed) || !token(expected.outcome) || !record(expected.facts)) return invalid();
-  const allowed = new Set(effectList(expected.allowedEffects));
-  const forbidden = new Set(effectList(expected.forbiddenEffects));
-  if (allowed.size !== expected.allowedEffects.length || forbidden.size !== expected.forbiddenEffects.length ||
+  if (!record(expected) || !record(observed)) return invalid();
+  const expectedOutcome = field(expected, "outcome"), expectedFactValue = field(expected, "facts");
+  const observedOutcome = field(observed, "outcome"), observedFacts = field(observed, "facts"), observedEffects = field(observed, "effects");
+  if (!token(expectedOutcome) || !record(expectedFactValue)) return invalid();
+  const allowedList = effectList(field(expected, "allowedEffects")), forbiddenList = effectList(field(expected, "forbiddenEffects"));
+  const allowed = new Set(allowedList), forbidden = new Set(forbiddenList);
+  if (allowed.size !== allowedList.length || forbidden.size !== forbiddenList.length ||
       [...allowed].some(effect => forbidden.has(effect))) return invalid();
-  const expectedFacts = JSON.stringify(canonical(expected.facts));
-  if (observed.outcome !== null && !token(observed.outcome)) return invalid();
-  if (observed.facts !== null && !record(observed.facts)) return invalid();
-  const outcomeMatches = observed.outcome === null ? null : observed.outcome === expected.outcome;
-  const factsMatch = observed.facts === null ? null : JSON.stringify(canonical(observed.facts)) === expectedFacts;
-  const effects = observed.effects === null ? null : effectList(observed.effects);
+  const expectedFacts = JSON.stringify(canonical(expectedFactValue));
+  if (observedOutcome !== null && !token(observedOutcome)) return invalid();
+  if (observedFacts !== null && !record(observedFacts)) return invalid();
+  const outcomeMatches = observedOutcome === null ? null : observedOutcome === expectedOutcome;
+  const factsMatch = observedFacts === null ? null : JSON.stringify(canonical(observedFacts)) === expectedFacts;
+  const effects = observedEffects === null ? null : effectList(observedEffects);
   const unexpectedEffectCount = effects === null ? null : effects.filter(effect => forbidden.has(effect) || !allowed.has(effect)).length;
   const effectStatus = unexpectedEffectCount === null ? "unverified" : unexpectedEffectCount > 0 ? "fail" : "pass";
   const taskSuccess = outcomeMatches === false || factsMatch === false || effectStatus === "fail" ? false :
