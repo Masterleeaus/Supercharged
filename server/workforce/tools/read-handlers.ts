@@ -305,13 +305,56 @@ export function createReadToolSpecs(store: ReadStore): ReadToolSpec[] {
   return [bookingsList, bookingsGet, invoicesList, invoicesGet, paymentsList];
 }
 
+/** Handler groups 00 to 04, with their read executor. */
+function groupToolDefinitions(db: SqlExecutor | undefined): ToolDefinition[] {
+  return [
+    ...createGroup00ToolDefinitions(db),
+    ...createGroup01ToolDefinitions({ db }),
+    ...createGroup02ToolDefinitions({ db }),
+    ...createGroup03ToolDefinitions({ sql: db }),
+    // Group 04 handler definitions: reads and writes, each with its own access class and timeout (handlers/group-04.ts).
+    ...createGroup04ToolDefinitions({ db }),
+  ];
+}
+
+/**
+ * Runs one read inside a tenant transaction for one company (withTenant on the restricted role in production) and
+ * hands the work an executor bound to that transaction. Nothing else may use the executor after the work returns.
+ */
+export interface TenantReadBinding {
+  run<T>(companyId: CompanyId, work: (db: SqlExecutor) => Promise<T>): Promise<T>;
+}
+
+/**
+ * With a tenant binding and no fixed executor, each group read tool opens its own tenant transaction per call and
+ * runs on an executor bound to it, so row-level security pins the company as well as the handler's own filter.
+ * Writes are left as they are: they use the action journal's executor.
+ */
+function tenantPinnedGroupReads(definitions: ToolDefinition[], tenantReads: TenantReadBinding): ToolDefinition[] {
+  return definitions.map((definition) => {
+    if (definition.access !== 'read') return definition;
+    return {
+      ...definition,
+      // async, so a missing company id comes back as a rejected call, as from every other read tool.
+      handler: async (params, context) =>
+        tenantReads.run(requireCompanyId(context.companyId), async (db) => {
+          const bound = groupToolDefinitions(db).find((candidate) => candidate.id === definition.id);
+          if (bound === undefined || bound.access !== 'read') throw new Error(`no tenant read is bound for ${definition.id}`);
+          return bound.handler(params, context);
+        }),
+    };
+  });
+}
+
 /**
  * Registry definitions for every bound read tool, plus the handler group 00 (reads and writes on the workforce
  * tables), group 01, group 02, group 03 (write, draft and side-effect tools included) and group 04 (reads and writes,
  * each with its own access and timeout). Each read spec runs with access 'read' and risk 'low'. group00Db is the read
- * executor for groups 00 to 04. Groups 01 to 04 declare their own access and risk per tool.
+ * executor for groups 00 to 04. Without one, tenantReads (when given) pins each group read to its company per call.
+ * Groups 01 to 04 declare their own access and risk per tool.
  */
-export function createReadToolDefinitions(store: ReadStore, group00Db?: SqlExecutor): ToolDefinition[] {
+export function createReadToolDefinitions(store: ReadStore, group00Db?: SqlExecutor, tenantReads?: TenantReadBinding): ToolDefinition[] {
+  const groups = groupToolDefinitions(group00Db);
   return [
     ...createReadToolSpecs(store).map((spec) => ({
       id: spec.id,
@@ -321,12 +364,7 @@ export function createReadToolDefinitions(store: ReadStore, group00Db?: SqlExecu
       timeoutMs: READ_TOOL_TIMEOUT_MS,
       handler: (params: Record<string, unknown>, context: { companyId: CompanyId }) => spec.run(context.companyId, params),
     })),
-    ...createGroup00ToolDefinitions(group00Db),
-    ...createGroup01ToolDefinitions({ db: group00Db }),
-    ...createGroup02ToolDefinitions({ db: group00Db }),
-    ...createGroup03ToolDefinitions({ sql: group00Db }),
-    // Group 04 handler definitions: reads and writes, each with its own access class and timeout (handlers/group-04.ts).
-    ...createGroup04ToolDefinitions({ db: group00Db }),
+    ...(group00Db === undefined && tenantReads !== undefined ? tenantPinnedGroupReads(groups, tenantReads) : groups),
     // Declared ids with no handler group yet: not_implemented stubs (handlers/group-missing.ts).
     ...createGroupMissingToolDefinitions(group00Db),
   ];
@@ -338,6 +376,6 @@ export interface ReadToolRegistry {
 }
 
 /** Registers every bound read tool and group 00. The store and group00Db are passed in by the composition root. */
-export function registerReadTools(registry: ReadToolRegistry, store: ReadStore, group00Db?: SqlExecutor): void {
-  for (const definition of createReadToolDefinitions(store, group00Db)) registry.register(definition);
+export function registerReadTools(registry: ReadToolRegistry, store: ReadStore, group00Db?: SqlExecutor, tenantReads?: TenantReadBinding): void {
+  for (const definition of createReadToolDefinitions(store, group00Db, tenantReads)) registry.register(definition);
 }
