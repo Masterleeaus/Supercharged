@@ -532,12 +532,13 @@
       "existing_supercharged": {
         "evidence": "Related owner issue #352; exact equivalent and duplication to be verified by A2."
       },
-      "selected_canonical_implementation": null,
+      "selected_canonical_implementation": "Strict draft-only causal merge; no behavioral profiling or canonical writer.",
       "assigned_agent": null,
       "exclusive_claim": null,
-      "issue": null,
+      "issue": 894,
       "related_issues": [
-        352
+        352,
+        794
       ],
       "status": "DISCOVERED",
       "selection": {
@@ -546,6 +547,14 @@
         "rationale": "Vector clocks, concurrent field conflict proposals; no behavioural memory import.",
         "release_scope": "A2 to verify; optional additions post-MVP",
         "next": "A2 compare existing implementation and alternatives, then create/enrich issue only if gap verified."
+      },
+      "assessment": {
+        "stage": "A2_PREPARATION_READY",
+        "readiness": "isolated preparation only, optional activation after #473 GO",
+        "licence": "No donor copying until rights verified",
+        "fabric": "Native exception; no verified applicable release",
+        "date": "2026-12-16",
+        "evidence": "4 original source probes, no full original suite"
       }
     },
     {
@@ -670,12 +679,13 @@
       "existing_supercharged": {
         "evidence": "Related owner issue #788; exact equivalent and duplication to be verified by A2."
       },
-      "selected_canonical_implementation": null,
+      "selected_canonical_implementation": "Rejected standalone in-memory map lease; parent #794 requires transactional CAS/Web Locks and authoritative fencing.",
       "assigned_agent": null,
       "exclusive_claim": null,
       "issue": null,
       "related_issues": [
-        788
+        788,
+        794
       ],
       "status": "DISCOVERED",
       "selection": {
@@ -684,6 +694,14 @@
         "rationale": "In-memory lease registry; examine cross-tab persistence and fencing before use.",
         "release_scope": "A2 to verify; optional additions post-MVP",
         "next": "A2 compare existing implementation and alternatives, then create/enrich issue only if gap verified."
+      },
+      "assessment": {
+        "stage": "A2_REJECT_UNSAFE_ALTERNATIVE",
+        "readiness": "no separate implementation; #794 owns actual device coordination",
+        "licence": "No donor copying until rights verified",
+        "fabric": "Native exception; no verified applicable release",
+        "date": "2026-12-16",
+        "evidence": "Process-local lease cannot enforce cross-tab exclusion"
       }
     },
     {
@@ -2002,10 +2020,10 @@
         ],
         "evidence": "Current repository tree confirms path; exact functional gap to be established by A2."
       },
-      "selected_canonical_implementation": null,
+      "selected_canonical_implementation": "Read-only canonical causal event projection; preserve existing activity feed/review inbox.",
       "assigned_agent": null,
       "exclusive_claim": null,
-      "issue": null,
+      "issue": 892,
       "related_issues": [
         196
       ],
@@ -2017,6 +2035,14 @@
         "pathway": "Native exception candidate; no verified Fabric release in catalogue.",
         "release_scope": "A2 verify; additions post-MVP",
         "next": "Compare equivalent and consolidate related selections before issue creation; verify dependencies/licence/tests."
+      },
+      "assessment": {
+        "stage": "A2_PREPARATION_READY",
+        "readiness": "isolated preparation only, optional activation after #473 GO",
+        "licence": "No donor copying until rights verified",
+        "fabric": "Native exception; no verified applicable release",
+        "date": "2026-12-16",
+        "evidence": "3 original feed test files passed, 4 additional defects reproduced"
       }
     },
     {
@@ -2048,10 +2074,10 @@
         ],
         "evidence": "Current repository tree confirms path; exact functional gap to be established by A2."
       },
-      "selected_canonical_implementation": null,
+      "selected_canonical_implementation": "Same package: scoped presentation dedup with immutable event fingerprint and explicit conflict.",
       "assigned_agent": null,
       "exclusive_claim": null,
-      "issue": null,
+      "issue": 892,
       "related_issues": [
         196
       ],
@@ -2063,6 +2089,14 @@
         "pathway": "Native exception candidate; no verified Fabric release in catalogue.",
         "release_scope": "A2 verify; additions post-MVP",
         "next": "Compare equivalent and consolidate related selections before issue creation; verify dependencies/licence/tests."
+      },
+      "assessment": {
+        "stage": "A2_PREPARATION_READY",
+        "readiness": "isolated preparation only, optional activation after #473 GO",
+        "licence": "No donor copying until rights verified",
+        "fabric": "Native exception; no verified applicable release",
+        "date": "2026-12-16",
+        "evidence": "3 original feed test files passed, 4 additional defects reproduced"
       }
     },
     {
@@ -2140,10 +2174,10 @@
         ],
         "evidence": "Current repository tree confirms path; exact functional gap to be established by A2."
       },
-      "selected_canonical_implementation": null,
+      "selected_canonical_implementation": "Same package: canonical review/approval route projection only, no authority.",
       "assigned_agent": null,
       "exclusive_claim": null,
-      "issue": null,
+      "issue": 892,
       "related_issues": [
         474
       ],
@@ -2155,6 +2189,14 @@
         "pathway": "Native exception candidate; no verified Fabric release in catalogue.",
         "release_scope": "A2 verify; additions post-MVP",
         "next": "Compare equivalent and consolidate related selections before issue creation; verify dependencies/licence/tests."
+      },
+      "assessment": {
+        "stage": "A2_PREPARATION_READY",
+        "readiness": "isolated preparation only, optional activation after #473 GO",
+        "licence": "No donor copying until rights verified",
+        "fabric": "Native exception; no verified applicable release",
+        "date": "2026-12-16",
+        "evidence": "3 original feed test files passed, 4 additional defects reproduced"
       }
     },
     {
@@ -2186,10 +2228,10 @@
         ],
         "evidence": "Current repository tree confirms path; exact functional gap to be established by A2."
       },
-      "selected_canonical_implementation": null,
+      "selected_canonical_implementation": "Read-only assignment restart evidence, fresh canonical reconciliation; no replay.",
       "assigned_agent": null,
       "exclusive_claim": null,
-      "issue": null,
+      "issue": 893,
       "related_issues": [
         794
       ],
@@ -2201,6 +2243,14 @@
         "pathway": "Native exception candidate; no verified Fabric release in catalogue.",
         "release_scope": "A2 verify; additions post-MVP",
         "next": "Compare equivalent and consolidate related selections before issue creation; verify dependencies/licence/tests."
+      },
+      "assessment": {
+        "stage": "A2_PREPARATION_READY",
+        "readiness": "isolated preparation only, optional activation after #473 GO",
+        "licence": "No donor copying until rights verified",
+        "fabric": "Native exception; no verified applicable release",
+        "date": "2026-12-16",
+        "evidence": "Reviewed original modules; 4 direct checkpoint/continuation probes; historical suite build not run"
       }
     },
     {
@@ -2301,10 +2351,10 @@
         ],
         "evidence": "Current repository tree confirms path; exact functional gap to be established by A2."
       },
-      "selected_canonical_implementation": null,
+      "selected_canonical_implementation": "Strict checkpoint/receipt and CAS proposal; preserve canonical action journal and #867 retry.",
       "assigned_agent": null,
       "exclusive_claim": null,
-      "issue": null,
+      "issue": 893,
       "related_issues": [
         794
       ],
@@ -2316,6 +2366,14 @@
         "pathway": "Native exception candidate; no verified Fabric release in catalogue.",
         "release_scope": "A2 verify; additions post-MVP",
         "next": "Compare equivalent and consolidate related selections before issue creation; verify dependencies/licence/tests."
+      },
+      "assessment": {
+        "stage": "A2_PREPARATION_READY",
+        "readiness": "isolated preparation only, optional activation after #473 GO",
+        "licence": "No donor copying until rights verified",
+        "fabric": "Native exception; no verified applicable release",
+        "date": "2026-12-16",
+        "evidence": "Reviewed original modules; 4 direct checkpoint/continuation probes; historical suite build not run"
       }
     },
     {
