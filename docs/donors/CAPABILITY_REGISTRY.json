@@ -943,7 +943,7 @@
         475,
         330
       ],
-      "status": "CLAIMED",
+      "status": "REVIEW",
       "selection": {
         "stage": "PROVISIONAL_A1",
         "priority": "medium",
@@ -957,6 +957,14 @@
         "licence": "No donor copying without rights verification",
         "fabric": "Native exception; no verified applicable Fabric tool",
         "date": "2026-12-16"
+      },
+      "implementation_evidence": {
+        "pr": 873,
+        "head": "566780272a327fd957454069bf1c715f4ff1ee03",
+        "tests": "17/17 Node 22.16.0; both committed blobs match locally tested hashes",
+        "fabric": "native exception, #865 unreleased",
+        "activation": "isolated preparation; #473 GO and parent prerequisites",
+        "handoff": "writer released; review ownership retained"
       }
     },
     {
