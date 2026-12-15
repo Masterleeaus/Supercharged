@@ -957,15 +957,15 @@
           "tests/donors/call-qualification.test.mjs",
           "tests/donors/support/call-qualification.mjs"
         ],
-        "claimed_at_utc": "2026-12-15T22:21:40Z",
-        "expires_at_utc": "2026-12-16T01:21:40Z"
+        "claimed_at_utc": "2026-12-15T23:13:10Z",
+        "expires_at_utc": "2026-12-16T02:13:10Z"
       },
       "issue": 870,
       "related_issues": [
         475,
         330
       ],
-      "status": "REVIEW",
+      "status": "IMPLEMENTING",
       "selection": {
         "stage": "PROVISIONAL_A1",
         "priority": "medium",
