@@ -61,6 +61,16 @@ test('workforce competency evidence gates canonical assignment, revocation and v
   assert.equal(current.rows.find(r=>r.id===C).state,'revoked');
   assert.deepEqual((await scope(B,c=>readStaffCredentials(c,B,U))).rows,[]);
   assert.equal(await scope(B,c=>readJobRequirements(c,B,job)),null);
+  // Check actual restricted SQL, not only service-layer filtering.
+  for(const table of ['workforce_job_requirements','workforce_staff_credentials']){
+   assert.equal((await scope(B,c=>c.query('SELECT * FROM '+table))).rows.length,0);
+   const meta=(await db.query("SELECT relrowsecurity AS enabled FROM pg_class WHERE oid=$1::regclass",[table])).rows[0];
+   assert.equal(meta.enabled,true);
+   assert.equal((await db.query("SELECT count(*)::int AS n FROM pg_policies WHERE schemaname='public' AND tablename=$1 AND policyname=$2",[table,table+'_tenant_boundary'])).rows[0].n,1);
+  }
+  assert.equal((await scope(B,c=>c.query("UPDATE workforce_job_requirements SET required=false,version=version+1 WHERE work_order_id=$1 RETURNING skill_code",[job]))).rows.length,0);
+  assert.equal((await scope(B,c=>c.query("UPDATE workforce_staff_credentials SET revoked_at=now(),revoked_by='other-owner' WHERE id=$1 RETURNING id",[D]))).rows.length,0);
+  await assert.rejects(scope(B,c=>c.query("INSERT INTO workforce_job_requirements(company_id,work_order_id,skill_code) VALUES($1,$2,'foreign')",[A,job])),error=>['23514','42501'].includes(error.code));
   assert.equal((await db.query("SELECT count(*)::int AS n FROM audit_logs WHERE action='business.credential.issue'")).rows[0].n,2);
   assert.equal((await db.query("SELECT count(*)::int AS n FROM audit_logs WHERE action='business.credential.revoke'")).rows[0].n,1);
   await db.query(readMigration('0068_workforce_competency'));
