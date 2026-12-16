@@ -966,12 +966,24 @@
       },
       "selected_canonical_implementation": "Pure native eligibility reference, no scheduling or sends; canonical event/consent and dedup mapping.",
       "assigned_agent": "IMP-595186eb-0073-4d3f-be15-d24b725f5126",
-      "exclusive_claim": null,
+      "exclusive_claim": {
+        "agent": "IMP-595186eb-0073-4d3f-be15-d24b725f5126",
+        "issue": 868,
+        "branch": "imp-595186eb/868-rebooking-connected",
+        "paths": [
+          "server/modules/business/rebooking-opportunity.mjs",
+          "server/routes/core/client-routes.ts",
+          "client/src/pages/CustomersPage.tsx",
+          "tests/business/rebooking-opportunity.test.mjs"
+        ],
+        "claimed_at_utc": "2026-12-16T02:23:07.448Z",
+        "expires_at_utc": "2026-12-16T05:23:07.448Z"
+      },
       "issue": 868,
       "related_issues": [
         720
       ],
-      "status": "MERGED",
+      "status": "CLAIMED",
       "selection": {
         "stage": "PROVISIONAL_A1",
         "priority": "high",
