@@ -961,23 +961,12 @@
       },
       "selected_canonical_implementation": "Pure native eligibility reference, no scheduling or sends; canonical event/consent and dedup mapping.",
       "assigned_agent": "IMP-595186eb-0073-4d3f-be15-d24b725f5126",
-      "exclusive_claim": {
-        "agent": "IMP-595186eb-0073-4d3f-be15-d24b725f5126",
-        "issue": 868,
-        "branch": "imp-595186eb/868-retention-policy",
-        "paths": [
-          "server/workforce/catalogue/roles/field-rebooking-reminder.ts",
-          "server/workforce/catalogue/roles/trades-seasonal-maintenance-reminder.ts",
-          "tests/workforce/rebooking-policy.test.mjs"
-        ],
-        "claimed_at_utc": "2026-12-16T00:15:28.477Z",
-        "expires_at_utc": "2026-12-16T03:15:28.482Z"
-      },
+      "exclusive_claim": null,
       "issue": 868,
       "related_issues": [
         720
       ],
-      "status": "CLAIMED",
+      "status": "MERGED",
       "selection": {
         "stage": "PROVISIONAL_A1",
         "priority": "high",
@@ -1037,24 +1026,12 @@
       },
       "selected_canonical_implementation": "Native transition evidence fixture and mapping to #779 authoritative lifecycle; no CRM writer.",
       "assigned_agent": "IMP-595186eb-0073-4d3f-be15-d24b725f5126",
-      "exclusive_claim": {
-        "agent": "IMP-595186eb-0073-4d3f-be15-d24b725f5126",
-        "issue": 869,
-        "branch": "imp-595186eb/869-lead-evidence",
-        "paths": [
-          "tests/donors/lead-opportunity-evidence.test.mjs",
-          "tests/donors/support/lead-opportunity-evidence.mjs"
-        ],
-        "claimed_at_utc": "2026-12-15T23:13:05.114Z",
-        "expires_at_utc": "2026-12-16T02:13:05.118Z",
-        "pr": 884,
-        "head": "52d12607be274b6a665be304b4bae37f4778be23"
-      },
+      "exclusive_claim": null,
       "issue": 869,
       "related_issues": [
         772
       ],
-      "status": "REVIEW",
+      "status": "MERGED",
       "selection": {
         "stage": "PROVISIONAL_A1",
         "priority": "high",
@@ -1075,7 +1052,8 @@
         "evidence": {
           "pr": 884,
           "head": "52d12607be274b6a665be304b4bae37f4778be23",
-          "local_tests": "42/42 Node 22.16.0, exact blobs verified"
+          "local_tests": "42/42 Node 22.16.0, exact blobs verified",
+          "merge_commit": "a05843128a9b4f04b2524be6c93fc357ec5bac20"
         },
         "production_destination": "server/modules/campaigns/campaign-service.ts and existing types.ts/ports.ts/drizzle-adapter.ts; server/modules/inbox verified response path",
         "connected": false,
