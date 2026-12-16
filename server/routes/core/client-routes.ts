@@ -156,6 +156,7 @@ export function registerClientRoutes(app: Express): void {
   // Customer retention is a read-only manager workflow on the native CRM directory.
   app.get("/api/desk/clients/:clientId/rebooking-opportunities", authenticateToken, requireManager, async (req: AuthRequest, res: Response) => {
     res.setHeader("Cache-Control", "no-store");
+    if (process.env.CUSTOMER_LIFECYCLE_ENABLED !== "true") return res.status(404).json({ error: "Rebooking is not enabled" });
     const companyId = companyIdFor(req, res);
     if (!companyId) return;
     const clientId = idParam(req.params.clientId, "client id", res);
@@ -222,7 +223,7 @@ export function registerClientRoutes(app: Express): void {
              ORDER BY updated_at DESC, id DESC`,
           [clientId, companyId],
         );
-        return { ...found.rows[0], properties: properties.rows };
+        return { ...found.rows[0], properties: properties.rows, ...(process.env.CUSTOMER_LIFECYCLE_ENABLED === "true" ? { rebookingEnabled: true } : {}) };
       });
       if (!data) return res.status(404).json({ error: "Client not found" });
       res.json({ data });
