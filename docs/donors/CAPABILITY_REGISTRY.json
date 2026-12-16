@@ -2349,11 +2349,11 @@
         },
         "multiline_integration": {
           "pr": 940,
-          "head_sha": "55dbca3284e4f0758ec0b603910b0bdc146eb12c",
+          "head_sha": "13d72c46e8ac99d333f3a1134c54466fb73bf403",
           "lifecycle": "CONNECTED_ON_BRANCH",
           "scope": "Native calculation and persistence + canonical existing business route + quote workspace; migration 0065 registered after 0064 and schema binding; removed redundant router and donor calculator copy",
           "tests": "35/35 store and historical money test bodies and 6/6 client form bodies in V8 adapted harness. Actual disposable PostgreSQL test committed, not executed here.",
-          "remaining": "Stacked on exact #938 c18fd213dce99d8170b59866981252ce0b05170c; independent prerequisite merge then reconcile main, full exact-head CI and PostgreSQL/browser acceptance. Activation gated."
+          "remaining": "Stacked on corrected #938 355c5035446c47629229c83a59c3ef87e63d4fa6; independent prerequisite merge then reconcile main and fresh CI/PG/browser. No activation."
         },
         "architecture": {
           "unit": "engine",
@@ -2391,7 +2391,7 @@
         "expires_at_utc": "2026-12-16T05:24:43.337Z",
         "shared_registration_dependency": 878,
         "pr": 940,
-        "head_sha": "55dbca3284e4f0758ec0b603910b0bdc146eb12c",
+        "head_sha": "13d72c46e8ac99d333f3a1134c54466fb73bf403",
         "dependent_paths": [
           "migrations/meta/_journal.json",
           "scripts/run-safe-migration.mjs",
@@ -2400,7 +2400,7 @@
         ],
         "dependency": {
           "pr": 938,
-          "head_sha": "c18fd213dce99d8170b59866981252ce0b05170c",
+          "head_sha": "355c5035446c47629229c83a59c3ef87e63d4fa6",
           "mode": "stacked successor only; no changes to prerequisite branch, merge after prerequisite green and merged"
         }
       }
