@@ -88,3 +88,9 @@ add_filter( 'tzfd_ai_fallback_enabled', '__return_true' );
 ```
 
 Note: Front Desk keeps a pairing for one hour unless its own fix (stored pairing valid for a year) is merged.
+
+### Signed booking create/reconcile (MVP #477; rollout gated)
+
+`POST /api/tzfd/v1/bookings` accepts the existing `tzfd-booking/1` signed create envelope. The response on success is signed with the request nonce and contains `contract`, `site`, `idempotency_key`, `status: ok` and the canonical booking's `id`, `status`, `version`. A lost-response retry uses a fresh signed transport nonce with the **same** durable idempotency key and unchanged booking payload. Never create a local booking when connected mode has an uncertain result. Failures are unsigned HTTP errors and are not confirmation of a local or remote booking. No customer contact details are echoed.
+
+Server rollout defaults off: both `CHATBOT_BOOKINGS_ENABLED=true` and `TZFD_BOOKING_ENABLED=true` are required, plus an operator-managed comma-separated `TZFD_BOOKING_CONNECTION_IDS` list of exact active connection UUIDs. Existing hosted-AI pairings grant no booking permission automatically; a newly rotated connection UUID requires separate authorization. Revocation removes access immediately at the transaction boundary. Keep the restricted `desk_app` role. The site binding, shared nonce, canonical booking and durable receipt commit atomically; bridge notification is best-effort after commit. This deployment grant is a temporary explicit rollout boundary, not a finished company-admin permission UI. WordPress connected transport, customer consent/messaging, staging and release authorization remain separate requirements. Do not activate solely because this endpoint exists.
