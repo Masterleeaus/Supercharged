@@ -64,3 +64,35 @@ test('mounted route checks authentication, membership and strict body before rea
     assert.deepEqual(reads, [A]);
   } finally { await new Promise((resolve, reject) => server.close(err => err ? reject(err) : resolve())); }
 });
+// Issue 474: a question the verified reads cannot answer may become a bounded model draft.
+test('mounted route asks the model fallback only for unsupported questions', async () => {
+  const { registry, reads } = setup();
+  const drafts = [];
+  let next = { kind: 'draft', text: 'A short draft.' };
+  const app = express(); app.use(express.json());
+  registerAssistantReadRoutes(app, { registry,
+    fallback: { async draft(ctx, text) { drafts.push({ ctx, text }); return next; } },
+    authenticate(req, res, next) { req.userId = context.actorId; req.user = { id: context.actorId, companyId: A }; next(); },
+    requireMember(req, res, next) { next(); },
+  });
+  const server = app.listen(0, '127.0.0.1');
+  await new Promise(resolve => server.once('listening', resolve));
+  try {
+    const url = 'http://127.0.0.1:' + server.address().port + '/api/desk/assistant/read';
+    const send = text => fetch(url, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ text }) });
+    const verified = await send('customer count');
+    assert.equal((await verified.json()).data.kind, 'answer');
+    assert.deepEqual(drafts, [], 'a verified answer never reaches the model');
+    const drafted = await send('Draft a thank-you note');
+    assert.equal(drafted.status, 200); assert.equal(drafted.headers.get('cache-control'), 'no-store');
+    assert.deepEqual((await drafted.json()).data, { kind: 'draft', text: 'A short draft.' });
+    assert.equal(drafts.length, 1);
+    assert.equal(drafts[0].text, 'Draft a thank-you note');
+    assert.equal(drafts[0].ctx.companyId, A); assert.equal(drafts[0].ctx.actorId, context.actorId);
+    next = { kind: 'unsupported' };
+    assert.deepEqual((await (await send('Help me')).json()).data, { kind: 'unsupported' });
+    next = { kind: 'unavailable' };
+    assert.equal((await send('Help me')).status, 503);
+    assert.deepEqual(reads, [A]);
+  } finally { await new Promise((resolve, reject) => server.close(err => err ? reject(err) : resolve())); }
+});

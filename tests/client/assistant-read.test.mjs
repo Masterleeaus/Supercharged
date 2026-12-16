@@ -17,3 +17,9 @@ test('unsupported is distinct from unavailable or malformed data',()=>{
     assert.throws(()=>parseAssistantRead({data}),/unavailable/);
   }
 });
+test('an AI draft is shown as its own kind, bounded and never as a verified answer',()=>{
+  assert.deepEqual(parseAssistantRead({data:{kind:'draft',text:'Here is a draft.'}}),{kind:'draft',text:'Here is a draft.'});
+  for(const data of [{kind:'draft'},{kind:'draft',text:''},{kind:'draft',text:'  '},{kind:'draft',text:7},{kind:'draft',text:'x'.repeat(4001)},{kind:'draft',text:'ok',count:1},{kind:'draft',text:'ok',source:'clients'}]) {
+    assert.throws(()=>parseAssistantRead({data}),/unavailable/);
+  }
+});

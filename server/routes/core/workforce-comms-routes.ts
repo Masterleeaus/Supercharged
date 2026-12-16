@@ -17,6 +17,9 @@ import { withTenant, type TenantPool } from "../../infrastructure/database/tenan
 import { customerCountDefinition, readCustomerCount } from "../../intelligence/assistant-customer-read.ts";
 import { businessCountDefinition, readBusinessCount, JOB_COUNT_TOOL, OVERDUE_COUNT_TOOL } from "../../intelligence/assistant-business-read.ts";
 import { registerAssistantReadRoutes } from "./assistant-read-routes.ts";
+import { createAssistantModelFallback } from "../../intelligence/assistant-model-fallback.ts";
+import { createAiFeatureAccess } from "../../workforce/runtime/ai-feature-access.ts";
+import { createPaidPlanEntitlement } from "../../workforce/runtime/paid-plan-entitlement.ts";
 import { registerOverdueSettingsRoutes } from "./overdue-settings-routes.ts";
 import { createOverdueRollout, createOverdueTimezoneResolver } from "../../workforce/smart-tasks/overdue-rollout.ts";
 import { OVERDUE_SWEEP_JOB_ID } from "../../workforce/smart-tasks/overdue-sweep.ts";
@@ -67,7 +70,20 @@ export async function registerWorkforceCommsRoutes(app: Express, deps: { commsAu
       })));
     }
   }
-  registerAssistantReadRoutes(app, { registry: assistantRegistry, authenticate: authenticateToken as RequestHandler, requireMember: customerAccess(pool) as RequestHandler });
+  // Paid-plan businesses with the Workspace Assistant on their roster get a bounded model draft for questions the
+  // verified reads cannot answer. Without per-business runtimes the Assistant stays read-only.
+  const assistantFallback = workforce.companies
+    ? createAssistantModelFallback({
+        runtimes: workforce.companies,
+        catalogue: getActiveCatalogue,
+        access: createAiFeatureAccess({
+          entitlement: createPaidPlanEntitlement({
+            db: { query: async (text, values) => (await pool.query(text, [...values])) as unknown as { rows: Array<Record<string, unknown>> } },
+          }),
+        }),
+      })
+    : null;
+  registerAssistantReadRoutes(app, { registry: assistantRegistry, fallback: assistantFallback, authenticate: authenticateToken as RequestHandler, requireMember: customerAccess(pool) as RequestHandler });
   app.get("/api/workforce/health", authenticateToken, requireRole("admin"), workforceHealthHandler);
   // Agent writes (create, configure, pause, resume, retire) use the Postgres roster, so they survive a restart and match
   // what the server stores. The retire guard reads running work through the run store. With no active catalogue the

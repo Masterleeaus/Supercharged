@@ -85,6 +85,10 @@ function ReadComposer({ companyId, actorId, administrator }: { companyId: string
       </div>
     </form>
     {valid && result?.kind === "answer" && <p role="status" className="rounded-md border p-3 text-sm">{result.text}</p>}
+    {valid && result?.kind === "draft" && <div role="status" className="space-y-1 rounded-md border p-3 text-sm">
+      <p className="text-xs font-medium text-muted-foreground">AI draft. Check it before you use it. It can't see your records and has changed nothing.</p>
+      <p className="whitespace-pre-wrap">{result.text}</p>
+    </div>}
     {valid && result?.kind === "unsupported" && <p role="status" className="text-sm text-muted-foreground">This question is not supported by the verified read tools. Try one of the suggested questions.</p>}
     {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
     {!valid && <p role="alert" className="text-sm text-destructive">Your company session changed. Reload the workspace.</p>}
