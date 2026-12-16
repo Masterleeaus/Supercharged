@@ -3248,6 +3248,397 @@
         "release_scope": "Optional additions post-MVP; existing MVP gap only if independently established.",
         "next": "A2 compare existing code, consolidate dependencies, validate licence and tests."
       }
+    },
+    {
+      "id": "commercial.finance.cashflow-forecast",
+      "name": "Cashflow forecast and variance",
+      "description": "Pure forecast and actual variance: receivables/payables schedules, overdue inclusion, minimum projected cash and coverage. Verify strict dates, integer bounds, currency, signed amounts and explicit assumptions; advisory only.",
+      "aliases": [],
+      "domain": "commercial",
+      "donor_implementations": [
+        {
+          "archive": "Titan Ledger Master v1.20.0-rc.5.zip",
+          "location": "/MASTER Software/Masters/Operations/Titan Ledger",
+          "file_id": "file_000000004d2c81fa9143e86238c87135",
+          "sha256": "57cdb5f97d12be58ad9f8703e316420b60d05d96b60d3b2f60dbd80f974a388d",
+          "language": "PHP",
+          "source_paths": [
+            "System/Domains/Forecasting/CashflowForecastCalculator.php",
+            "System/Domains/Forecasting/ForecastVarianceCalculator.php"
+          ],
+          "test_paths": [
+            "tests/CashflowForecastCalculatorTest.php",
+            "tests/ForecastVarianceCalculatorTest.php"
+          ],
+          "inspection": "Archive retrieved and representative actual PHP source inspected; historical test filenames inventoried, no execution or licence clearance."
+        }
+      ],
+      "existing_supercharged": {
+        "evidence": "Related canonical issues #724, #356; current repository tree checked, exact missing functionality must be established by A2."
+      },
+      "selected_canonical_implementation": null,
+      "assigned_agent": null,
+      "exclusive_claim": null,
+      "issue": null,
+      "related_issues": [
+        724,
+        356
+      ],
+      "status": "DISCOVERED",
+      "lifecycle_state": "DISCOVERED",
+      "selection": {
+        "stage": "PROVISIONAL_A1",
+        "priority": "high",
+        "rationale": "Pure forecast and actual variance: receivables/payables schedules, overdue inclusion, minimum projected cash and coverage. Verify strict dates, integer bounds, currency, signed amounts and explicit assumptions; advisory only.",
+        "pathway": "PHP/Fabric support not verified; assessment may proceed, execution and activation blocked pending #853/#856/#864 or justified independently reviewed native exception. No legacy database authority.",
+        "release_scope": "Post-MVP optional additions; #473 GO.",
+        "next": "A2 inspect dependencies, compare canonical host and alternate donors, determine justified pathway and tests. A6 prerequisite request."
+      }
+    },
+    {
+      "id": "commercial.finance.profitability-projection",
+      "name": "Business profitability projection",
+      "description": "Revenue, direct cost, operating cost and margin projection; distinguish company summary from job variance #878 and exact-money #876. Floating ratio, unchecked coercion and unknown categories need validation.",
+      "aliases": [],
+      "domain": "commercial",
+      "donor_implementations": [
+        {
+          "archive": "Titan Ledger Master v1.20.0-rc.5.zip",
+          "location": "/MASTER Software/Masters/Operations/Titan Ledger",
+          "file_id": "file_000000004d2c81fa9143e86238c87135",
+          "sha256": "57cdb5f97d12be58ad9f8703e316420b60d05d96b60d3b2f60dbd80f974a388d",
+          "language": "PHP",
+          "source_paths": [
+            "System/Domains/Forecasting/ProfitabilityCalculator.php"
+          ],
+          "test_paths": [],
+          "inspection": "Archive retrieved and representative actual PHP source inspected; historical test filenames inventoried, no execution or licence clearance."
+        }
+      ],
+      "existing_supercharged": {
+        "evidence": "Related canonical issues #724, #878; current repository tree checked, exact missing functionality must be established by A2."
+      },
+      "selected_canonical_implementation": null,
+      "assigned_agent": null,
+      "exclusive_claim": null,
+      "issue": null,
+      "related_issues": [
+        724,
+        878
+      ],
+      "status": "DISCOVERED",
+      "lifecycle_state": "DISCOVERED",
+      "selection": {
+        "stage": "PROVISIONAL_A1",
+        "priority": "high",
+        "rationale": "Revenue, direct cost, operating cost and margin projection; distinguish company summary from job variance #878 and exact-money #876. Floating ratio, unchecked coercion and unknown categories need validation.",
+        "pathway": "PHP/Fabric support not verified; assessment may proceed, execution and activation blocked pending #853/#856/#864 or justified independently reviewed native exception. No legacy database authority.",
+        "release_scope": "Post-MVP optional additions; #473 GO.",
+        "next": "A2 inspect dependencies, compare canonical host and alternate donors, determine justified pathway and tests. A6 prerequisite request."
+      }
+    },
+    {
+      "id": "commercial.finance.bank-reconciliation-suggestions",
+      "name": "Bank reconciliation match suggestions",
+      "description": "Amount/date/reference ranking, explicit ambiguity, one-to-many and many-to-one group matching. Requires unique IDs, currency, bounded groups, strict date parsing, company-scoped inputs and human review. No journal or payment write.",
+      "aliases": [],
+      "domain": "commercial",
+      "donor_implementations": [
+        {
+          "archive": "Titan Ledger Master v1.20.0-rc.5.zip",
+          "location": "/MASTER Software/Masters/Operations/Titan Ledger",
+          "file_id": "file_000000004d2c81fa9143e86238c87135",
+          "sha256": "57cdb5f97d12be58ad9f8703e316420b60d05d96b60d3b2f60dbd80f974a388d",
+          "language": "PHP",
+          "source_paths": [
+            "System/Domains/Reconciliation/ReconciliationMatcher.php",
+            "System/Domains/Reconciliation/AdvancedReconciliationMatcher.php"
+          ],
+          "test_paths": [
+            "tests/ReconciliationMatcherTest.php",
+            "tests/AdvancedReconciliationMatcherTest.php"
+          ],
+          "inspection": "Archive retrieved and representative actual PHP source inspected; historical test filenames inventoried, no execution or licence clearance."
+        }
+      ],
+      "existing_supercharged": {
+        "evidence": "Related canonical issues #356, #877; current repository tree checked, exact missing functionality must be established by A2."
+      },
+      "selected_canonical_implementation": null,
+      "assigned_agent": null,
+      "exclusive_claim": null,
+      "issue": null,
+      "related_issues": [
+        356,
+        877
+      ],
+      "status": "DISCOVERED",
+      "lifecycle_state": "DISCOVERED",
+      "selection": {
+        "stage": "PROVISIONAL_A1",
+        "priority": "high",
+        "rationale": "Amount/date/reference ranking, explicit ambiguity, one-to-many and many-to-one group matching. Requires unique IDs, currency, bounded groups, strict date parsing, company-scoped inputs and human review. No journal or payment write.",
+        "pathway": "PHP/Fabric support not verified; assessment may proceed, execution and activation blocked pending #853/#856/#864 or justified independently reviewed native exception. No legacy database authority.",
+        "release_scope": "Post-MVP optional additions; #473 GO.",
+        "next": "A2 inspect dependencies, compare canonical host and alternate donors, determine justified pathway and tests. A6 prerequisite request."
+      }
+    },
+    {
+      "id": "workforce.people.employment-lifecycle",
+      "name": "Employment lifecycle rules",
+      "description": "Versioned transitions, idempotency and event evidence. Donor also has process-local store fallback and permissive transitions; reject as authoritative implementation, require canonical worker state, actor policy, exact input fingerprint and atomic event persistence.",
+      "aliases": [],
+      "domain": "workforce",
+      "donor_implementations": [
+        {
+          "archive": "Titan People Master v1.0.0-rc.3.zip",
+          "location": "/MASTER Software/Masters/Operations/Titan People",
+          "file_id": "file_000000001084820bbde6205ec15ec802",
+          "sha256": "0b70acb066ab882c6a5300a0300181558e45e6a9069d2342558a3df695f55418",
+          "language": "PHP",
+          "source_paths": [
+            "System/Domain/Employment/EmploymentLifecycleCommandService.php"
+          ],
+          "test_paths": [
+            "tests/Pass2/EmploymentLifecycleCommandsTest.php"
+          ],
+          "inspection": "Archive retrieved and representative actual PHP source inspected; historical test filenames inventoried, no execution or licence clearance."
+        }
+      ],
+      "existing_supercharged": {
+        "evidence": "Related canonical issues #631, #724; current repository tree checked, exact missing functionality must be established by A2."
+      },
+      "selected_canonical_implementation": null,
+      "assigned_agent": null,
+      "exclusive_claim": null,
+      "issue": null,
+      "related_issues": [
+        631,
+        724
+      ],
+      "status": "DISCOVERED",
+      "lifecycle_state": "DISCOVERED",
+      "selection": {
+        "stage": "PROVISIONAL_A1",
+        "priority": "medium",
+        "rationale": "Versioned transitions, idempotency and event evidence. Donor also has process-local store fallback and permissive transitions; reject as authoritative implementation, require canonical worker state, actor policy, exact input fingerprint and atomic event persistence.",
+        "pathway": "PHP/Fabric support not verified; assessment may proceed, execution and activation blocked pending #853/#856/#864 or justified independently reviewed native exception. No legacy database authority.",
+        "release_scope": "Post-MVP optional additions; #473 GO.",
+        "next": "A2 inspect dependencies, compare canonical host and alternate donors, determine justified pathway and tests. A6 prerequisite request."
+      }
+    },
+    {
+      "id": "workforce.people.leave-ledger",
+      "name": "Leave accrual and balance reconciliation",
+      "description": "Append-only accrual/consumption/reversal projection, tenant-local effective dates. Float accounting, weak date/idempotency validation and in-memory storage require adaptation; do not import jurisdictional entitlements as established rules.",
+      "aliases": [],
+      "domain": "workforce",
+      "donor_implementations": [
+        {
+          "archive": "Titan People Master v1.0.0-rc.3.zip",
+          "location": "/MASTER Software/Masters/Operations/Titan People",
+          "file_id": "file_000000001084820bbde6205ec15ec802",
+          "sha256": "0b70acb066ab882c6a5300a0300181558e45e6a9069d2342558a3df695f55418",
+          "language": "PHP",
+          "source_paths": [
+            "System/Domain/Leave/LeaveAccrualProcessor.php",
+            "System/Domain/Leave/LeaveLedger.php"
+          ],
+          "test_paths": [
+            "tests/Pass2/LeaveLedgerTest.php"
+          ],
+          "inspection": "Archive retrieved and representative actual PHP source inspected; historical test filenames inventoried, no execution or licence clearance."
+        }
+      ],
+      "existing_supercharged": {
+        "evidence": "Related canonical issues #631, #724; current repository tree checked, exact missing functionality must be established by A2."
+      },
+      "selected_canonical_implementation": null,
+      "assigned_agent": null,
+      "exclusive_claim": null,
+      "issue": null,
+      "related_issues": [
+        631,
+        724
+      ],
+      "status": "DISCOVERED",
+      "lifecycle_state": "DISCOVERED",
+      "selection": {
+        "stage": "PROVISIONAL_A1",
+        "priority": "medium",
+        "rationale": "Append-only accrual/consumption/reversal projection, tenant-local effective dates. Float accounting, weak date/idempotency validation and in-memory storage require adaptation; do not import jurisdictional entitlements as established rules.",
+        "pathway": "PHP/Fabric support not verified; assessment may proceed, execution and activation blocked pending #853/#856/#864 or justified independently reviewed native exception. No legacy database authority.",
+        "release_scope": "Post-MVP optional additions; #473 GO.",
+        "next": "A2 inspect dependencies, compare canonical host and alternate donors, determine justified pathway and tests. A6 prerequisite request."
+      }
+    },
+    {
+      "id": "operations.assets.maintenance",
+      "name": "Asset maintenance due and overdue tracking",
+      "description": "Tenant-scoped maintenance status/due dates and notification integration. Laravel DB and CRM dependencies; existing canonical asset records, approved command broker and explicit clock/timezone required.",
+      "aliases": [],
+      "domain": "operations",
+      "donor_implementations": [
+        {
+          "archive": "Titan Assets Master v0.2.0-alpha.8.zip",
+          "location": "/MASTER Software/Masters/Operations/Titan Assets",
+          "file_id": "file_00000000d504820b87551e230c0c8886",
+          "sha256": "8778605b40a250c7979f28fbe8d3273bd692c945abadd62761606d7e3bab6a1a",
+          "language": "PHP",
+          "source_paths": [
+            "System/Domains/Assets/MaintenanceService.php"
+          ],
+          "test_paths": [],
+          "inspection": "Archive retrieved and representative actual PHP source inspected; historical test filenames inventoried, no execution or licence clearance."
+        }
+      ],
+      "existing_supercharged": {
+        "evidence": "Related canonical issues #724; current repository tree checked, exact missing functionality must be established by A2."
+      },
+      "selected_canonical_implementation": null,
+      "assigned_agent": null,
+      "exclusive_claim": null,
+      "issue": null,
+      "related_issues": [
+        724
+      ],
+      "status": "DISCOVERED",
+      "lifecycle_state": "DISCOVERED",
+      "selection": {
+        "stage": "PROVISIONAL_A1",
+        "priority": "medium",
+        "rationale": "Tenant-scoped maintenance status/due dates and notification integration. Laravel DB and CRM dependencies; existing canonical asset records, approved command broker and explicit clock/timezone required.",
+        "pathway": "PHP/Fabric support not verified; assessment may proceed, execution and activation blocked pending #853/#856/#864 or justified independently reviewed native exception. No legacy database authority.",
+        "release_scope": "Post-MVP optional additions; #473 GO.",
+        "next": "A2 inspect dependencies, compare canonical host and alternate donors, determine justified pathway and tests. A6 prerequisite request."
+      }
+    },
+    {
+      "id": "operations.assets.tool-custody",
+      "name": "Tool checkout and condition history",
+      "description": "Tool custody, due dates, returns and damage/loss events. Reject implicit unmatched return, verify borrower company/permissions, atomic history and idempotency; no donor persistence.",
+      "aliases": [],
+      "domain": "operations",
+      "donor_implementations": [
+        {
+          "archive": "Titan Assets Master v0.2.0-alpha.8.zip",
+          "location": "/MASTER Software/Masters/Operations/Titan Assets",
+          "file_id": "file_00000000d504820b87551e230c0c8886",
+          "sha256": "8778605b40a250c7979f28fbe8d3273bd692c945abadd62761606d7e3bab6a1a",
+          "language": "PHP",
+          "source_paths": [
+            "System/Domains/Assets/ToolCustodyService.php"
+          ],
+          "test_paths": [],
+          "inspection": "Archive retrieved and representative actual PHP source inspected; historical test filenames inventoried, no execution or licence clearance."
+        }
+      ],
+      "existing_supercharged": {
+        "evidence": "Related canonical issues #724; current repository tree checked, exact missing functionality must be established by A2."
+      },
+      "selected_canonical_implementation": null,
+      "assigned_agent": null,
+      "exclusive_claim": null,
+      "issue": null,
+      "related_issues": [
+        724
+      ],
+      "status": "DISCOVERED",
+      "lifecycle_state": "DISCOVERED",
+      "selection": {
+        "stage": "PROVISIONAL_A1",
+        "priority": "medium",
+        "rationale": "Tool custody, due dates, returns and damage/loss events. Reject implicit unmatched return, verify borrower company/permissions, atomic history and idempotency; no donor persistence.",
+        "pathway": "PHP/Fabric support not verified; assessment may proceed, execution and activation blocked pending #853/#856/#864 or justified independently reviewed native exception. No legacy database authority.",
+        "release_scope": "Post-MVP optional additions; #473 GO.",
+        "next": "A2 inspect dependencies, compare canonical host and alternate donors, determine justified pathway and tests. A6 prerequisite request."
+      }
+    },
+    {
+      "id": "operations.inventory.job-consumption",
+      "name": "Job-linked inventory consumption",
+      "description": "Links stock consumption to job material records, reservation checks and stock movement shape. Laravel CRM tables and floating quantity rules require canonical transaction authority, fixed precision, finite-number validation and mandatory effect identity.",
+      "aliases": [],
+      "domain": "operations",
+      "donor_implementations": [
+        {
+          "archive": "Titan Locker Master v1.1.0-alpha.7.zip",
+          "location": "/MASTER Software/Masters/Platform/Titan Locker",
+          "file_id": "file_00000000da9482088ae2a8f385951c3c",
+          "sha256": "6c551f0ca698706bbbedbde241e1de175e56628548741383bfe1b9caf1faf294",
+          "language": "PHP",
+          "source_paths": [
+            "System/Domains/Locker/JobConsumptionService.php",
+            "System/Domains/Locker/Policies/InventoryQuantityPolicy.php",
+            "System/Domains/Locker/Policies/StockMovementPolicy.php"
+          ],
+          "test_paths": [],
+          "inspection": "Archive retrieved and representative actual PHP source inspected; historical test filenames inventoried, no execution or licence clearance."
+        }
+      ],
+      "existing_supercharged": {
+        "evidence": "Related canonical issues #797, #878; current repository tree checked, exact missing functionality must be established by A2."
+      },
+      "selected_canonical_implementation": null,
+      "assigned_agent": null,
+      "exclusive_claim": null,
+      "issue": null,
+      "related_issues": [
+        797,
+        878
+      ],
+      "status": "DISCOVERED",
+      "lifecycle_state": "DISCOVERED",
+      "selection": {
+        "stage": "PROVISIONAL_A1",
+        "priority": "high",
+        "rationale": "Links stock consumption to job material records, reservation checks and stock movement shape. Laravel CRM tables and floating quantity rules require canonical transaction authority, fixed precision, finite-number validation and mandatory effect identity.",
+        "pathway": "PHP/Fabric support not verified; assessment may proceed, execution and activation blocked pending #853/#856/#864 or justified independently reviewed native exception. No legacy database authority.",
+        "release_scope": "Post-MVP optional additions; #473 GO.",
+        "next": "A2 inspect dependencies, compare canonical host and alternate donors, determine justified pathway and tests. A6 prerequisite request."
+      }
+    },
+    {
+      "id": "operations.inventory.reorder",
+      "name": "Stock reorder suggestions",
+      "description": "Per-location reorder points and preferred supplier rules. Existing stock-reorder role and inventory math present; verify missing gap, preserve tenant scope and proposal-only purchase action, fixed precision.",
+      "aliases": [],
+      "domain": "operations",
+      "donor_implementations": [
+        {
+          "archive": "Titan Locker Master v1.1.0-alpha.7.zip",
+          "location": "/MASTER Software/Masters/Platform/Titan Locker",
+          "file_id": "file_00000000da9482088ae2a8f385951c3c",
+          "sha256": "6c551f0ca698706bbbedbde241e1de175e56628548741383bfe1b9caf1faf294",
+          "language": "PHP",
+          "source_paths": [
+            "System/Domains/Locker/ReorderService.php"
+          ],
+          "test_paths": [],
+          "inspection": "Archive retrieved and representative actual PHP source inspected; historical test filenames inventoried, no execution or licence clearance."
+        }
+      ],
+      "existing_supercharged": {
+        "evidence": "Related canonical issues #724, #797; current repository tree checked, exact missing functionality must be established by A2."
+      },
+      "selected_canonical_implementation": null,
+      "assigned_agent": null,
+      "exclusive_claim": null,
+      "issue": null,
+      "related_issues": [
+        724,
+        797
+      ],
+      "status": "DISCOVERED",
+      "lifecycle_state": "DISCOVERED",
+      "selection": {
+        "stage": "PROVISIONAL_A1",
+        "priority": "medium",
+        "rationale": "Per-location reorder points and preferred supplier rules. Existing stock-reorder role and inventory math present; verify missing gap, preserve tenant scope and proposal-only purchase action, fixed precision.",
+        "pathway": "PHP/Fabric support not verified; assessment may proceed, execution and activation blocked pending #853/#856/#864 or justified independently reviewed native exception. No legacy database authority.",
+        "release_scope": "Post-MVP optional additions; #473 GO.",
+        "next": "A2 inspect dependencies, compare canonical host and alternate donors, determine justified pathway and tests. A6 prerequisite request."
+      }
     }
   ]
 }
