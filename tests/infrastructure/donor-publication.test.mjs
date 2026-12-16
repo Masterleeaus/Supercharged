@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { scanAddedLines } from '../../scripts/check-donor-publication.mjs';
+import { scanAddedLines, publicationDiffArgs } from '../../scripts/check-donor-publication.mjs';
 
 const added = (...lines) => '@@ -0,0 +1,' + lines.length + ' @@\n' + lines.map(l => '+' + l).join('\n');
 const synthetic = 'file_' + 'a'.repeat(32);
@@ -21,4 +21,14 @@ test('multiple hunks, file headers and no-newline markers', () => {
 test('incomplete or inconsistent hunks fail closed', () => {
   assert.throws(() => scanAddedLines('@@ -0,0 +1,2 @@\n+one'), /Incomplete/);
   assert.throws(() => scanAddedLines('@@ -1 +1 @@\n-old\nunexpected'), /Malformed/);
+});
+
+test('PR comparison uses event head and merge base, never synthetic checkout', () => {
+  const base = 'a'.repeat(40);
+  const head = 'b'.repeat(40);
+  assert.deepEqual(publicationDiffArgs(base, head, 'pr').slice(-3), [base + '...' + head, '--', 'docs/']);
+  assert.deepEqual(publicationDiffArgs(base, head, 'push').slice(-4), [base, head, '--', 'docs/']);
+  assert.throws(() => publicationDiffArgs(base, 'HEAD', 'pr'));
+  assert.throws(() => publicationDiffArgs(base, '--output=x', 'push'));
+  assert.throws(() => publicationDiffArgs(base, head, 'unknown'));
 });
