@@ -1209,9 +1209,24 @@
           "pr": 903,
           "head": "5a949a6a48c42c2be4449d65142d6393e0b0d28f",
           "tests": "9/9 direct native source; 5 baseline failures reproduced; exact blobs verified",
-          "state": "PR open, CI and review pending; no activation"
+          "state": "independently merged; no activation",
+          "merge_commit": "95bf78fb4359fd101a9f58cceb8a19e297f2cf4f",
+          "ci": "49682018541/49682018573 success"
         },
-        "additional_blocker": "Signed event identity is not bound to HMAC in existing adapter; coordinate wire contract #328 before live acceptance."
+        "additional_blocker": "Signed event identity is not bound to HMAC in existing adapter; coordinate wire contract #328 before live acceptance.",
+        "signed_identity_patch": {
+          "pr": 914,
+          "head": "a6ee53df0f7570573b03e49c60622fb73995f97b",
+          "tests": "8/8 Node 22.16.0 against actual adapter and replay guard; exact three blobs matched",
+          "state": "review; v2 optional server-selected contract only; legacy default remains weak",
+          "blockers": [
+            "provider signer migration",
+            "trusted version selection",
+            "raw UTF-8 interoperability",
+            "durable receipts",
+            "mounted #338 and #473 GO"
+          ]
+        }
       }
     },
     {
@@ -1529,7 +1544,8 @@
           "head": "dd7fa804e0341d736fc4b1ea13be2687f0da246b",
           "tests": "4/4 direct role imports Node 22.16.0; exact blobs verified",
           "state": "catalogue policy only; no runtime enforcement",
-          "merged": false
+          "merged": false,
+          "ci": "49681000484/49681000470 success"
         },
         "review_gate": "Actual outreach must wait during verified human takeover/contact restrictions; neutral eligibility is not send authority; resolve #720/#801 contract and test actual consumer."
       }
