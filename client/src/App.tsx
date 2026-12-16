@@ -46,6 +46,7 @@ import CustomersPage from "@/pages/CustomersPage";
 import BusinessServicesPage from "@/pages/BusinessServicesPage";
 import BusinessQuotesPage from "@/pages/BusinessQuotesPage";
 import BusinessJobsPage from "@/pages/BusinessJobsPage";
+import BusinessOfflineVisitsPage from "@/pages/BusinessOfflineVisitsPage";
 import BusinessInvoicesPage from "@/pages/BusinessInvoicesPage";
 import BusinessBookingsPage from "@/pages/BusinessBookingsPage";
 import Settings from "@/pages/Settings";
@@ -343,6 +344,7 @@ function UserRouter() {
                 <Route path="/app/services" component={BusinessServicesPage} />
                 <Route path="/app/quotes" component={BusinessQuotesPage} />
                 <Route path="/app/jobs" component={BusinessJobsPage} />
+                {import.meta.env.VITE_OFFLINE_FIELD_OPERATIONS_ENABLED==="true"&&<Route path="/app/offline-visits" component={BusinessOfflineVisitsPage} />}
                 <Route path="/app/bookings" component={BusinessBookingsPage} />
                 <Route path="/app/invoices" component={BusinessInvoicesPage} />
                 <Route path="/app/analytics" component={Analytics} />
