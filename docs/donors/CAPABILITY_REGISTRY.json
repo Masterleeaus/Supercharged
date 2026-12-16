@@ -1204,6 +1204,17 @@
             "durable receipts",
             "mounted #338 and #473 GO"
           ]
+        },
+        "confirmation_recheck": {
+          "pr": 918,
+          "head": "0a223f579575a723804c3cadbb5b8f4556865768",
+          "source": "server/modules/comms/receptionist-booking-flow.ts",
+          "tests": "Node 22.16.0: 6 baseline failures, 6/6 final pass; actual flow, call-flow, signed adapter, handoff and replay; simulated external ports; all six Git blobs matched",
+          "state": "PR review; existing execution path corrected, no feature activation",
+          "blockers": [
+            "exact-head CI and independent review",
+            "transport-level final consent/handoff enforcement, durable delivery/booking receipts, provider v2 migration, service identity, #338/#473 GO"
+          ]
         }
       }
     },
