@@ -147,6 +147,7 @@ const MIGRATIONS = [
   { file: '0062_workforce_staff_directory.sql', required: true },
   { file: '0063_staff_hours_generation.sql', required: true },
   { file: '0067_team_approval_authority.sql', required: true },
+  { file: '0064_job_cost_assessments.sql', required: true },
 ];
 
 const migrationPath = (file) => resolve(rootDir, 'migrations', file);

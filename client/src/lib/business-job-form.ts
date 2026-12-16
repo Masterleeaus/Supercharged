@@ -132,3 +132,74 @@ export function verifyJobMutationReceipt(value: unknown, companyId: string, op: 
       (op.body.status === "completed" && (!op.body.completionNote || row.techNotes !== op.body.completionNote ||
         !Number.isFinite(receiptTime(row.completedAt))))) return fail();
 }
+
+export const jobCostBuckets = ["labour","materials","equipment","transport","overhead","other"] as const;
+export type JobCostBucket = typeof jobCostBuckets[number];
+export type JobCostMap<T> = Record<JobCostBucket,T>;
+export type JobFinancialSummary = {
+  companyId:string; jobId:string; currency:string|null; version:number;
+  estimated:JobCostMap<number|null>; actual:JobCostMap<number|null>;
+  estimatedTotal:number|null; actualTotal:number|null; soldExTax:number|null; billedExTax:number|null;
+  collectedGross:number|null; variance:number|null; grossContribution:number|null;
+  billingReconciliationRequired:boolean; costReconciliationRequired:boolean;
+};
+const jobCostMax=2147483647;
+const validCost=(v:unknown):v is number=>typeof v==="number"&&Number.isSafeInteger(v)&&v>=0&&v<=jobCostMax;
+const validCostCurrency=(v:unknown):v is string=>typeof v==="string"&&/^[A-Z]{3}$/.test(v);
+const validCostMap=(value:unknown):value is JobCostMap<number|null>=>{
+  if(!value||typeof value!=="object"||Array.isArray(value)||Object.keys(value).length!==jobCostBuckets.length)return false;
+  const row=value as Record<string,unknown>;
+  return jobCostBuckets.every(b=>Object.hasOwn(row,b)&&(row[b]===null||validCost(row[b])))&&
+    jobCostBuckets.reduce((n,b)=>n+(typeof row[b]==="number"?row[b]:0),0)<=jobCostMax;
+};
+const costTotal=(map:JobCostMap<number|null>)=>jobCostBuckets.some(b=>map[b]===null)?null:jobCostBuckets.reduce((n,b)=>n+(map[b]??0),0);
+export function jobFinancialPath(jobId:string){
+  if(!UUID.test(jobId))throw Error("Invalid job identifier.");
+  return jobsPath+"/"+jobId+"/financial-summary";
+}
+export function validatedJobFinancialSummary(value:unknown,companyId:string,jobId:string):JobFinancialSummary{
+  const fail=()=>{throw Error("Job financial evidence could not be verified. Reload the job.");};
+  if(!value||typeof value!=="object"||Array.isArray(value))return fail();
+  const s=value as JobFinancialSummary;
+  if(s.companyId!==companyId||s.jobId!==jobId||!(s.currency===null||validCostCurrency(s.currency))||
+     !validCost(s.version)||!validCostMap(s.estimated)||!validCostMap(s.actual)||
+     typeof s.billingReconciliationRequired!=="boolean"||typeof s.costReconciliationRequired!=="boolean"||
+     ![s.estimatedTotal,s.actualTotal,s.soldExTax,s.billedExTax,s.collectedGross].every(v=>v===null||validCost(v))||
+     s.estimatedTotal!==costTotal(s.estimated)||s.actualTotal!==costTotal(s.actual)||
+     s.variance!==(s.estimatedTotal===null||s.actualTotal===null?null:s.actualTotal-s.estimatedTotal)||
+     s.grossContribution!==(s.soldExTax===null||s.actualTotal===null?null:s.soldExTax-s.actualTotal)||
+     (s.billingReconciliationRequired&&(s.billedExTax!==null||s.collectedGross!==null))||
+     (s.costReconciliationRequired&&jobCostBuckets.some(b=>s.estimated[b]!==null||s.actual[b]!==null))||
+     (s.currency===null&&[s.soldExTax,s.billedExTax,s.collectedGross,s.estimatedTotal,s.actualTotal].some(v=>v!==null)))return fail();
+  return s;
+}
+export function jobCostInputs(map:JobCostMap<number|null>):JobCostMap<string>{
+  return Object.fromEntries(jobCostBuckets.map(b=>[b,map[b]===null?"":((map[b]??0)/100).toFixed(2)])) as JobCostMap<string>;
+}
+export function costAssessmentPayload(summary:JobFinancialSummary,estimated:JobCostMap<string>,actual:JobCostMap<string>){
+  if(!validCostCurrency(summary.currency)||summary.costReconciliationRequired||!validCost(summary.version)||summary.version===jobCostMax)
+    throw Error("Job cost evidence is unavailable or requires reconciliation.");
+  const parse=(map:JobCostMap<string>)=>{
+    const out=Object.fromEntries(jobCostBuckets.map(b=>{
+      const text=map[b].trim();
+      if(text==="")return [b,null];
+      const m=/^(\d{1,8})(?:\.(\d{1,2}))?$/.exec(text);
+      if(!m)throw Error("Enter non-negative amounts with up to two decimal places, or leave unknown costs blank.");
+      return [b,Number(m[1])*100+Number((m[2]??"").padEnd(2,"0"))];
+    })) as JobCostMap<number|null>;
+    if(!validCostMap(out))throw Error("Cost amounts exceed the supported limit.");
+    return out;
+  };
+  return {currency:summary.currency,expectedVersion:summary.version,estimated:parse(estimated),actual:parse(actual)};
+}
+export function verifiedCostAssessmentReceipt(value:unknown,summary:JobFinancialSummary,payload:ReturnType<typeof costAssessmentPayload>){
+  const row=validatedJobFinancialSummary(value,summary.companyId,summary.jobId);
+  if(row.currency!==payload.currency||row.version!==payload.expectedVersion+1||row.costReconciliationRequired||
+    jobCostBuckets.some(b=>row.estimated[b]!==payload.estimated[b]||row.actual[b]!==payload.actual[b]))
+    throw Error("Cost save could not be confirmed. Reload before retrying.");
+  return row;
+}
+export function jobFinancialMoney(value:number|null,currency:string|null){
+  if(value===null||!validCostCurrency(currency)||!Number.isSafeInteger(value)||Math.abs(value)>jobCostMax)return "Unknown";
+  return (value<0?"−":"")+currency+" "+(Math.abs(value)/100).toFixed(2);
+}
