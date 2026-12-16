@@ -1085,25 +1085,13 @@
       },
       "selected_canonical_implementation": "Pure evidence-bound clarification preparation; no voice integration.",
       "assigned_agent": "IMP-f0de0367-3700-430b-9720-618cc5a45dcb",
-      "exclusive_claim": {
-        "agent": "IMP-f0de0367-3700-430b-9720-618cc5a45dcb",
-        "issue": 870,
-        "branch": "agent/imp-f0de0367/870-call-qualification",
-        "paths": [
-          "tests/donors/call-qualification.test.mjs",
-          "tests/donors/support/call-qualification.mjs"
-        ],
-        "claimed_at_utc": "2026-12-15T23:13:10Z",
-        "expires_at_utc": "2026-12-16T02:13:10Z",
-        "pr": 873,
-        "head": "95dcdc32912f0bf2c1517082232bceb9a3fc1aa2"
-      },
+      "exclusive_claim": null,
       "issue": 870,
       "related_issues": [
         475,
         330
       ],
-      "status": "REVIEW",
+      "status": "MERGED",
       "selection": {
         "stage": "PROVISIONAL_A1",
         "priority": "medium",
@@ -1123,11 +1111,33 @@
         "head": "95dcdc32912f0bf2c1517082232bceb9a3fc1aa2",
         "tests": "Node 22.16.0: 20/20 passed, 0 failed/skipped; exact committed blobs match tested hashes; 10k evaluations 95.8ms including assertions",
         "fabric": "native exception, #865 unreleased",
-        "activation": "isolated preparation; #473 GO and parent prerequisites",
-        "handoff": "writer released; independent review pending",
+        "activation": "none",
+        "handoff": "independent merge observed",
         "previous_head_ci": "566780272a327fd957454069bf1c715f4ff1ee03: PR checks 49662453476 and lint 49662453475 success; new head CI pending",
         "security": "Reproduced unsupported-service bypass via custom includes; dense own-data service copy and record descriptor validation; no arbitrary Proxy sandbox",
-        "ci": "Exact head PR checks 49671684611 and lint 49671684373 completed success"
+        "ci": "Exact head PR checks 49671684611 and lint 49671684373 completed success",
+        "merge_commit": "a5d73ea1a016812c8403d94cdcb6f7b0a6a1872f",
+        "merge_scope": "Isolated reference and tests only; exact blobs verified on main"
+      },
+      "lifecycle_state": "PREPARED",
+      "production_reconciliation": {
+        "pathway": "Reuse exact matcher and verified request preparation; extend existing comms/inbox owner",
+        "paths": [
+          "server/intelligence/exact-intent-match.ts",
+          "server/intelligence/prepare-request.ts",
+          "server/modules/comms/telephony-event-adapter.ts",
+          "server/modules/comms/telephony-call-flow.ts",
+          "server/modules/inbox/inbox-service.ts"
+        ],
+        "consumers": "planned signed telephony -> inbox draft -> canonical approval; no donor consumer connected",
+        "acceptance_issue": 870,
+        "acceptance_comment": 7754244018,
+        "blockers": [
+          "#473 GO",
+          "#330/#475/#328/#334/#336/#338 mounted authorized contracts"
+        ],
+        "verified_end_to_end": false,
+        "activated": false
       }
     },
     {
@@ -1285,7 +1295,7 @@
         "claimed_at_utc": "2026-12-15T23:37:00Z",
         "expires_at_utc": "2026-12-16T02:37:00Z",
         "pr": 889,
-        "head": "fab325a74903097da821ff2b37498231d9e7b74f"
+        "head": "f8aa730ff18481b15b3e4f4f5b6ad460102b9aff"
       },
       "issue": 882,
       "related_issues": [
@@ -1310,11 +1320,36 @@
       },
       "implementation_evidence": {
         "pr": 889,
-        "head": "fab325a74903097da821ff2b37498231d9e7b74f",
+        "head": "f8aa730ff18481b15b3e4f4f5b6ad460102b9aff",
         "tests": "28/28 Node 22.16.0; 10k 179.64ms including assertions; remote blobs match",
         "fabric": "native exception; no verified release",
         "scope": "isolated reference, no production activation",
-        "handoff": "writer released, review ownership retained"
+        "handoff": "writer released, review ownership retained",
+        "previous_tested_head": "fab325a74903097da821ff2b37498231d9e7b74f",
+        "latest_change": "other agent lint-only repair; current CI not yet verified in this audit",
+        "activation": "none"
+      },
+      "lifecycle_state": "PREPARED",
+      "production_reconciliation": {
+        "acceptance_issue": 882,
+        "acceptance_comment": 7754244645,
+        "blockers": [
+          "#473 GO",
+          "#801/#720/#337/#336",
+          "fresh per-record provenance, durable dedupe, permissions and mounted acceptance"
+        ],
+        "verified_end_to_end": false,
+        "activated": false,
+        "pathway": "Extend canonical comms/inbox; use business projections, distinct incident vs SLA routing",
+        "paths": [
+          "server/modules/inbox/inbox-service.ts",
+          "server/modules/comms/escalation.ts",
+          "server/modules/comms/suggest-reply.ts",
+          "server/modules/business/job-completion-readiness.mjs",
+          "server/modules/business/service-invoice-store.mjs",
+          "server/modules/inbox/receipt-service.ts"
+        ],
+        "consumers": "planned #720 V15 / complaint-triage; none connected from fixture"
       }
     },
     {
@@ -1355,7 +1390,7 @@
         "claimed_at_utc": "2026-12-15T23:37:00Z",
         "expires_at_utc": "2026-12-16T02:37:00Z",
         "pr": 889,
-        "head": "fab325a74903097da821ff2b37498231d9e7b74f"
+        "head": "f8aa730ff18481b15b3e4f4f5b6ad460102b9aff"
       },
       "issue": 882,
       "related_issues": [
@@ -1380,11 +1415,43 @@
       },
       "implementation_evidence": {
         "pr": 889,
-        "head": "fab325a74903097da821ff2b37498231d9e7b74f",
+        "head": "f8aa730ff18481b15b3e4f4f5b6ad460102b9aff",
         "tests": "28/28 Node 22.16.0; 10k 179.64ms including assertions; remote blobs match",
         "fabric": "native exception; no verified release",
         "scope": "isolated reference, no production activation",
-        "handoff": "writer released, review ownership retained"
+        "handoff": "writer released, review ownership retained",
+        "previous_tested_head": "fab325a74903097da821ff2b37498231d9e7b74f",
+        "latest_change": "other agent lint-only repair; current CI not yet verified in this audit",
+        "activation": "none"
+      },
+      "lifecycle_state": "PREPARED",
+      "production_reconciliation": {
+        "acceptance_issue": 882,
+        "acceptance_comment": 7754244645,
+        "blockers": [
+          "#473 GO",
+          "#801/#720/#337/#336",
+          "fresh per-record provenance, durable dedupe, permissions and mounted acceptance"
+        ],
+        "verified_end_to_end": false,
+        "activated": false,
+        "pathway": "Correct existing catalogue policy; later extend Smart Tasks V13 with canonical send gate and journal",
+        "paths": [
+          "server/workforce/catalogue/roles/field-review-request.ts",
+          "server/workforce/catalogue/roles/trades-review-request.ts",
+          "server/workforce/smart-tasks/templates.ts",
+          "server/workforce/smart-tasks/durable-claims.ts",
+          "server/modules/comms/presend-gate.ts",
+          "server/workforce/runtime/action-journal-pg.ts"
+        ],
+        "consumers": "Existing role catalogue loader; policy correction PR awaiting merge; V13 execution not connected",
+        "policy_patch": {
+          "pr": 896,
+          "head": "dd7fa804e0341d736fc4b1ea13be2687f0da246b",
+          "tests": "4/4 direct role imports Node 22.16.0; exact blobs verified",
+          "state": "catalogue policy only; no runtime enforcement",
+          "merged": false
+        }
       }
     },
     {
