@@ -21,7 +21,7 @@ test('authorized native inbox reads classify all reported incident routes, witho
   const stored = msg('Unsafe equipment caused property damage and a privacy breach. Please refund the wrong charge.');
   const [result] = await service([stored]).listMessages(companyId, threadId);
   assert.equal(result.customerCare.source, 'reported');
-  assert.deepEqual(result.customerCare.routes, ['safety', 'privacy', 'property-damage', 'payment']);
+  assert.deepEqual(result.customerCare.routes, ['safety', 'privacy', 'property-damage', 'payment', 'service']);
   assert.equal(result.customerCare.requiresHumanReview, true);
   assert.equal(stored.customerCare, undefined);
 });
