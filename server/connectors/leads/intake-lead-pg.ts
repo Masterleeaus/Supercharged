@@ -2,8 +2,8 @@
  * PostgreSQL lead inbox (#359), over intake_leads in migration 0036. Every query runs inside withTenant for the
  * lead's company, so row-level security applies, and the company id is also filtered on explicitly.
  */
-import { transitionIntakeLead } from './lead-progression.mjs';
-import { withTenant, type TenantPool } from '../../infrastructure/database/tenant-context.ts';
+import { transitionIntakeLead, requireLeadManager } from './lead-progression.mjs';
+import { withTenant, type TenantPool, type TenantQueryClient } from '../../infrastructure/database/tenant-context.ts';
 import type { CanonicalLead, LeadOrigin, LeadSource } from './lead-intake.ts';
 import { clampLimit, leadDedupeKey, type LeadInboxStore, type StoredLead, type LeadLifecycleState } from './intake-lead-store.ts';
 
@@ -40,6 +40,15 @@ function toLead(row: LeadRow): StoredLead {
   if (row.email !== null) lead.email = row.email;
   if (row.phone !== null) lead.phone = row.phone;
   return lead;
+}
+
+async function listScoped(client: TenantQueryClient, companyId: string, limit: number) {
+  const result = await client.query<LeadRow>(
+    `SELECT id, company_id, source, source_ref, origin, customer_lead_id, name, email, phone, message, received_at, lifecycle_state, lifecycle_revision
+       FROM intake_leads WHERE company_id = $1 ORDER BY received_at DESC LIMIT $2`,
+    [companyId, clampLimit(limit)],
+  );
+  return result.rows.map(toLead);
 }
 
 export function createPostgresLeadInboxStore(options: { pool: TenantPool }): LeadInboxStore {
@@ -90,13 +99,12 @@ export function createPostgresLeadInboxStore(options: { pool: TenantPool }): Lea
       return withTenant(pool, companyId, client => transitionIntakeLead(client, companyId, actorId, leadId, input));
     },
     async list(companyId: string, limit: number) {
-      return withTenant(pool, companyId, async (client) => {
-        const result = await client.query<LeadRow>(
-          `SELECT id, company_id, source, source_ref, origin, customer_lead_id, name, email, phone, message, received_at, lifecycle_state, lifecycle_revision
-             FROM intake_leads WHERE company_id = $1 ORDER BY received_at DESC LIMIT $2`,
-          [companyId, clampLimit(limit)],
-        );
-        return result.rows.map(toLead);
+      return withTenant(pool, companyId, client => listScoped(client, companyId, limit));
+    },
+    async listForActor(companyId, actorId, limit) {
+      return withTenant(pool, companyId, async client => {
+        await requireLeadManager(client, companyId, actorId);
+        return listScoped(client, companyId, limit);
       });
     },
   };
