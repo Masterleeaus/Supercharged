@@ -40,7 +40,17 @@
       "parallelism": "Prioritize unclaimed MVP gaps, permit concurrent discovery, and split only with explicit interface contracts and disjoint file ownership. Avoid blocking unrelated capabilities while selection or transfer is unresolved.",
       "register_fields": "Add per-capability selection_assessments, transfer_proposals, ownership_history, unique_feature_dispositions and donor contributor metadata when applicable; preserve existing entries and unknowns."
     },
-    "runtime_routing": "Development registry is never executable; approved versioned manifests project into existing canonical tool catalogue. #851/#853 govern optional post-MVP runtime, no duplicate authority."
+    "runtime_routing": "Development registry is never executable; approved versioned manifests project into existing canonical tool catalogue. #851/#853 govern optional post-MVP runtime, no duplicate authority.",
+    "lifecycle_values": [
+      "DISCOVERED",
+      "ASSESSED",
+      "PREPARED",
+      "IMPLEMENTED",
+      "CONNECTED",
+      "VERIFIED",
+      "ACTIVATED"
+    ],
+    "lifecycle_semantics": "Per-capability lifecycle_state records proven functional maturity independently of status (existing coordination/PR state). MERGED never implies IMPLEMENTED, CONNECTED, VERIFIED or ACTIVATED. Missing lifecycle_state means not yet reconciled, not a completion claim. Preserve claim protocol and prior evidence."
   },
   "capabilities": [
     {
@@ -624,13 +634,23 @@
       },
       "selected_canonical_implementation": "Pure native offline retry disposition reference and synthetic regression fixtures; no production imports or replay authority.",
       "assigned_agent": "IMP-ee825b4c-a807-435b-9192-af43a0d0b218",
-      "exclusive_claim": null,
+      "exclusive_claim": {
+        "agent": "IMP-ee825b4c-a807-435b-9192-af43a0d0b218",
+        "issue": 794,
+        "branch": "imp-ee825b4c/794-retry-reconciliation",
+        "paths": [
+          "tests/donors/support/offline-retry-policy.mjs",
+          "tests/donors/offline-retry-policy.test.mjs"
+        ],
+        "claimed_at_utc": "2026-12-16T00:09:00Z",
+        "expires_at_utc": "2026-12-16T03:09:00Z"
+      },
       "issue": 867,
       "related_issues": [
         352,
         794
       ],
-      "status": "MERGED",
+      "status": "CLAIMED",
       "selection": {
         "stage": "PROVISIONAL_A1",
         "priority": "high",
@@ -650,11 +670,22 @@
         "pr": 872,
         "head": "fca028ed3e8b6eb85d60d3575059f00248d606b4",
         "tests": "Node 22.16.0 8/8; 10k evaluations 79.91ms; remote blobs verified",
-        "scope": "merged isolated reference only, operational activation pending #794/#473 GO",
-        "ci": "PR checks 49662358902 and Lint 49662358863 success on fca028ed3e8b6eb85d60d3575059f00248d606b4; independent review/merge pending",
+        "scope": "Merged isolated preparation only; no production imports, consumers, mounted verification or activation established.",
+        "ci": "49662358902/49662358863 success",
         "merge_commit": "41823cc182c9fada212d98cf161337827445f636",
         "issue_state": "closed",
         "remaining": "Parent must enforce durable monotonic time/backoff and sticky-state receipt reconciliation; #794 comment 7753235036"
+      },
+      "lifecycle_state": "PREPARED",
+      "lifecycle_evidence": {
+        "as_of_utc": "2026-12-16T00:09:00Z",
+        "main_checked": "5f2fb5d7e770c74a79b145566aabeba3b8224cf0",
+        "pr": 872,
+        "merge_commit": "41823cc182c9fada212d98cf161337827445f636",
+        "canonical_owner": "#794/#352; server/workforce/runtime/recovery.ts and action-journal-pg.ts are existing effect owners, future field outbox under #794",
+        "consumer": "future field workspace reconnect/outbox; no existing classifier consumer verified",
+        "blocker": "#473 GO; durable actor/device/tenant operation, receipt, retry authorization, monotonic observed clock and notBefore; device E2E",
+        "activated": false
       }
     },
     {
@@ -1428,25 +1459,13 @@
       },
       "selected_canonical_implementation": "Strict scoped competency proof with canonical evidence, expiry and revocation; no heuristic scores or new registry.",
       "assigned_agent": "IMP-ee825b4c-a807-435b-9192-af43a0d0b218",
-      "exclusive_claim": {
-        "agent": "IMP-ee825b4c-a807-435b-9192-af43a0d0b218",
-        "issue": 883,
-        "branch": "imp-ee825b4c/883-competency",
-        "paths": [
-          "tests/donors/competency-evidence.test.mjs",
-          "tests/donors/support/competency-evidence.mjs"
-        ],
-        "claimed_at_utc": "2026-12-15T23:25:00Z",
-        "expires_at_utc": "2026-12-16T02:25:00Z",
-        "pr": 888,
-        "head_sha": "c8023ddcdf6bae960a7574ebd2c0184ec6aa6382"
-      },
+      "exclusive_claim": null,
       "issue": 883,
       "related_issues": [
         724,
         631
       ],
-      "status": "REVIEW",
+      "status": "MERGED",
       "selection": {
         "stage": "PROVISIONAL_A1",
         "priority": "medium",
@@ -1467,7 +1486,21 @@
         "pr": 888,
         "head": "c8023ddcdf6bae960a7574ebd2c0184ec6aa6382",
         "tests": "Node 22.16.0 9/9; 10k evaluations 214.71ms; exact remote blobs matched",
-        "scope": "isolated competency evidence reference; CI and independent review pending; no activation"
+        "scope": "Merged isolated preparation only; no production imports, consumers, mounted verification or activation established.",
+        "merge_commit": "8044567e95b51b3b69911259ff30f230ecdfebc0",
+        "ci": "49673692563/49673692501 success",
+        "issue_state": "open"
+      },
+      "lifecycle_state": "PREPARED",
+      "lifecycle_evidence": {
+        "as_of_utc": "2026-12-16T00:09:00Z",
+        "main_checked": "5f2fb5d7e770c74a79b145566aabeba3b8224cf0",
+        "pr": 888,
+        "merge_commit": "8044567e95b51b3b69911259ff30f230ecdfebc0",
+        "canonical_owner": "#631/#724; server/workforce/courses existing learning owner; #706/#871 dispatch hard constraint consumer",
+        "consumer": "future dispatch eligibility and renewal Smart Task, neither connected",
+        "blocker": "#473 GO; canonical credential/assessor/expiry/revocation storage, authorization and fresh assignment recheck; two-company mounted dispatch/renewal E2E",
+        "activated": false
       }
     },
     {
@@ -1753,24 +1786,12 @@
       },
       "selected_canonical_implementation": "Read-only estimate/actual and internal cost variance reference, unknowns explicit.",
       "assigned_agent": "IMP-ee825b4c-a807-435b-9192-af43a0d0b218",
-      "exclusive_claim": {
-        "agent": "IMP-ee825b4c-a807-435b-9192-af43a0d0b218",
-        "issue": 878,
-        "branch": "imp-ee825b4c/878-job-variance",
-        "paths": [
-          "tests/donors/job-cost-variance.test.mjs",
-          "tests/donors/support/job-cost-variance.mjs"
-        ],
-        "claimed_at_utc": "2026-12-15T23:14:20Z",
-        "expires_at_utc": "2026-12-16T02:14:20Z",
-        "pr": 886,
-        "head_sha": "e715e0a36d714764370ada6666223cca46471b5a"
-      },
+      "exclusive_claim": null,
       "issue": 878,
       "related_issues": [
         792
       ],
-      "status": "REVIEW",
+      "status": "MERGED",
       "selection": {
         "stage": "PROVISIONAL_A1",
         "priority": "high",
@@ -1791,7 +1812,21 @@
         "pr": 886,
         "head": "e715e0a36d714764370ada6666223cca46471b5a",
         "tests": "Node 22.16.0 12/12; 10k evaluations 719.16ms; both exact tested blobs matched",
-        "scope": "review repair: quote identity binding, canonical states, billedExTax/collectedGross and receipt balance reconciliation; fresh CI/review pending; no activation"
+        "scope": "Merged isolated preparation only; no production imports, consumers, mounted verification or activation established.",
+        "merge_commit": "c61f4050c96fcdfe120e8355145455a3e79be9bc",
+        "ci": "49673379001/49673379127 success",
+        "issue_state": "open"
+      },
+      "lifecycle_state": "PREPARED",
+      "lifecycle_evidence": {
+        "as_of_utc": "2026-12-16T00:09:00Z",
+        "main_checked": "5f2fb5d7e770c74a79b145566aabeba3b8224cf0",
+        "pr": 886,
+        "merge_commit": "c61f4050c96fcdfe120e8355145455a3e79be9bc",
+        "canonical_owner": "#792/#629/#684; server/modules/business/quote-create-store.mjs and service-invoice-store.mjs existing canonical records; proposed domain read projection only",
+        "consumer": "future canonical job finance read via existing job workspace/Finance Administration, not connected",
+        "blocker": "#473 GO; approved option/version and cost/variation evidence #631/#724/#797; compare #859 margin pilot; tenant-authorized read and mounted job finance E2E",
+        "activated": false
       }
     },
     {
