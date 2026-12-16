@@ -11,6 +11,7 @@ import { canonicalJson } from '../runtime/idempotency.ts';
 import { createDefinitionStore, type DefinitionHead } from './definition-store.ts';
 import { createCalendarCursorStore, type CalendarCursor } from './calendar-cursor-store.ts';
 import { getTemplate } from './templates.ts';
+import type { CheckpointPhase } from './durable-claims.ts';
 import type { TenantOverdueRunnerDeps } from './tenant-overdue-runner.ts';
 
 const TASK = 'overdue-invoice-check';
@@ -33,6 +34,26 @@ export interface OverdueSettingsView {
   timezone: string | null;
   at: '09:00';
   customerContact: false;
+}
+export interface OverdueRunHistoryRow {
+  runRef:string;
+  version:string;
+  phase:CheckpointPhase;
+  createdAt:string;
+  updatedAt:string;
+}
+const HISTORY_PHASES:readonly CheckpointPhase[]=['ready','executing','awaiting_approval','completed','failed','cancelled','uncertain'];
+function historyRow(row:Record<string,unknown>):OverdueRunHistoryRow {
+  if(typeof row.run_key!=='string'||!(/^[0-9a-f]{64}$/).test(row.run_key)||
+    typeof row.task_version!=='string'||!(/^\d+\.\d+\.\d+$/).test(row.task_version)||row.task_version.length>64||
+    !HISTORY_PHASES.includes(row.phase as CheckpointPhase)) throw Error('Invalid stored run history');
+  const instant=(value:unknown)=>{
+    if(!(value instanceof Date)&&typeof value!=='string')throw Error('Invalid stored run timestamp');
+    return new Date(value).toISOString();
+  };
+  const createdAt=instant(row.created_at),updatedAt=instant(row.updated_at);
+  if(Date.parse(updatedAt)<Date.parse(createdAt))throw Error('Invalid stored run chronology');
+  return {runRef:row.run_key,version:row.task_version,phase:row.phase as CheckpointPhase,createdAt,updatedAt};
 }
 export type OverdueSettingsChange =
   | { action: 'activate'; expectedRevision: number | null; confirmed: true }
@@ -88,6 +109,13 @@ export function createOverdueSettings(scope: OverdueSettingsScope, deps: Overdue
     if (current && canonicalJson(current.definition)!==canonical) invalid('unsupported_definition');
   }
   return {
+    async history():Promise<OverdueRunHistoryRow[]> {
+      return transaction(async db=>{
+        await role(db,actorUserId);
+        const result=await db.query('SELECT run_key,task_version,phase,created_at,updated_at FROM public.smart_task_run_claims WHERE company_id=$1 AND task_id=$2 ORDER BY updated_at DESC,run_key DESC LIMIT 20',[companyId,TASK]);
+        return result.rows.map(historyRow);
+      });
+    },
     async get():Promise<OverdueSettingsView> {
       return transaction(async db=>{
         const current=await read(db);

@@ -77,3 +77,29 @@ export function checkedOverduePreview(payload:unknown,companyId:string):OverdueR
   });
   return {kind:"matched",settings:checkedOverdueTask({data:v.settings},companyId),objective:v.objective,steps};
 }
+
+export const OVERDUE_HISTORY_PATH=OVERDUE_TASK_PATH+"/history";
+export const overdueRunPhases=["ready","executing","awaiting_approval","completed","failed","cancelled","uncertain"] as const;
+export type OverdueRunPhase=typeof overdueRunPhases[number];
+export type OverdueHistoryRow={runRef:string;version:string;phase:OverdueRunPhase;createdAt:string;updatedAt:string};
+export function checkedOverdueHistory(payload:unknown,companyId:string):OverdueHistoryRow[]{
+  if(!uuid.test(companyId)||!object(payload)||!object(payload.data)||payload.data.companyId!==companyId||payload.data.taskId!=="overdue-invoice-check"||
+    !Array.isArray(payload.data.runs)||payload.data.runs.length>20)return fail();
+  const seen=new Set<string>();
+  const iso=(value:unknown):value is string=>{
+    if(typeof value!=="string")return false;
+    try{return new Date(value).toISOString()===value;}catch{return false;}
+  };
+  return payload.data.runs.map(row=>{
+    if(!object(row)||typeof row.runRef!=="string"||!/^[0-9a-f]{64}$/.test(row.runRef)||seen.has(row.runRef)||
+      typeof row.version!=="string"||row.version.length>64||!/^\d+\.\d+\.\d+$/.test(row.version)||
+      !overdueRunPhases.includes(row.phase as OverdueRunPhase)||!iso(row.createdAt)||!iso(row.updatedAt)||
+      Date.parse(row.updatedAt)<Date.parse(row.createdAt))return fail();
+    seen.add(row.runRef);
+    return {runRef:row.runRef,version:row.version,phase:row.phase as OverdueRunPhase,createdAt:row.createdAt,updatedAt:row.updatedAt};
+  });
+}
+export const overdueRunLabel:Record<OverdueRunPhase,string>={
+  ready:"Waiting to continue",executing:"Step in progress",awaiting_approval:"Awaiting approval",completed:"Completed",
+  failed:"Failed — review required",cancelled:"Cancelled",uncertain:"Uncertain — check recorded effects before retrying"
+};

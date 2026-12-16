@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { checkedOverdueTask, checkedOverdueChange, nextOverdueAction, overdueChangePayload, OVERDUE_TASK_PATH, checkedOverduePreview, OVERDUE_PREVIEW_PATH } from '../../client/src/lib/overdue-task-settings.ts';
+import { checkedOverdueTask, checkedOverdueChange, nextOverdueAction, overdueChangePayload, OVERDUE_TASK_PATH, checkedOverduePreview, OVERDUE_PREVIEW_PATH, checkedOverdueHistory, OVERDUE_HISTORY_PATH, overdueRunLabel } from '../../client/src/lib/overdue-task-settings.ts';
 const A='11111111-1111-4111-8111-111111111111', B='22222222-2222-4222-8222-222222222222';
 const unconfigured={companyId:A,taskId:'overdue-invoice-check',state:'not_configured',revision:null,version:null,scheduleRegistered:false,timezone:null,at:'09:00',customerContact:false,rolloutEnabled:true};
 const active={...unconfigured,state:'active',revision:2,version:'1.0.0',scheduleRegistered:true,timezone:'Australia/Melbourne'};
@@ -68,4 +68,13 @@ test('request preview is scoped and never carries execution authority',()=>{
  assert.deepEqual(checkedOverduePreview({data:{companyId:A,kind:'unsupported'}},A),{kind:'unsupported'});
  for(const patch of [{companyId:B},{requiresConfirmation:false},{settings:{...active,companyId:B}},{steps:[{description:'x',approvalRequired:'false'}]}])assert.throws(()=>checkedOverduePreview({data:{...data,...patch}},A));
  assert.equal(OVERDUE_PREVIEW_PATH,OVERDUE_TASK_PATH+'/preview');
+});
+
+test('real run history is tenant-bound, bounded and reports uncertain effects without retry',()=>{
+ const row={runRef:'a'.repeat(64),version:'1.0.0',phase:'uncertain',createdAt:'2026-12-16T09:00:00.000Z',updatedAt:'2026-12-16T09:01:00.000Z'};
+ const data={companyId:A,taskId:'overdue-invoice-check',runs:[row]};
+ assert.deepEqual(checkedOverdueHistory({data},A),[row]);
+ assert.equal(OVERDUE_HISTORY_PATH,OVERDUE_TASK_PATH+'/history');
+ assert.match(overdueRunLabel.uncertain,/check recorded effects/i);
+ for(const patch of [{companyId:B},{taskId:'other'},{runs:[row,row]},{runs:[{...row,phase:'success'}]},{runs:[{...row,updatedAt:'bad'}]},{runs:[{...row,createdAt:'2026-12-17T09:00:00.000Z'}]}])assert.throws(()=>checkedOverdueHistory({data:{...data,...patch}},A));
 });

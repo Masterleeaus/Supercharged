@@ -7,7 +7,7 @@ import { Label } from "@/components/ui/label";
 import { apiRequest, ApiError } from "@/lib/queryClient";
 import { AuthStorage } from "@/lib/auth-storage";
 import { checkedWorkspaceAuthorization, workspaceActorId } from "@/lib/workspace-company-request";
-import { OVERDUE_TASK_PATH, checkedOverdueTask, checkedOverdueChange, nextOverdueAction, overdueChangePayload, type OverdueTaskView, OVERDUE_PREVIEW_PATH, checkedOverduePreview, type OverdueRequestPreview } from "@/lib/overdue-task-settings";
+import { OVERDUE_TASK_PATH, checkedOverdueTask, checkedOverdueChange, nextOverdueAction, overdueChangePayload, type OverdueTaskView, OVERDUE_PREVIEW_PATH, checkedOverduePreview, type OverdueRequestPreview, OVERDUE_HISTORY_PATH, checkedOverdueHistory, overdueRunLabel } from "@/lib/overdue-task-settings";
 
 type CompanyList={activeCompanyId:string|null;companies:Array<{id:string;role:string|null}>};
 
@@ -50,6 +50,12 @@ function OverdueOutcome({companyId,actorId}:{companyId:string;actorId:string}){
     window.addEventListener("storage",sync);window.addEventListener("focus",sync);
     return()=>{window.removeEventListener("storage",sync);window.removeEventListener("focus",sync);};
   },[companyId,actorId]);
+  const history=useQuery({queryKey:["overdue-task-history",companyId,actorId],enabled:sessionValid,queryFn:async()=>{
+    verifySession();
+    const response=await apiRequest("GET",OVERDUE_HISTORY_PATH,undefined,scope);
+    const payload:unknown=await response.json();verifySession();
+    return checkedOverdueHistory(payload,companyId);
+  },retry:false,staleTime:0,refetchOnMount:"always",refetchOnWindowFocus:true});
   const current=sessionValid&&query.isSuccess?query.data:null;
   const action=current?nextOverdueAction(current):null;
   const locked=busy||previewBusy||query.isFetching||!sessionValid;
@@ -105,6 +111,19 @@ function OverdueOutcome({companyId,actorId}:{companyId:string;actorId:string}){
         <Button variant="outline" disabled={busy} onClick={()=>setConfirmation(null)}>Cancel</Button>
       </div>
       {current&&JSON.stringify(current)!==JSON.stringify(confirmation)&&<p role="alert">Settings changed. Cancel and review the new settings.</p>}
+    </div>}
+    {sessionValid&&<div className="space-y-2 border-t pt-4" data-testid="overdue-task-history">
+      <div className="flex flex-wrap items-center justify-between gap-2"><h3 className="font-medium">Recent runs</h3>
+        <Button type="button" variant="outline" size="sm" disabled={history.isFetching} onClick={()=>void history.refetch()}>Refresh history</Button></div>
+      <p className="text-xs text-muted-foreground">Last 20 recorded checkpoints, newest update first. A completed run does not mean a customer was contacted.</p>
+      {history.isPending&&<p role="status">Checking recorded runs…</p>}
+      {history.isError&&<p role="alert">History unavailable. This does not prevent pausing the task.</p>}
+      {history.isSuccess&&history.isFetchedAfterMount&&history.data.length===0&&<p className="text-sm">No runs recorded.</p>}
+      {history.isSuccess&&history.isFetchedAfterMount&&history.data.map(run=><div key={run.runRef} className="space-y-1 rounded-md border p-3 text-sm">
+        <p className="font-medium">{overdueRunLabel[run.phase]}</p><p>Updated <time dateTime={run.updatedAt}>{new Date(run.updatedAt).toLocaleString()}</time></p>
+        <p className="text-xs text-muted-foreground">Task version {run.version}</p>
+        {run.phase==="uncertain"&&<p>Check existing internal staff tasks before taking further action. No automatic replay is offered.</p>}
+      </div>)}
     </div>}
     <div className="space-y-3 border-t pt-4">
       <form className="space-y-2" onSubmit={e=>{e.preventDefault();void previewRequest();}}>
