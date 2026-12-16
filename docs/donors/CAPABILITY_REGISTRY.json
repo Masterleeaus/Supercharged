@@ -1065,13 +1065,13 @@
         "claimed_at_utc": "2026-12-16T02:23:07.448Z",
         "expires_at_utc": "2026-12-16T05:23:07.448Z",
         "pr": 934,
-        "head": "5fd393150a118d02df4f1b39e531af485d23c224"
+        "head": "545b7aca458d099096eb9c2a1373d9c6d05d6c81"
       },
       "issue": 868,
       "related_issues": [
         720
       ],
-      "status": "CLAIMED",
+      "status": "REVIEW",
       "selection": {
         "stage": "PROVISIONAL_A1",
         "priority": "high",
@@ -1107,14 +1107,15 @@
         ],
         "connected_candidate": {
           "pr": 934,
-          "head": "5fd393150a118d02df4f1b39e531af485d23c224",
+          "head": "545b7aca458d099096eb9c2a1373d9c6d05d6c81",
           "source": "server/modules/business/rebooking-opportunity.mjs",
           "api": "GET /api/desk/clients/:clientId/rebooking-opportunities",
           "consumer": "client/src/pages/CustomersPage.tsx",
           "test": "7/7 focused Node; DB port double and extracted native rule",
           "scope": "internal review assessment only",
           "remaining": "Canonical approved follow-up and shared consent/effect execution; PostgreSQL/browser acceptance; parent #801",
-          "independent_review": "IMP-f0de0367 repaired two stale route/guard static assertions; fresh CI queued"
+          "independent_review": "IMP-f0de0367 repaired two stale route/guard static assertions; fresh CI queued",
+          "release_control": "CUSTOMER_LIFECYCLE_ENABLED=true explicitly enabled after release approval; read-only UI capability from server detail"
         }
       },
       "lifecycle_state": "PREPARED",
@@ -1164,13 +1165,13 @@
         "claimed_at_utc": "2026-12-16T02:30:39.792Z",
         "expires_at_utc": "2026-12-16T05:30:39.795Z",
         "pr": 941,
-        "head": "b6040b0a5b429375b2f73ba875f7fe9d4c8f5eae"
+        "head": "19c9a8e53f9b85aaf947ce1c2a418ebd95c3a1f6"
       },
       "issue": 869,
       "related_issues": [
         772
       ],
-      "status": "CLAIMED",
+      "status": "REVIEW",
       "selection": {
         "stage": "PROVISIONAL_A1",
         "priority": "high",
@@ -1207,14 +1208,16 @@
         ],
         "connected_candidate": {
           "pr": 941,
-          "head": "b6040b0a5b429375b2f73ba875f7fe9d4c8f5eae",
+          "head": "19c9a8e53f9b85aaf947ce1c2a418ebd95c3a1f6",
           "source": "server/connectors/leads/lead-progression.mjs",
           "store": "server/connectors/leads/intake-lead-pg.ts",
           "api": "POST /api/connectors/lead-inbox/:leadId/transition",
           "consumer": "client/src/pages/LeadInboxPage.tsx",
           "tests": "12/12 Node 22.16.0 production module with DB double, exact source/test hashes matched",
           "scope": "native human triage, existing intake_leads, transactional revision/receipt; no campaign or consent state writer",
-          "remaining": "migration 0066 registration after #938/#940, shared schema paths, real PG/RLS and mounted browser, #779/#781 campaign evidence and shared event governance"
+          "remaining": "migration 0066 registration after #938/#940, shared schema paths, real PG/RLS and mounted browser, #779/#781 campaign evidence and shared event governance",
+          "release_control": "CUSTOMER_LIFECYCLE_ENABLED default off; existing pre-migration reads preserve prior columns; transition refused when disabled",
+          "pg_acceptance": "tests/postgres/tenant-postgres-intake-lead-progression.test.mjs committed; actual PG not run locally"
         }
       },
       "lifecycle_state": "PREPARED",
