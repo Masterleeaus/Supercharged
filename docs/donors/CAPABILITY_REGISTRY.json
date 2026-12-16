@@ -1071,7 +1071,7 @@
       "related_issues": [
         720
       ],
-      "status": "REVIEW",
+      "status": "CLAIMED",
       "selection": {
         "stage": "PROVISIONAL_A1",
         "priority": "high",
@@ -1158,7 +1158,8 @@
           "client/src/pages/LeadInboxPage.tsx",
           "migrations/0066_intake_lead_progression.sql",
           "migrations/0066_intake_lead_progression.down.sql",
-          "tests/modules/intake-lead-progression.test.mjs"
+          "tests/modules/intake-lead-progression.test.mjs",
+          "tests/postgres/tenant-postgres-intake-lead-progression.test.mjs"
         ],
         "claimed_at_utc": "2026-12-16T02:30:39.792Z",
         "expires_at_utc": "2026-12-16T05:30:39.795Z",
@@ -1169,7 +1170,7 @@
       "related_issues": [
         772
       ],
-      "status": "REVIEW",
+      "status": "CLAIMED",
       "selection": {
         "stage": "PROVISIONAL_A1",
         "priority": "high",
