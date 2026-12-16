@@ -53,3 +53,52 @@ test('CLI rejects malformed, oversized, non-file and extra-field inputs', t => {
   writeFileSync(json, JSON.stringify(fixture())); truncateSync(source, 32 * 1024 * 1024 + 1); assert.equal(execute('prepare', json, source).code, 2);
   assert.equal(execute('prepare', json, dir).code, 2); assert.equal(execute('unknown', json, source).code, 2);
 });
+
+const digest = 'a'.repeat(64);
+const inventory = (...paths) => ({ schemaVersion: 1, files: paths.map(path => ({ path, sha256: digest })) });
+test('CLI combines verified source bytes and dependency checks with provisional language inventory', t => {
+  const { json, source } = files(t);
+  const input = { ...fixture(), inventory: inventory('package.json', 'src/main.ts', 'tests/main.test.ts') };
+  writeFileSync(json, JSON.stringify(input));
+  const result = execute('package', json, source);
+  assert.equal(result.code, 0); assert.equal(result.body.languages[0].language, 'typescript');
+  assert.deepEqual(result.body.dependencyOrder, ['finance.cost']);
+  assert.equal(result.body.activationAllowed, false);
+  assert.ok(result.body.pendingEvidence.includes('inventory-to-source-binding'));
+  writeFileSync(json, JSON.stringify({ ...input, inventory: inventory('Cargo.toml', 'src/lib.rs') }));
+  assert.deepEqual(execute('package', json, source).body.errors, ['package.pathwayMismatch']);
+  writeFileSync(json, JSON.stringify(input)); writeFileSync(source, 'bad');
+  const tampered = execute('package', json, source);
+  assert.equal(tampered.code, 1); assert.deepEqual(tampered.body.languages, []);
+  assert.deepEqual(tampered.body.errors, ['source.digestMismatch']);
+});
+test('language and parity subcommands expose merged modules with structured exit codes', t => {
+  const { json } = files(t);
+  writeFileSync(json, JSON.stringify(inventory('pyproject.toml', 'main.py')));
+  const language = execute('languages', json);
+  assert.equal(language.code, 0); assert.equal(language.body.candidates[0].language, 'python');
+  const suite = { schemaVersion: 1, referenceDigest: digest, candidateDigest: 'b'.repeat(64),
+    fixtures: [{ id: 'case-1', inputDigest: digest, expected: 42, reference: 42, candidate: 42 }] };
+  writeFileSync(json, JSON.stringify(suite));
+  assert.equal(execute('parity', json).body.parityStatus, 'match');
+  suite.fixtures[0].candidate = 41; writeFileSync(json, JSON.stringify(suite));
+  const mismatch = execute('parity', json);
+  assert.equal(mismatch.code, 1); assert.equal(mismatch.body.parityStatus, 'mismatch');
+  suite.fixtures = []; writeFileSync(json, JSON.stringify(suite));
+  assert.equal(execute('parity', json).code, 2);
+});
+test('bundle and substitution subcommands preserve dependency and approval boundaries', t => {
+  const { json } = files(t);
+  const input = fixture();
+  writeFileSync(json, JSON.stringify({ roots: input.capabilityRequirements, snapshot: input.canonicalSnapshot }));
+  const bundle = execute('bundle', json);
+  assert.equal(bundle.code, 0); assert.deepEqual(bundle.body.order, ['finance.cost']);
+  const contract = { capabilityId: 'finance.cost', scope: 'tenant-a', contractDigest: digest, permissions: ['finance.read'], effect: 'read-only' };
+  writeFileSync(json, JSON.stringify({ reference: contract, candidate: contract }));
+  const substitute = execute('substitute', json);
+  assert.equal(substitute.code, 0); assert.equal(substitute.body.activationAllowed, false);
+  assert.ok(substitute.body.diagnostics.includes('shadow-evidence-required'));
+  writeFileSync(json, JSON.stringify({ reference: contract, candidate: { ...contract, scope: 'tenant-b' } }));
+  assert.equal(execute('substitute', json).code, 1);
+  assert.equal(execute('bundle', json, 'extra').code, 2);
+});
