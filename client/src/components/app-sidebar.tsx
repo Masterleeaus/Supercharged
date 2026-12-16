@@ -70,6 +70,7 @@ export function AppSidebar() {
     { title: t("nav.businessServices", { defaultValue: "Services" }), url: "/app/services", icon: Wrench },
     { title: t("nav.businessQuotes", { defaultValue: "Quotes" }), url: "/app/quotes", icon: BookOpen },
     { title: t("nav.businessJobs", { defaultValue: "Jobs" }), url: "/app/jobs", icon: Wrench },
+    { title: t("nav.myVisits", { defaultValue: "My visits" }), url: "/app/my-visits", icon: Calendar },
     ...(import.meta.env.VITE_OFFLINE_FIELD_OPERATIONS_ENABLED==="true"?[{ title: t("nav.offlineVisits", { defaultValue: "Offline field operations" }), url: "/app/offline-visits", icon: Wrench }]:[]),
     { title: t("nav.businessBookings", { defaultValue: "Bookings" }), url: "/app/bookings", icon: Calendar },
     { title: t("nav.businessInvoices", { defaultValue: "Invoices" }), url: "/app/invoices", icon: FileText },

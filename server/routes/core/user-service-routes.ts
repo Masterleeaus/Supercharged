@@ -6,12 +6,14 @@ import audioRoutes from "../../routes/audio-routes";
 import type { RouteContext } from "./shared";
 import { registerBusinessWorkflowRoutes } from "./business-workflow-routes";
 import { registerOfflineVisitRoutes } from "./offline-visit-routes";
+import { registerAssignedVisitRoutes } from "./assigned-visit-routes";
 import { registerWorkforceCompetencyRoutes } from "./workforce-competency-routes";
 
 export function registerUserServiceRoutes(app: Express, deps: { routeContext: RouteContext }): void {
   const { routeContext } = deps;
 
   registerBusinessWorkflowRoutes(app);
+  registerAssignedVisitRoutes(app);
   registerOfflineVisitRoutes(app);
   registerWorkforceCompetencyRoutes(app);
 
