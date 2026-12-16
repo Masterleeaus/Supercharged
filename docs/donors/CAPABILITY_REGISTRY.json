@@ -2482,10 +2482,10 @@
         ],
         "evidence": "Current repository tree confirms path; exact functional gap to be established by A2."
       },
-      "selected_canonical_implementation": null,
+      "selected_canonical_implementation": "Canonical acceptance regression only; no second delivery store. Verify provider idempotency and uncertain outcome reconciliation.",
       "assigned_agent": null,
       "exclusive_claim": null,
-      "issue": null,
+      "issue": 911,
       "related_issues": [
         196
       ],
@@ -2497,6 +2497,14 @@
         "pathway": "Native exception candidate; no verified Fabric release in catalogue.",
         "release_scope": "A2 verify; additions post-MVP",
         "next": "Compare equivalent and consolidate related selections before issue creation; verify dependencies/licence/tests."
+      },
+      "assessment": {
+        "stage": "A2_PREPARATION_READY",
+        "readiness": "isolated preparation only; production activation subject to #473 GO and parent scope",
+        "licence": "No copying pending rights clearance",
+        "fabric": "Native exception; no verified applicable release",
+        "date": "2026-12-16",
+        "evidence": "Two original fingerprint probes reproduced; full historical suite not run"
       }
     },
     {
@@ -2882,10 +2890,10 @@
         "paths": [],
         "evidence": "Related issue #796; host tree checked, functional gap not verified."
       },
-      "selected_canonical_implementation": null,
+      "selected_canonical_implementation": "Reference-only typed field guidance from canonical job state and permission.",
       "assigned_agent": null,
       "exclusive_claim": null,
-      "issue": null,
+      "issue": 912,
       "related_issues": [
         796
       ],
@@ -2897,6 +2905,14 @@
         "pathway": "Potential native exception; no certified Fabric release; A2 verify rights and existing equivalent.",
         "release_scope": "Optional additions post-MVP; no scope expansion.",
         "next": "A2 verify exact host gap and license, dependencies, tests, and issue scope."
+      },
+      "assessment": {
+        "stage": "A2_PREPARATION_READY",
+        "readiness": "isolated preparation only; production activation subject to #473 GO and parent scope",
+        "licence": "No copying pending rights clearance",
+        "fabric": "Native exception; no verified applicable release",
+        "date": "2026-12-16",
+        "evidence": "Actual React source inspected; no browser or original tests run"
       }
     },
     {
@@ -2922,10 +2938,10 @@
         "paths": [],
         "evidence": "Related issue #614; host tree checked, functional gap not verified."
       },
-      "selected_canonical_implementation": null,
+      "selected_canonical_implementation": "Contextual minimal scoped selection contract; reuse existing CRM, no UI copy.",
       "assigned_agent": null,
       "exclusive_claim": null,
-      "issue": null,
+      "issue": 912,
       "related_issues": [
         614
       ],
@@ -2937,6 +2953,14 @@
         "pathway": "Potential native exception; no certified Fabric release; A2 verify rights and existing equivalent.",
         "release_scope": "Optional additions post-MVP; no scope expansion.",
         "next": "A2 verify exact host gap and license, dependencies, tests, and issue scope."
+      },
+      "assessment": {
+        "stage": "A2_PREPARATION_READY",
+        "readiness": "isolated preparation only; production activation subject to #473 GO and parent scope",
+        "licence": "No copying pending rights clearance",
+        "fabric": "Native exception; no verified applicable release",
+        "date": "2026-12-16",
+        "evidence": "Actual React source inspected; no browser or original tests run"
       }
     },
     {
@@ -3298,10 +3322,10 @@
       "existing_supercharged": {
         "evidence": "Existing related issue #794; functional gap and scope to be verified by A2."
       },
-      "selected_canonical_implementation": null,
+      "selected_canonical_implementation": "Scoped reminder eligibility/pending preservation; no second scheduler or transport.",
       "assigned_agent": null,
       "exclusive_claim": null,
-      "issue": null,
+      "issue": 910,
       "related_issues": [
         794
       ],
@@ -3313,6 +3337,14 @@
         "pathway": "Potential native exception; Fabric catalogue not certified. A2 must justify and confirm rights.",
         "release_scope": "Optional additions post-MVP; existing MVP gap only if independently established.",
         "next": "A2 compare existing code, consolidate dependencies, validate licence and tests."
+      },
+      "assessment": {
+        "stage": "A2_PREPARATION_READY",
+        "readiness": "isolated preparation only; production activation subject to #473 GO and parent scope",
+        "licence": "No copying pending rights clearance",
+        "fabric": "Native exception; no verified applicable release",
+        "date": "2026-12-16",
+        "evidence": "Three synthetic reminder defects reproduced"
       }
     },
     {
