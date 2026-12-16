@@ -1031,7 +1031,7 @@
         "claimed_at_utc": "2026-12-16T02:23:07.448Z",
         "expires_at_utc": "2026-12-16T05:23:07.448Z",
         "pr": 934,
-        "head": "5dc8a3cb7a0d0b76df440949b4b0c6a40cdf92af"
+        "head": "5fd393150a118d02df4f1b39e531af485d23c224"
       },
       "issue": 868,
       "related_issues": [
@@ -1042,13 +1042,13 @@
         "stage": "PROVISIONAL_A1",
         "priority": "high",
         "rationale": "Completed service, paid invoice and customer-care evidence; governed follow-up only.",
-        "release_scope": "A2 to verify; optional additions post-MVP",
+        "release_scope": "Owner-directed implementation now; deployment remains gated",
         "next": "A2 reconcile within product package; retain existing issue/claim; do not open standalone micro-capability issue by default.",
         "delivery_unit": "product_package"
       },
       "assessment": {
         "stage": "A2_PREPARATION_READY",
-        "readiness": "isolated native preparation only; post-MVP activation after #473 GO",
+        "readiness": "Native connected assessment candidate, not full retention module",
         "issue": 868,
         "licence": "No donor copying until verified licence; independent behavioural implementation and synthetic fixtures allowed",
         "fabric": "Native exception; catalogue bootstrap, no verified applicable tooling",
@@ -1073,13 +1073,14 @@
         ],
         "connected_candidate": {
           "pr": 934,
-          "head": "5dc8a3cb7a0d0b76df440949b4b0c6a40cdf92af",
+          "head": "5fd393150a118d02df4f1b39e531af485d23c224",
           "source": "server/modules/business/rebooking-opportunity.mjs",
           "api": "GET /api/desk/clients/:clientId/rebooking-opportunities",
           "consumer": "client/src/pages/CustomersPage.tsx",
           "test": "7/7 focused Node; DB port double and extracted native rule",
           "scope": "internal review assessment only",
-          "remaining": "governed draft creation and durable execution, actual PG/browser and CI, lead lifecycle separate"
+          "remaining": "Canonical approved follow-up and shared consent/effect execution; PostgreSQL/browser acceptance; parent #801",
+          "independent_review": "IMP-f0de0367 repaired two stale route/guard static assertions; fresh CI queued"
         }
       },
       "lifecycle_state": "PREPARED",
@@ -1126,24 +1127,26 @@
           "tests/modules/intake-lead-progression.test.mjs"
         ],
         "claimed_at_utc": "2026-12-16T02:30:39.792Z",
-        "expires_at_utc": "2026-12-16T05:30:39.795Z"
+        "expires_at_utc": "2026-12-16T05:30:39.795Z",
+        "pr": 941,
+        "head": "b6040b0a5b429375b2f73ba875f7fe9d4c8f5eae"
       },
       "issue": 869,
       "related_issues": [
         772
       ],
-      "status": "CLAIMED",
+      "status": "REVIEW",
       "selection": {
         "stage": "PROVISIONAL_A1",
         "priority": "high",
         "rationale": "Explicit lifecycle transitions and replay guard; compare acquisition programme.",
-        "release_scope": "A2 to verify; optional additions post-MVP",
+        "release_scope": "Owner-directed implementation now; deployment remains gated",
         "next": "A2 reconcile within product package; retain existing issue/claim; do not open standalone micro-capability issue by default.",
         "delivery_unit": "product_package"
       },
       "assessment": {
         "stage": "A2_PREPARATION_READY",
-        "readiness": "isolated native preparation only; post-MVP activation after #473 GO",
+        "readiness": "Native human triage connected on draft branch; campaign evidence progression not complete",
         "issue": 869,
         "licence": "No donor copying until verified licence; independent behavioural implementation and synthetic fixtures allowed",
         "fabric": "Native exception; catalogue bootstrap, no verified applicable tooling",
@@ -1166,7 +1169,18 @@
           "CampaignStore currently has campaign/send-job status, no canonical prospect transition contract",
           "owner-approved state/transition and terminal mapping",
           "event/actor/tenant provenance, transactional CAS and durable receipt; no process-local Map authority"
-        ]
+        ],
+        "connected_candidate": {
+          "pr": 941,
+          "head": "b6040b0a5b429375b2f73ba875f7fe9d4c8f5eae",
+          "source": "server/connectors/leads/lead-progression.mjs",
+          "store": "server/connectors/leads/intake-lead-pg.ts",
+          "api": "POST /api/connectors/lead-inbox/:leadId/transition",
+          "consumer": "client/src/pages/LeadInboxPage.tsx",
+          "tests": "12/12 Node 22.16.0 production module with DB double, exact source/test hashes matched",
+          "scope": "native human triage, existing intake_leads, transactional revision/receipt; no campaign or consent state writer",
+          "remaining": "migration 0066 registration after #938/#940, shared schema paths, real PG/RLS and mounted browser, #779/#781 campaign evidence and shared event governance"
+        }
       },
       "lifecycle_state": "PREPARED",
       "integration_package_id": "integration.customer-growth",
