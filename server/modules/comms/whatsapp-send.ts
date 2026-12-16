@@ -6,7 +6,7 @@
 // result, and no provider detail is returned. sendWhatsApp never throws.
 
 import type { WhatsAppSendDecision } from './whatsapp-window.ts';
-import { checkConsent, type Contact } from './consent.ts';
+import { checkConsent, type Contact, type DateInput } from './consent.ts';
 
 export const WHATSAPP_GRAPH_VERSION = 'v20.0';
 export const WHATSAPP_MAX_TEXT_LENGTH = 4096;
@@ -31,6 +31,8 @@ export interface WhatsAppBuildInput {
   variables?: readonly string[];
   text?: string;
   purpose?: WhatsAppBuildPurpose;
+  /** Trusted decision time; required for marketing, never inferred from consent evidence. */
+  now?: DateInput;
   contact?: Contact | null;
   /** Caller-side dedupe key (1 to 128 chars of letters, digits, . : _ -). Not sent to WhatsApp. */
   idempotencyKey?: string | null;
@@ -112,10 +114,10 @@ function normalizeRecipient(to: unknown): string | null {
 // A marketing send needs a WhatsApp opt-in recorded on the contact whose phone handle is the
 // recipient. checkConsent is called without quiet hours, so this checks the record only.
 // Any refusal (no record, opted out, wrong channel, invalid contact) means no opt-in.
-function hasWhatsAppMarketingOptIn(contact: Contact | null | undefined, to: string): boolean {
-  if (!contact || typeof contact !== 'object') return false;
+function hasWhatsAppMarketingOptIn(contact: Contact | null | undefined, to: string, now: DateInput | undefined): boolean {
+  if (!contact || typeof contact !== 'object' || now === undefined) return false;
   if (normalizeRecipient(contact.handles?.phone) !== to) return false;
-  return checkConsent({ channel: 'whatsapp', contact, now: 0 }).allowed === true;
+  return checkConsent({ channel: 'whatsapp', contact, now }).allowed === true;
 }
 
 export function buildWhatsAppRequest(input: WhatsAppBuildInput): WhatsAppBuildResult {
@@ -141,7 +143,7 @@ function buildCore(input: WhatsAppBuildInput): WhatsAppBuildResult {
   const to = normalizeRecipient(input.to);
   if (to === null) return { ok: false, reason: 'invalid_recipient' };
 
-  if (purpose === 'marketing' && !hasWhatsAppMarketingOptIn(input.contact, to)) {
+  if (purpose === 'marketing' && !hasWhatsAppMarketingOptIn(input.contact, to, input.now)) {
     return { ok: false, reason: 'opt_in_required' };
   }
 

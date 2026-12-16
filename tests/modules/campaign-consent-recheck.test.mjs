@@ -63,7 +63,7 @@ test('opted-out contact: an opt-out recorded after the first check is caught, no
         channel: 'email',
         address: 'ana@example.com',
         reason: 'link',
-        createdAt: new Date(),
+        createdAt: patch.updatedAt,
       });
     }
     return originalTransition(companyId, id, from, patch);
@@ -123,7 +123,7 @@ test('transport is never called for a job that checkConsent refuses, across a mi
   const originalTransition = store.transitionJob.bind(store);
   store.transitionJob = async (companyId, id, from, patch) => {
     if (patch.status === 'sending') {
-      await store.upsertUnsubscribe({ companyId, channel: 'email', address: 'ana@example.com', reason: 'link', createdAt: new Date() });
+      await store.upsertUnsubscribe({ companyId, channel: 'email', address: 'ana@example.com', reason: 'link', createdAt: patch.updatedAt });
     }
     return originalTransition(companyId, id, from, patch);
   };
