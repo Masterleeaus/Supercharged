@@ -196,7 +196,7 @@ export function createApprovalRouter(service: ApprovalService, decisionDeps: App
     } catch (error: unknown) {
       const code = teamErrorCode(error);
       if (!code) throw error;
-      res.status(TEAM_ERROR_STATUS[code]).json({ error: TEAM_ERROR_TEXT[code] });
+      res.status(TEAM_ERROR_STATUS[code]).json({ error: TEAM_ERROR_TEXT[code], code });
     }
   }));
 
@@ -235,7 +235,7 @@ export function createApprovalRouter(service: ApprovalService, decisionDeps: App
     } catch (error: unknown) {
       const code = teamErrorCode(error);
       if (!code) throw error;
-      res.status(TEAM_ERROR_STATUS[code]).json({ error: code === 'forbidden' ? 'Only the company owner can change this amount' : TEAM_ERROR_TEXT[code] });
+      res.status(TEAM_ERROR_STATUS[code]).json({ error: code === 'forbidden' ? 'Only the company owner can change this amount' : TEAM_ERROR_TEXT[code], code });
     }
   }));
 
@@ -410,19 +410,19 @@ export function createApprovalRouter(service: ApprovalService, decisionDeps: App
           return;
         }
         case 'not_found':
-          res.status(404).json({ error: 'Approval not found' });
+          res.status(404).json({ error: 'Approval not found', code: 'not_found' });
           return;
         case 'not_team':
-          res.status(409).json({ error: 'Approval is not an Agent Team request' });
+          res.status(409).json({ error: 'Approval is not an Agent Team request', code: 'not_team' });
           return;
         case 'not_pending':
-          res.status(409).json({ error: 'Approval is no longer pending', status: result.status });
+          res.status(409).json({ error: 'Approval is no longer pending', code: 'not_pending', status: result.status });
           return;
         case 'owner_required':
-          res.status(403).json({ error: 'Only the company owner can approve this amount' });
+          res.status(403).json({ error: 'Only the company owner can approve this amount', code: 'owner_required' });
           return;
         default:
-          res.status(403).json({ error: TEAM_ERROR_TEXT.forbidden });
+          res.status(403).json({ error: TEAM_ERROR_TEXT.forbidden, code: 'forbidden' });
       }
     }));
   }

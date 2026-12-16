@@ -173,7 +173,9 @@ describe('Agent Team request routes', () => {
       reset({ decide: outcome });
       const res = await send(`${base}/ap-1/team-approve`, 'POST', {});
       assert.equal(res.status, status, outcome.kind);
-      assert.match((await res.json()).error, text);
+      const body = await res.json();
+      assert.match(body.error, text);
+      assert.equal(body.code, outcome.kind, 'a stable code lets the screen pick its message');
       assert.equal(calls.some((c) => c.name === 'notifyDecision'), false);
       assert.equal(AUDIT.length, 0);
     }
@@ -219,7 +221,9 @@ describe('Agent Team request routes', () => {
 
     for (const [error, status] of [['forbidden', 403], ['conflict', 409], ['invalid', 400]]) {
       reset({ setError: error });
-      assert.equal((await send(`${base}/team-limit`, 'PUT', { ownerOnlyAboveCents: 1 })).status, status, error);
+      const res = await send(`${base}/team-limit`, 'PUT', { ownerOnlyAboveCents: 1 });
+      assert.equal(res.status, status, error);
+      assert.equal((await res.json()).code, error);
     }
   });
 
