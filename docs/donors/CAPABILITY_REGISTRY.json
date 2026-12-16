@@ -977,13 +977,15 @@
           "tests/business/rebooking-opportunity.test.mjs"
         ],
         "claimed_at_utc": "2026-12-16T02:23:07.448Z",
-        "expires_at_utc": "2026-12-16T05:23:07.448Z"
+        "expires_at_utc": "2026-12-16T05:23:07.448Z",
+        "pr": 934,
+        "head": "5dc8a3cb7a0d0b76df440949b4b0c6a40cdf92af"
       },
       "issue": 868,
       "related_issues": [
         720
       ],
-      "status": "CLAIMED",
+      "status": "REVIEW",
       "selection": {
         "stage": "PROVISIONAL_A1",
         "priority": "high",
@@ -1016,7 +1018,17 @@
           "configured lapse/maintenance interval and last completed service",
           "verified customer/service/job/invoice binding and future booking check",
           "canonical consent/suppression/frequency, shared effect key per eligibility cycle, permission and transactional recheck"
-        ]
+        ],
+        "connected_candidate": {
+          "pr": 934,
+          "head": "5dc8a3cb7a0d0b76df440949b4b0c6a40cdf92af",
+          "source": "server/modules/business/rebooking-opportunity.mjs",
+          "api": "GET /api/desk/clients/:clientId/rebooking-opportunities",
+          "consumer": "client/src/pages/CustomersPage.tsx",
+          "test": "7/7 focused Node; DB port double and extracted native rule",
+          "scope": "internal review assessment only",
+          "remaining": "governed draft creation and durable execution, actual PG/browser and CI, lead lifecycle separate"
+        }
       },
       "lifecycle_state": "PREPARED",
       "integration_package_id": "integration.customer-growth",
