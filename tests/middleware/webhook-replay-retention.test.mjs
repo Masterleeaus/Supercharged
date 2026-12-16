@@ -60,3 +60,18 @@ test('long provider retention and explicit failed-handler release are preserved'
   guard.forget(first);
   assert.equal(guard.check(fresh).accepted, true);
 });
+
+test('clock regression cannot make a swept event fresh again', () => {
+  const { guard, set } = make();
+  const event = { provider: 'p', eventId: 'original', timestampMs: 10000 };
+  assert.equal(guard.check(event).accepted, true);
+  set(11001);
+  assert.equal(guard.check(event).reason, 'timestamp_out_of_window');
+  assert.equal(guard.size(), 0);
+  set(10000);
+  assert.equal(guard.check(event).reason, 'timestamp_out_of_window');
+  assert.equal(guard.check({ ...event, eventId: 'new' }).accepted, false);
+  assert.equal(guard.size(), 0);
+  set(11001);
+  assert.equal(guard.check({ ...event, eventId: 'new', timestampMs: 11001 }).accepted, true);
+});
