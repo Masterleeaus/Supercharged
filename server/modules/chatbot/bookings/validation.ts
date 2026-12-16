@@ -196,7 +196,8 @@ export function validateCalendarInput(input: unknown): NewCalendar {
   return { name, timezone, availability, bufferMinutes };
 }
 
-export function validateAppointmentInput(input: unknown, now: Date): AppointmentInput {
+/** A null clock is for immutable replay fingerprint normalization only. The caller must enforce time before any new write. */
+export function validateAppointmentInput(input: unknown, now: Date | null): AppointmentInput {
   const issues: string[] = [];
   const obj = asObject(input, issues, "appointment");
   if (!obj) throwIfIssues(issues);
@@ -234,7 +235,7 @@ export function validateAppointmentInput(input: unknown, now: Date): Appointment
       issues.push(`appointment length must be ${MIN_DURATION_MINUTES} to ${MAX_DURATION_MINUTES} minutes`);
     }
   }
-  if (startsAt && startsAt.getTime() < now.getTime()) issues.push("starts_at must not be in the past");
+  if (now !== null && startsAt && startsAt.getTime() < now.getTime()) issues.push("starts_at must not be in the past");
   const metadata = readMetadata(body, issues);
   const serviceId = readText(body, "service_id", 36, issues, false);
   if (serviceId !== null && !UUID_RE.test(serviceId)) issues.push("service_id must be a UUID");
