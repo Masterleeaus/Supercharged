@@ -15,7 +15,8 @@ for (const [role, tool] of [[field, 'reviews.request'], [trades, 'customer_messa
   });
   test(`${role.id}: existing action remains critical and tenant scoped`, () => {
     assert.match(role.systemPrompt, /canonical consent, suppression, frequency, quiet-hours and approval checks/);
-    assert.match(role.systemPrompt, /durable one-request-per-job receipt/);
+    assert.match(role.systemPrompt, /durable one-request-per-job claim/);
+    assert.match(role.systemPrompt, /Never resend a confirmed request; reconcile uncertain delivery first/);
     assert.match(role.systemPrompt, /Missing evidence means no send/);
     assert.equal(role.companyScope, 'required');
     assert.equal(role.autonomy, 'auto');
