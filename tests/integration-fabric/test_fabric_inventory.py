@@ -1,6 +1,7 @@
 import hashlib
 import importlib.util
 import io
+import json
 from pathlib import Path
 import stat
 import unittest
@@ -53,6 +54,43 @@ class InventoryTests(unittest.TestCase):
             module.inspect_archive(archive([("dir/", b"")]))
         with self.assertRaises(zipfile.BadZipFile):
             module.inspect_archive(b"not a zip")
+
+
+    def test_reports_host_declarations_without_resolving_dependencies(self):
+        manifest = {"schema": "titan-extension-v1", "slug": "ledger", "version": "1.20.0-rc.5",
+                    "dependencies": [{"slug": "crm", "version": ">=1.3.0-alpha.24"}],
+                    "requires": {"php": ">=8.2"}, "required_titan_engines": ["crm"],
+                    "optional_titan_engines": ["titan-signal"]}
+        encoded = json.dumps(manifest).encode()
+        result = module.inspect_archive(archive([("extension.json", encoded), ("src/a.php", b"fixture")]))
+        host = result["hostDeclarations"]
+        self.assertEqual(host["status"], "declared-unverified")
+        self.assertEqual(host["manifestSha256"], hashlib.sha256(encoded).hexdigest())
+        self.assertEqual(host["dependencies"], manifest["dependencies"])
+        self.assertEqual(host["requires"], manifest["requires"])
+        self.assertEqual(host["requiredEngines"], ["crm"])
+        self.assertEqual(host["optionalEngines"], ["titan-signal"])
+        self.assertFalse(host["dependencyClosureVerified"])
+        self.assertFalse(result["activationAllowed"])
+        self.assertEqual(set(result["inventory"]), {"schemaVersion", "files"})
+
+    def test_missing_declarations_remain_unknown(self):
+        manifest = b'{"schema":"titan-extension-v1","slug":"financial","version":"0.4.0"}'
+        host = module.inspect_archive(archive([("extension.json", manifest)]))["hostDeclarations"]
+        self.assertEqual(host["status"], "declared-unverified")
+        for field in ("dependencies", "requires", "requiredEngines", "optionalEngines"):
+            self.assertIsNone(host[field])
+        self.assertEqual(module.inspect_archive(archive([("src/a.ts", b"x")]))["hostDeclarations"]["status"], "not-observed")
+
+    def test_invalid_or_unsupported_manifest_does_not_claim_closure(self):
+        for manifest in (b'{"schema":"other"}', b'bad', b'{"schema":"titan-extension-v1","slug":"a","slug":"b","version":"1"}',
+                         b'{"schema":"titan-extension-v1","slug":"a","version":"1","dependencies":[{"slug":"x","version":"secret/url"}]}',
+                         b'{"schema":"titan-extension-v1","slug":"a","version":"1","required_titan_engines":["x"],"optional_titan_engines":["X"]}',
+                         b' ' * (module.MANIFEST_LIMIT + 1)):
+            with self.subTest(manifest=manifest[:80]):
+                host = module.inspect_archive(archive([("extension.json", manifest)]))["hostDeclarations"]
+                self.assertIn(host["status"], ("invalid", "unsupported-schema"))
+                self.assertFalse(host["dependencyClosureVerified"])
 
 
 if __name__ == "__main__":
