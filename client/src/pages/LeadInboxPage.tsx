@@ -18,6 +18,9 @@ import {
   leadSourceText,
   removeBridge,
   type CreatedBridge,
+  recordLeadDecision,
+  type InboxLead,
+  type LeadDecision,
 } from "@/lib/lead-inbox-api";
 import { useToast } from "@/hooks/use-toast";
 import { Button } from "@/components/ui/button";
@@ -44,6 +47,43 @@ function NotSetUp() {
   );
 }
 
+function LeadProgression({ lead }: { lead: InboxLead }) {
+  const { toast } = useToast();
+  const [reason, setReason] = useState("");
+  const [pending, setPending] = useState<{operationId: string; expectedRevision: number; target: LeadDecision; reason: string} | null>(null);
+  const labels = { discovered: "New enquiry", qualified: "Qualified", decline: "Declined", escalation: "Referred for human review" };
+  const change = useMutation({
+    mutationFn: (command: NonNullable<typeof pending>) => recordLeadDecision(lead, command),
+    retry: false,
+    onSuccess: async () => {
+      setReason(""); setPending(null);
+      await queryClient.invalidateQueries({queryKey: leadInboxQueryKey});
+      toast({title: "Decision recorded"});
+    },
+    onError: () => toast({title: "Decision not confirmed", description: "Retry the same decision or reload the enquiry before making a new one.", variant: "destructive"}),
+  });
+  if (!lead.lifecycleState || !Number.isInteger(lead.lifecycleRevision) || !lead.companyId) return null;
+  const state = lead.lifecycleState;
+  const terminal = state === "decline" || state === "escalation";
+  const submit = (target: LeadDecision) => {
+    if (pending || change.isPending || !reason.trim()) return;
+    const command = {operationId: crypto.randomUUID(), expectedRevision: lead.lifecycleRevision!, target, reason: reason.trim()};
+    setPending(command);
+    change.mutate(command);
+  };
+  return <div className="mt-2 space-y-2 rounded-md border p-3">
+    <p className="text-sm font-medium">Lead status: {labels[state]}</p>
+    {!terminal && <><Label className="grid gap-1">Decision evidence (required)<Input value={reason} maxLength={1000} onChange={e => setReason(e.target.value)} disabled={!!pending || change.isPending} /></Label>
+    <div className="flex flex-wrap gap-2">
+      {state === "discovered" && <Button size="sm" variant="outline" disabled={!!pending || change.isPending || !reason.trim()} onClick={() => submit("qualified")}>Qualify</Button>}
+      <Button size="sm" variant="outline" disabled={!!pending || change.isPending || !reason.trim()} onClick={() => submit("decline")}>Record decline</Button>
+      <Button size="sm" variant="outline" disabled={!!pending || change.isPending || !reason.trim()} onClick={() => submit("escalation")}>Refer for review</Button>
+    </div></>}
+    {pending && change.isError && <div className="flex gap-2"><Button size="sm" onClick={() => change.mutate(pending)} disabled={change.isPending}>Retry same decision</Button><Button variant="outline" size="sm" onClick={async () => { await queryClient.invalidateQueries({queryKey: leadInboxQueryKey}); setPending(null); change.reset(); }}>Reload status</Button></div>}
+    <p className="text-xs text-muted-foreground">Internal decision only; not a marketing opt-in, booking or send approval.</p>
+  </div>;
+}
+
 function LeadsCard() {
   const leads = useQuery({ queryKey: leadInboxQueryKey, queryFn: getLeadInbox, retry: false });
   if (leads.isLoading) return <Skeleton className="h-40 w-full" />;
@@ -66,6 +106,7 @@ function LeadsCard() {
               </div>
               <div className="text-sm text-muted-foreground">{[lead.email, lead.phone].filter(Boolean).join(" · ")}</div>
               {lead.message ? <p className="text-sm whitespace-pre-wrap">{lead.message}</p> : null}
+              <LeadProgression key={lead.id + ":" + lead.lifecycleRevision} lead={lead} />
             </li>
           ))}
         </ul>
