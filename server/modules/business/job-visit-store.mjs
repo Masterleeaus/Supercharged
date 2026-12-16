@@ -27,6 +27,13 @@ export async function assignJobVisit(c,co,j,v,user){
  const active=(await c.query('SELECT public.business_staff_is_active($1,$2) AS active',[co,user])).rows[0]?.active===true;
  const plan=planVisitAssignment(co,job,visit,{companyId:co,userId:user,active});
  if(!plan)return unchangedBusinessRow(visit);
+ // Different jobs have different parent locks. Serialize new assignments to the
+ // same staff member inside the existing tenant transaction before reading conflicts.
+ await c.query('SELECT pg_advisory_xact_lock(hashtextextended($1,0))',[co.toLowerCase()+':visit-assignment:'+user.toLowerCase()]);
+ // Compare persisted timestamps in PostgreSQL (no JS precision loss); adjacent
+ // visits are allowed. A completed/cancelled visit no longer reserves the slot.
+ const busy=(await c.query("SELECT EXISTS (SELECT 1 FROM visits other JOIN visits target ON target.company_id=other.company_id WHERE target.company_id=$1 AND target.work_order_id=$2 AND target.id=$3 AND other.id<>target.id AND other.assigned_user_id=$4 AND other.status IN ('scheduled','arrived','in_progress') AND other.scheduled_start<target.scheduled_end AND other.scheduled_end>target.scheduled_start) AS conflict",[co,j,v,user])).rows[0]?.conflict;
+ if(busy!==false)throw Error('Staff already assigned to overlapping visit');
  return returned(await c.query('UPDATE visits SET assigned_user_id=$4,updated_at=now() WHERE company_id=$1 AND work_order_id=$2 AND id=$3 RETURNING '+vc,[co,j,v,plan.assignedUserId]));
 }
 export async function changeJobVisit(c,co,j,v,next,completionNote=null){
