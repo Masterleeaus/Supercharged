@@ -84,11 +84,13 @@ function Workspace({companyId,actorId}:{companyId:string;actorId:string}) {
     if(!calendars.isSuccess||!services.isSuccess||!staff.isSuccess||calendars.isFetching||services.isFetching||staff.isFetching||!calendars.isFetchedAfterMount||!services.isFetchedAfterMount||!staff.isFetchedAfterMount)return;
     if(!currentBookingScope(companyId,actorId))return;
     setupChoicesUsed.current=true;
-    const choices=suggestedBookingChoices(calendars.data,services.data,staff.data,companyId,actorId);
-    if(choices.calendarId)setCalendarId(choices.calendarId);
-    if(choices.serviceId)setServiceId(choices.serviceId);
-    if(choices.staffId)setStaffId(choices.staffId);
-    if(choices.calendarId||choices.serviceId||choices.staffId)setSuggestionsApplied(true);
+    try{
+      const choices=suggestedBookingChoices(calendars.data,services.data,staff.data,companyId,actorId);
+      if(choices.calendarId)setCalendarId(choices.calendarId);
+      if(choices.serviceId)setServiceId(choices.serviceId);
+      if(choices.staffId)setStaffId(choices.staffId);
+      if(choices.calendarId||choices.serviceId||choices.staffId)setSuggestionsApplied(true);
+    }catch(e){setError(e);}
   },[fromSetup,locked,calendarId,serviceId,staffId,staffSearch,staffOffset,move,cancel,calendars.isSuccess,calendars.isFetching,calendars.isFetchedAfterMount,calendars.data,services.isSuccess,services.isFetching,services.isFetchedAfterMount,services.data,staff.isSuccess,staff.isFetching,staff.isFetchedAfterMount,staff.data,companyId,actorId]);
   const execute=(op:Operation)=>{
     if(!scopeValid||!currentBookingScope(companyId,actorId)||sending.current||reconciling.current)return;
