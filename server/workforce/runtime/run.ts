@@ -522,6 +522,8 @@ export function createRunEngine(options: RunEngineOptions): RunEngine {
         runId: current.id,
         correlationId: current.id,
         approvalId,
+        // Issue 489: the team rule in the registry asks before a team's money change.
+        teamId: current.team.id,
       });
 
       // A call that did not execute (refused, or waiting for approval) gives its reservation back.

@@ -8,9 +8,16 @@
  *   DELETE /api/connectors/bridges/:bridgeId     -> 204
  */
 import { ApiError, apiRequest } from "@/lib/queryClient";
+import { AuthStorage } from "@/lib/auth-storage";
+import { checkedWorkspaceAuthorization } from "@/lib/workspace-company-request";
 
+export type LeadLifecycleState = 'discovered' | 'qualified' | 'decline' | 'escalation';
+export type LeadDecision = Exclude<LeadLifecycleState, 'discovered'>;
 export interface InboxLead {
   id: string;
+  companyId?: string;
+  lifecycleState?: LeadLifecycleState;
+  lifecycleRevision?: number;
   source: "web_form" | "widget" | "google_business_profile" | "bridge";
   origin?: string;
   name: string;
@@ -40,9 +47,19 @@ export interface CreatedBridge {
 export const leadInboxQueryKey = ["/api/connectors/lead-inbox"] as const;
 export const bridgesQueryKey = ["/api/connectors/bridges"] as const;
 
-export async function getLeadInbox(): Promise<InboxLead[]> {
-  const res = await apiRequest("GET", "/api/connectors/lead-inbox?limit=100");
-  return ((await res.json()) as { leads: InboxLead[] }).leads;
+export async function getLeadInbox(companyId?: string, actorId?: string): Promise<InboxLead[]> {
+  const res = await apiRequest("GET", "/api/connectors/lead-inbox?limit=100", undefined, companyId ? { expectedCompanyId: companyId, expectedActorId: actorId } : undefined);
+  const rows = ((await res.json()) as { leads: InboxLead[] }).leads;
+  if (companyId && actorId) checkedWorkspaceAuthorization(AuthStorage.getAuthHeader(), companyId, actorId);
+  if (!Array.isArray(rows) || (companyId && rows.some(row => row.companyId !== companyId))) throw new Error("Company changed. Reload the lead inbox.");
+  return rows;
+}
+
+export async function recordLeadDecision(lead: InboxLead, actorId: string, input: {operationId: string; expectedRevision: number; target: LeadDecision; reason: string}): Promise<void> {
+  if (!lead.companyId || !lead.id || !Number.isInteger(lead.lifecycleRevision) || lead.lifecycleRevision !== input.expectedRevision) throw new Error("Reload the lead first.");
+  checkedWorkspaceAuthorization(AuthStorage.getAuthHeader(), lead.companyId, actorId);
+  await apiRequest("POST", "/api/connectors/lead-inbox/" + encodeURIComponent(lead.id) + "/transition", input, { expectedCompanyId: lead.companyId, expectedActorId: actorId });
+  checkedWorkspaceAuthorization(AuthStorage.getAuthHeader(), lead.companyId, actorId);
 }
 
 export async function getBridges(): Promise<BridgeSummary[]> {

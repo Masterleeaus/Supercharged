@@ -13,7 +13,12 @@ export interface StoredLead extends CanonicalLead {
   companyId: string;
   /** The company's first lead for the same customer, or null when this is that first lead (#358). */
   customerLeadId: string | null;
+  lifecycleState?: LeadLifecycleState;
+  lifecycleRevision?: number;
 }
+
+export type LeadLifecycleState = 'discovered' | 'qualified' | 'decline' | 'escalation';
+export interface LeadTransitionResult { companyId: string; leadId: string; state: LeadLifecycleState; revision: number; replayed: boolean; }
 
 export interface SaveLeadResult {
   leadId: string;
@@ -27,6 +32,10 @@ export interface LeadInboxStore {
   save(companyId: string, lead: CanonicalLead): Promise<SaveLeadResult>;
   /** Newest first. Never another company's leads. */
   list(companyId: string, limit: number): Promise<StoredLead[]>;
+  /** Native membership-checked list for a verified human caller. */
+  listForActor?(companyId: string, actorId: string, limit: number): Promise<StoredLead[]>;
+  /** Durable adapter only; in-memory intake doubles do not authorize human transitions. */
+  transition?(companyId: string, actorId: string, leadId: string, input: unknown): Promise<LeadTransitionResult>;
 }
 
 export const MAX_LIST = 200;

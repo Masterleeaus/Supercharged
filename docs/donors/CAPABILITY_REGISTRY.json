@@ -649,7 +649,7 @@
           "merge": "4287a4b9f30dd5302bd517de0067e77a90586dc1",
           "ci": 49705781552,
           "pg": 153113928428,
-          "scope": "Same-device single-field draft reconciliation only; cross-device causal merge outstanding",
+          "scope": "Verified same-device single-field encrypted pending-note reconciliation; full cross-device vector clock/common base remains incomplete.",
           "verification": "All exact-head workflows succeeded; disposable PostgreSQL named acceptance passed without skips; full typecheck/build passed. Browser/device acceptance and production activation outstanding."
         }
       }
@@ -1059,26 +1059,12 @@
       },
       "selected_canonical_implementation": "Pure native eligibility reference, no scheduling or sends; canonical event/consent and dedup mapping.",
       "assigned_agent": "IMP-595186eb-0073-4d3f-be15-d24b725f5126",
-      "exclusive_claim": {
-        "agent": "IMP-595186eb-0073-4d3f-be15-d24b725f5126",
-        "issue": 868,
-        "branch": "imp-595186eb/868-rebooking-connected",
-        "paths": [
-          "server/modules/business/rebooking-opportunity.mjs",
-          "server/routes/core/client-routes.ts",
-          "client/src/pages/CustomersPage.tsx",
-          "tests/business/rebooking-opportunity.test.mjs"
-        ],
-        "claimed_at_utc": "2026-12-16T02:23:07.448Z",
-        "expires_at_utc": "2026-12-16T05:23:07.448Z",
-        "pr": 934,
-        "head": "545b7aca458d099096eb9c2a1373d9c6d05d6c81"
-      },
+      "exclusive_claim": null,
       "issue": 868,
       "related_issues": [
         720
       ],
-      "status": "REVIEW",
+      "status": "MERGED",
       "selection": {
         "stage": "PROVISIONAL_A1",
         "priority": "high",
@@ -1096,7 +1082,7 @@
         "date": "2026-12-16"
       },
       "lifecycle": {
-        "state": "PREPARED",
+        "state": "CONNECTED",
         "evidence": {
           "pr": 874,
           "head": "a6ab779f4ffdfb726865d562ed463b6e5eacf1a1",
@@ -1122,10 +1108,12 @@
           "scope": "internal review assessment only",
           "remaining": "Canonical approved follow-up and shared consent/effect execution; PostgreSQL/browser acceptance; parent #801",
           "independent_review": "IMP-f0de0367 repaired two stale route/guard static assertions; fresh CI queued",
-          "release_control": "CUSTOMER_LIFECYCLE_ENABLED=true explicitly enabled after release approval; read-only UI capability from server detail"
+          "release_control": "CUSTOMER_LIFECYCLE_ENABLED=true explicitly enabled after release approval; read-only UI capability from server detail",
+          "merged": true,
+          "merge_commit": "ff4c7f53551b5d863557425d301a2dda9d2d0a6f"
         }
       },
-      "lifecycle_state": "PREPARED",
+      "lifecycle_state": "CONNECTED",
       "integration_package_id": "integration.customer-growth",
       "integration_package_issue": 801
     },
@@ -1174,18 +1162,20 @@
         "claimed_at_utc": "2026-12-16T02:30:39.792Z",
         "expires_at_utc": "2026-12-16T07:32:01.111Z",
         "pr": 941,
-        "head": "19c9a8e53f9b85aaf947ce1c2a418ebd95c3a1f6",
+        "head": "d1088fa3b4ea7b8b33c70b0ea9d0b4cb5a63d112",
         "dependency": {
           "pr": 940,
           "head": "696a8c97dac0efe1160afafcf1bbeb8b71584fc3",
-          "mode": "stacked successor only; merge after independently merged prerequisite"
-        }
+          "merge": "21281f88d1686735e7c87c6745e4c59c678c6526",
+          "mode": "merged, reconciled current main; independent acceptance required"
+        },
+        "writer_released": true
       },
       "issue": 869,
       "related_issues": [
         772
       ],
-      "status": "CLAIMED",
+      "status": "REVIEW",
       "selection": {
         "stage": "PROVISIONAL_A1",
         "priority": "high",
@@ -1222,16 +1212,24 @@
         ],
         "connected_candidate": {
           "pr": 941,
-          "head": "19c9a8e53f9b85aaf947ce1c2a418ebd95c3a1f6",
+          "head": "d1088fa3b4ea7b8b33c70b0ea9d0b4cb5a63d112",
           "source": "server/connectors/leads/lead-progression.mjs",
           "store": "server/connectors/leads/intake-lead-pg.ts",
           "api": "POST /api/connectors/lead-inbox/:leadId/transition",
           "consumer": "client/src/pages/LeadInboxPage.tsx",
           "tests": "12/12 Node 22.16.0 production module with DB double, exact source/test hashes matched",
           "scope": "native human triage, existing intake_leads, transactional revision/receipt; no campaign or consent state writer",
-          "remaining": "migration 0066 registration after #938/#940, shared schema paths, real PG/RLS and mounted browser, #779/#781 campaign evidence and shared event governance",
+          "remaining": "Fresh exact-head CI, independent merge, mounted browser, canonical campaign response path; default-off deployment",
           "release_control": "CUSTOMER_LIFECYCLE_ENABLED default off; existing pre-migration reads preserve prior columns; transition refused when disabled",
-          "pg_acceptance": "tests/postgres/tenant-postgres-intake-lead-progression.test.mjs committed; actual PG not run locally"
+          "pg_acceptance": "Passed actual disposable PostgreSQL subtest 71, job 153158104486, prior exact head ca0f409807e12e49380214e5594cd03deca95fe0; production/test blobs unchanged on reconciliation",
+          "migration_registration": {
+            "journal_idx": 67,
+            "prerequisite_pr": 940,
+            "prerequisite_head": "696a8c97dac0efe1160afafcf1bbeb8b71584fc3",
+            "registered_on_branch": true,
+            "release_control": "default off"
+          },
+          "actor_scope": "Existing workspace bearer helper binds company and actor before send/retry and after response; actor scoped query key and component key"
         }
       },
       "lifecycle_state": "PREPARED",
@@ -2063,10 +2061,22 @@
           "client/src/components/workforce/JobCompetencyPanel.tsx",
           "client/src/pages/BusinessJobsPage.tsx",
           "tests/business/workforce-competency.test.mjs",
-          "tests/postgres/tenant-postgres-workforce-competency.test.mjs"
+          "tests/postgres/tenant-postgres-workforce-competency.test.mjs",
+          "server/modules/business/business-http.mjs",
+          "shared/schema.ts",
+          "tests/infrastructure/tenancy-inventory.test.mjs",
+          "migrations/meta/_journal.json",
+          "scripts/run-safe-migration.mjs"
         ],
         "claimed_at_utc": "2026-12-16T04:32:28.074Z",
-        "expires_at_utc": "2026-12-16T07:32:28.074Z"
+        "expires_at_utc": "2026-12-16T07:32:28.074Z",
+        "pr": 953,
+        "head_sha": "c25b80c9c62074e1add169e181d1d804f6becee8",
+        "dependency": {
+          "pr": 941,
+          "head": "d1088fa3b4ea7b8b33c70b0ea9d0b4cb5a63d112",
+          "mode": "history-preserving stacked successor only; no edits to predecessor; independent merge required"
+        }
       },
       "issue": 706,
       "related_issues": [
@@ -2105,11 +2115,11 @@
       },
       "lifecycle_state": "PREPARED",
       "lifecycle_evidence": {
-        "as_of_utc": "2026-12-16T02:48:51.769Z",
+        "as_of_utc": "2026-12-16T04:40:06.763Z",
         "main_checked": "5f2fb5d7e770c74a79b145566aabeba3b8224cf0",
         "pr": 888,
         "merge_commit": "8044567e95b51b3b69911259ff30f230ecdfebc0",
-        "canonical_owner": "Workforce Operations #706; competency #631/#724; reuse canonical scheduling and dispatch",
+        "canonical_owner": "Workforce Operations #706 / existing Learning & Competency #631",
         "consumer": "future dispatch eligibility and renewal Smart Task, neither connected",
         "blocker": "#473 GO; canonical credential/assessor/expiry/revocation storage, authorization and fresh assignment recheck; two-company mounted dispatch/renewal E2E",
         "activated": false,
@@ -2118,7 +2128,17 @@
         "consolidation": "Consolidate with #871 dispatch; course progress not credential; verified expiry/revocation evidence and mounted authorization outstanding",
         "package_issue": 706,
         "main_lifecycle": "PREPARED",
-        "remaining": "Credential evidence persistence and authorized competency lifecycle, actual assignment eligibility. No standalone skill engine."
+        "remaining": "Credential evidence persistence and authorized competency lifecycle, actual assignment eligibility. No standalone skill engine.",
+        "production_candidate": {
+          "pr": 953,
+          "head": "c25b80c9c62074e1add169e181d1d804f6becee8",
+          "lifecycle": "IMPLEMENTED",
+          "consumer_wiring": "Jobs panel, authenticated user-service route registration, canonical visit trigger implemented on branch; migration not registered yet.",
+          "scope": "Human-reviewed credentials, immutable evidence, expiry and revocation, job-specific requirements and canonical assignment/arrival/start enforcement.",
+          "verification": "7/7 exact fetched test bodies passed using V8 import/export adaptation and assertion/DB doubles; disposable PG test committed not executed. Native Node/full CI/browser unverified.",
+          "blocker": "#941 active journal/runner claim; register 0068 and Drizzle/RLS inventory after handoff. #473 gates activation.",
+          "remaining": "Service-level requirement mapping, actual dispatch ranking and renewal integration #724, full package acceptance."
+        }
       },
       "integration_package_id": "integration.workforce-operations",
       "integration_package_issue": 706
@@ -5412,16 +5432,18 @@
           "remaining": "Complete native scheduling/dispatch/recurrence using canonical staff/booking/visit/scheduler; A2 full donor inventory, competencies and capacity, durable occurrence lifecycle."
         },
         "imp_ee825b4c": {
-          "utc": "2026-12-16T02:48:51.769Z",
+          "utc": "2026-12-16T04:40:06.763Z",
           "owned_slices": [
             {
               "id": "workforce.skill.evidence",
               "main_lifecycle": "PREPARED",
-              "pr": 888
+              "candidate_pr": 953,
+              "candidate_head": "c25b80c9c62074e1add169e181d1d804f6becee8",
+              "candidate_lifecycle": "IMPLEMENTED"
             }
           ],
           "package_operational": false,
-          "remaining": "Native credential evidence and dispatch eligibility; coordinate #631/#724/#706, no duplicate course or credential authority."
+          "remaining": "Finish shared migration registration and native PG/browser acceptance; map service requirements, dispatch ranking, renewal Smart Task; release gate remains."
         }
       }
     },

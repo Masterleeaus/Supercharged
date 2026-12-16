@@ -44,6 +44,8 @@ function fakeGate() {
       const record = approvals.get(id);
       record.status = 'approved';
       record.decidedBy = decidedBy;
+      // Issue 489: a team request is decided through the team route, which records the team decision.
+      record.teamApproved = record.teamId !== null;
     },
     gateAction: async (request) => {
       seq += 1;
@@ -56,6 +58,8 @@ function fakeGate() {
         decidedBy: null,
         paramsSha256: request.context.paramsSha256,
         executed: false,
+        teamId: typeof request.context.teamId === 'string' ? request.context.teamId : null,
+        teamApproved: false,
       });
       return { status: 'pending', approval: { id } };
     },
@@ -218,6 +222,8 @@ test('full task: trigger, delegation, approval, restart with recovery, completio
     toolId: 'send_reply',
     params: sendParams,
     actor: { ...WRITER, autonomy: 'auto' },
+    // The engine also passes its team; the approval is bound to it (issue 489).
+    teamId: 'team-quotes',
     runId,
     correlationId: runId,
     approvalId,

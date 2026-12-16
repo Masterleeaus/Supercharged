@@ -60,6 +60,8 @@ function inMemoryApprovalService() {
         status: 'pending',
         decidedBy: null,
         paramsSha256: typeof input.context?.paramsSha256 === 'string' ? input.context.paramsSha256 : null,
+        teamId: typeof input.context?.teamId === 'string' ? input.context.teamId : null,
+        teamApproved: false,
         executedAt: null,
       };
       rows.set(id, row);
@@ -79,6 +81,8 @@ function inMemoryApprovalService() {
       const row = rows.get(id);
       row.status = status;
       row.decidedBy = decidedBy;
+      // Issue 489: a team request is decided through the team route, which records the team decision.
+      row.teamApproved = status === 'approved' && row.teamId !== null;
     },
   };
 }

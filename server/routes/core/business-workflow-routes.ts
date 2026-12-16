@@ -10,6 +10,7 @@ import { listServices, createService, replaceService } from "../../modules/busin
 import { suggestStarter } from "../../modules/business/onboarding-starter.mjs";
 import { planQuoteTransition } from "../../modules/business/quote-lifecycle.mjs";
 import { createCatalogueQuote, quoteProjection } from "../../modules/business/quote-create-store.mjs";
+import { createMultilineQuote } from "../../modules/business/multiline-quote-store.mjs";
 import { bindBookingCustomer, createQuoteForBooking, createJobWithBookingVisit, lockQuoteForTransition } from "../../modules/business/booking-quote-store.mjs";
 import { createJobVisit, assignJobVisit, changeJobVisit, changeWorkOrder, getJobVisitPage } from "../../modules/business/job-visit-store.mjs";
 import { createServiceInvoice, changeServiceInvoice, recordServicePayment } from "../../modules/business/service-invoice-store.mjs";
@@ -90,6 +91,15 @@ export function registerBusinessWorkflowRoutes(app: Express): void {
     creationKey:z.string().regex(/^[A-Za-z0-9_-]{1,128}$/).refine(v=>!v.startsWith("booking_")),
     notes:z.string().max(4000).nullable().optional(),expiresAt:date.nullable().optional(),
   }).strict()),(c,co,i)=>createCatalogueQuote(c,co,i),"business.quote.create",data=>data.quote.id,data=>data.created !== false);
+  // Financial extension remains disabled until explicitly activated.
+  if(process.env.MULTILINE_QUOTES_ENABLED==="true"){
+    const bps = z.number().int().min(0).max(10000);
+    register("post","/quotes/multiline",input(empty,z.object({
+      clientId:uuid,propertyId:uuid.nullable().optional(),creationKey:z.string().regex(/^[A-Za-z0-9_-]{1,128}$/).refine(v=>!v.startsWith("booking_")),
+      notes:z.string().max(4000).nullable().optional(),expiresAt:date.nullable().optional(),discountBps:bps,
+      lines:z.array(z.object({id:uuid,serviceId:uuid,durationMinutes:z.number().int().min(5).max(480),quantity:z.number().int().min(1).max(1000000),discountBps:bps,taxBps:bps}).strict()).min(1).max(200),
+    }).strict()),(c,co,i)=>createMultilineQuote(c,co,i),"business.quote.create",data=>data.quote.id,data=>data.created !== false);
+  }
   const bookingId = z.object({bookingId:z.string().regex(/^[A-Za-z0-9._:-]{1,128}$/)}).strict();
   const binding = input(bookingId,z.object({clientId:uuid,propertyId:uuid.nullable().optional(),verified:z.literal(true)}).strict());
   register("post","/bookings/:bookingId/customer-binding",req=>({...binding(req),actor:req.user.id}),

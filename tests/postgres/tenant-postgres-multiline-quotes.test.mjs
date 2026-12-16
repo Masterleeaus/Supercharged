@@ -1,0 +1,78 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import pg from 'pg';
+import {withTenant} from '../../server/infrastructure/database/tenant-context.ts';
+import {createScratchDatabase,enabled,ensureRestrictedRole,readMigration} from './support/tenancy-migration-chain.mjs';
+import {createMultilineQuote} from '../../server/modules/business/multiline-quote-store.mjs';
+import {createCatalogueQuote} from '../../server/modules/business/quote-create-store.mjs';
+import {createJobFromApprovedQuote} from '../../server/modules/business/quote-job-store.mjs';
+import {createServiceInvoice,changeServiceInvoice,recordServicePayment} from '../../server/modules/business/service-invoice-store.mjs';
+const A='11111111-1111-4111-8111-111111111111',B='22222222-2222-4222-8222-222222222222';
+const L='33333333-3333-4333-8333-333333333333',M='44444444-4444-4444-8444-444444444444';
+test('multi-line quote immutable exact pricing, replay, lifecycle and tenant isolation',{skip:enabled?false:'requires disposable PostgreSQL'},async()=>{
+ const scratch=await createScratchDatabase(),db=new pg.Client({connectionString:scratch.url}),pool=new pg.Pool({connectionString:scratch.url});
+ await db.connect();
+ try{
+  await ensureRestrictedRole(db);
+  await db.query('CREATE TABLE companies(id uuid PRIMARY KEY,name text NOT NULL)');
+  await db.query('CREATE TABLE users(id varchar PRIMARY KEY,is_active boolean NOT NULL DEFAULT true,is_deleted boolean NOT NULL DEFAULT false)');
+  await db.query('CREATE TABLE user_company_memberships(user_id varchar NOT NULL REFERENCES users(id),company_id uuid NOT NULL,role text NOT NULL,PRIMARY KEY(user_id,company_id))');
+  await db.query("CREATE TABLE audit_logs(id varchar PRIMARY KEY DEFAULT gen_random_uuid()::text,company_id uuid NOT NULL,user_id varchar REFERENCES users(id),action text NOT NULL,resource_type text,resource_id varchar,metadata jsonb,severity text)");
+  await db.query("INSERT INTO companies VALUES($1,'A'),($2,'B')",[A,B]);
+  for(const m of ['0044_clients_properties','0046_business_services','0047_quote_job_foundation','0048_service_invoices','0050_business_api_authority','0051_quote_price_snapshots','0065_multiline_quotes'])await db.query(readMigration(m));
+  await db.query(readMigration('0065_multiline_quotes'));
+  const customer=(await db.query("INSERT INTO clients(company_id,name) VALUES($1,'Customer') RETURNING id",[A])).rows[0].id;
+  const service=async(co,name,rate)=>(await db.query("INSERT INTO business_services(company_id,name,pricing_mode,rate_cents,currency,duration_minutes) VALUES($1,$2,'fixed',$3,'AUD',60) RETURNING id",[co,name,rate])).rows[0].id;
+  const s=await service(A,'One',1000),t=await service(A,'Two',500),foreign=await service(B,'Foreign',100);
+  const input={clientId:customer,creationKey:'multi',discountBps:1000,lines:[{id:L,serviceId:s,durationMinutes:60,quantity:2,discountBps:1000,taxBps:1000},{id:M,serviceId:t,durationMinutes:60,quantity:1,discountBps:0,taxBps:0}]};
+  const scope=(co,fn)=>withTenant(pool,co,fn,{appRole:'desk_app'});
+  const [a,b]=await Promise.all([scope(A,c=>createMultilineQuote(c,A,input)),scope(A,c=>createMultilineQuote(c,A,input))]);
+  assert.equal(a.quote.id,b.quote.id);assert.equal(Number(a.created)+Number(b.created),1);
+  assert.deepEqual([a.quote.subtotalCents,a.quote.taxCents,a.quote.totalCents],[2070,162,2232]);
+  const q=a.quote.id;
+  await assert.rejects(scope(A,c=>c.query('UPDATE estimates SET total_cents=1,subtotal_cents=1,tax_cents=0 WHERE id=$1',[q])),{code:'23514'});
+  await assert.rejects(scope(A,c=>c.query("UPDATE estimates SET multiline_snapshot=jsonb_set(multiline_snapshot,'{lines,0,quantity}','3') WHERE id=$1",[q])),{code:'23514'});
+  // Bounded gross validation must precede discount multiplication, even for a forged line.
+  const huge=structuredClone(a.quote.multilineSnapshot);
+  const expensive=await service(A,'Expensive',100000000);
+  huge.lines[0].serviceId=expensive;
+  huge.lines[0].serviceName='Expensive';
+  huge.lines[0].rateCents=100000000;
+  huge.lines[0].quantity=1000000;
+  huge.lines[0].grossMinor=2147483647;
+  await assert.rejects(scope(A,c=>c.query('INSERT INTO estimates(company_id,client_id,creation_key,currency,subtotal_cents,tax_cents,total_cents,multiline_snapshot) VALUES($1,$2,$3,$4,$5,$6,$7,$8)',[A,customer,'huge','AUD',2070,162,2232,JSON.stringify(huge)])),{code:'23514'});
+  const forged=structuredClone(a.quote.multilineSnapshot);forged.lines[0].quoteDiscountMinor++;
+  await assert.rejects(scope(A,c=>c.query('INSERT INTO estimates(company_id,client_id,creation_key,currency,subtotal_cents,tax_cents,total_cents,multiline_snapshot) VALUES($1,$2,$3,$4,$5,$6,$7,$8)',[A,customer,'forged','AUD',2070,162,2232,JSON.stringify(forged)])),{code:'23514'});
+  assert.equal(await scope(B,c=>createMultilineQuote(c,B,input)),null);
+  assert.equal(await scope(A,c=>createMultilineQuote(c,A,{...input,creationKey:'foreign',lines:[{...input.lines[0],serviceId:foreign}]})),null);
+  await assert.rejects(scope(A,c=>createCatalogueQuote(c,A,{clientId:customer,serviceId:s,durationMinutes:60,taxRateBps:1000,creationKey:'multi'})),/creation key conflict/);
+  await db.query('UPDATE business_services SET rate_cents=2000,version=2 WHERE id=$1',[s]);
+  assert.equal((await scope(A,c=>createMultilineQuote(c,A,input))).quote.totalCents,2232);
+  await scope(A,c=>c.query("UPDATE estimates SET status='sent' WHERE id=$1",[q]));
+  await scope(A,c=>c.query("UPDATE estimates SET status='approved' WHERE id=$1",[q]));
+  const job=await scope(A,c=>createJobFromApprovedQuote(c,A,q,'Multiple services'));
+  assert.equal(job.created,true);assert.deepEqual((await db.query('SELECT total_cents,currency FROM work_orders WHERE id=$1',[job.id])).rows[0],{total_cents:2232,currency:'AUD'});
+  // Same canonical job-to-invoice-to-receipt workflow as single-service quotes:
+  // no repricing even after the catalogue price changes, no second ledger.
+  await assert.rejects(scope(A,c=>createServiceInvoice(c,A,q)),/Completed matching job/);
+  await db.query("UPDATE work_orders SET status='completed',completed_at=now() WHERE id=$1",[job.id]);
+  const invoices=await Promise.all([scope(A,c=>createServiceInvoice(c,A,q)),scope(A,c=>createServiceInvoice(c,A,q))]);
+  assert.equal(invoices[0].invoice.id,invoices[1].invoice.id);
+  assert.equal(invoices.filter(x=>x.created).length,1);
+  const invoice=invoices[0].invoice;
+  assert.deepEqual([invoice.subtotalCents,invoice.taxCents,invoice.totalCents,invoice.currency],[2070,162,2232,'AUD']);
+  assert.equal(await scope(B,c=>createServiceInvoice(c,B,q)),null);
+  assert.equal((await scope(A,c=>changeServiceInvoice(c,A,invoice.id,'issue'))).status,'sent');
+  const payment={amountCents:1000,currency:'AUD',method:'payid',idempotencyKey:'partial'};
+  const receipts=await Promise.all([scope(A,c=>recordServicePayment(c,A,invoice.id,payment)),scope(A,c=>recordServicePayment(c,A,invoice.id,payment))]);
+  assert.equal(receipts[0].paymentId,receipts[1].paymentId);
+  assert.equal(receipts.filter(x=>x.created).length,1);
+  assert.equal(await scope(B,c=>recordServicePayment(c,B,invoice.id,payment)),null);
+  const settled=await scope(A,c=>recordServicePayment(c,A,invoice.id,{...payment,amountCents:1232,idempotencyKey:'final'}));
+  assert.equal(settled.invoice.status,'paid');assert.equal(settled.invoice.paidCents,2232);
+  assert.equal((await db.query('SELECT count(*)::int AS n FROM service_invoice_payments WHERE company_id=$1 AND invoice_id=$2',[A,invoice.id])).rows[0].n,2);
+  await db.query(readMigration('0065_multiline_quotes','down'));
+  assert.equal((await scope(A,c=>createMultilineQuote(c,A,input))).quote.id,q);
+  await db.query(readMigration('0065_multiline_quotes'));
+ }finally{await pool.end();await db.end();await scratch.drop();}
+});

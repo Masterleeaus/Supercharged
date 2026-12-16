@@ -463,6 +463,27 @@
       "when": 1797250012000,
       "tag": "0064_job_cost_assessments",
       "breakpoints": true
+    },
+    {
+      "idx": 66,
+      "version": "7",
+      "when": 1797250013000,
+      "tag": "0065_multiline_quotes",
+      "breakpoints": true
+    },
+    {
+      "idx": 67,
+      "version": "7",
+      "when": 1797250014000,
+      "tag": "0066_intake_lead_progression",
+      "breakpoints": true
+    },
+    {
+      "idx": 68,
+      "version": "7",
+      "when": 1797250015000,
+      "tag": "0068_workforce_competency",
+      "breakpoints": true
     }
   ]
 }

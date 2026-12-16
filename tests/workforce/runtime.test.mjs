@@ -63,6 +63,8 @@ function fakeGate() {
         status: 'pending',
         decidedBy: null,
         paramsSha256: req.context.paramsSha256,
+        teamId: typeof req.context.teamId === 'string' ? req.context.teamId : null,
+        teamApproved: false,
         executed: false,
       });
       return { status: 'pending', approval: { id } };
@@ -81,6 +83,8 @@ function fakeGate() {
       const a = approvals.get(id);
       a.status = status;
       a.decidedBy = status === 'approved' ? decidedBy : null;
+      // Issue 489: a team request is decided through the team route, which records the team decision.
+      a.teamApproved = status === 'approved' && a.teamId !== null;
     },
   };
 }
