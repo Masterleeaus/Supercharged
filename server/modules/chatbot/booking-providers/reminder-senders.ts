@@ -65,7 +65,8 @@ async function gateReminder(
 }
 
 /**
- * Email goes through the existing EmailService. A failed send is retryable: the message was not accepted.
+ * Email goes through the existing EmailService. Its boolean failure cannot distinguish
+ * definitive refusal from a lost response, so retain uncertain delivery for reconciliation.
  * When options.gate is wired, the shared pre-send gate runs before the send.
  */
 export function createEmailReminderSender(send: ReminderEmailSend, options: AdapterGateOptions = {}): ReminderSender {
@@ -82,7 +83,7 @@ export function createEmailReminderSender(send: ReminderEmailSend, options: Adap
         headers: { "Idempotency-Key": request.idempotencyKey },
       });
       if (result.success) return { status: "sent", externalMessageId: result.messageId ?? null };
-      return { status: "failed", retryable: true, reason: "email_rejected" };
+      return { status: "failed", retryable: false, reason: "delivery_uncertain" };
     },
   };
 }
@@ -148,7 +149,7 @@ export function createNotWiredReminderSender(channel: ReminderChannel): Reminder
 /**
  * Records one attempt row per send, including failures and throws. The send outcome is never changed by the log:
  * a log write error is reported through onError and ignored. A sender throw is recorded, then rethrown, so the
- * dispatcher still treats it as retryable.
+ * dispatcher retains uncertain delivery.
  */
 export function withAttemptLog(
   sender: ReminderSender,

@@ -53,12 +53,12 @@ test('email adapter: sends through the email transport with the idempotency head
   assert.ok(!calls[0].html.includes('<b>'));
 });
 
-test('email adapter: a rejected send is a retryable failure with a fixed reason', async () => {
+test('email adapter: ambiguous failed send is retained with a fixed reason', async () => {
   const sender = createEmailReminderSender(async () => ({ success: false, error: 'smtp 550 user alex@example.com unknown' }));
 
   const result = await sender.send(request(), noHttp);
 
-  assert.deepEqual(result, { status: 'failed', retryable: true, reason: 'email_rejected' });
+  assert.deepEqual(result, { status: 'failed', retryable: false, reason: 'delivery_uncertain' });
   assert.ok(!JSON.stringify(result).includes('alex@example.com'), 'no address in the failure');
 });
 
