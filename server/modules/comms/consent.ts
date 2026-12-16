@@ -168,8 +168,8 @@ export function isQuietHours(
  * Quiet hours are read in the recipient's timezone (contact.timezone). When a window is set and
  * the contact has no valid timezone, the send is refused as 'invalid_contact' (fail closed).
  * With no window set, the timezone is not needed and is not checked.
- * - An opt-out on the channel (or channel 'all') is permanent. No later opt-in on that channel
- *   reinstates it, whatever its source or timestamp. This holds through contact merges too.
+ * - An opt-out on the channel (or channel 'all') is permanent, except a contact's own SMS
+ *   STOP followed by that contact's later START. That exception cannot lift any permanent opt-out.
  * - Consent is per channel. A channel opt-in never covers another channel.
  * - 'no_consent' means the contact has no consent records at all.
  *   'channel_not_consented' means records exist, but none grants this channel.
@@ -196,9 +196,12 @@ export function checkConsent(input: CheckConsentInput): ConsentDecision {
 
   if (events.length === 0) return { allowed: false, reason: 'no_consent' };
 
-  const optOut = latest(
-    events.filter((e) => e.action === 'opt_out' && (e.channel === channel || e.channel === 'all')),
-  );
+  const optOuts = events.filter((e) => e.action === 'opt_out' && (e.channel === channel || e.channel === 'all'));
+  // A later reversible SMS STOP must never hide an earlier permanent restriction.
+  if (optOuts.some((e) => channel !== 'sms' || e.channel !== 'sms' || e.source !== 'contact')) {
+    return { allowed: false, reason: 'opted_out' };
+  }
+  const optOut = latest(optOuts);
   const optIn = latest(events.filter((e) => e.action === 'opt_in' && e.channel === channel));
 
   // Owner decision 47: an opt-out stays in force, except that a contact's own SMS STOP is lifted
