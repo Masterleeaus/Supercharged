@@ -669,13 +669,30 @@
       },
       "selected_canonical_implementation": "Pure native offline retry disposition reference and synthetic regression fixtures; no production imports or replay authority.",
       "assigned_agent": "IMP-ee825b4c-a807-435b-9192-af43a0d0b218",
-      "exclusive_claim": null,
+      "exclusive_claim": {
+        "agent": "IMP-ee825b4c-a807-435b-9192-af43a0d0b218",
+        "issue": 794,
+        "branch": "imp-ee825b4c/794-offline-completion",
+        "paths": [
+          "server/modules/business/offline-visit-completion.mjs",
+          "server/routes/core/offline-visit-routes.ts",
+          "server/routes.ts",
+          "client/src/lib/offline-visit-queue.ts",
+          "client/src/pages/BusinessOfflineVisitsPage.tsx",
+          "client/src/App.tsx",
+          "client/src/components/app-sidebar.tsx",
+          "tests/business/offline-visit-completion.test.mjs",
+          "tests/client/offline-visit-queue.test.mjs"
+        ],
+        "claimed_at_utc": "2026-12-16T02:36:40.207Z",
+        "expires_at_utc": "2026-12-16T05:36:40.207Z"
+      },
       "issue": 867,
       "related_issues": [
         352,
         794
       ],
-      "status": "MERGED",
+      "status": "CLAIMED",
       "selection": {
         "stage": "PROVISIONAL_A1",
         "priority": "high",
@@ -2867,12 +2884,29 @@
       },
       "selected_canonical_implementation": "Read-only assignment restart evidence, fresh canonical reconciliation; no replay.",
       "assigned_agent": "IMP-ee825b4c-a807-435b-9192-af43a0d0b218",
-      "exclusive_claim": null,
+      "exclusive_claim": {
+        "agent": "IMP-ee825b4c-a807-435b-9192-af43a0d0b218",
+        "issue": 794,
+        "branch": "imp-ee825b4c/794-offline-completion",
+        "paths": [
+          "server/modules/business/offline-visit-completion.mjs",
+          "server/routes/core/offline-visit-routes.ts",
+          "server/routes.ts",
+          "client/src/lib/offline-visit-queue.ts",
+          "client/src/pages/BusinessOfflineVisitsPage.tsx",
+          "client/src/App.tsx",
+          "client/src/components/app-sidebar.tsx",
+          "tests/business/offline-visit-completion.test.mjs",
+          "tests/client/offline-visit-queue.test.mjs"
+        ],
+        "claimed_at_utc": "2026-12-16T02:36:40.207Z",
+        "expires_at_utc": "2026-12-16T05:36:40.207Z"
+      },
       "issue": 893,
       "related_issues": [
         794
       ],
-      "status": "MERGED",
+      "status": "CLAIMED",
       "selection": {
         "stage": "PROVISIONAL_A1",
         "priority": "high",
@@ -3044,12 +3078,29 @@
       },
       "selected_canonical_implementation": "Strict checkpoint/receipt and CAS proposal; preserve canonical action journal and #867 retry.",
       "assigned_agent": "IMP-ee825b4c-a807-435b-9192-af43a0d0b218",
-      "exclusive_claim": null,
+      "exclusive_claim": {
+        "agent": "IMP-ee825b4c-a807-435b-9192-af43a0d0b218",
+        "issue": 794,
+        "branch": "imp-ee825b4c/794-offline-completion",
+        "paths": [
+          "server/modules/business/offline-visit-completion.mjs",
+          "server/routes/core/offline-visit-routes.ts",
+          "server/routes.ts",
+          "client/src/lib/offline-visit-queue.ts",
+          "client/src/pages/BusinessOfflineVisitsPage.tsx",
+          "client/src/App.tsx",
+          "client/src/components/app-sidebar.tsx",
+          "tests/business/offline-visit-completion.test.mjs",
+          "tests/client/offline-visit-queue.test.mjs"
+        ],
+        "claimed_at_utc": "2026-12-16T02:36:40.207Z",
+        "expires_at_utc": "2026-12-16T05:36:40.207Z"
+      },
       "issue": 893,
       "related_issues": [
         794
       ],
-      "status": "MERGED",
+      "status": "CLAIMED",
       "selection": {
         "stage": "PROVISIONAL_A1",
         "priority": "high",
