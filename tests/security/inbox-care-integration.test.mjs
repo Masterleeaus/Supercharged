@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createInboxService } from '../../server/modules/inbox/inbox-service.ts';
 
-const companyId = 'company-a';
+const companyId = 'f47ac10b-58cc-4372-a567-0e02b2c3d479';
 const threadId = 'thread-a';
 function msg(body, extras = {}) {
   return { companyId, threadId, id: 'message-a', direction: 'inbound', authorKind: 'contact', status: 'received', body, ...extras };
@@ -35,7 +35,7 @@ test('native inbox uses shared enquiry matcher; outbound messages are not custom
   assert.equal(results[3].customerCare, undefined);
 });
 test('foreign thread or message fails closed before reported care projection', async () => {
-  await assert.rejects(service([msg('Please book.')]).listMessages('company-b', threadId), /Thread not found/);
-  await assert.rejects(service([msg('Please book.', { companyId: 'company-b' })]).listMessages(companyId, threadId), /Message scope mismatch/);
+  await assert.rejects(service([msg('Please book.')]).listMessages('f47ac10b-58cc-4372-a567-0e02b2c3d478', threadId), /Thread not found/);
+  await assert.rejects(service([msg('Please book.', { companyId: 'f47ac10b-58cc-4372-a567-0e02b2c3d478' })]).listMessages(companyId, threadId), /Message scope mismatch/);
   await assert.rejects(service([msg('Please book.', { threadId: 'thread-b' })]).listMessages(companyId, threadId), /Message scope mismatch/);
 });
