@@ -9,10 +9,19 @@ export const CUSTOMER_COUNT_TOOL = 'workspace.customers.count';
 const aliases = Object.freeze(['customer count', 'count customers', 'how many customers', 'how many customers do i have', 'how many customers do i have?']);
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const validCount = (value: unknown): value is number => typeof value === 'number' && Number.isSafeInteger(value) && value >= 0;
+const validActor = (value: unknown): value is string => typeof value === 'string' && value.length > 0 && value.length <= 255 && value.trim() === value;
 
-/** Canonical tenant aggregate; no contact names, notes or other personal data. */
-export async function readCustomerCount(db: Pick<TenantQueryClient, 'query'>, companyId: string): Promise<number> {
-  if (!uuid.test(companyId)) throw new Error('Invalid customer count scope');
+/** Canonical tenant aggregate. Lock current membership on the same pinned transaction
+ * as the read, even when invoked through the registry instead of the HTTP route.
+ * Never cache counts or permissions: membership and records can change between requests. */
+export async function readCustomerCount(db: Pick<TenantQueryClient, 'query'>, companyId: string, actorId: string): Promise<number> {
+  if (!uuid.test(companyId) || !validActor(actorId)) throw new Error('Invalid customer count scope');
+  const membership = await db.query<{ tenant: string; role: unknown }>(
+    "SELECT current_setting('app.company_id',true) AS tenant, public.business_actor_role($1,$2) AS role", [companyId, actorId],
+  );
+  const member = membership.rows[0];
+  if (membership.rows.length !== 1 || member?.tenant !== companyId ||
+      (member.role !== 'owner' && member.role !== 'admin' && member.role !== 'member')) throw new Error('Customer count denied');
   const result = await db.query<{ tenant: string; count: string }>(
     "SELECT current_setting('app.company_id',true) AS tenant, count(*)::text AS count FROM public.clients WHERE company_id=$1::uuid AND company_id=nullif(current_setting('app.company_id',true),'')::uuid",
     [companyId],
@@ -23,12 +32,12 @@ export async function readCustomerCount(db: Pick<TenantQueryClient, 'query'>, co
 }
 
 /** Only the production mount with a real tenant-pinned reader registers this tool. */
-export function customerCountDefinition(read: (companyId: string, signal: AbortSignal) => Promise<number>): ToolDefinition {
+export function customerCountDefinition(read: (companyId: string, actorId: string, signal: AbortSignal) => Promise<number>): ToolDefinition {
   return {
     id: CUSTOMER_COUNT_TOOL, risk: 'low', access: 'read', category: 'other', schema: {}, timeoutMs: 5000,
     async handler(params, context) {
-      if (Object.keys(params).length || !uuid.test(context.companyId) || context.signal.aborted) throw new Error('Invalid customer count request');
-      const count = await read(context.companyId, context.signal);
+      if (Object.keys(params).length || !uuid.test(context.companyId) || !validActor(context.humanActorId) || context.signal.aborted) throw new Error('Invalid customer count request');
+      const count = await read(context.companyId, context.humanActorId, context.signal);
       if (context.signal.aborted || !validCount(count)) throw new Error('Customer count unavailable');
       return { count };
     },

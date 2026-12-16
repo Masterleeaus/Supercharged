@@ -14,14 +14,39 @@ function setup(policy) {
   registry.register(customerCountDefinition(async company => { reads.push(company); return company === A ? 3 : 1; }));
   return { registry, reads, events };
 }
-test('canonical count requires pinned tenant and validated aggregate', async () => {
+test('canonical count locks current actor membership and validates the tenant aggregate', async () => {
+  let calls = 0;
   const db = { async query(sql, args) {
+    calls++;
+    if (calls === 1) {
+      assert.match(sql, /business_actor_role/);
+      assert.deepEqual(args, [A, context.actorId]);
+      return { rows: [{ tenant: A, role: 'member' }] };
+    }
     assert.match(sql, /FROM public\.clients WHERE company_id=\$1::uuid/);
     assert.match(sql, /current_setting\('app.company_id',true\)/);
     assert.deepEqual(args, [A]); return { rows: [{ tenant: A, count: '3' }] };
   } };
-  assert.equal(await readCustomerCount(db, A), 3);
-  for (const row of [{ tenant: B, count: '3' }, { tenant: A, count: '-1' }, { tenant: A, count: '9007199254740992' }]) await assert.rejects(readCustomerCount({ query: async () => ({ rows: [row] }) }, A), /unavailable/);
+  assert.equal(await readCustomerCount(db, A, context.actorId), 3);
+  assert.equal(calls, 2);
+  for (const row of [{ tenant: B, role: 'owner' }, { tenant: A, role: null }, { tenant: A, role: 'manager' }]) {
+    let attempted = 0;
+    await assert.rejects(readCustomerCount({ query: async () => { attempted++; return { rows: [row] }; } }, A, context.actorId), /denied/);
+    assert.equal(attempted, 1);
+  }
+  for (const row of [{ tenant: B, count: '3' }, { tenant: A, count: '-1' }, { tenant: A, count: '9007199254740992' }]) {
+    let attempted = 0;
+    await assert.rejects(readCustomerCount({ query: async () => ({ rows: [++attempted === 1 ? { tenant: A, role: 'member' } : row] }) }, A, context.actorId), /unavailable/);
+  }
+});
+test('customer count handler refuses missing human identity and caller actor overrides', async () => {
+  const seen = [];
+  const definition = customerCountDefinition(async (company, actor) => { seen.push([company, actor]); return 3; });
+  const signal = new AbortController().signal;
+  await assert.rejects(definition.handler({}, { companyId: A, signal }), /Invalid/);
+  await assert.rejects(definition.handler({ actorId: 'owner' }, { companyId: A, humanActorId: context.actorId, signal }), /Invalid/);
+  assert.deepEqual(await definition.handler({}, { companyId: A, humanActorId: context.actorId, signal }), { count: 3 });
+  assert.deepEqual(seen, [[A, context.actorId]]);
 });
 test('real registry answers exact requests through policy and audit, without model', async () => {
   const { registry, reads, events } = setup();
