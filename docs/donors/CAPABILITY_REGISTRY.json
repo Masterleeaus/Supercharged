@@ -1184,7 +1184,14 @@
           "#330/#475/#328/#334/#336/#338 mounted authorized contracts"
         ],
         "verified_end_to_end": false,
-        "activated": false
+        "activated": false,
+        "security_patch": {
+          "pr": 903,
+          "head": "5a949a6a48c42c2be4449d65142d6393e0b0d28f",
+          "tests": "9/9 direct native source; 5 baseline failures reproduced; exact blobs verified",
+          "state": "PR open, CI and review pending; no activation"
+        },
+        "additional_blocker": "Signed event identity is not bound to HMAC in existing adapter; coordinate wire contract #328 before live acceptance."
       }
     },
     {
@@ -1334,24 +1341,12 @@
       },
       "selected_canonical_implementation": "Read-only triage and grounded draft evidence; canonical inbox and send gate remain authority.",
       "assigned_agent": "IMP-f0de0367-3700-430b-9720-618cc5a45dcb",
-      "exclusive_claim": {
-        "agent": "IMP-f0de0367-3700-430b-9720-618cc5a45dcb",
-        "issue": 882,
-        "branch": "agent/imp-f0de0367/882-customer-care",
-        "paths": [
-          "tests/donors/customer-care-evidence.test.mjs",
-          "tests/donors/support/customer-care-evidence.mjs"
-        ],
-        "claimed_at_utc": "2026-12-15T23:37:00Z",
-        "expires_at_utc": "2026-12-16T02:37:00Z",
-        "pr": 889,
-        "head": "f8aa730ff18481b15b3e4f4f5b6ad460102b9aff"
-      },
+      "exclusive_claim": null,
       "issue": 882,
       "related_issues": [
         801
       ],
-      "status": "REVIEW",
+      "status": "MERGED",
       "selection": {
         "stage": "PROVISIONAL_A1",
         "priority": "high",
@@ -1377,7 +1372,10 @@
         "handoff": "writer released, review ownership retained",
         "previous_tested_head": "fab325a74903097da821ff2b37498231d9e7b74f",
         "latest_change": "other agent lint-only repair; current CI not yet verified in this audit",
-        "activation": "none"
+        "activation": "none",
+        "merge_commit": "269405ffb42ea2dc4384f7e9c9bdd383b5d21512",
+        "ci": "PR checks 49679956917 and lint 49679956861 success",
+        "merge_scope": "Isolated test reference only; both main blobs confirmed"
       },
       "lifecycle_state": "PREPARED",
       "production_reconciliation": {
@@ -1399,7 +1397,8 @@
           "server/modules/business/service-invoice-store.mjs",
           "server/modules/inbox/receipt-service.ts"
         ],
-        "consumers": "planned #720 V15 / complaint-triage; none connected from fixture"
+        "consumers": "planned #720 V15 / complaint-triage; none connected from fixture",
+        "review_gate": "Actual outreach must wait during verified human takeover/contact restrictions; neutral eligibility is not send authority; resolve #720/#801 contract and test actual consumer."
       }
     },
     {
@@ -1429,24 +1428,12 @@
       },
       "selected_canonical_implementation": "Neutral objective invitation eligibility and consent/dedupe; reject satisfaction-based review gating and process-local delivery ledger.",
       "assigned_agent": "IMP-f0de0367-3700-430b-9720-618cc5a45dcb",
-      "exclusive_claim": {
-        "agent": "IMP-f0de0367-3700-430b-9720-618cc5a45dcb",
-        "issue": 882,
-        "branch": "agent/imp-f0de0367/882-customer-care",
-        "paths": [
-          "tests/donors/customer-care-evidence.test.mjs",
-          "tests/donors/support/customer-care-evidence.mjs"
-        ],
-        "claimed_at_utc": "2026-12-15T23:37:00Z",
-        "expires_at_utc": "2026-12-16T02:37:00Z",
-        "pr": 889,
-        "head": "f8aa730ff18481b15b3e4f4f5b6ad460102b9aff"
-      },
+      "exclusive_claim": null,
       "issue": 882,
       "related_issues": [
         801
       ],
-      "status": "REVIEW",
+      "status": "MERGED",
       "selection": {
         "stage": "PROVISIONAL_A1",
         "priority": "low",
@@ -1472,7 +1459,10 @@
         "handoff": "writer released, review ownership retained",
         "previous_tested_head": "fab325a74903097da821ff2b37498231d9e7b74f",
         "latest_change": "other agent lint-only repair; current CI not yet verified in this audit",
-        "activation": "none"
+        "activation": "none",
+        "merge_commit": "269405ffb42ea2dc4384f7e9c9bdd383b5d21512",
+        "ci": "PR checks 49679956917 and lint 49679956861 success",
+        "merge_scope": "Isolated test reference only; both main blobs confirmed"
       },
       "lifecycle_state": "PREPARED",
       "production_reconciliation": {
@@ -1501,7 +1491,8 @@
           "tests": "4/4 direct role imports Node 22.16.0; exact blobs verified",
           "state": "catalogue policy only; no runtime enforcement",
           "merged": false
-        }
+        },
+        "review_gate": "Actual outreach must wait during verified human takeover/contact restrictions; neutral eligibility is not send authority; resolve #720/#801 contract and test actual consumer."
       }
     },
     {
