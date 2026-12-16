@@ -643,14 +643,16 @@
           "tests/donors/offline-retry-policy.test.mjs"
         ],
         "claimed_at_utc": "2026-12-16T00:09:00Z",
-        "expires_at_utc": "2026-12-16T03:09:00Z"
+        "expires_at_utc": "2026-12-16T03:09:00Z",
+        "pr": 895,
+        "head_sha": "cd6be2f652524278fef87271128e5e6e7a109169"
       },
       "issue": 867,
       "related_issues": [
         352,
         794
       ],
-      "status": "CLAIMED",
+      "status": "REVIEW",
       "selection": {
         "stage": "PROVISIONAL_A1",
         "priority": "high",
@@ -685,7 +687,10 @@
         "canonical_owner": "#794/#352; server/workforce/runtime/recovery.ts and action-journal-pg.ts are existing effect owners, future field outbox under #794",
         "consumer": "future field workspace reconnect/outbox; no existing classifier consumer verified",
         "blocker": "#473 GO; durable actor/device/tenant operation, receipt, retry authorization, monotonic observed clock and notBefore; device E2E",
-        "activated": false
+        "activated": false,
+        "correction_pr": 895,
+        "correction_head": "cd6be2f652524278fef87271128e5e6e7a109169",
+        "correction_tests": "Reproduced earlier retry on exact merged blobs; Node 22.16.0 10/10 corrected, 10k 43.58ms; both remote blobs match local. Independent review/CI pending."
       }
     },
     {
