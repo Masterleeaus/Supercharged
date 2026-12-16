@@ -149,7 +149,7 @@ test('consent denied: no contact record means no send, and the block is written'
   assert.equal(w.sent.length, 0);
   assert.equal(w.blocked.length, 1);
   assert.equal(w.blocked[0].reason, 'no_consent');
-  assert.equal(w.blocked[0].surface, 'marketing');
+  assert.equal(w.blocked[0].surface, 'inbox');
 });
 
 test('opt-out: a recorded opt-out stops the send', async () => {
