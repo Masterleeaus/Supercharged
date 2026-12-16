@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from "react";
+import JobCompetencyPanel from "@/components/workforce/JobCompetencyPanel";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
 import { AuthStorage } from "@/lib/auth-storage";
@@ -158,6 +159,7 @@ function JobDetails({job,actorId,busy,perform,uncertain,acknowledge}:{job:Job;ac
       {confirm?<div className="space-y-2 rounded border p-3"><p>Confirm: {labels[confirm]} this job. The server validates all visits and required evidence.</p><div className="flex gap-2"><Button disabled={busy||uncertain||!actions.includes(confirm)} onClick={()=>{perform({kind:"job-status",jobId:job.id,body:{status:confirm}});setConfirm(null);}}>Confirm</Button><Button variant="outline" disabled={busy} onClick={()=>setConfirm(null)}>Back</Button></div></div>:<div className="flex flex-wrap gap-2">{actions.map(status=><Button key={status} variant="outline" disabled={busy||uncertain} onClick={()=>setConfirm(status)}>{labels[status]}</Button>)}</div>}
     </Card>
     {import.meta.env.VITE_JOB_COST_ASSESSMENTS_ENABLED==="true"&&<JobFinancialPanel job={job} actorId={actorId} busy={busy||uncertain}/>}
+    {import.meta.env.VITE_WORKFORCE_COMPETENCY_ENABLED==="true"&&<JobCompetencyPanel companyId={job.companyId} jobId={job.id} actorId={actorId} jobStatus={job.status} busy={busy||uncertain} onRequirementsChanged={()=>{void visits.refetch();}}/>}
     <Card className="space-y-4 p-4 md:p-6">
       <h2 className="text-lg font-semibold">Scheduled visits and evidence</h2>
       {visits.isLoading&&<p role="status">Loading visits…</p>}<ErrorNotice error={visits.error}/>{visits.isError&&<Button variant="outline" onClick={()=>void visits.refetch()}>Try again</Button>}

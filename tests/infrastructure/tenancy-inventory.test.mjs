@@ -50,7 +50,7 @@ const extensionTables = [...extension
 // with company_id NOT NULL (or as the primary key, which implies NOT NULL). 0017 adds user_company_memberships (issue #130).
 // Those migrations cover them directly: they are not in any archived draft, and they need no
 // backfill because they are new. Only tables whose CREATE block has that column count.
-const ownMigrations = ['migrations/0014_workforce_tool_tables.sql', 'migrations/0015_company_quiet_hours.sql', 'migrations/0017_user_company_memberships.sql', 'migrations/0046_business_services.sql', 'migrations/0048_service_invoices.sql', 'migrations/0064_job_cost_assessments.sql']
+const ownMigrations = ['migrations/0014_workforce_tool_tables.sql', 'migrations/0015_company_quiet_hours.sql', 'migrations/0017_user_company_memberships.sql', 'migrations/0046_business_services.sql', 'migrations/0048_service_invoices.sql', 'migrations/0064_job_cost_assessments.sql', 'migrations/0068_workforce_competency.sql']
   .map((rel) => read(rel))
   .join('\n');
 const ownMigrationTables = [...ownMigrations.matchAll(/CREATE TABLE IF NOT EXISTS (?:public\.)?(\w+) \(([\s\S]*?)\n\);/g)]
@@ -122,14 +122,14 @@ function tablesMatching(pattern) {
   return [...liveSql.matchAll(pattern)].map((m) => m[1]);
 }
 
-test('schema.ts declares 136 tables, all unique', () => {
-  assert.equal(schemaTables.length, 136);
-  assert.equal(new Set(schemaTables).size, 136);
+test('schema.ts declares 138 tables, all unique', () => {
+  assert.equal(schemaTables.length, 138);
+  assert.equal(new Set(schemaTables).size, 138);
 });
 
 test('inventory has exactly one row per schema table, with a valid class', () => {
   const names = rows.map((r) => r.table);
-  assert.equal(rows.length, 136, `expected 136 rows, got ${rows.length}`);
+  assert.equal(rows.length, 138, `expected 138 rows, got ${rows.length}`);
   assert.equal(new Set(names).size, names.length, 'duplicate table row');
   assert.deepEqual([...names].sort(), [...schemaTables].sort(), 'inventory and schema.ts differ');
   for (const r of rows) {
@@ -137,10 +137,10 @@ test('inventory has exactly one row per schema table, with a valid class', () =>
   }
 });
 
-test('row numbers run 1..136 in schema order', () => {
+test('row numbers run 1..138 in schema order', () => {
   assert.deepEqual(
     rows.map((r) => r.n),
-    Array.from({ length: 136 }, (_, i) => i + 1),
+    Array.from({ length: 138 }, (_, i) => i + 1),
   );
   assert.deepEqual(rows.map((r) => r.table), schemaTables);
 });
@@ -161,8 +161,8 @@ test('the counts section matches the rows', () => {
   assert.match(inventory, new RegExp(`- global: ${count('global')}\\n`));
   assert.match(inventory, new RegExp(`- ambiguous: ${count('ambiguous')}\\n`));
   assert.match(inventory, new RegExp(`- root: ${count('root')} \\(companies\\)\\n`));
-  assert.equal(count('tenant') + count('global') + count('ambiguous') + count('root'), 136);
-  assert.match(inventory, /- total: 136\n/);
+  assert.equal(count('tenant') + count('global') + count('ambiguous') + count('root'), 138);
+  assert.match(inventory, /- total: 138\n/);
 });
 
 test('draft adds company_id to exactly the tenant tables, all in STEP A', () => {
@@ -279,4 +279,18 @@ test('every runtime-created table is named in the inventory (#250)', () => {
   assert.ok(runtimeTables.size >= 20, 'expected to find the runtime tables, found ' + runtimeTables.size);
   const unaccounted = [...runtimeTables].filter((t) => !inventory.includes('`' + t + '`'));
   assert.deepEqual(unaccounted, []);
+});
+
+test('workforce competency tables have active restricted tenant migration coverage', () => {
+  const sql = read('migrations/0068_workforce_competency.sql');
+  assert.match(runner, /file: '0068_workforce_competency\.sql', required: true/);
+  for (const table of ['workforce_job_requirements', 'workforce_staff_credentials']) {
+    assert.ok(ownMigrationTables.includes(table), table + ' must declare a non-null tenant key');
+  }
+  assert.match(sql, /FOREACH t IN ARRAY ARRAY\['workforce_job_requirements','workforce_staff_credentials'\]/);
+  assert.match(sql, /ALTER TABLE public\.%I ENABLE ROW LEVEL SECURITY/);
+  assert.match(sql, /CREATE POLICY %I ON public\.%I FOR ALL TO desk_app/);
+  assert.match(sql, /company_id=nullif\(current_setting\(''app\.company_id'',true\),''''\)::uuid\)/);
+  assert.match(sql, /REVOKE ALL ON public\.%I FROM PUBLIC,desk_app/);
+  assert.match(sql, /GRANT SELECT,INSERT,UPDATE ON public\.%I TO desk_app/);
 });
