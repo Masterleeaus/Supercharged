@@ -40,6 +40,8 @@ import { runtimeHealth } from './health.ts';
 import { OVERDUE_SWEEP_JOB_ID, scheduleTenantOverdueSweep } from '../smart-tasks/overdue-sweep.ts';
 import { buildModelDraft, describeModelDraftProblem, type ModelDraftConfig, type ModelDraftResult } from './model-draft-config.ts';
 import { createPaidPlanEntitlement } from './paid-plan-entitlement.ts';
+import { CUSTOMER_MEMBERSHIP_SQL } from '../../routes/core/customer-access.ts';
+import { isCompanyRole } from '../../routes/company-invitations.ts';
 import type { TenantOverdueRunnerDeps } from '../smart-tasks/tenant-overdue-runner.ts';
 
 export type StartupLogger = Pick<Console, 'log' | 'error'>;
@@ -195,7 +197,12 @@ async function modelDraftDefault(env: Record<string, string | undefined>): Promi
     const entitlement = createPaidPlanEntitlement({
       db: { query: async (text, values) => (await pool.query(text, [...values])) as unknown as { rows: Array<Record<string, unknown>> } },
     });
-    return buildModelDraft(env, { pool: pool as unknown as TenantPool, entitlement, redact: (_companyId, text) => redactForAudit(text) });
+    return buildModelDraft(env, { pool: pool as unknown as TenantPool, entitlement, redact: (_companyId, text) => redactForAudit(text),
+      authorizeActor: async (companyId, actorId) => {
+        const result = await pool.query(CUSTOMER_MEMBERSHIP_SQL, [actorId, companyId]);
+        return result.rows.length === 1 && isCompanyRole(result.rows[0].role);
+      },
+    });
   } catch {
     return null;
   }

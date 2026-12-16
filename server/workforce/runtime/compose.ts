@@ -28,7 +28,9 @@ import type { RoleCatalogue } from '../catalogue/loader.ts';
 import { registerReadTools, type ReadStore, type TenantReadBinding } from '../tools/read-handlers.ts';
 import type { AvailabilityBinding } from '../tools/canonical-availability-read.ts';
 import { createRunEngine, type RunEngine, type RunRecord, type RunResult } from './run.ts';
-import { createTenantModelProvider, type TenantModelDeps } from './tenant-model-provider.ts';
+import { createTenantModelProvider } from './tenant-model-provider.ts';
+import type { ModelDraftConfig } from './model-draft-config.ts';
+import { readModelPolicy } from './model-policy-env.ts';
 import type { ModelFailure, ModelProvider, ModelResult } from './model-provider.ts';
 import { createTelemetry, withRunTelemetry, type Telemetry } from '../../infrastructure/telemetry/index.ts';
 import { createToolRegistry, type ApprovalGate, type Redactor, type ToolRegistry } from './tool-registry.ts';
@@ -92,7 +94,7 @@ export interface WorkforceRuntimeDeps {
   /** Optional. Run start, finish and failure spans (issue #381). Absent: no spans are emitted. */
   telemetry?: Telemetry;
   /** Internal server configuration; authorize must verify the persisted actor/run/consent and current entitlement. */
-  modelDraft?: Omit<TenantModelDeps, 'companyId'> & { env: Record<string, string | undefined> };
+  modelDraft?: ModelDraftConfig;
 }
 
 export interface ModelRefusal {
@@ -129,6 +131,8 @@ export interface WorkforceRuntime {
   controls: ControlSource | null;
   /** Configuration metadata only. No transport callable is exposed to consumers. */
   model: Readonly<Pick<ModelProvider, 'version' | 'model'>> | null;
+  /** Trusted server caller only: creates its own persisted run, never accepts a client run id or team. */
+  draftForActor(companyId: unknown, actorId: string, input: ModelDraftInput): Promise<ModelRunResult>;
 }
 
 const REQUIRED_STORE_METHODS = ['insertRun', 'updateRun', 'getRun', 'listRuns', 'appendAudit', 'listAudit'] as const;
@@ -195,6 +199,9 @@ export function composeWorkforceRuntime(deps: WorkforceRuntimeDeps): WorkforceRu
   // Model drafts use the priced ledger alone. Never silently bypass or double
   // charge an existing legacy tool/spend budget. Mixed-mode runs stay disabled.
   const configuredModel = scoped && modelConfig && !deps.budgets ? createTenantModelProvider(modelConfig.env, { ...modelConfig, companyId: scoped }) : null;
+  const actorDraftConfigured = !!modelConfig && !deps.budgets && typeof modelConfig.authorizeActor === 'function' &&
+    typeof modelConfig.pool?.connect === 'function' && typeof modelConfig.env.WORKFORCE_OPENAI_API_KEY === 'string' &&
+    !!modelConfig.env.WORKFORCE_OPENAI_API_KEY.trim() && readModelPolicy(modelConfig.env).ok;
 
   let controls: ControlSource | null = deps.controls ?? null;
   if (deps.roster !== undefined) {
@@ -267,9 +274,10 @@ export function composeWorkforceRuntime(deps: WorkforceRuntimeDeps): WorkforceRu
       return result;
     };
 
-  async function startDraft(companyId: unknown, runId: string, input?: ModelDraftInput): Promise<ModelRunResult> {
-    if (!configuredModel || !modelConfig || scoped === null) return { ok: false, reason: 'model_not_configured', run: null };
-    if (companyId !== scoped || typeof runId !== 'string' ||
+  async function startDraft(companyId: unknown, runId: string, input?: ModelDraftInput, actorId?: string): Promise<ModelRunResult> {
+    if (!modelConfig || (actorId === undefined ? !configuredModel || scoped === null : !actorDraftConfigured)) return { ok: false, reason: 'model_not_configured', run: null };
+    const company = tryCompanyId(companyId);
+    if (company === null || (scoped !== null && company !== scoped) || typeof runId !== 'string' ||
         !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(runId)) {
       return { ok: false, reason: 'model_authorization_denied', run: null };
     }
@@ -283,24 +291,33 @@ export function composeWorkforceRuntime(deps: WorkforceRuntimeDeps): WorkforceRu
         !limit || !('value' in limit) || !Number.isSafeInteger(limit.value) || limit.value < 1 || limit.value > 2048) {
       return { ok: false, reason: 'invalid_input', run: null };
     }
-    const request = { companyId:scoped, runId, callId:runId, system:system.value as string, prompt:prompt.value as string, maxOutputTokens:limit.value as number };
+    const request = { companyId:company, runId, callId:runId, system:system.value as string, prompt:prompt.value as string, maxOutputTokens:limit.value as number };
     // The persisted run UUID is the one logical call id. No client turn id,
     // random replay id or additional call record can grant another dispatch.
     const allowed = async (run: RunRecord): Promise<boolean> => {
       try {
+        if (actorId !== undefined) {
+          // The actor is bound to the immutable creation audit of this run, not to prompt/body metadata.
+          const creation = (await deps.store.listAudit(company, runId)).filter(event => event.kind === 'run.created');
+          if (creation.length !== 1 || creation[0].companyId !== company || creation[0].runId !== runId ||
+              creation[0].data.modelRequestedBy !== actorId ||
+              !(await modelConfig.authorizeActor?.(company, actorId))) return false;
+        }
         if (controls) {
           const state = controls.state();
-          if (isRunStopped(state,runId,scoped)) return false;
-          const agents = rosterAgents(scoped,run.team.coordinator);
-          if (agents.length !== 1 || !canStartWork(state,scoped,agents[0]).allowed) return false;
+          if (isRunStopped(state,runId,company)) return false;
+          if (actorId === undefined) {
+            const agents = rosterAgents(company,run.team.coordinator);
+            if (agents.length !== 1 || !canStartWork(state,company,agents[0]).allowed) return false;
+          }
         }
-        return (await modelConfig.authorize(scoped,runId,runId)) === true;
+        return (await modelConfig.authorize(company,runId,runId)) === true;
       } catch { return false; }
     };
     try {
-      await ready(scoped);
-      const queued = await engineCore.getRun(scoped,runId);
-      if (!queued || queued.companyId !== scoped || !(await allowed(queued))) return { ok: false, reason: 'model_authorization_denied', run: null };
+      await ready(company);
+      const queued = await engineCore.getRun(company,runId);
+      if (!queued || queued.companyId !== company || !(await allowed(queued))) return { ok: false, reason: 'model_authorization_denied', run: null };
       if (queued.status !== 'queued') return { ok: false, reason: 'run_not_queued', run: queued };
       if (queued.budget.maxToolCalls !== 0 || queued.budget.toolCalls !== 0 || queued.budget.tokensUsed !== 0 ||
           !Number.isSafeInteger(queued.budget.maxTokens) || queued.budget.maxTokens < 1 ||
@@ -310,30 +327,30 @@ export function composeWorkforceRuntime(deps: WorkforceRuntimeDeps): WorkforceRu
       }
       let activeVersion: number | null = null;
       const liveAuthorized = async (co: string, id: string, call: string): Promise<boolean> => {
-        if (co !== scoped || id !== runId || call !== runId || activeVersion === null) return false;
-        const current = await engineCore.getRun(scoped,runId);
-        return !!current && current.companyId === scoped && current.status === 'running' &&
+        if (co !== company || id !== runId || call !== runId || activeVersion === null) return false;
+        const current = await engineCore.getRun(company,runId);
+        return !!current && current.companyId === company && current.status === 'running' &&
           current.version === activeVersion && await allowed(current);
       };
       const provider = createTenantModelProvider(modelConfig.env,{
-        ...modelConfig, companyId:scoped, authorize:liveAuthorized,
+        ...modelConfig, companyId:company, authorize:liveAuthorized,
         policy:{...modelConfig.policy,maxRunTokens:Math.min(modelConfig.policy.maxRunTokens,queued.budget.maxTokens)},
       });
       if (!provider) return { ok: false, reason: 'model_not_configured', run: null };
-      const started = await engineCore.startRun(scoped,runId);
+      const started = await engineCore.startRun(company,runId);
       if (!started.ok) return started;
       activeVersion = started.run.version;
-      const headroom = await engineCore.beginModelTurn(scoped,runId);
+      const headroom = await engineCore.beginModelTurn(company,runId);
       if (!headroom.ok) return headroom;
       if (headroom.run.version !== activeVersion) return { ok: false, reason: 'outcome_uncertain', run: null };
       let result: ModelResult;
       try {
         result = await provider.complete(request);
-        if (result.ok && !(await liveAuthorized(scoped,runId,runId))) result = { ok:false,reason:'unavailable' };
+        if (result.ok && !(await liveAuthorized(company,runId,runId))) result = { ok:false,reason:'unavailable' };
       } catch { result = { ok:false,reason:'unavailable' }; }
-      const ended = await engineCore.finishPricedDraft(scoped,runId,activeVersion,
+      const ended = await engineCore.finishPricedDraft(company,runId,activeVersion,
         result.ok === true ? {ok:true,tokens:result.usage.totalTokens} : {ok:false,reason:result.reason});
-      notifyFinished(scoped,runId,ended);
+      notifyFinished(company,runId,ended);
       if (!ended.ok) return ended;
       if (result.ok === false) return { ok:false,reason:result.reason,run:ended.run };
       return { ok:true,run:ended.run,detail:{draft:result.text,usage:result.usage} };
@@ -341,6 +358,34 @@ export function composeWorkforceRuntime(deps: WorkforceRuntimeDeps): WorkforceRu
       // A lost commit response or a competing run change cannot authorize replay
       // or delivery of uncommitted model text. The durable ledger retains usage.
       return {ok:false,reason:'outcome_uncertain',run:null};
+    }
+  }
+
+  async function draftForActor(companyId: unknown, actorId: string, input: ModelDraftInput): Promise<ModelRunResult> {
+    if (!actorDraftConfigured || !modelConfig) return { ok:false, reason:'model_not_configured', run:null };
+    const company = tryCompanyId(companyId);
+    if (!company || (scoped !== null && company !== scoped) || typeof actorId !== 'string' || !actorId.trim() || actorId.length > 128)
+      return { ok:false, reason:'model_authorization_denied', run:null };
+    try {
+      if (!(await modelConfig.authorizeActor?.(company, actorId))) return { ok:false, reason:'model_authorization_denied', run:null };
+      await ready(company);
+      const created = await engineCore.createRun({
+        companyId:company,
+        team:{ id:'reactive-assistant', name:'Reactive Assistant', coordinator:'assistant-draft', members:['assistant-draft'],
+          roles:{'assistant-draft':{id:'assistant-draft',handoffTo:[],tools:[]}} },
+        budget:{maxTokens:modelConfig.policy.maxRunTokens,maxToolCalls:0},
+        modelRequestedBy:actorId,
+      });
+      if (!created.ok) return created;
+      const result = await startDraft(company,created.run.id,input,actorId);
+      // An authorization/config/input refusal before start must not leave an orphan queued run.
+      if (!result.ok) {
+        const saved = await engineCore.getRun(company,created.run.id);
+        if (saved?.status === 'queued') await engineCore.cancel(company,created.run.id,'draft_refused');
+      }
+      return result;
+    } catch {
+      return { ok:false, reason:'outcome_uncertain', run:null };
     }
   }
 
@@ -364,7 +409,7 @@ export function composeWorkforceRuntime(deps: WorkforceRuntimeDeps): WorkforceRu
       }
       return engineCore.handoff(companyId, runId, input);
     },
-    startRun: startDraft,
+    startRun: (companyId, runId, input) => startDraft(companyId,runId,input),
   };
 
   return {
@@ -376,7 +421,8 @@ export function composeWorkforceRuntime(deps: WorkforceRuntimeDeps): WorkforceRu
     policyEvaluator: deps.policyEvaluator ?? evaluatePolicy,
     engine,
     controls,
-    model: configuredModel ? Object.freeze({model:configuredModel.model,version:configuredModel.version}) : null,
+    model: configuredModel ? Object.freeze({model:configuredModel.model,version:configuredModel.version}) : actorDraftConfigured && modelConfig ? Object.freeze({model:modelConfig.policy.model,version:'workforce-model-v1' as const}) : null,
+    draftForActor,
   };
 }
 
