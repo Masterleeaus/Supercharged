@@ -4141,6 +4141,7 @@ export const estimates = pgTable("estimates", {
   durationMinutes: integer("duration_minutes"),
   taxRateBps: integer("tax_rate_bps"),
   creationKey: text("creation_key"),
+  multilineSnapshot: jsonb("multiline_snapshot"),
   bookingId: varchar("booking_id"),
   bookingVersion: integer("booking_version"),
   bookingStartsAt: timestamp("booking_starts_at", { withTimezone: true }),
