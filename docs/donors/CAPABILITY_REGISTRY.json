@@ -2285,13 +2285,15 @@
           "tests/postgres/tenant-postgres-job-costs.test.mjs"
         ],
         "claimed_at_utc": "2026-12-16T02:21:44.338Z",
-        "expires_at_utc": "2026-12-16T05:21:44.338Z"
+        "expires_at_utc": "2026-12-16T05:21:44.338Z",
+        "pr": 938,
+        "head_sha": "c18fd213dce99d8170b59866981252ce0b05170c"
       },
       "issue": 878,
       "related_issues": [
         792
       ],
-      "status": "CLAIMED",
+      "status": "REVIEW",
       "selection": {
         "stage": "PROVISIONAL_A1",
         "priority": "high",
@@ -2317,7 +2319,15 @@
         "merge_commit": "c61f4050c96fcdfe120e8355145455a3e79be9bc",
         "ci": "49673379001/49673379127 success",
         "issue_state": "open",
-        "maturity_level": 4
+        "maturity_level": 4,
+        "production": {
+          "pr": 938,
+          "head": "c18fd213dce99d8170b59866981252ce0b05170c",
+          "maturity_level": 7,
+          "scope": "Connected branch: owner/admin cost assessment persistence, authenticated GET/PUT, existing Jobs UI, canonical quote/invoice/receipt read and ex-tax variance. Not merged or end-to-end verified.",
+          "tests": "Native Node 22.16.0 15/15 (9 new, 6 prior); strict helper tsc; exact four blobs matched; disposable PG test committed but not locally run",
+          "remaining": "CI, independent merge, mounted browser, automated cost source attribution, approved variations/allowances and Finance Administration read exposure; no timing deferral."
+        }
       },
       "lifecycle_state": "PREPARED",
       "lifecycle_evidence": {
