@@ -85,6 +85,12 @@ export async function runOutreach(
   };
 
   for (const c of candidates) {
+    // A review is a Customer Management effect, not an approval-free outreach cycle.
+    // Route staff to the native customer review proposal; never send via this legacy runner.
+    if (c.workflow === 'review_request') {
+      summary.blocked.review_governance_required = (summary.blocked.review_governance_required ?? 0) + 1;
+      continue;
+    }
     const key = outreachKey(companyId, c);
     if (await deps.store.hasSent(companyId, key)) {
       summary.skippedAlreadySent += 1;
