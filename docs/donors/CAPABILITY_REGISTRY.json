@@ -3576,12 +3576,13 @@
         ],
         "evidence": "Related issue #710; host tree checked, functional gap not verified."
       },
-      "selected_canonical_implementation": null,
+      "selected_canonical_implementation": "Approved device-local or managed model adapter through existing #710 model provider and common budget/authorization boundary; no arbitrary endpoint or server-loopback probing.",
       "assigned_agent": null,
       "exclusive_claim": null,
-      "issue": null,
+      "issue": 930,
       "related_issues": [
-        710
+        710,
+        930
       ],
       "status": "DISCOVERED",
       "selection": {
@@ -3594,7 +3595,14 @@
         "delivery_unit": "product_package"
       },
       "integration_package_id": "integration.model-council",
-      "integration_package_issue": 930
+      "integration_package_issue": 930,
+      "assessment": {
+        "stage": "A2_PRODUCT_ASSESSED_PARTIAL",
+        "date": "2026-12-16",
+        "readiness": "Whole-package delivery under #930; rights, dependency closure and production integration outstanding",
+        "evidence": "154 files; 29 manifest capabilities; 5/5 selected original PHP runners passed; 6 adverse policy cases and 2 mocked local-provider probes; native provider/ledger comparison recorded in #930",
+        "licence": "Unverified"
+      }
     },
     {
       "id": "intelligence.scheduled.briefing",
@@ -5102,14 +5110,15 @@
       "existing_supercharged": {
         "evidence": "Current tree contains canonical model provider, workforce recovery, approval authority, audit chain and retention. Related issues #710, #738, #860; exact gap A2 to establish."
       },
-      "selected_canonical_implementation": null,
+      "selected_canonical_implementation": "Canonical risk-first strategy planning and bounded advisory Council orchestration over existing provider/budget/assurance contracts; no authority from agreement or role labels.",
       "assigned_agent": null,
       "exclusive_claim": null,
-      "issue": null,
+      "issue": 930,
       "related_issues": [
         710,
         738,
-        860
+        860,
+        930
       ],
       "status": "DISCOVERED",
       "lifecycle_state": "DISCOVERED",
@@ -5123,7 +5132,14 @@
         "delivery_unit": "product_package"
       },
       "integration_package_id": "integration.model-council",
-      "integration_package_issue": 930
+      "integration_package_issue": 930,
+      "assessment": {
+        "stage": "A2_PRODUCT_ASSESSED_PARTIAL",
+        "date": "2026-12-16",
+        "readiness": "Whole-package delivery under #930; rights, dependency closure and production integration outstanding",
+        "evidence": "154 files; 29 manifest capabilities; 5/5 selected original PHP runners passed; 6 adverse policy cases and 2 mocked local-provider probes; native provider/ledger comparison recorded in #930",
+        "licence": "Unverified"
+      }
     },
     {
       "id": "intelligence.autonomy.evidence-regression",
@@ -5926,11 +5942,35 @@
         "Titan-Zero-Universal-Workspace-v3-Pass01-Canonical-Baseline-Reconvergence-FULL-CUMULATIVE.zip",
         "Titan Model Council Master v1.0.0-rc.2.zip"
       ],
-      "existing_issue_refs": [],
+      "existing_issue_refs": [
+        710,
+        735,
+        736,
+        859,
+        920,
+        921,
+        932,
+        364,
+        474,
+        489
+      ],
       "status": "PRODUCT_ASSESSMENT_REQUIRED",
       "acceptance": "Inventory complete donor product, map all modules/routes/UI/jobs/tests and dependencies; preserve original functionality via native module or governed adapter; compare existing implementation, document exclusions, connect real canonical workflow and verify end-to-end. Prepared reference is not completed integration.",
       "release_gate": 473,
-      "fabric_dependency": 864
+      "fabric_dependency": 864,
+      "reconciliation": {
+        "a2_full_product": {
+          "date": "2026-12-16",
+          "issue": 930,
+          "assessment": "Complete Model Council archive filename inventory and functional disposition; actual selected policy/local-provider sources and host provider/budget contracts reviewed; detailed source and rights review outstanding",
+          "source_files": 154,
+          "declared_capabilities": 29,
+          "original_tests": "5 original standalone policy runners passed; 39 remaining Model Council test files not executed; Universal browser bridge suite not run",
+          "production_evidence": "Native tenant-pinned OpenAI provider and priced reservations, single-turn draft composition and configuration health inspected; no Council/Ollama production path identified in inspected tree",
+          "remaining": "Canonical policy floor, bounded deliberation, approved multi-provider and device-local inference, shared model budget extension, scoped evidence/receipts, real mounted consumer, dependency and rights clearance",
+          "package_operational": false
+        }
+      }
     },
     {
       "id": "integration.autonomy",
