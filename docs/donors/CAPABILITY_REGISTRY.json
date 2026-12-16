@@ -2160,7 +2160,30 @@
         }
       },
       "integration_package_id": "integration.financial-operations",
-      "integration_package_issue": 927
+      "integration_package_issue": 927,
+      "native_multiline_claim": {
+        "agent": "IMP-5eb3f43f-4cde-428b-a650-59b830276baa",
+        "issue": 876,
+        "branch": "agent/imp-5eb3f43f/876-multiline-native",
+        "paths": [
+          "server/modules/business/multiline-money.mjs",
+          "server/modules/business/multiline-quote-store.mjs",
+          "server/modules/business/quote-create-store.mjs",
+          "tests/donors/support/multiline-money.mjs",
+          "server/routes/core/business-multiline-quote-routes.ts",
+          "server/routes.ts",
+          "client/src/lib/business-quote-form.ts",
+          "client/src/pages/BusinessQuotesPage.tsx",
+          "migrations/0065_multiline_quotes.sql",
+          "migrations/0065_multiline_quotes.down.sql",
+          "tests/business/multiline-quote-store.test.mjs",
+          "tests/postgres/tenant-postgres-multiline-quotes.test.mjs",
+          "tests/client/business-quote-form.test.mjs"
+        ],
+        "claimed_at_utc": "2026-12-16T02:24:43.337Z",
+        "expires_at_utc": "2026-12-16T05:24:43.337Z",
+        "shared_registration_dependency": 878
+      }
     },
     {
       "id": "workforce.decision-rights.projection",
