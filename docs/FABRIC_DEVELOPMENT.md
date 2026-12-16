@@ -38,6 +38,17 @@ The report binds the archive SHA-256 and per-file hashes to the bytes actually i
 
 Run its focused tests with `python3 tests/integration-fabric/test_fabric_inventory.py`.
 
+## Generate source-bound adapter and test drafts
+
+From the checkout, provide an approved local donor ZIP, a canonical capability ID and a new local output directory:
+
+```sh
+node --experimental-transform-types scripts/fabric-scaffold.mjs source.zip finance.margin /tmp/finance-draft
+node --test --experimental-transform-types /tmp/finance-draft/adapter.draft.test.mjs
+```
+
+The generator reuses the ZIP preflight and language classifier, producing a package plan with archive/member hashes and original test paths, one unconnected TypeScript adapter draft per detected language, an empty parity fixture draft and a test harness. It never overwrites an existing directory. Keep the drafts outside the repository until reviewed. The generated test deliberately fails until parity observations are supplied; a later match verifies comparison only, not execution or provenance. The refusal tests verify the **draft**, not a working adapter. Replace the draft with the reviewed typed contract and actual canonical caller, bind the exact candidate artifact, run original tests and real mounted workflow acceptance before claiming integration. No automatic extraction, installation, donor execution, registration or activation. Generated host adapter drafts do not implement PHP/Python/Rust transports.
+
 ## GitHub feedback
 
 The Fabric development feedback workflow runs on relevant PR path changes or manual dispatch (after the workflow is on the default branch). It runs the focused suite without npm ci, then adds aggregate canonical registry metadata-gap counts to the Actions job summary. Missing metadata remains visible without blocking unrelated development. Invalid registry shape or test failures fail the focused job. It is not a replacement for full PR checks, security, review, tenant isolation, real package tests or deployment gates. Do not publish private archive contents or raw parity observations in PR logs.
