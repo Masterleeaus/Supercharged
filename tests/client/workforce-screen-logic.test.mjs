@@ -194,3 +194,17 @@ test('loadErrorMessage: generic text per status, never a response body', () => {
   assert.equal(loadErrorMessage(500), 'This could not be loaded. Try again.');
   assert.equal(loadErrorMessage(null), 'This could not be loaded. Try again.');
 });
+
+test('MVP coordinator setup is fixed, minimal and refuses duplicate or paused assignments', async () => {
+  const { MVP_COORDINATORS, coordinatorState, coordinatorCreateInput } = await import('../../client/src/pages/workforce/workforce-screen-logic.ts');
+  assert.equal(MVP_COORDINATORS.length,3);
+  for(const team of MVP_COORDINATORS){
+    assert.equal(coordinatorState([],team),'missing');
+    assert.deepEqual(coordinatorCreateInput(team),{agentId:team.roleId,roleId:team.roleId,teamId:team.teamId,channels:['chat'],autonomy:'assist',permissions:[]});
+    const active=item(team.roleId,{roleId:team.roleId,teamId:team.teamId});
+    assert.equal(coordinatorState([active],team),'ready');
+    assert.equal(coordinatorState([{...active,status:'paused'}],team),'attention');
+    assert.equal(coordinatorState([active,{...active,id:'duplicate'}],team),'attention');
+    assert.equal(coordinatorState([{...active,teamId:'other'}],team),'attention');
+  }
+});

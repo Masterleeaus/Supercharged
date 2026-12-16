@@ -139,7 +139,7 @@ test('an admin and a manager get only their own company agents, as id, roleId, s
       assert.equal(res.status, 200);
       assert.deepEqual(res.body.items.map((item) => item.id).sort(), ['agent-a-1', 'agent-a-2']);
       for (const item of res.body.items) {
-        assert.deepEqual(Object.keys(item).sort(), ['id', 'name', 'roleId', 'status']);
+        assert.deepEqual(Object.keys(item).sort(), ['autonomy', 'id', 'name', 'roleId', 'status', 'teamId']);
         assert.equal(item.status, 'active');
       }
       assert.ok(!JSON.stringify(res.body).includes('agent-b-1'));
@@ -201,7 +201,7 @@ test('persistent roster adapter serves the same stored agents after a new route 
     try {
       const response = await srv.call('GET', WORKFORCE_AGENTS_PATH, ADMIN_A);
       assert.equal(response.status, 200);
-      assert.deepEqual(response.body.items, [{ id:'persisted-agent', roleId:'appointment-reminder', status:'paused', name:'persisted-agent' }]);
+      assert.deepEqual(response.body.items, [{ id:'persisted-agent', roleId:'appointment-reminder', status:'paused', name:'persisted-agent', teamId:null, autonomy:'assist' }]);
       permitted = false;
       assert.equal((await srv.call('GET', WORKFORCE_AGENTS_PATH, ADMIN_A)).status, 403);
       permitted = true;

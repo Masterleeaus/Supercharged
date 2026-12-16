@@ -217,3 +217,17 @@ test('review inbox returns only the session company items', async () => {
     await srv.close();
   }
 });
+
+test('native owner membership permits coordinator creation while revoked or member access cannot write', async()=>{
+ const { customerAccess }=await import('../../server/routes/core/customer-access.ts');
+ let role='owner',writes=0;
+ const native=customerAccess({async query(sql,values){assert.deepEqual(values,['u-admin-a',CO_A]);return {rows:role?[{role}]:[]};}},true);
+ const srv=await start({roster:{async createAgent(input){writes++;assert.equal(input.companyId,CO_A);assert.equal(input.teamId,'sales');assert.deepEqual(input.permissions,[]);return {ok:true,agent:{...input,status:'active'}};}}},{...guards,requireAdmin:native,requireManager:native});
+ const body={agentId:'sales-team-lead',roleId:'sales-team-lead',teamId:'sales',channels:['chat'],autonomy:'assist',permissions:[],companyId:CO_B};
+ try{
+  assert.equal((await srv.call('POST','/api/workforce/agents',{...ADMIN_A,role:'user'},body)).status,201);
+  role='member';assert.equal((await srv.call('POST','/api/workforce/agents',ADMIN_A,body)).status,403);
+  role=null;assert.equal((await srv.call('POST','/api/workforce/agents',ADMIN_A,body)).status,403);
+  assert.equal(writes,1);
+ }finally{await srv.close();}
+});
