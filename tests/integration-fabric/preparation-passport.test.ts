@@ -48,3 +48,21 @@ test("rejects invalid source byte inputs", () => {
     });
   }
 });
+
+test("rejects shared backing without invoking caller buffer getters", () => {
+  const c = candidate();
+  c.source.sha256 = "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad";
+  const shared = new Uint8Array(new SharedArrayBuffer(3));
+  shared.set([97, 98, 99]);
+  let calls = 0;
+  Object.defineProperty(shared, "buffer", {get(){calls++;return new ArrayBuffer(3);}});
+  assert.deepEqual(verifyPreparationSource(c, shared), {
+    valid:false,errors:["source.bytes"],activationAllowed:false,
+  });
+  const ordinary = new Uint8Array([97, 98, 99]);
+  Object.defineProperty(ordinary, "buffer", {get(){calls++;throw Error("caller getter");}});
+  assert.deepEqual(verifyPreparationSource(c, ordinary), {
+    valid:true,errors:[],activationAllowed:false,
+  });
+  assert.equal(calls,0);
+});
