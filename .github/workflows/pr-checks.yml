@@ -498,6 +498,8 @@ jobs:
       JWT_SECRET: ci-only-placeholder-jwt-secret-not-real
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       # The container refuses to start (fatal, exit 1) unless the database has the migrated schema and the
       # restricted desk_app role. Prepare the throwaway database the same way the boot job does before the
       # container starts, so the smoke test checks the app and not an empty database.
@@ -525,8 +527,22 @@ jobs:
           BOOT_PG_DISPOSABLE: 'true'
           BOOT_PG_URL: ${{ env.DATABASE_URL }}
         run: npm run boot:check
+      # Retain the Docker build and local smoke image. PRs consume the default-branch cache
+      # but never export to it; an absent cache falls back to the normal Dockerfile build.
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@e468171a9de216ec08956ac3ada2f0791b6bd435 # v3.11.1
       - name: Build image
-        run: docker build -t supercharged-ci .
+        uses: docker/build-push-action@263435318d21b8e681c14492fe198d362a7d2c83 # v6.18.0
+        env:
+          DOCKER_BUILD_RECORD_UPLOAD: 'false'
+          DOCKER_BUILD_SUMMARY: 'false'
+        with:
+          context: .
+          tags: supercharged-ci
+          load: true
+          push: false
+          cache-from: type=gha,scope=supercharged-smoke-v1
+          cache-to: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && 'type=gha,scope=supercharged-smoke-v1,mode=max,ignore-error=true' || '' }}
       - name: Start container
         # --network host lets the app reach the postgres service on localhost:5432.
         # Host networking also exposes the app on localhost:5000, so no -p is needed.
