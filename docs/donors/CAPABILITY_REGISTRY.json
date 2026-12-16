@@ -2186,6 +2186,14 @@
           "scope": "Canonical quote totals and linked-job reconciliation in existing quote and booking handoff; full multi-line remains PREPARED",
           "tests": "Baseline 1/6, corrected 6/6; 20/20 retrieved test bodies with V8 shim; PG drift regression committed, full CI/PG pending",
           "remaining": "Independent merge, full CI/PG and mounted browser acceptance; no advanced quote activation"
+        },
+        "multiline_integration": {
+          "pr": 940,
+          "head_sha": "743c65240d6cdf3969a2e3294a5ed3a9755d34cb",
+          "lifecycle": "IMPLEMENTED_CONNECTED_ON_BRANCH",
+          "scope": "Native production calculator + one canonical estimate + authenticated API + existing quote workspace + immutable migration 0065; old donor tests re-export native source",
+          "tests": "35/35 store and historical money test bodies and 6/6 client form bodies in V8 adapted harness. Actual disposable PostgreSQL test committed, not executed here.",
+          "remaining": "Concurrent #878 owns migration runner, journal and schema, must append 0065 after reserved 0064; then full CI/PG and mounted acceptance. Draft; no deployment. Owner explicitly overrides implementation timing. Full Budget/Standard/Premium selection remains additional scope."
         }
       },
       "integration_package_id": "integration.financial-operations",
@@ -2211,7 +2219,9 @@
         ],
         "claimed_at_utc": "2026-12-16T02:24:43.337Z",
         "expires_at_utc": "2026-12-16T05:24:43.337Z",
-        "shared_registration_dependency": 878
+        "shared_registration_dependency": 878,
+        "pr": 940,
+        "head_sha": "743c65240d6cdf3969a2e3294a5ed3a9755d34cb"
       }
     },
     {
