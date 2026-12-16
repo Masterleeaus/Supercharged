@@ -6259,14 +6259,28 @@
       "existing_issue_refs": [
         800,
         788,
-        722
+        722,
+        629,
+        859,
+        920,
+        966,
+        927
       ],
       "status": "PRODUCT_ASSESSMENT_REQUIRED",
       "selection_evidence": "A1 archive inventory, independently computed hashes and manifest/readme inspection; no test execution, licence clearance or integration claim.",
       "dependencies": "Existing Signal #921, Assurance #920, Risk #859, broker #855, native jobs #629/#722 and UI #788. Donor Signal >=1.0 and Command Bus >=1.0 requirements not met by observed historical versions; qualify adapters.",
       "acceptance": "Complete original module inventory and dispositions; native/governed integration, canonical data, actual mounted field workflow and original/adapted tests, tenant isolation and independent review.",
       "release_gate": 473,
-      "fabric_dependency": 864
+      "fabric_dependency": 864,
+      "reconciliation": {
+        "a2_ownership_boundary": {
+          "date": "2026-12-17",
+          "issue": 800,
+          "canonical_boundary": "Capture/inspection/remediation/signoff evidence, not final job completion or policy authority.",
+          "assessment": "Package-level ownership and overlap reviewed; original source assessment and actual production verification pending.",
+          "package_operational": false
+        }
+      }
     },
     {
       "id": "integration.forge",
@@ -6292,13 +6306,23 @@
         489,
         733,
         735,
-        864
+        864,
+        966
       ],
       "status": "PRODUCT_ASSESSMENT_REQUIRED",
       "selection_evidence": "A1 archive SHA256, complete path inventory, manifest/readme inspection and current host tree comparison; original test execution and rights unverified.",
       "acceptance": "Whole source feature disposition, reuse original functional code and tests where feasible, actual production consumers and mounted workflows, canonical authority, tenant isolation, rollback, exact-head CI and independent review.",
       "release_gate": 473,
-      "fabric_dependency": 864
+      "fabric_dependency": 864,
+      "reconciliation": {
+        "a2_ownership_boundary": {
+          "date": "2026-12-17",
+          "issue": 958,
+          "canonical_boundary": "Governed team specification/composition and configuration; native roster and entitlement authority retained.",
+          "assessment": "Package-level ownership and overlap reviewed; original source assessment and actual production verification pending.",
+          "package_operational": false
+        }
+      }
     },
     {
       "id": "integration.maps",
@@ -6331,7 +6355,16 @@
       "selection_evidence": "A1 archive SHA256, complete path inventory, manifest/readme inspection and current host tree comparison; original test execution and rights unverified.",
       "acceptance": "Whole source feature disposition, reuse original functional code and tests where feasible, actual production consumers and mounted workflows, canonical authority, tenant isolation, rollback, exact-head CI and independent review.",
       "release_gate": 473,
-      "fabric_dependency": 864
+      "fabric_dependency": 864,
+      "reconciliation": {
+        "a2_ownership_boundary": {
+          "date": "2026-12-17",
+          "issue": 959,
+          "canonical_boundary": "Geospatial evidence and routing recommendations; not dispatch, acquisition or resource state authority.",
+          "assessment": "Package-level ownership and overlap reviewed; original source assessment and actual production verification pending.",
+          "package_operational": false
+        }
+      }
     },
     {
       "id": "integration.service-commerce",
@@ -6369,13 +6402,25 @@
         356,
         684,
         927,
-        928
+        928,
+        630,
+        792,
+        801
       ],
       "status": "PRODUCT_ASSESSMENT_REQUIRED",
       "selection_evidence": "A1 archive SHA256, complete path inventory, manifest/readme inspection and current host tree comparison; original test execution and rights unverified.",
       "acceptance": "Whole source feature disposition, reuse original functional code and tests where feasible, actual production consumers and mounted workflows, canonical authority, tenant isolation, rollback, exact-head CI and independent review.",
       "release_gate": 473,
-      "fabric_dependency": 864
+      "fabric_dependency": 864,
+      "reconciliation": {
+        "a2_ownership_boundary": {
+          "date": "2026-12-17",
+          "issue": 795,
+          "canonical_boundary": "Service selection and checkout orchestration; native price, booking, payment and stock owners retained; retail disabled.",
+          "assessment": "Package-level ownership and overlap reviewed; original source assessment and actual production verification pending.",
+          "package_operational": false
+        }
+      }
     },
     {
       "id": "integration.reach",
@@ -6428,12 +6473,23 @@
         801,
         318,
         959,
-        489
+        489,
+        705,
+        613
       ],
       "status": "PRODUCT_ASSESSMENT_REQUIRED",
       "acceptance": "Inventory entire donor products and original tests; connect complete approved prospect-to-booking workflow, tenant scoped provider/consent/budget controls, UI, rollback and exact-head CI; no second scheduler, CRM or outreach authority.",
       "release_gate": 473,
-      "fabric_dependency": 864
+      "fabric_dependency": 864,
+      "reconciliation": {
+        "a2_ownership_boundary": {
+          "date": "2026-12-17",
+          "issue": 772,
+          "canonical_boundary": "Campaigns, prospect sourcing and acquisition journeys; native CRM, messaging, scheduler and approved spending retained.",
+          "assessment": "Package-level ownership and overlap reviewed; original source assessment and actual production verification pending.",
+          "package_operational": false
+        }
+      }
     },
     {
       "id": "integration.onboarding",
@@ -6476,13 +6532,24 @@
         631,
         801,
         958,
-        735
+        735,
+        471,
+        931
       ],
       "status": "PRODUCT_ASSESSMENT_REQUIRED",
       "selection_evidence": "A1 independently hashed archive, full file inventory and manifest inspection, current host tree compared; no original tests run or licensing clearance.",
       "acceptance": "Whole-product feature disposition, original source/tests where feasible, real mounted canonical workflow, tenant/security tests, rollback, exact-head CI and independent review.",
       "release_gate": 473,
-      "fabric_dependency": 864
+      "fabric_dependency": 864,
+      "reconciliation": {
+        "a2_ownership_boundary": {
+          "date": "2026-12-17",
+          "issue": 733,
+          "canonical_boundary": "Business provisioning and journey workflow; native identity and 2–3 screen MVP startup preserved.",
+          "assessment": "Package-level ownership and overlap reviewed; original source assessment and actual production verification pending.",
+          "package_operational": false
+        }
+      }
     },
     {
       "id": "integration.governance",
@@ -6521,7 +6588,16 @@
       "selection_evidence": "A1 independently hashed archive, full file inventory and manifest inspection, current host tree compared; no original tests run or licensing clearance.",
       "acceptance": "Whole-product feature disposition, original source/tests where feasible, real mounted canonical workflow, tenant/security tests, rollback, exact-head CI and independent review.",
       "release_gate": 473,
-      "fabric_dependency": 864
+      "fabric_dependency": 864,
+      "reconciliation": {
+        "a2_ownership_boundary": {
+          "date": "2026-12-17",
+          "issue": 966,
+          "canonical_boundary": "Human oversight/read projections and guardrail change requests; canonical policy and approval writers retained.",
+          "assessment": "Package-level ownership and overlap reviewed; original source assessment and actual production verification pending.",
+          "package_operational": false
+        }
+      }
     },
     {
       "id": "integration.prime",
@@ -6555,13 +6631,24 @@
         858,
         864,
         489,
-        931
+        931,
+        860,
+        861
       ],
       "status": "PRODUCT_ASSESSMENT_REQUIRED",
       "selection_evidence": "A1 local archive SHA256, full file path inventory and actual manifest inspection; existing host tree and owning issues compared. No tests run or rights clearance.",
       "acceptance": "Complete feature disposition, original source and tests where compatible, production callers and mounted workflows, canonical identity/data/approval, tenant isolation and rollback, exact-head CI and independent review.",
       "release_gate": 473,
-      "fabric_dependency": 864
+      "fabric_dependency": 864,
+      "reconciliation": {
+        "a2_ownership_boundary": {
+          "date": "2026-12-17",
+          "issue": 851,
+          "canonical_boundary": "Mission intent/delegation/checkpoints over shared Universal Runtime; infrastructure remains common to all packages, not Prime-exclusive.",
+          "assessment": "Package-level ownership and overlap reviewed; original source assessment and actual production verification pending.",
+          "package_operational": false
+        }
+      }
     },
     {
       "id": "integration.mcp",
@@ -6590,13 +6677,24 @@
         855,
         864,
         735,
-        966
+        966,
+        704,
+        476
       ],
       "status": "PRODUCT_ASSESSMENT_REQUIRED",
       "selection_evidence": "A1 local archive SHA256, full file path inventory and actual manifest inspection; existing host tree and owning issues compared. No tests run or rights clearance.",
       "acceptance": "Complete feature disposition, original source and tests where compatible, production callers and mounted workflows, canonical identity/data/approval, tenant isolation and rollback, exact-head CI and independent review.",
       "release_gate": 473,
-      "fabric_dependency": 864
+      "fabric_dependency": 864,
+      "reconciliation": {
+        "a2_ownership_boundary": {
+          "date": "2026-12-17",
+          "issue": 364,
+          "canonical_boundary": "Tool catalogue and scoped invocation, separate external client slice #704; privileged developer operations excluded from tenant surface.",
+          "assessment": "Package-level ownership and overlap reviewed; original source assessment and actual production verification pending.",
+          "package_operational": false
+        }
+      }
     }
   ]
 }
