@@ -3817,6 +3817,35 @@ export const jobCostAssessments = pgTable("job_cost_assessments", {
   jobCostAssessmentJobFk: foreignKey({columns: [t.companyId, t.workOrderId], foreignColumns: [workOrders.companyId, workOrders.id]}).onDelete("restrict"),
 }));
 
+// #706: canonical human-reviewed credentials and job-specific requirements.
+export const workforceJobRequirements = pgTable("workforce_job_requirements", {
+  companyId: uuid("company_id").notNull().references(() => companies.id, { onDelete: "restrict" }),
+  workOrderId: uuid("work_order_id").notNull(),
+  skillCode: text("skill_code").notNull(),
+  required: boolean("required").notNull().default(true),
+  version: integer("version").notNull().default(1),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+}, (t) => ({
+  jobSkillPk: primaryKey({ columns: [t.companyId, t.workOrderId, t.skillCode] }),
+  jobSkillJobFk: foreignKey({ columns: [t.companyId, t.workOrderId], foreignColumns: [workOrders.companyId, workOrders.id] }).onDelete("restrict"),
+}));
+
+export const workforceStaffCredentials = pgTable("workforce_staff_credentials", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  companyId: uuid("company_id").notNull().references(() => companies.id, { onDelete: "restrict" }),
+  staffUserId: uuid("staff_user_id").notNull(),
+  skillCode: text("skill_code").notNull(),
+  evidenceRef: text("evidence_ref").notNull(),
+  verifiedBy: text("verified_by").notNull(),
+  verifiedAt: timestamp("verified_at", { withTimezone: true }).notNull().defaultNow(),
+  expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+  revokedAt: timestamp("revoked_at", { withTimezone: true }),
+  revokedBy: text("revoked_by"),
+}, (t) => ({
+  credentialEvidenceUnique: unique().on(t.companyId, t.staffUserId, t.skillCode, t.evidenceRef),
+  credentialLookup: index("workforce_staff_credentials_lookup").on(t.companyId, t.staffUserId, t.skillCode, t.expiresAt).where(sql`${t.revokedAt} IS NULL`),
+}));
+
 export const visits = pgTable("visits", {
   id: wfId(),
   companyId: wfCompany(),
