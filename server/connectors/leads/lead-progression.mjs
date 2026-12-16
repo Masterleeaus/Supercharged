@@ -22,6 +22,12 @@ export function parseLeadProgression(value) {
   if (!validId(result.operationId) || !validRevision(result.expectedRevision) || !targets.has(result.target) || typeof result.reason !== 'string' || !result.reason.trim() || result.reason.length > 1000) fail('invalid_transition');
   return { ...result, operationId: result.operationId.toLowerCase(), reason: result.reason.trim() };
 }
+/** Existing canonical membership authority, for both list and mutation. */
+export async function requireLeadManager(db, companyId, actorId) {
+  if (!validId(companyId) || typeof actorId !== 'string' || !actorId.trim() || actorId.length > 255) fail('forbidden');
+  const auth = (await db.query(`SELECT current_setting('app.company_id',true) AS tenant, public.business_actor_role($1,$2) AS role`, [companyId,actorId])).rows;
+  if (auth.length !== 1 || auth[0].tenant !== companyId || !['owner','admin'].includes(auth[0].role)) fail('forbidden');
+}
 const digest = parts => createHash('sha256').update(JSON.stringify(parts)).digest('hex');
 /** Must run on the existing withTenant pinned transaction; verifies native membership again.
  * The lead and receipt commit atomically. Same operation ID + input replays; changed input conflicts. */
@@ -29,8 +35,7 @@ export async function transitionIntakeLead(db, companyId, actorId, leadId, input
   if (!validId(companyId) || !validId(leadId) || typeof actorId !== 'string' || !actorId.trim() || actorId.length > 255) fail('invalid_transition');
   companyId = companyId.toLowerCase(); leadId = leadId.toLowerCase();
   const event = parseLeadProgression(input);
-  const auth = (await db.query(`SELECT current_setting('app.company_id',true) AS tenant, public.business_actor_role($1,$2) AS role`, [companyId,actorId])).rows;
-  if (auth.length !== 1 || auth[0].tenant !== companyId || !['owner','admin'].includes(auth[0].role)) fail('forbidden');
+  await requireLeadManager(db, companyId, actorId);
   const hash = digest([companyId,leadId,actorId,event.expectedRevision,event.target,event.reason]);
   await db.query('SELECT pg_advisory_xact_lock(hashtextextended($1,0))',[companyId+':intake-lead:'+event.operationId]);
   const current = (await db.query(`SELECT lifecycle_state AS state,lifecycle_revision AS revision FROM public.intake_leads WHERE company_id=$1 AND id=$2 FOR UPDATE`,[companyId,leadId])).rows;
