@@ -353,6 +353,8 @@ export function composeWorkforceRuntime(deps: WorkforceRuntimeDeps): WorkforceRu
       notifyFinished(company,runId,ended);
       if (!ended.ok) return ended;
       if (result.ok === false) return { ok:false,reason:result.reason,run:ended.run };
+      // A membership or entitlement change during final settlement must not deliver the draft.
+      if (actorId !== undefined && !(await allowed(ended.run))) return { ok:false,reason:'model_authorization_denied',run:ended.run };
       return { ok:true,run:ended.run,detail:{draft:result.text,usage:result.usage} };
     } catch {
       // A lost commit response or a competing run change cannot authorize replay

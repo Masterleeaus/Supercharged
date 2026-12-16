@@ -26,7 +26,7 @@ export function registerAssistantReadRoutes(app: Express, deps: { authenticate: 
         system:'You are a service-business writing assistant. Produce a draft from the supplied text only. Do not claim access to business records, invent facts, or imply any action was performed. Return plain text; ask for missing details where necessary.',
         prompt:text.trim(),maxOutputTokens:256,
       });
-      if (!result.ok) return res.status(result.reason === 'model_authorization_denied' ? 403 : 503).json({ error:'Assistant drafting unavailable' });
+      if (result.ok === false) return res.status(result.reason === 'model_authorization_denied' ? 403 : 503).json({ error:'Assistant drafting unavailable' });
       const draft = result.detail?.draft;
       if (typeof draft !== 'string' || !draft.trim()) return res.status(503).json({ error:'Assistant drafting unavailable' });
       return res.json({data:{kind:'draft',text:draft}});

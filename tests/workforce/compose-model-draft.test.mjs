@@ -162,3 +162,18 @@ test('process-wide runtime binds a reactive draft to current actor and durable r
  const created=(await f.store.listAudit(A,answer.run.id)).find(e=>e.kind==='run.created');
  assert.equal(created.data.modelRequestedBy,'member-a');
 });
+
+test('reactive actor revocation after dispatch suppresses the draft and keeps its settled receipt',async()=>{
+ const f=fixture({companyScope:undefined,actorMode:true,controls:{state:()=>createControlState()}});
+ f.revoke();
+ const result=await f.runtime.draftForActor(A,'member-a',draft);
+ assert.equal(result.ok,false);
+ assert.equal(result.run.status,'failed');
+ assert.equal(result.detail,undefined);
+ assert.equal(f.calls(),1);
+ assert.equal([...f.rows.values()][0].outcome,'success');
+ assert.equal([...f.rows.values()][0].tokens,14n);
+ const next=await f.runtime.draftForActor(A,'member-a',draft);
+ assert.equal(next.reason,'model_authorization_denied');
+ assert.equal(f.calls(),1);
+});
