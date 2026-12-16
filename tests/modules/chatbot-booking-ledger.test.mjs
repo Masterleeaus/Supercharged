@@ -25,11 +25,12 @@ const KEY = 'req-0001-abcdef';
 const USER = 'user:staff-1';
 
 function harness() {
+  let currentTime = NOW;
   const storage = createMemoryBookingStorage();
   const emitted = [];
   const events = { emit: async (companyId, event) => void emitted.push({ companyId, event }) };
-  const service = createBookingService({ storage, now: () => NOW, enabled: true, events });
-  return { storage, service, emitted };
+  const service = createBookingService({ storage, now: () => currentTime, enabled: true, events });
+  return { storage, service, emitted, setTime: (value) => { currentTime = new Date(value); } };
 }
 
 async function calendar(service, companyId = CO_A) {
@@ -76,6 +77,27 @@ test('the same create key and request returns the first booking without a second
   assert.equal(h.emitted.length, events);
   const all = await h.service.listAppointments(CO_A, cal.id, { from: '2026-12-14T00:00:00Z', to: '2026-12-16T00:00:00Z' });
   assert.equal(all.length, 1);
+});
+
+test('late connected create retry returns the committed receipt without revalidating the old slot', async () => {
+  const h = harness();
+  const cal = await calendar(h.service);
+  const request = body(cal.id, T1);
+  const opts = { idempotencyKey: KEY, actor: 'frontdesk:site-1' };
+  const first = await h.service.book(CO_A, request, opts);
+  const events = h.emitted.length;
+  h.setTime(T2);
+  // Simulate a changed/unavailable calendar; a committed request must not re-read it.
+  h.storage.findCalendar = async () => { throw new Error('calendar changed'); };
+  const again = await h.service.book(CO_A, request, opts);
+  assert.equal(again.id, first.id);
+  assert.equal(again.priceCents, first.priceCents);
+  assert.equal(h.emitted.length, events);
+  await rejectsStatus(h.service.book(CO_A, { ...request, customer_name: 'Changed' }, opts), 409);
+  await rejectsStatus(h.service.book(CO_A, request, { ...opts, idempotencyKey: 'req-new-abcdef' }), 422);
+  await rejectsStatus(h.service.book(CO_A, request, { ...opts, actor: 'frontdesk:site-2' }), 422);
+  await rejectsStatus(h.service.book(CO_B, request, opts), 422);
+  await rejectsStatus(h.service.book(CO_A, request), 422);
 });
 
 test('the same create key with a different request is refused with 409', async () => {
@@ -222,6 +244,12 @@ test('HTTP: a repeated POST with the same Idempotency-Key returns the same booki
     assert.equal((await s.call('POST', '/bookings', { body: NEW, key: KEY, user: 'staff-2' })).status, 409);
     // Same key and user with a different body is refused.
     assert.equal((await s.call('POST', '/bookings', { body: { ...NEW, startsAt: T2, endsAt: T3 }, key: KEY })).status, 409);
+    // A client that lost its original response can retry after the slot begins.
+    s.setTime(T3);
+    const late = await s.call('POST', '/bookings', { body: NEW, key: KEY });
+    assert.equal(late.status, 201);
+    assert.equal(late.json.id, first.json.id);
+    assert.equal((await s.call('POST', '/bookings', { body: NEW, key: 'req-new-abcdef' })).status, 422);
   } finally {
     await s.close();
   }
