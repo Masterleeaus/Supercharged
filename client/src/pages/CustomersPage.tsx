@@ -15,9 +15,11 @@ import {
 } from "@/lib/customer-directory";
 
 type CompanyList = { activeCompanyId: string | null; companies: Array<{ id: string; name: string | null; role: string | null }> };
-async function read<T>(path: string): Promise<T> {
-  const response = await apiRequest("GET", path);
-  return response.json() as Promise<T>;
+async function read<T>(path: string, scope?: {expectedCompanyId:string;expectedActorId:string}): Promise<T> {
+  const response = await apiRequest("GET", path, undefined, scope);
+  const data = await response.json() as T;
+  if(scope)checkedWorkspaceAuthorization(AuthStorage.getAuthHeader(),scope.expectedCompanyId,scope.expectedActorId);
+  return data;
 }
 function ErrorNotice({ error }: { error: unknown }) {
   if (!error) return null;
@@ -154,19 +156,24 @@ function Directory({ companyId, role, actorId }: { companyId: string; role: stri
   const [propertyEditor, setPropertyEditor] = useState<"new" | Property | null>(null);
   const [confirm, setConfirm] = useState<{ label: string; change: Change } | null>(null);
   const key = ["customer-directory", companyId, actorId] as const;
-  const list = useQuery({ queryKey: [...key, "list", search], queryFn: async () => scopedRows((await read<{ data: Customer[] }>(customerSearchPath(search))).data, companyId), retry: false });
+  const scope={expectedCompanyId:companyId,expectedActorId:actorId};
+  const list = useQuery({ queryKey: [...key, "list", search], queryFn: async () => scopedRows((await read<{ data: Customer[] }>(customerSearchPath(search),scope)).data, companyId), retry: false });
   const detail = useQuery({
     queryKey: [...key, "detail", selected], enabled: selected !== null, retry: false,
     queryFn: async () => {
       if (!selected) throw new Error("Select a customer");
-      const { data } = await read<{ data: CustomerDetail & { rebookingEnabled?: boolean } }>(customerPath(selected));
+      const { data } = await read<{ data: CustomerDetail & { rebookingEnabled?: boolean } }>(customerPath(selected),scope);
       scopedRows([data], companyId);
       if (data.id !== selected || scopedRows(data.properties, companyId).some(p => p.clientId !== selected)) throw new Error("Customer changed. Reload the workspace.");
       return data;
     },
   });
   const change = useMutation({
-    mutationFn: async (op: Change) => (await apiRequest(op.method, op.path, op.body, { expectedCompanyId: companyId })).json() as Promise<{ data?: unknown }>,
+    mutationFn: async (op: Change) => {
+      const result=await(await apiRequest(op.method,op.path,op.body,scope)).json() as {data?:unknown};
+      checkedWorkspaceAuthorization(AuthStorage.getAuthHeader(),companyId,actorId);
+      return result;
+    },
     onSuccess: async (result, op) => {
       op.after?.(result.data);
       setCustomerEditor(null); setPropertyEditor(null); setConfirm(null);
