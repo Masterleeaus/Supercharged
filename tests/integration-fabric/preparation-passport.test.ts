@@ -21,7 +21,7 @@ test("rejects custom iterators without invoking them",()=>{
   const c=candidate(); let invoked=false;
   Object.defineProperty(c.permissions,Symbol.iterator,{value:function*(){invoked=true;yield "finance.read";}});
   assert.equal(validatePreparationPassport(c).valid,false); assert.equal(invoked,false);
-  const d=candidate(); Object.defineProperty(d.dependencies,Symbol.iterator,{value:function*(){invoked=true;}});
+  const d=candidate(); Object.defineProperty(d.dependencies,Symbol.iterator,{value:function*(){invoked=true; yield* []; }});
   assert.equal(validatePreparationPassport(d).valid,false); assert.equal(invoked,false);
 });
 test("rejects changing digest accessor without invoking it",()=>{
@@ -37,4 +37,14 @@ test("rejects proxies, custom prototypes and extra array properties",()=>{
   assert.equal(validatePreparationPassport(c).valid,false);
   const d=candidate(); Object.defineProperty(d.permissions,"extra",{value:1,enumerable:true});
   assert.equal(validatePreparationPassport(d).valid,false);
+});
+
+test("rejects invalid source byte inputs", () => {
+  const transferred = new Uint8Array([1, 2]);
+  structuredClone(transferred.buffer, { transfer: [transferred.buffer] });
+  for (const input of [null, [1, 2], new Uint16Array([1, 2]), transferred]) {
+    assert.deepEqual(verifyPreparationSource(candidate(), input), {
+      valid: false, errors: ["source.bytes"], activationAllowed: false,
+    });
+  }
 });

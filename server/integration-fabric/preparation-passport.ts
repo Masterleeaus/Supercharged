@@ -1,4 +1,5 @@
 import { snapshotPlainData } from "./plain-data.ts";
+import { types } from "node:util";
 import { createHash } from "node:crypto";
 // Offline candidate evidence only. Never authorizes installation or execution.
 export type PreparationPassport = {
@@ -59,8 +60,14 @@ export function verifyPreparationSource(input: unknown, bytes: unknown): { valid
   if (!snapshot.ok) return {valid:false,errors:["passport.shape"],activationAllowed:false};
   const validation = validateSnapshot(snapshot.value);
   if (!validation.valid) return validation;
-  if (!(bytes instanceof Uint8Array)) return {valid:false,errors:["source.bytes"],activationAllowed:false};
+  if (!types.isUint8Array(bytes)) return {valid:false,errors:["source.bytes"],activationAllowed:false};
   const expected = (snapshot.value as PreparationPassport).source.sha256;
-  const actual = createHash("sha256").update(bytes).digest("hex");
+  let source: Uint8Array;
+  try {
+    source = new Uint8Array(bytes);
+  } catch {
+    return {valid:false,errors:["source.bytes"],activationAllowed:false};
+  }
+  const actual = createHash("sha256").update(source).digest("hex");
   return actual === expected ? validation : {valid:false,errors:["source.digestMismatch"],activationAllowed:false};
 }
