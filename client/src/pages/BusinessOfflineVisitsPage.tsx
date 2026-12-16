@@ -54,8 +54,16 @@ export default function BusinessOfflineVisitsPage(){
  };
  async function request(s:Scope,g:number,method:string,path:string,body?:unknown){
   authorize(s,g);
-  const res=await apiRequest(method,path,body,{expectedCompanyId:s.companyId,expectedActorId:s.actorId});
-  authorize(s,g);const result=await res.json();authorize(s,g);return result.data;
+  try{
+   const res=await apiRequest(method,path,body,{expectedCompanyId:s.companyId,expectedActorId:s.actorId});
+   authorize(s,g);const result=await res.json();authorize(s,g);return result.data;
+  }catch(e){
+   const status=(e as {status?:number}|null)?.status;
+   if(epoch.current===g&&(status===401||status===403||(status===404&&path===offlineVisitPath))){
+    lock();setError("Server access is no longer available. The encrypted vault is locked.");
+   }
+   throw e;
+  }
  }
  async function reloadVisits(s:Scope,g:number){
   const data=await request(s,g,"GET",offlineVisitPath);
@@ -94,7 +102,7 @@ export default function BusinessOfflineVisitsPage(){
    <Input aria-label="Device recovery key" type="password" autoComplete="off" value={secret} onChange={e=>setSecret(e.target.value)} disabled={busy}/>
    <div className="flex flex-wrap gap-2"><Button disabled={busy||!secret} onClick={()=>void unlock()}>Unlock</Button>
     <Button variant="outline" disabled={busy} onClick={()=>setSecret(Array.from(crypto.getRandomValues(new Uint8Array(32)),b=>b.toString(16).padStart(2,"0")).join(""))}>Generate new key</Button>
-    <Button variant="outline" disabled={!secret||busy} onClick={()=>{void navigator.clipboard.writeText(secret).catch(e=>setError(message(e)));}}>Copy key securely</Button></div>
+    <Button variant="outline" disabled={!secret||busy} onClick={()=>{if(!navigator.clipboard){setError("Secure clipboard unavailable. Use a private saved recovery key.");return;}void navigator.clipboard.writeText(secret).catch(e=>setError(message(e)));}}>Copy key securely</Button></div>
    <p className="text-xs text-muted-foreground">Generate only for a new vault. Copy the key to a secure password manager before unlocking. Existing entries need their original key.</p>
   </Card>:<>
    <div className="flex flex-wrap gap-2"><Button variant="outline" disabled={busy} onClick={()=>void act((_v,s,g)=>reloadVisits(s,g))}>Refresh assigned visits</Button>
