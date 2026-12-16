@@ -553,14 +553,16 @@
           "tests/donors/support/causal-draft-reconciliation.mjs"
         ],
         "claimed_at_utc": "2026-12-16T00:14:52.143Z",
-        "expires_at_utc": "2026-12-16T03:14:52.143Z"
+        "expires_at_utc": "2026-12-16T03:14:52.143Z",
+        "pr": 901,
+        "head_sha": "a4ce89226addcfd64d31c87e1f633bcbe01b7caf"
       },
       "issue": 894,
       "related_issues": [
         352,
         794
       ],
-      "status": "CLAIMED",
+      "status": "REVIEW",
       "selection": {
         "stage": "PROVISIONAL_A1",
         "priority": "high",
@@ -575,6 +577,12 @@
         "fabric": "Native exception; no verified applicable release",
         "date": "2026-12-16",
         "evidence": "4 original source probes, no full original suite"
+      },
+      "implementation_evidence": {
+        "pr": 901,
+        "head": "a4ce89226addcfd64d31c87e1f633bcbe01b7caf",
+        "tests": "Node 22.16.0 10/10; 10k evaluations 374.33ms; exact remote blobs matched",
+        "scope": "PREPARED only; no production activation; CI and independent review pending"
       }
     },
     {
