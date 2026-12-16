@@ -90,3 +90,46 @@ export function validatedJobVisitPage(value: unknown, companyId: string, jobId: 
       new Set(page.actions).size !== page.actions.length) throw new Error("Visit page unavailable. Reload the job.");
   return page as JobVisitPage;
 }
+
+
+// The same typed operation supplies the request and the expected receipt.
+// HTTP success and a matching tenant alone do not establish a committed change.
+export type JobMutation =
+  | { kind: "job-status"; jobId: string; body: { status: Exclude<JobStatus,"draft"> } }
+  | { kind: "visit-status"; jobId: string; visitId: string; body: ReturnType<typeof visitStatusPayload> }
+  | { kind: "visit-assignment"; jobId: string; visitId: string; body: ReturnType<typeof assignmentPayload> }
+  | { kind: "visit-create"; jobId: string; body: ReturnType<typeof visitInterval> };
+export function jobMutationRequest(op: JobMutation) {
+  switch(op.kind) {
+    case "job-status": return {method:"PATCH" as const,path:jobPath(op.jobId,"status"),body:op.body};
+    case "visit-status": return {method:"PATCH" as const,path:visitPath(op.jobId,op.visitId,"status"),body:op.body};
+    case "visit-assignment": return {method:"PATCH" as const,path:visitPath(op.jobId,op.visitId,"assignment"),body:op.body};
+    case "visit-create": return {method:"POST" as const,path:jobPath(op.jobId,"visits"),body:op.body};
+  }
+}
+const receiptTime = (value: unknown) => typeof value === "string" ? Date.parse(value) : NaN;
+export function verifyJobMutationReceipt(value: unknown, companyId: string, op: JobMutation): void {
+  const fail = () => { throw new Error("Job change could not be confirmed. Check the refreshed records before retrying."); };
+  if (!value || typeof value !== "object" || Array.isArray(value)) return fail();
+  const row = value as Record<string, unknown>;
+  if (row.companyId !== companyId || typeof row.id !== "string" || !UUID.test(row.id)) return fail();
+  if (op.kind === "job-status") {
+    if (row.id !== op.jobId || row.status !== op.body.status ||
+        (op.body.status === "completed" && !Number.isFinite(receiptTime(row.completedAt)))) return fail();
+    return;
+  }
+  if (row.workOrderId !== op.jobId) return fail();
+  if (op.kind === "visit-create") {
+    if (row.status !== "scheduled" || !Number.isFinite(receiptTime(row.scheduledStart)) ||
+        !Number.isFinite(receiptTime(row.scheduledEnd)) || receiptTime(row.scheduledStart) !== receiptTime(op.body.start) ||
+        receiptTime(row.scheduledEnd) !== receiptTime(op.body.end)) return fail();
+    return;
+  }
+  if (row.id !== op.visitId) return fail();
+  if (op.kind === "visit-assignment") {
+    if (row.status !== "scheduled" || row.assignedUserId !== op.body.userId) return fail();
+  } else if (row.status !== op.body.status ||
+      (op.body.status === "arrived" && !Number.isFinite(receiptTime(row.arrivedAt))) ||
+      (op.body.status === "completed" && (!op.body.completionNote || row.techNotes !== op.body.completionNote ||
+        !Number.isFinite(receiptTime(row.completedAt))))) return fail();
+}
