@@ -1058,12 +1058,29 @@
       },
       "selected_canonical_implementation": "Native transition evidence fixture and mapping to #779 authoritative lifecycle; no CRM writer.",
       "assigned_agent": "IMP-595186eb-0073-4d3f-be15-d24b725f5126",
-      "exclusive_claim": null,
+      "exclusive_claim": {
+        "agent": "IMP-595186eb-0073-4d3f-be15-d24b725f5126",
+        "issue": 869,
+        "branch": "imp-595186eb/869-lead-progression",
+        "paths": [
+          "server/connectors/leads/lead-progression.mjs",
+          "server/connectors/leads/intake-lead-pg.ts",
+          "server/connectors/leads/intake-lead-store.ts",
+          "server/connectors/bridge/routes.ts",
+          "client/src/lib/lead-inbox-api.ts",
+          "client/src/pages/LeadInboxPage.tsx",
+          "migrations/0066_intake_lead_progression.sql",
+          "migrations/0066_intake_lead_progression.down.sql",
+          "tests/modules/intake-lead-progression.test.mjs"
+        ],
+        "claimed_at_utc": "2026-12-16T02:30:39.792Z",
+        "expires_at_utc": "2026-12-16T05:30:39.795Z"
+      },
       "issue": 869,
       "related_issues": [
         772
       ],
-      "status": "MERGED",
+      "status": "CLAIMED",
       "selection": {
         "stage": "PROVISIONAL_A1",
         "priority": "high",
