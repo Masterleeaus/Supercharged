@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readJobRequirements,setJobRequirement,readStaffCredentials,issueStaffCredential,revokeStaffCredential} from '../../server/workforce/courses/store/competency-store.mjs';
+import {businessHandler} from '../../server/modules/business/business-http.mjs';
 import {isUnchangedBusinessRow} from '../../server/modules/business/business-mutation-result.mjs';
 const uid=n=>`00000000-0000-4000-8000-${String(n).padStart(12,'0')}`;
 const co=uid(1),j=uid(2),staff=uid(3),id=uid(4),actor='reviewer';
@@ -59,4 +60,16 @@ test('bounded read projections do not infer credentials from learner progress',a
  assert.match(b.calls[0].sql,/LIMIT 100 OFFSET/);assert.deepEqual(b.calls[0].args,[co,staff,100]);
  assert.equal(await readJobRequirements(fake([[]]),co,j),null);
  await assert.rejects(readStaffCredentials(fake([]),co,staff,1),TypeError);
+});
+
+test('canonical business HTTP maps competency refusal without disclosing credential details',async()=>{
+ for(const role of ['owner','member']){
+  const res={code:0,body:null,status(n){this.code=n;return this;},json(v){this.body=v;return this;}};
+  const c=fake([[{role}]]);let ran=false;
+  await businessHandler({transact:async(company,fn)=>{assert.equal(company,co);return fn(c);},parse:()=>({}),
+   run:async()=>{ran=true;throw Object.assign(Error('Verified competency required for assignment or visit start'),{code:'23514'});},
+   action:'business.visit.assign',resource:data=>data.id})({user:{id:actor,companyId:co}},res);
+  assert.equal(res.code,role==='owner'?409:403);assert.equal(ran,role==='owner');assert.equal(c.calls.length,1);
+  if(role==='owner')assert.equal(res.body.code,'STAFF_COMPETENCY_REQUIRED');
+ }
 });
