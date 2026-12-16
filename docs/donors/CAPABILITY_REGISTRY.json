@@ -2607,13 +2607,15 @@
           "tests/donors/support/offline-restart-evidence.mjs"
         ],
         "claimed_at_utc": "2026-12-16T00:55:33.168Z",
-        "expires_at_utc": "2026-12-16T03:55:33.168Z"
+        "expires_at_utc": "2026-12-16T03:55:33.168Z",
+        "pr": 913,
+        "head_sha": "afef66c0de7509663fb1f655edadd2c08fb8b5ce"
       },
       "issue": 893,
       "related_issues": [
         794
       ],
-      "status": "CLAIMED",
+      "status": "REVIEW",
       "selection": {
         "stage": "PROVISIONAL_A1",
         "priority": "high",
@@ -2629,6 +2631,12 @@
         "fabric": "Native exception; no verified applicable release",
         "date": "2026-12-16",
         "evidence": "Reviewed original modules; 4 direct checkpoint/continuation probes; historical suite build not run"
+      },
+      "implementation_evidence": {
+        "pr": 913,
+        "head": "afef66c0de7509663fb1f655edadd2c08fb8b5ce",
+        "tests": "Node 22.16.0 10/10; 10k 179.54ms; both exact remote blobs matched",
+        "scope": "PREPARED only; synthetic CAS model, CI/review pending; no activation"
       }
     },
     {
@@ -2740,13 +2748,15 @@
           "tests/donors/support/offline-restart-evidence.mjs"
         ],
         "claimed_at_utc": "2026-12-16T00:55:33.168Z",
-        "expires_at_utc": "2026-12-16T03:55:33.168Z"
+        "expires_at_utc": "2026-12-16T03:55:33.168Z",
+        "pr": 913,
+        "head_sha": "afef66c0de7509663fb1f655edadd2c08fb8b5ce"
       },
       "issue": 893,
       "related_issues": [
         794
       ],
-      "status": "CLAIMED",
+      "status": "REVIEW",
       "selection": {
         "stage": "PROVISIONAL_A1",
         "priority": "high",
@@ -2762,6 +2772,12 @@
         "fabric": "Native exception; no verified applicable release",
         "date": "2026-12-16",
         "evidence": "Reviewed original modules; 4 direct checkpoint/continuation probes; historical suite build not run"
+      },
+      "implementation_evidence": {
+        "pr": 913,
+        "head": "afef66c0de7509663fb1f655edadd2c08fb8b5ce",
+        "tests": "Node 22.16.0 10/10; 10k 179.54ms; both exact remote blobs matched",
+        "scope": "PREPARED only; synthetic CAS model, CI/review pending; no activation"
       }
     },
     {
