@@ -599,7 +599,8 @@
         "issue_state": "closed",
         "maturity_level": 4
       },
-      "integration_package_id": "integration.mobile-workspace"
+      "integration_package_id": "integration.mobile-workspace",
+      "integration_package_issue": 788
     },
     {
       "id": "offline.conflict-retry-policy",
@@ -726,7 +727,8 @@
         "retrospective_acceptance_plan": "https://github.com/Masterleeaus/Supercharged/issues/794#issuecomment-7754250123",
         "consolidation": "Actual main outbox/sync/crypto exact blobs executed, synthetic memory store and fetch: 3/3 gap reproductions (uncertain requeue, receiptless success, stranded syncing); no mounted verification; #893/#894 consolidation"
       },
-      "integration_package_id": "integration.mobile-workspace"
+      "integration_package_id": "integration.mobile-workspace",
+      "integration_package_issue": 788
     },
     {
       "id": "offline.tab-lease",
@@ -775,7 +777,8 @@
         "date": "2026-12-16",
         "evidence": "Process-local lease cannot enforce cross-tab exclusion"
       },
-      "integration_package_id": "integration.mobile-workspace"
+      "integration_package_id": "integration.mobile-workspace",
+      "integration_package_issue": 788
     },
     {
       "id": "workforce.recovery-fencing",
@@ -837,7 +840,8 @@
         "fabric": "Native exception; no verified applicable Fabric tool",
         "date": "2026-12-16"
       },
-      "integration_package_id": "integration.workforce-operations"
+      "integration_package_id": "integration.workforce-operations",
+      "integration_package_issue": 706
     },
     {
       "id": "workforce.dispatch.recommendation",
@@ -935,7 +939,8 @@
         },
         "acceptance_plan": "After #473 GO, reuse job-visit-store assignment transaction and booking availability; project tenant+job+revision-bound skill, capacity and conflict evidence from #631/#630, reject stale or missing data, provide ranked candidates to existing assignment consumer, require explicit permission/approval and recheck on write. Verify two-company denial, overlapping visits, stale revision, changed skills/capacity and selected assignment in actual workspace."
       },
-      "integration_package_id": "integration.workforce-operations"
+      "integration_package_id": "integration.workforce-operations",
+      "integration_package_issue": 706
     },
     {
       "id": "customer.rebooking.opportunity",
@@ -1002,7 +1007,8 @@
         ]
       },
       "lifecycle_state": "PREPARED",
-      "integration_package_id": "integration.customer-growth"
+      "integration_package_id": "integration.customer-growth",
+      "integration_package_issue": 801
     },
     {
       "id": "commercial.lead-opportunity.lifecycle",
@@ -1070,7 +1076,8 @@
         ]
       },
       "lifecycle_state": "PREPARED",
-      "integration_package_id": "integration.customer-growth"
+      "integration_package_id": "integration.customer-growth",
+      "integration_package_issue": 801
     },
     {
       "id": "interface.wizard.presentation",
@@ -1110,7 +1117,8 @@
         "next": "A2 reconcile within product package; retain existing issue/claim; do not open standalone micro-capability issue by default.",
         "delivery_unit": "product_package"
       },
-      "integration_package_id": "integration.mobile-workspace"
+      "integration_package_id": "integration.mobile-workspace",
+      "integration_package_issue": 788
     },
     {
       "id": "commercial.call-lead.qualification",
@@ -1233,7 +1241,8 @@
           "scope": "existing bounded process-local replay guard; no durable receipt claim"
         }
       },
-      "integration_package_id": "integration.customer-growth"
+      "integration_package_id": "integration.customer-growth",
+      "integration_package_issue": 801
     },
     {
       "id": "commercial.invoice-payment.evidence",
@@ -1335,7 +1344,8 @@
           }
         ]
       },
-      "integration_package_id": "integration.financial-operations"
+      "integration_package_id": "integration.financial-operations",
+      "integration_package_issue": 927
     },
     {
       "id": "interface.template.runtime",
@@ -1375,7 +1385,8 @@
         "next": "A2 reconcile within product package; retain existing issue/claim; do not open standalone micro-capability issue by default.",
         "delivery_unit": "product_package"
       },
-      "integration_package_id": "integration.mobile-workspace"
+      "integration_package_id": "integration.mobile-workspace",
+      "integration_package_issue": 788
     },
     {
       "id": "customer.care.triage",
@@ -1465,7 +1476,8 @@
         "consumers": "planned #720 V15 / complaint-triage; none connected from fixture",
         "review_gate": "Actual outreach must wait during verified human takeover/contact restrictions; neutral eligibility is not send authority; resolve #720/#801 contract and test actual consumer."
       },
-      "integration_package_id": "integration.customer-growth"
+      "integration_package_id": "integration.customer-growth",
+      "integration_package_issue": 801
     },
     {
       "id": "customer.review.eligibility",
@@ -1563,7 +1575,8 @@
         },
         "review_gate": "Actual outreach must wait during verified human takeover/contact restrictions; neutral eligibility is not send authority; resolve #720/#801 contract and test actual consumer."
       },
-      "integration_package_id": "integration.customer-growth"
+      "integration_package_id": "integration.customer-growth",
+      "integration_package_issue": 801
     },
     {
       "id": "workforce.assignment.skill-capacity",
@@ -1616,7 +1629,8 @@
         "date": "2026-12-16",
         "evidence": "14 original scheduling tests passed; actual alternative source reviewed"
       },
-      "integration_package_id": "integration.workforce-operations"
+      "integration_package_id": "integration.workforce-operations",
+      "integration_package_issue": 706
     },
     {
       "id": "workforce.schedule.recurrence",
@@ -1719,7 +1733,8 @@
         },
         "acceptance_plan": "After #473 GO, #706/#630 define service-agreement version, local-time/exception policies and occurrence receipts. Reuse local-time.ts and schedule-slots.ts with canonical agreement persistence, existing booking/availability consumer and transactional idempotent occurrence creation. Verify DST gaps/folds, month-end, move/cancel, retry, same-day collisions, overlapping bookings, tenant/permission denial and actual scheduling workspace."
       },
-      "integration_package_id": "integration.workforce-operations"
+      "integration_package_id": "integration.workforce-operations",
+      "integration_package_issue": 706
     },
     {
       "id": "workforce.skill.evidence",
@@ -1796,7 +1811,8 @@
         "retrospective_acceptance_plan": "https://github.com/Masterleeaus/Supercharged/issues/883#issuecomment-7754252405",
         "consolidation": "Consolidate with #871 dispatch; course progress not credential; verified expiry/revocation evidence and mounted authorization outstanding"
       },
-      "integration_package_id": "integration.workforce-operations"
+      "integration_package_id": "integration.workforce-operations",
+      "integration_package_issue": 706
     },
     {
       "id": "commercial.invoice.correction",
@@ -1899,7 +1915,8 @@
         },
         "acceptance_plan": "After #473 GO, #723 V18/V19 and #356/#337 define verified provider receipt/dispute and approval evidence. Extend invoice-lifecycle and service-invoice-store, preserve canonical ledger and #613 reminder; wire Finance team/workspace only through authorized existing services. Verify receipt conflict/duplicate/uncertain outcome, cross-tenant rejection, immutable invoice corrections, approval denial, refund/correction policy, mounted workflow. #897 only repairs a lower-bound inconsistency in existing MVP replay."
       },
-      "integration_package_id": "integration.financial-operations"
+      "integration_package_id": "integration.financial-operations",
+      "integration_package_issue": 927
     },
     {
       "id": "commercial.payment.monitoring",
@@ -2002,7 +2019,8 @@
         },
         "acceptance_plan": "After #473 GO, #723 V18/V19 and #356/#337 define verified provider receipt/dispute and approval evidence. Extend invoice-lifecycle and service-invoice-store, preserve canonical ledger and #613 reminder; wire Finance team/workspace only through authorized existing services. Verify receipt conflict/duplicate/uncertain outcome, cross-tenant rejection, immutable invoice corrections, approval denial, refund/correction policy, mounted workflow. #897 only repairs a lower-bound inconsistency in existing MVP replay."
       },
-      "integration_package_id": "integration.financial-operations"
+      "integration_package_id": "integration.financial-operations",
+      "integration_package_issue": 927
     },
     {
       "id": "commercial.money.exact-calculation",
@@ -2129,7 +2147,8 @@
           "remaining": "Independent merge, full CI/PG and mounted browser acceptance; no advanced quote activation"
         }
       },
-      "integration_package_id": "integration.financial-operations"
+      "integration_package_id": "integration.financial-operations",
+      "integration_package_issue": 927
     },
     {
       "id": "workforce.decision-rights.projection",
@@ -2173,7 +2192,8 @@
         "next": "A2 reconcile within product package; retain existing issue/claim; do not open standalone micro-capability issue by default.",
         "delivery_unit": "product_package"
       },
-      "integration_package_id": "integration.workforce-operations"
+      "integration_package_id": "integration.workforce-operations",
+      "integration_package_issue": 706
     },
     {
       "id": "commercial.job.cost-variance",
@@ -2246,7 +2266,8 @@
         "retrospective_acceptance_plan": "https://github.com/Masterleeaus/Supercharged/issues/878#issuecomment-7754251536",
         "consolidation": "Consolidate canonical receipt and pricing contracts with #876/#877 and #859; existing Finance Administration/job workspace planned only"
       },
-      "integration_package_id": "integration.financial-operations"
+      "integration_package_id": "integration.financial-operations",
+      "integration_package_issue": 927
     },
     {
       "id": "commercial.job.material-suggestions",
@@ -2287,7 +2308,8 @@
         "next": "A2 reconcile within product package; retain existing issue/claim; do not open standalone micro-capability issue by default.",
         "delivery_unit": "product_package"
       },
-      "integration_package_id": "integration.inventory-assets"
+      "integration_package_id": "integration.inventory-assets",
+      "integration_package_issue": 928
     },
     {
       "id": "commercial.job.supply-reference",
@@ -2328,7 +2350,8 @@
         "next": "A2 reconcile within product package; retain existing issue/claim; do not open standalone micro-capability issue by default.",
         "delivery_unit": "product_package"
       },
-      "integration_package_id": "integration.inventory-assets"
+      "integration_package_id": "integration.inventory-assets",
+      "integration_package_issue": 928
     },
     {
       "id": "commercial.lead.service-fit",
@@ -2369,7 +2392,8 @@
         "next": "A2 reconcile within product package; retain existing issue/claim; do not open standalone micro-capability issue by default.",
         "delivery_unit": "product_package"
       },
-      "integration_package_id": "integration.customer-growth"
+      "integration_package_id": "integration.customer-growth",
+      "integration_package_issue": 801
     },
     {
       "id": "workforce.job.stale-alert",
@@ -2410,7 +2434,8 @@
         "next": "A2 reconcile within product package; retain existing issue/claim; do not open standalone micro-capability issue by default.",
         "delivery_unit": "product_package"
       },
-      "integration_package_id": "integration.workforce-operations"
+      "integration_package_id": "integration.workforce-operations",
+      "integration_package_issue": 706
     },
     {
       "id": "commercial.booking.stale-review",
@@ -2451,7 +2476,8 @@
         "next": "A2 reconcile within product package; retain existing issue/claim; do not open standalone micro-capability issue by default.",
         "delivery_unit": "product_package"
       },
-      "integration_package_id": "integration.customer-growth"
+      "integration_package_id": "integration.customer-growth",
+      "integration_package_issue": 801
     },
     {
       "id": "events.feed.causal-projection",
@@ -2520,7 +2546,8 @@
         "date": "2026-12-16",
         "evidence": "3 original feed test files passed, 4 additional defects reproduced"
       },
-      "integration_package_id": "integration.signal"
+      "integration_package_id": "integration.signal",
+      "integration_package_issue": 921
     },
     {
       "id": "events.feed.presentation-dedup",
@@ -2576,7 +2603,8 @@
         "date": "2026-12-16",
         "evidence": "3 original feed test files passed, 4 additional defects reproduced"
       },
-      "integration_package_id": "integration.signal"
+      "integration_package_id": "integration.signal",
+      "integration_package_issue": 921
     },
     {
       "id": "events.notification.delivery-replay",
@@ -2632,7 +2660,8 @@
         "date": "2026-12-16",
         "evidence": "Two original fingerprint probes reproduced; full historical suite not run"
       },
-      "integration_package_id": "integration.notifications"
+      "integration_package_id": "integration.notifications",
+      "integration_package_issue": 318
     },
     {
       "id": "events.feed.human-decision-routing",
@@ -2688,7 +2717,8 @@
         "date": "2026-12-16",
         "evidence": "3 original feed test files passed, 4 additional defects reproduced"
       },
-      "integration_package_id": "integration.signal"
+      "integration_package_id": "integration.signal",
+      "integration_package_issue": 921
     },
     {
       "id": "offline.assignment.restart",
@@ -2754,7 +2784,8 @@
         "issue_state": "closed",
         "maturity_level": 4
       },
-      "integration_package_id": "integration.mobile-workspace"
+      "integration_package_id": "integration.mobile-workspace",
+      "integration_package_issue": 788
     },
     {
       "id": "workforce.schedule.conflict-evaluation",
@@ -2850,7 +2881,8 @@
         "reviewed_head": "9630c0d4ae5638f7d02a03ef820630a6279bad8c",
         "merge": "25f6f8a8c70f4b2aea3ceaae789039a32f00eb47"
       },
-      "integration_package_id": "integration.workforce-operations"
+      "integration_package_id": "integration.workforce-operations",
+      "integration_package_issue": 706
     },
     {
       "id": "offline.restart.evidence",
@@ -2929,7 +2961,8 @@
         "issue_state": "closed",
         "maturity_level": 4
       },
-      "integration_package_id": "integration.mobile-workspace"
+      "integration_package_id": "integration.mobile-workspace",
+      "integration_package_issue": 788
     },
     {
       "id": "intelligence.decision.adaptive-validity",
@@ -2974,7 +3007,8 @@
         "next": "A2 reconcile within product package; retain existing issue/claim; do not open standalone micro-capability issue by default.",
         "delivery_unit": "product_package"
       },
-      "integration_package_id": "integration.decision-risk"
+      "integration_package_id": "integration.decision-risk",
+      "integration_package_issue": 859
     },
     {
       "id": "intelligence.provider.local-model",
@@ -3019,7 +3053,8 @@
         "next": "A2 reconcile within product package; retain existing issue/claim; do not open standalone micro-capability issue by default.",
         "delivery_unit": "product_package"
       },
-      "integration_package_id": "integration.model-council"
+      "integration_package_id": "integration.model-council",
+      "integration_package_issue": 930
     },
     {
       "id": "intelligence.scheduled.briefing",
@@ -3064,7 +3099,8 @@
         "next": "A2 reconcile within product package; retain existing issue/claim; do not open standalone micro-capability issue by default.",
         "delivery_unit": "product_package"
       },
-      "integration_package_id": "integration.autonomy"
+      "integration_package_id": "integration.autonomy",
+      "integration_package_issue": 931
     },
     {
       "id": "interface.field.workflow-guide",
@@ -3114,7 +3150,8 @@
         "date": "2026-12-16",
         "evidence": "Actual React source inspected; no browser or original tests run"
       },
-      "integration_package_id": "integration.mobile-workspace"
+      "integration_package_id": "integration.mobile-workspace",
+      "integration_package_issue": 788
     },
     {
       "id": "interface.customer.search-select",
@@ -3164,7 +3201,8 @@
         "date": "2026-12-16",
         "evidence": "Actual React source inspected; no browser or original tests run"
       },
-      "integration_package_id": "integration.mobile-workspace"
+      "integration_package_id": "integration.mobile-workspace",
+      "integration_package_issue": 788
     },
     {
       "id": "offline.device.capability-status",
@@ -3218,7 +3256,8 @@
         "date": "2026-12-16",
         "evidence": "Actual device and readiness source reviewed; synthetic DB failure probe reproduced"
       },
-      "integration_package_id": "integration.mobile-workspace"
+      "integration_package_id": "integration.mobile-workspace",
+      "integration_package_issue": 788
     },
     {
       "id": "offline.data.scoped-packs",
@@ -3272,7 +3311,8 @@
         "date": "2026-12-16",
         "evidence": "Actual source and archive hashes verified; synthetic foreign-record and force/expiry probes reproduced"
       },
-      "integration_package_id": "integration.mobile-workspace"
+      "integration_package_id": "integration.mobile-workspace",
+      "integration_package_issue": 788
     },
     {
       "id": "offline.device.readiness",
@@ -3326,7 +3366,8 @@
         "date": "2026-12-16",
         "evidence": "Actual device and readiness source reviewed; synthetic DB failure probe reproduced"
       },
-      "integration_package_id": "integration.mobile-workspace"
+      "integration_package_id": "integration.mobile-workspace",
+      "integration_package_issue": 788
     },
     {
       "id": "interface.visual.accessibility-policy",
@@ -3372,7 +3413,8 @@
         "next": "A2 reconcile within product package; retain existing issue/claim; do not open standalone micro-capability issue by default.",
         "delivery_unit": "product_package"
       },
-      "integration_package_id": "integration.mobile-workspace"
+      "integration_package_id": "integration.mobile-workspace",
+      "integration_package_issue": 788
     },
     {
       "id": "workforce.execution.lock-order",
@@ -3416,7 +3458,8 @@
         "next": "A2 reconcile within product package; retain existing issue/claim; do not open standalone micro-capability issue by default.",
         "delivery_unit": "product_package"
       },
-      "integration_package_id": "integration.workforce-operations"
+      "integration_package_id": "integration.workforce-operations",
+      "integration_package_issue": 706
     },
     {
       "id": "interface.workflow.run-status-reconciliation",
@@ -3460,7 +3503,8 @@
         "next": "A2 reconcile within product package; retain existing issue/claim; do not open standalone micro-capability issue by default.",
         "delivery_unit": "product_package"
       },
-      "integration_package_id": "integration.workforce-operations"
+      "integration_package_id": "integration.workforce-operations",
+      "integration_package_issue": 706
     },
     {
       "id": "interface.pwa.install-lifecycle",
@@ -3512,7 +3556,8 @@
         "date": "2026-12-16",
         "evidence": "Actual source hash verified; synthetic once-only install prompt test passed"
       },
-      "integration_package_id": "integration.mobile-workspace"
+      "integration_package_id": "integration.mobile-workspace",
+      "integration_package_issue": 788
     },
     {
       "id": "events.notification.role-reminder-policy",
@@ -3564,7 +3609,8 @@
         "date": "2026-12-16",
         "evidence": "Three synthetic reminder defects reproduced"
       },
-      "integration_package_id": "integration.notifications"
+      "integration_package_id": "integration.notifications",
+      "integration_package_issue": 318
     },
     {
       "id": "commercial.finance.cashflow-forecast",
@@ -3612,7 +3658,8 @@
         "next": "A2 reconcile within product package; retain existing issue/claim; do not open standalone micro-capability issue by default.",
         "delivery_unit": "product_package"
       },
-      "integration_package_id": "integration.financial-operations"
+      "integration_package_id": "integration.financial-operations",
+      "integration_package_issue": 927
     },
     {
       "id": "commercial.finance.profitability-projection",
@@ -3656,7 +3703,8 @@
         "next": "A2 reconcile within product package; retain existing issue/claim; do not open standalone micro-capability issue by default.",
         "delivery_unit": "product_package"
       },
-      "integration_package_id": "integration.financial-operations"
+      "integration_package_id": "integration.financial-operations",
+      "integration_package_issue": 927
     },
     {
       "id": "commercial.finance.bank-reconciliation-suggestions",
@@ -3704,7 +3752,8 @@
         "next": "A2 reconcile within product package; retain existing issue/claim; do not open standalone micro-capability issue by default.",
         "delivery_unit": "product_package"
       },
-      "integration_package_id": "integration.financial-operations"
+      "integration_package_id": "integration.financial-operations",
+      "integration_package_issue": 927
     },
     {
       "id": "workforce.people.employment-lifecycle",
@@ -3750,7 +3799,8 @@
         "next": "A2 reconcile within product package; retain existing issue/claim; do not open standalone micro-capability issue by default.",
         "delivery_unit": "product_package"
       },
-      "integration_package_id": "integration.people"
+      "integration_package_id": "integration.people",
+      "integration_package_issue": 929
     },
     {
       "id": "workforce.people.leave-ledger",
@@ -3797,7 +3847,8 @@
         "next": "A2 reconcile within product package; retain existing issue/claim; do not open standalone micro-capability issue by default.",
         "delivery_unit": "product_package"
       },
-      "integration_package_id": "integration.people"
+      "integration_package_id": "integration.people",
+      "integration_package_issue": 929
     },
     {
       "id": "operations.assets.maintenance",
@@ -3840,7 +3891,8 @@
         "next": "A2 reconcile within product package; retain existing issue/claim; do not open standalone micro-capability issue by default.",
         "delivery_unit": "product_package"
       },
-      "integration_package_id": "integration.inventory-assets"
+      "integration_package_id": "integration.inventory-assets",
+      "integration_package_issue": 928
     },
     {
       "id": "operations.assets.tool-custody",
@@ -3883,7 +3935,8 @@
         "next": "A2 reconcile within product package; retain existing issue/claim; do not open standalone micro-capability issue by default.",
         "delivery_unit": "product_package"
       },
-      "integration_package_id": "integration.inventory-assets"
+      "integration_package_id": "integration.inventory-assets",
+      "integration_package_issue": 928
     },
     {
       "id": "operations.inventory.job-consumption",
@@ -3929,7 +3982,8 @@
         "next": "A2 reconcile within product package; retain existing issue/claim; do not open standalone micro-capability issue by default.",
         "delivery_unit": "product_package"
       },
-      "integration_package_id": "integration.inventory-assets"
+      "integration_package_id": "integration.inventory-assets",
+      "integration_package_issue": 928
     },
     {
       "id": "operations.inventory.reorder",
@@ -3973,7 +4027,8 @@
         "next": "A2 reconcile within product package; retain existing issue/claim; do not open standalone micro-capability issue by default.",
         "delivery_unit": "product_package"
       },
-      "integration_package_id": "integration.inventory-assets"
+      "integration_package_id": "integration.inventory-assets",
+      "integration_package_issue": 928
     },
     {
       "id": "intelligence.risk.multidimensional-assessment",
@@ -4027,7 +4082,8 @@
         "date": "2026-12-16",
         "evidence": "Prior original Risk smoke and scorer benchmark pass documented on #859; no repeat execution this pass"
       },
-      "integration_package_id": "integration.decision-risk"
+      "integration_package_id": "integration.decision-risk",
+      "integration_package_issue": 859
     },
     {
       "id": "intelligence.risk.exposure-circuit",
@@ -4071,7 +4127,8 @@
         "next": "A2 reconcile within product package; retain existing issue/claim; do not open standalone micro-capability issue by default.",
         "delivery_unit": "product_package"
       },
-      "integration_package_id": "integration.decision-risk"
+      "integration_package_id": "integration.decision-risk",
+      "integration_package_issue": 859
     },
     {
       "id": "intelligence.assurance.evidence-weighting",
@@ -4125,7 +4182,8 @@
         "date": "2026-12-16",
         "evidence": "Two original PHP test files passed with reviewed classes preloaded; three probes"
       },
-      "integration_package_id": "integration.assurance"
+      "integration_package_id": "integration.assurance",
+      "integration_package_issue": 920
     },
     {
       "id": "intelligence.assurance.calibration-drift",
@@ -4179,7 +4237,8 @@
         "date": "2026-12-16",
         "evidence": "Two original PHP test files passed with reviewed classes preloaded; three probes"
       },
-      "integration_package_id": "integration.assurance"
+      "integration_package_id": "integration.assurance",
+      "integration_package_issue": 920
     },
     {
       "id": "intelligence.assurance.panel-diversity",
@@ -4231,7 +4290,8 @@
         "date": "2026-12-16",
         "evidence": "Two original PHP test files passed with reviewed classes preloaded; three probes"
       },
-      "integration_package_id": "integration.assurance"
+      "integration_package_id": "integration.assurance",
+      "integration_package_issue": 920
     },
     {
       "id": "events.monitoring.anomaly-rules",
@@ -4285,7 +4345,8 @@
         "date": "2026-12-16",
         "evidence": "Actual two services and three DTOs reviewed; three PHP probes, original PHPUnit not run"
       },
-      "integration_package_id": "integration.signal"
+      "integration_package_id": "integration.signal",
+      "integration_package_issue": 921
     },
     {
       "id": "events.monitoring.attention-score",
@@ -4337,7 +4398,8 @@
         "date": "2026-12-16",
         "evidence": "Actual two services and three DTOs reviewed; three PHP probes, original PHPUnit not run"
       },
-      "integration_package_id": "integration.signal"
+      "integration_package_id": "integration.signal",
+      "integration_package_issue": 921
     },
     {
       "id": "intelligence.learning.outcome-evaluation",
@@ -4391,7 +4453,8 @@
         "date": "2026-12-16",
         "evidence": "Original PHP contract test passed; two unsafe behavior probes"
       },
-      "integration_package_id": "integration.wisdom"
+      "integration_package_id": "integration.wisdom",
+      "integration_package_issue": 922
     },
     {
       "id": "intelligence.council.adaptive-quorum",
@@ -4436,7 +4499,8 @@
         "next": "A2 reconcile within product package; retain existing issue/claim; do not open standalone micro-capability issue by default.",
         "delivery_unit": "product_package"
       },
-      "integration_package_id": "integration.model-council"
+      "integration_package_id": "integration.model-council",
+      "integration_package_issue": 930
     },
     {
       "id": "intelligence.autonomy.evidence-regression",
@@ -4481,7 +4545,8 @@
         "next": "A2 reconcile within product package; retain existing issue/claim; do not open standalone micro-capability issue by default.",
         "delivery_unit": "product_package"
       },
-      "integration_package_id": "integration.autonomy"
+      "integration_package_id": "integration.autonomy",
+      "integration_package_issue": 931
     },
     {
       "id": "intelligence.recovery.compensation-plan",
@@ -4524,7 +4589,8 @@
         "next": "A2 reconcile within product package; retain existing issue/claim; do not open standalone micro-capability issue by default.",
         "delivery_unit": "product_package"
       },
-      "integration_package_id": "integration.rewind"
+      "integration_package_id": "integration.rewind",
+      "integration_package_issue": 932
     },
     {
       "id": "events.audit.trace-integrity",
@@ -4567,7 +4633,8 @@
         "next": "A2 reconcile within product package; retain existing issue/claim; do not open standalone micro-capability issue by default.",
         "delivery_unit": "product_package"
       },
-      "integration_package_id": "integration.rewind"
+      "integration_package_id": "integration.rewind",
+      "integration_package_issue": 932
     },
     {
       "id": "events.audit.snapshot-difference",
@@ -4610,7 +4677,8 @@
         "next": "A2 reconcile within product package; retain existing issue/claim; do not open standalone micro-capability issue by default.",
         "delivery_unit": "product_package"
       },
-      "integration_package_id": "integration.rewind"
+      "integration_package_id": "integration.rewind",
+      "integration_package_issue": 932
     },
     {
       "id": "events.audit.retention-classification",
@@ -4653,7 +4721,8 @@
         "next": "A2 reconcile within product package; retain existing issue/claim; do not open standalone micro-capability issue by default.",
         "delivery_unit": "product_package"
       },
-      "integration_package_id": "integration.rewind"
+      "integration_package_id": "integration.rewind",
+      "integration_package_issue": 932
     }
   ],
   "integration_packages": [
@@ -4698,7 +4767,9 @@
         900
       ],
       "status": "PRODUCT_ASSESSMENT_REQUIRED",
-      "acceptance": "Inventory complete donor product, map all modules/routes/UI/jobs/tests and dependencies; preserve original functionality via native module or governed adapter; compare existing implementation, document exclusions, connect real canonical workflow and verify end-to-end. Prepared reference is not completed integration."
+      "acceptance": "Inventory complete donor product, map all modules/routes/UI/jobs/tests and dependencies; preserve original functionality via native module or governed adapter; compare existing implementation, document exclusions, connect real canonical workflow and verify end-to-end. Prepared reference is not completed integration.",
+      "release_gate": 473,
+      "fabric_dependency": 864
     },
     {
       "id": "integration.workforce-operations",
@@ -4731,7 +4802,9 @@
         883
       ],
       "status": "PRODUCT_ASSESSMENT_REQUIRED",
-      "acceptance": "Inventory complete donor product, map all modules/routes/UI/jobs/tests and dependencies; preserve original functionality via native module or governed adapter; compare existing implementation, document exclusions, connect real canonical workflow and verify end-to-end. Prepared reference is not completed integration."
+      "acceptance": "Inventory complete donor product, map all modules/routes/UI/jobs/tests and dependencies; preserve original functionality via native module or governed adapter; compare existing implementation, document exclusions, connect real canonical workflow and verify end-to-end. Prepared reference is not completed integration.",
+      "release_gate": 473,
+      "fabric_dependency": 864
     },
     {
       "id": "integration.customer-growth",
@@ -4759,12 +4832,14 @@
         882
       ],
       "status": "PRODUCT_ASSESSMENT_REQUIRED",
-      "acceptance": "Inventory complete donor product, map all modules/routes/UI/jobs/tests and dependencies; preserve original functionality via native module or governed adapter; compare existing implementation, document exclusions, connect real canonical workflow and verify end-to-end. Prepared reference is not completed integration."
+      "acceptance": "Inventory complete donor product, map all modules/routes/UI/jobs/tests and dependencies; preserve original functionality via native module or governed adapter; compare existing implementation, document exclusions, connect real canonical workflow and verify end-to-end. Prepared reference is not completed integration.",
+      "release_gate": 473,
+      "fabric_dependency": 864
     },
     {
       "id": "integration.financial-operations",
       "name": "Titan Financial Engine + Ledger",
-      "owning_issue": null,
+      "owning_issue": 927,
       "capability_ids": [
         "commercial.invoice-payment.evidence",
         "commercial.invoice.correction",
@@ -4789,12 +4864,14 @@
         878
       ],
       "status": "PRODUCT_ASSESSMENT_REQUIRED",
-      "acceptance": "Inventory complete donor product, map all modules/routes/UI/jobs/tests and dependencies; preserve original functionality via native module or governed adapter; compare existing implementation, document exclusions, connect real canonical workflow and verify end-to-end. Prepared reference is not completed integration."
+      "acceptance": "Inventory complete donor product, map all modules/routes/UI/jobs/tests and dependencies; preserve original functionality via native module or governed adapter; compare existing implementation, document exclusions, connect real canonical workflow and verify end-to-end. Prepared reference is not completed integration.",
+      "release_gate": 473,
+      "fabric_dependency": 864
     },
     {
       "id": "integration.inventory-assets",
       "name": "Titan Locker + Assets",
-      "owning_issue": null,
+      "owning_issue": 928,
       "capability_ids": [
         "commercial.job.material-suggestions",
         "commercial.job.supply-reference",
@@ -4811,12 +4888,14 @@
       ],
       "existing_issue_refs": [],
       "status": "PRODUCT_ASSESSMENT_REQUIRED",
-      "acceptance": "Inventory complete donor product, map all modules/routes/UI/jobs/tests and dependencies; preserve original functionality via native module or governed adapter; compare existing implementation, document exclusions, connect real canonical workflow and verify end-to-end. Prepared reference is not completed integration."
+      "acceptance": "Inventory complete donor product, map all modules/routes/UI/jobs/tests and dependencies; preserve original functionality via native module or governed adapter; compare existing implementation, document exclusions, connect real canonical workflow and verify end-to-end. Prepared reference is not completed integration.",
+      "release_gate": 473,
+      "fabric_dependency": 864
     },
     {
       "id": "integration.people",
       "name": "Titan People",
-      "owning_issue": null,
+      "owning_issue": 929,
       "capability_ids": [
         "workforce.people.employment-lifecycle",
         "workforce.people.leave-ledger"
@@ -4827,7 +4906,9 @@
       ],
       "existing_issue_refs": [],
       "status": "PRODUCT_ASSESSMENT_REQUIRED",
-      "acceptance": "Inventory complete donor product, map all modules/routes/UI/jobs/tests and dependencies; preserve original functionality via native module or governed adapter; compare existing implementation, document exclusions, connect real canonical workflow and verify end-to-end. Prepared reference is not completed integration."
+      "acceptance": "Inventory complete donor product, map all modules/routes/UI/jobs/tests and dependencies; preserve original functionality via native module or governed adapter; compare existing implementation, document exclusions, connect real canonical workflow and verify end-to-end. Prepared reference is not completed integration.",
+      "release_gate": 473,
+      "fabric_dependency": 864
     },
     {
       "id": "integration.signal",
@@ -4850,7 +4931,9 @@
         921
       ],
       "status": "PRODUCT_ASSESSMENT_REQUIRED",
-      "acceptance": "Inventory complete donor product, map all modules/routes/UI/jobs/tests and dependencies; preserve original functionality via native module or governed adapter; compare existing implementation, document exclusions, connect real canonical workflow and verify end-to-end. Prepared reference is not completed integration."
+      "acceptance": "Inventory complete donor product, map all modules/routes/UI/jobs/tests and dependencies; preserve original functionality via native module or governed adapter; compare existing implementation, document exclusions, connect real canonical workflow and verify end-to-end. Prepared reference is not completed integration.",
+      "release_gate": 473,
+      "fabric_dependency": 864
     },
     {
       "id": "integration.notifications",
@@ -4870,7 +4953,9 @@
         910
       ],
       "status": "PRODUCT_ASSESSMENT_REQUIRED",
-      "acceptance": "Inventory complete donor product, map all modules/routes/UI/jobs/tests and dependencies; preserve original functionality via native module or governed adapter; compare existing implementation, document exclusions, connect real canonical workflow and verify end-to-end. Prepared reference is not completed integration."
+      "acceptance": "Inventory complete donor product, map all modules/routes/UI/jobs/tests and dependencies; preserve original functionality via native module or governed adapter; compare existing implementation, document exclusions, connect real canonical workflow and verify end-to-end. Prepared reference is not completed integration.",
+      "release_gate": 473,
+      "fabric_dependency": 864
     },
     {
       "id": "integration.decision-risk",
@@ -4890,7 +4975,9 @@
         859
       ],
       "status": "PRODUCT_ASSESSMENT_REQUIRED",
-      "acceptance": "Inventory complete donor product, map all modules/routes/UI/jobs/tests and dependencies; preserve original functionality via native module or governed adapter; compare existing implementation, document exclusions, connect real canonical workflow and verify end-to-end. Prepared reference is not completed integration."
+      "acceptance": "Inventory complete donor product, map all modules/routes/UI/jobs/tests and dependencies; preserve original functionality via native module or governed adapter; compare existing implementation, document exclusions, connect real canonical workflow and verify end-to-end. Prepared reference is not completed integration.",
+      "release_gate": 473,
+      "fabric_dependency": 864
     },
     {
       "id": "integration.assurance",
@@ -4909,7 +4996,9 @@
         920
       ],
       "status": "PRODUCT_ASSESSMENT_REQUIRED",
-      "acceptance": "Inventory complete donor product, map all modules/routes/UI/jobs/tests and dependencies; preserve original functionality via native module or governed adapter; compare existing implementation, document exclusions, connect real canonical workflow and verify end-to-end. Prepared reference is not completed integration."
+      "acceptance": "Inventory complete donor product, map all modules/routes/UI/jobs/tests and dependencies; preserve original functionality via native module or governed adapter; compare existing implementation, document exclusions, connect real canonical workflow and verify end-to-end. Prepared reference is not completed integration.",
+      "release_gate": 473,
+      "fabric_dependency": 864
     },
     {
       "id": "integration.wisdom",
@@ -4926,12 +5015,14 @@
         922
       ],
       "status": "PRODUCT_ASSESSMENT_REQUIRED",
-      "acceptance": "Inventory complete donor product, map all modules/routes/UI/jobs/tests and dependencies; preserve original functionality via native module or governed adapter; compare existing implementation, document exclusions, connect real canonical workflow and verify end-to-end. Prepared reference is not completed integration."
+      "acceptance": "Inventory complete donor product, map all modules/routes/UI/jobs/tests and dependencies; preserve original functionality via native module or governed adapter; compare existing implementation, document exclusions, connect real canonical workflow and verify end-to-end. Prepared reference is not completed integration.",
+      "release_gate": 473,
+      "fabric_dependency": 864
     },
     {
       "id": "integration.model-council",
       "name": "Titan Model Council / provider orchestration",
-      "owning_issue": null,
+      "owning_issue": 930,
       "capability_ids": [
         "intelligence.provider.local-model",
         "intelligence.council.adaptive-quorum"
@@ -4943,12 +5034,14 @@
       ],
       "existing_issue_refs": [],
       "status": "PRODUCT_ASSESSMENT_REQUIRED",
-      "acceptance": "Inventory complete donor product, map all modules/routes/UI/jobs/tests and dependencies; preserve original functionality via native module or governed adapter; compare existing implementation, document exclusions, connect real canonical workflow and verify end-to-end. Prepared reference is not completed integration."
+      "acceptance": "Inventory complete donor product, map all modules/routes/UI/jobs/tests and dependencies; preserve original functionality via native module or governed adapter; compare existing implementation, document exclusions, connect real canonical workflow and verify end-to-end. Prepared reference is not completed integration.",
+      "release_gate": 473,
+      "fabric_dependency": 864
     },
     {
       "id": "integration.autonomy",
       "name": "Titan Autonomy",
-      "owning_issue": null,
+      "owning_issue": 931,
       "capability_ids": [
         "intelligence.autonomy.evidence-regression",
         "intelligence.scheduled.briefing"
@@ -4960,12 +5053,14 @@
       ],
       "existing_issue_refs": [],
       "status": "PRODUCT_ASSESSMENT_REQUIRED",
-      "acceptance": "Inventory complete donor product, map all modules/routes/UI/jobs/tests and dependencies; preserve original functionality via native module or governed adapter; compare existing implementation, document exclusions, connect real canonical workflow and verify end-to-end. Prepared reference is not completed integration."
+      "acceptance": "Inventory complete donor product, map all modules/routes/UI/jobs/tests and dependencies; preserve original functionality via native module or governed adapter; compare existing implementation, document exclusions, connect real canonical workflow and verify end-to-end. Prepared reference is not completed integration.",
+      "release_gate": 473,
+      "fabric_dependency": 864
     },
     {
       "id": "integration.rewind",
       "name": "Titan Rewind",
-      "owning_issue": null,
+      "owning_issue": 932,
       "capability_ids": [
         "intelligence.recovery.compensation-plan",
         "events.audit.trace-integrity",
@@ -4978,7 +5073,9 @@
       ],
       "existing_issue_refs": [],
       "status": "PRODUCT_ASSESSMENT_REQUIRED",
-      "acceptance": "Inventory complete donor product, map all modules/routes/UI/jobs/tests and dependencies; preserve original functionality via native module or governed adapter; compare existing implementation, document exclusions, connect real canonical workflow and verify end-to-end. Prepared reference is not completed integration."
+      "acceptance": "Inventory complete donor product, map all modules/routes/UI/jobs/tests and dependencies; preserve original functionality via native module or governed adapter; compare existing implementation, document exclusions, connect real canonical workflow and verify end-to-end. Prepared reference is not completed integration.",
+      "release_gate": 473,
+      "fabric_dependency": 864
     }
   ]
 }
