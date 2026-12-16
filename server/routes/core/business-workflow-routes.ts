@@ -1,8 +1,9 @@
 import type { Express, RequestHandler } from "express";
 import { z } from "zod";
 import { pool } from "../../db";
-import { authenticateToken } from "../../middleware/auth";
-import { withTenant } from "../../infrastructure/database/tenant-context";
+import { authenticateToken, type AuthRequest } from "../../middleware/auth";
+import { withTenant, type TenantPool } from "../../infrastructure/database/tenant-context";
+import { getTenantJobCompletionReview, changeTenantJobCompletionReview, JobCompletionReviewError } from "../../workforce/smart-tasks/job-completion-runner.ts";
 import { logger } from "../../utils/logger";
 import { businessHandler, BusinessHttpError } from "../../modules/business/business-http.mjs";
 import { unchangedBusinessRow } from "../../modules/business/business-mutation-result.mjs";
@@ -141,6 +142,39 @@ export function registerBusinessWorkflowRoutes(app: Express): void {
   register("post","/jobs/:jobId/visits",input(jobId,z.object({start:date,end:date}).strict()),(c,co,i)=>createJobVisit(c,co,i.jobId,i.start,i.end),"business.visit.create");
   register("patch","/jobs/:jobId/visits/:visitId/assignment",input(visitId,z.object({userId:uuid}).strict()),(c,co,i)=>assignJobVisit(c,co,i.jobId,i.visitId,i.userId),"business.visit.assign");
   register("patch","/jobs/:jobId/visits/:visitId/status",input(visitId,z.object({status:visitStatus,completionNote:z.string().trim().min(1).max(4000).nullable().optional()}).strict()),(c,co,i)=>changeJobVisit(c,co,i.jobId,i.visitId,i.status,i.completionNote??null),"business.visit.transition");
+  // The durable runner owns separate transactions for checkpoints and effects.
+  // Do not wrap it in the general single-transaction mutation handler.
+  const completionChange=z.object({action:z.enum(["run","pause"]),expectedRevision:z.number().int().min(1).max(2147483646).nullable(),planKey:z.string().regex(/^[0-9a-f]{64}$/),confirmed:z.literal(true)}).strict();
+  const completionReview=(method:"get"|"post"):RequestHandler=>async(req:AuthRequest,res)=>{
+    res.setHeader("Cache-Control","no-store");
+    const actor=req.user?.id, co=req.user?.companyId;
+    if(typeof actor!=="string"||actor!==req.userId||!actor){res.status(401).json({error:"Authentication required"});return;}
+    if(typeof co!=="string"||!uuid.safeParse(co).success){res.status(403).json({error:"Company scope required"});return;}
+    try{
+      const id=checked(jobId,req.params).jobId.toLowerCase();
+      checked(empty,req.query);
+      const scope={companyId:co.toLowerCase(),actorUserId:actor,jobId:id};
+      const db=pool as unknown as TenantPool;
+      let data;
+      if(method==="get")data=await getTenantJobCompletionReview(db,scope);
+      else{
+        const change=checked(completionChange,req.body);
+        if(!Object.hasOwn(req.body,"expectedRevision")||change.expectedRevision===undefined)throw new BusinessHttpError(400,"Invalid completion review request");
+        data=await changeTenantJobCompletionReview(db,scope,{...change,expectedRevision:change.expectedRevision});
+      }
+      res.status(200).json({data});
+    }catch(error){
+      if(error instanceof BusinessHttpError){res.status(error.status).json({error:"Invalid business request"});return;}
+      if(error instanceof JobCompletionReviewError){
+        const status={forbidden:403,not_found:404,conflict:409,invalid:400}[error.code];
+        res.status(status).json({error:status===409?"Completion review changed. Reload before continuing.":status===404?"Record not found":status===403?"Business administrator required":"Invalid completion review request"});return;
+      }
+      logger.error("[Completion review] request failed",{name:error instanceof Error?error.name:"Error"});
+      res.status(503).json({error:"Completion review unavailable. Reload to check recorded receipts before retrying."});
+    }
+  };
+  app.get(prefix+"/jobs/:jobId/completion-review",authenticateToken as RequestHandler,completionReview("get"));
+  app.post(prefix+"/jobs/:jobId/completion-review",authenticateToken as RequestHandler,completionReview("post"));
   const invoiceListQuery=z.object({
     limit:z.string().regex(/^(?:[1-9]|[1-9][0-9]|100)$/).transform(Number).optional(),
     offset:z.string().regex(/^(?:0|[1-9][0-9]{0,4}|100000)$/).transform(Number).optional(),

@@ -96,6 +96,18 @@ const TEMPLATES: SmartTaskDefinition[] = [
   },
   {
     ...BASE,
+    id: 'job-completion',
+    name: 'Job completion review',
+    objective: 'Review canonical completion evidence and invoice readiness; record internal visit and missing-invoice review tasks without sending messages or creating invoices.',
+    team: 'operations',
+    trigger: { type: 'manual' },
+    escalation: { action: 'escalations.create' },
+    steps: [
+      { id: 'review', kind: 'action', action: 'jobs.completion_review', input: { jobId: { fact: 'job.id' }, planKey: { fact: 'job.planKey' } } },
+    ],
+  },
+  {
+    ...BASE,
     id: 'credential-expiry-check',
     name: 'Staff credential expiry check',
     objective: 'Each morning, ask for verified credentials that expire soon and tell the managers. It never guesses a qualification.',
