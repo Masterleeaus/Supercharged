@@ -1238,28 +1238,12 @@
       },
       "selected_canonical_implementation": "Reuse native invoice lifecycle and durable journal; extend mounted acceptance only; original donor float amounts and refund states not imported.",
       "assigned_agent": "IMP-5eb3f43f-4cde-428b-a650-59b830276baa",
-      "exclusive_claim": {
-        "agent": "IMP-5eb3f43f-4cde-428b-a650-59b830276baa",
-        "issue": 684,
-        "branch": "agent/imp-5eb3f43f/684-receipt-integrity",
-        "paths": [
-          "server/modules/business/invoice-lifecycle.mjs",
-          "tests/business/invoice-lifecycle.test.mjs",
-          "tests/business/service-payment-replay-integrity.test.mjs",
-          "client/src/lib/business-invoice-form.ts",
-          "client/src/pages/BusinessInvoicesPage.tsx",
-          "tests/client/business-invoice-form.test.mjs"
-        ],
-        "claimed_at_utc": "2026-12-16T00:15:38.162Z",
-        "expires_at_utc": "2026-12-16T03:15:38.162Z",
-        "pr": 897,
-        "head_sha": "8badb7d60b80c051843497f26cac1d80c2fcd579"
-      },
+      "exclusive_claim": null,
       "issue": 684,
       "related_issues": [
         684
       ],
-      "status": "REVIEW",
+      "status": "MERGED",
       "selection": {
         "stage": "PROVISIONAL_A1",
         "priority": "high",
@@ -1276,23 +1260,58 @@
       },
       "lifecycle_state": "CONNECTED",
       "reconciliation": {
-        "at": "2026-12-16T00:09:42.417Z",
+        "at": "2026-12-16T01:22:29.847Z",
         "production_path": "server/modules/business/invoice-lifecycle.mjs and service-invoice-store.mjs",
         "consumer": "existing mounted /api/desk/business invoice/payment route",
-        "scope": "Existing MVP connected flow; full browser/staging acceptance unverified. Extend canonical replay integrity; no new finance writer or post-MVP activation."
+        "scope": "Existing MVP connected flow; full browser/staging acceptance unverified. Extend canonical replay integrity; no new finance writer or post-MVP activation.",
+        "merge": "40d39bd0cc9f34c138709cec74eea56d821738b2",
+        "reviewed_head": "8badb7d60b80c051843497f26cac1d80c2fcd579",
+        "prior_claim": {
+          "agent": "IMP-5eb3f43f-4cde-428b-a650-59b830276baa",
+          "issue": 684,
+          "branch": "agent/imp-5eb3f43f/684-receipt-integrity",
+          "paths": [
+            "server/modules/business/invoice-lifecycle.mjs",
+            "tests/business/invoice-lifecycle.test.mjs",
+            "tests/business/service-payment-replay-integrity.test.mjs",
+            "client/src/lib/business-invoice-form.ts",
+            "client/src/pages/BusinessInvoicesPage.tsx",
+            "tests/client/business-invoice-form.test.mjs"
+          ],
+          "claimed_at_utc": "2026-12-16T00:15:38.162Z",
+          "expires_at_utc": "2026-12-16T03:15:38.162Z",
+          "pr": 897,
+          "head_sha": "8badb7d60b80c051843497f26cac1d80c2fcd579"
+        },
+        "production_connected": true,
+        "activation": "NOT_VERIFIED_ON_STAGING",
+        "acceptance_plan": "#684/#473: mounted desktop/mobile invoice issue and partial/full payment, lost response then exact retry, shared-device actor denial, Web Locks/storage failure, canonical receipt count and two-company role denial. No full ledger/provider reconciliation claim."
       },
       "implementation_evidence": {
-        "scope": "Native connected MVP receipt-integrity candidate: server replay lower bound plus browser confirmation against exact submitted payment and immutable invoice facts",
+        "scope": "Merged native MVP receipt-integrity repair, actual application consumers wired on main",
         "pr": 897,
         "head_sha": "8badb7d60b80c051843497f26cac1d80c2fcd579",
-        "repair_state": "IMPLEMENTED",
-        "tests": "Earlier server Node 22.16.0 20/20 at unchanged server blobs. This pass exact retrieved receipt/invoiceBalance bodies with TS annotations erased in isolated V8: baseline 7/16, fixed 16/16; exact retrieved journal functions 6/6 assertions with in-memory storage, not full module/browser. Added actual module regressions; repository CI pending.",
+        "repair_state": "CONNECTED",
+        "tests": "Earlier server Node 22.16.0 20/20 at unchanged server blobs. This pass exact retrieved receipt/invoiceBalance bodies with TS annotations erased in isolated V8: baseline 7/16, fixed 16/16; exact retrieved journal functions 6/6 assertions with in-memory storage, not full module/browser. Added actual module regressions; repository CI pending.; exact-head CI Test job 153032907247 explicitly ran and passed receipt confirmation and journal-preservation subtests; 9410 total tests, 9184 pass, 0 fail (remaining non-pass not claimed as pass). Five main source/test blobs verified.",
         "production_path": "server/modules/business/invoice-lifecycle.mjs; client/src/lib/business-invoice-form.ts",
         "consumer": "recordServicePayment and existing BusinessInvoicesPage.tsx payment submission; existing durable journal and API",
         "licence": "Independently authored native guard from #877 behavioral evidence; no donor copying",
         "fabric": "Native existing service repair; no released applicable Fabric tool",
-        "activation": "Candidate not merged; no deployment",
-        "remaining": "Fresh exact-head full CI and independent review; browser/PostgreSQL/staging acceptance. Exact-key replay without invoice remains supported and relies on server receipt guard. No full ledger reconciliation or external confirmation."
+        "activation": "Merged and connected in main; deployment/staging not verified",
+        "remaining": "#684/#473: mounted desktop/mobile invoice issue and partial/full payment, lost response then exact retry, shared-device actor denial, Web Locks/storage failure, canonical receipt count and two-company role denial. No full ledger/provider reconciliation claim.",
+        "merge": "40d39bd0cc9f34c138709cec74eea56d821738b2",
+        "ci_verified": [
+          {
+            "name": "Lint",
+            "id": 49681831580,
+            "conclusion": "success"
+          },
+          {
+            "name": "PR checks",
+            "id": 49681831622,
+            "conclusion": "success"
+          }
+        ]
       }
     },
     {
