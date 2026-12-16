@@ -484,6 +484,13 @@
       "when": 1797250015000,
       "tag": "0068_workforce_competency",
       "breakpoints": true
+    },
+    {
+      "idx": 69,
+      "version": "7",
+      "when": 1797250016000,
+      "tag": "0069_customer_outreach_holds",
+      "breakpoints": true
     }
   ]
 }

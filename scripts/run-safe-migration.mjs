@@ -151,6 +151,7 @@ const MIGRATIONS = [
   { file: '0065_multiline_quotes.sql', required: true },
   { file: '0066_intake_lead_progression.sql', required: true },
   { file: '0068_workforce_competency.sql', required: true },
+  { file: '0069_customer_outreach_holds.sql', required: true },
 ];
 
 const migrationPath = (file) => resolve(rootDir, 'migrations', file);

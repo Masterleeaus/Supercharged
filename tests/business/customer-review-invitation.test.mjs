@@ -17,6 +17,7 @@ function world(options={}){
   if(sql.includes('FROM work_orders')){assert.deepEqual(args,[co,customer,jobId]);return {rows:options.jobs??[job]};}
   if(sql.includes('FROM visits WHERE'))return {rows:options.visits??[visit]};
   if(sql.includes('FROM job_signoffs')||sql.includes('FROM visit_checklist_items'))return {rows:[]};
+  if(sql.includes('business_customer_outreach_hold')){assert.equal(args[0],co);assert.equal(args[2],customer);return {rows:[{hold:options.hold??false}]};}
   if(sql.includes('FROM public.clients')&&sql.includes('FOR UPDATE')){
    assert.deepEqual(args,[co,customer]);return {rows:options.clients??[{id:customer,companyId:co,email}]};
   }
@@ -26,7 +27,7 @@ function world(options={}){
    return {rows:options.previous??stored};
   }
   if(sql.includes('SELECT EXISTS')){
-   assert.deepEqual(args,[co,REVIEW_INVITATION_ACTION,customer]);
+   assert.deepEqual(args,[co,[REVIEW_INVITATION_ACTION,'customer.rebooking_followup'],customer]);
    return {rows:[{recent:options.recent??false}]};
   }
   assert.fail('unexpected query');
@@ -71,7 +72,7 @@ test('consent, suppression, quiet hours and frequency hold prevent proposal crea
   const w=world({decision:{allowed:false,reason}});await assert.rejects(w.run(),/not currently eligible/);
   assert.equal(w.calls.approvals.length,0);assert.equal(w.calls.blocks[0].reason,reason);
  }
- const recent=world({recent:true});await assert.rejects(recent.run(),/Recent review proposal/);
+ const recent=world({recent:true});await assert.rejects(recent.run(),/Recent customer outreach proposal/);
  assert.equal(recent.calls.approvals.length,0);
 });
 test('policy auto-approval is not delivery or send authority; changed request evidence fails closed',async()=>{
@@ -93,4 +94,10 @@ test('production persistence reads share a pinned tenant connection', async () =
   assert.deepEqual(await createPostgresSuppressionPersistence({pool,run}).load(co),{suppressions:[],softBounces:[]});
   assert.deepEqual(await createCompanySettingsStore({pool,run}).getQuietHours(co),{ok:true,settings:null});
   assert.equal(queries.length,4);
+});
+
+
+test('a persisted unresolved complaint refuses review even with staff attestation',async()=>{
+ const w=world({hold:true});await assert.rejects(w.run(),/hold requires reconciliation/);
+ assert.equal(w.calls.gate.length,0);assert.equal(w.calls.approvals.length,0);
 });
