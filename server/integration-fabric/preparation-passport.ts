@@ -64,6 +64,12 @@ export function verifyPreparationSource(input: unknown, bytes: unknown): { valid
   const expected = (snapshot.value as PreparationPassport).source.sha256;
   let source: Uint8Array;
   try {
+    // Shared memory can change while copying; require an ordinary backing buffer.
+    // Use the intrinsic getter, not a caller-defined buffer property.
+    const getBuffer = Object.getOwnPropertyDescriptor(Object.getPrototypeOf(Uint8Array.prototype), "buffer")?.get;
+    if (!getBuffer || !types.isArrayBuffer(getBuffer.call(bytes))) {
+      return {valid:false,errors:["source.bytes"],activationAllowed:false};
+    }
     source = new Uint8Array(bytes);
   } catch {
     return {valid:false,errors:["source.bytes"],activationAllowed:false};
