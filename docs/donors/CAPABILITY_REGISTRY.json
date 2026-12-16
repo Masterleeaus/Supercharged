@@ -708,7 +708,8 @@
           "client/src/App.tsx",
           "client/src/components/app-sidebar.tsx",
           "tests/business/offline-visit-completion.test.mjs",
-          "tests/client/offline-visit-queue.test.mjs"
+          "tests/client/offline-visit-queue.test.mjs",
+          "tests/postgres/tenant-postgres-offline-completion.test.mjs"
         ],
         "claimed_at_utc": "2026-12-16T02:36:40.207Z",
         "expires_at_utc": "2026-12-16T05:36:40.207Z"
@@ -3057,7 +3058,8 @@
           "client/src/App.tsx",
           "client/src/components/app-sidebar.tsx",
           "tests/business/offline-visit-completion.test.mjs",
-          "tests/client/offline-visit-queue.test.mjs"
+          "tests/client/offline-visit-queue.test.mjs",
+          "tests/postgres/tenant-postgres-offline-completion.test.mjs"
         ],
         "claimed_at_utc": "2026-12-16T02:36:40.207Z",
         "expires_at_utc": "2026-12-16T05:36:40.207Z"
@@ -3260,7 +3262,8 @@
           "client/src/App.tsx",
           "client/src/components/app-sidebar.tsx",
           "tests/business/offline-visit-completion.test.mjs",
-          "tests/client/offline-visit-queue.test.mjs"
+          "tests/client/offline-visit-queue.test.mjs",
+          "tests/postgres/tenant-postgres-offline-completion.test.mjs"
         ],
         "claimed_at_utc": "2026-12-16T02:36:40.207Z",
         "expires_at_utc": "2026-12-16T05:36:40.207Z"
