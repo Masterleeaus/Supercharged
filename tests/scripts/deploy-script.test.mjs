@@ -59,7 +59,7 @@ esac`);
       if (result.status !== 0) break;
     }
     const calls = readFileSync(log, 'utf8').trim().split('\n').filter(Boolean)
-      .map((line) => line.replace(/--file=\S+/, '--file=<backup>').replace(/(pg_restore (?:--list|--file=\/dev\/null)) \S+/, '$1 <backup>'));
+      .map((line) => line.replace(/^(pg_dump .*?--file=)\S+/, '$1<backup>').replace(/(pg_restore (?:--list|--file=\/dev\/null)) \S+/, '$1 <backup>'));
     const backups = existsSync(join(dir, 'supercharged-backups')) ? 'yes' : 'no';
     const backupDir = join(dir, 'supercharged-backups');
     const files = backups === 'yes' ? readdirSync(backupDir).map(name => ({ name, mode: statSync(join(backupDir, name)).mode & 0o777 })) : [];
