@@ -472,7 +472,21 @@
       "aliases": [],
       "domain": "runtime",
       "sub_capabilities": [],
-      "donor_implementations": [],
+      "donor_implementations": [
+        {
+          "archive": "Titan Command Bus Master v0.5.4.zip",
+          "location": "/MASTER Software/Masters/Platform/Titan Command Bus",
+          "file_id": "file_00000000c5b881fa8fe5ae4bbdee2319",
+          "sha256": "848182ace094fc57ff3419d59b110d69bb93297ce280648672f9a04331ec9294",
+          "language": "PHP",
+          "source_paths": [
+            "System/Services/CommandBus.php",
+            "System/Services/CommandLifecycleState.php",
+            "System/Services/FailClosedApprovalGate.php"
+          ],
+          "inspection": "Actual source read: scoped operation identity, mismatch detection, atomic claim interface, fail-closed approval adapter, uncertain/reconciling states. Existing broker #855/ToolRegistry remains authoritative. Optional gate configuration and replay scope require scrutiny; no competing bus or receipt store."
+        }
+      ],
       "existing_supercharged": {
         "paths": [],
         "evidence": "Existing #735/#710/#364/#196 infrastructure must be reused; exact path comparison pending."
@@ -4124,6 +4138,256 @@
         "pathway": "Original PHP only through verified governed runtime or independently justified native exception; #853/#856/#864 pending qualification. No direct execution.",
         "release_scope": "Post-MVP #473 GO; no expansion of MVP.",
         "next": "A2 compare native alternatives and exact contracts, licence, security, tests and dependency closure; prior A6 PHP support request applies."
+      }
+    },
+    {
+      "id": "intelligence.council.adaptive-quorum",
+      "name": "Risk-aware model council activation and quorum",
+      "description": "Select single model or bounded multi-model deliberation and stop early only with verified agreement. Source greeting branch precedes risk-level fallback, and quorum excludes only high/critical rather than extreme/unknown: reject these bypasses; authoritative risk floor first, validated participant counts and independent evidence, canonical model budget and policy.",
+      "aliases": [],
+      "domain": "intelligence",
+      "donor_implementations": [
+        {
+          "archive": "Titan Model Council Master v1.0.0-rc.2.zip",
+          "location": "/MASTER Software/Masters/Platform/Titan Model Council",
+          "file_id": "file_00000000c824820e8e230ba127b115a6",
+          "sha256": "cfb9480cfbbe57fdc9eded5203ef78f4ef3e6d1e8f79fab48ac6863ec385b093",
+          "language": "PHP",
+          "source_paths": [
+            "System/Policies/AdaptiveQuorumPolicy.php",
+            "System/Policies/SelectiveActivationPolicy.php"
+          ],
+          "inspection": "Actual archive SHA256 and representative PHP source inspected; no donor execution or licence clearance."
+        }
+      ],
+      "existing_supercharged": {
+        "evidence": "Current tree contains canonical model provider, workforce recovery, approval authority, audit chain and retention. Related issues #710, #738, #860; exact gap A2 to establish."
+      },
+      "selected_canonical_implementation": null,
+      "assigned_agent": null,
+      "exclusive_claim": null,
+      "issue": null,
+      "related_issues": [
+        710,
+        738,
+        860
+      ],
+      "status": "DISCOVERED",
+      "lifecycle_state": "DISCOVERED",
+      "selection": {
+        "stage": "PROVISIONAL_A1",
+        "priority": "high",
+        "rationale": "Select single model or bounded multi-model deliberation and stop early only with verified agreement. Source greeting branch precedes risk-level fallback, and quorum excludes only high/critical rather than extreme/unknown: reject these bypasses; authoritative risk floor first, validated participant counts and independent evidence, canonical model budget and policy.",
+        "pathway": "PHP execution not verified; #853/#856/#864 prerequisites or justified independently reviewed native exception.",
+        "release_scope": "Post-MVP #473 GO; no new competing authority.",
+        "next": "A2 compare existing host and alternatives, verify licence, dependency closure, security and tests."
+      }
+    },
+    {
+      "id": "intelligence.autonomy.evidence-regression",
+      "name": "Evidence-based autonomy regression recommendations",
+      "description": "Material corrections, reversals, failures and evidence resets recommend reducing permitted autonomy. Reset cannot increase level. Host alone changes grants after verified scoped evidence and approval; no promotion from success streaks or imported policy state.",
+      "aliases": [],
+      "domain": "intelligence",
+      "donor_implementations": [
+        {
+          "archive": "Titan Autonomy Master v1.8.3.zip",
+          "location": "/MASTER Software/Masters/Platform/Titan Autonomy",
+          "file_id": "file_0000000028f881faa94c136cee53317a",
+          "sha256": "2287c743123c55d53d536f4e699749a80cce36baab8ec59db89bc570f3afb958",
+          "language": "PHP",
+          "source_paths": [
+            "System/Services/EvidenceResetPolicy.php",
+            "System/Services/NegativeExecutionFeedbackPolicy.php",
+            "System/Services/MaterialityClassifier.php"
+          ],
+          "inspection": "Actual archive SHA256 and representative PHP source inspected; no donor execution or licence clearance."
+        }
+      ],
+      "existing_supercharged": {
+        "evidence": "Current tree contains canonical model provider, workforce recovery, approval authority, audit chain and retention. Related issues #738, #364; exact gap A2 to establish."
+      },
+      "selected_canonical_implementation": null,
+      "assigned_agent": null,
+      "exclusive_claim": null,
+      "issue": null,
+      "related_issues": [
+        738,
+        364
+      ],
+      "status": "DISCOVERED",
+      "lifecycle_state": "DISCOVERED",
+      "selection": {
+        "stage": "PROVISIONAL_A1",
+        "priority": "high",
+        "rationale": "Material corrections, reversals, failures and evidence resets recommend reducing permitted autonomy. Reset cannot increase level. Host alone changes grants after verified scoped evidence and approval; no promotion from success streaks or imported policy state.",
+        "pathway": "PHP execution not verified; #853/#856/#864 prerequisites or justified independently reviewed native exception.",
+        "release_scope": "Post-MVP #473 GO; no new competing authority.",
+        "next": "A2 compare existing host and alternatives, verify licence, dependency closure, security and tests."
+      }
+    },
+    {
+      "id": "intelligence.recovery.compensation-plan",
+      "name": "Evidence-bound compensation planning",
+      "description": "Generate reviewable corrective plan requiring verified trace integrity, scoped fresh authoritative state and comparison before compensation. Trace integrity flags are not trusted input; verify on host, require exact capability schema and existing approval, no snapshot overwrite or execution.",
+      "aliases": [],
+      "domain": "intelligence",
+      "donor_implementations": [
+        {
+          "archive": "Titan Rewind Master v1.0.9.zip",
+          "location": "/MASTER Software/Masters/Platform/Titan Rewind",
+          "file_id": "file_00000000820881faba0c8f0eecd71cf3",
+          "sha256": "af34846d59c4b2ee21c90af924afb76be3a88187cf0ca7c162fe9ac0770c9531",
+          "language": "PHP",
+          "source_paths": [
+            "System/Recovery/RewindRecoveryPlanner.php"
+          ],
+          "inspection": "Actual archive SHA256 and representative PHP source inspected; no donor execution or licence clearance."
+        }
+      ],
+      "existing_supercharged": {
+        "evidence": "Current tree contains canonical model provider, workforce recovery, approval authority, audit chain and retention. Related issues #738, #855; exact gap A2 to establish."
+      },
+      "selected_canonical_implementation": null,
+      "assigned_agent": null,
+      "exclusive_claim": null,
+      "issue": null,
+      "related_issues": [
+        738,
+        855
+      ],
+      "status": "DISCOVERED",
+      "lifecycle_state": "DISCOVERED",
+      "selection": {
+        "stage": "PROVISIONAL_A1",
+        "priority": "high",
+        "rationale": "Generate reviewable corrective plan requiring verified trace integrity, scoped fresh authoritative state and comparison before compensation. Trace integrity flags are not trusted input; verify on host, require exact capability schema and existing approval, no snapshot overwrite or execution.",
+        "pathway": "PHP execution not verified; #853/#856/#864 prerequisites or justified independently reviewed native exception.",
+        "release_scope": "Post-MVP #473 GO; no new competing authority.",
+        "next": "A2 compare existing host and alternatives, verify licence, dependency closure, security and tests."
+      }
+    },
+    {
+      "id": "events.audit.trace-integrity",
+      "name": "Trace integrity verification and diagnostics",
+      "description": "Verify content hashes, chain positions and predecessor hashes, distinguish partial/empty/failed traces. Existing audit-chain.mjs remains canonical; validate completeness and tenant scope, trusted anchor and canonical serialization. Hash chain alone cannot detect removal of final suffix or prove authenticity.",
+      "aliases": [],
+      "domain": "events",
+      "donor_implementations": [
+        {
+          "archive": "Titan Rewind Master v1.0.9.zip",
+          "location": "/MASTER Software/Masters/Platform/Titan Rewind",
+          "file_id": "file_00000000820881faba0c8f0eecd71cf3",
+          "sha256": "af34846d59c4b2ee21c90af924afb76be3a88187cf0ca7c162fe9ac0770c9531",
+          "language": "PHP",
+          "source_paths": [
+            "System/Services/RewindIntegrityService.php"
+          ],
+          "inspection": "Actual archive SHA256 and representative PHP source inspected; no donor execution or licence clearance."
+        }
+      ],
+      "existing_supercharged": {
+        "evidence": "Current tree contains canonical model provider, workforce recovery, approval authority, audit chain and retention. Related issues #196, #738; exact gap A2 to establish."
+      },
+      "selected_canonical_implementation": null,
+      "assigned_agent": null,
+      "exclusive_claim": null,
+      "issue": null,
+      "related_issues": [
+        196,
+        738
+      ],
+      "status": "DISCOVERED",
+      "lifecycle_state": "DISCOVERED",
+      "selection": {
+        "stage": "PROVISIONAL_A1",
+        "priority": "high",
+        "rationale": "Verify content hashes, chain positions and predecessor hashes, distinguish partial/empty/failed traces. Existing audit-chain.mjs remains canonical; validate completeness and tenant scope, trusted anchor and canonical serialization. Hash chain alone cannot detect removal of final suffix or prove authenticity.",
+        "pathway": "PHP execution not verified; #853/#856/#864 prerequisites or justified independently reviewed native exception.",
+        "release_scope": "Post-MVP #473 GO; no new competing authority.",
+        "next": "A2 compare existing host and alternatives, verify licence, dependency closure, security and tests."
+      }
+    },
+    {
+      "id": "events.audit.snapshot-difference",
+      "name": "Audited state comparison",
+      "description": "Compare latest two scoped snapshots for each entity, identify changed state for forensic review. Existing canonical state/audit only; do not import Laravel store; enforce bounded read projection, redaction, exact ordering and distinguish audited history from current truth.",
+      "aliases": [],
+      "domain": "events",
+      "donor_implementations": [
+        {
+          "archive": "Titan Rewind Master v1.0.9.zip",
+          "location": "/MASTER Software/Masters/Platform/Titan Rewind",
+          "file_id": "file_00000000820881faba0c8f0eecd71cf3",
+          "sha256": "af34846d59c4b2ee21c90af924afb76be3a88187cf0ca7c162fe9ac0770c9531",
+          "language": "PHP",
+          "source_paths": [
+            "System/Services/RewindSnapshotComparisonService.php"
+          ],
+          "inspection": "Actual archive SHA256 and representative PHP source inspected; no donor execution or licence clearance."
+        }
+      ],
+      "existing_supercharged": {
+        "evidence": "Current tree contains canonical model provider, workforce recovery, approval authority, audit chain and retention. Related issues #738, #855; exact gap A2 to establish."
+      },
+      "selected_canonical_implementation": null,
+      "assigned_agent": null,
+      "exclusive_claim": null,
+      "issue": null,
+      "related_issues": [
+        738,
+        855
+      ],
+      "status": "DISCOVERED",
+      "lifecycle_state": "DISCOVERED",
+      "selection": {
+        "stage": "PROVISIONAL_A1",
+        "priority": "medium",
+        "rationale": "Compare latest two scoped snapshots for each entity, identify changed state for forensic review. Existing canonical state/audit only; do not import Laravel store; enforce bounded read projection, redaction, exact ordering and distinguish audited history from current truth.",
+        "pathway": "PHP execution not verified; #853/#856/#864 prerequisites or justified independently reviewed native exception.",
+        "release_scope": "Post-MVP #473 GO; no new competing authority.",
+        "next": "A2 compare existing host and alternatives, verify licence, dependency closure, security and tests."
+      }
+    },
+    {
+      "id": "events.audit.retention-classification",
+      "name": "Evidence retention classification",
+      "description": "Classify ephemeral, operational, forensic, evidence and preserve artifacts; unknown defaults preserve. No automatic deletion; host retention policy, verified legal holds, configurable periods and explicit owner authorization take precedence.",
+      "aliases": [],
+      "domain": "events",
+      "donor_implementations": [
+        {
+          "archive": "Titan Rewind Master v1.0.9.zip",
+          "location": "/MASTER Software/Masters/Platform/Titan Rewind",
+          "file_id": "file_00000000820881faba0c8f0eecd71cf3",
+          "sha256": "af34846d59c4b2ee21c90af924afb76be3a88187cf0ca7c162fe9ac0770c9531",
+          "language": "PHP",
+          "source_paths": [
+            "System/Retention/RewindRetentionPolicy.php"
+          ],
+          "inspection": "Actual archive SHA256 and representative PHP source inspected; no donor execution or licence clearance."
+        }
+      ],
+      "existing_supercharged": {
+        "evidence": "Current tree contains canonical model provider, workforce recovery, approval authority, audit chain and retention. Related issues #738, #802; exact gap A2 to establish."
+      },
+      "selected_canonical_implementation": null,
+      "assigned_agent": null,
+      "exclusive_claim": null,
+      "issue": null,
+      "related_issues": [
+        738,
+        802
+      ],
+      "status": "DISCOVERED",
+      "lifecycle_state": "DISCOVERED",
+      "selection": {
+        "stage": "PROVISIONAL_A1",
+        "priority": "medium",
+        "rationale": "Classify ephemeral, operational, forensic, evidence and preserve artifacts; unknown defaults preserve. No automatic deletion; host retention policy, verified legal holds, configurable periods and explicit owner authorization take precedence.",
+        "pathway": "PHP execution not verified; #853/#856/#864 prerequisites or justified independently reviewed native exception.",
+        "release_scope": "Post-MVP #473 GO; no new competing authority.",
+        "next": "A2 compare existing host and alternatives, verify licence, dependency closure, security and tests."
       }
     }
   ]
