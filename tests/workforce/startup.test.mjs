@@ -98,6 +98,38 @@ test('startup composes the runtime, registers it for health, and refuses a run b
   result.stop();
 });
 
+// Issue 710, owner decision 16 December 2026: AI for paid-plan businesses only.
+test('startup passes model draft settings to the runtime and says AI is for paid-plan businesses only', async () => {
+  resetCompanySweepsForTests();
+  const logger = recordingLogger();
+  const modelDraft = {
+    env: {},
+    pool: {},
+    policy: { model: 'm', inputMicrosPerMillion: 1, outputMicrosPerMillion: 1, maxRunTokens: 1, maxRunMicros: 1, maxCompanyDayTokens: 1, maxCompanyDayMicros: 1 },
+    redact: (_co, text) => text,
+    authorize: async () => false,
+  };
+  const result = await startWorkforceRuntime(baseDeps({ logger, modelDraft }));
+  assert.ok(result.runtime);
+  assert.ok(logger.lines.includes('log [workforce] AI model settings found: AI is for paid-plan businesses only'));
+  // The process-wide runtime has no business scope, so it still refuses a model run.
+  const refused = await result.runtime.engine.startRun(CO, 'run-1');
+  assert.equal(refused.ok, false);
+  assert.equal(refused.reason, 'model_not_configured');
+  result.stop();
+});
+
+test('startup with no model draft settings keeps the model off and says so', async () => {
+  resetCompanySweepsForTests();
+  for (const modelDraft of [null, undefined]) {
+    const logger = recordingLogger();
+    const result = await startWorkforceRuntime(baseDeps({ logger, ...(modelDraft === null ? { modelDraft } : {}) }));
+    assert.ok(logger.lines.includes('log [workforce] AI model NOT CONFIGURED: model runs cannot start'));
+    assert.ok(!logger.lines.some((line) => line.includes('paid-plan')));
+    result.stop();
+  }
+});
+
 test('with no role catalogue loaded, nothing is registered and health reports not ready', async () => {
   resetCompanySweepsForTests();
   const logger = recordingLogger();

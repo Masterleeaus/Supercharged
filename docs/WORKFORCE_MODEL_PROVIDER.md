@@ -22,6 +22,14 @@ Example: a model priced at $0.15 per million input tokens and $0.60 per million 
 
 Reading these settings grants no entitlement and starts nothing. Which businesses may use AI is an owner decision wired at startup separately.
 
+### Which businesses may use AI: paid plan only
+
+Owner decision, 16 December 2026: only businesses on a paid plan may use AI in the Agent Teams and the Assistant.
+
+A business has a paid plan when one of its owners (an active account that is not deleted) holds a subscription that is active and not past its period end, on a plan that is active, is not named free, and has a monthly or yearly price above zero. Subscriptions are kept per user, so the check reads through the business owner. A missing plan, an unreadable price or a database error means no AI.
+
+Server start builds the model draft settings from the settings above plus WORKFORCE_OPENAI_API_KEY (server/workforce/runtime/model-draft-config.ts) and uses this check (paid-plan-entitlement.ts) as the authorize step. It is asked again on every model call, so a plan that lapses stops AI at the next call. The startup log says either "AI model settings found: AI is for paid-plan businesses only" or which setting is missing, never a value. The process-wide runtime has no business scope, so model runs still start only from a business-scoped runtime.
+
 
 Fixed HTTPS endpoint, no redirects, no tool definitions, no raw provider error returned. The adapter sets store=false, which does not itself guarantee zero provider retention. Review provider data terms and tenant consent before staging.
 
