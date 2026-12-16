@@ -1,6 +1,7 @@
 // Offline Operations Module: browser persistence adapter for the existing
 // Interaction Engine outbox. No alternate business authority or generic sender.
 import {DeskInteractionOutbox} from "../../../server/engines/interaction/desk-adapter.ts";
+import {encryptJson} from "../../../server/engines/interaction/offline/crypto.ts";
 import type {OutboxEnvelope,StorageAdapter} from "../../../server/engines/interaction/offline/types.ts";
 
 const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -15,7 +16,8 @@ export type FieldEnvelope=OutboxEnvelope&{observedAt?:number;notBefore?:number};
 export type FieldStorage=StorageAdapter<FieldEnvelope>;
 type Exclusive=<T>(work:()=>Promise<T>)=>Promise<T>;
 type Transport={read:(draft:CompletionDraft)=>Promise<unknown>;complete:(draft:CompletionDraft)=>Promise<unknown>};
-export type QueueItem={id:string;draft:CompletionDraft;status:"queued"|"retry-wait"|"reconcile"|"verified"|"held";attempts:number};
+export type QueueItem={id:string;draft:CompletionDraft;status:"queued"|"retry-wait"|"reconcile"|"verified"|"held";attempts:number;editVersion:string};
+export type DraftEditResult={status:"saved"|"unchanged"|"conflict";current:QueueItem};
 
 const isId=(v:unknown):v is string=>typeof v==="string"&&UUID.test(v);
 function record(v:unknown):Record<string,unknown>{
@@ -25,8 +27,8 @@ function record(v:unknown):Record<string,unknown>{
 export function checkedVisit(value:unknown,companyId:string):VisitEvidence{
  const r=record(value);
  if(r.companyId!==companyId||!isId(r.id)||!isId(r.jobId)||!isId(r.assignedUserId)||typeof r.title!=="string"||
-    typeof r.revision!=="string"||!REV.test(r.revision)||!["scheduled","arrived","in_progress","completed","cancelled"].includes(String(r.status))||
-    !["draft","scheduled","in_progress","completed","cancelled"].includes(String(r.jobStatus))||
+    typeof r.revision!=="string"||!REV.test(r.revision)||typeof r.status!=="string"||!["scheduled","arrived","in_progress","completed","cancelled"].includes(r.status)||
+    typeof r.jobStatus!=="string"||!["draft","scheduled","in_progress","completed","cancelled"].includes(r.jobStatus)||
     !(r.completedAt===null||typeof r.completedAt==="string"&&Number.isFinite(Date.parse(r.completedAt)))||
     !(r.completionNote===null||typeof r.completionNote==="string"&&r.completionNote.length<=4000))throw Error("Visit evidence could not be verified.");
  return r as VisitEvidence;
@@ -49,22 +51,26 @@ function verified(r:VisitEvidence,d:CompletionDraft){
 function retryable(e:unknown){const status=(e as {status?:unknown}|null)?.status;return status===undefined||[408,429,500,502,503,504].includes(Number(status));}
 export class OfflineVisitQueue{
  private readonly outbox:DeskInteractionOutbox;
- constructor(private readonly scope:Scope,private readonly store:FieldStorage,secret:string,private readonly exclusive:Exclusive,private readonly authorize:()=>void,private readonly clock=()=>Date.now()){
+ constructor(private readonly scope:Scope,private readonly store:FieldStorage,private readonly secret:string,private readonly exclusive:Exclusive,private readonly authorize:()=>void,private readonly clock=()=>Date.now()){
   if(!isId(scope.companyId)||!scope.actorId||!isId(scope.deviceId)||! /^[a-f0-9]{64}$/.test(secret))throw Error("Use a generated 64-character hexadecimal device recovery key.");
   this.outbox=new DeskInteractionOutbox({secret,persistence:{forCompany:co=>{if(co!==scope.companyId)throw Error("Company changed.");return store;}}});
  }
- private async draft(e:FieldEnvelope){
+ private async command(e:FieldEnvelope){
   const cmd=await this.outbox.decrypt(this.scope.companyId,e.id);
   if(cmd.id!==e.id||cmd.capability!==offlineVisitCapability||cmd.metadata.user_id!==this.scope.actorId||cmd.metadata.device_id!==this.scope.deviceId||cmd.createdAt!==e.queuedAt)throw Error("Queued completion scope changed.");
-  return checkedDraft(cmd.payload);
+  checkedDraft(cmd.payload);return cmd;
+ }
+ private async draft(e:FieldEnvelope){return checkedDraft((await this.command(e)).payload);}
+ private item(e:FieldEnvelope,draft:CompletionDraft):QueueItem{
+  const status=e.status==="synced"?"verified":e.status==="syncing"||e.status==="conflict"?"reconcile":e.status==="failed"?"held":e.notBefore!==undefined&&this.clock()<e.notBefore?"retry-wait":"queued";
+  return {id:e.id,draft,status,attempts:e.attempts,editVersion:e.iv};
  }
  async items():Promise<QueueItem[]>{
   return this.exclusive(async()=>{
    this.authorize();const rows=await this.store.all();const result:QueueItem[]=[];
    for(const e of rows){
     const draft=await this.draft(e);this.authorize();
-    const status=e.status==="synced"?"verified":e.status==="syncing"||e.status==="conflict"?"reconcile":e.status==="failed"?"held":e.notBefore!==undefined&&this.clock()<e.notBefore?"retry-wait":"queued";
-    result.push({id:e.id,draft,status,attempts:e.attempts});
+    result.push(this.item(e,draft));
    }
    return result;
   });
@@ -79,11 +85,36 @@ export class OfflineVisitQueue{
    return envelope.id;
   });
  }
- async syncOne(id:string,transport:Transport):Promise<void>{
+ // A local draft is editable only before dispatch. The original authenticated
+ // encrypted command is the common base; its random IV is the edit version.
+ // Within the same device Web Lock, concurrent divergent notes are preserved
+ // for explicit human reconciliation, never last-writer-wins.
+ async editPending(id:string,expectedVersion:string,baseNote:string,proposedNote:string):Promise<DraftEditResult>{
+  return this.exclusive(async()=>{
+   this.authorize();
+   if(typeof proposedNote!=="string"||!proposedNote.trim()||proposedNote.length>4000)throw Error("Enter completion evidence (1–4000 characters).");
+   const e=await this.store.get(id);
+   if(!e)throw Error("Queued evidence was removed. Refresh before editing.");
+   const cmd=await this.command(e),draft=checkedDraft(cmd.payload),note=proposedNote.trim();
+   this.authorize();
+   if(e.status!=="pending")throw Error("Evidence may have been dispatched. Reconcile the recorded outcome; editing is disabled.");
+   if(note===draft.note)return {status:"unchanged",current:this.item(e,draft)};
+   if(e.iv!==expectedVersion||draft.note!==baseNote)return {status:"conflict",current:this.item(e,draft)};
+   const updated={...draft,note};
+   const encrypted=await encryptJson({...cmd,payload:updated},this.secret);
+   this.authorize();
+   const next={...e,...encrypted};
+   await this.store.put(id,next);this.authorize();
+   return {status:"saved",current:this.item(next,updated)};
+  });
+ }
+ async syncOne(id:string,transport:Transport,expectedVersion:string):Promise<void>{
   return this.exclusive(async()=>{
    this.authorize();let e=await this.store.get(id);
    if(!e||e.status==="synced"||e.status==="failed")return;
-   const d=await this.draft(e);const now=this.clock(),queued=Date.parse(e.queuedAt);
+   const d=await this.draft(e);
+   if(e.iv!==expectedVersion)throw Error("Queued evidence changed. Refresh and review before synchronizing.");
+   const now=this.clock(),queued=Date.parse(e.queuedAt);
    if(!Number.isSafeInteger(now)||!Number.isFinite(queued)||now<queued||now<(e.observedAt??0))throw Error("Device clock changed. Reconcile online before continuing.");
    // Once a send may have happened, only a fresh canonical read is allowed.
    if(e.status==="syncing"||e.status==="conflict"){
@@ -122,7 +153,7 @@ export class OfflineVisitQueue{
    }
   });
  }
- async remove(id:string){return this.exclusive(async()=>{this.authorize();const e=await this.store.get(id);if(e){await this.draft(e);this.authorize();await this.outbox.remove(this.scope.companyId,id);}});}
+ async remove(id:string,expectedVersion:string){return this.exclusive(async()=>{this.authorize();const e=await this.store.get(id);if(e){await this.draft(e);this.authorize();if(e.iv!==expectedVersion)throw Error("Queued evidence changed. Refresh and review before removal.");await this.outbox.remove(this.scope.companyId,id);}});}
 }
 // Same StorageAdapter contract as the existing Interaction Engine. Unlike
 // request-success-only persistence, resolve writes only after durable commit.
