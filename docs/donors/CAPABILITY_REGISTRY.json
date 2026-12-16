@@ -2686,26 +2686,12 @@
       },
       "selected_canonical_implementation": "Consolidate interval/travel conflict evidence into #706 dispatch pathway; do not expand current #875 claim or duplicate ranking. Future independent conflict slice only if gap remains.",
       "assigned_agent": "IMP-5eb3f43f-4cde-428b-a650-59b830276baa",
-      "exclusive_claim": {
-        "agent": "IMP-5eb3f43f-4cde-428b-a650-59b830276baa",
-        "issue": 629,
-        "branch": "agent/imp-5eb3f43f/629-visit-conflict",
-        "paths": [
-          "server/modules/business/job-visit-store.mjs",
-          "server/modules/business/business-http.mjs",
-          "tests/business/job-visit-store.test.mjs",
-          "tests/postgres/tenant-postgres-job-visits.test.mjs"
-        ],
-        "claimed_at_utc": "2026-12-16T01:46:26.487Z",
-        "expires_at_utc": "2026-12-16T04:46:26.487Z",
-        "pr": 917,
-        "head_sha": "9630c0d4ae5638f7d02a03ef820630a6279bad8c"
-      },
+      "exclusive_claim": null,
       "issue": 871,
       "related_issues": [
         706
       ],
-      "status": "REVIEW",
+      "status": "MERGED",
       "selection": {
         "stage": "PROVISIONAL_A1",
         "priority": "high",
@@ -2722,18 +2708,43 @@
         "date": "2026-12-16",
         "evidence": "14 original scheduling tests passed; actual alternative source reviewed"
       },
-      "lifecycle_state": "IMPLEMENTED",
+      "lifecycle_state": "CONNECTED",
       "implementation_evidence": {
-        "scope": "Basic active visit conflict check recovered from #875 into existing MVP assignJobVisit; candidate on PR, advanced scheduling remains unimplemented",
+        "scope": "Basic active visit conflict guard recovered into existing MVP assignJobVisit, merged and connected",
         "pr": 917,
         "head_sha": "9630c0d4ae5638f7d02a03ef820630a6279bad8c",
-        "repair_state": "CONNECTED_ON_BRANCH",
+        "repair_state": "CONNECTED",
         "production_path": "server/modules/business/job-visit-store.mjs and business-http.mjs",
         "consumer": "Existing PATCH /api/desk/business/jobs/:jobId/visits/:visitId/assignment and booking-to-job handoff",
-        "tests": "V8 actual retrieved source with module-wrapper and assertion shim: baseline 1/3 candidate 3/3; existing branch test bodies 13/13 and HTTP 409 probe passed. Disposable PostgreSQL regression committed, not executed locally.",
+        "tests": "V8 actual retrieved source with module-wrapper and assertion shim: baseline 1/3 candidate 3/3; existing branch test bodies 13/13 and HTTP 409 probe passed. Disposable PostgreSQL regression committed, not executed locally.; exact-head CI PostgreSQL job 153081078831 actually executed persisted field workflow including added concurrent assignment regression, passed without skip; 157 pass, 0 fail, 0 skip in 165 total test entries (remaining entries not asserted as pass). Four source/test blobs verified on main.",
         "licence": "Independent native adaptation of #875 conflict exclusion; no historical code copy",
-        "remaining": "Full CI and disposable PG concurrency, independent merge, browser acceptance. No global booking/visit cross-source conflict guarantee; #706 advanced capacity, travel, skills and recurrence remain deferred.",
-        "activation": "Not merged or deployed"
+        "remaining": "Mounted browser staff assignment, operator conflict recovery, #629/#473 acceptance. Advanced dispatch, cross-calendar conflicts and noncanonical writers remain outside this narrow guard.",
+        "activation": "Connected in main; hosted staging not verified",
+        "merge": "25f6f8a8c70f4b2aea3ceaae789039a32f00eb47",
+        "ci_verified": [
+          {
+            "name": "Lint",
+            "id": 49695940733,
+            "conclusion": "success"
+          },
+          {
+            "name": "Donor publication preflight",
+            "id": 49695940585,
+            "conclusion": "success"
+          },
+          {
+            "name": "PR checks",
+            "id": 49695940679,
+            "conclusion": "success"
+          }
+        ]
+      },
+      "reconciliation": {
+        "at": "2026-12-16T02:14:53.976Z",
+        "production_connected": true,
+        "activation": "NOT_VERIFIED_ON_STAGING",
+        "reviewed_head": "9630c0d4ae5638f7d02a03ef820630a6279bad8c",
+        "merge": "25f6f8a8c70f4b2aea3ceaae789039a32f00eb47"
       }
     },
     {
