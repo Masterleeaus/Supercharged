@@ -1213,13 +1213,13 @@
         "stage": "PROVISIONAL_A1",
         "priority": "medium",
         "rationale": "Evidence-bound qualification and handoff drafts; no telephony dependency for selection.",
-        "release_scope": "Owner directs immediate production integration; normal release/deployment authorization remains",
+        "release_scope": "Implementation under owner-directed package integration; existing MVP/post-MVP release and activation controls retained",
         "next": "A2 reconcile within product package; retain existing issue/claim; do not open standalone micro-capability issue by default.",
         "delivery_unit": "product_package"
       },
       "assessment": {
         "stage": "A2_PREPARATION_READY",
-        "readiness": "Owner directs integration now; remaining gaps are technical and verification dependencies",
+        "readiness": "Historical preparation retained; actual native integration in progress under #801",
         "licence": "No donor copying without rights verification",
         "fabric": "Native exception; no verified applicable Fabric tool",
         "date": "2026-12-16"
@@ -1245,14 +1245,20 @@
           "server/intelligence/prepare-request.ts",
           "server/modules/comms/telephony-event-adapter.ts",
           "server/modules/comms/telephony-call-flow.ts",
-          "server/modules/inbox/inbox-service.ts"
+          "server/modules/inbox/inbox-service.ts",
+          "server/modules/comms/canonical-receptionist-booking.ts",
+          "server/modules/comms/receptionist-booking-flow.ts",
+          "server/modules/chatbot/bookings/booking-service.ts",
+          "server/workforce/smart-tasks/runner.ts"
         ],
-        "consumers": "planned signed telephony -> inbox draft -> canonical approval; no donor consumer connected",
+        "consumers": "Signed v2 receptionist -> existing canonical BookingService (branch); enquiry Smart Task and Inbox metadata (branch)",
         "acceptance_issue": 870,
         "acceptance_comment": 7754244018,
         "blockers": [
-          "canonical service-bound booking and durable enquiry action binding",
-          "signed provider and mounted acceptance; independent review"
+          "trusted service/calendar mapping and signed provider production composition",
+          "durable staff-task action binding and mounted verification",
+          "exact-head CI and independent review",
+          "existing release authorization"
         ],
         "verified_end_to_end": false,
         "activated": false,
@@ -1293,21 +1299,35 @@
         },
         "shared_replay_patch": {
           "pr": 925,
-          "head": "2ec35c83f85683847e427954a5a7e7707c721e3e",
-          "state": "review; no activation",
-          "tests": "5/5 Node 22.16.0 exact committed source and test blob verified on pass 9, full CI pending",
+          "head": "2848e87e25893dcbd7ceb2eafebdfe552bdfd698",
+          "state": "open; additional clock regression repair by independent writer",
+          "tests": "previous exact source 5/5; revised head adapted V8 regression reported by independent agent; fresh native CI required",
           "scope": "existing bounded process-local replay guard; no durable receipt claim"
         },
         "connected_intent_patch": {
           "pr": 936,
-          "head": "f2d3a0d652eade56b3a15e4ed178d125e2a83e18",
-          "state": "native consumer code on branch, independent review pending; no merge/deployment",
-          "scope": "Shared matcher consumed by receptionist and new-enquiry runner; Inbox API exact intent metadata",
-          "tests": "8/8 V8 runner and 3/3 V8 Inbox method probes with explicit shims; native CI pending"
-        }
+          "head": "1d952bdb4294022199f3d1e17a489698a5c9f77d",
+          "state": "native source and consumer wiring in open PR, not main or operational",
+          "scope": "Canonical BookingService called by signed v2 receptionist; shared matcher also called by new-enquiry Smart Task and Inbox read path",
+          "tests": "6/6 Node exact adapter blob tests with explicit ports; earlier 8/8 runner and 3/3 Inbox adapted V8 tests; full committed suites pending CI"
+        },
+        "parent_acceptance_comment": 7757219000
       },
       "integration_package_id": "integration.customer-growth",
-      "integration_package_issue": 801
+      "integration_package_issue": 801,
+      "architecture": {
+        "integration_unit": "module",
+        "parent_package": "integration.customer-growth",
+        "owning_issue": 801,
+        "canonical_owner": "Customer Management Module",
+        "shared_owners": [
+          "Communications #330",
+          "#630 canonical booking",
+          "Smart Tasks #613",
+          "Shared replay #196"
+        ],
+        "not_standalone": true
+      }
     },
     {
       "id": "commercial.invoice-payment.evidence",
@@ -1492,13 +1512,13 @@
         "priority": "high",
         "rationale": "Deterministic severity and evidence-bound response proposals; protected effects remain with canonical authority.",
         "pathway": "Native/manual exception candidate; Fabric catalogue bootstrap has no verified capabilities. A2 must justify pathway on issue.",
-        "release_scope": "Owner directs immediate production integration; normal release/deployment authorization remains",
+        "release_scope": "Implementation under owner-directed package integration; existing MVP/post-MVP release and activation controls retained",
         "next": "A2 reconcile within product package; retain existing issue/claim; do not open standalone micro-capability issue by default.",
         "delivery_unit": "product_package"
       },
       "assessment": {
         "stage": "A2_PREPARATION_READY",
-        "readiness": "Owner directs integration now; remaining gaps are technical and verification dependencies",
+        "readiness": "Historical preparation retained; actual native integration in progress under #801",
         "licence": "No donor copying until rights verified",
         "fabric": "Native exception; catalogue bootstrap; no applicable released tool",
         "date": "2026-12-16",
@@ -1523,8 +1543,9 @@
         "acceptance_issue": 882,
         "acceptance_comment": 7754244645,
         "blockers": [
-          "canonical job/invoice/receipt grounded response and human action binding",
-          "mounted acceptance and independent review"
+          "canonical job/invoice/receipt provenance and human action binding",
+          "registered/mounted workflow and CI",
+          "existing release authorization"
         ],
         "verified_end_to_end": false,
         "activated": false,
@@ -1537,18 +1558,32 @@
           "server/modules/business/service-invoice-store.mjs",
           "server/modules/inbox/receipt-service.ts"
         ],
-        "consumers": "planned #720 V15 / complaint-triage; none connected from fixture",
+        "consumers": "Inbox message read API and complaint routing on branch; not grounded response or mounted UI",
         "review_gate": "Actual outreach must wait during verified human takeover/contact restrictions; neutral eligibility is not send authority; resolve #720/#801 contract and test actual consumer.",
         "connected_intent_patch": {
           "pr": 936,
-          "head": "f2d3a0d652eade56b3a15e4ed178d125e2a83e18",
-          "state": "native consumer code on branch, independent review pending; no merge/deployment",
+          "head": "1d952bdb4294022199f3d1e17a489698a5c9f77d",
+          "state": "native read-side consumer in open PR; reported routing only",
           "scope": "Existing Inbox read consumer and enquiry complaint route; reported-only, not verified facts",
-          "tests": "8/8 V8 runner and 3/3 V8 Inbox method probes with explicit shims; native CI pending"
-        }
+          "tests": "3/3 Inbox adapted V8 and earlier runner probes; native suite pending"
+        },
+        "parent_acceptance_comment": 7757219000
       },
       "integration_package_id": "integration.customer-growth",
-      "integration_package_issue": 801
+      "integration_package_issue": 801,
+      "architecture": {
+        "integration_unit": "module",
+        "parent_package": "integration.customer-growth",
+        "owning_issue": 801,
+        "canonical_owner": "Customer Management Module",
+        "shared_owners": [
+          "Inbox #337",
+          "Consent #336",
+          "Business job/invoice records",
+          "Smart Tasks #720"
+        ],
+        "not_standalone": true
+      }
     },
     {
       "id": "customer.review.eligibility",
@@ -1588,13 +1623,13 @@
         "priority": "low",
         "rationale": "Consent, duplicate suppression and open-case checks useful; reject satisfaction-only public review gating as biased review solicitation.",
         "pathway": "Native/manual exception candidate; Fabric catalogue bootstrap has no verified capabilities. A2 must justify pathway on issue.",
-        "release_scope": "Owner directs immediate production integration; normal release/deployment authorization remains",
+        "release_scope": "Implementation under owner-directed package integration; existing MVP/post-MVP release and activation controls retained",
         "next": "A2 reconcile within product package; retain existing issue/claim; do not open standalone micro-capability issue by default.",
         "delivery_unit": "product_package"
       },
       "assessment": {
         "stage": "A2_PREPARATION_READY",
-        "readiness": "Owner directs integration now; remaining gaps are technical and verification dependencies",
+        "readiness": "Historical preparation retained; actual native integration in progress under #801",
         "licence": "No donor copying until rights verified",
         "fabric": "Native exception; catalogue bootstrap; no applicable released tool",
         "date": "2026-12-16",
@@ -1619,8 +1654,9 @@
         "acceptance_issue": 882,
         "acceptance_comment": 7754244645,
         "blockers": [
-          "canonical completed-job/customer association, consent/frequency and durable invitation claim",
-          "approval and delivery receipt enforcement"
+          "canonical completed-job association, neutral eligibility, consent/frequency",
+          "durable invitation receipt/approval and mounted UI",
+          "existing release authorization"
         ],
         "verified_end_to_end": false,
         "activated": false,
@@ -1633,7 +1669,7 @@
           "server/modules/comms/presend-gate.ts",
           "server/workforce/runtime/action-journal-pg.ts"
         ],
-        "consumers": "Existing catalogue loader, neutral policy correction merged; V13 actual execution not connected",
+        "consumers": "Merged neutral role catalogue policy; actual eligibility calculation, approved invitation and durable delivery receipt not connected",
         "policy_patch": {
           "pr": 896,
           "head": "dd7fa804e0341d736fc4b1ea13be2687f0da246b",
@@ -1643,10 +1679,24 @@
           "ci": "49681000484/49681000470 success",
           "merge_commit": "79ad696b3db69dee7c77caac9e07c3b70f84a54a"
         },
-        "review_gate": "Actual outreach must wait during verified human takeover/contact restrictions; neutral eligibility is not send authority; resolve #720/#801 contract and test actual consumer."
+        "review_gate": "Actual outreach must wait during verified human takeover/contact restrictions; neutral eligibility is not send authority; resolve #720/#801 contract and test actual consumer.",
+        "parent_acceptance_comment": 7757219000
       },
       "integration_package_id": "integration.customer-growth",
-      "integration_package_issue": 801
+      "integration_package_issue": 801,
+      "architecture": {
+        "integration_unit": "module",
+        "parent_package": "integration.customer-growth",
+        "owning_issue": 801,
+        "canonical_owner": "Customer Management Module",
+        "shared_owners": [
+          "Inbox #337",
+          "Consent #336",
+          "Business job/invoice records",
+          "Smart Tasks #720"
+        ],
+        "not_standalone": true
+      }
     },
     {
       "id": "workforce.assignment.skill-capacity",
@@ -5012,7 +5062,19 @@
       "status": "PRODUCT_ASSESSMENT_REQUIRED",
       "acceptance": "Inventory complete donor product, map all modules/routes/UI/jobs/tests and dependencies; preserve original functionality via native module or governed adapter; compare existing implementation, document exclusions, connect real canonical workflow and verify end-to-end. Prepared reference is not completed integration.",
       "release_gate": 473,
-      "fabric_dependency": 864
+      "fabric_dependency": 864,
+      "architecture_unit": "module",
+      "canonical_owner": "Customer Management Module",
+      "completion_boundary": 801,
+      "reconciliation": {
+        "own_slice": "IMP-f0de0367",
+        "issue_comment": 7757219000,
+        "pr": 936,
+        "head": "1d952bdb4294022199f3d1e17a489698a5c9f77d",
+        "main_maturity": "PREPARED for three recovered capabilities; native policy/security corrections merged",
+        "branch_maturity": "IMPLEMENTED with partial consumer connections; not REGISTERED, VERIFIED or OPERATIONAL",
+        "remaining": "complete donor inventory and rights, booking production composition, grounded care and neutral review workflow, mounted integration acceptance"
+      }
     },
     {
       "id": "integration.financial-operations",
