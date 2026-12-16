@@ -1191,18 +1191,18 @@
         475,
         330
       ],
-      "status": "MERGED",
+      "status": "REVIEW",
       "selection": {
         "stage": "PROVISIONAL_A1",
         "priority": "medium",
         "rationale": "Evidence-bound qualification and handoff drafts; no telephony dependency for selection.",
-        "release_scope": "A2 to verify; optional additions post-MVP",
+        "release_scope": "Owner directs immediate production integration; normal release/deployment authorization remains",
         "next": "A2 reconcile within product package; retain existing issue/claim; do not open standalone micro-capability issue by default.",
         "delivery_unit": "product_package"
       },
       "assessment": {
         "stage": "A2_PREPARATION_READY",
-        "readiness": "isolated native preparation; post-MVP activation after #473 GO",
+        "readiness": "Owner directs integration now; remaining gaps are technical and verification dependencies",
         "licence": "No donor copying without rights verification",
         "fabric": "Native exception; no verified applicable Fabric tool",
         "date": "2026-12-16"
@@ -1234,8 +1234,8 @@
         "acceptance_issue": 870,
         "acceptance_comment": 7754244018,
         "blockers": [
-          "#473 GO",
-          "#330/#475/#328/#334/#336/#338 mounted authorized contracts"
+          "canonical service-bound booking and durable enquiry action binding",
+          "signed provider and mounted acceptance; independent review"
         ],
         "verified_end_to_end": false,
         "activated": false,
@@ -1278,8 +1278,15 @@
           "pr": 925,
           "head": "2ec35c83f85683847e427954a5a7e7707c721e3e",
           "state": "review; no activation",
-          "tests": "local reconstructed Node 22.16.0: baseline 1/5, repaired 5/5; source hash differs from remote; exact-head CI required",
+          "tests": "5/5 Node 22.16.0 exact committed source and test blob verified on pass 9, full CI pending",
           "scope": "existing bounded process-local replay guard; no durable receipt claim"
+        },
+        "connected_intent_patch": {
+          "pr": 936,
+          "head": "f2d3a0d652eade56b3a15e4ed178d125e2a83e18",
+          "state": "native consumer code on branch, independent review pending; no merge/deployment",
+          "scope": "Shared matcher consumed by receptionist and new-enquiry runner; Inbox API exact intent metadata",
+          "tests": "8/8 V8 runner and 3/3 V8 Inbox method probes with explicit shims; native CI pending"
         }
       },
       "integration_package_id": "integration.customer-growth",
@@ -1462,19 +1469,19 @@
       "related_issues": [
         801
       ],
-      "status": "MERGED",
+      "status": "REVIEW",
       "selection": {
         "stage": "PROVISIONAL_A1",
         "priority": "high",
         "rationale": "Deterministic severity and evidence-bound response proposals; protected effects remain with canonical authority.",
         "pathway": "Native/manual exception candidate; Fabric catalogue bootstrap has no verified capabilities. A2 must justify pathway on issue.",
-        "release_scope": "A2 verify existing scope; additions post-MVP",
+        "release_scope": "Owner directs immediate production integration; normal release/deployment authorization remains",
         "next": "A2 reconcile within product package; retain existing issue/claim; do not open standalone micro-capability issue by default.",
         "delivery_unit": "product_package"
       },
       "assessment": {
         "stage": "A2_PREPARATION_READY",
-        "readiness": "isolated native preparation only; post-MVP activation after #473 GO",
+        "readiness": "Owner directs integration now; remaining gaps are technical and verification dependencies",
         "licence": "No donor copying until rights verified",
         "fabric": "Native exception; catalogue bootstrap; no applicable released tool",
         "date": "2026-12-16",
@@ -1499,9 +1506,8 @@
         "acceptance_issue": 882,
         "acceptance_comment": 7754244645,
         "blockers": [
-          "#473 GO",
-          "#801/#720/#337/#336",
-          "fresh per-record provenance, durable dedupe, permissions and mounted acceptance"
+          "canonical job/invoice/receipt grounded response and human action binding",
+          "mounted acceptance and independent review"
         ],
         "verified_end_to_end": false,
         "activated": false,
@@ -1515,7 +1521,14 @@
           "server/modules/inbox/receipt-service.ts"
         ],
         "consumers": "planned #720 V15 / complaint-triage; none connected from fixture",
-        "review_gate": "Actual outreach must wait during verified human takeover/contact restrictions; neutral eligibility is not send authority; resolve #720/#801 contract and test actual consumer."
+        "review_gate": "Actual outreach must wait during verified human takeover/contact restrictions; neutral eligibility is not send authority; resolve #720/#801 contract and test actual consumer.",
+        "connected_intent_patch": {
+          "pr": 936,
+          "head": "f2d3a0d652eade56b3a15e4ed178d125e2a83e18",
+          "state": "native consumer code on branch, independent review pending; no merge/deployment",
+          "scope": "Existing Inbox read consumer and enquiry complaint route; reported-only, not verified facts",
+          "tests": "8/8 V8 runner and 3/3 V8 Inbox method probes with explicit shims; native CI pending"
+        }
       },
       "integration_package_id": "integration.customer-growth",
       "integration_package_issue": 801
@@ -1558,13 +1571,13 @@
         "priority": "low",
         "rationale": "Consent, duplicate suppression and open-case checks useful; reject satisfaction-only public review gating as biased review solicitation.",
         "pathway": "Native/manual exception candidate; Fabric catalogue bootstrap has no verified capabilities. A2 must justify pathway on issue.",
-        "release_scope": "A2 verify existing scope; additions post-MVP",
+        "release_scope": "Owner directs immediate production integration; normal release/deployment authorization remains",
         "next": "A2 reconcile within product package; retain existing issue/claim; do not open standalone micro-capability issue by default.",
         "delivery_unit": "product_package"
       },
       "assessment": {
         "stage": "A2_PREPARATION_READY",
-        "readiness": "isolated native preparation only; post-MVP activation after #473 GO",
+        "readiness": "Owner directs integration now; remaining gaps are technical and verification dependencies",
         "licence": "No donor copying until rights verified",
         "fabric": "Native exception; catalogue bootstrap; no applicable released tool",
         "date": "2026-12-16",
@@ -1589,9 +1602,8 @@
         "acceptance_issue": 882,
         "acceptance_comment": 7754244645,
         "blockers": [
-          "#473 GO",
-          "#801/#720/#337/#336",
-          "fresh per-record provenance, durable dedupe, permissions and mounted acceptance"
+          "canonical completed-job/customer association, consent/frequency and durable invitation claim",
+          "approval and delivery receipt enforcement"
         ],
         "verified_end_to_end": false,
         "activated": false,
