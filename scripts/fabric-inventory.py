@@ -37,6 +37,95 @@ def safe_path(info):
     return path
 
 
+# Declarations only: never resolve versions, grant permissions or infer absent dependencies.
+MANIFEST_LIMIT = 256 * 1024
+HOST_NAME = re.compile(r"[A-Za-z0-9][A-Za-z0-9_.-]{0,127}", re.ASCII)
+HOST_VERSION = re.compile(r"[A-Za-z0-9.*+<>=~^|,! -]{1,128}", re.ASCII)
+
+
+def unique_object(pairs):
+    result = {}
+    for key, value in pairs:
+        if key in result:
+            raise ValueError("duplicate key")
+        result[key] = value
+    return result
+
+
+def reject_constant(_value):
+    raise ValueError("nonfinite constant")
+
+
+def host_name(value):
+    if not isinstance(value, str) or not HOST_NAME.fullmatch(value):
+        raise ValueError("host name")
+    return value
+
+
+def host_version(value):
+    if not isinstance(value, str) or not HOST_VERSION.fullmatch(value) or not value.strip():
+        raise ValueError("host version")
+    return value
+
+
+def host_declarations(content):
+    base = {"status": "not-observed", "dependencyClosureVerified": False}
+    if content is None:
+        return base
+    base["manifestSha256"] = hashlib.sha256(content).hexdigest()
+    try:
+        if len(content) > MANIFEST_LIMIT:
+            raise ValueError("manifest bounds")
+        manifest = json.loads(content.decode("utf-8"), object_pairs_hook=unique_object,
+                              parse_constant=reject_constant)
+        if not isinstance(manifest, dict):
+            raise ValueError("manifest shape")
+        if manifest.get("schema") != "titan-extension-v1":
+            return {**base, "status": "unsupported-schema"}
+        dependencies = None
+        if "dependencies" in manifest:
+            rows = manifest["dependencies"]
+            if not isinstance(rows, list) or len(rows) > 256:
+                raise ValueError("dependency shape")
+            dependencies = []
+            seen = set()
+            for row in rows:
+                if not isinstance(row, dict) or set(row) != {"slug", "version"}:
+                    raise ValueError("dependency shape")
+                slug = host_name(row["slug"])
+                if slug.lower() in seen:
+                    raise ValueError("dependency duplicate")
+                seen.add(slug.lower())
+                dependencies.append({"slug": slug, "version": host_version(row["version"])})
+        requires = None
+        if "requires" in manifest:
+            raw = manifest["requires"]
+            if not isinstance(raw, dict) or len(raw) > 256:
+                raise ValueError("requirements shape")
+            requires = {host_name(k): host_version(v) for k, v in raw.items()}
+            if len({k.lower() for k in requires}) != len(requires):
+                raise ValueError("requirements duplicate")
+        def engines(key):
+            if key not in manifest:
+                return None
+            raw = manifest[key]
+            if not isinstance(raw, list) or len(raw) > 256:
+                raise ValueError("engines shape")
+            values = [host_name(v) for v in raw]
+            if len({v.lower() for v in values}) != len(values):
+                raise ValueError("engines duplicate")
+            return values
+        required = engines("required_titan_engines")
+        optional = engines("optional_titan_engines")
+        if required is not None and optional is not None and {v.lower() for v in required} & {v.lower() for v in optional}:
+            raise ValueError("engines overlap")
+        return {**base, "status": "declared-unverified", "slug": host_name(manifest["slug"]),
+                "version": host_version(manifest["version"]), "dependencies": dependencies,
+                "requires": requires, "requiredEngines": required, "optionalEngines": optional}
+    except (ValueError, UnicodeError, KeyError, RecursionError):
+        return {**base, "status": "invalid"}
+
+
 def inspect_archive(data):
     if not isinstance(data, bytes) or len(data) > MAX_ARCHIVE:
         raise InventoryError("archive.size")
@@ -44,6 +133,7 @@ def inspect_archive(data):
     seen = {}
     prefixes = set()
     total = 0
+    extension_manifest = None
     with zipfile.ZipFile(io.BytesIO(data)) as archive:
         entries = archive.infolist()
         if not entries or len(entries) > MAX_ENTRIES:
@@ -73,11 +163,14 @@ def inspect_archive(data):
                 content = stream.read(entry.file_size + 1)
                 if len(content) != entry.file_size or stream.read(1):
                     raise InventoryError("archive.size")
+            if path == "extension.json":
+                extension_manifest = content
             files.append({"path": path, "sha256": hashlib.sha256(content).hexdigest()})
     if not files:
         raise InventoryError("archive.empty")
     return {"archiveSha256": hashlib.sha256(data).hexdigest(),
             "inventory": {"schemaVersion": 1, "files": sorted(files, key=lambda item: item["path"])},
+            "hostDeclarations": host_declarations(extension_manifest),
             "pendingEvidence": ["license-review", "dependency-review", "secret-content-review", "owner-review"],
             "activationAllowed": False}
 
