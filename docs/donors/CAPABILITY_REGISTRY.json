@@ -1210,10 +1210,13 @@
         "paths": [
           "server/modules/business/invoice-lifecycle.mjs",
           "tests/business/invoice-lifecycle.test.mjs",
-          "tests/business/service-payment-replay-integrity.test.mjs"
+          "tests/business/service-payment-replay-integrity.test.mjs",
+          "client/src/lib/business-invoice-form.ts",
+          "client/src/pages/BusinessInvoicesPage.tsx",
+          "tests/client/business-invoice-form.test.mjs"
         ],
-        "claimed_at_utc": "2026-12-16T00:09:42.417Z",
-        "expires_at_utc": "2026-12-16T03:09:42.417Z",
+        "claimed_at_utc": "2026-12-16T00:15:38.162Z",
+        "expires_at_utc": "2026-12-16T03:15:38.162Z",
         "pr": 897,
         "head_sha": "354cc662e1f99c8d82cf56e49e563d7811a78f72"
       },
@@ -1221,7 +1224,7 @@
       "related_issues": [
         684
       ],
-      "status": "REVIEW",
+      "status": "IMPLEMENTING",
       "selection": {
         "stage": "PROVISIONAL_A1",
         "priority": "high",
