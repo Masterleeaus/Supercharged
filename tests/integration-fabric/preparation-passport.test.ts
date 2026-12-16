@@ -16,3 +16,25 @@ test("verifies known SHA256 bytes without granting activation",()=>{
   assert.deepEqual(verifyPreparationSource(c,"abc"),{valid:false,errors:["source.bytes"],activationAllowed:false});
   assert.equal(verifyPreparationSource(null,Buffer.from("abc")).valid,false);
 });
+
+test("rejects custom iterators without invoking them",()=>{
+  const c=candidate(); let invoked=false;
+  Object.defineProperty(c.permissions,Symbol.iterator,{value:function*(){invoked=true;yield "finance.read";}});
+  assert.equal(validatePreparationPassport(c).valid,false); assert.equal(invoked,false);
+  const d=candidate(); Object.defineProperty(d.dependencies,Symbol.iterator,{value:function*(){invoked=true;}});
+  assert.equal(validatePreparationPassport(d).valid,false); assert.equal(invoked,false);
+});
+test("rejects changing digest accessor without invoking it",()=>{
+  const c=candidate(); let calls=0;
+  Object.defineProperty(c.source,"sha256",{enumerable:true,get(){calls++;return "a".repeat(64);}});
+  assert.equal(verifyPreparationSource(c,Buffer.from("abc")).valid,false); assert.equal(calls,0);
+});
+test("rejects proxies, custom prototypes and extra array properties",()=>{
+  const c=candidate(); let calls=0;
+  assert.equal(validatePreparationPassport(new Proxy(c,{ownKeys(){calls++;return Reflect.ownKeys(c);}})).valid,false);
+  assert.equal(calls,0);
+  Object.setPrototypeOf(c.source,{});
+  assert.equal(validatePreparationPassport(c).valid,false);
+  const d=candidate(); Object.defineProperty(d.permissions,"extra",{value:1,enumerable:true});
+  assert.equal(validatePreparationPassport(d).valid,false);
+});
