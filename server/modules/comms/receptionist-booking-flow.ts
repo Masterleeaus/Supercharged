@@ -15,10 +15,11 @@
  *   outbox can retry it with the same idempotency key, subject to fresh consent and handoff checks.
  */
 import { decideCallFlow, type ReceptionistRuleDeps } from './telephony-call-flow.ts';
-import { automatedReplyAllowed } from './receptionist-rules.ts';
+import { automatedReplyAllowed, classifyCustomerEnquiry } from './receptionist-rules.ts';
 import type { PreSendBlockReason, PreSendDecision, PreSendGate } from './presend-gate.ts';
 import { processTelephonyEvent, type TelephonyAdapterDeps, type TelephonyRefusal } from './telephony-event-adapter.ts';
 import type { BookingAgent } from '../booking-agent/dispatcher.ts';
+import { createCanonicalReceptionistBooking, type CanonicalReceptionistDeps } from './canonical-receptionist-booking.ts';
 
 export type DeskMode = 'connected' | 'disconnected';
 
@@ -47,7 +48,9 @@ export interface ReceptionistBookingDeps {
   /** Free start times (ISO 8601) for a service. */
   availability: (companyId: string, serviceId: string) => Promise<readonly string[]>;
   gate: PreSendGate;
-  booking: BookingAgent;
+  /** Legacy v1 only. Signed v2 must use the canonical service-bound writer. */
+  booking?: BookingAgent;
+  canonicalBooking?: Omit<CanonicalReceptionistDeps, 'authorize'>;
   notify: (message: BookingConfirmation) => Promise<void>;
   rules?: ReceptionistRuleDeps;
 }
@@ -58,10 +61,12 @@ export type StopReason =
   | 'wrong_tenant'
   | 'disconnected'
   | 'not_qualified'
+  | 'intent_not_qualified'
   | 'slot_unavailable'
   | 'not_confirmed'
   | 'handed_off'
   | 'booking_failed'
+  | 'booking_not_configured'
   | 'provider_failed'
   | PreSendBlockReason;
 
@@ -75,6 +80,8 @@ interface CallBody {
   serviceId: string;
   slotStartIso: string;
   customerConfirmed: boolean;
+  /** The provider's signed, explicit customer utterance; required for the v2 intent path. */
+  intentExcerpt: string | null;
   caller: { name: string; email: string; phone: string; timezone: string };
 }
 
@@ -90,6 +97,7 @@ function parseBody(raw: string): CallBody | null {
   const c = v.caller as Record<string, unknown> | undefined;
   const str = (x: unknown) => typeof x === 'string' && x.length > 0 && x.length <= 255;
   if (v.event !== 'booking_requested') return null;
+  if (Object.hasOwn(v, 'intentExcerpt') && (typeof v.intentExcerpt !== 'string' || v.intentExcerpt.length > 256 || !v.intentExcerpt.trim())) return null;
   if (![v.tenantId, v.callId, v.serviceId, v.slotStartIso].every(str)) return null;
   if (!c || typeof c !== 'object' || ![c.name, c.email, c.phone, c.timezone].every(str)) return null;
   return {
@@ -98,6 +106,7 @@ function parseBody(raw: string): CallBody | null {
     serviceId: v.serviceId as string,
     slotStartIso: v.slotStartIso as string,
     customerConfirmed: v.customerConfirmed === true,
+    intentExcerpt: typeof v.intentExcerpt === 'string' ? v.intentExcerpt : null,
     caller: { name: c.name as string, email: c.email as string, phone: c.phone as string, timezone: c.timezone as string },
   };
 }
@@ -130,6 +139,10 @@ export async function runReceptionistBooking(
     const body = parseBody(request.rawBody);
     if (!body) return stop('invalid_body');
     if (body.tenantId !== tenantId) return stop('wrong_tenant');
+    // Signed intent evidence cannot contradict the structured booking request. A v2 provider
+    // must supply that evidence; legacy confirmed structured calls remain compatible.
+    if ((deps.telephony.signatureVersion === 'v2' || body.intentExcerpt !== null) &&
+        classifyCustomerEnquiry(body.intentExcerpt) !== 'book') return stop('intent_not_qualified');
 
     let mode: DeskMode;
     try {
@@ -139,16 +152,20 @@ export async function runReceptionistBooking(
     }
     if (mode !== 'connected') return stop('disconnected');
 
+    const canonical = deps.telephony.signatureVersion === 'v2';
+    if (canonical ? !deps.canonicalBooking || !deps.rules : !deps.booking) return stop('booking_not_configured');
     let services: ReadonlyArray<{ id: string }>;
-    let free: readonly string[];
+    let free: readonly string[] = [];
     try {
       services = await deps.services(tenantId);
       if (!services.some((s) => s.id === body.serviceId)) return stop('not_qualified');
-      free = await deps.availability(tenantId, body.serviceId);
+      // The canonical writer checks availability atomically. A preflight free-slot read
+      // would incorrectly reject a replay after the first booking committed.
+      if (!canonical) free = await deps.availability(tenantId, body.serviceId);
     } catch {
       throw new ProviderFailure('lookup');
     }
-    if (!free.includes(body.slotStartIso)) return stop('slot_unavailable');
+    if (!canonical && !free.includes(body.slotStartIso)) return stop('slot_unavailable');
     if (!body.customerConfirmed) return stop('not_confirmed');
 
     // Checked before booking, so a caller who may not be texted is never booked by automation.
@@ -186,7 +203,21 @@ export async function runReceptionistBooking(
         handoffToScheduled: async () => {
           let outcome;
           try {
-            outcome = await deps.booking.dispatch({ companyId: tenantId, requestedBy: null, agentId: 'receptionist' }, 'create_booking', {
+            if (canonical) {
+              const booking = createCanonicalReceptionistBooking({
+                ...deps.canonicalBooking!,
+                authorize: async () => {
+                  const current = await deps.gate.check(confirmationCheck);
+                  if (current.allowed !== true) {
+                    if (current.allowed === false) await deps.gate.recordBlock({ companyId: tenantId, channel: 'sms', surface: 'inbox', actorId: 'receptionist' }, current.reason);
+                    return false;
+                  }
+                  return (await automatedReplyAllowed(deps.rules!.handoffs, tenantId, body.callId)).allowed;
+                },
+              });
+              outcome = await booking.book({ companyId: tenantId, provider: request.provider, callId: body.callId,
+                serviceId: body.serviceId, slotStartIso: body.slotStartIso, caller: body.caller });
+            } else outcome = await deps.booking!.dispatch({ companyId: tenantId, requestedBy: null, agentId: 'receptionist' }, 'create_booking', {
               slot: body.slotStartIso,
               name: body.caller.name,
               email: body.caller.email,
