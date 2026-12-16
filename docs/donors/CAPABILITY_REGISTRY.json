@@ -6179,7 +6179,9 @@
       "scope": "Existing native deterministic intelligence foundation, one canonical capability catalogue and policy authority; preserve MVP scope and active #736 implementation. No second decision runtime; optional extensions under #738 and #859 retain release scope.",
       "source_archives": [
         "Titan-Zero-CANONICAL-MERGE84-OWNER-DIRECTED-2026-09-21.zip",
-        "Interaction-engine GitHub repository"
+        "Interaction-engine GitHub repository",
+        "Titan AI Core Master v0.5.0.zip",
+        "Titan AI Master v1.5.4.zip"
       ],
       "existing_issue_refs": [
         736,
@@ -6188,7 +6190,31 @@
       "status": "PRODUCT_ASSESSMENT_REQUIRED",
       "acceptance": "Complete source/host assessment of pinned Decision and Interaction Engines and their current native integration. Reconcile existing consumers, contracts, tests, authority and production wiring; retain MVP release acceptance and independent verification. No duplicate engines.",
       "release_gate": 473,
-      "fabric_dependency": 864
+      "fabric_dependency": 864,
+      "source_product_inventory": [
+        {
+          "product": "Titan AI Core",
+          "archive": "Titan AI Core Master v0.5.0.zip",
+          "sha256": "e47b09932b6aa71d3b87ef497a12e18673b0cb1ee9794b056eb9b5c0d0bbc406",
+          "files": 121,
+          "test_directory_files": 21,
+          "migrations": 5,
+          "views": 3,
+          "file_id": "file_000000002c3481f8a54d238acd9d6c42",
+          "location": "/MASTER Software/Masters/Platform/Titan AI Core"
+        },
+        {
+          "product": "Titan AI",
+          "archive": "Titan AI Master v1.5.4.zip",
+          "sha256": "97c973dd26bb6e41765f7dd3157fe72677294e1afaa016ad01187b4f4504aa02",
+          "files": 354,
+          "test_directory_files": 9,
+          "migrations": 8,
+          "views": 2,
+          "file_id": "file_0000000085a0820b991d516a4b74fa34",
+          "location": "/MASTER Software/Masters/Platform/Titan AI"
+        }
+      ]
     },
     {
       "id": "integration.field-assurance",
@@ -6416,7 +6442,8 @@
       "capability_ids": [],
       "scope": "Complete provisioning, adaptive journeys, participants, evidence, learning and renewals; preserve simple native startup and optional advanced surfaces.",
       "source_archives": [
-        "OnboardingPro Master v6.0.0-rc.4.zip"
+        "OnboardingPro Master v6.0.0-rc.4.zip",
+        "Titan Nexus Master v1.0.0-rc.5.zip"
       ],
       "source_product_inventory": [
         {
@@ -6430,6 +6457,17 @@
           "file_id": "private-source-mapping-required",
           "location": "private-source-mapping-required",
           "disposition": "Native setup remains 2–3 screens, advanced journeys optional."
+        },
+        {
+          "product": "Titan Nexus",
+          "archive": "Titan Nexus Master v1.0.0-rc.5.zip",
+          "sha256": "eb150ec03637930407ea4e02c3d450df2474ff880c3838ac67e7a93f0ebba604",
+          "files": 200,
+          "test_directory_files": 48,
+          "migrations": 6,
+          "views": 3,
+          "file_id": "file_000000008f8c81fa86b91da3946d5f64",
+          "location": "/MASTER Software/Masters/Platform/Titan Nexus"
         }
       ],
       "existing_issue_refs": [
@@ -6482,6 +6520,81 @@
       "status": "PRODUCT_ASSESSMENT_REQUIRED",
       "selection_evidence": "A1 independently hashed archive, full file inventory and manifest inspection, current host tree compared; no original tests run or licensing clearance.",
       "acceptance": "Whole-product feature disposition, original source/tests where feasible, real mounted canonical workflow, tenant/security tests, rollback, exact-head CI and independent review.",
+      "release_gate": 473,
+      "fabric_dependency": 864
+    },
+    {
+      "id": "integration.prime",
+      "name": "Titan Prime — complete mission and engine gateway module",
+      "owning_issue": 851,
+      "capability_ids": [],
+      "scope": "Complete mission lifecycle, objectives, decisions, observations, delegations, checkpoints, approvals, persistence, optimistic concurrency, idempotency and engine gateways; reuse native mission/action journal and Fabric runtime rather than creating another gateway.",
+      "source_archives": [
+        "Titan Prime Master v0.4.0.zip"
+      ],
+      "source_product_inventory": [
+        {
+          "product": "Titan Prime",
+          "archive": "Titan Prime Master v0.4.0.zip",
+          "sha256": "f8d7ba4842709d12b56bfab5a29314b38b44a206377fd8c312baf6f56f5da69a",
+          "files": 92,
+          "test_directory_files": 13,
+          "migrations": 4,
+          "views": 2,
+          "file_id": "file_00000000098c81fab5d27384173a4239",
+          "location": "/MASTER Software/Masters/Platform/Titan Prime"
+        }
+      ],
+      "existing_issue_refs": [
+        851,
+        853,
+        854,
+        855,
+        856,
+        857,
+        858,
+        864,
+        489,
+        931
+      ],
+      "status": "PRODUCT_ASSESSMENT_REQUIRED",
+      "selection_evidence": "A1 local archive SHA256, full file path inventory and actual manifest inspection; existing host tree and owning issues compared. No tests run or rights clearance.",
+      "acceptance": "Complete feature disposition, original source and tests where compatible, production callers and mounted workflows, canonical identity/data/approval, tenant isolation and rollback, exact-head CI and independent review.",
+      "release_gate": 473,
+      "fabric_dependency": 864
+    },
+    {
+      "id": "integration.mcp",
+      "name": "Titan MCP — complete governed tool integration module",
+      "owning_issue": 364,
+      "capability_ids": [],
+      "scope": "Complete transport, tool discovery, invocation, scoped capability and provider health, audit and configuration; map privileged development/admin operations to separately authorized Nexus/Code/server administration. No arbitrary command/SQL endpoints or tenant access to privileged operations.",
+      "source_archives": [
+        "Titan MCP Master v1.5.14.zip"
+      ],
+      "source_product_inventory": [
+        {
+          "product": "Titan MCP",
+          "archive": "Titan MCP Master v1.5.14.zip",
+          "sha256": "62526970da785c278d8e72553b94b8e59d96d63138fcee9ec3ba971d51d9324f",
+          "files": 134,
+          "test_directory_files": 34,
+          "migrations": 6,
+          "views": 7,
+          "file_id": "file_000000008dfc81f6b514059607f61f97",
+          "location": "/MASTER Software/Masters/Platform/Titan MCP"
+        }
+      ],
+      "existing_issue_refs": [
+        364,
+        855,
+        864,
+        735,
+        966
+      ],
+      "status": "PRODUCT_ASSESSMENT_REQUIRED",
+      "selection_evidence": "A1 local archive SHA256, full file path inventory and actual manifest inspection; existing host tree and owning issues compared. No tests run or rights clearance.",
+      "acceptance": "Complete feature disposition, original source and tests where compatible, production callers and mounted workflows, canonical identity/data/approval, tenant isolation and rollback, exact-head CI and independent review.",
       "release_gate": 473,
       "fabric_dependency": 864
     }
