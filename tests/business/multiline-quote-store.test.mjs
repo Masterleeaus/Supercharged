@@ -38,5 +38,5 @@ test('unknown customer and property fail closed, expiry and integer bounds enfor
  assert.equal(await createMultilineQuote(db([[],[],[]]),A,request),null);
  assert.equal(await createMultilineQuote(db([[],[],[{id:C,transactionTime:new Date()}],[]]),A,{...request,propertyId:id(9)}),null);
  await assert.rejects(createMultilineQuote(db([[],[],[{id:C,transactionTime:new Date('2026-12-15')}]]),A,{...request,expiresAt:new Date('2026-12-14')}),/expired/);
- await assert.rejects(createMultilineQuote(fresh([service(S,100000000),catalogue[1]]),A,{...request,lines:[{...request.lines[0],quantity:1000000}]}),/pricing evidence/);
+ await assert.rejects(createMultilineQuote(fresh([service(S,100000000)]),A,{...request,lines:[{...request.lines[0],quantity:1000000}]}),/pricing evidence/);
 });
