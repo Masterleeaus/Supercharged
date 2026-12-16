@@ -91,7 +91,6 @@ export function validatedJobVisitPage(value: unknown, companyId: string, jobId: 
   return page as JobVisitPage;
 }
 
-
 // The same typed operation supplies the request and the expected receipt.
 // HTTP success and a matching tenant alone do not establish a committed change.
 export type JobMutation =
