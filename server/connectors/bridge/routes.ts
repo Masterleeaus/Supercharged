@@ -9,6 +9,7 @@ import { Router, type Request, type RequestHandler, type Response } from 'expres
 import { isCompanyId } from '../../infrastructure/database/tenant-context.ts';
 import type { BridgeRequest, BridgeResponse } from './inbound.ts';
 import { BridgeLimitError, validateNewBridge, type BridgeStore } from './bridge-store.ts';
+import { LeadProgressionError } from '../leads/lead-progression.mjs';
 import type { LeadInboxStore } from '../leads/intake-lead-store.ts';
 
 export interface BridgeRouteDeps {
@@ -97,6 +98,25 @@ export function createBridgeRouter(deps: BridgeRouteDeps, guards: BridgeRouteGua
       return res.json({ leads: await deps.leads.list(companyId, Number.isFinite(limit) ? limit : 50) });
     } catch {
       return res.status(503).json({ error: 'The lead inbox is not available right now.' });
+    }
+  });
+
+  router.post('/api/connectors/lead-inbox/:leadId/transition', guards.authenticate, guards.requireAdmin, guards.requireCompanyScope, async (req: Request, res: Response) => {
+    const companyId = scope(req, res);
+    if (!companyId) return;
+    res.setHeader('Cache-Control', 'no-store');
+    const actorId = actorOf(req);
+    if (!actorId) return res.status(401).json({ error: 'authentication_required' });
+    if (!deps.leads.transition) return res.status(503).json({ error: 'lead_progression_unavailable' });
+    try {
+      return res.json({ transition: await deps.leads.transition(companyId, actorId, req.params.leadId, req.body) });
+    } catch (error) {
+      if (error instanceof LeadProgressionError) {
+        const code = error.code;
+        const status = code === 'forbidden' ? 403 : code === 'not_found' ? 404 : code === 'invalid_transition' ? 400 : 409;
+        return res.status(status).json({ error: code });
+      }
+      return res.status(503).json({ error: 'lead_progression_unavailable' });
     }
   });
 
