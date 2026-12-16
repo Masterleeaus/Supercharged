@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { checkedOverdueTask, checkedOverdueChange, nextOverdueAction, overdueChangePayload, OVERDUE_TASK_PATH } from '../../client/src/lib/overdue-task-settings.ts';
+import { checkedOverdueTask, checkedOverdueChange, nextOverdueAction, overdueChangePayload, OVERDUE_TASK_PATH, checkedOverduePreview, OVERDUE_PREVIEW_PATH } from '../../client/src/lib/overdue-task-settings.ts';
 const A='11111111-1111-4111-8111-111111111111', B='22222222-2222-4222-8222-222222222222';
 const unconfigured={companyId:A,taskId:'overdue-invoice-check',state:'not_configured',revision:null,version:null,scheduleRegistered:false,timezone:null,at:'09:00',customerContact:false,rolloutEnabled:true};
 const active={...unconfigured,state:'active',revision:2,version:'1.0.0',scheduleRegistered:true,timezone:'Australia/Melbourne'};
@@ -60,4 +60,12 @@ test('existing settings tab mounts the scoped outcome and checks confirmation at
  assert.match(card,/checkedOverdueChange\(payload,fresh,body\)/);
  assert.match(card,/key=\{active.id\+":"\+actorId\}/);
  assert.doesNotMatch(card,/window\.(confirm|alert)\(/);
+});
+
+test('request preview is scoped and never carries execution authority',()=>{
+ const data={companyId:A,kind:'matched',settings:active,objective:'Review overdue invoices.',steps:[{description:'Read overdue invoices.',approvalRequired:false}],requiresConfirmation:true};
+ assert.equal(checkedOverduePreview({data},A).kind,'matched');
+ assert.deepEqual(checkedOverduePreview({data:{companyId:A,kind:'unsupported'}},A),{kind:'unsupported'});
+ for(const patch of [{companyId:B},{requiresConfirmation:false},{settings:{...active,companyId:B}},{steps:[{description:'x',approvalRequired:'false'}]}])assert.throws(()=>checkedOverduePreview({data:{...data,...patch}},A));
+ assert.equal(OVERDUE_PREVIEW_PATH,OVERDUE_TASK_PATH+'/preview');
 });

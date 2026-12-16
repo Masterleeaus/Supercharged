@@ -62,3 +62,18 @@ export function checkedOverdueChange(payload:unknown,previous:OverdueTaskView,ch
   if(change.action==="pause"&&(result.state!=="paused"||result.scheduleRegistered))return fail();
   return result;
 }
+
+export const OVERDUE_PREVIEW_PATH=OVERDUE_TASK_PATH+"/preview";
+export type OverdueRequestPreview={kind:"unsupported"}|{kind:"matched";settings:OverdueTaskView;objective:string;steps:{description:string;approvalRequired:boolean}[]};
+export function checkedOverduePreview(payload:unknown,companyId:string):OverdueRequestPreview{
+  if(!uuid.test(companyId)||!object(payload)||!object(payload.data)||payload.data.companyId!==companyId)return fail();
+  const v=payload.data;
+  if(v.kind==="unsupported")return {kind:"unsupported"};
+  if(v.kind!=="matched"||v.requiresConfirmation!==true||typeof v.objective!=="string"||!v.objective||v.objective.length>500||
+    !Array.isArray(v.steps)||!v.steps.length||v.steps.length>20)return fail();
+  const steps=v.steps.map(step=>{
+    if(!object(step)||typeof step.description!=="string"||!step.description||step.description.length>500||typeof step.approvalRequired!=="boolean")return fail();
+    return {description:step.description,approvalRequired:step.approvalRequired};
+  });
+  return {kind:"matched",settings:checkedOverdueTask({data:v.settings},companyId),objective:v.objective,steps};
+}
