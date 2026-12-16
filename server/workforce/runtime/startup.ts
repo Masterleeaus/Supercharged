@@ -5,8 +5,8 @@
  * Fail closed:
  * - A missing catalogue, store or composition error leaves no active runtime. Health then reports not ready.
  * - AI model: on the production path the model draft settings are built from the server environment
- *   (model-draft-config.ts) with the paid-plan check as the authorize step (owner decision 16 December 2026: AI for
- *   paid-plan businesses only). Missing or malformed settings, or no provider key, leave the model off. The
+ *   (model-draft-config.ts) with the AI feature access check as the authorize step (owner decisions 16 December 2026: the
+ *   Assistant and Agent Teams are for paid-plan businesses only; free plans keep the low-token features). Missing or malformed settings, or no provider key, leave the model off. The
  *   process-wide runtime has no business scope, so it still refuses model runs; only a business-scoped runtime can
  *   start one, and every call asks the paid-plan check again.
  * - No company scope is set at startup. The process serves many companies, so identity is not ready and health
@@ -281,14 +281,14 @@ export async function startWorkforceRuntime(deps: WorkforceStartupDeps = {}): Pr
       let modelDraft: ModelDraftConfig | undefined;
       if (deps.modelDraft !== undefined) {
         modelDraft = deps.modelDraft ?? undefined;
-        if (modelDraft !== undefined) modelLine = 'AI model settings found: AI is for paid-plan businesses only';
+        if (modelDraft !== undefined) modelLine = 'AI model settings found: Assistant and Agent Teams AI is for paid-plan businesses only';
       } else if (deps.store === undefined) {
         const built = await modelDraftDefault(deps.env ?? process.env);
         if (built === null) modelLine = 'AI model NOT CONFIGURED (model_settings_unavailable)';
         else if (built.ok === false) modelLine = `AI model NOT CONFIGURED: ${describeModelDraftProblem(built.problem)}`;
         else {
           modelDraft = built.draft;
-          modelLine = 'AI model settings found: AI is for paid-plan businesses only';
+          modelLine = 'AI model settings found: Assistant and Agent Teams AI is for paid-plan businesses only';
         }
       }
       runtime = composeWorkforceRuntime({

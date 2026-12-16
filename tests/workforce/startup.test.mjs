@@ -111,7 +111,7 @@ test('startup passes model draft settings to the runtime and says AI is for paid
   };
   const result = await startWorkforceRuntime(baseDeps({ logger, modelDraft }));
   assert.ok(result.runtime);
-  assert.ok(logger.lines.includes('log [workforce] AI model settings found: AI is for paid-plan businesses only'));
+  assert.ok(logger.lines.includes('log [workforce] AI model settings found: Assistant and Agent Teams AI is for paid-plan businesses only'));
   // The process-wide runtime has no business scope, so it still refuses a model run.
   const refused = await result.runtime.engine.startRun(CO, 'run-1');
   assert.equal(refused.ok, false);

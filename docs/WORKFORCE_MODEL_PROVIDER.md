@@ -22,13 +22,18 @@ Example: a model priced at $0.15 per million input tokens and $0.60 per million 
 
 Reading these settings grants no entitlement and starts nothing. Which businesses may use AI is an owner decision wired at startup separately.
 
-### Which businesses may use AI: paid plan only
+### Which businesses may use AI
 
-Owner decision, 16 December 2026: only businesses on a paid plan may use AI in the Agent Teams and the Assistant.
+Owner decisions, 16 December 2026: only businesses on a paid plan may use the heavier AI, the Agent Teams and the Assistant. Free plans keep Smart Tasks and the low-token AI features the repository defines. The list is in server/workforce/runtime/ai-feature-access.ts:
+
+- Paid plan only: `assistant`, `agent_team`, and `workforce_run` (the shared runtime that serves both).
+- Every business, free plans included: `smart_task_step` (a Smart Task's narrow AI step to classify, extract, summarise or draft, only when its deterministic checks could not decide, capped per step by MAX_AI_TOKENS in server/workforce/smart-tasks/validate.ts; #613 "Low-token architecture"), `smart_task_setup` (the AI free-text addition in Smart Task outcome settings, #732) and `front_desk_faq` (Front Desk Free answers, which also stay under their own monthly meter, docs/FRONT_DESK_FREE_AI_BUDGET.md). Smart Tasks' deterministic steps make no model call at all.
+
+A free feature keeps its own token caps and budgets; the list only says that no paid plan is needed. An unknown feature means no.
 
 A business has a paid plan when one of its owners (an active account that is not deleted) holds a subscription that is active and not past its period end, on a plan that is active, is not named free, and has a monthly or yearly price above zero. Subscriptions are kept per user, so the check reads through the business owner. A missing plan, an unreadable price or a database error means no AI.
 
-Server start builds the model draft settings from the settings above plus WORKFORCE_OPENAI_API_KEY (server/workforce/runtime/model-draft-config.ts) and uses this check (paid-plan-entitlement.ts) as the authorize step. It is asked again on every model call, so a plan that lapses stops AI at the next call. The startup log says either "AI model settings found: AI is for paid-plan businesses only" or which setting is missing, never a value. The process-wide runtime has no business scope, so model runs still start only from a business-scoped runtime.
+Server start builds the model draft settings from the settings above plus WORKFORCE_OPENAI_API_KEY (server/workforce/runtime/model-draft-config.ts) and asks for `workforce_run` through the feature access check as the authorize step, so this runtime is paid plan only. It is asked again on every model call, so a plan that lapses stops AI at the next call. The startup log says either "AI model settings found: Assistant and Agent Teams AI is for paid-plan businesses only" or which setting is missing, never a value. The process-wide runtime has no business scope, so model runs still start only from a business-scoped runtime.
 
 
 Fixed HTTPS endpoint, no redirects, no tool definitions, no raw provider error returned. The adapter sets store=false, which does not itself guarantee zero provider retention. Review provider data terms and tenant consent before staging.
