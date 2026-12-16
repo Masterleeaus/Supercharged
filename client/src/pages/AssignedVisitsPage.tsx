@@ -21,13 +21,12 @@ function scope(): Scope | null {
 }
 const scopeKey = (s: Scope | null) => s ? s.companyId + ":" + s.actorId : "";
 const displayTime = (value: string | null) => value ? new Date(value).toLocaleString() : "—";
-function VisitAction({ row, disabled, perform }: { row: Visit; disabled: boolean; perform: (row: Visit, status: string, note?: string) => void }) {
-  const [note, setNote] = useState("");
+function VisitAction({ row, disabled, note, onNoteChange, perform }: { row: Visit; disabled: boolean; note: string; onNoteChange: (note: string) => void; perform: (row: Visit, status: string, note?: string) => void }) {
   const next = row.jobStatus === "draft" || row.jobStatus === "cancelled" || row.jobStatus === "completed" ? null :
     row.status === "scheduled" ? "arrived" : row.status === "arrived" ? "in_progress" : row.status === "in_progress" && row.jobStatus === "in_progress" ? "completed" : null;
   if (!next) return row.status === "in_progress" && row.jobStatus === "scheduled" ? <p className="text-sm">Your administrator must start the parent job before completion.</p> : null;
   return <form className="space-y-2" onSubmit={event => { event.preventDefault(); if (!disabled && (next !== "completed" || note.trim())) perform(row,next,note); }}>
-    {next === "completed" && <Textarea aria-label="Completion evidence" value={note} maxLength={4000} disabled={disabled} onChange={event => setNote(event.target.value)} required />}
+    {next === "completed" && <Textarea aria-label="Completion evidence" value={note} maxLength={4000} disabled={disabled} onChange={event => onNoteChange(event.target.value)} required />}
     <Button type="submit" disabled={disabled || (next === "completed" && !note.trim())}>{next === "arrived" ? "Record arrival" : next === "in_progress" ? "Start visit" : "Submit completion evidence"}</Button>
   </form>;
 }
@@ -35,6 +34,8 @@ function ScopedVisits({ companyId, actorId }: Scope) {
   const [offset, setOffset] = useState(0), [refresh, setRefresh] = useState(0);
   const [page, setPage] = useState<Page | null>(null), [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false), [notice, setNotice] = useState<string | null>(null);
+  // Keep evidence in the keyed actor/company view, not the card that a refresh unmounts.
+  const [notes, setNotes] = useState<ReadonlyMap<string, string>>(() => new Map());
   const pending = useRef(false), alive = useRef(true);
   useEffect(() => { alive.current = true; return () => { alive.current = false; }; }, []);
   useEffect(() => {
@@ -49,7 +50,11 @@ function ScopedVisits({ companyId, actorId }: Scope) {
         authorize();
         const data = result.data as Page;
         if (!data || data.companyId !== companyId || data.actorId !== actorId || data.offset !== offset || !Array.isArray(data.rows) || data.rows.length > 100 || typeof data.hasMore !== "boolean" || data.rows.some(row => row.companyId !== companyId || row.assignedUserId !== actorId)) throw Error("Visit scope could not be verified.");
-        if (active) setPage(data);
+        if (active) {
+          const editable = new Set(data.rows.filter(row => row.status === "in_progress" && row.jobStatus === "in_progress").map(row => row.id));
+          setNotes(previous => new Map([...previous].filter(([id]) => editable.has(id))));
+          setPage(data);
+        }
       } catch (e) { if (active) setError(e instanceof Error ? e.message : "Assigned visits unavailable."); }
     })();
     const invalidate = () => { if (active && !pending.current) { setPage(null); setRefresh(n => n + 1); } };
@@ -83,7 +88,12 @@ function ScopedVisits({ companyId, actorId }: Scope) {
       <p className="text-sm">{displayTime(row.scheduledStart)} – {displayTime(row.scheduledEnd)}</p>
       {row.arrivedAt && <p className="text-sm">Arrival: {displayTime(row.arrivedAt)}</p>}
       {row.completedAt && <p className="text-sm">Completion: {displayTime(row.completedAt)}</p>}
-      <VisitAction row={row} disabled={saving} perform={(item,status,note) => void perform(item,status,note)} />
+      <VisitAction row={row} disabled={saving} note={notes.get(row.id) ?? ""} onNoteChange={value => setNotes(previous => {
+        const next = new Map(previous);
+        if (value) next.set(row.id, value);
+        else next.delete(row.id);
+        return next;
+      })} perform={(item,status,note) => void perform(item,status,note)} />
     </Card>)}
   </div>;
 }

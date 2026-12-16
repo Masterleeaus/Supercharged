@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { AuthStorage } from "@/lib/auth-storage";
 import { checkedWorkspaceAuthorization, workspaceActorId } from "@/lib/workspace-company-request";
 import { InitialCalendarSetup } from "@/components/business/InitialCalendarSetup";
+import { BusinessSetupReview } from "@/components/business/BusinessSetupReview";
 import { bookingBase, calendarRows, type Calendar } from "@/lib/business-booking-form";
 import { firstSetupStep } from "@/lib/business-onboarding-starter";
 import { StarterServiceSuggestions } from "@/components/business/StarterServiceSuggestions";
@@ -113,9 +114,9 @@ function Catalogue({ companyId, actorId }: { companyId: string; actorId: string 
   return <div className="space-y-5">
     <header className="flex flex-wrap items-start justify-between gap-4"><div><h1 className="text-2xl font-semibold">Services</h1><p className="text-muted-foreground">One service catalogue for bookings, quotes and jobs.</p></div><Button disabled={writeBlocked} onClick={()=>open("new")}>Add service</Button></header>
     {step==="checking"&&<Card className="space-y-2 p-4"><p role="status">Checking saved business setup…</p>{(activeServices.isError||calendars.isError)&&<><p role="alert">Setup status could not be verified. No new calendar will be created until your records are checked.</p><Button variant="outline" onClick={()=>{void activeServices.refetch();void calendars.refetch();}}>Retry setup check</Button></>}</Card>}
-    {step==="service"&&<Card className="space-y-2 p-4"><h2 className="font-semibold">First business setup · 1 of 2</h2><p className="text-sm">Choose a suggested service or add your own. Review the price and save it before setting up your booking calendar. No AI or external connection is required.</p></Card>}
-    {step==="calendar"&&!writeBlocked&&<div className="space-y-3"><Card className="space-y-2 p-4"><h2 className="font-semibold">First business setup · 2 of 2</h2><p className="text-sm">Your service is saved. Confirm your business hours to create your first booking calendar. Existing calendars are preserved.</p></Card><InitialCalendarSetup companyId={companyId} actorId={actorId} onReady={()=>{void calendars.refetch();}}/></div>}
-    {step==="ready"&&<Card className="flex flex-wrap items-center justify-between gap-3 p-4"><div><h2 className="font-semibold">Services and calendar ready</h2><p className="text-sm text-muted-foreground">Continue to bookings to select a staff member and check availability.</p></div><a className="underline text-sm font-medium" href="/app/bookings">Open bookings</a></Card>}
+    {step==="service"&&<Card className="space-y-2 p-4"><h2 className="font-semibold">First business setup · 1 of 3</h2><p className="text-sm">Choose a suggested service or add your own. Review the price and save it before setting up your booking calendar. No AI or external connection is required.</p></Card>}
+    {step==="calendar"&&!writeBlocked&&<div className="space-y-3"><Card className="space-y-2 p-4"><h2 className="font-semibold">First business setup · 2 of 3</h2><p className="text-sm">Your service is saved. Confirm your business hours to create your first booking calendar. Existing calendars are preserved.</p></Card><InitialCalendarSetup companyId={companyId} actorId={actorId} onReady={()=>{void calendars.refetch();}}/></div>}
+    {step==="ready"&&!writeBlocked&&<BusinessSetupReview companyId={companyId} actorId={actorId}/> }
     <StarterServiceSuggestions companyId={companyId} actorId={actorId} disabled={writeBlocked || editing!==null || step==="checking"} onChoose={chooseStarter}/>
     <ErrorNotice error={mutation.error}/>
     {uncertainSave&&<div className="space-y-2 rounded border p-3"><p role="alert">The previous save could not be confirmed. Reload the catalogue and check whether the service already exists before adding another one. Only the first 100 rows can be displayed.</p>{recoveryError&&<p role="alert">{recoveryError}</p>}<Button variant="outline" disabled={busy} onClick={()=>void recover()}>{recoveryBusy?"Checking saved services…":"Reload catalogue and discard unsaved changes"}</Button></div>}

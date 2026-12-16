@@ -18,7 +18,8 @@
  * Free AI spending cap (Front Desk #542): docs/FRONT_DESK_FREE_AI_BUDGET.md. Settings TZFD_FREE_AI_*, TZFD_AI_*.
  */
 import type { Express, Request, RequestHandler, Response } from "express";
-import { pool } from "../../db";
+import { db, pool } from "../../db";
+import { registerSignedFrontDeskBookingRoute } from "../../infrastructure/front-desk/booking-transaction.ts";
 import { authenticateToken, type AuthRequest } from "../../middleware/auth";
 import { requireCompanyScope, getCompanyScope } from "../../middleware/company-scope.ts";
 import { apiRateLimiter, createRateLimiter } from "../../middleware/rateLimiter";
@@ -116,6 +117,10 @@ export function registerFrontDeskRoutes(app: Express): void {
   const aiLimiter = createRateLimiter({ windowMs: 60 * 1000, maxRequests: 600, keyGenerator: (req) => `tzfd-ai:${req.ip}` });
   // The plugin checks hourly; this leaves room for Check plan now and many sites behind one address.
   const plansLimiter = createRateLimiter({ windowMs: 60 * 1000, maxRequests: 120, keyGenerator: (req) => `tzfd-plan:${req.ip}` });
+
+  registerSignedFrontDeskBookingRoute(app, {
+    db, decrypt: decryptCredentialValue, rateLimiter: aiLimiter,
+  });
 
   app.post(TZFD_PAIR_PATH, pairLimiter, async (req: Request, res: Response) => {
     try {

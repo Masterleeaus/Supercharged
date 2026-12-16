@@ -74,10 +74,10 @@ function buildRoster() {
   return r;
 }
 
-async function start(deps) {
+async function start(deps, routeGuards = guards) {
   const app = express();
   app.use(express.json());
-  app.use(createWorkforceRosterRouter(deps, guards));
+  app.use(createWorkforceRosterRouter(deps, routeGuards));
   const server = await new Promise((resolve) => {
     const s = app.listen(0, '127.0.0.1', () => resolve(s));
   });
@@ -179,4 +179,33 @@ test('a company with no agents gets an empty list', async () => {
   } finally {
     await srv.close();
   }
+});
+
+test('persistent roster adapter serves the same stored agents after a new route instance; native membership revocation denies reads', async () => {
+  const { createPgRoster } = await import('../../server/workforce/pg-roster.ts');
+  const { customerAccess } = await import('../../server/routes/core/customer-access.ts');
+  let permitted = true, reads = 0;
+  const db = { async query(sql, values) {
+    if (sql.includes('user_company_memberships')) {
+      assert.deepEqual(values, ['u-a', CO_A]);
+      return { rows: permitted ? [{ role: 'owner' }] : [] };
+    }
+    assert.match(sql, /FROM workforce_agents WHERE company_id = \$1/);
+    assert.deepEqual(values, [CO_A]);
+    reads++;
+    return { rows: [{ id: 'persisted-agent', company_id: CO_A, role_id: 'appointment-reminder', team_id: null, channels: ['sms'], permissions: [], autonomy: 'assist', status: 'paused' }], rowCount: 1 };
+  } };
+  const stored = createPgRoster({ db, catalogue });
+  for (let i = 0; i < 2; i++) {
+    const srv = await start({ listAgents: company => stored.listAgents(company) }, { ...guards, requireApprover: customerAccess(db, true) });
+    try {
+      const response = await srv.call('GET', WORKFORCE_AGENTS_PATH, ADMIN_A);
+      assert.equal(response.status, 200);
+      assert.deepEqual(response.body.items, [{ id:'persisted-agent', roleId:'appointment-reminder', status:'paused', name:'persisted-agent' }]);
+      permitted = false;
+      assert.equal((await srv.call('GET', WORKFORCE_AGENTS_PATH, ADMIN_A)).status, 403);
+      permitted = true;
+    } finally { await srv.close(); }
+  }
+  assert.equal(reads, 2);
 });

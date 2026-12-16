@@ -934,6 +934,25 @@
       },
       "reason": "Authenticated read-only preview; live owner/admin role checked by createOverdueSettings.get before intent matching.",
       "approvedBy": "n/a: guarded in code"
+    },
+    {
+      "file": "server/infrastructure/front-desk/booking-transaction.ts",
+      "receiver": "app",
+      "method": "POST",
+      "path": "<TZFD_BOOKING_PATH>",
+      "guardedBy": {
+        "file": "server/infrastructure/front-desk/booking-transaction.ts",
+        "needles": [
+          "const answer = await handle(raw, req.headers",
+          "decodeSignedBookingCreate(raw, headers, { site, secret }, now)",
+          "status = 'active' FOR UPDATE",
+          "bookingConnectionAllowed(binding.id, env)",
+          "ON CONFLICT (site_id, nonce) DO NOTHING",
+          "SET LOCAL ROLE desk_app"
+        ]
+      },
+      "reason": "Signed active site with explicit booking rollout grant, timestamp/audience/HMAC and atomic nonce and tenant-scoped canonical booking receipt; route defaults off.",
+      "approvedBy": "n/a: guarded in code; deployment activation requires owner authorization"
     }
   ]
 }
