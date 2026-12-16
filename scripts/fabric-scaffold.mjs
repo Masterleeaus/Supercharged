@@ -1,8 +1,10 @@
 import { spawnSync } from 'node:child_process';
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { mkdirSync, writeFileSync, readFileSync, statSync } from 'node:fs';
+import { createHash } from 'node:crypto';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { prepareLanguages } from '../server/integration-fabric/language-preparation.ts';
+import { mapHostDependencies } from './fabric-host-map.mjs';
 
 // Local developer drafts only. The existing importer owns archive inspection.
 const scanner = fileURLToPath(new URL('./fabric-inventory.py', import.meta.url));
@@ -27,7 +29,15 @@ function generate(archive, capabilityId, output) {
   const plan = { schemaVersion: 1, capabilityId, archiveSha256: report.archiveSha256,
     status: 'prepared-draft', activationAllowed: false, adapters,
     pendingEvidence: ['license-and-dependencies', 'reviewed-contract-and-canonical-caller', 'original-test-execution', 'candidate-artifact-binding', 'mounted-workflow-and-owner-review'] };
+  // Use the checked-in canonical registry; a match is a review candidate, not compatibility.
+  const registryPath = new URL('../docs/donors/CAPABILITY_REGISTRY.json', import.meta.url);
+  const registryStat = statSync(registryPath);
+  if (!registryStat.isFile() || registryStat.size > 4 * 1024 * 1024) throw Error('scaffold.registry');
+  const registryBytes = readFileSync(registryPath);
+  if (registryBytes.length !== registryStat.size) throw Error('scaffold.registry');
+  const hostMap = mapHostDependencies(report, JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(registryBytes)));
   const files = new Map();
+  files.set('host-dependency-map.json', JSON.stringify({ ...hostMap, registrySha256: createHash('sha256').update(registryBytes).digest('hex') }, null, 2) + '\n');
   // Preserve the existing scan and classification; do not rescan or trust cached caller data.
   files.set('inventory-report.json', JSON.stringify(report, null, 2) + '\n');
   files.set('inventory.json', JSON.stringify(report.inventory, null, 2) + '\n');
