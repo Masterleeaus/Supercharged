@@ -1173,30 +1173,39 @@
           "merge_commit": "95bf78fb4359fd101a9f58cceb8a19e297f2cf4f",
           "ci": "49682018541/49682018573 success"
         },
-        "additional_blocker": "Signed event identity is not bound to HMAC in existing adapter; coordinate wire contract #328 before live acceptance.",
+        "additional_blocker": "Legacy v1 signature does not bind event identity; v2 is merged but must be selected by trusted provider configuration. Durable receipts and mounted acceptance remain.",
         "signed_identity_patch": {
           "pr": 914,
           "head": "a6ee53df0f7570573b03e49c60622fb73995f97b",
           "tests": "8/8 Node 22.16.0 against actual adapter and replay guard; exact three blobs matched",
-          "state": "review; v2 optional server-selected contract only; legacy default remains weak",
+          "state": "independently merged, v2 optional; legacy migration pending",
           "blockers": [
             "provider signer migration",
             "trusted version selection",
             "raw UTF-8 interoperability",
             "durable receipts",
             "mounted #338 and #473 GO"
-          ]
+          ],
+          "merge_commit": "c3bed8c457f622a6fd59d7280236942af10b6ded"
         },
         "confirmation_recheck": {
           "pr": 918,
           "head": "0a223f579575a723804c3cadbb5b8f4556865768",
           "source": "server/modules/comms/receptionist-booking-flow.ts",
           "tests": "Node 22.16.0: 6 baseline failures, 6/6 final pass; actual flow, call-flow, signed adapter, handoff and replay; simulated external ports; all six Git blobs matched",
-          "state": "PR review; existing execution path corrected, no feature activation",
+          "state": "independently merged; no activation",
           "blockers": [
             "exact-head CI and independent review",
             "transport-level final consent/handoff enforcement, durable delivery/booking receipts, provider v2 migration, service identity, #338/#473 GO"
-          ]
+          ],
+          "merge_commit": "bf728db58d8532e9ce5539b216706b85f80ff8f6"
+        },
+        "shared_replay_patch": {
+          "pr": 925,
+          "head": "2ec35c83f85683847e427954a5a7e7707c721e3e",
+          "state": "review; no activation",
+          "tests": "local reconstructed Node 22.16.0: baseline 1/5, repaired 5/5; source hash differs from remote; exact-head CI required",
+          "scope": "existing bounded process-local replay guard; no durable receipt claim"
         }
       }
     },
@@ -1509,14 +1518,15 @@
           "server/modules/comms/presend-gate.ts",
           "server/workforce/runtime/action-journal-pg.ts"
         ],
-        "consumers": "Existing role catalogue loader; policy correction PR awaiting merge; V13 execution not connected",
+        "consumers": "Existing catalogue loader, neutral policy correction merged; V13 actual execution not connected",
         "policy_patch": {
           "pr": 896,
           "head": "dd7fa804e0341d736fc4b1ea13be2687f0da246b",
           "tests": "4/4 direct role imports Node 22.16.0; exact blobs verified",
           "state": "catalogue policy only; no runtime enforcement",
-          "merged": false,
-          "ci": "49681000484/49681000470 success"
+          "merged": true,
+          "ci": "49681000484/49681000470 success",
+          "merge_commit": "79ad696b3db69dee7c77caac9e07c3b70f84a54a"
         },
         "review_gate": "Actual outreach must wait during verified human takeover/contact restrictions; neutral eligibility is not send authority; resolve #720/#801 contract and test actual consumer."
       }
