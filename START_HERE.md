@@ -23,6 +23,8 @@ If another writer is active, hand off directly, narrow your paths, review or tes
 
 ## 3. Implement and debug
 
+**Donor-package integration:** Use [Fabric development tooling](docs/FABRIC_DEVELOPMENT.md) before preparing or adapting recovered code. Run the focused offline checks and registry analysis, preserve missing evidence as blockers, and record the results in the owning package PR. No deployed server or model calls are needed; this does not replace actual mounted workflow tests, independent review or full CI.
+
 Use a dedicated branch for one coherent, independently testable slice. Reproduce the actual failure or prove the gap before changing it. Reuse existing modules and contracts; don't add a new implementation because its predecessor hasn't merged. For donor changes record source commit/path, disposition and licence. Keep business invoices separate from subscription billing and keep frontend/company selection separate from server-verified tenant authority.
 
 Run the smallest check first: links and diff for docs; regression and affected typecheck for code; tenant isolation, fresh/upgrade/repeat and rollback or safe roll-forward for database changes. Use Node 22.13+, `npm ci` when dependencies are needed, and `node scripts/typecheck-area.mjs <area>` for focused typechecks. Check the migration SQL pair, journal, runner and schema together. Never use production data, production migrations or `db:push` as a shortcut. Validate the mounted user journey for UI/integration work, not just a helper or mock. Report what actually ran, what passed or failed, and what remains unverified. No credentials, personal data or private session links in repository records.

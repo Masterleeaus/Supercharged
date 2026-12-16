@@ -1,0 +1,59 @@
+name: Fabric development feedback
+
+on:
+  workflow_dispatch:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'server/integration-fabric/**'
+      - 'tests/integration-fabric/**'
+      - 'scripts/fabric-*.mjs'
+      - 'docs/donors/CAPABILITY_REGISTRY.json'
+      - 'docs/FABRIC_DEVELOPMENT.md'
+      - '.github/workflows/fabric-development.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: fabric-dev-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  feedback:
+    name: Offline Fabric feedback
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Run focused Fabric tests without installing dependencies
+        run: node --test --experimental-transform-types tests/integration-fabric/*.test.*
+      - name: Summarise canonical registry preparation gaps
+        shell: bash
+        run: |
+          node --experimental-transform-types --input-type=module <<'NODE' >> "$GITHUB_STEP_SUMMARY"
+          import { readFileSync } from 'node:fs';
+          import { analyseDevelopmentRegistry } from './server/integration-fabric/registry-projection.ts';
+          const registry = JSON.parse(readFileSync('docs/donors/CAPABILITY_REGISTRY.json', 'utf8'));
+          if (!Array.isArray(registry.capabilities) || registry.capabilities.length === 0) throw Error('Registry unavailable');
+          const report = analyseDevelopmentRegistry(registry, registry.capabilities[0]?.id);
+          if (report.blockers.includes('registry.shape') || report.blockers.includes('registry.edges')) throw Error('Registry analysis unavailable');
+          const counts = new Map();
+          for (const blocker of report.blockers) {
+            const category = blocker.split(':', 1)[0];
+            counts.set(category, (counts.get(category) ?? 0) + 1);
+          }
+          console.log('## Fabric development feedback (preparation only)');
+          console.log('Registry entries: ' + registry.capabilities.length);
+          console.log('\nProjected entries: ' + report.snapshot.length);
+          console.log('\nAlias collisions: ' + report.collisions.length);
+          console.log('\nDependency impact completeness for sample target: ' + report.impactComplete);
+          console.log('\n| Metadata gap | Count |\n| --- | ---: |');
+          for (const [category, count] of [...counts].sort()) console.log('| ' + category + ' | ' + count + ' |');
+          console.log('\nA passing focused check does not establish package installation, runtime connection or activation. Existing full PR gates still apply.');
+          NODE
