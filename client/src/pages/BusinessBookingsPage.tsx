@@ -3,6 +3,7 @@ import { AuthStorage } from "@/lib/auth-storage";
 import { workspaceActorId, checkedWorkspaceAuthorization } from "@/lib/workspace-company-request";
 import { StaffBookingSettings } from "@/components/business/StaffBookingSettings";
 import { InitialCalendarSetup } from "@/components/business/InitialCalendarSetup";
+import { suggestedBookingChoices, isSetupBookingEntry } from "@/lib/business-setup-review";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
 import { Button } from "@/components/ui/button";
@@ -43,6 +44,9 @@ function Workspace({companyId,actorId}:{companyId:string;actorId:string}) {
   const [calendarId,setCalendarId]=useState(0),[serviceId,setServiceId]=useState(""),[staffId,setStaffId]=useState("");
   const [from,setFrom]=useState(()=>day(0)),[to,setTo]=useState(()=>day(7)),[offset,setOffset]=useState(0);
   const [staffSearch,setStaffSearch]=useState(""),[staffOffset,setStaffOffset]=useState(0);
+  const [fromSetup]=useState(()=>isSetupBookingEntry(window.location.search));
+  const setupChoicesUsed=useRef(false);
+  const [suggestionsApplied,setSuggestionsApplied]=useState(false);
   const [name,setName]=useState(""),[email,setEmail]=useState(""),[phone,setPhone]=useState("");
   const [move,setMove]=useState<Booking|null>(null),[cancel,setCancel]=useState<Booking|null>(null),[reason,setReason]=useState("");
   const [selection,setSelection]=useState<Selection|null>(null),[start,setStart]=useState("");
@@ -74,6 +78,18 @@ function Workspace({companyId,actorId}:{companyId:string;actorId:string}) {
     return row;
   },onSuccess:async(row)=>{pendingRef.current=null;setPending(null);setReviewed(null);setMove(null);setCancel(null);setReason("");setNotice("Booking "+row.id+" — "+row.status+".");setName("");setEmail("");setPhone("");await refresh();},onError:async()=>{clearSlots();await client.invalidateQueries({queryKey:["booking-list",companyId]});},onSettled:()=>{sending.current=false;},retry:false});
   const locked=!scopeValid||!!pending||mutation.isPending;
+  useEffect(()=>{
+    if(!fromSetup||setupChoicesUsed.current||locked)return;
+    if(calendarId||serviceId||staffId||staffSearch||staffOffset||move||cancel){setupChoicesUsed.current=true;return;}
+    if(!calendars.isSuccess||!services.isSuccess||!staff.isSuccess||calendars.isFetching||services.isFetching||staff.isFetching||!calendars.isFetchedAfterMount||!services.isFetchedAfterMount||!staff.isFetchedAfterMount)return;
+    if(!currentBookingScope(companyId,actorId))return;
+    setupChoicesUsed.current=true;
+    const choices=suggestedBookingChoices(calendars.data,services.data,staff.data,companyId,actorId);
+    if(choices.calendarId)setCalendarId(choices.calendarId);
+    if(choices.serviceId)setServiceId(choices.serviceId);
+    if(choices.staffId)setStaffId(choices.staffId);
+    if(choices.calendarId||choices.serviceId||choices.staffId)setSuggestionsApplied(true);
+  },[fromSetup,locked,calendarId,serviceId,staffId,staffSearch,staffOffset,move,cancel,calendars.isSuccess,calendars.isFetching,calendars.isFetchedAfterMount,calendars.data,services.isSuccess,services.isFetching,services.isFetchedAfterMount,services.data,staff.isSuccess,staff.isFetching,staff.isFetchedAfterMount,staff.data,companyId,actorId]);
   const execute=(op:Operation)=>{
     if(!scopeValid||!currentBookingScope(companyId,actorId)||sending.current||reconciling.current)return;
     if(pendingRef.current&&pendingRef.current!==op)return;
@@ -113,6 +129,7 @@ function Workspace({companyId,actorId}:{companyId:string;actorId:string}) {
   if(!scopeValid)return <p role="alert">Your company or user session changed. Reload the bookings workspace.</p>;
   return <div className="space-y-5">
     <header><h1 className="text-2xl font-semibold">Bookings</h1><p className="text-muted-foreground">Find availability, confirm a booking, move it or cancel it. Prices and booking conflicts are checked by the server.</p></header>
+    {suggestionsApplied&&<p role="status" className="rounded border p-3 text-sm">Available setup choices were preselected from your saved records. Review or change them, then find available slots. Nothing has been booked.</p>}
     <ErrorNotice error={error}/><ErrorNotice error={mutation.error}/>{notice&&<p role="status">{notice}</p>}
     {pending&&<Card className="space-y-3 p-4">
       <p role="status">{mutation.isPending?"Submitting booking…":"The request outcome is uncertain or was rejected. Retry the identical request, or reconcile the booking list before starting a new operation."}</p>
@@ -134,7 +151,7 @@ function Workspace({companyId,actorId}:{companyId:string;actorId:string}) {
       <h2 className="text-lg font-semibold">Calendar and date range</h2>
       <ErrorNotice error={calendars.error}/><ErrorNotice error={services.error}/><ErrorNotice error={staff.error}/>
       {calendars.isError&&<Button variant="outline" disabled={locked} onClick={()=>void calendars.refetch()}>Reload calendars</Button>}
-      <Label className="grid gap-2">Calendar<select className={selectClass} value={calendarId||""} disabled={locked||calendars.isFetching} onChange={e=>{setCalendarId(Number(e.target.value));setOffset(0);setMove(null);setCancel(null);clearSlots();}}><option value="">Select calendar</option>{(calendars.isSuccess?calendars.data:[]).map(c=><option key={c.id} value={c.id}>{c.name} · {c.timezone}</option>)}</select></Label>
+      <Label className="grid gap-2">Calendar<select className={selectClass} value={calendarId||""} disabled={locked||calendars.isFetching} onChange={e=>{setupChoicesUsed.current=true;setCalendarId(Number(e.target.value));setOffset(0);setMove(null);setCancel(null);clearSlots();}}><option value="">Select calendar</option>{(calendars.isSuccess?calendars.data:[]).map(c=><option key={c.id} value={c.id}>{c.name} · {c.timezone}</option>)}</select></Label>
       {calendars.isSuccess&&!calendars.isFetching&&!calendars.data.length&&!locked&&<InitialCalendarSetup companyId={companyId} actorId={actorId} onReady={id=>{if(id!==null)setCalendarId(id);clearSlots();void client.invalidateQueries({queryKey:["booking-calendars",companyId]});}}/>}
       <div className="grid gap-3 sm:grid-cols-2">
         <Label className="grid gap-2">From date (UTC)<Input type="date" value={from} disabled={locked} onChange={e=>{setFrom(e.target.value);setOffset(0);clearSlots();}}/></Label>
@@ -148,13 +165,13 @@ function Workspace({companyId,actorId}:{companyId:string;actorId:string}) {
         <h2 className="text-lg font-semibold">{move?"Move booking "+move.id:"Find and confirm a booking"}</h2>
         {move&&<Button variant="outline" disabled={locked} onClick={()=>{setMove(null);clearSlots();}}>Back to new booking</Button>}
         <form className="space-y-3" onSubmit={search}>
-          <Label className="grid gap-2">Service<select className={selectClass} disabled={locked||!!move||services.isFetching} value={serviceId} onChange={e=>{setServiceId(e.target.value);clearSlots();}}><option value="">Select active service</option>{(services.isSuccess?services.data:[]).map(s=><option key={s.id} value={s.id}>{s.name} · {s.durationMinutes} min</option>)}</select></Label>
+          <Label className="grid gap-2">Service<select className={selectClass} disabled={locked||!!move||services.isFetching} value={serviceId} onChange={e=>{setupChoicesUsed.current=true;setServiceId(e.target.value);clearSlots();}}><option value="">Select active service</option>{(services.isSuccess?services.data:[]).map(s=><option key={s.id} value={s.id}>{s.name} · {s.durationMinutes} min</option>)}</select></Label>
           {services.isSuccess&&services.data.length===100&&<p className="text-xs text-muted-foreground">First 100 services only.</p>}
           {move&&!service&&<p role="alert">Original service is unavailable in the current catalogue. This booking needs staff review.</p>}
-          <Label className="grid gap-2">Find staff<Input value={staffSearch} maxLength={100} disabled={locked} onChange={e=>{setStaffSearch(e.target.value);setStaffOffset(0);if(!move)setStaffId("");clearSlots();}}/></Label>
-          <Label className="grid gap-2">Staff<select className={selectClass} disabled={locked||!!move||staff.isFetching} value={selectedStaff?.id??""} onChange={e=>{setStaffId(e.target.value);clearSlots();}}><option value="">Select active staff</option>{(staff.isSuccess?staff.data:[]).map(s=><option key={s.id} value={s.id}>{s.name||s.id.slice(0,8)}</option>)}</select></Label>
+          <Label className="grid gap-2">Find staff<Input value={staffSearch} maxLength={100} disabled={locked} onChange={e=>{setupChoicesUsed.current=true;setStaffSearch(e.target.value);setStaffOffset(0);if(!move)setStaffId("");clearSlots();}}/></Label>
+          <Label className="grid gap-2">Staff<select className={selectClass} disabled={locked||!!move||staff.isFetching} value={selectedStaff?.id??""} onChange={e=>{setupChoicesUsed.current=true;setStaffId(e.target.value);clearSlots();}}><option value="">Select active staff</option>{(staff.isSuccess?staff.data:[]).map(s=><option key={s.id} value={s.id}>{s.name||s.id.slice(0,8)}</option>)}</select></Label>
           {move&&!selectedStaff&&<p className="text-sm">Find the originally assigned staff member in the current active directory.</p>}
-          <div className="flex gap-2">{staffOffset>0&&<Button type="button" variant="outline" disabled={locked} onClick={()=>{setStaffOffset(staffOffset-100);if(!move)setStaffId("");clearSlots();}}>Previous staff</Button>}{staff.isSuccess&&staff.data.length===100&&staffOffset<100000&&<Button type="button" variant="outline" disabled={locked} onClick={()=>{setStaffOffset(staffOffset+100);if(!move)setStaffId("");clearSlots();}}>More staff</Button>}</div>
+          <div className="flex gap-2">{staffOffset>0&&<Button type="button" variant="outline" disabled={locked} onClick={()=>{setupChoicesUsed.current=true;setStaffOffset(staffOffset-100);if(!move)setStaffId("");clearSlots();}}>Previous staff</Button>}{staff.isSuccess&&staff.data.length===100&&staffOffset<100000&&<Button type="button" variant="outline" disabled={locked} onClick={()=>{setupChoicesUsed.current=true;setStaffOffset(staffOffset+100);if(!move)setStaffId("");clearSlots();}}>More staff</Button>}</div>
           <Button type="submit" disabled={locked||!calendar||!service||!selectedStaff||availability.isFetching||calendars.isFetching||services.isFetching||staff.isFetching}>Find available slots</Button>
         </form>
         {availability.isFetching&&<p role="status">Checking real availability…</p>}<ErrorNotice error={availability.error}/>
