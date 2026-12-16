@@ -2364,6 +2364,17 @@
             "30270c18458ca6d435bb891368457a3d43da40ece011b1b9f85c613f091f5864",
             "7572e286075007af3a3a11440f477a3ea01b1b25cf49e9b9d8243257513b111d"
           ]
+        },
+        {
+          "archive": "Titan Signal Engine Master v0.20.0-rc.8.4.zip",
+          "location": "/MASTER Software/Masters/Platform/Titan Signal Engine",
+          "file_id": "file_00000000006881fa9fc1c2a044086ebf",
+          "sha256": "3d3fa53a94186340babf116222bff1725ef5e95a9c362dfef80090091cfc4a4a",
+          "language": "PHP",
+          "source_paths": [
+            "System/Services/HistoryCorrelationAssembler.php"
+          ],
+          "inspection": "Actual source read; causal order, hot/cold tier edges, archive verification/privacy metadata. Alternative evidence for #892; duplicate IDs and cross-company scope must be resolved by host. No separate history store."
         }
       ],
       "existing_supercharged": {
@@ -3702,6 +3713,352 @@
         "pathway": "PHP/Fabric support not verified; assessment may proceed, execution and activation blocked pending #853/#856/#864 or justified independently reviewed native exception. No legacy database authority.",
         "release_scope": "Post-MVP optional additions; #473 GO.",
         "next": "A2 inspect dependencies, compare canonical host and alternate donors, determine justified pathway and tests. A6 prerequisite request."
+      }
+    },
+    {
+      "id": "intelligence.risk.multidimensional-assessment",
+      "name": "Multi-dimensional risk assessment",
+      "description": "Weighted impact across financial, safety, privacy, legal, operational and reputation dimensions; severe maximum cannot be averaged away; reversibility and connectivity penalties. Advisory only, canonical policies cannot be relaxed. Explicit clock, finite ranges and validated context required.",
+      "aliases": [],
+      "domain": "intelligence",
+      "donor_implementations": [
+        {
+          "archive": "Titan Risk Engine Master v1.0.0-rc.4.zip",
+          "location": "/MASTER Software/Masters/Platform/Titan Risk Engine",
+          "file_id": "file_00000000412881faaf8a0e89fe3fc1dc",
+          "sha256": "9f434be5d91c9bca8749e677dc8e649685c6cb55691a6024f6649298c3fe7f18",
+          "language": "PHP",
+          "source_paths": [
+            "System/Services/BaselineRiskScorer.php"
+          ],
+          "test_paths": [
+            "tests/Unit/RiskAssessmentTest.php"
+          ],
+          "inspection": "Archive SHA256 independently checked; representative PHP source read; tests inventoried, not executed; licence not cleared."
+        }
+      ],
+      "existing_supercharged": {
+        "evidence": "Current tree inspected: canonical decision evidence, confidence, learning and signal modules; workforce runtime health and approvals. Related issues #364, #735. A2 establish exact gaps."
+      },
+      "selected_canonical_implementation": null,
+      "assigned_agent": null,
+      "exclusive_claim": null,
+      "issue": null,
+      "related_issues": [
+        364,
+        735
+      ],
+      "status": "DISCOVERED",
+      "lifecycle_state": "DISCOVERED",
+      "selection": {
+        "stage": "PROVISIONAL_A1",
+        "priority": "high",
+        "rationale": "Weighted impact across financial, safety, privacy, legal, operational and reputation dimensions; severe maximum cannot be averaged away; reversibility and connectivity penalties. Advisory only, canonical policies cannot be relaxed. Explicit clock, finite ranges and validated context required.",
+        "pathway": "Original PHP only through verified governed runtime or independently justified native exception; #853/#856/#864 pending qualification. No direct execution.",
+        "release_scope": "Post-MVP #473 GO; no expansion of MVP.",
+        "next": "A2 compare native alternatives and exact contracts, licence, security, tests and dependency closure; prior A6 PHP support request applies."
+      }
+    },
+    {
+      "id": "intelligence.risk.exposure-circuit",
+      "name": "Exposure and velocity circuit recommendations",
+      "description": "Scope-dependent exposure and velocity rules recommend closed/open/half-open transitions and bounded cooldowns. Existing runtime health/approval authority owns circuit effects; prevent forged metrics, stale snapshots and concurrent transitions.",
+      "aliases": [],
+      "domain": "intelligence",
+      "donor_implementations": [
+        {
+          "archive": "Titan Risk Engine Master v1.0.0-rc.4.zip",
+          "location": "/MASTER Software/Masters/Platform/Titan Risk Engine",
+          "file_id": "file_00000000412881faaf8a0e89fe3fc1dc",
+          "sha256": "9f434be5d91c9bca8749e677dc8e649685c6cb55691a6024f6649298c3fe7f18",
+          "language": "PHP",
+          "source_paths": [
+            "System/Services/DefaultRiskCircuitPolicy.php"
+          ],
+          "test_paths": [],
+          "inspection": "Archive SHA256 independently checked; representative PHP source read; tests inventoried, not executed; licence not cleared."
+        }
+      ],
+      "existing_supercharged": {
+        "evidence": "Current tree inspected: canonical decision evidence, confidence, learning and signal modules; workforce runtime health and approvals. Related issues #738, #858. A2 establish exact gaps."
+      },
+      "selected_canonical_implementation": null,
+      "assigned_agent": null,
+      "exclusive_claim": null,
+      "issue": null,
+      "related_issues": [
+        738,
+        858
+      ],
+      "status": "DISCOVERED",
+      "lifecycle_state": "DISCOVERED",
+      "selection": {
+        "stage": "PROVISIONAL_A1",
+        "priority": "high",
+        "rationale": "Scope-dependent exposure and velocity rules recommend closed/open/half-open transitions and bounded cooldowns. Existing runtime health/approval authority owns circuit effects; prevent forged metrics, stale snapshots and concurrent transitions.",
+        "pathway": "Original PHP only through verified governed runtime or independently justified native exception; #853/#856/#864 pending qualification. No direct execution.",
+        "release_scope": "Post-MVP #473 GO; no expansion of MVP.",
+        "next": "A2 compare native alternatives and exact contracts, licence, security, tests and dependency closure; prior A6 PHP support request applies."
+      }
+    },
+    {
+      "id": "intelligence.assurance.evidence-weighting",
+      "name": "Evidence quality weighting",
+      "description": "Multiplicative evidence weighting by authority, freshness, relevance, applicability, provenance and contradiction. Missing inputs reduce weight. Require finite numeric input, documented calibration and tenant-scoped provenance; not probability or authorization.",
+      "aliases": [],
+      "domain": "intelligence",
+      "donor_implementations": [
+        {
+          "archive": "Titan AI Assurance Engine Master v2.3.3.zip",
+          "location": "/MASTER Software/Masters/Platform/Titan AI Assurance Engine",
+          "file_id": "file_0000000058248209a538c309708e9de4",
+          "sha256": "104b828ffefa9fd560c0b10c25a3bc238690811db82759e4bd13b08bcc5d05af",
+          "language": "PHP",
+          "source_paths": [
+            "System/Services/Assurance/Evidence/EvidenceWeightingService.php"
+          ],
+          "test_paths": [
+            "tests/Unit/EvidenceWeightingServiceV2Test.php"
+          ],
+          "inspection": "Archive SHA256 independently checked; representative PHP source read; tests inventoried, not executed; licence not cleared."
+        }
+      ],
+      "existing_supercharged": {
+        "evidence": "Current tree inspected: canonical decision evidence, confidence, learning and signal modules; workforce runtime health and approvals. Related issues #735, #738. A2 establish exact gaps."
+      },
+      "selected_canonical_implementation": null,
+      "assigned_agent": null,
+      "exclusive_claim": null,
+      "issue": null,
+      "related_issues": [
+        735,
+        738
+      ],
+      "status": "DISCOVERED",
+      "lifecycle_state": "DISCOVERED",
+      "selection": {
+        "stage": "PROVISIONAL_A1",
+        "priority": "high",
+        "rationale": "Multiplicative evidence weighting by authority, freshness, relevance, applicability, provenance and contradiction. Missing inputs reduce weight. Require finite numeric input, documented calibration and tenant-scoped provenance; not probability or authorization.",
+        "pathway": "Original PHP only through verified governed runtime or independently justified native exception; #853/#856/#864 pending qualification. No direct execution.",
+        "release_scope": "Post-MVP #473 GO; no expansion of MVP.",
+        "next": "A2 compare native alternatives and exact contracts, licence, security, tests and dependency closure; prior A6 PHP support request applies."
+      }
+    },
+    {
+      "id": "intelligence.assurance.calibration-drift",
+      "name": "Confidence miscalibration detection",
+      "description": "Detect rejected supposedly green decisions using minimum sample count and configurable rejection threshold; diagnostic recommendation, policy_mutation false. Deduplicate samples, verify outcomes and time windows; do not treat defaults as statistically validated.",
+      "aliases": [],
+      "domain": "intelligence",
+      "donor_implementations": [
+        {
+          "archive": "Titan AI Assurance Engine Master v2.3.3.zip",
+          "location": "/MASTER Software/Masters/Platform/Titan AI Assurance Engine",
+          "file_id": "file_0000000058248209a538c309708e9de4",
+          "sha256": "104b828ffefa9fd560c0b10c25a3bc238690811db82759e4bd13b08bcc5d05af",
+          "language": "PHP",
+          "source_paths": [
+            "System/Services/Assurance/Calibration/MiscalibrationDetector.php"
+          ],
+          "test_paths": [
+            "tests/Unit/MiscalibrationDetectorV2Test.php"
+          ],
+          "inspection": "Archive SHA256 independently checked; representative PHP source read; tests inventoried, not executed; licence not cleared."
+        }
+      ],
+      "existing_supercharged": {
+        "evidence": "Current tree inspected: canonical decision evidence, confidence, learning and signal modules; workforce runtime health and approvals. Related issues #738, #737. A2 establish exact gaps."
+      },
+      "selected_canonical_implementation": null,
+      "assigned_agent": null,
+      "exclusive_claim": null,
+      "issue": null,
+      "related_issues": [
+        738,
+        737
+      ],
+      "status": "DISCOVERED",
+      "lifecycle_state": "DISCOVERED",
+      "selection": {
+        "stage": "PROVISIONAL_A1",
+        "priority": "high",
+        "rationale": "Detect rejected supposedly green decisions using minimum sample count and configurable rejection threshold; diagnostic recommendation, policy_mutation false. Deduplicate samples, verify outcomes and time windows; do not treat defaults as statistically validated.",
+        "pathway": "Original PHP only through verified governed runtime or independently justified native exception; #853/#856/#864 pending qualification. No direct execution.",
+        "release_scope": "Post-MVP #473 GO; no expansion of MVP.",
+        "next": "A2 compare native alternatives and exact contracts, licence, security, tests and dependency closure; prior A6 PHP support request applies."
+      }
+    },
+    {
+      "id": "intelligence.assurance.panel-diversity",
+      "name": "Provider and model-family diversity evidence",
+      "description": "Provider/model-family diversity proxy. Not proof of independence or correctness; verify model provenance and malformed rows, do not let a high score grant authority.",
+      "aliases": [],
+      "domain": "intelligence",
+      "donor_implementations": [
+        {
+          "archive": "Titan AI Assurance Engine Master v2.3.3.zip",
+          "location": "/MASTER Software/Masters/Platform/Titan AI Assurance Engine",
+          "file_id": "file_0000000058248209a538c309708e9de4",
+          "sha256": "104b828ffefa9fd560c0b10c25a3bc238690811db82759e4bd13b08bcc5d05af",
+          "language": "PHP",
+          "source_paths": [
+            "System/Services/Assurance/IndependenceScoringService.php"
+          ],
+          "test_paths": [],
+          "inspection": "Archive SHA256 independently checked; representative PHP source read; tests inventoried, not executed; licence not cleared."
+        }
+      ],
+      "existing_supercharged": {
+        "evidence": "Current tree inspected: canonical decision evidence, confidence, learning and signal modules; workforce runtime health and approvals. Related issues #738, #860. A2 establish exact gaps."
+      },
+      "selected_canonical_implementation": null,
+      "assigned_agent": null,
+      "exclusive_claim": null,
+      "issue": null,
+      "related_issues": [
+        738,
+        860
+      ],
+      "status": "DISCOVERED",
+      "lifecycle_state": "DISCOVERED",
+      "selection": {
+        "stage": "PROVISIONAL_A1",
+        "priority": "medium",
+        "rationale": "Provider/model-family diversity proxy. Not proof of independence or correctness; verify model provenance and malformed rows, do not let a high score grant authority.",
+        "pathway": "Original PHP only through verified governed runtime or independently justified native exception; #853/#856/#864 pending qualification. No direct execution.",
+        "release_scope": "Post-MVP #473 GO; no expansion of MVP.",
+        "next": "A2 compare native alternatives and exact contracts, licence, security, tests and dependency closure; prior A6 PHP support request applies."
+      }
+    },
+    {
+      "id": "events.monitoring.anomaly-rules",
+      "name": "Deterministic operational anomaly evaluation",
+      "description": "Rule findings for repeated failures, execution loops, retry/dead-letter spikes and stalled workflows. Consume canonical scoped telemetry; validate counts and thresholds, label heuristic confidence; no competing event bus.",
+      "aliases": [],
+      "domain": "events",
+      "donor_implementations": [
+        {
+          "archive": "Titan Signal Engine Master v0.20.0-rc.8.4.zip",
+          "location": "/MASTER Software/Masters/Platform/Titan Signal Engine",
+          "file_id": "file_00000000006881fa9fc1c2a044086ebf",
+          "sha256": "3d3fa53a94186340babf116222bff1725ef5e95a9c362dfef80090091cfc4a4a",
+          "language": "PHP",
+          "source_paths": [
+            "System/Services/AnomalyRuleEvaluator.php"
+          ],
+          "test_paths": [
+            "tests/Unit/AnomalyRuleEvaluatorTest.php"
+          ],
+          "inspection": "Archive SHA256 independently checked; representative PHP source read; tests inventoried, not executed; licence not cleared."
+        }
+      ],
+      "existing_supercharged": {
+        "evidence": "Current tree inspected: canonical decision evidence, confidence, learning and signal modules; workforce runtime health and approvals. Related issues #738, #196. A2 establish exact gaps."
+      },
+      "selected_canonical_implementation": null,
+      "assigned_agent": null,
+      "exclusive_claim": null,
+      "issue": null,
+      "related_issues": [
+        738,
+        196
+      ],
+      "status": "DISCOVERED",
+      "lifecycle_state": "DISCOVERED",
+      "selection": {
+        "stage": "PROVISIONAL_A1",
+        "priority": "high",
+        "rationale": "Rule findings for repeated failures, execution loops, retry/dead-letter spikes and stalled workflows. Consume canonical scoped telemetry; validate counts and thresholds, label heuristic confidence; no competing event bus.",
+        "pathway": "Original PHP only through verified governed runtime or independently justified native exception; #853/#856/#864 pending qualification. No direct execution.",
+        "release_scope": "Post-MVP #473 GO; no expansion of MVP.",
+        "next": "A2 compare native alternatives and exact contracts, licence, security, tests and dependency closure; prior A6 PHP support request applies."
+      }
+    },
+    {
+      "id": "events.monitoring.attention-score",
+      "name": "Operational attention prioritisation",
+      "description": "Capped score and reason codes from critical errors, dead letters, stalled traces, missing receipts and subscription failures. Missing metrics must be unknown rather than healthy; advisory dashboard only.",
+      "aliases": [],
+      "domain": "events",
+      "donor_implementations": [
+        {
+          "archive": "Titan Signal Engine Master v0.20.0-rc.8.4.zip",
+          "location": "/MASTER Software/Masters/Platform/Titan Signal Engine",
+          "file_id": "file_00000000006881fa9fc1c2a044086ebf",
+          "sha256": "3d3fa53a94186340babf116222bff1725ef5e95a9c362dfef80090091cfc4a4a",
+          "language": "PHP",
+          "source_paths": [
+            "System/Services/PulseAttentionScorer.php"
+          ],
+          "test_paths": [],
+          "inspection": "Archive SHA256 independently checked; representative PHP source read; tests inventoried, not executed; licence not cleared."
+        }
+      ],
+      "existing_supercharged": {
+        "evidence": "Current tree inspected: canonical decision evidence, confidence, learning and signal modules; workforce runtime health and approvals. Related issues #738, #724. A2 establish exact gaps."
+      },
+      "selected_canonical_implementation": null,
+      "assigned_agent": null,
+      "exclusive_claim": null,
+      "issue": null,
+      "related_issues": [
+        738,
+        724
+      ],
+      "status": "DISCOVERED",
+      "lifecycle_state": "DISCOVERED",
+      "selection": {
+        "stage": "PROVISIONAL_A1",
+        "priority": "medium",
+        "rationale": "Capped score and reason codes from critical errors, dead letters, stalled traces, missing receipts and subscription failures. Missing metrics must be unknown rather than healthy; advisory dashboard only.",
+        "pathway": "Original PHP only through verified governed runtime or independently justified native exception; #853/#856/#864 pending qualification. No direct execution.",
+        "release_scope": "Post-MVP #473 GO; no expansion of MVP.",
+        "next": "A2 compare native alternatives and exact contracts, licence, security, tests and dependency closure; prior A6 PHP support request applies."
+      }
+    },
+    {
+      "id": "intelligence.learning.outcome-evaluation",
+      "name": "Verified outcome learning evaluation",
+      "description": "Compare baseline and observed business outcomes; derive bounded learning feedback. Donor defaults verification confidence and averages causal confidence, which must not substitute for causal proof. Existing Decision Engine learning loop remains owner; no automatic policy mutation.",
+      "aliases": [],
+      "domain": "intelligence",
+      "donor_implementations": [
+        {
+          "archive": "Titan Wisdom Engine Master v0.3.2.zip",
+          "location": "/MASTER Software/Masters/Platform/Titan Wisdom Engine",
+          "file_id": "file_000000007f8c81faaf9d8a7747374cd2",
+          "sha256": "4abe56611b4418be43f0d3655a23494d3ca610ae872b10467fbe1c7832eda3d7",
+          "language": "PHP",
+          "source_paths": [
+            "System/Services/ContinuousIntelligence/OutcomeLearningService.php",
+            "System/Services/ContinuousIntelligence/LearningConfidenceAdapter.php"
+          ],
+          "test_paths": [
+            "tests/Architecture/ContinuousIntelligencePass14OutcomeLearningContractTest.php"
+          ],
+          "inspection": "Archive SHA256 independently checked; representative PHP source read; tests inventoried, not executed; licence not cleared."
+        }
+      ],
+      "existing_supercharged": {
+        "evidence": "Current tree inspected: canonical decision evidence, confidence, learning and signal modules; workforce runtime health and approvals. Related issues #738. A2 establish exact gaps."
+      },
+      "selected_canonical_implementation": null,
+      "assigned_agent": null,
+      "exclusive_claim": null,
+      "issue": null,
+      "related_issues": [
+        738
+      ],
+      "status": "DISCOVERED",
+      "lifecycle_state": "DISCOVERED",
+      "selection": {
+        "stage": "PROVISIONAL_A1",
+        "priority": "high",
+        "rationale": "Compare baseline and observed business outcomes; derive bounded learning feedback. Donor defaults verification confidence and averages causal confidence, which must not substitute for causal proof. Existing Decision Engine learning loop remains owner; no automatic policy mutation.",
+        "pathway": "Original PHP only through verified governed runtime or independently justified native exception; #853/#856/#864 pending qualification. No direct execution.",
+        "release_scope": "Post-MVP #473 GO; no expansion of MVP.",
+        "next": "A2 compare native alternatives and exact contracts, licence, security, tests and dependency closure; prior A6 PHP support request applies."
       }
     }
   ]
