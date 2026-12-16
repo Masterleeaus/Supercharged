@@ -1059,12 +1059,30 @@
       },
       "selected_canonical_implementation": "Pure native eligibility reference, no scheduling or sends; canonical event/consent and dedup mapping.",
       "assigned_agent": "IMP-595186eb-0073-4d3f-be15-d24b725f5126",
-      "exclusive_claim": null,
+      "exclusive_claim": {
+        "agent": "IMP-595186eb-0073-4d3f-be15-d24b725f5126",
+        "issue": 868,
+        "branch": "imp-595186eb/868-retention-proposal",
+        "paths": [
+          "server/modules/business/customer-outreach-proposal.mjs",
+          "server/modules/business/customer-review-invitation.mjs",
+          "server/modules/business/rebooking-opportunity.mjs",
+          "server/routes/core/customer-care-routes.ts",
+          "client/src/pages/CustomersPage.tsx",
+          "tests/business/customer-review-invitation.test.mjs",
+          "tests/business/customer-rebooking-proposal.test.mjs",
+          "migrations/0069_customer_outreach_holds.sql",
+          "migrations/0069_customer_outreach_holds.down.sql",
+          "tests/postgres/tenant-postgres-customer-outreach-holds.test.mjs"
+        ],
+        "claimed_at_utc": "2026-12-16T06:13:26.100Z",
+        "expires_at_utc": "2026-12-16T09:13:26.102Z"
+      },
       "issue": 868,
       "related_issues": [
         720
       ],
-      "status": "MERGED",
+      "status": "CLAIMED",
       "selection": {
         "stage": "PROVISIONAL_A1",
         "priority": "high",
@@ -1141,41 +1159,12 @@
       },
       "selected_canonical_implementation": "Native transition evidence fixture and mapping to #779 authoritative lifecycle; no CRM writer.",
       "assigned_agent": "IMP-595186eb-0073-4d3f-be15-d24b725f5126",
-      "exclusive_claim": {
-        "agent": "IMP-595186eb-0073-4d3f-be15-d24b725f5126",
-        "issue": 869,
-        "branch": "imp-595186eb/869-lead-progression",
-        "paths": [
-          "server/connectors/leads/lead-progression.mjs",
-          "server/connectors/leads/intake-lead-pg.ts",
-          "server/connectors/leads/intake-lead-store.ts",
-          "server/connectors/bridge/routes.ts",
-          "client/src/lib/lead-inbox-api.ts",
-          "client/src/pages/LeadInboxPage.tsx",
-          "migrations/0066_intake_lead_progression.sql",
-          "migrations/0066_intake_lead_progression.down.sql",
-          "tests/modules/intake-lead-progression.test.mjs",
-          "tests/postgres/tenant-postgres-intake-lead-progression.test.mjs",
-          "migrations/meta/_journal.json",
-          "scripts/run-safe-migration.mjs"
-        ],
-        "claimed_at_utc": "2026-12-16T02:30:39.792Z",
-        "expires_at_utc": "2026-12-16T07:32:01.111Z",
-        "pr": 941,
-        "head": "d1088fa3b4ea7b8b33c70b0ea9d0b4cb5a63d112",
-        "dependency": {
-          "pr": 940,
-          "head": "696a8c97dac0efe1160afafcf1bbeb8b71584fc3",
-          "merge": "21281f88d1686735e7c87c6745e4c59c678c6526",
-          "mode": "merged, reconciled current main; independent acceptance required"
-        },
-        "writer_released": true
-      },
+      "exclusive_claim": null,
       "issue": 869,
       "related_issues": [
         772
       ],
-      "status": "REVIEW",
+      "status": "MERGED",
       "selection": {
         "stage": "PROVISIONAL_A1",
         "priority": "high",
@@ -1193,7 +1182,7 @@
         "date": "2026-12-16"
       },
       "lifecycle": {
-        "state": "PREPARED",
+        "state": "VERIFIED",
         "evidence": {
           "pr": 884,
           "head": "52d12607be274b6a665be304b4bae37f4778be23",
@@ -1229,10 +1218,13 @@
             "registered_on_branch": true,
             "release_control": "default off"
           },
-          "actor_scope": "Existing workspace bearer helper binds company and actor before send/retry and after response; actor scoped query key and component key"
+          "actor_scope": "Existing workspace bearer helper binds company and actor before send/retry and after response; actor scoped query key and component key",
+          "merged": true,
+          "merge_commit": "32b03c383894d27771e2fc44549e8d996106f88a",
+          "final_ci": "all three passed 49721391337/363/313"
         }
       },
-      "lifecycle_state": "PREPARED",
+      "lifecycle_state": "VERIFIED",
       "integration_package_id": "integration.customer-growth",
       "integration_package_issue": 801
     },
