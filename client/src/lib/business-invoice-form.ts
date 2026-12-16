@@ -81,13 +81,28 @@ export function paymentStorageKey(companyId: string, invoiceId: string) {
   if (!UUID.test(companyId) || !UUID.test(invoiceId)) throw new Error("Invalid payment scope.");
   return "business-payment-retry:" + companyId + ":" + invoiceId;
 }
-export function paymentReceipt(value: unknown, invoice: Invoice) {
+// Confirm against the actual submitted payment before the durable retry is cleared.
+// Exact-key replays may return only the canonical receipt ID; the server checks
+// their identity and locked balance. A newly created receipt must include evidence.
+export function paymentReceipt(value: unknown, invoice: Invoice, payment: Payment) {
+  invoiceBalance(invoice);
+  if (!money(payment.amountCents) || payment.amountCents === 0 || payment.currency !== invoice.currency)
+    throw new Error("Payment receipt not confirmed.");
   if (!value || typeof value !== "object") throw new Error("Payment receipt not confirmed.");
   const p = value as { created?: unknown; paymentId?: unknown; invoice?: Invoice };
   if (typeof p.created !== "boolean" || typeof p.paymentId !== "string" || !UUID.test(p.paymentId) ||
-    (p.created && !p.invoice) || (p.invoice && (p.invoice.companyId !== invoice.companyId || p.invoice.id !== invoice.id)))
-    throw new Error("Payment receipt not confirmed.");
-  if (p.invoice) invoiceBalance(p.invoice);
+    (p.created && !p.invoice)) throw new Error("Payment receipt not confirmed.");
+  if (p.invoice) {
+    const row = p.invoice;
+    invoiceBalance(row);
+    if (row.companyId !== invoice.companyId || row.id !== invoice.id ||
+      row.quoteId !== invoice.quoteId || row.workOrderId !== invoice.workOrderId || row.clientId !== invoice.clientId ||
+      row.currency !== invoice.currency || row.subtotalCents !== invoice.subtotalCents ||
+      row.taxCents !== invoice.taxCents || row.totalCents !== invoice.totalCents ||
+      row.paidCents < Math.max(invoice.paidCents, payment.amountCents) ||
+      (p.created && row.paidCents < invoice.paidCents + payment.amountCents))
+      throw new Error("Payment receipt not confirmed.");
+  }
   return p.paymentId;
 }
 
