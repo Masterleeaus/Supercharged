@@ -453,7 +453,14 @@
     {
       "idx": 64,
       "version": "7",
-      "when": 1797250009000,
+      "when": 1797250011000,
+      "tag": "0067_team_approval_authority",
+      "breakpoints": true
+    },
+    {
+      "idx": 65,
+      "version": "7",
+      "when": 1797250012000,
       "tag": "0064_job_cost_assessments",
       "breakpoints": true
     }

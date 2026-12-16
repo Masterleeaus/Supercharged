@@ -83,7 +83,11 @@ export function makeBookingQuoteStore({createQuote=createCatalogueQuote,createJo
   const q=(await c.query('SELECT '+quoteFields+' FROM estimates WHERE company_id=$1 AND id=$2 FOR UPDATE',[co,quoteId])).rows[0];
   if(!q||q.bookingId!==hint.bookingId||q.status!=='approved')throw Error('Quote must be approved');
   // Completed handoffs replay even if the booking has subsequently changed; never recreate a visit.
-  if(q.bookingVisitId&&q.workOrderId)return {id:q.workOrderId,created:false,visitId:q.bookingVisitId};
+  if(q.bookingVisitId&&q.workOrderId){
+   const job=await createJob(c,co,quoteId,title);
+   if(!job||job.created!==false||job.id!==q.workOrderId)throw Error('Booking job handoff requires reconciliation');
+   return {...job,visitId:q.bookingVisitId};
+  }
   const b=snapshot(raw);if(!sameBooking(q,b)||q.workOrderId||q.bookingVisitId)throw Error('Booking quote requires reconciliation');
   const job=await createJob(c,co,quoteId,title);if(!job?.created)throw Error('Booking job handoff requires reconciliation');
   const visit=await createVisit(c,co,job.id,b.startsAt,b.endsAt);if(!visit?.id)throw Error('Booking visit creation failed');
