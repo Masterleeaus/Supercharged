@@ -2050,7 +2050,24 @@
       },
       "selected_canonical_implementation": "Strict scoped competency proof with canonical evidence, expiry and revocation; no heuristic scores or new registry.",
       "assigned_agent": "IMP-ee825b4c-a807-435b-9192-af43a0d0b218",
-      "exclusive_claim": null,
+      "exclusive_claim": {
+        "agent": "IMP-ee825b4c-a807-435b-9192-af43a0d0b218",
+        "issue": 706,
+        "branch": "imp-ee825b4c/706-competency",
+        "paths": [
+          "migrations/0068_workforce_competency.sql",
+          "migrations/0068_workforce_competency.down.sql",
+          "server/workforce/courses/store/competency-store.mjs",
+          "server/routes/core/workforce-competency-routes.ts",
+          "server/routes/core/user-service-routes.ts",
+          "client/src/components/workforce/JobCompetencyPanel.tsx",
+          "client/src/pages/BusinessJobsPage.tsx",
+          "tests/business/workforce-competency.test.mjs",
+          "tests/postgres/tenant-postgres-workforce-competency.test.mjs"
+        ],
+        "claimed_at_utc": "2026-12-16T04:32:28.074Z",
+        "expires_at_utc": "2026-12-16T07:32:28.074Z"
+      },
       "issue": 706,
       "related_issues": [
         724,
@@ -2058,7 +2075,7 @@
         883,
         706
       ],
-      "status": "MERGED",
+      "status": "CLAIMED",
       "selection": {
         "stage": "PROVISIONAL_A1",
         "priority": "medium",
