@@ -2062,7 +2062,9 @@
           "client/src/pages/BusinessJobsPage.tsx",
           "tests/business/workforce-competency.test.mjs",
           "tests/postgres/tenant-postgres-workforce-competency.test.mjs",
-          "server/modules/business/business-http.mjs"
+          "server/modules/business/business-http.mjs",
+          "shared/schema.ts",
+          "tests/infrastructure/tenancy-inventory.test.mjs"
         ],
         "claimed_at_utc": "2026-12-16T04:32:28.074Z",
         "expires_at_utc": "2026-12-16T07:32:28.074Z",
