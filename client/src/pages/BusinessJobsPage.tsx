@@ -73,6 +73,7 @@ function JobCostEditor({summary,actorId,busy,reload,onSaved}:{summary:JobFinanci
   const [estimated,setEstimated]=useState(()=>jobCostInputs(summary.estimated));
   const [actual,setActual]=useState(()=>jobCostInputs(summary.actual));
   const [error,setError]=useState<unknown>(null);
+  const [confirmReload,setConfirmReload]=useState(false);
   const save=useMutation({mutationFn:async(payload:ReturnType<typeof costAssessmentPayload>)=>{
     const response=await apiRequest("PUT",jobFinancialPath(summary.jobId),payload,{expectedCompanyId:summary.companyId,expectedActorId:actorId});
     return verifiedCostAssessmentReceipt((await response.json()).data,summary,payload);
@@ -95,7 +96,8 @@ function JobCostEditor({summary,actorId,busy,reload,onSaved}:{summary:JobFinanci
     <ErrorNotice error={error??save.error}/>
     {save.isError&&<p className="text-sm text-muted-foreground">Check the latest recorded costs before retrying. Refreshing may replace unsaved edits.</p>}
     <div className="flex flex-wrap gap-2"><Button type="submit" disabled={locked||save.isError}>{save.isPending?"Saving…":"Save cost assessment"}</Button>
-    <Button type="button" variant="outline" disabled={locked} onClick={()=>{if(window.confirm("Reload recorded costs and discard unsaved changes?"))reload();}}>Reload costs</Button></div>
+    <Button type="button" variant="outline" disabled={locked} onClick={()=>setConfirmReload(true)}>Reload costs</Button></div>
+    {confirmReload&&<div role="alert" className="space-y-2 rounded border p-3"><p>Reload recorded costs and discard unsaved changes?</p><div className="flex gap-2"><Button type="button" disabled={locked} onClick={()=>{setConfirmReload(false);reload();}}>Discard and reload</Button><Button type="button" variant="outline" disabled={locked} onClick={()=>setConfirmReload(false)}>Keep editing</Button></div></div>}
   </form>;
 }
 function JobFinancialPanel({job,actorId,busy}:{job:Job;actorId:string;busy:boolean}){
