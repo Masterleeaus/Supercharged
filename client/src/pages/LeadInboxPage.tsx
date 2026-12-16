@@ -7,7 +7,7 @@
  */
 import { useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { queryClient } from "@/lib/queryClient";
+import { apiRequest, queryClient } from "@/lib/queryClient";
 import {
   bridgeErrorText,
   bridgesQueryKey,
@@ -84,8 +84,9 @@ function LeadProgression({ lead }: { lead: InboxLead }) {
   </div>;
 }
 
-function LeadsCard() {
-  const leads = useQuery({ queryKey: leadInboxQueryKey, queryFn: getLeadInbox, retry: false });
+type CompanyList = { activeCompanyId: string | null; companies: Array<{ id: string; role: string | null }> };
+function LeadsCard({companyId}: {companyId: string}) {
+  const leads = useQuery({ queryKey: [...leadInboxQueryKey, companyId], queryFn: () => getLeadInbox(companyId), retry: false, staleTime: 0, gcTime: 0 });
   if (leads.isLoading) return <Skeleton className="h-40 w-full" />;
   if (leads.isError) return <NotSetUp />;
   const rows = leads.data ?? [];
@@ -248,13 +249,17 @@ function bridgeEventsText(events: string[]): string {
 }
 
 export default function LeadInboxPage() {
+  const companies = useQuery({ queryKey: ["/api/auth/companies"], queryFn: async () => (await (await apiRequest("GET", "/api/auth/companies")).json()) as CompanyList, retry: false, refetchOnMount: "always" });
+  if (companies.isPending || companies.isFetching) return <Skeleton className="h-40 w-full" />;
+  const active = companies.data?.companies.find(c => c.id === companies.data?.activeCompanyId);
+  if (companies.isError || !active || !["owner","admin"].includes(active.role ?? "")) return <Alert><AlertTitle>Company administrator required</AlertTitle><AlertDescription>Select an active company you manage.</AlertDescription></Alert>;
   return (
     <div className="max-w-2xl mx-auto p-4 space-y-4" data-testid="page-lead-inbox">
       <div>
         <h1 className="text-2xl font-semibold">Lead inbox</h1>
         <p className="text-sm text-muted-foreground">Every enquiry in one place, whichever way it came in.</p>
       </div>
-      <LeadsCard />
+      <LeadsCard key={active.id} companyId={active.id} />
       <BridgesCard />
     </div>
   );
