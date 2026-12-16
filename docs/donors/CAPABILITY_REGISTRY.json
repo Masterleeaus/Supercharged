@@ -50,7 +50,15 @@
       "VERIFIED",
       "ACTIVATED"
     ],
-    "lifecycle_semantics": "Per-capability lifecycle_state records proven functional maturity independently of status (existing coordination/PR state). MERGED never implies IMPLEMENTED, CONNECTED, VERIFIED or ACTIVATED. Missing lifecycle_state means not yet reconciled, not a completion claim. Preserve claim protocol and prior evidence."
+    "lifecycle_semantics": "Per-capability lifecycle_state records proven functional maturity independently of status (existing coordination/PR state). MERGED never implies IMPLEMENTED, CONNECTED, VERIFIED or ACTIVATED. Missing lifecycle_state means not yet reconciled, not a completion claim. Preserve claim protocol and prior evidence.",
+    "integration_package_policy": {
+      "authority": "Owner correction 2026-12-16: integrate complete products/engines, not isolated micro-capabilities.",
+      "unit_of_delivery": "Product-level integration package; capability IDs are internal coverage/acceptance and existing ownership evidence, not default standalone tickets.",
+      "existing_work": "Preserve all capability records, claims, tests, issues, PRs and lifecycle; reuse merged preparation, reconcile active work without disrupting it. Existing issue owners remain authoritative until explicit handoff.",
+      "assessment": "A2 assess whole source products, functional inventory, missing modules, dependencies, rights and deployment pathway. Prefer original working package and original test suite; adapt boundary to one app, one data authority. Split PRs only for coherent independently testable releases, not each helper.",
+      "completion": "Connected real canonical workflow and mounted UI/API where applicable, security/tenant tests, original/adapted test suite, exact-head CI and independent review; no completion from isolated fixtures.",
+      "release": "Existing #473 activation gate and #864 Fabric priority remain."
+    }
   },
   "capabilities": [
     {
@@ -570,7 +578,8 @@
         "priority": "high",
         "rationale": "Vector clocks, concurrent field conflict proposals; no behavioural memory import.",
         "release_scope": "A2 to verify; optional additions post-MVP",
-        "next": "A2 compare existing implementation and alternatives, then create/enrich issue only if gap verified."
+        "next": "A2 reconcile within product package; retain existing issue/claim; do not open standalone micro-capability issue by default.",
+        "delivery_unit": "product_package"
       },
       "assessment": {
         "stage": "A2_PREPARATION_READY",
@@ -589,7 +598,8 @@
         "ci": "49687946418/49687943941 success",
         "issue_state": "closed",
         "maturity_level": 4
-      }
+      },
+      "integration_package_id": "integration.mobile-workspace"
     },
     {
       "id": "offline.conflict-retry-policy",
@@ -670,7 +680,8 @@
         "priority": "high",
         "rationale": "Distinguishes pre-dispatch retry, stale conflict and unknown effects; compare current journal.",
         "release_scope": "A2 to verify; optional additions post-MVP",
-        "next": "A2 compare existing implementation and alternatives, then create/enrich issue only if gap verified."
+        "next": "A2 reconcile within product package; retain existing issue/claim; do not open standalone micro-capability issue by default.",
+        "delivery_unit": "product_package"
       },
       "assessment": {
         "stage": "A2_PREPARATION_READY",
@@ -714,7 +725,8 @@
         "canonical_destination": "server/engines/interaction/offline/{types,command-outbox,sync-client,indexeddb-store}.ts; server/workforce/runtime/{action-journal-pg,unknown-outcomes}.ts; #196/#352/#794",
         "retrospective_acceptance_plan": "https://github.com/Masterleeaus/Supercharged/issues/794#issuecomment-7754250123",
         "consolidation": "Actual main outbox/sync/crypto exact blobs executed, synthetic memory store and fetch: 3/3 gap reproductions (uncertain requeue, receiptless success, stranded syncing); no mounted verification; #893/#894 consolidation"
-      }
+      },
+      "integration_package_id": "integration.mobile-workspace"
     },
     {
       "id": "offline.tab-lease",
@@ -752,7 +764,8 @@
         "priority": "medium",
         "rationale": "In-memory lease registry; examine cross-tab persistence and fencing before use.",
         "release_scope": "A2 to verify; optional additions post-MVP",
-        "next": "A2 compare existing implementation and alternatives, then create/enrich issue only if gap verified."
+        "next": "A2 reconcile within product package; retain existing issue/claim; do not open standalone micro-capability issue by default.",
+        "delivery_unit": "product_package"
       },
       "assessment": {
         "stage": "A2_REJECT_UNSAFE_ALTERNATIVE",
@@ -761,7 +774,8 @@
         "fabric": "Native exception; no verified applicable release",
         "date": "2026-12-16",
         "evidence": "Process-local lease cannot enforce cross-tab exclusion"
-      }
+      },
+      "integration_package_id": "integration.mobile-workspace"
     },
     {
       "id": "workforce.recovery-fencing",
@@ -813,7 +827,8 @@
         "priority": "high",
         "rationale": "Checks expected/observed tokens and company evidence; extend existing recovery, not duplicate.",
         "release_scope": "A2 to verify; optional additions post-MVP",
-        "next": "A2 compare existing implementation and alternatives, then create/enrich issue only if gap verified."
+        "next": "A2 reconcile within product package; retain existing issue/claim; do not open standalone micro-capability issue by default.",
+        "delivery_unit": "product_package"
       },
       "assessment": {
         "stage": "A2_REJECT_DUPLICATE",
@@ -821,7 +836,8 @@
         "licence": "No donor copying without rights verification",
         "fabric": "Native exception; no verified applicable Fabric tool",
         "date": "2026-12-16"
-      }
+      },
+      "integration_package_id": "integration.workforce-operations"
     },
     {
       "id": "workforce.dispatch.recommendation",
@@ -858,7 +874,8 @@
         "priority": "high",
         "rationale": "Candidate selection and proposal draft; compare existing scheduling and dispatch.",
         "release_scope": "A2 to verify; optional additions post-MVP",
-        "next": "A2 compare existing implementation and alternatives, then create/enrich issue only if gap verified."
+        "next": "A2 reconcile within product package; retain existing issue/claim; do not open standalone micro-capability issue by default.",
+        "delivery_unit": "product_package"
       },
       "assessment": {
         "stage": "A2_PREPARATION_READY",
@@ -917,7 +934,8 @@
           "head_sha": "9c531d5cb84e0158a84617fde7b168706175475f"
         },
         "acceptance_plan": "After #473 GO, reuse job-visit-store assignment transaction and booking availability; project tenant+job+revision-bound skill, capacity and conflict evidence from #631/#630, reject stale or missing data, provide ranked candidates to existing assignment consumer, require explicit permission/approval and recheck on write. Verify two-company denial, overlapping visits, stale revision, changed skills/capacity and selected assignment in actual workspace."
-      }
+      },
+      "integration_package_id": "integration.workforce-operations"
     },
     {
       "id": "customer.rebooking.opportunity",
@@ -954,7 +972,8 @@
         "priority": "high",
         "rationale": "Completed service, paid invoice and customer-care evidence; governed follow-up only.",
         "release_scope": "A2 to verify; optional additions post-MVP",
-        "next": "A2 compare existing implementation and alternatives, then create/enrich issue only if gap verified."
+        "next": "A2 reconcile within product package; retain existing issue/claim; do not open standalone micro-capability issue by default.",
+        "delivery_unit": "product_package"
       },
       "assessment": {
         "stage": "A2_PREPARATION_READY",
@@ -982,7 +1001,8 @@
           "canonical consent/suppression/frequency, shared effect key per eligibility cycle, permission and transactional recheck"
         ]
       },
-      "lifecycle_state": "PREPARED"
+      "lifecycle_state": "PREPARED",
+      "integration_package_id": "integration.customer-growth"
     },
     {
       "id": "commercial.lead-opportunity.lifecycle",
@@ -1019,7 +1039,8 @@
         "priority": "high",
         "rationale": "Explicit lifecycle transitions and replay guard; compare acquisition programme.",
         "release_scope": "A2 to verify; optional additions post-MVP",
-        "next": "A2 compare existing implementation and alternatives, then create/enrich issue only if gap verified."
+        "next": "A2 reconcile within product package; retain existing issue/claim; do not open standalone micro-capability issue by default.",
+        "delivery_unit": "product_package"
       },
       "assessment": {
         "stage": "A2_PREPARATION_READY",
@@ -1048,7 +1069,8 @@
           "event/actor/tenant provenance, transactional CAS and durable receipt; no process-local Map authority"
         ]
       },
-      "lifecycle_state": "PREPARED"
+      "lifecycle_state": "PREPARED",
+      "integration_package_id": "integration.customer-growth"
     },
     {
       "id": "interface.wizard.presentation",
@@ -1085,8 +1107,10 @@
         "priority": "medium",
         "rationale": "Wizard fields/actions/validation and rendering hints; reuse existing UI and onboarding.",
         "release_scope": "A2 to verify; optional additions post-MVP",
-        "next": "A2 compare existing implementation and alternatives, then create/enrich issue only if gap verified."
-      }
+        "next": "A2 reconcile within product package; retain existing issue/claim; do not open standalone micro-capability issue by default.",
+        "delivery_unit": "product_package"
+      },
+      "integration_package_id": "integration.mobile-workspace"
     },
     {
       "id": "commercial.call-lead.qualification",
@@ -1124,7 +1148,8 @@
         "priority": "medium",
         "rationale": "Evidence-bound qualification and handoff drafts; no telephony dependency for selection.",
         "release_scope": "A2 to verify; optional additions post-MVP",
-        "next": "A2 compare existing implementation and alternatives, then create/enrich issue only if gap verified."
+        "next": "A2 reconcile within product package; retain existing issue/claim; do not open standalone micro-capability issue by default.",
+        "delivery_unit": "product_package"
       },
       "assessment": {
         "stage": "A2_PREPARATION_READY",
@@ -1207,7 +1232,8 @@
           "tests": "local reconstructed Node 22.16.0: baseline 1/5, repaired 5/5; source hash differs from remote; exact-head CI required",
           "scope": "existing bounded process-local replay guard; no durable receipt claim"
         }
-      }
+      },
+      "integration_package_id": "integration.customer-growth"
     },
     {
       "id": "commercial.invoice-payment.evidence",
@@ -1244,7 +1270,8 @@
         "priority": "high",
         "rationale": "Correlation, provenance and replay checks; quarantined donor; native finance authority.",
         "release_scope": "A2 to verify; optional additions post-MVP",
-        "next": "A2 compare existing implementation and alternatives, then create/enrich issue only if gap verified."
+        "next": "A2 reconcile within product package; retain existing issue/claim; do not open standalone micro-capability issue by default.",
+        "delivery_unit": "product_package"
       },
       "assessment": {
         "stage": "A2_EXISTING_OWNER",
@@ -1307,7 +1334,8 @@
             "conclusion": "success"
           }
         ]
-      }
+      },
+      "integration_package_id": "integration.financial-operations"
     },
     {
       "id": "interface.template.runtime",
@@ -1344,8 +1372,10 @@
         "priority": "medium",
         "rationale": "Versioned template definitions and wizard/capability linkage.",
         "release_scope": "A2 to verify; optional additions post-MVP",
-        "next": "A2 compare existing implementation and alternatives, then create/enrich issue only if gap verified."
-      }
+        "next": "A2 reconcile within product package; retain existing issue/claim; do not open standalone micro-capability issue by default.",
+        "delivery_unit": "product_package"
+      },
+      "integration_package_id": "integration.mobile-workspace"
     },
     {
       "id": "customer.care.triage",
@@ -1387,7 +1417,8 @@
         "rationale": "Deterministic severity and evidence-bound response proposals; protected effects remain with canonical authority.",
         "pathway": "Native/manual exception candidate; Fabric catalogue bootstrap has no verified capabilities. A2 must justify pathway on issue.",
         "release_scope": "A2 verify existing scope; additions post-MVP",
-        "next": "A2 deep compare, consolidate overlaps, validate licensing and dependencies; create/enrich issue only for verified gap."
+        "next": "A2 reconcile within product package; retain existing issue/claim; do not open standalone micro-capability issue by default.",
+        "delivery_unit": "product_package"
       },
       "assessment": {
         "stage": "A2_PREPARATION_READY",
@@ -1433,7 +1464,8 @@
         ],
         "consumers": "planned #720 V15 / complaint-triage; none connected from fixture",
         "review_gate": "Actual outreach must wait during verified human takeover/contact restrictions; neutral eligibility is not send authority; resolve #720/#801 contract and test actual consumer."
-      }
+      },
+      "integration_package_id": "integration.customer-growth"
     },
     {
       "id": "customer.review.eligibility",
@@ -1474,7 +1506,8 @@
         "rationale": "Consent, duplicate suppression and open-case checks useful; reject satisfaction-only public review gating as biased review solicitation.",
         "pathway": "Native/manual exception candidate; Fabric catalogue bootstrap has no verified capabilities. A2 must justify pathway on issue.",
         "release_scope": "A2 verify existing scope; additions post-MVP",
-        "next": "A2 deep compare, consolidate overlaps, validate licensing and dependencies; create/enrich issue only for verified gap."
+        "next": "A2 reconcile within product package; retain existing issue/claim; do not open standalone micro-capability issue by default.",
+        "delivery_unit": "product_package"
       },
       "assessment": {
         "stage": "A2_PREPARATION_READY",
@@ -1529,7 +1562,8 @@
           "merge_commit": "79ad696b3db69dee7c77caac9e07c3b70f84a54a"
         },
         "review_gate": "Actual outreach must wait during verified human takeover/contact restrictions; neutral eligibility is not send authority; resolve #720/#801 contract and test actual consumer."
-      }
+      },
+      "integration_package_id": "integration.customer-growth"
     },
     {
       "id": "workforce.assignment.skill-capacity",
@@ -1571,7 +1605,8 @@
         "rationale": "Verified skills, expiry, site eligibility and capacity inputs; compare dispatch recommendation candidate and existing availability; no separate scheduler.",
         "pathway": "Native/manual exception candidate; Fabric catalogue bootstrap has no verified capabilities. A2 must justify pathway on issue.",
         "release_scope": "A2 verify existing scope; additions post-MVP",
-        "next": "A2 deep compare, consolidate overlaps, validate licensing and dependencies; create/enrich issue only for verified gap."
+        "next": "A2 reconcile within product package; retain existing issue/claim; do not open standalone micro-capability issue by default.",
+        "delivery_unit": "product_package"
       },
       "assessment": {
         "stage": "A2_CONSOLIDATED_EXISTING",
@@ -1580,7 +1615,8 @@
         "fabric": "Native exception; no verified applicable tool",
         "date": "2026-12-16",
         "evidence": "14 original scheduling tests passed; actual alternative source reviewed"
-      }
+      },
+      "integration_package_id": "integration.workforce-operations"
     },
     {
       "id": "workforce.schedule.recurrence",
@@ -1621,7 +1657,8 @@
         "rationale": "Recurring schedule candidate; verify timezone, exception and DST handling in deeper analysis.",
         "pathway": "Native/manual exception candidate; Fabric catalogue bootstrap has no verified capabilities. A2 must justify pathway on issue.",
         "release_scope": "A2 verify existing scope; additions post-MVP",
-        "next": "A2 deep compare, consolidate overlaps, validate licensing and dependencies; create/enrich issue only for verified gap."
+        "next": "A2 reconcile within product package; retain existing issue/claim; do not open standalone micro-capability issue by default.",
+        "delivery_unit": "product_package"
       },
       "assessment": {
         "stage": "A2_PREPARATION_READY",
@@ -1681,7 +1718,8 @@
           "head_sha": "16fe85cb96fda28951bc8431688a019e2f84a3a8"
         },
         "acceptance_plan": "After #473 GO, #706/#630 define service-agreement version, local-time/exception policies and occurrence receipts. Reuse local-time.ts and schedule-slots.ts with canonical agreement persistence, existing booking/availability consumer and transactional idempotent occurrence creation. Verify DST gaps/folds, month-end, move/cancel, retry, same-day collisions, overlapping bookings, tenant/permission denial and actual scheduling workspace."
-      }
+      },
+      "integration_package_id": "integration.workforce-operations"
     },
     {
       "id": "workforce.skill.evidence",
@@ -1723,7 +1761,8 @@
         "rationale": "Skill evidence projection with revoked/expired states; no authority or execution rights.",
         "pathway": "Native/manual exception candidate; Fabric catalogue bootstrap has no verified capabilities. A2 must justify pathway on issue.",
         "release_scope": "A2 verify existing scope; additions post-MVP",
-        "next": "A2 deep compare, consolidate overlaps, validate licensing and dependencies; create/enrich issue only for verified gap."
+        "next": "A2 reconcile within product package; retain existing issue/claim; do not open standalone micro-capability issue by default.",
+        "delivery_unit": "product_package"
       },
       "assessment": {
         "stage": "A2_PREPARATION_READY",
@@ -1756,7 +1795,8 @@
         "canonical_destination": "server/workforce/courses/{progression,store}; server/modules/business/{job-lifecycle,job-visit-store}.mjs; #631/#706/#724",
         "retrospective_acceptance_plan": "https://github.com/Masterleeaus/Supercharged/issues/883#issuecomment-7754252405",
         "consolidation": "Consolidate with #871 dispatch; course progress not credential; verified expiry/revocation evidence and mounted authorization outstanding"
-      }
+      },
+      "integration_package_id": "integration.workforce-operations"
     },
     {
       "id": "commercial.invoice.correction",
@@ -1797,7 +1837,8 @@
         "rationale": "Non-destructive correction proposals and exact minor units; preserve invoice ownership.",
         "pathway": "Native/manual exception candidate; Fabric catalogue bootstrap has no verified capabilities. A2 must justify pathway on issue.",
         "release_scope": "A2 verify existing scope; additions post-MVP",
-        "next": "A2 deep compare, consolidate overlaps, validate licensing and dependencies; create/enrich issue only for verified gap."
+        "next": "A2 reconcile within product package; retain existing issue/claim; do not open standalone micro-capability issue by default.",
+        "delivery_unit": "product_package"
       },
       "assessment": {
         "stage": "A2_PREPARATION_READY",
@@ -1857,7 +1898,8 @@
           "head_sha": "1f3cc1fdbb9c7b1d13b249a46883b934a12c3244"
         },
         "acceptance_plan": "After #473 GO, #723 V18/V19 and #356/#337 define verified provider receipt/dispute and approval evidence. Extend invoice-lifecycle and service-invoice-store, preserve canonical ledger and #613 reminder; wire Finance team/workspace only through authorized existing services. Verify receipt conflict/duplicate/uncertain outcome, cross-tenant rejection, immutable invoice corrections, approval denial, refund/correction policy, mounted workflow. #897 only repairs a lower-bound inconsistency in existing MVP replay."
-      }
+      },
+      "integration_package_id": "integration.financial-operations"
     },
     {
       "id": "commercial.payment.monitoring",
@@ -1898,7 +1940,8 @@
         "rationale": "Verified tool bindings and proposal-only reminders/reconciliation; compare existing revenue lifecycle candidate, no provider mutation.",
         "pathway": "Native/manual exception candidate; Fabric catalogue bootstrap has no verified capabilities. A2 must justify pathway on issue.",
         "release_scope": "A2 verify existing scope; additions post-MVP",
-        "next": "A2 deep compare, consolidate overlaps, validate licensing and dependencies; create/enrich issue only for verified gap."
+        "next": "A2 reconcile within product package; retain existing issue/claim; do not open standalone micro-capability issue by default.",
+        "delivery_unit": "product_package"
       },
       "assessment": {
         "stage": "A2_PREPARATION_READY",
@@ -1958,7 +2001,8 @@
           "head_sha": "1f3cc1fdbb9c7b1d13b249a46883b934a12c3244"
         },
         "acceptance_plan": "After #473 GO, #723 V18/V19 and #356/#337 define verified provider receipt/dispute and approval evidence. Extend invoice-lifecycle and service-invoice-store, preserve canonical ledger and #613 reminder; wire Finance team/workspace only through authorized existing services. Verify receipt conflict/duplicate/uncertain outcome, cross-tenant rejection, immutable invoice corrections, approval denial, refund/correction policy, mounted workflow. #897 only repairs a lower-bound inconsistency in existing MVP replay."
-      }
+      },
+      "integration_package_id": "integration.financial-operations"
     },
     {
       "id": "commercial.money.exact-calculation",
@@ -2015,7 +2059,8 @@
         "rationale": "BigInt minor-unit arithmetic, basis points and explicit rounding; compare canonical invoice and quote calculation, do not introduce second money engine.",
         "pathway": "Native/manual exception candidate; Fabric catalogue bootstrap has no verified capabilities. A2 must justify pathway on issue.",
         "release_scope": "A2 verify existing scope; additions post-MVP",
-        "next": "A2 deep compare, consolidate overlaps, validate licensing and dependencies; create/enrich issue only for verified gap."
+        "next": "A2 reconcile within product package; retain existing issue/claim; do not open standalone micro-capability issue by default.",
+        "delivery_unit": "product_package"
       },
       "assessment": {
         "stage": "A2_PREPARATION_READY",
@@ -2083,7 +2128,8 @@
           "tests": "Baseline 1/6, corrected 6/6; 20/20 retrieved test bodies with V8 shim; PG drift regression committed, full CI/PG pending",
           "remaining": "Independent merge, full CI/PG and mounted browser acceptance; no advanced quote activation"
         }
-      }
+      },
+      "integration_package_id": "integration.financial-operations"
     },
     {
       "id": "workforce.decision-rights.projection",
@@ -2124,8 +2170,10 @@
         "rationale": "Role/worker graph decision-rights rules with authority-neutral output; compare policy engine and existing teams, do not import competing authorization.",
         "pathway": "Native/manual exception candidate; Fabric catalogue bootstrap has no verified capabilities. A2 must justify pathway on issue.",
         "release_scope": "A2 verify existing scope; additions post-MVP",
-        "next": "A2 deep compare, consolidate overlaps, validate licensing and dependencies; create/enrich issue only for verified gap."
-      }
+        "next": "A2 reconcile within product package; retain existing issue/claim; do not open standalone micro-capability issue by default.",
+        "delivery_unit": "product_package"
+      },
+      "integration_package_id": "integration.workforce-operations"
     },
     {
       "id": "commercial.job.cost-variance",
@@ -2163,7 +2211,8 @@
         "rationale": "Pure estimate/actual job ledger with labour/materials/equipment buckets and change orders; replace hardcoded Dovetails labour rate; compare financial engine cost-and-margin policy, not competing ledger.",
         "pathway": "Native exception candidate; no verified Fabric capability as of this pass.",
         "release_scope": "A2 confirm; optional additions post-MVP",
-        "next": "A2 compare exact existing services and tests, consolidate overlaps and verify licence."
+        "next": "A2 reconcile within product package; retain existing issue/claim; do not open standalone micro-capability issue by default.",
+        "delivery_unit": "product_package"
       },
       "assessment": {
         "stage": "A2_PREPARATION_READY",
@@ -2196,7 +2245,8 @@
         "canonical_destination": "server/modules/business/{quote-create-store,quote-job-store,job-lifecycle,invoice-lifecycle,service-invoice-store}.mjs",
         "retrospective_acceptance_plan": "https://github.com/Masterleeaus/Supercharged/issues/878#issuecomment-7754251536",
         "consolidation": "Consolidate canonical receipt and pricing contracts with #876/#877 and #859; existing Finance Administration/job workspace planned only"
-      }
+      },
+      "integration_package_id": "integration.financial-operations"
     },
     {
       "id": "commercial.job.material-suggestions",
@@ -2234,8 +2284,10 @@
         "rationale": "Trade-specific materials defaults and expected usage; curate for vertical, do not treat suggestions as authoritative quantities or regulated trade eligibility.",
         "pathway": "Native exception candidate; no verified Fabric capability as of this pass.",
         "release_scope": "A2 confirm; optional additions post-MVP",
-        "next": "A2 compare exact existing services and tests, consolidate overlaps and verify licence."
-      }
+        "next": "A2 reconcile within product package; retain existing issue/claim; do not open standalone micro-capability issue by default.",
+        "delivery_unit": "product_package"
+      },
+      "integration_package_id": "integration.inventory-assets"
     },
     {
       "id": "commercial.job.supply-reference",
@@ -2273,8 +2325,10 @@
         "rationale": "Human-readable job-derived supplier reference; compare canonical job ID, check year and sequence collision; not a second purchasing authority.",
         "pathway": "Native exception candidate; no verified Fabric capability as of this pass.",
         "release_scope": "A2 confirm; optional additions post-MVP",
-        "next": "A2 compare exact existing services and tests, consolidate overlaps and verify licence."
-      }
+        "next": "A2 reconcile within product package; retain existing issue/claim; do not open standalone micro-capability issue by default.",
+        "delivery_unit": "product_package"
+      },
+      "integration_package_id": "integration.inventory-assets"
     },
     {
       "id": "commercial.lead.service-fit",
@@ -2312,8 +2366,10 @@
         "rationale": "Pure lead fit scoring and reasons; adapt tenant-configured services, discard Dovetails-specific weights, never use score as sole licence/eligibility decision.",
         "pathway": "Native exception candidate; no verified Fabric capability as of this pass.",
         "release_scope": "A2 confirm; optional additions post-MVP",
-        "next": "A2 compare exact existing services and tests, consolidate overlaps and verify licence."
-      }
+        "next": "A2 reconcile within product package; retain existing issue/claim; do not open standalone micro-capability issue by default.",
+        "delivery_unit": "product_package"
+      },
+      "integration_package_id": "integration.customer-growth"
     },
     {
       "id": "workforce.job.stale-alert",
@@ -2351,8 +2407,10 @@
         "rationale": "Internal alert for jobs without future visits, weekly suppression; reuse canonical outbox and task scheduler, no donor SQL.",
         "pathway": "Native exception candidate; no verified Fabric capability as of this pass.",
         "release_scope": "A2 confirm; optional additions post-MVP",
-        "next": "A2 compare exact existing services and tests, consolidate overlaps and verify licence."
-      }
+        "next": "A2 reconcile within product package; retain existing issue/claim; do not open standalone micro-capability issue by default.",
+        "delivery_unit": "product_package"
+      },
+      "integration_package_id": "integration.workforce-operations"
     },
     {
       "id": "commercial.booking.stale-review",
@@ -2390,8 +2448,10 @@
         "rationale": "Donor automatically marks stale requests lost after 60 days; recommend configurable review/proposal only, no cross-tenant bulk SQL or silent cancellation.",
         "pathway": "Native exception candidate; no verified Fabric capability as of this pass.",
         "release_scope": "A2 confirm; optional additions post-MVP",
-        "next": "A2 compare exact existing services and tests, consolidate overlaps and verify licence."
-      }
+        "next": "A2 reconcile within product package; retain existing issue/claim; do not open standalone micro-capability issue by default.",
+        "delivery_unit": "product_package"
+      },
+      "integration_package_id": "integration.customer-growth"
     },
     {
       "id": "events.feed.causal-projection",
@@ -2449,7 +2509,8 @@
         "rationale": "Preserve canonical event/operation/correlation lineage and separate presentation ownership; compare existing activity feed and outbox.",
         "pathway": "Native exception candidate; no verified Fabric release in catalogue.",
         "release_scope": "A2 verify; additions post-MVP",
-        "next": "Compare equivalent and consolidate related selections before issue creation; verify dependencies/licence/tests."
+        "next": "A2 reconcile within product package; retain existing issue/claim; do not open standalone micro-capability issue by default.",
+        "delivery_unit": "product_package"
       },
       "assessment": {
         "stage": "A2_PREPARATION_READY",
@@ -2458,7 +2519,8 @@
         "fabric": "Native exception; no verified applicable release",
         "date": "2026-12-16",
         "evidence": "3 original feed test files passed, 4 additional defects reproduced"
-      }
+      },
+      "integration_package_id": "integration.signal"
     },
     {
       "id": "events.feed.presentation-dedup",
@@ -2503,7 +2565,8 @@
         "rationale": "Presentation-only collapse window and deduplication keys; never suppress canonical event, approval or audit evidence.",
         "pathway": "Native exception candidate; no verified Fabric release in catalogue.",
         "release_scope": "A2 verify; additions post-MVP",
-        "next": "Compare equivalent and consolidate related selections before issue creation; verify dependencies/licence/tests."
+        "next": "A2 reconcile within product package; retain existing issue/claim; do not open standalone micro-capability issue by default.",
+        "delivery_unit": "product_package"
       },
       "assessment": {
         "stage": "A2_PREPARATION_READY",
@@ -2512,7 +2575,8 @@
         "fabric": "Native exception; no verified applicable release",
         "date": "2026-12-16",
         "evidence": "3 original feed test files passed, 4 additional defects reproduced"
-      }
+      },
+      "integration_package_id": "integration.signal"
     },
     {
       "id": "events.notification.delivery-replay",
@@ -2557,7 +2621,8 @@
         "rationale": "Delivery fingerprints and leased/delivered/failed state; compare canonical outbox/idempotency, do not import second delivery store.",
         "pathway": "Native exception candidate; no verified Fabric release in catalogue.",
         "release_scope": "A2 verify; additions post-MVP",
-        "next": "Compare equivalent and consolidate related selections before issue creation; verify dependencies/licence/tests."
+        "next": "A2 reconcile within product package; retain existing issue/claim; do not open standalone micro-capability issue by default.",
+        "delivery_unit": "product_package"
       },
       "assessment": {
         "stage": "A2_PREPARATION_READY",
@@ -2566,7 +2631,8 @@
         "fabric": "Native exception; no verified applicable release",
         "date": "2026-12-16",
         "evidence": "Two original fingerprint probes reproduced; full historical suite not run"
-      }
+      },
+      "integration_package_id": "integration.notifications"
     },
     {
       "id": "events.feed.human-decision-routing",
@@ -2611,7 +2677,8 @@
         "rationale": "Route presentation among feed, approval queue and review surfaces; no new permission authority.",
         "pathway": "Native exception candidate; no verified Fabric release in catalogue.",
         "release_scope": "A2 verify; additions post-MVP",
-        "next": "Compare equivalent and consolidate related selections before issue creation; verify dependencies/licence/tests."
+        "next": "A2 reconcile within product package; retain existing issue/claim; do not open standalone micro-capability issue by default.",
+        "delivery_unit": "product_package"
       },
       "assessment": {
         "stage": "A2_PREPARATION_READY",
@@ -2620,7 +2687,8 @@
         "fabric": "Native exception; no verified applicable release",
         "date": "2026-12-16",
         "evidence": "3 original feed test files passed, 4 additional defects reproduced"
-      }
+      },
+      "integration_package_id": "integration.signal"
     },
     {
       "id": "offline.assignment.restart",
@@ -2665,7 +2733,8 @@
         "rationale": "Assignment envelope and restart reconciliation; compare existing offline outbox and canonical schedule authority.",
         "pathway": "Native exception candidate; no verified Fabric release in catalogue.",
         "release_scope": "A2 verify; additions post-MVP",
-        "next": "Compare equivalent and consolidate related selections before issue creation; verify dependencies/licence/tests."
+        "next": "A2 reconcile within product package; retain existing issue/claim; do not open standalone micro-capability issue by default.",
+        "delivery_unit": "product_package"
       },
       "assessment": {
         "stage": "A2_PREPARATION_READY",
@@ -2684,7 +2753,8 @@
         "ci": "49688213017/49688213170 success",
         "issue_state": "closed",
         "maturity_level": 4
-      }
+      },
+      "integration_package_id": "integration.mobile-workspace"
     },
     {
       "id": "workforce.schedule.conflict-evaluation",
@@ -2731,7 +2801,8 @@
         "rationale": "Conflict evaluation and escalation candidates; consolidate with assignment skill/capacity and existing authorization.",
         "pathway": "Native exception candidate; no verified Fabric release in catalogue.",
         "release_scope": "A2 verify; additions post-MVP",
-        "next": "Compare equivalent and consolidate related selections before issue creation; verify dependencies/licence/tests."
+        "next": "A2 reconcile within product package; retain existing issue/claim; do not open standalone micro-capability issue by default.",
+        "delivery_unit": "product_package"
       },
       "assessment": {
         "stage": "A2_CONSOLIDATED_EXISTING",
@@ -2778,7 +2849,8 @@
         "activation": "NOT_VERIFIED_ON_STAGING",
         "reviewed_head": "9630c0d4ae5638f7d02a03ef820630a6279bad8c",
         "merge": "25f6f8a8c70f4b2aea3ceaae789039a32f00eb47"
-      }
+      },
+      "integration_package_id": "integration.workforce-operations"
     },
     {
       "id": "offline.restart.evidence",
@@ -2836,7 +2908,8 @@
         "rationale": "Scoped restart checkpoint and continuity evidence; do not import alternate database/authority; compare existing recovery, offline retry and fencing.",
         "pathway": "Native exception candidate; no verified Fabric release in catalogue.",
         "release_scope": "A2 verify; additions post-MVP",
-        "next": "Compare equivalent and consolidate related selections before issue creation; verify dependencies/licence/tests."
+        "next": "A2 reconcile within product package; retain existing issue/claim; do not open standalone micro-capability issue by default.",
+        "delivery_unit": "product_package"
       },
       "assessment": {
         "stage": "A2_PREPARATION_READY",
@@ -2855,7 +2928,8 @@
         "ci": "49688213017/49688213170 success",
         "issue_state": "closed",
         "maturity_level": 4
-      }
+      },
+      "integration_package_id": "integration.mobile-workspace"
     },
     {
       "id": "intelligence.decision.adaptive-validity",
@@ -2897,8 +2971,10 @@
         "rationale": "Risk, evidence freshness, reversibility and blast radius determine proposed review/expiry timing. Preserve canonical approval authority; cannot extend permission validity.",
         "pathway": "Potential native exception; no certified Fabric release; A2 verify rights and existing equivalent.",
         "release_scope": "Optional additions post-MVP; no scope expansion.",
-        "next": "A2 verify exact host gap and license, dependencies, tests, and issue scope."
-      }
+        "next": "A2 reconcile within product package; retain existing issue/claim; do not open standalone micro-capability issue by default.",
+        "delivery_unit": "product_package"
+      },
+      "integration_package_id": "integration.decision-risk"
     },
     {
       "id": "intelligence.provider.local-model",
@@ -2940,8 +3016,10 @@
         "rationale": "Loopback Ollama endpoint, model inventory, health and bounded request pattern; device-only loopback semantics, no arbitrary server endpoint or unbounded response. Optional post-MVP.",
         "pathway": "Potential native exception; no certified Fabric release; A2 verify rights and existing equivalent.",
         "release_scope": "Optional additions post-MVP; no scope expansion.",
-        "next": "A2 verify exact host gap and license, dependencies, tests, and issue scope."
-      }
+        "next": "A2 reconcile within product package; retain existing issue/claim; do not open standalone micro-capability issue by default.",
+        "delivery_unit": "product_package"
+      },
+      "integration_package_id": "integration.model-council"
     },
     {
       "id": "intelligence.scheduled.briefing",
@@ -2983,8 +3061,10 @@
         "rationale": "Recurring briefing prompt, interval, history and notifications; reuse canonical scheduler, budget and tenant policy, not Chrome alarm/storage or direct provider calls.",
         "pathway": "Potential native exception; no certified Fabric release; A2 verify rights and existing equivalent.",
         "release_scope": "Optional additions post-MVP; no scope expansion.",
-        "next": "A2 verify exact host gap and license, dependencies, tests, and issue scope."
-      }
+        "next": "A2 reconcile within product package; retain existing issue/claim; do not open standalone micro-capability issue by default.",
+        "delivery_unit": "product_package"
+      },
+      "integration_package_id": "integration.autonomy"
     },
     {
       "id": "interface.field.workflow-guide",
@@ -3023,7 +3103,8 @@
         "rationale": "Role-aware workflow steps and contextual shortcuts; adapt to canonical job lifecycle, accessibility and actual permissions; reference design only until ownership verified.",
         "pathway": "Potential native exception; no certified Fabric release; A2 verify rights and existing equivalent.",
         "release_scope": "Optional additions post-MVP; no scope expansion.",
-        "next": "A2 verify exact host gap and license, dependencies, tests, and issue scope."
+        "next": "A2 reconcile within product package; retain existing issue/claim; do not open standalone micro-capability issue by default.",
+        "delivery_unit": "product_package"
       },
       "assessment": {
         "stage": "A2_PREPARATION_READY",
@@ -3032,7 +3113,8 @@
         "fabric": "Native exception; no verified applicable release",
         "date": "2026-12-16",
         "evidence": "Actual React source inspected; no browser or original tests run"
-      }
+      },
+      "integration_package_id": "integration.mobile-workspace"
     },
     {
       "id": "interface.customer.search-select",
@@ -3071,7 +3153,8 @@
         "rationale": "Search customer choices by name/company/contact, quick-create callback. Check existing selector, accessibility, minimal data projection and server scoped search; no new CRM.",
         "pathway": "Potential native exception; no certified Fabric release; A2 verify rights and existing equivalent.",
         "release_scope": "Optional additions post-MVP; no scope expansion.",
-        "next": "A2 verify exact host gap and license, dependencies, tests, and issue scope."
+        "next": "A2 reconcile within product package; retain existing issue/claim; do not open standalone micro-capability issue by default.",
+        "delivery_unit": "product_package"
       },
       "assessment": {
         "stage": "A2_PREPARATION_READY",
@@ -3080,7 +3163,8 @@
         "fabric": "Native exception; no verified applicable release",
         "date": "2026-12-16",
         "evidence": "Actual React source inspected; no browser or original tests run"
-      }
+      },
+      "integration_package_id": "integration.mobile-workspace"
     },
     {
       "id": "offline.device.capability-status",
@@ -3123,7 +3207,8 @@
         "rationale": "Browser support detection, wake lock, media/location and share feature lifecycle; require explicit permission and user action, no location/background capture by default.",
         "pathway": "Potential native exception; no verified Fabric release. A2 confirm.",
         "release_scope": "Post-MVP additions only",
-        "next": "A2 compare current host, validate licence, exact scope, security and tests."
+        "next": "A2 reconcile within product package; retain existing issue/claim; do not open standalone micro-capability issue by default.",
+        "delivery_unit": "product_package"
       },
       "assessment": {
         "stage": "A2_PREPARATION_READY",
@@ -3132,7 +3217,8 @@
         "fabric": "Native exception; no applicable verified release",
         "date": "2026-12-16",
         "evidence": "Actual device and readiness source reviewed; synthetic DB failure probe reproduced"
-      }
+      },
+      "integration_package_id": "integration.mobile-workspace"
     },
     {
       "id": "offline.data.scoped-packs",
@@ -3175,7 +3261,8 @@
         "rationale": "Selectable record and attachment packs, expiry, refresh cancellation, download progress and storage estimate. Server-authorized tenant grants, encrypted device storage and bounded quotas mandatory; do not trust local selected IDs.",
         "pathway": "Potential native exception; no verified Fabric release. A2 confirm.",
         "release_scope": "Post-MVP additions only",
-        "next": "A2 compare current host, validate licence, exact scope, security and tests."
+        "next": "A2 reconcile within product package; retain existing issue/claim; do not open standalone micro-capability issue by default.",
+        "delivery_unit": "product_package"
       },
       "assessment": {
         "stage": "A2_PREPARATION_READY",
@@ -3184,7 +3271,8 @@
         "fabric": "Native exception; no applicable verified release",
         "date": "2026-12-16",
         "evidence": "Actual source and archive hashes verified; synthetic foreign-record and force/expiry probes reproduced"
-      }
+      },
+      "integration_package_id": "integration.mobile-workspace"
     },
     {
       "id": "offline.device.readiness",
@@ -3227,7 +3315,8 @@
         "rationale": "Readiness projection of service worker, vault, storage, queued changes, local database and connectivity. Reuse existing sync/outbox; avoid exposing record counts across tenant.",
         "pathway": "Potential native exception; no verified Fabric release. A2 confirm.",
         "release_scope": "Post-MVP additions only",
-        "next": "A2 compare current host, validate licence, exact scope, security and tests."
+        "next": "A2 reconcile within product package; retain existing issue/claim; do not open standalone micro-capability issue by default.",
+        "delivery_unit": "product_package"
       },
       "assessment": {
         "stage": "A2_PREPARATION_READY",
@@ -3236,7 +3325,8 @@
         "fabric": "Native exception; no applicable verified release",
         "date": "2026-12-16",
         "evidence": "Actual device and readiness source reviewed; synthetic DB failure probe reproduced"
-      }
+      },
+      "integration_package_id": "integration.mobile-workspace"
     },
     {
       "id": "interface.visual.accessibility-policy",
@@ -3279,8 +3369,10 @@
         "rationale": "Reduced-motion and contrast detection with declarative visual treatment. Do not copy regex-only validation or unrestricted keys; typed allowlist and existing renderer required.",
         "pathway": "Potential native exception; no verified Fabric release. A2 confirm.",
         "release_scope": "Post-MVP additions only",
-        "next": "A2 compare current host, validate licence, exact scope, security and tests."
-      }
+        "next": "A2 reconcile within product package; retain existing issue/claim; do not open standalone micro-capability issue by default.",
+        "delivery_unit": "product_package"
+      },
+      "integration_package_id": "integration.mobile-workspace"
     },
     {
       "id": "workforce.execution.lock-order",
@@ -3321,8 +3413,10 @@
         "rationale": "AsyncLocalStorage tracks active exclusive placement scope and rejects nested acquisition before deadlock. Assess whether existing canonical runtime locks need this; process-local guard is not distributed locking or permission authority.",
         "pathway": "Potential native exception; Fabric catalogue not certified. A2 must justify and confirm rights.",
         "release_scope": "Optional additions post-MVP; existing MVP gap only if independently established.",
-        "next": "A2 compare existing code, consolidate dependencies, validate licence and tests."
-      }
+        "next": "A2 reconcile within product package; retain existing issue/claim; do not open standalone micro-capability issue by default.",
+        "delivery_unit": "product_package"
+      },
+      "integration_package_id": "integration.workforce-operations"
     },
     {
       "id": "interface.workflow.run-status-reconciliation",
@@ -3363,8 +3457,10 @@
         "rationale": "Bounded polling and cancellation tokens for workflow run status. Do not infer completion from changed last_run; check exact run ID, company and terminal evidence; cancel in-flight responses before cache writes. Reference pattern only until rights confirmed.",
         "pathway": "Potential native exception; Fabric catalogue not certified. A2 must justify and confirm rights.",
         "release_scope": "Optional additions post-MVP; existing MVP gap only if independently established.",
-        "next": "A2 compare existing code, consolidate dependencies, validate licence and tests."
-      }
+        "next": "A2 reconcile within product package; retain existing issue/claim; do not open standalone micro-capability issue by default.",
+        "delivery_unit": "product_package"
+      },
+      "integration_package_id": "integration.workforce-operations"
     },
     {
       "id": "interface.pwa.install-lifecycle",
@@ -3405,7 +3501,8 @@
         "rationale": "Capture install event early, show install prompt only on user gesture, clear consumed prompt, provide platform-specific manual guidance. Verify existing shell and real browser compatibility; no second app.",
         "pathway": "Potential native exception; Fabric catalogue not certified. A2 must justify and confirm rights.",
         "release_scope": "Optional additions post-MVP; existing MVP gap only if independently established.",
-        "next": "A2 compare existing code, consolidate dependencies, validate licence and tests."
+        "next": "A2 reconcile within product package; retain existing issue/claim; do not open standalone micro-capability issue by default.",
+        "delivery_unit": "product_package"
       },
       "assessment": {
         "stage": "A2_PREPARATION_READY",
@@ -3414,7 +3511,8 @@
         "fabric": "Native exception; no applicable verified release",
         "date": "2026-12-16",
         "evidence": "Actual source hash verified; synthetic once-only install prompt test passed"
-      }
+      },
+      "integration_package_id": "integration.mobile-workspace"
     },
     {
       "id": "events.notification.role-reminder-policy",
@@ -3455,7 +3553,8 @@
         "rationale": "Explicit opt-in, role-scoped reminder categories and burst limits. Existing notification authority and delivery dedup remain canonical; localStorage keyed by pathname is insufficient for tenant/account isolation, background delivery unverified.",
         "pathway": "Potential native exception; Fabric catalogue not certified. A2 must justify and confirm rights.",
         "release_scope": "Optional additions post-MVP; existing MVP gap only if independently established.",
-        "next": "A2 compare existing code, consolidate dependencies, validate licence and tests."
+        "next": "A2 reconcile within product package; retain existing issue/claim; do not open standalone micro-capability issue by default.",
+        "delivery_unit": "product_package"
       },
       "assessment": {
         "stage": "A2_PREPARATION_READY",
@@ -3464,7 +3563,8 @@
         "fabric": "Native exception; no verified applicable release",
         "date": "2026-12-16",
         "evidence": "Three synthetic reminder defects reproduced"
-      }
+      },
+      "integration_package_id": "integration.notifications"
     },
     {
       "id": "commercial.finance.cashflow-forecast",
@@ -3509,8 +3609,10 @@
         "rationale": "Pure forecast and actual variance: receivables/payables schedules, overdue inclusion, minimum projected cash and coverage. Verify strict dates, integer bounds, currency, signed amounts and explicit assumptions; advisory only.",
         "pathway": "PHP/Fabric support not verified; assessment may proceed, execution and activation blocked pending #853/#856/#864 or justified independently reviewed native exception. No legacy database authority.",
         "release_scope": "Post-MVP optional additions; #473 GO.",
-        "next": "A2 inspect dependencies, compare canonical host and alternate donors, determine justified pathway and tests. A6 prerequisite request."
-      }
+        "next": "A2 reconcile within product package; retain existing issue/claim; do not open standalone micro-capability issue by default.",
+        "delivery_unit": "product_package"
+      },
+      "integration_package_id": "integration.financial-operations"
     },
     {
       "id": "commercial.finance.profitability-projection",
@@ -3551,8 +3653,10 @@
         "rationale": "Revenue, direct cost, operating cost and margin projection; distinguish company summary from job variance #878 and exact-money #876. Floating ratio, unchecked coercion and unknown categories need validation.",
         "pathway": "PHP/Fabric support not verified; assessment may proceed, execution and activation blocked pending #853/#856/#864 or justified independently reviewed native exception. No legacy database authority.",
         "release_scope": "Post-MVP optional additions; #473 GO.",
-        "next": "A2 inspect dependencies, compare canonical host and alternate donors, determine justified pathway and tests. A6 prerequisite request."
-      }
+        "next": "A2 reconcile within product package; retain existing issue/claim; do not open standalone micro-capability issue by default.",
+        "delivery_unit": "product_package"
+      },
+      "integration_package_id": "integration.financial-operations"
     },
     {
       "id": "commercial.finance.bank-reconciliation-suggestions",
@@ -3597,8 +3701,10 @@
         "rationale": "Amount/date/reference ranking, explicit ambiguity, one-to-many and many-to-one group matching. Requires unique IDs, currency, bounded groups, strict date parsing, company-scoped inputs and human review. No journal or payment write.",
         "pathway": "PHP/Fabric support not verified; assessment may proceed, execution and activation blocked pending #853/#856/#864 or justified independently reviewed native exception. No legacy database authority.",
         "release_scope": "Post-MVP optional additions; #473 GO.",
-        "next": "A2 inspect dependencies, compare canonical host and alternate donors, determine justified pathway and tests. A6 prerequisite request."
-      }
+        "next": "A2 reconcile within product package; retain existing issue/claim; do not open standalone micro-capability issue by default.",
+        "delivery_unit": "product_package"
+      },
+      "integration_package_id": "integration.financial-operations"
     },
     {
       "id": "workforce.people.employment-lifecycle",
@@ -3641,8 +3747,10 @@
         "rationale": "Versioned transitions, idempotency and event evidence. Donor also has process-local store fallback and permissive transitions; reject as authoritative implementation, require canonical worker state, actor policy, exact input fingerprint and atomic event persistence.",
         "pathway": "PHP/Fabric support not verified; assessment may proceed, execution and activation blocked pending #853/#856/#864 or justified independently reviewed native exception. No legacy database authority.",
         "release_scope": "Post-MVP optional additions; #473 GO.",
-        "next": "A2 inspect dependencies, compare canonical host and alternate donors, determine justified pathway and tests. A6 prerequisite request."
-      }
+        "next": "A2 reconcile within product package; retain existing issue/claim; do not open standalone micro-capability issue by default.",
+        "delivery_unit": "product_package"
+      },
+      "integration_package_id": "integration.people"
     },
     {
       "id": "workforce.people.leave-ledger",
@@ -3686,8 +3794,10 @@
         "rationale": "Append-only accrual/consumption/reversal projection, tenant-local effective dates. Float accounting, weak date/idempotency validation and in-memory storage require adaptation; do not import jurisdictional entitlements as established rules.",
         "pathway": "PHP/Fabric support not verified; assessment may proceed, execution and activation blocked pending #853/#856/#864 or justified independently reviewed native exception. No legacy database authority.",
         "release_scope": "Post-MVP optional additions; #473 GO.",
-        "next": "A2 inspect dependencies, compare canonical host and alternate donors, determine justified pathway and tests. A6 prerequisite request."
-      }
+        "next": "A2 reconcile within product package; retain existing issue/claim; do not open standalone micro-capability issue by default.",
+        "delivery_unit": "product_package"
+      },
+      "integration_package_id": "integration.people"
     },
     {
       "id": "operations.assets.maintenance",
@@ -3727,8 +3837,10 @@
         "rationale": "Tenant-scoped maintenance status/due dates and notification integration. Laravel DB and CRM dependencies; existing canonical asset records, approved command broker and explicit clock/timezone required.",
         "pathway": "PHP/Fabric support not verified; assessment may proceed, execution and activation blocked pending #853/#856/#864 or justified independently reviewed native exception. No legacy database authority.",
         "release_scope": "Post-MVP optional additions; #473 GO.",
-        "next": "A2 inspect dependencies, compare canonical host and alternate donors, determine justified pathway and tests. A6 prerequisite request."
-      }
+        "next": "A2 reconcile within product package; retain existing issue/claim; do not open standalone micro-capability issue by default.",
+        "delivery_unit": "product_package"
+      },
+      "integration_package_id": "integration.inventory-assets"
     },
     {
       "id": "operations.assets.tool-custody",
@@ -3768,8 +3880,10 @@
         "rationale": "Tool custody, due dates, returns and damage/loss events. Reject implicit unmatched return, verify borrower company/permissions, atomic history and idempotency; no donor persistence.",
         "pathway": "PHP/Fabric support not verified; assessment may proceed, execution and activation blocked pending #853/#856/#864 or justified independently reviewed native exception. No legacy database authority.",
         "release_scope": "Post-MVP optional additions; #473 GO.",
-        "next": "A2 inspect dependencies, compare canonical host and alternate donors, determine justified pathway and tests. A6 prerequisite request."
-      }
+        "next": "A2 reconcile within product package; retain existing issue/claim; do not open standalone micro-capability issue by default.",
+        "delivery_unit": "product_package"
+      },
+      "integration_package_id": "integration.inventory-assets"
     },
     {
       "id": "operations.inventory.job-consumption",
@@ -3812,8 +3926,10 @@
         "rationale": "Links stock consumption to job material records, reservation checks and stock movement shape. Laravel CRM tables and floating quantity rules require canonical transaction authority, fixed precision, finite-number validation and mandatory effect identity.",
         "pathway": "PHP/Fabric support not verified; assessment may proceed, execution and activation blocked pending #853/#856/#864 or justified independently reviewed native exception. No legacy database authority.",
         "release_scope": "Post-MVP optional additions; #473 GO.",
-        "next": "A2 inspect dependencies, compare canonical host and alternate donors, determine justified pathway and tests. A6 prerequisite request."
-      }
+        "next": "A2 reconcile within product package; retain existing issue/claim; do not open standalone micro-capability issue by default.",
+        "delivery_unit": "product_package"
+      },
+      "integration_package_id": "integration.inventory-assets"
     },
     {
       "id": "operations.inventory.reorder",
@@ -3854,8 +3970,10 @@
         "rationale": "Per-location reorder points and preferred supplier rules. Existing stock-reorder role and inventory math present; verify missing gap, preserve tenant scope and proposal-only purchase action, fixed precision.",
         "pathway": "PHP/Fabric support not verified; assessment may proceed, execution and activation blocked pending #853/#856/#864 or justified independently reviewed native exception. No legacy database authority.",
         "release_scope": "Post-MVP optional additions; #473 GO.",
-        "next": "A2 inspect dependencies, compare canonical host and alternate donors, determine justified pathway and tests. A6 prerequisite request."
-      }
+        "next": "A2 reconcile within product package; retain existing issue/claim; do not open standalone micro-capability issue by default.",
+        "delivery_unit": "product_package"
+      },
+      "integration_package_id": "integration.inventory-assets"
     },
     {
       "id": "intelligence.risk.multidimensional-assessment",
@@ -3898,7 +4016,8 @@
         "rationale": "Weighted impact across financial, safety, privacy, legal, operational and reputation dimensions; severe maximum cannot be averaged away; reversibility and connectivity penalties. Advisory only, canonical policies cannot be relaxed. Explicit clock, finite ranges and validated context required.",
         "pathway": "Original PHP only through verified governed runtime or independently justified native exception; #853/#856/#864 pending qualification. No direct execution.",
         "release_scope": "Post-MVP #473 GO; no expansion of MVP.",
-        "next": "A2 compare native alternatives and exact contracts, licence, security, tests and dependency closure; prior A6 PHP support request applies."
+        "next": "A2 reconcile within product package; retain existing issue/claim; do not open standalone micro-capability issue by default.",
+        "delivery_unit": "product_package"
       },
       "assessment": {
         "stage": "A2_EXISTING_OWNER",
@@ -3907,7 +4026,8 @@
         "fabric": "Approved runtime pathway under existing pilot #859; not certified",
         "date": "2026-12-16",
         "evidence": "Prior original Risk smoke and scorer benchmark pass documented on #859; no repeat execution this pass"
-      }
+      },
+      "integration_package_id": "integration.decision-risk"
     },
     {
       "id": "intelligence.risk.exposure-circuit",
@@ -3948,8 +4068,10 @@
         "rationale": "Scope-dependent exposure and velocity rules recommend closed/open/half-open transitions and bounded cooldowns. Existing runtime health/approval authority owns circuit effects; prevent forged metrics, stale snapshots and concurrent transitions.",
         "pathway": "Original PHP only through verified governed runtime or independently justified native exception; #853/#856/#864 pending qualification. No direct execution.",
         "release_scope": "Post-MVP #473 GO; no expansion of MVP.",
-        "next": "A2 compare native alternatives and exact contracts, licence, security, tests and dependency closure; prior A6 PHP support request applies."
-      }
+        "next": "A2 reconcile within product package; retain existing issue/claim; do not open standalone micro-capability issue by default.",
+        "delivery_unit": "product_package"
+      },
+      "integration_package_id": "integration.decision-risk"
     },
     {
       "id": "intelligence.assurance.evidence-weighting",
@@ -3992,7 +4114,8 @@
         "rationale": "Multiplicative evidence weighting by authority, freshness, relevance, applicability, provenance and contradiction. Missing inputs reduce weight. Require finite numeric input, documented calibration and tenant-scoped provenance; not probability or authorization.",
         "pathway": "Original PHP only through verified governed runtime or independently justified native exception; #853/#856/#864 pending qualification. No direct execution.",
         "release_scope": "Post-MVP #473 GO; no expansion of MVP.",
-        "next": "A2 compare native alternatives and exact contracts, licence, security, tests and dependency closure; prior A6 PHP support request applies."
+        "next": "A2 reconcile within product package; retain existing issue/claim; do not open standalone micro-capability issue by default.",
+        "delivery_unit": "product_package"
       },
       "assessment": {
         "stage": "A2_PREPARATION_READY",
@@ -4001,7 +4124,8 @@
         "fabric": "Native exception; no verified applicable release",
         "date": "2026-12-16",
         "evidence": "Two original PHP test files passed with reviewed classes preloaded; three probes"
-      }
+      },
+      "integration_package_id": "integration.assurance"
     },
     {
       "id": "intelligence.assurance.calibration-drift",
@@ -4044,7 +4168,8 @@
         "rationale": "Detect rejected supposedly green decisions using minimum sample count and configurable rejection threshold; diagnostic recommendation, policy_mutation false. Deduplicate samples, verify outcomes and time windows; do not treat defaults as statistically validated.",
         "pathway": "Original PHP only through verified governed runtime or independently justified native exception; #853/#856/#864 pending qualification. No direct execution.",
         "release_scope": "Post-MVP #473 GO; no expansion of MVP.",
-        "next": "A2 compare native alternatives and exact contracts, licence, security, tests and dependency closure; prior A6 PHP support request applies."
+        "next": "A2 reconcile within product package; retain existing issue/claim; do not open standalone micro-capability issue by default.",
+        "delivery_unit": "product_package"
       },
       "assessment": {
         "stage": "A2_PREPARATION_READY",
@@ -4053,7 +4178,8 @@
         "fabric": "Native exception; no verified applicable release",
         "date": "2026-12-16",
         "evidence": "Two original PHP test files passed with reviewed classes preloaded; three probes"
-      }
+      },
+      "integration_package_id": "integration.assurance"
     },
     {
       "id": "intelligence.assurance.panel-diversity",
@@ -4094,7 +4220,8 @@
         "rationale": "Provider/model-family diversity proxy. Not proof of independence or correctness; verify model provenance and malformed rows, do not let a high score grant authority.",
         "pathway": "Original PHP only through verified governed runtime or independently justified native exception; #853/#856/#864 pending qualification. No direct execution.",
         "release_scope": "Post-MVP #473 GO; no expansion of MVP.",
-        "next": "A2 compare native alternatives and exact contracts, licence, security, tests and dependency closure; prior A6 PHP support request applies."
+        "next": "A2 reconcile within product package; retain existing issue/claim; do not open standalone micro-capability issue by default.",
+        "delivery_unit": "product_package"
       },
       "assessment": {
         "stage": "A2_PREPARATION_READY",
@@ -4103,7 +4230,8 @@
         "fabric": "Native exception; no verified applicable release",
         "date": "2026-12-16",
         "evidence": "Two original PHP test files passed with reviewed classes preloaded; three probes"
-      }
+      },
+      "integration_package_id": "integration.assurance"
     },
     {
       "id": "events.monitoring.anomaly-rules",
@@ -4146,7 +4274,8 @@
         "rationale": "Rule findings for repeated failures, execution loops, retry/dead-letter spikes and stalled workflows. Consume canonical scoped telemetry; validate counts and thresholds, label heuristic confidence; no competing event bus.",
         "pathway": "Original PHP only through verified governed runtime or independently justified native exception; #853/#856/#864 pending qualification. No direct execution.",
         "release_scope": "Post-MVP #473 GO; no expansion of MVP.",
-        "next": "A2 compare native alternatives and exact contracts, licence, security, tests and dependency closure; prior A6 PHP support request applies."
+        "next": "A2 reconcile within product package; retain existing issue/claim; do not open standalone micro-capability issue by default.",
+        "delivery_unit": "product_package"
       },
       "assessment": {
         "stage": "A2_PREPARATION_READY",
@@ -4155,7 +4284,8 @@
         "fabric": "Native exception; no verified applicable release",
         "date": "2026-12-16",
         "evidence": "Actual two services and three DTOs reviewed; three PHP probes, original PHPUnit not run"
-      }
+      },
+      "integration_package_id": "integration.signal"
     },
     {
       "id": "events.monitoring.attention-score",
@@ -4196,7 +4326,8 @@
         "rationale": "Capped score and reason codes from critical errors, dead letters, stalled traces, missing receipts and subscription failures. Missing metrics must be unknown rather than healthy; advisory dashboard only.",
         "pathway": "Original PHP only through verified governed runtime or independently justified native exception; #853/#856/#864 pending qualification. No direct execution.",
         "release_scope": "Post-MVP #473 GO; no expansion of MVP.",
-        "next": "A2 compare native alternatives and exact contracts, licence, security, tests and dependency closure; prior A6 PHP support request applies."
+        "next": "A2 reconcile within product package; retain existing issue/claim; do not open standalone micro-capability issue by default.",
+        "delivery_unit": "product_package"
       },
       "assessment": {
         "stage": "A2_PREPARATION_READY",
@@ -4205,7 +4336,8 @@
         "fabric": "Native exception; no verified applicable release",
         "date": "2026-12-16",
         "evidence": "Actual two services and three DTOs reviewed; three PHP probes, original PHPUnit not run"
-      }
+      },
+      "integration_package_id": "integration.signal"
     },
     {
       "id": "intelligence.learning.outcome-evaluation",
@@ -4248,7 +4380,8 @@
         "rationale": "Compare baseline and observed business outcomes; derive bounded learning feedback. Donor defaults verification confidence and averages causal confidence, which must not substitute for causal proof. Existing Decision Engine learning loop remains owner; no automatic policy mutation.",
         "pathway": "Original PHP only through verified governed runtime or independently justified native exception; #853/#856/#864 pending qualification. No direct execution.",
         "release_scope": "Post-MVP #473 GO; no expansion of MVP.",
-        "next": "A2 compare native alternatives and exact contracts, licence, security, tests and dependency closure; prior A6 PHP support request applies."
+        "next": "A2 reconcile within product package; retain existing issue/claim; do not open standalone micro-capability issue by default.",
+        "delivery_unit": "product_package"
       },
       "assessment": {
         "stage": "A2_PREPARATION_READY",
@@ -4257,7 +4390,8 @@
         "fabric": "Native exception; no verified applicable release",
         "date": "2026-12-16",
         "evidence": "Original PHP contract test passed; two unsafe behavior probes"
-      }
+      },
+      "integration_package_id": "integration.wisdom"
     },
     {
       "id": "intelligence.council.adaptive-quorum",
@@ -4299,8 +4433,10 @@
         "rationale": "Select single model or bounded multi-model deliberation and stop early only with verified agreement. Source greeting branch precedes risk-level fallback, and quorum excludes only high/critical rather than extreme/unknown: reject these bypasses; authoritative risk floor first, validated participant counts and independent evidence, canonical model budget and policy.",
         "pathway": "PHP execution not verified; #853/#856/#864 prerequisites or justified independently reviewed native exception.",
         "release_scope": "Post-MVP #473 GO; no new competing authority.",
-        "next": "A2 compare existing host and alternatives, verify licence, dependency closure, security and tests."
-      }
+        "next": "A2 reconcile within product package; retain existing issue/claim; do not open standalone micro-capability issue by default.",
+        "delivery_unit": "product_package"
+      },
+      "integration_package_id": "integration.model-council"
     },
     {
       "id": "intelligence.autonomy.evidence-regression",
@@ -4342,8 +4478,10 @@
         "rationale": "Material corrections, reversals, failures and evidence resets recommend reducing permitted autonomy. Reset cannot increase level. Host alone changes grants after verified scoped evidence and approval; no promotion from success streaks or imported policy state.",
         "pathway": "PHP execution not verified; #853/#856/#864 prerequisites or justified independently reviewed native exception.",
         "release_scope": "Post-MVP #473 GO; no new competing authority.",
-        "next": "A2 compare existing host and alternatives, verify licence, dependency closure, security and tests."
-      }
+        "next": "A2 reconcile within product package; retain existing issue/claim; do not open standalone micro-capability issue by default.",
+        "delivery_unit": "product_package"
+      },
+      "integration_package_id": "integration.autonomy"
     },
     {
       "id": "intelligence.recovery.compensation-plan",
@@ -4383,8 +4521,10 @@
         "rationale": "Generate reviewable corrective plan requiring verified trace integrity, scoped fresh authoritative state and comparison before compensation. Trace integrity flags are not trusted input; verify on host, require exact capability schema and existing approval, no snapshot overwrite or execution.",
         "pathway": "PHP execution not verified; #853/#856/#864 prerequisites or justified independently reviewed native exception.",
         "release_scope": "Post-MVP #473 GO; no new competing authority.",
-        "next": "A2 compare existing host and alternatives, verify licence, dependency closure, security and tests."
-      }
+        "next": "A2 reconcile within product package; retain existing issue/claim; do not open standalone micro-capability issue by default.",
+        "delivery_unit": "product_package"
+      },
+      "integration_package_id": "integration.rewind"
     },
     {
       "id": "events.audit.trace-integrity",
@@ -4424,8 +4564,10 @@
         "rationale": "Verify content hashes, chain positions and predecessor hashes, distinguish partial/empty/failed traces. Existing audit-chain.mjs remains canonical; validate completeness and tenant scope, trusted anchor and canonical serialization. Hash chain alone cannot detect removal of final suffix or prove authenticity.",
         "pathway": "PHP execution not verified; #853/#856/#864 prerequisites or justified independently reviewed native exception.",
         "release_scope": "Post-MVP #473 GO; no new competing authority.",
-        "next": "A2 compare existing host and alternatives, verify licence, dependency closure, security and tests."
-      }
+        "next": "A2 reconcile within product package; retain existing issue/claim; do not open standalone micro-capability issue by default.",
+        "delivery_unit": "product_package"
+      },
+      "integration_package_id": "integration.rewind"
     },
     {
       "id": "events.audit.snapshot-difference",
@@ -4465,8 +4607,10 @@
         "rationale": "Compare latest two scoped snapshots for each entity, identify changed state for forensic review. Existing canonical state/audit only; do not import Laravel store; enforce bounded read projection, redaction, exact ordering and distinguish audited history from current truth.",
         "pathway": "PHP execution not verified; #853/#856/#864 prerequisites or justified independently reviewed native exception.",
         "release_scope": "Post-MVP #473 GO; no new competing authority.",
-        "next": "A2 compare existing host and alternatives, verify licence, dependency closure, security and tests."
-      }
+        "next": "A2 reconcile within product package; retain existing issue/claim; do not open standalone micro-capability issue by default.",
+        "delivery_unit": "product_package"
+      },
+      "integration_package_id": "integration.rewind"
     },
     {
       "id": "events.audit.retention-classification",
@@ -4506,8 +4650,335 @@
         "rationale": "Classify ephemeral, operational, forensic, evidence and preserve artifacts; unknown defaults preserve. No automatic deletion; host retention policy, verified legal holds, configurable periods and explicit owner authorization take precedence.",
         "pathway": "PHP execution not verified; #853/#856/#864 prerequisites or justified independently reviewed native exception.",
         "release_scope": "Post-MVP #473 GO; no new competing authority.",
-        "next": "A2 compare existing host and alternatives, verify licence, dependency closure, security and tests."
-      }
+        "next": "A2 reconcile within product package; retain existing issue/claim; do not open standalone micro-capability issue by default.",
+        "delivery_unit": "product_package"
+      },
+      "integration_package_id": "integration.rewind"
+    }
+  ],
+  "integration_packages": [
+    {
+      "id": "integration.mobile-workspace",
+      "name": "Titan Mobile Workspace / Interface Runtime",
+      "owning_issue": 788,
+      "capability_ids": [
+        "offline.causal-state-reconciliation",
+        "offline.conflict-retry-policy",
+        "offline.tab-lease",
+        "interface.wizard.presentation",
+        "interface.template.runtime",
+        "offline.assignment.restart",
+        "offline.restart.evidence",
+        "interface.field.workflow-guide",
+        "interface.customer.search-select",
+        "offline.device.capability-status",
+        "offline.data.scoped-packs",
+        "offline.device.readiness",
+        "interface.visual.accessibility-policy",
+        "interface.pwa.install-lifecycle"
+      ],
+      "scope": "One installed role-aware application shell with offline sync, scoped packs, generated UI, field workflows and recovery; assess complete Go/Hub/Core/Builder/Visual/Interface donor suite, not isolated widgets.",
+      "source_archives": [
+        "Titan-Zero-CANONICAL-MERGE84-OWNER-DIRECTED-2026-09-21.zip",
+        "Titan-Zero-v0.6.14-IndexedDB-Migration-PARTIAL-DONOR-SNAPSHOT.zip",
+        "Titan-Mobile-Apps-Five-FULL-MOBILE-SUITE-CUMULATIVES-2026-09-04.zip",
+        "Titan-Zero-Universal-Workspace-v3-Pass01-Canonical-Baseline-Reconvergence-FULL-CUMULATIVE.zip",
+        "titan-zero-agent3-hatchet-pass20-v0.20.0-CUMULATIVE.zip",
+        "titan-business-ops-monica-historical-preservation.zip",
+        "fieldflow-main (1).zip",
+        "titan-zero-mobile-apps-1.8.99-install-ready-pass94.zip"
+      ],
+      "existing_issue_refs": [
+        894,
+        867,
+        893,
+        912,
+        899,
+        898,
+        900
+      ],
+      "status": "PRODUCT_ASSESSMENT_REQUIRED",
+      "acceptance": "Inventory complete donor product, map all modules/routes/UI/jobs/tests and dependencies; preserve original functionality via native module or governed adapter; compare existing implementation, document exclusions, connect real canonical workflow and verify end-to-end. Prepared reference is not completed integration."
+    },
+    {
+      "id": "integration.workforce-operations",
+      "name": "Titan Workforce Operations",
+      "owning_issue": 706,
+      "capability_ids": [
+        "workforce.recovery-fencing",
+        "workforce.dispatch.recommendation",
+        "workforce.assignment.skill-capacity",
+        "workforce.schedule.recurrence",
+        "workforce.skill.evidence",
+        "workforce.decision-rights.projection",
+        "workforce.job.stale-alert",
+        "workforce.schedule.conflict-evaluation",
+        "workforce.execution.lock-order",
+        "interface.workflow.run-status-reconciliation"
+      ],
+      "scope": "Recover complete scheduling, dispatch, capacity, skills, execution and recovery modules; integrate existing scheduler and workforce authority; no second scheduler.",
+      "source_archives": [
+        "Titan-Zero-CANONICAL-MERGE84-OWNER-DIRECTED-2026-09-21.zip",
+        "titan-business-ops-monica-historical-preservation.zip",
+        "TZ-INTERFACE-RUNTIME-CUMULATIVE-SUBGOAL-FINAL.zip",
+        "Titan-Business-Ops-Pass20-TITAN-ZERO-MIGRATION-STAGED-CUMULATIVE.zip",
+        "titan-zero-agent3-hatchet-pass20-v0.20.0-CUMULATIVE.zip",
+        "titan-zero-workforce-data-machine-pass99-v0.3.97-source.zip"
+      ],
+      "existing_issue_refs": [
+        871,
+        881,
+        883
+      ],
+      "status": "PRODUCT_ASSESSMENT_REQUIRED",
+      "acceptance": "Inventory complete donor product, map all modules/routes/UI/jobs/tests and dependencies; preserve original functionality via native module or governed adapter; compare existing implementation, document exclusions, connect real canonical workflow and verify end-to-end. Prepared reference is not completed integration."
+    },
+    {
+      "id": "integration.customer-growth",
+      "name": "Titan Customer Lifecycle / Growth",
+      "owning_issue": 801,
+      "capability_ids": [
+        "customer.rebooking.opportunity",
+        "commercial.lead-opportunity.lifecycle",
+        "commercial.call-lead.qualification",
+        "customer.care.triage",
+        "customer.review.eligibility",
+        "commercial.lead.service-fit",
+        "commercial.booking.stale-review"
+      ],
+      "scope": "Complete lead-to-booking-to-retention workflow with CRM, communications, consent and service recovery; assess full customer and growth donor products; #772 retains acquisition ownership.",
+      "source_archives": [
+        "Titan-Zero-CANONICAL-MERGE84-OWNER-DIRECTED-2026-09-21.zip",
+        "TZ-INTERFACE-RUNTIME-CUMULATIVE-SUBGOAL-FINAL.zip",
+        "Titan-Business-Ops-Pass20-TITAN-ZERO-MIGRATION-STAGED-CUMULATIVE.zip"
+      ],
+      "existing_issue_refs": [
+        868,
+        869,
+        870,
+        882
+      ],
+      "status": "PRODUCT_ASSESSMENT_REQUIRED",
+      "acceptance": "Inventory complete donor product, map all modules/routes/UI/jobs/tests and dependencies; preserve original functionality via native module or governed adapter; compare existing implementation, document exclusions, connect real canonical workflow and verify end-to-end. Prepared reference is not completed integration."
+    },
+    {
+      "id": "integration.financial-operations",
+      "name": "Titan Financial Engine + Ledger",
+      "owning_issue": null,
+      "capability_ids": [
+        "commercial.invoice-payment.evidence",
+        "commercial.invoice.correction",
+        "commercial.payment.monitoring",
+        "commercial.money.exact-calculation",
+        "commercial.job.cost-variance",
+        "commercial.finance.cashflow-forecast",
+        "commercial.finance.profitability-projection",
+        "commercial.finance.bank-reconciliation-suggestions"
+      ],
+      "scope": "Full financial engine and ledger package: costing, quote arithmetic, invoicing, receivables, reporting, forecasting and reconciliation; preserve original engines and tests where feasible; canonical invoices/payments remain host owned.",
+      "source_archives": [
+        "Titan-Zero-CANONICAL-MERGE84-OWNER-DIRECTED-2026-09-21.zip",
+        "TZ-INTERFACE-RUNTIME-CUMULATIVE-SUBGOAL-FINAL.zip",
+        "Titan-Business-Ops-Pass20-TITAN-ZERO-MIGRATION-STAGED-CUMULATIVE.zip",
+        "Titan Ledger Master v1.20.0-rc.5.zip"
+      ],
+      "existing_issue_refs": [
+        684,
+        877,
+        876,
+        878
+      ],
+      "status": "PRODUCT_ASSESSMENT_REQUIRED",
+      "acceptance": "Inventory complete donor product, map all modules/routes/UI/jobs/tests and dependencies; preserve original functionality via native module or governed adapter; compare existing implementation, document exclusions, connect real canonical workflow and verify end-to-end. Prepared reference is not completed integration."
+    },
+    {
+      "id": "integration.inventory-assets",
+      "name": "Titan Locker + Assets",
+      "owning_issue": null,
+      "capability_ids": [
+        "commercial.job.material-suggestions",
+        "commercial.job.supply-reference",
+        "operations.assets.maintenance",
+        "operations.assets.tool-custody",
+        "operations.inventory.job-consumption",
+        "operations.inventory.reorder"
+      ],
+      "scope": "Complete inventory, procurement, allocation, stock movement, job consumption, asset maintenance and custody workflows; assess both full plugins and shared resource contracts.",
+      "source_archives": [
+        "Titan-Business-Ops-Pass20-TITAN-ZERO-MIGRATION-STAGED-CUMULATIVE.zip",
+        "Titan Assets Master v0.2.0-alpha.8.zip",
+        "Titan Locker Master v1.1.0-alpha.7.zip"
+      ],
+      "existing_issue_refs": [],
+      "status": "PRODUCT_ASSESSMENT_REQUIRED",
+      "acceptance": "Inventory complete donor product, map all modules/routes/UI/jobs/tests and dependencies; preserve original functionality via native module or governed adapter; compare existing implementation, document exclusions, connect real canonical workflow and verify end-to-end. Prepared reference is not completed integration."
+    },
+    {
+      "id": "integration.people",
+      "name": "Titan People",
+      "owning_issue": null,
+      "capability_ids": [
+        "workforce.people.employment-lifecycle",
+        "workforce.people.leave-ledger"
+      ],
+      "scope": "Full employee lifecycle, leave, records and workforce integration; map all donor modules and supported jurisdictional configuration.",
+      "source_archives": [
+        "Titan People Master v1.0.0-rc.3.zip"
+      ],
+      "existing_issue_refs": [],
+      "status": "PRODUCT_ASSESSMENT_REQUIRED",
+      "acceptance": "Inventory complete donor product, map all modules/routes/UI/jobs/tests and dependencies; preserve original functionality via native module or governed adapter; compare existing implementation, document exclusions, connect real canonical workflow and verify end-to-end. Prepared reference is not completed integration."
+    },
+    {
+      "id": "integration.signal",
+      "name": "Titan Signal / operational feed",
+      "owning_issue": 921,
+      "capability_ids": [
+        "events.feed.causal-projection",
+        "events.feed.presentation-dedup",
+        "events.feed.human-decision-routing",
+        "events.monitoring.anomaly-rules",
+        "events.monitoring.attention-score"
+      ],
+      "scope": "Complete Signal engine with event ingestion/correlation, monitoring, anomaly detection, attention and feed projection; existing event bus and audit authority stay canonical.",
+      "source_archives": [
+        "titan-business-ops-monica-historical-preservation.zip",
+        "Titan Signal Engine Master v0.20.0-rc.8.4.zip"
+      ],
+      "existing_issue_refs": [
+        892,
+        921
+      ],
+      "status": "PRODUCT_ASSESSMENT_REQUIRED",
+      "acceptance": "Inventory complete donor product, map all modules/routes/UI/jobs/tests and dependencies; preserve original functionality via native module or governed adapter; compare existing implementation, document exclusions, connect real canonical workflow and verify end-to-end. Prepared reference is not completed integration."
+    },
+    {
+      "id": "integration.notifications",
+      "name": "Unified notifications and communications",
+      "owning_issue": 318,
+      "capability_ids": [
+        "events.notification.delivery-replay",
+        "events.notification.role-reminder-policy"
+      ],
+      "scope": "Complete notification pipeline, role preferences, provider adapters, receipts and replay protection; assess Titan Connect and canonical messaging infrastructure.",
+      "source_archives": [
+        "titan-business-ops-monica-historical-preservation.zip",
+        "titan-zero-mobile-apps-1.8.99-install-ready-pass94.zip"
+      ],
+      "existing_issue_refs": [
+        911,
+        910
+      ],
+      "status": "PRODUCT_ASSESSMENT_REQUIRED",
+      "acceptance": "Inventory complete donor product, map all modules/routes/UI/jobs/tests and dependencies; preserve original functionality via native module or governed adapter; compare existing implementation, document exclusions, connect real canonical workflow and verify end-to-end. Prepared reference is not completed integration."
+    },
+    {
+      "id": "integration.decision-risk",
+      "name": "Titan Risk + decision governance",
+      "owning_issue": 859,
+      "capability_ids": [
+        "intelligence.decision.adaptive-validity",
+        "intelligence.risk.multidimensional-assessment",
+        "intelligence.risk.exposure-circuit"
+      ],
+      "scope": "Full Risk engine with dimensions, mitigation, exposure, constraints and approval recommendations; shared gateway pilot, canonical policy owner.",
+      "source_archives": [
+        "Titan-Zero-Universal-Workspace-v3-Pass01-Canonical-Baseline-Reconvergence-FULL-CUMULATIVE.zip",
+        "Titan Risk Engine Master v1.0.0-rc.4.zip"
+      ],
+      "existing_issue_refs": [
+        859
+      ],
+      "status": "PRODUCT_ASSESSMENT_REQUIRED",
+      "acceptance": "Inventory complete donor product, map all modules/routes/UI/jobs/tests and dependencies; preserve original functionality via native module or governed adapter; compare existing implementation, document exclusions, connect real canonical workflow and verify end-to-end. Prepared reference is not completed integration."
+    },
+    {
+      "id": "integration.assurance",
+      "name": "Titan AI Assurance",
+      "owning_issue": 920,
+      "capability_ids": [
+        "intelligence.assurance.evidence-weighting",
+        "intelligence.assurance.calibration-drift",
+        "intelligence.assurance.panel-diversity"
+      ],
+      "scope": "Complete assurance engine with evidence, calibration, verification, independent model evidence and evaluation; retain native decision contracts.",
+      "source_archives": [
+        "Titan AI Assurance Engine Master v2.3.3.zip"
+      ],
+      "existing_issue_refs": [
+        920
+      ],
+      "status": "PRODUCT_ASSESSMENT_REQUIRED",
+      "acceptance": "Inventory complete donor product, map all modules/routes/UI/jobs/tests and dependencies; preserve original functionality via native module or governed adapter; compare existing implementation, document exclusions, connect real canonical workflow and verify end-to-end. Prepared reference is not completed integration."
+    },
+    {
+      "id": "integration.wisdom",
+      "name": "Titan Wisdom",
+      "owning_issue": 922,
+      "capability_ids": [
+        "intelligence.learning.outcome-evaluation"
+      ],
+      "scope": "Full Wisdom engine: outcome evidence, learning, feedback, memory/governance and intervention measurement; shadow-first canonical learning.",
+      "source_archives": [
+        "Titan Wisdom Engine Master v0.3.2.zip"
+      ],
+      "existing_issue_refs": [
+        922
+      ],
+      "status": "PRODUCT_ASSESSMENT_REQUIRED",
+      "acceptance": "Inventory complete donor product, map all modules/routes/UI/jobs/tests and dependencies; preserve original functionality via native module or governed adapter; compare existing implementation, document exclusions, connect real canonical workflow and verify end-to-end. Prepared reference is not completed integration."
+    },
+    {
+      "id": "integration.model-council",
+      "name": "Titan Model Council / provider orchestration",
+      "owning_issue": null,
+      "capability_ids": [
+        "intelligence.provider.local-model",
+        "intelligence.council.adaptive-quorum"
+      ],
+      "scope": "Full council and provider routing, quorum, model selection, cost budgets, local/provider fallback and assurance; existing provider authority #710.",
+      "source_archives": [
+        "Titan-Zero-Universal-Workspace-v3-Pass01-Canonical-Baseline-Reconvergence-FULL-CUMULATIVE.zip",
+        "Titan Model Council Master v1.0.0-rc.2.zip"
+      ],
+      "existing_issue_refs": [],
+      "status": "PRODUCT_ASSESSMENT_REQUIRED",
+      "acceptance": "Inventory complete donor product, map all modules/routes/UI/jobs/tests and dependencies; preserve original functionality via native module or governed adapter; compare existing implementation, document exclusions, connect real canonical workflow and verify end-to-end. Prepared reference is not completed integration."
+    },
+    {
+      "id": "integration.autonomy",
+      "name": "Titan Autonomy",
+      "owning_issue": null,
+      "capability_ids": [
+        "intelligence.autonomy.evidence-regression",
+        "intelligence.scheduled.briefing"
+      ],
+      "scope": "Full governed autonomy engine, permissions, learning feedback, workflow orchestration and scheduled intelligence; canonical approvals and scheduling.",
+      "source_archives": [
+        "Titan-Zero-Universal-Workspace-v3-Pass01-Canonical-Baseline-Reconvergence-FULL-CUMULATIVE.zip",
+        "Titan Autonomy Master v1.8.3.zip"
+      ],
+      "existing_issue_refs": [],
+      "status": "PRODUCT_ASSESSMENT_REQUIRED",
+      "acceptance": "Inventory complete donor product, map all modules/routes/UI/jobs/tests and dependencies; preserve original functionality via native module or governed adapter; compare existing implementation, document exclusions, connect real canonical workflow and verify end-to-end. Prepared reference is not completed integration."
+    },
+    {
+      "id": "integration.rewind",
+      "name": "Titan Rewind",
+      "owning_issue": null,
+      "capability_ids": [
+        "intelligence.recovery.compensation-plan",
+        "events.audit.trace-integrity",
+        "events.audit.snapshot-difference",
+        "events.audit.retention-classification"
+      ],
+      "scope": "Full forensic and recovery engine, trace integrity, replay, snapshots, comparison, compensation and retention; no direct historical database restoration.",
+      "source_archives": [
+        "Titan Rewind Master v1.0.9.zip"
+      ],
+      "existing_issue_refs": [],
+      "status": "PRODUCT_ASSESSMENT_REQUIRED",
+      "acceptance": "Inventory complete donor product, map all modules/routes/UI/jobs/tests and dependencies; preserve original functionality via native module or governed adapter; compare existing implementation, document exclusions, connect real canonical workflow and verify end-to-end. Prepared reference is not completed integration."
     }
   ]
 }
