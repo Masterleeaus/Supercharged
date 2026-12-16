@@ -16,11 +16,14 @@ import { ApiError, queryClient } from "@/lib/queryClient";
 import {
   approvalsQueryKeys,
   approveApproval,
+  decideTeamApproval,
   listApprovals,
   rejectApproval,
   type ApprovalItem,
   type ApprovalStatus,
 } from "@/lib/approvals-api";
+import { formatCents, teamNameKey, teamRefusalOf, teamRequestAmountCents } from "@/lib/team-approvals";
+import { TeamLimitCard } from "@/components/approvals/TeamLimitCard";
 import { useToast } from "@/hooks/use-toast";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -46,6 +49,7 @@ import {
   Loader2,
   RefreshCw,
   ShieldCheck,
+  Users,
   X,
 } from "lucide-react";
 
@@ -62,7 +66,9 @@ function useNow(intervalMs: number): number {
   return now;
 }
 
-function errorMessage(err: unknown, fallback: string): string {
+function errorMessage(err: unknown, fallback: string, teamText?: (key: string) => string): string {
+  const refusal = teamText ? teamRefusalOf(err) : "unknown";
+  if (teamText && refusal !== "unknown") return teamText(`approvals.team.refusal.${refusal}`);
   if (err instanceof ApiError && err.message) return err.message;
   if (err instanceof Error && err.message) return err.message;
   return fallback;
@@ -130,6 +136,7 @@ function ApprovalCard({ item, now, busy, onApprove, onReject }: ApprovalCardProp
   const isPending = item.status === "pending";
   const canDecide = isPending && !timeLeft.expired;
   const argsJson = JSON.stringify(item.arguments ?? {}, null, 2);
+  const teamAmount = item.teamId ? teamRequestAmountCents(item.arguments) : null;
 
   return (
     <Card className="p-4 space-y-3" data-testid={`card-approval-${item.id}`}>
@@ -146,6 +153,21 @@ function ApprovalCard({ item, now, busy, onApprove, onReject }: ApprovalCardProp
           {t(`approvals.status.${item.status}`)}
         </Badge>
       </div>
+
+      {item.teamId && (
+        <div className="space-y-1 rounded-md border bg-muted/30 p-3" data-testid={`panel-approval-team-${item.id}`}>
+          <div className="inline-flex items-center gap-1.5 text-sm font-medium">
+            <Users className="h-4 w-4 text-primary" />
+            {t("approvals.team.askedBy", { team: t(teamNameKey(item.teamId)) })}
+          </div>
+          {teamAmount !== null && (
+            <p className="text-sm" data-testid={`text-approval-team-amount-${item.id}`}>
+              {t("approvals.team.amount", { amount: formatCents(teamAmount) })}
+            </p>
+          )}
+          {isPending && <p className="text-xs text-muted-foreground">{t("approvals.team.whoDecides")}</p>}
+        </div>
+      )}
 
       <div className="grid gap-1 text-xs text-muted-foreground sm:grid-cols-2">
         <div>
@@ -245,15 +267,17 @@ export default function Approvals() {
   const invalidate = () =>
     queryClient.invalidateQueries({ queryKey: approvalsQueryKeys.all });
 
+  // Agent Team requests go to the team routes, where the server checks the live role and the owner-only amount.
   const approveMutation = useMutation({
-    mutationFn: (id: string) => approveApproval(id),
+    mutationFn: (item: ApprovalItem) =>
+      item.teamId ? decideTeamApproval(item.id, "approve") : approveApproval(item.id),
     onSuccess: () => {
       toast({ title: t("approvals.toast.approved") });
     },
     onError: (err: unknown) => {
       toast({
         title: t("approvals.toast.actionFailed"),
-        description: errorMessage(err, t("errors.generic")),
+        description: errorMessage(err, t("errors.generic"), t),
         variant: "destructive",
       });
     },
@@ -261,7 +285,8 @@ export default function Approvals() {
   });
 
   const rejectMutation = useMutation({
-    mutationFn: ({ id, reason }: { id: string; reason: string }) => rejectApproval(id, reason),
+    mutationFn: ({ item, reason }: { item: ApprovalItem; reason: string }) =>
+      item.teamId ? decideTeamApproval(item.id, "reject", reason) : rejectApproval(item.id, reason),
     onSuccess: () => {
       toast({ title: t("approvals.toast.rejected") });
       setRejectTarget(null);
@@ -270,7 +295,7 @@ export default function Approvals() {
     onError: (err: unknown) => {
       toast({
         title: t("approvals.toast.actionFailed"),
-        description: errorMessage(err, t("errors.generic")),
+        description: errorMessage(err, t("errors.generic"), t),
         variant: "destructive",
       });
     },
@@ -284,12 +309,12 @@ export default function Approvals() {
 
   const submitReject = () => {
     if (!rejectTarget || rejectReason.trim() === "") return;
-    rejectMutation.mutate({ id: rejectTarget.id, reason: rejectReason });
+    rejectMutation.mutate({ item: rejectTarget, reason: rejectReason });
   };
 
   const busyId =
-    (approveMutation.isPending && approveMutation.variables) ||
-    (rejectMutation.isPending && rejectMutation.variables?.id) ||
+    (approveMutation.isPending && approveMutation.variables?.id) ||
+    (rejectMutation.isPending && rejectMutation.variables?.item.id) ||
     null;
 
   const renderBody = () => {
@@ -341,7 +366,7 @@ export default function Approvals() {
             item={item}
             now={now}
             busy={busyId === item.id}
-            onApprove={(target) => approveMutation.mutate(target.id)}
+            onApprove={(target) => approveMutation.mutate(target)}
             onReject={openReject}
           />
         ))}
@@ -377,6 +402,8 @@ export default function Approvals() {
         <AlertTitle>{t("approvals.notice.title")}</AlertTitle>
         <AlertDescription>{t("approvals.notice.body")}</AlertDescription>
       </Alert>
+
+      <TeamLimitCard />
 
       <Tabs value={status} onValueChange={(value) => setStatus(value as ApprovalStatus)}>
         <TabsList>
