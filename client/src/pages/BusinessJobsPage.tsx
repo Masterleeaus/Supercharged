@@ -8,10 +8,10 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { customerPath, scopedRows, canRemoveCustomer, type CustomerDetail } from "@/lib/customer-directory";
 import { quoteMoney } from "@/lib/business-quote-form";
-import { jobsPath, jobPath, visitPath, staffSearchPath, eligibleStaff, selectedStaffAssignment, visitInterval, visitStatusPayload, jobVisitPagePath, validatedJobVisitPage, visitActions, jobClosed, type Job, type Visit, type JobStatus, type VisitStatus, type Staff } from "@/lib/business-job-form";
+import { jobsPath, jobMutationRequest, verifyJobMutationReceipt, staffSearchPath, eligibleStaff, selectedStaffAssignment, visitInterval, visitStatusPayload, jobVisitPagePath, validatedJobVisitPage, visitActions, jobClosed, type Job, type Visit, type JobStatus, type VisitStatus, type Staff, type JobMutation } from "@/lib/business-job-form";
 
 type CompanyList = { activeCompanyId: string | null; companies: Array<{ id: string; name: string | null; role: string | null }> };
-type Operation = { method: "POST"|"PATCH"; path: string; body: unknown; visitCreation?: boolean };
+type Operation = JobMutation;
 const labels: Record<string,string> = { scheduled:"Mark scheduled", arrived:"Record arrival", in_progress:"Start work", completed:"Complete", cancelled:"Cancel", draft:"Draft" };
 async function read<T>(path:string):Promise<T>{return (await apiRequest("GET",path)).json() as Promise<T>;}
 function ErrorNotice({error}:{error:unknown}){return error?<p role="alert" className="rounded border border-destructive p-3 text-sm text-destructive">{error instanceof Error?error.message:"Request failed."}</p>:null;}
@@ -40,7 +40,7 @@ function VisitEditor({job,visit,busy,perform}:{job:Job;visit:Visit;busy:boolean;
     {visit.arrivedAt&&<p className="text-sm">Arrival: {localTime(visit.arrivedAt)}</p>}
     {visit.completedAt&&<p className="text-sm">Completed: {localTime(visit.completedAt)}</p>}
     {visit.techNotes&&<p className="whitespace-pre-wrap break-words rounded bg-muted p-3 text-sm">{visit.techNotes}</p>}
-    {!jobClosed(job.status)&&visit.status==="scheduled"&&<form className="space-y-2" onSubmit={e=>{e.preventDefault();if(!staff.isSuccess||staff.isFetching)return;run(()=>({method:"PATCH",path:visitPath(job.id,visit.id,"assignment"),body:selectedStaffAssignment(staffRows,userId)}));}}>
+    {!jobClosed(job.status)&&visit.status==="scheduled"&&<form className="space-y-2" onSubmit={e=>{e.preventDefault();if(!staff.isSuccess||staff.isFetching)return;run(()=>({kind:"visit-assignment",jobId:job.id,visitId:visit.id,body:selectedStaffAssignment(staffRows,userId)}));}}>
       <Label className="grid gap-2">Find staff<Input value={search} onChange={e=>changeSearch(e.target.value)} className="h-11" maxLength={100} placeholder="Search by name" disabled={busy}/></Label>
       {staff.isFetching&&<p role="status" className="text-sm">Checking eligible staff…</p>}
       <ErrorNotice error={staff.error}/>
@@ -59,7 +59,7 @@ function VisitEditor({job,visit,busy,perform}:{job:Job;visit:Visit;busy:boolean;
     </form>}
     {job.status==="draft"&&visit.status==="scheduled"&&<p className="text-xs text-muted-foreground">Mark the job scheduled before recording arrival.</p>}
     {job.status==="scheduled"&&visit.status==="in_progress"&&<p className="text-xs text-muted-foreground">Start the parent job before completing the visit.</p>}
-    {confirm?<form className="space-y-3 border-t pt-3" onSubmit={e=>{e.preventDefault();run(()=>({method:"PATCH",path:visitPath(job.id,visit.id,"status"),body:visitStatusPayload(confirm,note)}));}}>
+    {confirm?<form className="space-y-3 border-t pt-3" onSubmit={e=>{e.preventDefault();run(()=>({kind:"visit-status",jobId:job.id,visitId:visit.id,body:visitStatusPayload(confirm,note)}));}}>
       <p className="text-sm">Confirm: {labels[confirm]} this visit.</p>
       {confirm==="completed"&&<Label className="grid gap-2">Completion evidence / work performed<Textarea value={note} onChange={e=>setNote(e.target.value)} maxLength={4000} required rows={4}/></Label>}
       <div className="flex gap-2"><Button type="submit" disabled={busy||(confirm==="completed"&&!note.trim())}>Confirm</Button><Button type="button" variant="outline" disabled={busy} onClick={()=>setConfirm(null)}>Back</Button></div>
@@ -86,7 +86,7 @@ function JobDetails({job,busy,perform,uncertain,acknowledge}:{job:Job;busy:boole
   const rows=page?.rows??[];
   const actions=page&&page.jobStatus===job.status&&!visits.isFetching?page.actions:[];
   const property=customer.data?.properties.find(p=>p.id===job.propertyId);
-  const schedule=(e:FormEvent)=>{e.preventDefault();setError(null);try{if(!busy&&!uncertain)perform({method:"POST",path:jobPath(job.id,"visits"),body:visitInterval(start,end),visitCreation:true});}catch(e){setError(e instanceof Error?e:new Error("Invalid schedule"));}};
+  const schedule=(e:FormEvent)=>{e.preventDefault();setError(null);try{if(!busy&&!uncertain)perform({kind:"visit-create",jobId:job.id,body:visitInterval(start,end)});}catch(e){setError(e instanceof Error?e:new Error("Invalid schedule"));}};
   return <div className="space-y-5">
     <Card className="space-y-3 p-4 md:p-6">
       <h2 className="text-lg font-semibold break-words">{job.title}</h2><p className="capitalize">{job.status.replaceAll("_"," ")}</p>
@@ -94,7 +94,7 @@ function JobDetails({job,busy,perform,uncertain,acknowledge}:{job:Job;busy:boole
       <p>{quoteMoney(job.totalCents,job.currency)}</p>
       {job.completedAt&&<p className="text-sm">Completed: {localTime(job.completedAt)}</p>}
       {visits.isSuccess && (job.status==="draft"||job.status==="scheduled") && rows.some(v=>["arrived","in_progress","completed"].includes(v.status)&&v.assignedUserId) && <p role="status" className="text-sm text-muted-foreground">Recorded visit activity exists. Advance the job through its available status actions to reconcile it without changing visit history.</p>}
-      {confirm?<div className="space-y-2 rounded border p-3"><p>Confirm: {labels[confirm]} this job. The server validates all visits and required evidence.</p><div className="flex gap-2"><Button disabled={busy||uncertain||!actions.includes(confirm)} onClick={()=>{perform({method:"PATCH",path:jobPath(job.id,"status"),body:{status:confirm}});setConfirm(null);}}>Confirm</Button><Button variant="outline" disabled={busy} onClick={()=>setConfirm(null)}>Back</Button></div></div>:<div className="flex flex-wrap gap-2">{actions.map(status=><Button key={status} variant="outline" disabled={busy||uncertain} onClick={()=>setConfirm(status)}>{labels[status]}</Button>)}</div>}
+      {confirm?<div className="space-y-2 rounded border p-3"><p>Confirm: {labels[confirm]} this job. The server validates all visits and required evidence.</p><div className="flex gap-2"><Button disabled={busy||uncertain||!actions.includes(confirm)} onClick={()=>{perform({kind:"job-status",jobId:job.id,body:{status:confirm}});setConfirm(null);}}>Confirm</Button><Button variant="outline" disabled={busy} onClick={()=>setConfirm(null)}>Back</Button></div></div>:<div className="flex flex-wrap gap-2">{actions.map(status=><Button key={status} variant="outline" disabled={busy||uncertain} onClick={()=>setConfirm(status)}>{labels[status]}</Button>)}</div>}
     </Card>
     <Card className="space-y-4 p-4 md:p-6">
       <h2 className="text-lg font-semibold">Scheduled visits and evidence</h2>
@@ -125,7 +125,7 @@ function Workspace({companyId}:{companyId:string}){
   const [uncertain,setUncertain]=useState(false);
   const list=useQuery({queryKey:key,queryFn:async()=>scopedRows((await read<{data:Job[]}>(jobsPath)).data,companyId),retry:false});
   const refresh=()=>Promise.all([client.invalidateQueries({queryKey:key}),client.invalidateQueries({queryKey:["business-visits",companyId]}),client.invalidateQueries({queryKey:["business-quotes",companyId]})]);
-  const mutation=useMutation({mutationFn:async(op:Operation)=>{const body=await(await apiRequest(op.method,op.path,op.body,{expectedCompanyId:companyId})).json() as {data:Job|Visit};scopedRows([body.data],companyId);},onSuccess:async()=>{await refresh();},onError:async(_error,op)=>{if(op.visitCreation)setUncertain(true);await refresh();},retry:false});
+  const mutation=useMutation({mutationFn:async(op:Operation)=>{const request=jobMutationRequest(op);const body=await(await apiRequest(request.method,request.path,request.body,{expectedCompanyId:companyId})).json() as {data:unknown};verifyJobMutationReceipt(body.data,companyId,op);},onSuccess:async()=>{await refresh();},onError:async(_error,op)=>{if(op.kind==="visit-create")setUncertain(true);await refresh();},retry:false});
   const rows=list.isSuccess?list.data.filter(j=>filter==="all"||j.status===filter):[];
   const job=list.isSuccess?list.data.find(j=>j.id===selected):undefined;
   return <div className="space-y-5"><header><h1 className="text-2xl font-semibold">Jobs</h1><p className="text-muted-foreground">Manage approved quote jobs, field visits, staff and completion evidence.</p></header><ErrorNotice error={mutation.error}/>
