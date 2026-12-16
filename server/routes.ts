@@ -43,6 +43,7 @@ import { registerPluginManagementRoutes } from "./routes/core/plugin-management-
 import { registerAdminUserRoutes } from "./routes/core/admin-user-routes";
 import { registerContactsToolsRoutes } from "./routes/core/contacts-tools-routes";
 import { registerClientRoutes } from "./routes/core/client-routes";
+import { registerCustomerCareRoutes } from "./routes/core/customer-care-routes";
 import { registerElevenLabsAgentRoutes } from "./routes/core/elevenlabs-agent-routes";
 import { registerElevenLabsVoiceRoutes } from "./routes/core/elevenlabs-voice-routes";
 import { registerProviderWebhookRoutes } from "./routes/core/provider-webhook-routes";
@@ -155,6 +156,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   // Routes: company-scoped business customers and property records.
   registerClientRoutes(app);
+  registerCustomerCareRoutes(app);
 
   // Routes: ElevenLabs agents, see server/routes/core/elevenlabs-agent-routes.ts
   registerElevenLabsAgentRoutes(app);
