@@ -1076,13 +1076,15 @@
           "tests/postgres/tenant-postgres-customer-outreach-holds.test.mjs"
         ],
         "claimed_at_utc": "2026-12-16T06:13:26.100Z",
-        "expires_at_utc": "2026-12-16T09:13:26.102Z"
+        "expires_at_utc": "2026-12-16T09:13:26.102Z",
+        "pr": 962,
+        "head": "2a9689a5b9c956401274193d762281a68f6235ff"
       },
       "issue": 868,
       "related_issues": [
         720
       ],
-      "status": "CLAIMED",
+      "status": "REVIEW",
       "selection": {
         "stage": "PROVISIONAL_A1",
         "priority": "high",
@@ -1129,6 +1131,18 @@
           "release_control": "CUSTOMER_LIFECYCLE_ENABLED=true explicitly enabled after release approval; read-only UI capability from server detail",
           "merged": true,
           "merge_commit": "ff4c7f53551b5d863557425d301a2dda9d2d0a6f"
+        },
+        "governed_proposal": {
+          "pr": 962,
+          "head": "2a9689a5b9c956401274193d762281a68f6235ff",
+          "parent": 801,
+          "source": "server/modules/business/customer-outreach-proposal.mjs",
+          "api": "POST /api/desk/clients/:clientId/jobs/:jobId/rebooking-proposal",
+          "consumer": "client/src/pages/CustomersPage.tsx",
+          "shared_review": true,
+          "complaint_read": "0069_customer_outreach_holds",
+          "tests": "13 retrieved-source V8 groups passed; one native loader group and real PG not run locally",
+          "remaining": "Register 0069 after #953 0068, full CI, independent review and merged acceptance; governed delivery and campaign evidence outstanding"
         }
       },
       "lifecycle_state": "CONNECTED",
