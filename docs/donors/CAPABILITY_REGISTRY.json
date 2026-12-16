@@ -2698,13 +2698,25 @@
         "evidence": "Current repository tree confirms path; exact functional gap to be established by A2."
       },
       "selected_canonical_implementation": "Consolidate interval/travel conflict evidence into #706 dispatch pathway; do not expand current #875 claim or duplicate ranking. Future independent conflict slice only if gap remains.",
-      "assigned_agent": null,
-      "exclusive_claim": null,
+      "assigned_agent": "IMP-5eb3f43f-4cde-428b-a650-59b830276baa",
+      "exclusive_claim": {
+        "agent": "IMP-5eb3f43f-4cde-428b-a650-59b830276baa",
+        "issue": 629,
+        "branch": "agent/imp-5eb3f43f/629-visit-conflict",
+        "paths": [
+          "server/modules/business/job-visit-store.mjs",
+          "server/modules/business/business-http.mjs",
+          "tests/business/job-visit-store.test.mjs",
+          "tests/postgres/tenant-postgres-job-visits.test.mjs"
+        ],
+        "claimed_at_utc": "2026-12-16T01:46:26.487Z",
+        "expires_at_utc": "2026-12-16T04:46:26.487Z"
+      },
       "issue": 871,
       "related_issues": [
         706
       ],
-      "status": "DISCOVERED",
+      "status": "CLAIMED",
       "selection": {
         "stage": "PROVISIONAL_A1",
         "priority": "high",
