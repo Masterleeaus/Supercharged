@@ -3,7 +3,7 @@ import type { Express, RequestHandler } from 'express';
 import { z } from 'zod';
 import { pool } from '../../db';
 import { authenticateToken } from '../../middleware/auth';
-import { withTenant } from '../../infrastructure/database/tenant-context';
+import { withTenant, type TenantQueryClient } from '../../infrastructure/database/tenant-context';
 import { businessHandler, BusinessHttpError } from '../../modules/business/business-http.mjs';
 import { readCustomerCareAssessment } from '../../modules/business/customer-care-assessment.mjs';
 import { logger } from '../../utils/logger';
@@ -50,7 +50,11 @@ export function registerCustomerCareRoutes(app:Express):void {
     if(co!==scope)throw new Error('Review approval scope mismatch');
     return fn(approvalDb);
    }}});
-   const gate=createPostgresPreSendGate({pool,write:logAuditEvent});
+   const run=async<T>(co:string,work:(db:TenantQueryClient)=>Promise<T>):Promise<T>=>{
+    if(co!==scope)throw new Error('Review gate scope mismatch');
+    return work(client);
+   };
+   const gate=createPostgresPreSendGate({pool,run,write:logAuditEvent});
    return requestCustomerReviewInvitation(client,scope,input.clientId,input.jobId,input.actorId,input.body,{gate,requestApproval:input=>approvals.gateAction(input)});
   },
   log:error=>logger.error('[Customer care] Review proposal failed',error),
