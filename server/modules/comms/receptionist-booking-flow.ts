@@ -19,6 +19,7 @@ import { automatedReplyAllowed, classifyCustomerEnquiry } from './receptionist-r
 import type { PreSendBlockReason, PreSendDecision, PreSendGate } from './presend-gate.ts';
 import { processTelephonyEvent, type TelephonyAdapterDeps, type TelephonyRefusal } from './telephony-event-adapter.ts';
 import type { BookingAgent } from '../booking-agent/dispatcher.ts';
+import { createCanonicalReceptionistBooking, type CanonicalReceptionistDeps } from './canonical-receptionist-booking.ts';
 
 export type DeskMode = 'connected' | 'disconnected';
 
@@ -47,7 +48,9 @@ export interface ReceptionistBookingDeps {
   /** Free start times (ISO 8601) for a service. */
   availability: (companyId: string, serviceId: string) => Promise<readonly string[]>;
   gate: PreSendGate;
-  booking: BookingAgent;
+  /** Legacy v1 only. Signed v2 must use the canonical service-bound writer. */
+  booking?: BookingAgent;
+  canonicalBooking?: Omit<CanonicalReceptionistDeps, 'authorize'>;
   notify: (message: BookingConfirmation) => Promise<void>;
   rules?: ReceptionistRuleDeps;
 }
@@ -63,6 +66,7 @@ export type StopReason =
   | 'not_confirmed'
   | 'handed_off'
   | 'booking_failed'
+  | 'booking_not_configured'
   | 'provider_failed'
   | PreSendBlockReason;
 
@@ -148,16 +152,20 @@ export async function runReceptionistBooking(
     }
     if (mode !== 'connected') return stop('disconnected');
 
+    const canonical = deps.telephony.signatureVersion === 'v2';
+    if (canonical ? !deps.canonicalBooking || !deps.rules : !deps.booking) return stop('booking_not_configured');
     let services: ReadonlyArray<{ id: string }>;
-    let free: readonly string[];
+    let free: readonly string[] = [];
     try {
       services = await deps.services(tenantId);
       if (!services.some((s) => s.id === body.serviceId)) return stop('not_qualified');
-      free = await deps.availability(tenantId, body.serviceId);
+      // The canonical writer checks availability atomically. A preflight free-slot read
+      // would incorrectly reject a replay after the first booking committed.
+      if (!canonical) free = await deps.availability(tenantId, body.serviceId);
     } catch {
       throw new ProviderFailure('lookup');
     }
-    if (!free.includes(body.slotStartIso)) return stop('slot_unavailable');
+    if (!canonical && !free.includes(body.slotStartIso)) return stop('slot_unavailable');
     if (!body.customerConfirmed) return stop('not_confirmed');
 
     // Checked before booking, so a caller who may not be texted is never booked by automation.
@@ -195,7 +203,21 @@ export async function runReceptionistBooking(
         handoffToScheduled: async () => {
           let outcome;
           try {
-            outcome = await deps.booking.dispatch({ companyId: tenantId, requestedBy: null, agentId: 'receptionist' }, 'create_booking', {
+            if (canonical) {
+              const booking = createCanonicalReceptionistBooking({
+                ...deps.canonicalBooking!,
+                authorize: async () => {
+                  const current = await deps.gate.check(confirmationCheck);
+                  if (current.allowed !== true) {
+                    if (current.allowed === false) await deps.gate.recordBlock({ companyId: tenantId, channel: 'sms', surface: 'inbox', actorId: 'receptionist' }, current.reason);
+                    return false;
+                  }
+                  return (await automatedReplyAllowed(deps.rules!.handoffs, tenantId, body.callId)).allowed;
+                },
+              });
+              outcome = await booking.book({ companyId: tenantId, provider: request.provider, callId: body.callId,
+                serviceId: body.serviceId, slotStartIso: body.slotStartIso, caller: body.caller });
+            } else outcome = await deps.booking!.dispatch({ companyId: tenantId, requestedBy: null, agentId: 'receptionist' }, 'create_booking', {
               slot: body.slotStartIso,
               name: body.caller.name,
               email: body.caller.email,
