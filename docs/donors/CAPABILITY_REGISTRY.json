@@ -819,24 +819,12 @@
       },
       "selected_canonical_implementation": "Pure strict candidate ranking preparation; no assignment authority.",
       "assigned_agent": "IMP-5eb3f43f-4cde-428b-a650-59b830276baa",
-      "exclusive_claim": {
-        "agent": "IMP-5eb3f43f-4cde-428b-a650-59b830276baa",
-        "issue": 871,
-        "branch": "agent/imp-5eb3f43f/871-dispatch",
-        "paths": [
-          "tests/donors/dispatch-eligibility.test.mjs",
-          "tests/donors/support/dispatch-eligibility.mjs"
-        ],
-        "claimed_at_utc": "2026-12-15T23:18:01.932Z",
-        "expires_at_utc": "2026-12-16T02:18:01.932Z",
-        "pr": 875,
-        "head_sha": "9c531d5cb84e0158a84617fde7b168706175475f"
-      },
+      "exclusive_claim": null,
       "issue": 871,
       "related_issues": [
         706
       ],
-      "status": "REVIEW",
+      "status": "MERGED",
       "selection": {
         "stage": "PROVISIONAL_A1",
         "priority": "high",
@@ -860,6 +848,32 @@
         "fabric": "Native exception; #865 unreleased",
         "licence": "Independent behavioral implementation; no donor code copied",
         "remaining": "Fresh exact-head CI and independent acceptance; #706 mounted workflow after #473 GO"
+      },
+      "lifecycle_state": "PREPARED",
+      "reconciliation": {
+        "at": "2026-12-16T00:09:42.417Z",
+        "pr": 875,
+        "merge": "fb39ae3a613d6d049eda1db0eb937d06877dec0e",
+        "target": "server/modules/business/job-visit-store.mjs and existing booking availability; #706/#631",
+        "consumer": "existing staff assignment and Operations Team, not connected",
+        "blocker": "#473 GO; trusted job-specific capacity/skills/travel evidence and canonical recheck",
+        "production_connected": false,
+        "activation": "NOT_ACTIVATED",
+        "reason": "Test-only paths; merged preparation does not establish operational integration",
+        "reviewed_head": "9c531d5cb84e0158a84617fde7b168706175475f",
+        "prior_claim": {
+          "agent": "IMP-5eb3f43f-4cde-428b-a650-59b830276baa",
+          "issue": 871,
+          "branch": "agent/imp-5eb3f43f/871-dispatch",
+          "paths": [
+            "tests/donors/dispatch-eligibility.test.mjs",
+            "tests/donors/support/dispatch-eligibility.mjs"
+          ],
+          "claimed_at_utc": "2026-12-15T23:18:01.932Z",
+          "expires_at_utc": "2026-12-16T02:18:01.932Z",
+          "pr": 875,
+          "head_sha": "9c531d5cb84e0158a84617fde7b168706175475f"
+        }
       }
     },
     {
@@ -1108,13 +1122,24 @@
         "evidence": "Related owner issue #684; exact equivalent and duplication to be verified by A2."
       },
       "selected_canonical_implementation": "Reuse native invoice lifecycle and durable journal; extend mounted acceptance only; original donor float amounts and refund states not imported.",
-      "assigned_agent": null,
-      "exclusive_claim": null,
+      "assigned_agent": "IMP-5eb3f43f-4cde-428b-a650-59b830276baa",
+      "exclusive_claim": {
+        "agent": "IMP-5eb3f43f-4cde-428b-a650-59b830276baa",
+        "issue": 684,
+        "branch": "agent/imp-5eb3f43f/684-receipt-integrity",
+        "paths": [
+          "server/modules/business/invoice-lifecycle.mjs",
+          "tests/business/invoice-lifecycle.test.mjs",
+          "tests/business/service-payment-replay-integrity.test.mjs"
+        ],
+        "claimed_at_utc": "2026-12-16T00:09:42.417Z",
+        "expires_at_utc": "2026-12-16T03:09:42.417Z"
+      },
       "issue": 684,
       "related_issues": [
         684
       ],
-      "status": "DISCOVERED",
+      "status": "CLAIMED",
       "selection": {
         "stage": "PROVISIONAL_A1",
         "priority": "high",
@@ -1128,6 +1153,13 @@
         "licence": "No donor copying without rights verification",
         "fabric": "Native exception; no verified applicable Fabric tool",
         "date": "2026-12-16"
+      },
+      "lifecycle_state": "CONNECTED",
+      "reconciliation": {
+        "at": "2026-12-16T00:09:42.417Z",
+        "production_path": "server/modules/business/invoice-lifecycle.mjs and service-invoice-store.mjs",
+        "consumer": "existing mounted /api/desk/business invoice/payment route",
+        "scope": "Existing MVP connected flow; full browser/staging acceptance unverified. Extend canonical replay integrity; no new finance writer or post-MVP activation."
       }
     },
     {
@@ -1387,24 +1419,12 @@
       },
       "selected_canonical_implementation": "Reuse native local-time resolution; bounded recurrence/exception contract; reject fixed-UTC daily, month overflow and unchecked receipt sequence.",
       "assigned_agent": "IMP-5eb3f43f-4cde-428b-a650-59b830276baa",
-      "exclusive_claim": {
-        "agent": "IMP-5eb3f43f-4cde-428b-a650-59b830276baa",
-        "issue": 881,
-        "branch": "agent/imp-5eb3f43f/881-recurrence",
-        "paths": [
-          "tests/donors/recurrence-contract.test.mjs",
-          "tests/donors/support/recurrence-contract.mjs"
-        ],
-        "claimed_at_utc": "2026-12-15T23:45:49.137Z",
-        "expires_at_utc": "2026-12-16T02:45:49.137Z",
-        "pr": 890,
-        "head_sha": "16fe85cb96fda28951bc8431688a019e2f84a3a8"
-      },
+      "exclusive_claim": null,
       "issue": 881,
       "related_issues": [
         706
       ],
-      "status": "REVIEW",
+      "status": "MERGED",
       "selection": {
         "stage": "PROVISIONAL_A1",
         "priority": "high",
@@ -1430,6 +1450,32 @@
         "fabric": "Native exception; no verified release",
         "licence": "Independent behavioral implementation, no copied historical donor",
         "remaining": "Exact-head CI and review; #706/#630 version migration, durable receipts, transactional availability/permissions and owner-approved policies after #473 GO"
+      },
+      "lifecycle_state": "PREPARED",
+      "reconciliation": {
+        "at": "2026-12-16T00:09:42.417Z",
+        "pr": 890,
+        "merge": "5f2fb5d7e770c74a79b145566aabeba3b8224cf0",
+        "target": "server/modules/chatbot/bookings/local-time.ts, server/workforce/smart-tasks/schedule-slots.ts, canonical #706 agreement storage",
+        "consumer": "existing scheduling/booking, no recurring agreement consumer",
+        "blocker": "#473 GO; agreement persistence, exception policy, durable occurrence receipts and availability transaction",
+        "production_connected": false,
+        "activation": "NOT_ACTIVATED",
+        "reason": "Test-only paths; merged preparation does not establish operational integration",
+        "reviewed_head": "16fe85cb96fda28951bc8431688a019e2f84a3a8",
+        "prior_claim": {
+          "agent": "IMP-5eb3f43f-4cde-428b-a650-59b830276baa",
+          "issue": 881,
+          "branch": "agent/imp-5eb3f43f/881-recurrence",
+          "paths": [
+            "tests/donors/recurrence-contract.test.mjs",
+            "tests/donors/support/recurrence-contract.mjs"
+          ],
+          "claimed_at_utc": "2026-12-15T23:45:49.137Z",
+          "expires_at_utc": "2026-12-16T02:45:49.137Z",
+          "pr": 890,
+          "head_sha": "16fe85cb96fda28951bc8431688a019e2f84a3a8"
+        }
       }
     },
     {
@@ -1573,6 +1619,19 @@
         "fabric": "Native exception; no applicable verified release",
         "licence": "No donor copying; independent behavioral fixture",
         "remaining": "Exact-head CI, independent review, canonical provenance/transaction/approval and mounted acceptance after #473 GO"
+      },
+      "lifecycle_state": "PREPARED",
+      "reconciliation": {
+        "at": "2026-12-16T00:09:42.417Z",
+        "pr": 887,
+        "merge": null,
+        "target": "server/modules/business/invoice-lifecycle.mjs, service-invoice-store.mjs; #723/#684",
+        "consumer": "existing invoice workspace and Finance team; reference not connected",
+        "blocker": "#473 GO for V18/V19; #356/#337 provenance/approval; MVP receipt integrity slice under #684 separately",
+        "production_connected": false,
+        "activation": "NOT_ACTIVATED",
+        "reason": "Test-only paths; merged preparation does not establish operational integration",
+        "reviewed_head": "1f3cc1fdbb9c7b1d13b249a46883b934a12c3244"
       }
     },
     {
@@ -1645,6 +1704,19 @@
         "fabric": "Native exception; no applicable verified release",
         "licence": "No donor copying; independent behavioral fixture",
         "remaining": "Exact-head CI, independent review, canonical provenance/transaction/approval and mounted acceptance after #473 GO"
+      },
+      "lifecycle_state": "PREPARED",
+      "reconciliation": {
+        "at": "2026-12-16T00:09:42.417Z",
+        "pr": 887,
+        "merge": null,
+        "target": "server/modules/business/invoice-lifecycle.mjs, service-invoice-store.mjs; #723/#684",
+        "consumer": "existing invoice workspace and Finance team; reference not connected",
+        "blocker": "#473 GO for V18/V19; #356/#337 provenance/approval; MVP receipt integrity slice under #684 separately",
+        "production_connected": false,
+        "activation": "NOT_ACTIVATED",
+        "reason": "Test-only paths; merged preparation does not establish operational integration",
+        "reviewed_head": "1f3cc1fdbb9c7b1d13b249a46883b934a12c3244"
       }
     },
     {
@@ -1674,25 +1746,13 @@
       },
       "selected_canonical_implementation": "Bounded exact multi-line preparation; preserve native single-line calculator and #859.",
       "assigned_agent": "IMP-5eb3f43f-4cde-428b-a650-59b830276baa",
-      "exclusive_claim": {
-        "agent": "IMP-5eb3f43f-4cde-428b-a650-59b830276baa",
-        "issue": 876,
-        "branch": "agent/imp-5eb3f43f/876-multiline-money",
-        "paths": [
-          "tests/donors/multiline-money.test.mjs",
-          "tests/donors/support/multiline-money.mjs"
-        ],
-        "claimed_at_utc": "2026-12-15T23:13:30Z",
-        "expires_at_utc": "2026-12-16T02:13:30Z",
-        "pr": 885,
-        "head_sha": "a7325ca14bb4a5331dbd27cd9c554f3e65aae202"
-      },
+      "exclusive_claim": null,
       "issue": 876,
       "related_issues": [
         684,
         792
       ],
-      "status": "REVIEW",
+      "status": "MERGED",
       "selection": {
         "stage": "PROVISIONAL_A1",
         "priority": "high",
@@ -1718,6 +1778,32 @@
         "fabric": "Native exception; catalogue unreleased",
         "licence": "Independent behavioral reference; no donor source copied",
         "remaining": "CI, independent review; parent #792 approval, full mounted quote/invoice parity and #473 GO"
+      },
+      "lifecycle_state": "PREPARED",
+      "reconciliation": {
+        "at": "2026-12-16T00:09:42.417Z",
+        "pr": 885,
+        "merge": "7990de07f78a53b116bb5a6a2ce70da045acab27",
+        "target": "server/modules/business/service-pricing.mjs, quote-create-store.mjs; #792",
+        "consumer": "existing quote and invoice conversion, no multi-line consumer",
+        "blocker": "#473 GO; approved option/line-item schema and rounding/discount policy; #859 coordination",
+        "production_connected": false,
+        "activation": "NOT_ACTIVATED",
+        "reason": "Test-only paths; merged preparation does not establish operational integration",
+        "reviewed_head": "a7325ca14bb4a5331dbd27cd9c554f3e65aae202",
+        "prior_claim": {
+          "agent": "IMP-5eb3f43f-4cde-428b-a650-59b830276baa",
+          "issue": 876,
+          "branch": "agent/imp-5eb3f43f/876-multiline-money",
+          "paths": [
+            "tests/donors/multiline-money.test.mjs",
+            "tests/donors/support/multiline-money.mjs"
+          ],
+          "claimed_at_utc": "2026-12-15T23:13:30Z",
+          "expires_at_utc": "2026-12-16T02:13:30Z",
+          "pr": 885,
+          "head_sha": "a7325ca14bb4a5331dbd27cd9c554f3e65aae202"
+        }
       }
     },
     {
