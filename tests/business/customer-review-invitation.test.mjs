@@ -88,7 +88,7 @@ test('production persistence reads share a pinned tenant connection', async () =
   const co='11111111-1111-4111-8111-111111111111';
   const queries=[];
   const pool={connect:async()=>{throw Error('nested pool checkout')}};
-  const run=async(companyId,work)=>{assert.equal(companyId,co);return work({query:async(sql,params)=>{assert.equal(params[0],co);queries.push(sql);return {rows:[]}}})};
+  const run=async(companyId,work)=>{assert.equal(companyId,co);return work({query:async(sql,params)=>{assert.equal(params[0],co);queries.push(sql);return {rows:[]};}});};
   assert.deepEqual(await createPostgresConsentPersistence({pool,run}).load(co,'email','test@example.com'),[]);
   assert.deepEqual(await createPostgresSuppressionPersistence({pool,run}).load(co),{suppressions:[],softBounces:[]});
   assert.deepEqual(await createCompanySettingsStore({pool,run}).getQuietHours(co),{ok:true,settings:null});
