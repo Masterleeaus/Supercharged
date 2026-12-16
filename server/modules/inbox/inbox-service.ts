@@ -357,6 +357,7 @@ export function createInboxService(deps: InboxServiceDeps): InboxService {
     async listMessages(companyId, threadId) {
       const co = requireCompanyId(companyId);
       const thread = await loadThread(co, assertId(threadId, 'threadId'));
+      if (thread.companyId !== co || thread.id !== threadId) throw new InboxError('Thread scope mismatch', 'forbidden');
       const messages = await store.listMessages(co, threadId);
       return messages.map(message => {
         if (message.companyId !== co || message.threadId !== thread.id) throw new InboxError('Message scope mismatch', 'forbidden');
