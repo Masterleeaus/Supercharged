@@ -6,6 +6,8 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { apiRequest } from "@/lib/queryClient";
+import { AuthStorage } from "@/lib/auth-storage";
+import { checkedWorkspaceAuthorization, workspaceActorId } from "@/lib/workspace-company-request";
 import {
   customerPath, customerSearchPath, customersPath, propertiesPath, scopedRows,
   customerFields, propertyFields, customerPayload, propertyPayload, emptyCustomer, emptyProperty, canRemoveCustomer,
@@ -77,16 +79,48 @@ type RebookingAssessment = {
   truncated: boolean; sendAuthorized: false;
   opportunities: Array<{ serviceId: string; serviceName: string; lastCompletedJobId: string; lastCompletedAt: string | null; status: RebookingStatus }>;
 };
-function RebookingSection({ companyId, clientId }: { companyId: string; clientId: string }) {
+function RebookingProposal({companyId,clientId,actorId,inactiveDays,item}: {
+  companyId:string;clientId:string;actorId:string;inactiveDays:number;item:RebookingAssessment["opportunities"][number];
+}) {
+  const [email,setEmail]=useState("");
+  const [contactConfirmed,setContactConfirmed]=useState(false);
+  const [holdConfirmed,setHoldConfirmed]=useState(false);
+  const proposal=useMutation({
+    retry:false,
+    mutationFn:async()=>{
+      checkedWorkspaceAuthorization(AuthStorage.getAuthHeader(),companyId,actorId);
+      if(!contactConfirmed||!holdConfirmed||!email.trim()||item.status!=="due_for_review")throw new Error("Verify contact and refresh the assessment.");
+      const response=await apiRequest("POST",customerPath(clientId)+"/jobs/"+encodeURIComponent(item.lastCompletedJobId)+"/rebooking-proposal",
+        {serviceId:item.serviceId,inactiveDays,email:email.trim(),confirmedContact:true,confirmedNoContactHold:true},{expectedCompanyId:companyId,expectedActorId:actorId});
+      const {data}=await response.json() as {data:{companyId:string;clientId:string;jobId:string;serviceId:string;approvalId:string;approvalStatus:string;replayed:boolean;sendAuthorized:false}};
+      checkedWorkspaceAuthorization(AuthStorage.getAuthHeader(),companyId,actorId);
+      if(!data||data.companyId!==companyId||data.clientId!==clientId||data.jobId!==item.lastCompletedJobId||data.serviceId!==item.serviceId||
+        typeof data.approvalId!=="string"||!data.approvalId||!["pending","approved","rejected","expired","revoked"].includes(data.approvalStatus)||
+        typeof data.replayed!=="boolean"||data.sendAuthorized!==false)throw new Error("Approval response changed.");
+      return data;
+    },
+  });
+  return <div className="space-y-2 border-t pt-2">
+    <Label className="grid gap-2">Verified customer email<Input type="email" value={email} onChange={e=>{setEmail(e.target.value);setContactConfirmed(false);setHoldConfirmed(false);proposal.reset();}} disabled={proposal.isPending}/></Label>
+    <label className="flex items-start gap-2 text-sm"><input type="checkbox" checked={contactConfirmed} disabled={proposal.isPending} onChange={e=>setContactConfirmed(e.target.checked)}/>I have verified this email belongs to this customer.</label>
+    <label className="flex items-start gap-2 text-sm"><input type="checkbox" checked={holdConfirmed} disabled={proposal.isPending} onChange={e=>setHoldConfirmed(e.target.checked)}/>I have checked for other contact restrictions or active human takeover.</label>
+    <Button type="button" size="sm" variant="outline" disabled={proposal.isPending||!email.trim()||!contactConfirmed||!holdConfirmed} onClick={()=>proposal.mutate()}>{proposal.isPending?"Recording…":"Request rebooking approval"}</Button>
+    <ErrorNotice error={proposal.error}/>
+    {proposal.isSuccess&&<p role="status" className="text-sm break-all">{proposal.data.replayed?"Existing proposal recovered":"Proposal recorded"} · {proposal.data.approvalStatus} · Approval {proposal.data.approvalId}. Not sent.</p>}
+  </div>;
+}
+
+function RebookingSection({ companyId, clientId, actorId }: { companyId: string; clientId: string; actorId: string }) {
   const [interval, setInterval] = useState("90");
   const days = Number(interval);
   const valid = /^[1-9][0-9]{0,3}$/.test(interval) && days <= 3650;
   const assessment = useQuery({
-    queryKey: ["customer-rebooking", companyId, clientId, interval], enabled: false, retry: false, gcTime: 0,
+    queryKey: ["customer-rebooking", companyId, actorId, clientId, interval], enabled: false, retry: false, gcTime: 0,
     queryFn: async (): Promise<RebookingAssessment> => {
       if (!valid) throw new Error("Choose an interval of 1 to 3650 days");
-      const response = await apiRequest("GET", customerPath(clientId) + "/rebooking-opportunities?inactiveDays=" + days, undefined, { expectedCompanyId: companyId });
+      const response = await apiRequest("GET", customerPath(clientId) + "/rebooking-opportunities?inactiveDays=" + days, undefined, { expectedCompanyId: companyId, expectedActorId: actorId });
       const { data } = await response.json() as { data: RebookingAssessment };
+      checkedWorkspaceAuthorization(AuthStorage.getAuthHeader(),companyId,actorId);
       if (!data || data.companyId !== companyId || data.clientId !== clientId || data.inactiveDays !== days || data.sendAuthorized !== false || !Array.isArray(data.opportunities)) throw new Error("Customer changed. Reload the workspace.");
       return data;
     },
@@ -105,21 +139,21 @@ function RebookingSection({ companyId, clientId }: { companyId: string; clientId
         <p className="font-medium break-words">{item.serviceName}</p>
         <p className="text-sm">Last completed: {item.lastCompletedAt ? new Date(item.lastCompletedAt).toLocaleDateString() : "Unknown"}</p>
         <p className="text-sm">{rebookingLabels[item.status] ?? "Needs review"}</p>
-        {item.status === "due_for_review" && <p className="text-sm text-muted-foreground">Check current consent, complaints, recovery and contact restrictions before preparing an approved follow-up.</p>}
+        {item.status === "due_for_review" && <RebookingProposal key={`${actorId}:${item.serviceId}:${item.lastCompletedJobId}:${days}:${assessment.data.assessedAt}`} companyId={companyId} clientId={clientId} actorId={actorId} inactiveDays={days} item={item} />}
       </article>)}
       {assessment.data.truncated && <p role="status" className="text-sm">Showing the first 100 services; more may exist.</p>}
-      <p className="text-xs text-muted-foreground">Internal assessment only. Nothing has been sent, scheduled or approved.</p>
+      <p className="text-xs text-muted-foreground">Internal assessment and approval proposals only. No customer message is sent here.</p>
     </>}
   </Section>;
 }
-function Directory({ companyId, role }: { companyId: string; role: string | null }) {
+function Directory({ companyId, role, actorId }: { companyId: string; role: string | null; actorId: string }) {
   const queryClient = useQueryClient();
   const [search, setSearch] = useState("");
   const [selected, setSelected] = useState<string | null>(null);
   const [customerEditor, setCustomerEditor] = useState<"new" | "edit" | null>(null);
   const [propertyEditor, setPropertyEditor] = useState<"new" | Property | null>(null);
   const [confirm, setConfirm] = useState<{ label: string; change: Change } | null>(null);
-  const key = ["customer-directory", companyId] as const;
+  const key = ["customer-directory", companyId, actorId] as const;
   const list = useQuery({ queryKey: [...key, "list", search], queryFn: async () => scopedRows((await read<{ data: Customer[] }>(customerSearchPath(search))).data, companyId), retry: false });
   const detail = useQuery({
     queryKey: [...key, "detail", selected], enabled: selected !== null, retry: false,
@@ -179,7 +213,7 @@ function Directory({ companyId, role }: { companyId: string; role: string | null
             <div className="flex flex-wrap gap-2"><Button variant="outline" disabled={busy} onClick={() => setCustomerEditor("edit")}>Edit customer</Button>
             {canRemoveCustomer(role) && <Button variant="outline" disabled={busy} onClick={() => remove(current.name, { method: "DELETE", path: customerPath(current.id), after: () => setSelected(null) })}>Delete customer</Button>}</div></>}
         </Section>
-        {canRemoveCustomer(role) && current.rebookingEnabled === true && <RebookingSection key={current.id} companyId={companyId} clientId={current.id} />}
+        {canRemoveCustomer(role) && current.rebookingEnabled === true && <RebookingSection key={current.id+":"+actorId} companyId={companyId} clientId={current.id} actorId={actorId} />}
         <Section title="Service properties">
           <Button disabled={busy} onClick={() => setPropertyEditor("new")}>Add property</Button>
           {propertyEditor && <PropertyForm key={propertyEditor === "new" ? "new" : propertyEditor.id} initial={propertyEditor === "new" ? emptyProperty() : propertyFields(propertyEditor)} busy={busy} save={fields => run({ method: propertyEditor === "new" ? "POST" : "PATCH", path: propertiesPath(current.id, propertyEditor === "new" ? undefined : propertyEditor.id), body: propertyPayload(fields) })} cancel={() => setPropertyEditor(null)} />}
@@ -203,5 +237,7 @@ export default function CustomersPage() {
   if (companies.isError) return <div className="space-y-3"><ErrorNotice error={companies.error} /><Button onClick={() => void companies.refetch()}>Try again</Button></div>;
   const active = companies.data?.companies.find(c => c.id === companies.data?.activeCompanyId);
   if (!active || !["owner","admin","member"].includes(active.role ?? "")) return <p role="alert">Select a company with an active membership to manage customers.</p>;
-  return <Directory key={active.id} companyId={active.id} role={active.role} />;
+  let actorId:string;
+  try{actorId=workspaceActorId(AuthStorage.getAuthHeader(),active.id);}catch(error){return <ErrorNotice error={error}/>;}
+  return <Directory key={active.id+":"+actorId} companyId={active.id} role={active.role} actorId={actorId} />;
 }
