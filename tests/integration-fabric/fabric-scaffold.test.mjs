@@ -37,6 +37,11 @@ test('real ZIP scanner and language module generate deterministic source-bound d
   assert.equal(inventoryReport.activationAllowed, false);
   assert.deepEqual(read(out, 'inventory.json'), inventoryReport.inventory);
   assert.equal(inventoryReport.inventory.files.length, 3);
+  const hostMap = read(out, 'host-dependency-map.json');
+  assert.equal(hostMap.status, 'manifest-review-required');
+  assert.equal(hostMap.dependencyClosureVerified, false);
+  assert.equal(hostMap.activationAllowed, false);
+  assert.equal(hostMap.registrySha256, createHash('sha256').update(readFileSync(join(root, 'docs/donors/CAPABILITY_REGISTRY.json'))).digest('hex'));
   const language = read(out, 'language-report.json');
   assert.equal(language.activationAllowed, false);
   assert.deepEqual(language.candidates[0].sources, plan.adapters[0].sources.map(item => item.path));
