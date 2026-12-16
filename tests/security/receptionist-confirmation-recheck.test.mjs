@@ -16,6 +16,7 @@ function world(change = 'none') {
   const guard = createReplayGuard({ now: () => now * 1000, windowMs: 300000, maxEntries: 10 });
   const handoffs = createInMemoryHandoffStore();
   const counts = { bookings: 0, sends: 0, checks: 0, blocks: 0 };
+  const audit = [], sent = [];
   const deps = {
     telephony: { guard, secretFor: () => secret },
     mode: async () => 'connected',
@@ -31,8 +32,7 @@ function world(change = 'none') {
       },
       async recordBlock(input, reason) {
         counts.blocks++;
-        assert.equal(input.companyId, company);
-        assert.equal(reason, 'opted_out');
+        audit.push({ input, reason });
         if (change === 'audit-failed') throw new Error('audit unavailable');
       },
     },
@@ -47,11 +47,10 @@ function world(change = 'none') {
     rules: { handoffs, suppression: {} },
     async notify(message) {
       counts.sends++;
-      assert.equal(message.companyId, company);
-      assert.equal(message.idempotencyKey, 'booking-confirmation|' + company + '|booking-1');
+      sent.push(message);
     },
   };
-  return { request, deps, counts };
+  return { request, deps, counts, audit, sent };
 }
 
 for (const change of ['opt-out', 'audit-failed', 'check-failed', 'handoff', 'handoff-check-failed', 'none']) {
@@ -61,6 +60,11 @@ for (const change of ['opt-out', 'audit-failed', 'check-failed', 'handoff', 'han
     assert.equal(w.counts.checks, 2);
     assert.equal(w.counts.sends, change === 'none' ? 1 : 0);
     assert.equal(w.counts.blocks, ['opt-out', 'audit-failed'].includes(change) ? 1 : 0);
+    if (w.audit.length) assert.deepEqual(w.audit, [{ input: { companyId: company, channel: 'sms', surface: 'inbox', actorId: 'receptionist' }, reason: 'opted_out' }]);
+    if (change === 'none') {
+      assert.equal(w.sent[0].companyId, company);
+      assert.equal(w.sent[0].idempotencyKey, 'booking-confirmation|' + company + '|booking-1');
+    }
     assert.deepEqual(await runReceptionistBooking(w.request, w.deps), { status: 'stopped', reason: 'replay', retryable: false });
     assert.equal(w.counts.bookings, 1);
   });
