@@ -456,6 +456,20 @@
       "when": 1797250011000,
       "tag": "0067_team_approval_authority",
       "breakpoints": true
+    },
+    {
+      "idx": 65,
+      "version": "7",
+      "when": 1797250012000,
+      "tag": "0064_job_cost_assessments",
+      "breakpoints": true
+    },
+    {
+      "idx": 66,
+      "version": "7",
+      "when": 1797250013000,
+      "tag": "0065_multiline_quotes",
+      "breakpoints": true
     }
   ]
 }

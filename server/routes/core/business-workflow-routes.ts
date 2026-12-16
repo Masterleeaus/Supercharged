@@ -10,9 +10,11 @@ import { listServices, createService, replaceService } from "../../modules/busin
 import { suggestStarter } from "../../modules/business/onboarding-starter.mjs";
 import { planQuoteTransition } from "../../modules/business/quote-lifecycle.mjs";
 import { createCatalogueQuote, quoteProjection } from "../../modules/business/quote-create-store.mjs";
+import { createMultilineQuote } from "../../modules/business/multiline-quote-store.mjs";
 import { bindBookingCustomer, createQuoteForBooking, createJobWithBookingVisit, lockQuoteForTransition } from "../../modules/business/booking-quote-store.mjs";
 import { createJobVisit, assignJobVisit, changeJobVisit, changeWorkOrder, getJobVisitPage } from "../../modules/business/job-visit-store.mjs";
 import { createServiceInvoice, changeServiceInvoice, recordServicePayment } from "../../modules/business/service-invoice-store.mjs";
+import { getJobFinancialSummary, saveJobCosts } from "../../modules/business/job-financial-summary.mjs";
 
 const uuid = z.string().uuid();
 const money = z.number().int().min(0).max(2147483647);
@@ -89,6 +91,15 @@ export function registerBusinessWorkflowRoutes(app: Express): void {
     creationKey:z.string().regex(/^[A-Za-z0-9_-]{1,128}$/).refine(v=>!v.startsWith("booking_")),
     notes:z.string().max(4000).nullable().optional(),expiresAt:date.nullable().optional(),
   }).strict()),(c,co,i)=>createCatalogueQuote(c,co,i),"business.quote.create",data=>data.quote.id,data=>data.created !== false);
+  // Financial extension remains disabled until explicitly activated.
+  if(process.env.MULTILINE_QUOTES_ENABLED==="true"){
+    const bps = z.number().int().min(0).max(10000);
+    register("post","/quotes/multiline",input(empty,z.object({
+      clientId:uuid,propertyId:uuid.nullable().optional(),creationKey:z.string().regex(/^[A-Za-z0-9_-]{1,128}$/).refine(v=>!v.startsWith("booking_")),
+      notes:z.string().max(4000).nullable().optional(),expiresAt:date.nullable().optional(),discountBps:bps,
+      lines:z.array(z.object({id:uuid,serviceId:uuid,durationMinutes:z.number().int().min(5).max(480),quantity:z.number().int().min(1).max(1000000),discountBps:bps,taxBps:bps}).strict()).min(1).max(200),
+    }).strict()),(c,co,i)=>createMultilineQuote(c,co,i),"business.quote.create",data=>data.quote.id,data=>data.created !== false);
+  }
   const bookingId = z.object({bookingId:z.string().regex(/^[A-Za-z0-9._:-]{1,128}$/)}).strict();
   const binding = input(bookingId,z.object({clientId:uuid,propertyId:uuid.nullable().optional(),verified:z.literal(true)}).strict());
   register("post","/bookings/:bookingId/customer-binding",req=>({...binding(req),actor:req.user.id}),
@@ -109,6 +120,19 @@ export function registerBusinessWorkflowRoutes(app: Express): void {
   },"business.quote.transition");
   register("post","/quotes/:quoteId/job",input(quoteId,z.object({title:z.string().trim().min(1).max(200)}).strict()),(c,co,i)=>createJobWithBookingVisit(c,co,i.quoteId,i.title),"business.job.create",data=>data.id,data=>data.created !== false);
   register("get","/jobs",input(empty),async(c,co)=>(await c.query('SELECT '+jobColumns+' FROM work_orders WHERE company_id=$1 ORDER BY updated_at DESC,id DESC LIMIT 100',[co])).rows);
+  // Optional financial package activation is explicit; keep default MVP routes unchanged.
+  if(process.env.JOB_COST_ASSESSMENTS_ENABLED==="true"){
+    const costBucket=z.object({labour:money.nullable(),materials:money.nullable(),equipment:money.nullable(),transport:money.nullable(),overhead:money.nullable(),other:money.nullable()}).strict();
+    register("get","/jobs/:jobId/financial-summary",req=>({...checked(jobId,req.params),...checked(empty,req.query)}),(c,co,i)=>getJobFinancialSummary(c,co,i.jobId));
+    register("put","/jobs/:jobId/financial-summary",input(jobId,z.object({
+      currency:z.string().regex(/^[A-Z]{3}$/),expectedVersion:z.number().int().min(0).max(2147483646),
+      estimated:costBucket,actual:costBucket,
+    }).strict()),async(c,co,{jobId,...fields})=>{
+      const result=await saveJobCosts(c,co,jobId,fields);
+      if(result?.conflict)throw new BusinessHttpError(409,"Job costs changed. Reload and reconcile before saving.");
+      return result;
+    },"business.job.cost_assessment",data=>data.jobId);
+  }
   register("patch","/jobs/:jobId/status",input(jobId,z.object({status:jobStatus}).strict()),(c,co,i)=>changeWorkOrder(c,co,i.jobId,i.status),"business.job.transition");
   register("get","/jobs/:jobId/visits",input(jobId),async(c,co,i)=>(await c.query('SELECT '+visitColumns+' FROM visits WHERE company_id=$1 AND work_order_id=$2 ORDER BY scheduled_start,id LIMIT 100',[co,i.jobId])).rows);
   register("get","/jobs/:jobId/visit-page",req=>({...checked(jobId,req.params),...checked(z.object({

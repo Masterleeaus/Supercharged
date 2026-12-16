@@ -8,7 +8,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { customerPath, customerSearchPath, propertiesPath, scopedRows, canRemoveCustomer, type Customer, type Property } from "@/lib/customer-directory";
 import { servicesPath, rateText, type Service } from "@/lib/business-service-form";
-import { quotesPath, quotePath, emptyQuote, quotePayload, quoteActions, jobTitle, quoteMoney, type Quote, type QuoteFields, type QuoteRequest, type QuoteStatus } from "@/lib/business-quote-form";
+import { quotesPath, multilineQuotesPath, quotePath, emptyQuote, quotePayload, multilineQuotePayload, quoteActions, jobTitle, quoteMoney, type Quote, type QuoteFields, type QuoteLineFields, type QuoteRequest, type QuoteStatus } from "@/lib/business-quote-form";
 
 type CompanyList = { activeCompanyId: string | null; companies: Array<{ id: string; name: string | null; role: string | null }> };
 type Operation = { kind: "create"; request: QuoteRequest } | { kind: "status"; id: string; status: Exclude<QuoteStatus,"draft"> } | { kind: "job"; id: string; title: string };
@@ -19,6 +19,11 @@ const canonicalLookup = { staleTime: 0, refetchOnMount: "always", refetchOnWindo
 const actionLabels = { sent: "Record as sent", approved: "Record approval", declined: "Record decline", expired: "Mark expired" } as const;
 function QuoteForm({ companyId, submit, pending, busy, retry, discard }: { companyId: string; submit: (request: QuoteRequest) => void; pending: QuoteRequest | null; busy: boolean; retry: () => void; discard: () => void }) {
   const [fields,setFields]=useState(emptyQuote);
+  const [multi,setMulti]=useState(false);
+  const newLine=():QuoteLineFields=>({id:crypto.randomUUID(),serviceId:"",duration:"",quantity:"1",discountPercent:"0",taxPercent:"0"});
+  const [lines,setLines]=useState<QuoteLineFields[]>(()=>[newLine()]);
+  const [quoteDiscount,setQuoteDiscount]=useState("0");
+  const editLine=(id:string,patch:Partial<QuoteLineFields>)=>setLines(prev=>prev.map(l=>l.id===id?{...l,...patch}:l));
   const [search,setSearch]=useState("");
   const [chosenCustomer,setChosenCustomer]=useState<Customer|null>(null);
   const [error,setError]=useState<Error|null>(null);
@@ -31,6 +36,8 @@ function QuoteForm({ companyId, submit, pending, busy, retry, discard }: { compa
   },retry:false});
   const services=useQuery({...canonicalLookup,queryKey:["quote-services",companyId],queryFn:async()=>scopedRows((await read<{data:Service[]}>(servicesPath)).data,companyId).filter(s=>s.active),retry:false});
   const selectedService=services.data?.find(s=>s.id===fields.serviceId);
+  const selectedLines=lines.map(l=>services.data?.find(s=>s.id===l.serviceId));
+  const multiReady=selectedLines.every(Boolean)&&new Set(selectedLines.map(s=>s?.currency)).size===1;
   const lookupPending=customers.isFetching||services.isFetching||(!!fields.clientId&&properties.isFetching);
   const lookupFailed=customers.isError||services.isError||properties.isError;
   const edit=(key:keyof QuoteFields,value:string)=>setFields(prev=>({...prev,[key]:value}));
@@ -38,8 +45,8 @@ function QuoteForm({ companyId, submit, pending, busy, retry, discard }: { compa
     event.preventDefault();setError(null);
     if(busy||pending||lookupPending||lookupFailed)return;
     try {
-      if(!chosenCustomer || chosenCustomer.id!==fields.clientId || !selectedService || (fields.propertyId && !properties.data?.some(p=>p.id===fields.propertyId)))throw new Error("Select records from the current company.");
-      submit(quotePayload(fields,creationKey));
+      if(!chosenCustomer || chosenCustomer.id!==fields.clientId || (multi?!multiReady:!selectedService) || (fields.propertyId && !properties.data?.some(p=>p.id===fields.propertyId)))throw new Error("Select records from the current company.");
+      submit(multi?multilineQuotePayload(fields,lines,quoteDiscount,creationKey):quotePayload(fields,creationKey));
     } catch(e) { setError(e instanceof Error?e:new Error("Invalid quote")); }
   };
   return <form onSubmit={save} className="space-y-4">
@@ -54,31 +61,49 @@ function QuoteForm({ companyId, submit, pending, busy, retry, discard }: { compa
       <ErrorNotice error={properties.error}/>
       <Label className="grid gap-2">Service property (optional)<select className={selectStyle} value={fields.propertyId} disabled={!fields.clientId||properties.isFetching} onChange={e=>edit("propertyId",e.target.value)}><option value="">No property</option>{(properties.data??[]).map(p=><option key={p.id} value={p.id}>{p.name?p.name+" — ":""}{p.address}</option>)}</select></Label>
       <ErrorNotice error={services.error}/>
+      {import.meta.env.VITE_MULTILINE_QUOTES_ENABLED==="true"&&<label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={multi} onChange={e=>setMulti(e.target.checked)}/>Multiple service lines and discounts</label>}
+      {!multi?<>
       <Label className="grid gap-2">Service<select className={selectStyle} required value={fields.serviceId} onChange={e=>{const service=services.data?.find(s=>s.id===e.target.value);setFields(p=>({...p,serviceId:service?.id??"",duration:service?String(service.durationMinutes):""}));}}><option value="">Select active service</option>{(services.data??[]).map(s=><option key={s.id} value={s.id}>{s.name} — {s.currency} {rateText(s.rateCents)}{s.pricingMode==="hourly"?"/hr":" fixed"}</option>)}</select></Label>
       <div className="grid gap-4 sm:grid-cols-2">
         <Label className="grid gap-2">Duration (minutes)<Input className="h-11" type="number" min={5} max={480} step={1} required value={fields.duration} onChange={e=>edit("duration",e.target.value)}/></Label>
         <Label className="grid gap-2">Tax percentage (enter 0 if none)<Input className="h-11" inputMode="decimal" required placeholder="0" value={fields.taxPercent} onChange={e=>edit("taxPercent",e.target.value)}/></Label>
       </div>
+</>:<div className="space-y-3">
+        {lines.map((line,index)=><div key={line.id} className="space-y-3 rounded border p-3">
+          <div className="flex items-center justify-between"><span className="font-medium">Line {index+1}</span><Button type="button" variant="outline" disabled={lines.length===1} onClick={()=>setLines(prev=>prev.filter(l=>l.id!==line.id))}>Remove</Button></div>
+          <Label className="grid gap-2">Service<select className={selectStyle} required value={line.serviceId} onChange={e=>{const service=services.data?.find(s=>s.id===e.target.value);editLine(line.id,{serviceId:service?.id??"",duration:service?String(service.durationMinutes):""});}}><option value="">Select active service</option>{(services.data??[]).map(s=><option key={s.id} value={s.id}>{s.name} — {s.currency} {rateText(s.rateCents)}{s.pricingMode==="hourly"?"/hr":" fixed"}</option>)}</select></Label>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <Label className="grid gap-2">Duration (minutes)<Input type="number" min={5} max={480} step={1} required value={line.duration} onChange={e=>editLine(line.id,{duration:e.target.value})}/></Label>
+            <Label className="grid gap-2">Quantity<Input type="number" min={1} max={1000000} step={1} required value={line.quantity} onChange={e=>editLine(line.id,{quantity:e.target.value})}/></Label>
+            <Label className="grid gap-2">Line discount %<Input required inputMode="decimal" value={line.discountPercent} onChange={e=>editLine(line.id,{discountPercent:e.target.value})}/></Label>
+            <Label className="grid gap-2">Tax % (exclusive)<Input required inputMode="decimal" value={line.taxPercent} onChange={e=>editLine(line.id,{taxPercent:e.target.value})}/></Label>
+          </div>
+        </div>)}
+        <Button type="button" variant="outline" disabled={lines.length>=200} onClick={()=>setLines(prev=>[...prev,newLine()])}>Add service line</Button>
+        <Label className="grid gap-2">Additional quote-wide discount %<Input required inputMode="decimal" value={quoteDiscount} onChange={e=>setQuoteDiscount(e.target.value)}/></Label>
+        <p className="text-sm text-muted-foreground">All lines must use the same currency. The server allocates quote discounts across lines before calculating tax.</p>
+      </div>}
       <Label className="grid gap-2">Expiry (optional, local time)<Input className="h-11" type="datetime-local" value={fields.expiresAt} onChange={e=>edit("expiresAt",e.target.value)}/></Label>
       <Label className="grid gap-2">Quote notes<Textarea maxLength={4000} value={fields.notes} onChange={e=>edit("notes",e.target.value)}/></Label>
       <p className="text-sm text-muted-foreground">The server calculates the final amounts using the active catalogue price at creation and locks that snapshot. No quote is sent automatically.</p>
     </fieldset>
     <ErrorNotice error={error}/>
     {pending ? <div className="space-y-3 rounded border p-3"><p className="text-sm">A creation attempt is pending or its result is uncertain. Retry the exact same request to avoid creating a duplicate. Check the saved quote list before discarding it.</p><div className="flex flex-wrap gap-2"><Button type="button" disabled={busy} onClick={retry}>{busy?"Saving…":"Retry same quote"}</Button><Button type="button" variant="outline" disabled={busy} onClick={discard}>Check list and discard attempt</Button></div></div>
-      : <Button type="submit" disabled={busy||lookupPending||lookupFailed||!chosenCustomer||!selectedService}>Create draft quote</Button>}
+      : <Button type="submit" disabled={busy||lookupPending||lookupFailed||!chosenCustomer||(multi?!multiReady:!selectedService)}>Create draft quote</Button>}
   </form>;
 }
 function QuoteDetails({ quote, busy, perform }: { quote: Quote; busy: boolean; perform: (op: Operation) => void }) {
-  const [title,setTitle]=useState(quote.serviceName??"");
+  const [title,setTitle]=useState(quote.serviceName??quote.multilineSnapshot?.lines.map(l=>l.serviceName).join(", ").slice(0,200)??"");
   const [confirm,setConfirm]=useState<Exclude<QuoteStatus,"draft">|null>(null);
   const [error,setError]=useState<Error|null>(null);
   const amount=(cents:number)=>quoteMoney(cents,quote.currency);
   const customer=useQuery({...canonicalLookup,queryKey:["quote-customer-detail",quote.companyId,quote.clientId],queryFn:async()=>{const q=scopedRows([(await read<{data:Customer}>(customerPath(quote.clientId))).data],quote.companyId)[0];if(q.id!==quote.clientId)throw new Error("Customer changed unexpectedly.");return q;},retry:false});
   return <Card className="space-y-4 p-4 md:p-6">
-    <div className="flex flex-wrap justify-between gap-2"><h2 className="text-lg font-semibold">{quote.serviceName??"Existing quote"}</h2><span className="capitalize">{quote.status}</span></div>
+    <div className="flex flex-wrap justify-between gap-2"><h2 className="text-lg font-semibold">{quote.serviceName??(quote.multilineSnapshot?"Multi-service quote":"Existing quote")}</h2><span className="capitalize">{quote.status}</span></div>
     <p className="text-sm">{customer.isSuccess ? customer.data.name : "Customer "+quote.clientId}</p><ErrorNotice error={customer.error}/>
     <p className="text-xs break-all text-muted-foreground">Quote {quote.id}</p>
     <dl className="grid grid-cols-2 gap-2 text-sm"><dt>Subtotal</dt><dd className="text-right">{amount(quote.subtotalCents)}</dd><dt>Tax</dt><dd className="text-right">{amount(quote.taxCents)}</dd><dt className="font-semibold">Total</dt><dd className="text-right font-semibold">{amount(quote.totalCents)}</dd></dl>
+    {quote.multilineSnapshot&&<div className="space-y-2"><h3 className="font-medium">Saved service lines</h3>{quote.multilineSnapshot.lines.map(l=><div key={l.id} className="rounded border p-3 text-sm"><div className="flex justify-between gap-2"><span>{l.quantity} × {l.serviceName}</span><strong>{amount(l.totalMinor)}</strong></div><p>{l.durationMinutes} minutes per unit · Tax {amount(l.taxMinor)}</p><p>Discounts {amount(l.lineDiscountMinor+l.quoteDiscountMinor)}</p></div>)}</div>}
     {quote.serviceVersion!==null&&<p className="text-sm text-muted-foreground">Immutable catalogue version {quote.serviceVersion} · {quote.durationMinutes} minutes</p>}
     {quote.expiresAt&&<p className="text-sm">Expires: {new Date(quote.expiresAt).toLocaleString()}</p>}
     {quote.notes&&<p className="whitespace-pre-wrap break-words text-sm">{quote.notes}</p>}
@@ -97,7 +122,7 @@ function Workspace({companyId}:{companyId:string}) {
   const mutation=useMutation({
     mutationFn:async(op:Operation)=>{
       if(op.kind==="create"){
-        const body=await(await apiRequest("POST",quotesPath,op.request,{expectedCompanyId:companyId})).json() as {data:{quote:Quote;created:boolean}};
+        const body=await(await apiRequest("POST","lines" in op.request?multilineQuotesPath:quotesPath,op.request,{expectedCompanyId:companyId})).json() as {data:{quote:Quote;created:boolean}};
         return scopedRows([body.data.quote],companyId)[0].id;
       }
       if(op.kind==="status"){
@@ -123,7 +148,7 @@ function Workspace({companyId}:{companyId:string}) {
           <Label className="grid gap-2">Status<select className={selectStyle} value={filter} onChange={e=>setFilter(e.target.value as typeof filter)}>{["all","draft","sent","approved","declined","expired"].map(s=><option key={s} value={s}>{s}</option>)}</select></Label>
           {list.isLoading&&<p role="status">Loading quotes…</p>}<ErrorNotice error={list.error}/>{list.isError&&<Button variant="outline" onClick={()=>void list.refetch()}>Try again</Button>}
           {list.isSuccess&&rows.length===0&&<p className="text-sm text-muted-foreground">No matching quotes.</p>}
-          {rows.map(q=><button type="button" disabled={mutation.isPending} className="block w-full rounded border p-3 text-left hover:bg-muted" aria-pressed={selected===q.id} key={q.id} onClick={()=>setSelected(q.id)}><span className="block font-medium">{q.serviceName??"Existing quote"} · {q.status}</span><span className="block text-sm">{quoteMoney(q.totalCents,q.currency)}</span><span className="block text-xs break-all text-muted-foreground">{q.id}</span></button>)}
+          {rows.map(q=><button type="button" disabled={mutation.isPending} className="block w-full rounded border p-3 text-left hover:bg-muted" aria-pressed={selected===q.id} key={q.id} onClick={()=>setSelected(q.id)}><span className="block font-medium">{q.serviceName??(q.multilineSnapshot?"Multi-service quote":"Existing quote")} · {q.status}</span><span className="block text-sm">{quoteMoney(q.totalCents,q.currency)}</span><span className="block text-xs break-all text-muted-foreground">{q.id}</span></button>)}
           {list.isSuccess&&list.data.length===100&&<p className="text-xs text-muted-foreground">Showing the 100 most recently updated quotes.</p>}
         </Card>
         {current&&<QuoteDetails key={current.id+":"+current.status} quote={current} busy={mutation.isPending||pending!==null} perform={op=>mutation.mutate(op)}/>}

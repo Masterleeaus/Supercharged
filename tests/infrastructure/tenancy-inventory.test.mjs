@@ -50,7 +50,7 @@ const extensionTables = [...extension
 // with company_id NOT NULL (or as the primary key, which implies NOT NULL). 0017 adds user_company_memberships (issue #130).
 // Those migrations cover them directly: they are not in any archived draft, and they need no
 // backfill because they are new. Only tables whose CREATE block has that column count.
-const ownMigrations = ['migrations/0014_workforce_tool_tables.sql', 'migrations/0015_company_quiet_hours.sql', 'migrations/0017_user_company_memberships.sql', 'migrations/0046_business_services.sql', 'migrations/0048_service_invoices.sql']
+const ownMigrations = ['migrations/0014_workforce_tool_tables.sql', 'migrations/0015_company_quiet_hours.sql', 'migrations/0017_user_company_memberships.sql', 'migrations/0046_business_services.sql', 'migrations/0048_service_invoices.sql', 'migrations/0064_job_cost_assessments.sql']
   .map((rel) => read(rel))
   .join('\n');
 const ownMigrationTables = [...ownMigrations.matchAll(/CREATE TABLE IF NOT EXISTS (?:public\.)?(\w+) \(([\s\S]*?)\n\);/g)]
@@ -84,6 +84,18 @@ test('service invoices and payment receipts have active tenant migration coverag
   assert.match(sql, /BEFORE UPDATE OR DELETE ON public\.service_invoice_payments/);
   assert.match(sql, /BEFORE TRUNCATE ON public\.service_invoice_payments/);
 });
+test('job cost assessments have active restricted tenant migration coverage', () => {
+  const sql = read('migrations/0064_job_cost_assessments.sql');
+  assert.match(runner, /file: '0064_job_cost_assessments\.sql', required: true/);
+  assert.ok(ownMigrationTables.includes('job_cost_assessments'));
+  assert.match(sql, /FOREIGN KEY\(company_id,work_order_id\) REFERENCES public\.work_orders\(company_id,id\)/);
+  assert.match(sql, /ALTER TABLE public\.job_cost_assessments ENABLE ROW LEVEL SECURITY;/);
+  assert.match(sql, /CREATE POLICY job_cost_assessments_tenant_boundary ON public\.job_cost_assessments FOR ALL TO desk_app/);
+  assert.match(sql, /USING\(company_id=nullif\(current_setting\('app\.company_id',true\),''\)::uuid\)/);
+  assert.match(sql, /WITH CHECK\(company_id=nullif\(current_setting\('app\.company_id',true\),''\)::uuid\)/);
+  assert.match(sql, /REVOKE ALL ON public\.job_cost_assessments FROM PUBLIC,desk_app/);
+  assert.match(sql, /GRANT SELECT,INSERT,UPDATE ON public\.job_cost_assessments TO desk_app/);
+});
 // Tenant tables that only the original draft must cover (STEP A/B/C/D).
 const companyScopeTenantTables = tenantTables.filter((t) => !extensionTables.includes(t) && !ownMigrationTables.includes(t));
 
@@ -110,14 +122,14 @@ function tablesMatching(pattern) {
   return [...liveSql.matchAll(pattern)].map((m) => m[1]);
 }
 
-test('schema.ts declares 135 tables, all unique', () => {
-  assert.equal(schemaTables.length, 135);
-  assert.equal(new Set(schemaTables).size, 135);
+test('schema.ts declares 136 tables, all unique', () => {
+  assert.equal(schemaTables.length, 136);
+  assert.equal(new Set(schemaTables).size, 136);
 });
 
 test('inventory has exactly one row per schema table, with a valid class', () => {
   const names = rows.map((r) => r.table);
-  assert.equal(rows.length, 135, `expected 135 rows, got ${rows.length}`);
+  assert.equal(rows.length, 136, `expected 136 rows, got ${rows.length}`);
   assert.equal(new Set(names).size, names.length, 'duplicate table row');
   assert.deepEqual([...names].sort(), [...schemaTables].sort(), 'inventory and schema.ts differ');
   for (const r of rows) {
@@ -125,10 +137,10 @@ test('inventory has exactly one row per schema table, with a valid class', () =>
   }
 });
 
-test('row numbers run 1..135 in schema order', () => {
+test('row numbers run 1..136 in schema order', () => {
   assert.deepEqual(
     rows.map((r) => r.n),
-    Array.from({ length: 135 }, (_, i) => i + 1),
+    Array.from({ length: 136 }, (_, i) => i + 1),
   );
   assert.deepEqual(rows.map((r) => r.table), schemaTables);
 });
@@ -149,8 +161,8 @@ test('the counts section matches the rows', () => {
   assert.match(inventory, new RegExp(`- global: ${count('global')}\\n`));
   assert.match(inventory, new RegExp(`- ambiguous: ${count('ambiguous')}\\n`));
   assert.match(inventory, new RegExp(`- root: ${count('root')} \\(companies\\)\\n`));
-  assert.equal(count('tenant') + count('global') + count('ambiguous') + count('root'), 135);
-  assert.match(inventory, /- total: 135\n/);
+  assert.equal(count('tenant') + count('global') + count('ambiguous') + count('root'), 136);
+  assert.match(inventory, /- total: 136\n/);
 });
 
 test('draft adds company_id to exactly the tenant tables, all in STEP A', () => {
