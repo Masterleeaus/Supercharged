@@ -5806,9 +5806,11 @@
         "workforce.people.employment-lifecycle",
         "workforce.people.leave-ledger"
       ],
-      "scope": "Full employee lifecycle, leave, records and workforce integration; map all donor modules and supported jurisdictional configuration.",
+      "scope": "Full employee lifecycle, leave, records and workforce integration; map all donor modules and supported jurisdictional configuration. Complete timekeeping, attendance, payroll runs, reconciliation and employee self-service; verify jurisdictional rules and canonical financial approvals.",
       "source_archives": [
-        "Titan People Master v1.0.0-rc.3.zip"
+        "Titan People Master v1.0.0-rc.3.zip",
+        "Titan Payroll Master v0.1.0-rc.3.zip",
+        "Titan Time Attendance Master v0.1.8.zip"
       ],
       "existing_issue_refs": [
         471,
@@ -5838,7 +5840,33 @@
           "remaining": "Canonical identity binding, employment lifecycle, leave ledger/calendar, private records, governed integration, missing runbooks, original and host verification, rights clearance",
           "package_operational": false
         }
-      }
+      },
+      "source_product_inventory": [
+        {
+          "product": "Titan Payroll",
+          "archive": "Titan Payroll Master v0.1.0-rc.3.zip",
+          "sha256": "e55cc0587b5ec5f616cde7d55d29a3035ff621678100eef2482950d17cae5f05",
+          "files": 224,
+          "test_directory_files": 54,
+          "migrations": 4,
+          "views": 10,
+          "file_id": "file_00000000ac1881fa95eb2230228b622c",
+          "location": "/MASTER Software/Masters/Operations/Titan Payroll",
+          "disposition": "Proprietary; confirm rights and jurisdictional payroll rules."
+        },
+        {
+          "product": "Titan Time Attendance",
+          "archive": "Titan Time Attendance Master v0.1.8.zip",
+          "sha256": "4e68c4e1f173409a5816dbd134dedbb308e39fb225311c14d48f2c8409017c43",
+          "files": 138,
+          "test_directory_files": 24,
+          "migrations": 8,
+          "views": 1,
+          "file_id": "file_00000000924081fa964ab0a368a15511",
+          "location": "/MASTER Software/Masters/Operations/Titan Time Attendance",
+          "disposition": "Required Signal; legacy host mapping."
+        }
+      ]
     },
     {
       "id": "integration.signal",
@@ -6324,6 +6352,82 @@
       ],
       "status": "PRODUCT_ASSESSMENT_REQUIRED",
       "acceptance": "Inventory entire donor products and original tests; connect complete approved prospect-to-booking workflow, tenant scoped provider/consent/budget controls, UI, rollback and exact-head CI; no second scheduler, CRM or outreach authority.",
+      "release_gate": 473,
+      "fabric_dependency": 864
+    },
+    {
+      "id": "integration.onboarding",
+      "name": "OnboardingPro — complete business onboarding and journey module",
+      "owning_issue": 733,
+      "capability_ids": [],
+      "scope": "Complete provisioning, adaptive journeys, participants, evidence, learning and renewals; preserve simple native startup and optional advanced surfaces.",
+      "source_archives": [
+        "OnboardingPro Master v6.0.0-rc.4.zip"
+      ],
+      "source_product_inventory": [
+        {
+          "product": "OnboardingPro",
+          "archive": "OnboardingPro Master v6.0.0-rc.4.zip",
+          "sha256": "a2330f9826e6da15612e8a782d3f71203dccab0636c7da26302d7a19ee6b7f42",
+          "files": 406,
+          "test_directory_files": 92,
+          "migrations": 32,
+          "views": 9,
+          "file_id": "file_00000000c7b881fa8981a4b822265833",
+          "location": "/MASTER Software/Masters/Operations/OnboardingPro",
+          "disposition": "Native setup remains 2–3 screens, advanced journeys optional."
+        }
+      ],
+      "existing_issue_refs": [
+        733,
+        489,
+        631,
+        801,
+        958,
+        735
+      ],
+      "status": "PRODUCT_ASSESSMENT_REQUIRED",
+      "selection_evidence": "A1 independently hashed archive, full file inventory and manifest inspection, current host tree compared; no original tests run or licensing clearance.",
+      "acceptance": "Whole-product feature disposition, original source/tests where feasible, real mounted canonical workflow, tenant/security tests, rollback, exact-head CI and independent review.",
+      "release_gate": 473,
+      "fabric_dependency": 864
+    },
+    {
+      "id": "integration.governance",
+      "name": "Titan Governance — complete oversight and policy control module",
+      "owning_issue": 966,
+      "capability_ids": [],
+      "scope": "Whole human oversight control centre, decision timelines, autonomy/risk/trust/compliance evidence, escalations, guardrails and receipt projections; existing canonical policies, approvals, audit and broker remain authoritative.",
+      "source_archives": [
+        "Titan Governance Master v1.0.0-rc.4.zip"
+      ],
+      "source_product_inventory": [
+        {
+          "product": "Titan Governance",
+          "archive": "Titan Governance Master v1.0.0-rc.4.zip",
+          "sha256": "cc74d794401b6648beceaffcb15744f4619089afcbd11e295d57f2180a482fa9",
+          "files": 252,
+          "test_directory_files": 52,
+          "migrations": 5,
+          "views": 7,
+          "file_id": "file_00000000b6c081f8bf9843bca163f464",
+          "location": "/MASTER Software/Masters/Platform/Titan Governance",
+          "disposition": "Requires Autonomy; canonical policy and approval authority."
+        }
+      ],
+      "existing_issue_refs": [
+        966,
+        735,
+        859,
+        920,
+        931,
+        932,
+        855,
+        864
+      ],
+      "status": "PRODUCT_ASSESSMENT_REQUIRED",
+      "selection_evidence": "A1 independently hashed archive, full file inventory and manifest inspection, current host tree compared; no original tests run or licensing clearance.",
+      "acceptance": "Whole-product feature disposition, original source/tests where feasible, real mounted canonical workflow, tenant/security tests, rollback, exact-head CI and independent review.",
       "release_gate": 473,
       "fabric_dependency": 864
     }
