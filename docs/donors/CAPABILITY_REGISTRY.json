@@ -6200,8 +6200,8 @@
           "test_directory_files": 21,
           "migrations": 5,
           "views": 3,
-          "file_id": "file_000000002c3481f8a54d238acd9d6c42",
-          "location": "/MASTER Software/Masters/Platform/Titan AI Core"
+          "file_id": "private-source-mapping-required",
+          "location": "private-source-mapping-required"
         },
         {
           "product": "Titan AI",
@@ -6211,8 +6211,8 @@
           "test_directory_files": 9,
           "migrations": 8,
           "views": 2,
-          "file_id": "file_0000000085a0820b991d516a4b74fa34",
-          "location": "/MASTER Software/Masters/Platform/Titan AI"
+          "file_id": "private-source-mapping-required",
+          "location": "private-source-mapping-required"
         }
       ]
     },
@@ -6466,8 +6466,8 @@
           "test_directory_files": 48,
           "migrations": 6,
           "views": 3,
-          "file_id": "file_000000008f8c81fa86b91da3946d5f64",
-          "location": "/MASTER Software/Masters/Platform/Titan Nexus"
+          "file_id": "private-source-mapping-required",
+          "location": "private-source-mapping-required"
         }
       ],
       "existing_issue_refs": [
@@ -6541,8 +6541,8 @@
           "test_directory_files": 13,
           "migrations": 4,
           "views": 2,
-          "file_id": "file_00000000098c81fab5d27384173a4239",
-          "location": "/MASTER Software/Masters/Platform/Titan Prime"
+          "file_id": "private-source-mapping-required",
+          "location": "private-source-mapping-required"
         }
       ],
       "existing_issue_refs": [
@@ -6581,8 +6581,8 @@
           "test_directory_files": 34,
           "migrations": 6,
           "views": 7,
-          "file_id": "file_000000008dfc81f6b514059607f61f97",
-          "location": "/MASTER Software/Masters/Platform/Titan MCP"
+          "file_id": "private-source-mapping-required",
+          "location": "private-source-mapping-required"
         }
       ],
       "existing_issue_refs": [
