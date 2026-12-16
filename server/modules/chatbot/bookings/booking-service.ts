@@ -21,6 +21,7 @@ import {
 import { isBookingsEnabled } from "./flags.ts";
 import { assertTransition } from "./state-machine.ts";
 import {
+  BookingValidationError,
   validateAppointmentInput,
   validateCalendarInput,
   validateAvailabilityQuery,
@@ -392,26 +393,31 @@ export function createBookingService(deps: BookingServiceDeps): BookingService {
     options?: BookingWriteOptions,
   ): Promise<{ record: AppointmentRecord; replayed: boolean }> => {
     const now0 = now();
-    const value: AppointmentInput = validateAppointmentInput(input, now0);
-    const calendar = await requireCalendar(scope, value.calendarId);
-
-    await requireActiveStaff(scope, value.staffUserId);
-    await requireWithinHours(scope, calendar, value.staffUserId, value.startsAt, value.endsAt);
-    await requireNotAway(scope, calendar, value.staffUserId, value.startsAt, value.endsAt);
-    const price = await priceFromCatalogue(scope, value.serviceId, value.startsAt, value.endsAt);
-
-    const guard: OverlapGuard | null =
-      status === "confirmed"
-        ? {
-            calendarId: calendar.id,
-            startsAt: value.startsAt,
-            endsAt: value.endsAt,
-            bufferMs: calendar.bufferMinutes * MINUTE_MS,
-            staffUserId: value.staffUserId,
-          }
-        : null;
-
+    // Normalize the immutable request before looking up the existing receipt. Only a
+    // new write may depend on today's clock, calendar, staff or catalogue state.
+    const value: AppointmentInput = validateAppointmentInput(input, null);
     const done = await withRepeatKey(scope, "create", options, { status, value }, async (entry) => {
+      if (value.startsAt.getTime() < now0.getTime()) {
+        throw new BookingValidationError(["starts_at must not be in the past"]);
+      }
+      const calendar = await requireCalendar(scope, value.calendarId);
+
+      await requireActiveStaff(scope, value.staffUserId);
+      await requireWithinHours(scope, calendar, value.staffUserId, value.startsAt, value.endsAt);
+      await requireNotAway(scope, calendar, value.staffUserId, value.startsAt, value.endsAt);
+      const price = await priceFromCatalogue(scope, value.serviceId, value.startsAt, value.endsAt);
+
+      const guard: OverlapGuard | null =
+        status === "confirmed"
+          ? {
+              calendarId: calendar.id,
+              startsAt: value.startsAt,
+              endsAt: value.endsAt,
+              bufferMs: calendar.bufferMinutes * MINUTE_MS,
+              staffUserId: value.staffUserId,
+            }
+          : null;
+
       const result = await storage.insertAppointment(
         scope,
         {
