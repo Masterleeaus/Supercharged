@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { JobCompletionSettings } from "./JobCompletionSettings";
 import { useQuery } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -154,5 +155,5 @@ export function SmartTaskSettings(){
   if(!active||!["owner","admin"].includes(active.role??""))return <p role="alert">A company owner or administrator is required to manage Smart Tasks.</p>;
   let actorId:string;
   try{actorId=workspaceActorId(AuthStorage.getAuthHeader(),active.id);}catch{return <p role="alert">Your session changed. Reload Settings.</p>;}
-  return <section className="space-y-4"><div><h1 className="text-xl font-semibold">Smart Tasks</h1><p className="text-sm text-muted-foreground">Choose business outcomes and review exactly what each automation will do before enabling it.</p></div><OverdueOutcome key={active.id+":"+actorId} companyId={active.id} actorId={actorId}/></section>;
+  return <section className="space-y-4"><div><h1 className="text-xl font-semibold">Smart Tasks</h1><p className="text-sm text-muted-foreground">Choose business outcomes and review exactly what each automation will do before enabling it.</p></div><JobCompletionSettings key={"completion:"+active.id+":"+actorId} companyId={active.id} actorId={actorId}/><OverdueOutcome key={active.id+":"+actorId} companyId={active.id} actorId={actorId}/></section>;
 }
