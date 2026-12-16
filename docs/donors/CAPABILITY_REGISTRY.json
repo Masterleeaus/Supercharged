@@ -2219,12 +2219,26 @@
       },
       "selected_canonical_implementation": "Read-only estimate/actual and internal cost variance reference, unknowns explicit.",
       "assigned_agent": "IMP-ee825b4c-a807-435b-9192-af43a0d0b218",
-      "exclusive_claim": null,
+      "exclusive_claim": {
+        "agent": "IMP-ee825b4c-a807-435b-9192-af43a0d0b218",
+        "issue": 878,
+        "branch": "imp-ee825b4c/878-job-financial",
+        "paths": [
+          "server/modules/business/job-financial-summary.mjs",
+          "server/routes/core/business-workflow-routes.ts",
+          "client/src/lib/business-job-form.ts",
+          "client/src/pages/BusinessJobsPage.tsx",
+          "tests/business/job-financial-summary.test.mjs",
+          "tests/client/business-job-financial.test.mjs"
+        ],
+        "claimed_at_utc": "2026-12-16T02:21:44.338Z",
+        "expires_at_utc": "2026-12-16T05:21:44.338Z"
+      },
       "issue": 878,
       "related_issues": [
         792
       ],
-      "status": "MERGED",
+      "status": "CLAIMED",
       "selection": {
         "stage": "PROVISIONAL_A1",
         "priority": "high",
