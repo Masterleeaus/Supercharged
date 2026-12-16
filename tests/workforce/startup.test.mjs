@@ -7,6 +7,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { startWorkforceRuntime, createUnavailableReadStore } from '../../server/workforce/runtime/startup.ts';
 import { getActiveWorkforceRuntime, resetCompanySweepsForTests } from '../../server/workforce/runtime/compose.ts';
+import { getActiveCompanyRuntimeFactory } from '../../server/workforce/runtime/company-runtime.ts';
 import { runtimeHealth } from '../../server/workforce/runtime/health.ts';
 import { createControlState } from '../../server/workforce/runtime/controls.ts';
 import { createMemoryRunStore, createTeam } from '../../server/workforce/runtime/index.ts';
@@ -274,4 +275,49 @@ test('failed runtime composition never registers overdue sweep',async()=>{
   assert.equal(result.runtime,null);
   assert.equal(result.jobs.includes(OVERDUE_SWEEP_JOB_ID),false);
   result.stop();
+});
+
+// Issues 710 and 474: a per-business runtime is the only kind that can start a model run.
+test('startup offers one runtime per business, scoped to it, with its active roster agents', async () => {
+  resetCompanySweepsForTests();
+  const logger = recordingLogger();
+  const roster = {
+    async listAgents(companyId) {
+      return companyId === CO
+        ? [{ agentId: 'ag-1', roleId: 'coordinator', status: 'active' }, { agentId: 'ag-2', roleId: 'writer', status: 'paused' }]
+        : [];
+    },
+  };
+  const result = await startWorkforceRuntime(baseDeps({ roster, logger }));
+  assert.ok(result.runtime);
+  assert.ok(result.companies, 'per-business runtimes are offered');
+  assert.equal(getActiveCompanyRuntimeFactory(), result.companies);
+  assert.ok(logger.lines.includes('log [workforce] per-business runtimes: ready'));
+
+  const company = await result.companies.forCompany(CO);
+  assert.ok(company);
+  assert.notEqual(company, result.runtime, 'the server runtime serves no business');
+  assert.equal(company.companyScope, CO);
+  assert.equal(result.runtime.companyScope, null);
+  assert.equal(await result.companies.forCompany(CO), company, 'a business keeps its runtime');
+  assert.equal(await result.companies.forCompany('../x'), null);
+  result.stop();
+});
+
+test('startup offers no per-business runtimes without a roster or when composition fails', async () => {
+  resetCompanySweepsForTests();
+  const plain = recordingLogger();
+  const noRoster = await startWorkforceRuntime(baseDeps({ logger: plain }));
+  assert.ok(noRoster.runtime);
+  assert.equal(noRoster.companies, null, 'an injected run store gets no default roster');
+  assert.equal(getActiveCompanyRuntimeFactory(), null);
+  assert.ok(plain.lines.includes('log [workforce] per-business runtimes: not available'));
+  noRoster.stop();
+
+  const roster = { async listAgents() { return []; } };
+  const failed = await startWorkforceRuntime(baseDeps({ roster, catalogue: undefined, logger: recordingLogger() }));
+  assert.equal(failed.runtime, null);
+  assert.equal(failed.companies, null);
+  assert.equal(getActiveCompanyRuntimeFactory(), null);
+  failed.stop();
 });

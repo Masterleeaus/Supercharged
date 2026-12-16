@@ -11,8 +11,11 @@
  *   start one, and every call asks the paid-plan check again.
  * - No company scope is set at startup. The process serves many companies, so identity is not ready and health
  *   stays not ready. Each company is swept for interrupted runs on its first call (compose.ts).
- * - No handoff roster store is set, so every handoff is refused. No budget ledger or company policy is set, so
- *   the matching checks do not run. No run can start without a model, so nothing here spends or acts.
+ * - Per-business runtimes (company-runtime.ts): each business gets its own runtime on first use, composed from the
+ *   same stores, controls and model settings with that business's scope and its active roster agents (the Postgres
+ *   roster on the production path). Only these can start a model run, and only for a paid-plan business. Nothing in
+ *   the app starts one yet; the server runtime still has no handoff roster, so its handoffs are refused.
+ * - No budget ledger or company policy is set, so the matching checks do not run.
  * - Reconciliation runs only when a reconcile function is passed in. The repo has no reconciliation engine yet.
  * - Retention runs as a dry run unless its dryRun option is exactly false.
  *
@@ -29,7 +32,8 @@ import { getActiveCatalogue } from '../catalogue/startup.ts';
 import type { ReadStore, TenantReadBinding } from '../tools/read-handlers.ts';
 import type { AvailabilityBinding } from '../tools/canonical-availability-read.ts';
 import type { TenantPool } from '../../infrastructure/database/tenant-context.ts';
-import { composeWorkforceRuntime, setActiveWorkforceRuntime, type ControlSource, type WorkforceRuntime } from './compose.ts';
+import { composeWorkforceRuntime, setActiveWorkforceRuntime, type ControlSource, type WorkforceRuntime, type WorkforceRuntimeDeps } from './compose.ts';
+import { createCompanyRuntimeFactory, setActiveCompanyRuntimeFactory, type CompanyRosterSource, type CompanyRuntimeFactory } from './company-runtime.ts';
 import { NIGHTLY_JOB_ID, scheduleReconciliation, type ReconcileFn } from './reconcile-schedule.ts';
 import { redactForAudit } from './redact.ts';
 import { RETENTION_JOB_ID, createPgRetentionStore, scheduleRetentionPruning, type RetentionStore } from './retention.ts';
@@ -68,6 +72,11 @@ export interface WorkforceStartupDeps {
    * otherwise none. Null: the model stays off.
    */
   modelDraft?: ModelDraftConfig | null;
+  /**
+   * Roster agents per business, for the per-business runtimes (company-runtime.ts). Absent: the Postgres roster on
+   * the production path (no injected run store), otherwise none, and then no per-business runtimes are offered.
+   */
+  roster?: CompanyRosterSource;
   /** Server environment for the default model draft settings. Defaults to process.env. */
   env?: Record<string, string | undefined>;
   now?: () => Date;
@@ -83,6 +92,8 @@ export interface WorkforceStartupResult {
   runtime: WorkforceRuntime | null;
   /** One reason code when runtime is null, otherwise null. Never a message from a dependency. */
   reason: string | null;
+  /** One runtime per business, composed on first use with that business's scope and roster. Null when not composed. */
+  companies: CompanyRuntimeFactory | null;
   /** Ids of the jobs registered with the scheduler. */
   jobs: string[];
   /** The scheduler, or null when no job could be scheduled. */
@@ -201,6 +212,20 @@ async function modelDraftDefault(env: Record<string, string | undefined>): Promi
   }
 }
 
+/** The Postgres roster over the app pool, read by the per-business runtimes. Undefined when the database cannot load. */
+async function rosterDefault(catalogue: RoleCatalogue): Promise<CompanyRosterSource | undefined> {
+  try {
+    const { pool } = await import('../../db.ts');
+    const { createPgRoster } = await import('../pg-roster.ts');
+    const executor: SqlExecutor = {
+      query: async (text, values) => (await pool.query(text, [...values])) as unknown as SqlResult,
+    };
+    return createPgRoster({ db: executor, catalogue });
+  } catch {
+    return undefined;
+  }
+}
+
 async function approvalDefault(): Promise<ApprovalServiceLike> {
   const approvals = await import('../../modules/approvals/index.ts');
   return new approvals.ApprovalService({ tenant: approvals.poolTenantRunner, redact: approvals.defaultRedact });
@@ -236,6 +261,7 @@ export async function startWorkforceRuntime(deps: WorkforceStartupDeps = {}): Pr
 
   let reason: string | null = null;
   let runtime: WorkforceRuntime | null = null;
+  let companies: CompanyRuntimeFactory | null = null;
   let modelLine = 'AI model NOT CONFIGURED: model runs cannot start';
 
   try {
@@ -291,7 +317,7 @@ export async function startWorkforceRuntime(deps: WorkforceStartupDeps = {}): Pr
           modelLine = 'AI model settings found: Assistant and Agent Teams AI is for paid-plan businesses only';
         }
       }
-      runtime = composeWorkforceRuntime({
+      const composeDeps: WorkforceRuntimeDeps = {
         store,
         catalogue,
         approvalService,
@@ -306,11 +332,22 @@ export async function startWorkforceRuntime(deps: WorkforceStartupDeps = {}): Pr
         now,
         onRunFinished: reconciler === null ? undefined : (companyId, runId) => reconciler.runAfterRun(companyId, runId),
         ...(modelDraft !== undefined ? { modelDraft } : {}),
-      });
+      };
+      runtime = composeWorkforceRuntime(composeDeps);
+      // One runtime per business, sharing the server's stores, controls and model settings. Only these can start a
+      // model run: each has that business's scope and roster. The server runtime above serves no business.
+      const roster = deps.roster ?? (deps.store === undefined ? await rosterDefault(catalogue) : undefined);
+      if (roster !== undefined) {
+        companies = createCompanyRuntimeFactory({
+          compose: (companyScope, rosterStore) => composeWorkforceRuntime({ ...composeDeps, companyScope, rosterStore }),
+          roster,
+        });
+      }
     }
   } catch (err) {
     reason = reasonOf(err, 'compose_failed');
     runtime = null;
+    companies = null;
   }
 
   // Use the one existing scheduler and timer. Do not start automation on an
@@ -341,6 +378,7 @@ export async function startWorkforceRuntime(deps: WorkforceStartupDeps = {}): Pr
   }
 
   setActiveWorkforceRuntime(runtime);
+  setActiveCompanyRuntimeFactory(runtime === null ? null : companies);
 
   if (jobs.length > 0 && scheduler !== null && deps.startTimer !== false) {
     const tick = scheduler;
@@ -357,7 +395,8 @@ export async function startWorkforceRuntime(deps: WorkforceStartupDeps = {}): Pr
     logger.error(`[workforce] runtime not composed (${reason ?? 'unknown'}); health NOT_READY`);
   }
   logger.log(`[workforce] ${modelLine}`);
+  logger.log(`[workforce] per-business runtimes: ${runtime !== null && companies !== null ? 'ready' : 'not available'}`);
   logger.log(`[workforce] scheduled jobs: ${jobs.length > 0 ? jobs.join(', ') : 'none'}`);
 
-  return { runtime, reason: runtime === null ? reason : null, jobs, scheduler, stop };
+  return { runtime, reason: runtime === null ? reason : null, companies: runtime === null ? null : companies, jobs, scheduler, stop };
 }
