@@ -543,14 +543,24 @@
         "evidence": "Related owner issue #352; exact equivalent and duplication to be verified by A2."
       },
       "selected_canonical_implementation": "Strict draft-only causal merge; no behavioral profiling or canonical writer.",
-      "assigned_agent": null,
-      "exclusive_claim": null,
+      "assigned_agent": "IMP-ee825b4c-a807-435b-9192-af43a0d0b218",
+      "exclusive_claim": {
+        "agent": "IMP-ee825b4c-a807-435b-9192-af43a0d0b218",
+        "issue": 894,
+        "branch": "imp-ee825b4c/894-causal-drafts",
+        "paths": [
+          "tests/donors/causal-draft-reconciliation.test.mjs",
+          "tests/donors/support/causal-draft-reconciliation.mjs"
+        ],
+        "claimed_at_utc": "2026-12-16T00:14:52.143Z",
+        "expires_at_utc": "2026-12-16T03:14:52.143Z"
+      },
       "issue": 894,
       "related_issues": [
         352,
         794
       ],
-      "status": "DISCOVERED",
+      "status": "CLAIMED",
       "selection": {
         "stage": "PROVISIONAL_A1",
         "priority": "high",
