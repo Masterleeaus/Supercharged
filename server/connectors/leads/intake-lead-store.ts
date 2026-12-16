@@ -32,6 +32,8 @@ export interface LeadInboxStore {
   save(companyId: string, lead: CanonicalLead): Promise<SaveLeadResult>;
   /** Newest first. Never another company's leads. */
   list(companyId: string, limit: number): Promise<StoredLead[]>;
+  /** Native membership-checked list for a verified human caller. */
+  listForActor?(companyId: string, actorId: string, limit: number): Promise<StoredLead[]>;
   /** Durable adapter only; in-memory intake doubles do not authorize human transitions. */
   transition?(companyId: string, actorId: string, leadId: string, input: unknown): Promise<LeadTransitionResult>;
 }
