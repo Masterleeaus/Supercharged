@@ -16,6 +16,8 @@ function parse<T>(schema:z.ZodType<T>,value:unknown):T{
  return checked.data;
 }
 export function registerOfflineVisitRoutes(app:Express):void{
+ // Explicit release gate: no field routes mount in the default MVP deployment.
+ if(process.env.OFFLINE_FIELD_OPERATIONS_ENABLED!=="true")return;
  const prefix="/api/desk/business/offline-visits";
  const transact=(companyId,work)=>withTenant(pool,companyId,work);
  const log=error=>logger.error("[Offline visit] request failed",error);
