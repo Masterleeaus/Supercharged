@@ -90,24 +90,35 @@ export function createBridgeRouter(deps: BridgeRouteDeps, guards: BridgeRouteGua
     }
   });
 
-  router.get('/api/connectors/lead-inbox', guards.authenticate, guards.requireAdmin, guards.requireCompanyScope, async (req: Request, res: Response) => {
+  // Native production adapter checks current company membership inside its transaction.
+  // Preserve the old admin guard only for legacy/test adapters without this contract.
+  const leadReadGuards = deps.leads.listForActor ? [guards.authenticate, guards.requireCompanyScope] : [guards.authenticate, guards.requireAdmin, guards.requireCompanyScope];
+  router.get('/api/connectors/lead-inbox', ...leadReadGuards, async (req: Request, res: Response) => {
     const companyId = scope(req, res);
     if (!companyId) return;
     const limit = Number.parseInt(String(req.query.limit ?? '50'), 10);
     try {
-      return res.json({ leads: await deps.leads.list(companyId, Number.isFinite(limit) ? limit : 50) });
-    } catch {
+      res.setHeader('Cache-Control', 'no-store');
+      const count = Number.isFinite(limit) ? limit : 50;
+      const actorId = actorOf(req);
+      if (deps.leads.listForActor) {
+        if (!actorId) return res.status(401).json({ error: 'authentication_required' });
+        return res.json({ leads: await deps.leads.listForActor(companyId, actorId, count) });
+      }
+      return res.json({ leads: await deps.leads.list(companyId, count) });
+    } catch (error) {
+      if (error instanceof LeadProgressionError && error.code === 'forbidden') return res.status(403).json({ error: 'forbidden' });
       return res.status(503).json({ error: 'The lead inbox is not available right now.' });
     }
   });
 
-  router.post('/api/connectors/lead-inbox/:leadId/transition', guards.authenticate, guards.requireAdmin, guards.requireCompanyScope, async (req: Request, res: Response) => {
+  router.post('/api/connectors/lead-inbox/:leadId/transition', guards.authenticate, guards.requireCompanyScope, async (req: Request, res: Response) => {
     const companyId = scope(req, res);
     if (!companyId) return;
     res.setHeader('Cache-Control', 'no-store');
     const actorId = actorOf(req);
     if (!actorId) return res.status(401).json({ error: 'authentication_required' });
-    if (!deps.leads.transition) return res.status(503).json({ error: 'lead_progression_unavailable' });
+    if (!deps.leads.transition || !deps.leads.listForActor) return res.status(503).json({ error: 'lead_progression_unavailable' });
     try {
       return res.json({ transition: await deps.leads.transition(companyId, actorId, req.params.leadId, req.body) });
     } catch (error) {
