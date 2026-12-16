@@ -590,7 +590,20 @@
       },
       "selected_canonical_implementation": "Strict draft-only causal merge; no behavioral profiling or canonical writer.",
       "assigned_agent": "IMP-ee825b4c-a807-435b-9192-af43a0d0b218",
-      "exclusive_claim": null,
+      "exclusive_claim": {
+        "agent": "IMP-ee825b4c-a807-435b-9192-af43a0d0b218",
+        "issue": 794,
+        "branch": "imp-ee825b4c/794-offline-completion",
+        "paths": [
+          "client/src/lib/offline-visit-queue.ts",
+          "client/src/pages/BusinessOfflineVisitsPage.tsx",
+          "tests/client/offline-visit-queue.test.mjs"
+        ],
+        "claimed_at_utc": "2026-12-16T02:55:34.122Z",
+        "expires_at_utc": "2026-12-16T05:55:34.122Z",
+        "pr": 945,
+        "head_sha": "bf71a432403c0f61e09e6a880bfb556ba0096660"
+      },
       "issue": 788,
       "related_issues": [
         352,
@@ -598,7 +611,7 @@
         894,
         788
       ],
-      "status": "MERGED",
+      "status": "REVIEW",
       "selection": {
         "stage": "PROVISIONAL_A1",
         "priority": "high",
@@ -629,12 +642,20 @@
       "integration_package_issue": 788,
       "lifecycle_state": "PREPARED",
       "lifecycle_evidence": {
-        "as_of_utc": "2026-12-16T02:48:51.769Z",
+        "as_of_utc": "2026-12-16T03:00:30.971Z",
         "activated": false,
         "package_issue": 788,
         "main_lifecycle": "PREPARED",
         "canonical_owner": "Mobile Workspace / Offline Operations Module #788/#794, #352",
-        "remaining": "Draft-only common-base and causal merge under same existing encrypted field module; do not merge canonical business effects; PR #945 is completion evidence only."
+        "remaining": "Draft-only common-base and causal merge under same existing encrypted field module; do not merge canonical business effects; PR #945 is completion evidence only.",
+        "production_candidate": {
+          "pr": 945,
+          "head": "bf71a432403c0f61e09e6a880bfb556ba0096660",
+          "lifecycle": "CONNECTED",
+          "scope": "Same-device pending completion note reconciliation, versioned encrypted edits, explicit divergent conflict and stale dispatch/removal refusal. Not general cross-device vector clock reconciliation.",
+          "verification": "Native Node 22.16.0 exact seven executable source/test/loader blobs: 8/8 client tests; strict TypeScript 5.8.3 queue check passed with exact types. Prior unchanged server 5/5. Memory store and serialized lock doubles, not real browser.",
+          "remaining": "Full CI, disposable PostgreSQL, mounted browser IndexedDB/Web Locks, independent merge and release gate; cross-device causal merge, device packs and credential lifecycle remain package work."
+        }
       }
     },
     {
@@ -723,7 +744,7 @@
         "claimed_at_utc": "2026-12-16T02:36:40.207Z",
         "expires_at_utc": "2026-12-16T05:36:40.207Z",
         "pr": 945,
-        "head_sha": "91ef22985e785fa27816e25506469daa9e67a4d1"
+        "head_sha": "bf71a432403c0f61e09e6a880bfb556ba0096660"
       },
       "issue": 867,
       "related_issues": [
@@ -767,7 +788,7 @@
       },
       "lifecycle_state": "PREPARED",
       "lifecycle_evidence": {
-        "as_of_utc": "2026-12-16T02:48:51.769Z",
+        "as_of_utc": "2026-12-16T03:00:30.971Z",
         "main_checked": "5f2fb5d7e770c74a79b145566aabeba3b8224cf0",
         "pr": 872,
         "merge_commit": "41823cc182c9fada212d98cf161337827445f636",
@@ -785,7 +806,7 @@
         "main_lifecycle": "PREPARED",
         "production_candidate": {
           "pr": 945,
-          "head": "91ef22985e785fa27816e25506469daa9e67a4d1",
+          "head": "bf71a432403c0f61e09e6a880bfb556ba0096660",
           "lifecycle": "CONNECTED",
           "paths": [
             "server/modules/business/offline-visit-completion.mjs",
@@ -800,8 +821,9 @@
             "tests/postgres/tenant-postgres-offline-completion.test.mjs"
           ],
           "contract": "business.visit.complete.v1; human only, gated",
-          "verification": "native Node server 5/5 exact blobs; client and disposable PostgreSQL tests committed, not locally run",
-          "remaining": "CI, independent merge, real browser IndexedDB/Web Locks, owner-internal release rights, #473; full staff workspace/device registration and canonical receipt attribution not complete"
+          "verification": "Native Node 22.16.0 exact seven executable source/test/loader blobs: 8/8 client tests; strict TypeScript 5.8.3 queue check passed with exact types. Prior unchanged server 5/5. Memory store and serialized lock doubles, not real browser.",
+          "remaining": "Full CI, disposable PostgreSQL, mounted browser IndexedDB/Web Locks, independent merge and release gate; cross-device causal merge, device packs and credential lifecycle remain package work.",
+          "scope": "Existing encrypted native visit completion and restart recovery with version-bound draft editing."
         }
       },
       "integration_package_id": "integration.mobile-workspace",
@@ -3145,7 +3167,7 @@
         "claimed_at_utc": "2026-12-16T02:36:40.207Z",
         "expires_at_utc": "2026-12-16T05:36:40.207Z",
         "pr": 945,
-        "head_sha": "91ef22985e785fa27816e25506469daa9e67a4d1"
+        "head_sha": "bf71a432403c0f61e09e6a880bfb556ba0096660"
       },
       "issue": 893,
       "related_issues": [
@@ -3183,14 +3205,14 @@
       "integration_package_issue": 788,
       "lifecycle_state": "PREPARED",
       "lifecycle_evidence": {
-        "as_of_utc": "2026-12-16T02:48:51.769Z",
+        "as_of_utc": "2026-12-16T03:00:30.971Z",
         "activated": false,
         "package_issue": 788,
         "main_lifecycle": "PREPARED",
         "canonical_owner": "Mobile Workspace / Offline Operations Module #788/#794; Interaction Engine outbox; existing visit authority #629",
         "production_candidate": {
           "pr": 945,
-          "head": "91ef22985e785fa27816e25506469daa9e67a4d1",
+          "head": "bf71a432403c0f61e09e6a880bfb556ba0096660",
           "lifecycle": "CONNECTED",
           "paths": [
             "server/modules/business/offline-visit-completion.mjs",
@@ -3205,8 +3227,9 @@
             "tests/postgres/tenant-postgres-offline-completion.test.mjs"
           ],
           "contract": "business.visit.complete.v1; human only, gated",
-          "verification": "native Node server 5/5 exact blobs; client and disposable PostgreSQL tests committed, not locally run",
-          "remaining": "CI, independent merge, real browser IndexedDB/Web Locks, owner-internal release rights, #473; full staff workspace/device registration and canonical receipt attribution not complete"
+          "verification": "Native Node 22.16.0 exact seven executable source/test/loader blobs: 8/8 client tests; strict TypeScript 5.8.3 queue check passed with exact types. Prior unchanged server 5/5. Memory store and serialized lock doubles, not real browser.",
+          "remaining": "Full CI, disposable PostgreSQL, mounted browser IndexedDB/Web Locks, independent merge and release gate; cross-device causal merge, device packs and credential lifecycle remain package work.",
+          "scope": "Existing encrypted native visit completion and restart recovery with version-bound draft editing."
         }
       }
     },
@@ -3379,7 +3402,7 @@
         "claimed_at_utc": "2026-12-16T02:36:40.207Z",
         "expires_at_utc": "2026-12-16T05:36:40.207Z",
         "pr": 945,
-        "head_sha": "91ef22985e785fa27816e25506469daa9e67a4d1"
+        "head_sha": "bf71a432403c0f61e09e6a880bfb556ba0096660"
       },
       "issue": 893,
       "related_issues": [
@@ -3417,14 +3440,14 @@
       "integration_package_issue": 788,
       "lifecycle_state": "PREPARED",
       "lifecycle_evidence": {
-        "as_of_utc": "2026-12-16T02:48:51.769Z",
+        "as_of_utc": "2026-12-16T03:00:30.971Z",
         "activated": false,
         "package_issue": 788,
         "main_lifecycle": "PREPARED",
         "canonical_owner": "Mobile Workspace / Offline Operations Module #788/#794; Interaction Engine outbox; existing visit authority #629",
         "production_candidate": {
           "pr": 945,
-          "head": "91ef22985e785fa27816e25506469daa9e67a4d1",
+          "head": "bf71a432403c0f61e09e6a880bfb556ba0096660",
           "lifecycle": "CONNECTED",
           "paths": [
             "server/modules/business/offline-visit-completion.mjs",
@@ -3439,8 +3462,9 @@
             "tests/postgres/tenant-postgres-offline-completion.test.mjs"
           ],
           "contract": "business.visit.complete.v1; human only, gated",
-          "verification": "native Node server 5/5 exact blobs; client and disposable PostgreSQL tests committed, not locally run",
-          "remaining": "CI, independent merge, real browser IndexedDB/Web Locks, owner-internal release rights, #473; full staff workspace/device registration and canonical receipt attribution not complete"
+          "verification": "Native Node 22.16.0 exact seven executable source/test/loader blobs: 8/8 client tests; strict TypeScript 5.8.3 queue check passed with exact types. Prior unchanged server 5/5. Memory store and serialized lock doubles, not real browser.",
+          "remaining": "Full CI, disposable PostgreSQL, mounted browser IndexedDB/Web Locks, independent merge and release gate; cross-device causal merge, device packs and credential lifecycle remain package work.",
+          "scope": "Existing encrypted native visit completion and restart recovery with version-bound draft editing."
         }
       }
     },
@@ -5269,35 +5293,39 @@
       "completion_boundary": 788,
       "reconciliation": {
         "imp_ee825b4c": {
-          "utc": "2026-12-16T02:48:51.769Z",
+          "utc": "2026-12-16T03:00:30.971Z",
           "owned_slices": [
             {
               "id": "offline.causal-state-reconciliation",
               "main_lifecycle": "PREPARED",
-              "candidate_pr": null,
-              "candidate_lifecycle": null
+              "candidate_pr": 945,
+              "candidate_head": "bf71a432403c0f61e09e6a880bfb556ba0096660",
+              "candidate_lifecycle": "CONNECTED"
             },
             {
               "id": "offline.conflict-retry-policy",
               "main_lifecycle": "PREPARED",
               "candidate_pr": 945,
+              "candidate_head": "bf71a432403c0f61e09e6a880bfb556ba0096660",
               "candidate_lifecycle": "CONNECTED"
             },
             {
               "id": "offline.assignment.restart",
               "main_lifecycle": "PREPARED",
               "candidate_pr": 945,
+              "candidate_head": "bf71a432403c0f61e09e6a880bfb556ba0096660",
               "candidate_lifecycle": "CONNECTED"
             },
             {
               "id": "offline.restart.evidence",
               "main_lifecycle": "PREPARED",
               "candidate_pr": 945,
+              "candidate_head": "bf71a432403c0f61e09e6a880bfb556ba0096660",
               "candidate_lifecycle": "CONNECTED"
             }
           ],
           "package_operational": false,
-          "remaining": "Complete causal drafts, scoped packs, field staff permission, device registration/retention, attachment lifecycle, genuine cross-tab/device and release acceptance; A2 full product inventory."
+          "remaining": "Full CI/browser and PG acceptance, cross-device causal common-base exchange, scoped packs, field staff permissions, device lifecycle and attachments. No duplicate queue."
         }
       }
     },

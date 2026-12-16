@@ -168,7 +168,7 @@ export function createWhatsAppProviderAdapter(config: WhatsAppAdapterConfig): Wh
         }
         // Quiet hours apply to every purpose. An unreadable recipient timezone under a window fails closed.
         if (consent.allowed === false && consent.reason === 'quiet_hours') return refuse('quiet_hours');
-        if (consent.allowed === false && consent.reason === 'invalid_contact' && message.quietHours) {
+        if (consent.allowed === false && consent.reason === 'invalid_contact' && (message.quietHours || (message.contact?.consents?.length ?? 0) > 0)) {
           return refuse('invalid_contact');
         }
         // Marketing needs an explicit WhatsApp opt-in on record. Any other refusal of consent
@@ -223,6 +223,7 @@ export function createWhatsAppProviderAdapter(config: WhatsAppAdapterConfig): Wh
           templateLanguage,
           variables,
           purpose,
+          now: message.now,
           contact: message.contact,
         });
         if (build.ok === false) return refuse(build.reason);

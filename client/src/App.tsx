@@ -25,7 +25,7 @@ import { BrandingProvider, useBranding } from "@/components/BrandingProvider";
 import { DirectionProvider } from "@/components/DirectionProvider";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { LanguageSelector } from "@/components/LanguageSelector";
-import { useEffect, useState, type ComponentType } from "react";
+import { lazy, Suspense, useEffect, useState, type ComponentType } from "react";
 import { AuthStorage } from "./lib/auth-storage";
 import { TeamAuth } from "./lib/team-auth";
 import { useQuery } from "@tanstack/react-query";
@@ -291,6 +291,10 @@ function AdminRouter() {
   );
 }
 
+// Proprietary Interaction Engine browser code is optional; omit its dynamic import in default builds.
+const OfflineVisitsPage=import.meta.env.VITE_OFFLINE_FIELD_OPERATIONS_ENABLED==="true"?lazy(()=>import("@/pages/BusinessOfflineVisitsPage")):null;
+function OfflineVisitsRoute(){return OfflineVisitsPage?<Suspense fallback={<p role="status">Loading field operations…</p>}><OfflineVisitsPage/></Suspense>:null;}
+
 function UserRouter() {
   const style = {
     "--sidebar-width": "16rem",
@@ -343,6 +347,7 @@ function UserRouter() {
                 <Route path="/app/services" component={BusinessServicesPage} />
                 <Route path="/app/quotes" component={BusinessQuotesPage} />
                 <Route path="/app/jobs" component={BusinessJobsPage} />
+                {OfflineVisitsPage&&<Route path="/app/offline-visits" component={OfflineVisitsRoute} />}
                 <Route path="/app/bookings" component={BusinessBookingsPage} />
                 <Route path="/app/invoices" component={BusinessInvoicesPage} />
                 <Route path="/app/analytics" component={Analytics} />
