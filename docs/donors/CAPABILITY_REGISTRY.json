@@ -5850,8 +5850,8 @@
           "test_directory_files": 54,
           "migrations": 4,
           "views": 10,
-          "file_id": "file_00000000ac1881fa95eb2230228b622c",
-          "location": "/MASTER Software/Masters/Operations/Titan Payroll",
+          "file_id": "private-source-mapping-required",
+          "location": "private-source-mapping-required",
           "disposition": "Proprietary; confirm rights and jurisdictional payroll rules."
         },
         {
@@ -5862,8 +5862,8 @@
           "test_directory_files": 24,
           "migrations": 8,
           "views": 1,
-          "file_id": "file_00000000924081fa964ab0a368a15511",
-          "location": "/MASTER Software/Masters/Operations/Titan Time Attendance",
+          "file_id": "private-source-mapping-required",
+          "location": "private-source-mapping-required",
           "disposition": "Required Signal; legacy host mapping."
         }
       ]
@@ -6373,8 +6373,8 @@
           "test_directory_files": 92,
           "migrations": 32,
           "views": 9,
-          "file_id": "file_00000000c7b881fa8981a4b822265833",
-          "location": "/MASTER Software/Masters/Operations/OnboardingPro",
+          "file_id": "private-source-mapping-required",
+          "location": "private-source-mapping-required",
           "disposition": "Native setup remains 2–3 screens, advanced journeys optional."
         }
       ],
@@ -6410,8 +6410,8 @@
           "test_directory_files": 52,
           "migrations": 5,
           "views": 7,
-          "file_id": "file_00000000b6c081f8bf9843bca163f464",
-          "location": "/MASTER Software/Masters/Platform/Titan Governance",
+          "file_id": "private-source-mapping-required",
+          "location": "private-source-mapping-required",
           "disposition": "Requires Autonomy; canonical policy and approval authority."
         }
       ],
