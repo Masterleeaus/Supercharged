@@ -626,7 +626,16 @@
         "maturity_level": 4
       },
       "integration_package_id": "integration.mobile-workspace",
-      "integration_package_issue": 788
+      "integration_package_issue": 788,
+      "lifecycle_state": "PREPARED",
+      "lifecycle_evidence": {
+        "as_of_utc": "2026-12-16T02:48:51.769Z",
+        "activated": false,
+        "package_issue": 788,
+        "main_lifecycle": "PREPARED",
+        "canonical_owner": "Mobile Workspace / Offline Operations Module #788/#794, #352",
+        "remaining": "Draft-only common-base and causal merge under same existing encrypted field module; do not merge canonical business effects; PR #945 is completion evidence only."
+      }
     },
     {
       "id": "offline.conflict-retry-policy",
@@ -712,14 +721,16 @@
           "tests/postgres/tenant-postgres-offline-completion.test.mjs"
         ],
         "claimed_at_utc": "2026-12-16T02:36:40.207Z",
-        "expires_at_utc": "2026-12-16T05:36:40.207Z"
+        "expires_at_utc": "2026-12-16T05:36:40.207Z",
+        "pr": 945,
+        "head_sha": "91ef22985e785fa27816e25506469daa9e67a4d1"
       },
       "issue": 867,
       "related_issues": [
         352,
         794
       ],
-      "status": "CLAIMED",
+      "status": "REVIEW",
       "selection": {
         "stage": "PROVISIONAL_A1",
         "priority": "high",
@@ -756,11 +767,11 @@
       },
       "lifecycle_state": "PREPARED",
       "lifecycle_evidence": {
-        "as_of_utc": "2026-12-16T00:09:00Z",
+        "as_of_utc": "2026-12-16T02:48:51.769Z",
         "main_checked": "5f2fb5d7e770c74a79b145566aabeba3b8224cf0",
         "pr": 872,
         "merge_commit": "41823cc182c9fada212d98cf161337827445f636",
-        "canonical_owner": "#794/#352; server/workforce/runtime/recovery.ts and action-journal-pg.ts are existing effect owners, future field outbox under #794",
+        "canonical_owner": "Mobile Workspace / Offline Operations Module #788/#794; Interaction Engine outbox; existing visit authority #629",
         "consumer": "future field workspace reconnect/outbox; no existing classifier consumer verified",
         "blocker": "#473 GO; durable actor/device/tenant operation, receipt, retry authorization, monotonic observed clock and notBefore; device E2E",
         "activated": false,
@@ -769,7 +780,29 @@
         "correction_tests": "Reproduced earlier retry on exact merged blobs; Node 22.16.0 10/10 corrected, 10k 43.58ms; both remote blobs match local. Independent review/CI pending.",
         "canonical_destination": "server/engines/interaction/offline/{types,command-outbox,sync-client,indexeddb-store}.ts; server/workforce/runtime/{action-journal-pg,unknown-outcomes}.ts; #196/#352/#794",
         "retrospective_acceptance_plan": "https://github.com/Masterleeaus/Supercharged/issues/794#issuecomment-7754250123",
-        "consolidation": "Actual main outbox/sync/crypto exact blobs executed, synthetic memory store and fetch: 3/3 gap reproductions (uncertain requeue, receiptless success, stranded syncing); no mounted verification; #893/#894 consolidation"
+        "consolidation": "Actual main outbox/sync/crypto exact blobs executed, synthetic memory store and fetch: 3/3 gap reproductions (uncertain requeue, receiptless success, stranded syncing); no mounted verification; #893/#894 consolidation",
+        "package_issue": 788,
+        "main_lifecycle": "PREPARED",
+        "production_candidate": {
+          "pr": 945,
+          "head": "91ef22985e785fa27816e25506469daa9e67a4d1",
+          "lifecycle": "CONNECTED",
+          "paths": [
+            "server/modules/business/offline-visit-completion.mjs",
+            "server/routes/core/offline-visit-routes.ts",
+            "server/routes/core/user-service-routes.ts",
+            "client/src/lib/offline-visit-queue.ts",
+            "client/src/pages/BusinessOfflineVisitsPage.tsx",
+            "client/src/App.tsx",
+            "client/src/components/app-sidebar.tsx",
+            "tests/business/offline-visit-completion.test.mjs",
+            "tests/client/offline-visit-queue.test.mjs",
+            "tests/postgres/tenant-postgres-offline-completion.test.mjs"
+          ],
+          "contract": "business.visit.complete.v1; human only, gated",
+          "verification": "native Node server 5/5 exact blobs; client and disposable PostgreSQL tests committed, not locally run",
+          "remaining": "CI, independent merge, real browser IndexedDB/Web Locks, owner-internal release rights, #473; full staff workspace/device registration and canonical receipt attribution not complete"
+        }
       },
       "integration_package_id": "integration.mobile-workspace",
       "integration_package_issue": 788
@@ -1989,17 +2022,20 @@
       },
       "lifecycle_state": "PREPARED",
       "lifecycle_evidence": {
-        "as_of_utc": "2026-12-16T00:09:00Z",
+        "as_of_utc": "2026-12-16T02:48:51.769Z",
         "main_checked": "5f2fb5d7e770c74a79b145566aabeba3b8224cf0",
         "pr": 888,
         "merge_commit": "8044567e95b51b3b69911259ff30f230ecdfebc0",
-        "canonical_owner": "#631/#724; server/workforce/courses existing learning owner; #706/#871 dispatch hard constraint consumer",
+        "canonical_owner": "Workforce Operations #706; competency #631/#724; reuse canonical scheduling and dispatch",
         "consumer": "future dispatch eligibility and renewal Smart Task, neither connected",
         "blocker": "#473 GO; canonical credential/assessor/expiry/revocation storage, authorization and fresh assignment recheck; two-company mounted dispatch/renewal E2E",
         "activated": false,
         "canonical_destination": "server/workforce/courses/{progression,store}; server/modules/business/{job-lifecycle,job-visit-store}.mjs; #631/#706/#724",
         "retrospective_acceptance_plan": "https://github.com/Masterleeaus/Supercharged/issues/883#issuecomment-7754252405",
-        "consolidation": "Consolidate with #871 dispatch; course progress not credential; verified expiry/revocation evidence and mounted authorization outstanding"
+        "consolidation": "Consolidate with #871 dispatch; course progress not credential; verified expiry/revocation evidence and mounted authorization outstanding",
+        "package_issue": 706,
+        "main_lifecycle": "PREPARED",
+        "remaining": "Credential evidence persistence and authorized competency lifecycle, actual assignment eligibility. No standalone skill engine."
       },
       "integration_package_id": "integration.workforce-operations",
       "integration_package_issue": 706
@@ -2496,7 +2532,7 @@
         "claimed_at_utc": "2026-12-16T02:21:44.338Z",
         "expires_at_utc": "2026-12-16T05:21:44.338Z",
         "pr": 938,
-        "head_sha": "c18fd213dce99d8170b59866981252ce0b05170c"
+        "head_sha": "b56e38bae92e44e500b2d401978872b971886d3e"
       },
       "issue": 878,
       "related_issues": [
@@ -2531,26 +2567,35 @@
         "maturity_level": 4,
         "production": {
           "pr": 938,
-          "head": "c18fd213dce99d8170b59866981252ce0b05170c",
+          "head": "b56e38bae92e44e500b2d401978872b971886d3e",
           "maturity_level": 7,
-          "scope": "Connected branch: owner/admin cost assessment persistence, authenticated GET/PUT, existing Jobs UI, canonical quote/invoice/receipt read and ex-tax variance. Not merged or end-to-end verified.",
+          "scope": "Connected candidate, explicit server/build activation gates. Inline lint confirmation repaired; full CI/PG and browser pending.",
           "tests": "Native Node 22.16.0 15/15 (9 new, 6 prior); strict helper tsc; exact four blobs matched; disposable PG test committed but not locally run",
           "remaining": "CI, independent merge, mounted browser, automated cost source attribution, approved variations/allowances and Finance Administration read exposure; no timing deferral."
         }
       },
       "lifecycle_state": "PREPARED",
       "lifecycle_evidence": {
-        "as_of_utc": "2026-12-16T00:09:00Z",
+        "as_of_utc": "2026-12-16T02:48:51.769Z",
         "main_checked": "5f2fb5d7e770c74a79b145566aabeba3b8224cf0",
         "pr": 886,
         "merge_commit": "c61f4050c96fcdfe120e8355145455a3e79be9bc",
-        "canonical_owner": "#792/#629/#684; server/modules/business/quote-create-store.mjs and service-invoice-store.mjs existing canonical records; proposed domain read projection only",
+        "canonical_owner": "Financial Engine + Ledger #927 / existing business financial authority #792/#629/#684",
         "consumer": "future canonical job finance read via existing job workspace/Finance Administration, not connected",
         "blocker": "#473 GO; approved option/version and cost/variation evidence #631/#724/#797; compare #859 margin pilot; tenant-authorized read and mounted job finance E2E",
         "activated": false,
         "canonical_destination": "server/modules/business/{quote-create-store,quote-job-store,job-lifecycle,invoice-lifecycle,service-invoice-store}.mjs",
         "retrospective_acceptance_plan": "https://github.com/Masterleeaus/Supercharged/issues/878#issuecomment-7754251536",
-        "consolidation": "Consolidate canonical receipt and pricing contracts with #876/#877 and #859; existing Finance Administration/job workspace planned only"
+        "consolidation": "Consolidate canonical receipt and pricing contracts with #876/#877 and #859; existing Finance Administration/job workspace planned only",
+        "package_issue": 927,
+        "main_lifecycle": "PREPARED",
+        "production_candidate": {
+          "pr": 938,
+          "head": "b56e38bae92e44e500b2d401978872b971886d3e",
+          "lifecycle": "CONNECTED",
+          "verification": "15/15 focused tests previously executed; helper/test unchanged; lint repaired, fresh exact-head CI required",
+          "remaining": "Automatic costs, approved variations, Finance Administration read tool, CI/PG/browser and #473 activation"
+        }
       },
       "integration_package_id": "integration.financial-operations",
       "integration_package_issue": 927
@@ -3062,13 +3107,15 @@
           "tests/postgres/tenant-postgres-offline-completion.test.mjs"
         ],
         "claimed_at_utc": "2026-12-16T02:36:40.207Z",
-        "expires_at_utc": "2026-12-16T05:36:40.207Z"
+        "expires_at_utc": "2026-12-16T05:36:40.207Z",
+        "pr": 945,
+        "head_sha": "91ef22985e785fa27816e25506469daa9e67a4d1"
       },
       "issue": 893,
       "related_issues": [
         794
       ],
-      "status": "CLAIMED",
+      "status": "REVIEW",
       "selection": {
         "stage": "PROVISIONAL_A1",
         "priority": "high",
@@ -3097,7 +3144,35 @@
         "maturity_level": 4
       },
       "integration_package_id": "integration.mobile-workspace",
-      "integration_package_issue": 788
+      "integration_package_issue": 788,
+      "lifecycle_state": "PREPARED",
+      "lifecycle_evidence": {
+        "as_of_utc": "2026-12-16T02:48:51.769Z",
+        "activated": false,
+        "package_issue": 788,
+        "main_lifecycle": "PREPARED",
+        "canonical_owner": "Mobile Workspace / Offline Operations Module #788/#794; Interaction Engine outbox; existing visit authority #629",
+        "production_candidate": {
+          "pr": 945,
+          "head": "91ef22985e785fa27816e25506469daa9e67a4d1",
+          "lifecycle": "CONNECTED",
+          "paths": [
+            "server/modules/business/offline-visit-completion.mjs",
+            "server/routes/core/offline-visit-routes.ts",
+            "server/routes/core/user-service-routes.ts",
+            "client/src/lib/offline-visit-queue.ts",
+            "client/src/pages/BusinessOfflineVisitsPage.tsx",
+            "client/src/App.tsx",
+            "client/src/components/app-sidebar.tsx",
+            "tests/business/offline-visit-completion.test.mjs",
+            "tests/client/offline-visit-queue.test.mjs",
+            "tests/postgres/tenant-postgres-offline-completion.test.mjs"
+          ],
+          "contract": "business.visit.complete.v1; human only, gated",
+          "verification": "native Node server 5/5 exact blobs; client and disposable PostgreSQL tests committed, not locally run",
+          "remaining": "CI, independent merge, real browser IndexedDB/Web Locks, owner-internal release rights, #473; full staff workspace/device registration and canonical receipt attribution not complete"
+        }
+      }
     },
     {
       "id": "workforce.schedule.conflict-evaluation",
@@ -3266,13 +3341,15 @@
           "tests/postgres/tenant-postgres-offline-completion.test.mjs"
         ],
         "claimed_at_utc": "2026-12-16T02:36:40.207Z",
-        "expires_at_utc": "2026-12-16T05:36:40.207Z"
+        "expires_at_utc": "2026-12-16T05:36:40.207Z",
+        "pr": 945,
+        "head_sha": "91ef22985e785fa27816e25506469daa9e67a4d1"
       },
       "issue": 893,
       "related_issues": [
         794
       ],
-      "status": "CLAIMED",
+      "status": "REVIEW",
       "selection": {
         "stage": "PROVISIONAL_A1",
         "priority": "high",
@@ -3301,7 +3378,35 @@
         "maturity_level": 4
       },
       "integration_package_id": "integration.mobile-workspace",
-      "integration_package_issue": 788
+      "integration_package_issue": 788,
+      "lifecycle_state": "PREPARED",
+      "lifecycle_evidence": {
+        "as_of_utc": "2026-12-16T02:48:51.769Z",
+        "activated": false,
+        "package_issue": 788,
+        "main_lifecycle": "PREPARED",
+        "canonical_owner": "Mobile Workspace / Offline Operations Module #788/#794; Interaction Engine outbox; existing visit authority #629",
+        "production_candidate": {
+          "pr": 945,
+          "head": "91ef22985e785fa27816e25506469daa9e67a4d1",
+          "lifecycle": "CONNECTED",
+          "paths": [
+            "server/modules/business/offline-visit-completion.mjs",
+            "server/routes/core/offline-visit-routes.ts",
+            "server/routes/core/user-service-routes.ts",
+            "client/src/lib/offline-visit-queue.ts",
+            "client/src/pages/BusinessOfflineVisitsPage.tsx",
+            "client/src/App.tsx",
+            "client/src/components/app-sidebar.tsx",
+            "tests/business/offline-visit-completion.test.mjs",
+            "tests/client/offline-visit-queue.test.mjs",
+            "tests/postgres/tenant-postgres-offline-completion.test.mjs"
+          ],
+          "contract": "business.visit.complete.v1; human only, gated",
+          "verification": "native Node server 5/5 exact blobs; client and disposable PostgreSQL tests committed, not locally run",
+          "remaining": "CI, independent merge, real browser IndexedDB/Web Locks, owner-internal release rights, #473; full staff workspace/device registration and canonical receipt attribution not complete"
+        }
+      }
     },
     {
       "id": "intelligence.decision.adaptive-validity",
@@ -5122,7 +5227,43 @@
       "status": "PRODUCT_ASSESSMENT_REQUIRED",
       "acceptance": "Inventory complete donor product, map all modules/routes/UI/jobs/tests and dependencies; preserve original functionality via native module or governed adapter; compare existing implementation, document exclusions, connect real canonical workflow and verify end-to-end. Prepared reference is not completed integration.",
       "release_gate": 473,
-      "fabric_dependency": 864
+      "fabric_dependency": 864,
+      "architecture_unit": "module",
+      "canonical_owner": "Mobile Workspace / Offline Operations using existing Interaction Engine and native job/visit authority",
+      "completion_boundary": 788,
+      "reconciliation": {
+        "imp_ee825b4c": {
+          "utc": "2026-12-16T02:48:51.769Z",
+          "owned_slices": [
+            {
+              "id": "offline.causal-state-reconciliation",
+              "main_lifecycle": "PREPARED",
+              "candidate_pr": null,
+              "candidate_lifecycle": null
+            },
+            {
+              "id": "offline.conflict-retry-policy",
+              "main_lifecycle": "PREPARED",
+              "candidate_pr": 945,
+              "candidate_lifecycle": "CONNECTED"
+            },
+            {
+              "id": "offline.assignment.restart",
+              "main_lifecycle": "PREPARED",
+              "candidate_pr": 945,
+              "candidate_lifecycle": "CONNECTED"
+            },
+            {
+              "id": "offline.restart.evidence",
+              "main_lifecycle": "PREPARED",
+              "candidate_pr": 945,
+              "candidate_lifecycle": "CONNECTED"
+            }
+          ],
+          "package_operational": false,
+          "remaining": "Complete causal drafts, scoped packs, field staff permission, device registration/retention, attachment lifecycle, genuine cross-tab/device and release acceptance; A2 full product inventory."
+        }
+      }
     },
     {
       "id": "integration.workforce-operations",
@@ -5186,6 +5327,18 @@
           ],
           "package_operational": false,
           "remaining": "Complete native scheduling/dispatch/recurrence using canonical staff/booking/visit/scheduler; A2 full donor inventory, competencies and capacity, durable occurrence lifecycle."
+        },
+        "imp_ee825b4c": {
+          "utc": "2026-12-16T02:48:51.769Z",
+          "owned_slices": [
+            {
+              "id": "workforce.skill.evidence",
+              "main_lifecycle": "PREPARED",
+              "pr": 888
+            }
+          ],
+          "package_operational": false,
+          "remaining": "Native credential evidence and dispatch eligibility; coordinate #631/#724/#706, no duplicate course or credential authority."
         }
       }
     },
@@ -5300,6 +5453,20 @@
           ],
           "package_operational": false,
           "remaining": "Complete native multiline #940 verification, canonical invoice correction and receivables workflows; A2 full donor inventory and rights, costing #938, forecast/reconciliation dependencies."
+        },
+        "imp_ee825b4c": {
+          "utc": "2026-12-16T02:48:51.769Z",
+          "owned_slices": [
+            {
+              "id": "commercial.job.cost-variance",
+              "main_lifecycle": "PREPARED",
+              "candidate_pr": 938,
+              "candidate_head": "b56e38bae92e44e500b2d401978872b971886d3e",
+              "candidate_lifecycle": "CONNECTED"
+            }
+          ],
+          "package_operational": false,
+          "remaining": "Cost source attribution, approved variations, Finance Administration tool, full package inventory/verification."
         }
       }
     },
