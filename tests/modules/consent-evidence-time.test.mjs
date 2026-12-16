@@ -30,3 +30,8 @@ test('valid contemporaneous or historical evidence remains eligible', () => {
   for (const at of [now, '2026-12-15T00:00:00Z', Date.parse(now), new Date(now)]) assert.deepEqual(decide([{ ...grant, at }]), { allowed: true });
   assert.deepEqual(decide([stop, grant]), { allowed: true });
 });
+
+test('legacy form evidence is readable, but cannot lift a contact STOP', () => {
+  assert.deepEqual(decide([{ ...grant, source: 'form' }]), { allowed: true });
+  assert.deepEqual(decide([stop, { ...grant, source: 'form' }]), { allowed: false, reason: 'opted_out' });
+});
