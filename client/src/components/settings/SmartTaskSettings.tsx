@@ -2,10 +2,12 @@ import { useEffect, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { apiRequest, ApiError } from "@/lib/queryClient";
 import { AuthStorage } from "@/lib/auth-storage";
 import { checkedWorkspaceAuthorization, workspaceActorId } from "@/lib/workspace-company-request";
-import { OVERDUE_TASK_PATH, checkedOverdueTask, checkedOverdueChange, nextOverdueAction, overdueChangePayload, type OverdueTaskView } from "@/lib/overdue-task-settings";
+import { OVERDUE_TASK_PATH, checkedOverdueTask, checkedOverdueChange, nextOverdueAction, overdueChangePayload, type OverdueTaskView, OVERDUE_PREVIEW_PATH, checkedOverduePreview, type OverdueRequestPreview, OVERDUE_HISTORY_PATH, checkedOverdueHistory, overdueRunLabel } from "@/lib/overdue-task-settings";
 
 type CompanyList={activeCompanyId:string|null;companies:Array<{id:string;role:string|null}>};
 
@@ -25,6 +27,10 @@ function OverdueOutcome({companyId,actorId}:{companyId:string;actorId:string}){
   const [error,setError]=useState("");
   const [sessionValid,setSessionValid]=useState(true);
   const running=useRef(false);
+  const [request,setRequest]=useState("");
+  const [preview,setPreview]=useState<OverdueRequestPreview|null>(null);
+  const [previewBusy,setPreviewBusy]=useState(false);
+  const previewRunning=useRef(false);
   const scope={expectedCompanyId:companyId,expectedActorId:actorId};
   function verifySession(){checkedWorkspaceAuthorization(AuthStorage.getAuthHeader(),companyId,actorId);}
   async function read(){
@@ -38,15 +44,28 @@ function OverdueOutcome({companyId,actorId}:{companyId:string;actorId:string}){
   useEffect(()=>{
     const sync=()=>{
       try{checkedWorkspaceAuthorization(AuthStorage.getAuthHeader(),companyId,actorId);setSessionValid(true);}
-      catch{setSessionValid(false);setConfirmation(null);setNotice("");}
+      catch{setSessionValid(false);setConfirmation(null);setNotice("");setPreview(null);setRequest("");}
     };
     sync();
     window.addEventListener("storage",sync);window.addEventListener("focus",sync);
     return()=>{window.removeEventListener("storage",sync);window.removeEventListener("focus",sync);};
   },[companyId,actorId]);
+  const history=useQuery({queryKey:["overdue-task-history",companyId,actorId],enabled:sessionValid,queryFn:async()=>{
+    verifySession();
+    const response=await apiRequest("GET",OVERDUE_HISTORY_PATH,undefined,scope);
+    const payload:unknown=await response.json();verifySession();
+    return checkedOverdueHistory(payload,companyId);
+  },retry:false,staleTime:0,refetchOnMount:"always",refetchOnWindowFocus:true});
   const current=sessionValid&&query.isSuccess?query.data:null;
   const action=current?nextOverdueAction(current):null;
-  const locked=busy||query.isFetching||!sessionValid;
+  const locked=busy||previewBusy||query.isFetching||!sessionValid;
+  async function previewRequest(){
+    if(locked||previewRunning.current||!request.trim())return;
+    previewRunning.current=true;setPreviewBusy(true);setPreview(null);setConfirmation(null);setError("");setNotice("");
+    try{verifySession();const response=await apiRequest("POST",OVERDUE_PREVIEW_PATH,{text:request},scope);
+      const payload:unknown=await response.json();verifySession();setPreview(checkedOverduePreview(payload,companyId));
+    }catch(e){setError(message(e));}finally{previewRunning.current=false;setPreviewBusy(false);}
+  }
   async function confirm(){
     if(!confirmation||locked||running.current)return;
     running.current=true;setBusy(true);setNotice("");setError("");
@@ -93,6 +112,34 @@ function OverdueOutcome({companyId,actorId}:{companyId:string;actorId:string}){
       </div>
       {current&&JSON.stringify(current)!==JSON.stringify(confirmation)&&<p role="alert">Settings changed. Cancel and review the new settings.</p>}
     </div>}
+    {sessionValid&&<div className="space-y-2 border-t pt-4" data-testid="overdue-task-history">
+      <div className="flex flex-wrap items-center justify-between gap-2"><h3 className="font-medium">Recent runs</h3>
+        <Button type="button" variant="outline" size="sm" disabled={history.isFetching} onClick={()=>void history.refetch()}>Refresh history</Button></div>
+      <p className="text-xs text-muted-foreground">Last 20 recorded checkpoints, newest update first. A completed run does not mean a customer was contacted.</p>
+      {history.isPending&&<p role="status">Checking recorded runs…</p>}
+      {history.isError&&<p role="alert">History unavailable. This does not prevent pausing the task.</p>}
+      {history.isSuccess&&history.isFetchedAfterMount&&history.data.length===0&&<p className="text-sm">No runs recorded.</p>}
+      {history.isSuccess&&history.isFetchedAfterMount&&history.data.map(run=><div key={run.runRef} className="space-y-1 rounded-md border p-3 text-sm">
+        <p className="font-medium">{overdueRunLabel[run.phase]}</p><p>Updated <time dateTime={run.updatedAt}>{new Date(run.updatedAt).toLocaleString()}</time></p>
+        <p className="text-xs text-muted-foreground">Task version {run.version}</p>
+        {run.phase==="uncertain"&&<p>Check existing internal staff tasks before taking further action. No automatic replay is offered.</p>}
+      </div>)}
+    </div>}
+    <div className="space-y-3 border-t pt-4">
+      <form className="space-y-2" onSubmit={e=>{e.preventDefault();void previewRequest();}}>
+        <Label htmlFor="smart-task-request">Anything else you want to happen?</Label>
+        <Input id="smart-task-request" maxLength={256} value={request} disabled={locked} placeholder="Check overdue invoices" onChange={e=>{setRequest(e.target.value);setPreview(null);setConfirmation(null);}}/>
+        <Button type="submit" variant="outline" disabled={locked||!request.trim()}>{previewBusy?"Checking…":"Preview request"}</Button>
+      </form>
+      {preview?.kind==="unsupported"&&<p role="status" className="text-sm">This request is not supported by the connected settings yet. Nothing has changed; custom actions and AI-assisted additions are not available here.</p>}
+      {preview?.kind==="matched"&&sessionValid&&<div className="space-y-2 rounded-md border p-3" data-testid="smart-task-request-preview">
+        <p className="font-medium">Overdue invoice check · preview only</p>
+        <p className="text-sm">{preview.objective}</p>
+        <ul className="list-disc space-y-1 pl-5 text-sm">{preview.steps.map((step,i)=><li key={i}>{step.description}{step.approvalRequired?" Approval required.":""}</li>)}</ul>
+        <p className="text-sm text-muted-foreground">No model call or task change was made. Review the current settings above to enable or pause this outcome.</p>
+        {!preview.settings.rolloutEnabled&&<p className="text-sm">Activation is not available for this business yet.</p>}
+      </div>}
+    </div>
   </Card>;
 }
 

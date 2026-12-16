@@ -54,6 +54,7 @@ import { useTranslation } from 'react-i18next';
 import { AuthStorage } from "@/lib/auth-storage";
 import { DeskCockpit } from "@/components/cockpit/DeskCockpit";
 import { AssistantReadPanel } from "@/components/business/AssistantReadPanel";
+import { BusinessSetupEntry } from "@/components/business/BusinessSetupEntry";
 import { ActivityStreamPanel } from "@/components/activity/ActivityStreamPanel";
 import {
   AreaChart,
@@ -217,8 +218,11 @@ export default function Dashboard() {
 
   if (isLoading) {
     return (
-      <div className="flex items-center justify-center min-h-[400px]">
-        <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
+      <div className="space-y-4">
+        {!isDemoMode && <BusinessSetupEntry />}
+        <div className="flex items-center justify-center min-h-[400px]">
+          <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
+        </div>
       </div>
     );
   }
@@ -283,6 +287,8 @@ export default function Dashboard() {
           </DropdownMenu>
         </div>
       </div>
+
+      {!isDemoMode && <BusinessSetupEntry />}
 
       {/* Cockpit: control panels for the desk mode read from /api/desk-mode */}
       <DeskCockpit />

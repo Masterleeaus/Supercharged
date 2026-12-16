@@ -893,6 +893,21 @@
     {
       "file": "server/routes/core/overdue-settings-routes.ts",
       "receiver": "app",
+      "method": "GET",
+      "path": "/api/desk/business/smart-tasks/overdue-invoice-check/history",
+      "guardedBy": {
+        "file": "server/routes/core/workforce-comms-routes.ts",
+        "needles": [
+          "registerOverdueSettingsRoutes(app, {",
+          "pool, authenticate: authenticateToken as RequestHandler,"
+        ]
+      },
+      "reason": "Authenticated read-only history; live owner/admin and tenant pin inside createOverdueSettings.history, no raw business facts or writes.",
+      "approvedBy": "n/a: guarded in code"
+    },
+    {
+      "file": "server/routes/core/overdue-settings-routes.ts",
+      "receiver": "app",
       "method": "PUT",
       "path": "/api/desk/business/smart-tasks/overdue-invoice-check",
       "guardedBy": {
@@ -903,6 +918,21 @@
         ]
       },
       "reason": "Native signed identity at mount; createOverdueSettings checks live owner/admin on pinned tenant transaction.",
+      "approvedBy": "n/a: guarded in code"
+    },
+    {
+      "file": "server/routes/core/overdue-settings-routes.ts",
+      "receiver": "app",
+      "method": "POST",
+      "path": "/api/desk/business/smart-tasks/overdue-invoice-check/preview",
+      "guardedBy": {
+        "file": "server/routes/core/workforce-comms-routes.ts",
+        "needles": [
+          "registerOverdueSettingsRoutes(app, {",
+          "pool, authenticate: authenticateToken as RequestHandler,"
+        ]
+      },
+      "reason": "Authenticated read-only preview; live owner/admin role checked by createOverdueSettings.get before intent matching.",
       "approvedBy": "n/a: guarded in code"
     }
   ]

@@ -17,3 +17,8 @@ test('unsupported is distinct from unavailable or malformed data',()=>{
     assert.throws(()=>parseAssistantRead({data}),/unavailable/);
   }
 });
+
+test('model drafts remain clearly distinct from verified counts and reject malformed output',()=>{
+  assert.deepEqual(parseAssistantRead({data:{kind:'draft',text:'Please confirm your booking.'}}),{kind:'draft',text:'Please confirm your booking.'});
+  for(const data of [{kind:'draft',text:''},{kind:'draft',text:' '},{kind:'draft',text:42},{kind:'draft',text:'x'.repeat(16385)},{kind:'draft',text:'x',source:'clients'}]) assert.throws(()=>parseAssistantRead({data}),/unavailable/);
+});

@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { starterPath, starterServiceFields } from '../../client/src/lib/business-onboarding-starter.ts';
+import { readFileSync } from 'node:fs';
+import { starterPath, starterServiceFields, firstSetupStep } from '../../client/src/lib/business-onboarding-starter.ts';
 import { servicePayload } from '../../client/src/lib/business-service-form.ts';
 
 const selection = { industry: 'cleaning', currency: 'AUD', timezone: 'Australia/Melbourne' };
@@ -31,4 +32,23 @@ test('reject stale, unconfirmed, mismatched or priced proposals', () => {
     Object.assign(response.data.services[0], patch);
     assert.throws(() => starterServiceFields(response, selection));
   }
+});
+
+test('first setup resumes from canonical records and never provisions on unknown reads',()=>{
+  assert.equal(firstSetupStep(null,0),'checking');
+  assert.equal(firstSetupStep(0,null),'checking');
+  assert.equal(firstSetupStep(0,0),'service');
+  assert.equal(firstSetupStep(0,1),'service');
+  assert.equal(firstSetupStep(1,0),'calendar');
+  assert.equal(firstSetupStep(1,1),'ready');
+  assert.throws(()=>firstSetupStep(-1,0));
+  assert.throws(()=>firstSetupStep(1,0.5));
+});
+
+test('uncertain save is independently latched and cleared only after successful scoped catalogue reads',()=>{
+ const source=readFileSync(new URL('../../client/src/pages/BusinessServicesPage.tsx',import.meta.url),'utf8');
+ assert.match(source,/onError:\(\)=>\{uncertain.current=true;setUncertainSave\(true\)/);
+ assert.match(source,/const open=.*uncertain.current.*return;/);
+ assert.match(source,/await Promise.all\(\[listServices\(true\),listServices\(false\)\]\);\s*checkScope\(\);[\s\S]*?uncertain.current=false;setUncertainSave\(false\)/);
+ assert.match(source,/catch\{setRecoveryError\("Catalogue reload could not be verified. Saving remains blocked."\)/);
 });

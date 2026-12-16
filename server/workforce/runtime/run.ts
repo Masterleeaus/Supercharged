@@ -183,6 +183,8 @@ export interface CreateRunInput {
   limits?: Partial<TeamLimits>;
   /** roleVersion(role) for the role the run is for. Passed by the caller; createRun does not receive the role object. */
   roleVersion?: string;
+  /** Server-owned actor identity for a reactive, text-only model run; persisted in run.created. */
+  modelRequestedBy?: string;
 }
 
 /** The actor as the caller states it. For agents, autonomy and toolRisk come from the team snapshot, never from here. */
@@ -629,6 +631,7 @@ export function createRunEngine(options: RunEngineOptions): RunEngine {
       await audit('run.created', company.companyId, stored.id, {
         teamId: stored.team.id,
         coordinator: stored.team.coordinator,
+        ...(isNonEmptyString(input.modelRequestedBy) ? { modelRequestedBy: input.modelRequestedBy } : {}),
         budget: { maxTokens: budget.maxTokens, maxToolCalls: budget.maxToolCalls },
         retry,
         limits,

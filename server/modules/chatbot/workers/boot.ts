@@ -127,7 +127,8 @@ export function buildChatbotWorkerServices(deps: ChatbotBootDeps): ChatbotWorker
 
   // Appointment reminders. Off unless CHATBOT_REMINDERS_ENABLED is exactly "true".
   if (readFlag(CONTRACT_FLAGS.REMINDERS_ENABLED, deps.env)) {
-    services.reminders = buildReminderService(deps, store, events, clock);
+    if(deps.reminderGate)services.reminders = buildReminderService(deps, store, events, clock);
+    else deps.logger?.warn("workers.reminders_gate_unavailable", {});
   }
 
   // Channel send drain. Off unless CHATBOT_CHANNELS_ENABLED is exactly "true".

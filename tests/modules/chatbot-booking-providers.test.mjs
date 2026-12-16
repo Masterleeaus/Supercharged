@@ -577,18 +577,11 @@ test('reminder: a retryable failure is retried with the same idempotency key, an
   assert.equal(email.sent.length, 2, 'after a sent reminder there is no further send');
 });
 
-test('reminder: a sender that throws is treated as retryable, and a non-retryable failure is not retried', async () => {
+test('reminder: a thrown sender result is retained as uncertain and not replayed', async () => {
   const h = reminderHarness('2026-11-08T11:00:00Z');
   const calendar = await h.service.createCalendar(CO_A, { name: 'Desk', timezone: 'UTC', availability: ALL_DAYS, buffer_minutes: 0 });
-  await bookFor(h.service, CO_A, calendar.id, MON_10);
-  let throwOnce = true;
-  const email = makeSender('email', () => {
-    if (throwOnce) {
-      throwOnce = false;
-      throw new Error('boom');
-    }
-    return { status: 'failed', retryable: false, reason: 'address_rejected' };
-  });
+  const booking=await bookFor(h.service, CO_A, calendar.id, MON_10);
+  const email = makeSender('email', () => {throw Error('lost response');});
   const dispatcher = createReminderDispatcher({
     bookings: h.service,
     ledger: h.store.ledger,
@@ -598,10 +591,10 @@ test('reminder: a sender that throws is treated as retryable, and a non-retryabl
     now: () => h.clock.now,
   });
   assert.equal((await dispatcher.runDue(CO_A)).failed, 1);
-  assert.equal((await dispatcher.runDue(CO_A)).failed, 1);
-  assert.equal(email.sent.length, 2);
-  assert.equal((await dispatcher.runDue(CO_A)).sent, 0, 'a non-retryable failure is terminal');
-  assert.equal(email.sent.length, 2);
+  const row=await h.store.ledger.find(CO_A,booking.id,'email');
+  assert.equal(row.status,'failed');assert.equal(row.reason,'delivery_uncertain');
+  assert.equal((await dispatcher.runDue(CO_A)).sent, 0);
+  assert.equal(email.sent.length, 1);
 });
 
 test('reminder: no recipient on the channel means no send; SMS goes to the phone number', async () => {
@@ -1340,4 +1333,21 @@ test('reconciliation job: a provider failure comes back as a code, and the key n
 
 test.after(async () => {
   await pool.end();
+});
+
+test('reminder: changed recipient or time after claim never sends stale data; a later fresh claim can send',async()=>{
+ const h=reminderHarness('2026-11-08T11:00:00Z');
+ const calendar=await h.service.createCalendar(CO_A,{name:'Desk',timezone:'UTC',availability:ALL_DAYS,buffer_minutes:0});
+ await bookFor(h.service,CO_A,calendar.id,MON_10);
+ const email=makeSender('email');let changed=false;
+ const bookings={listCalendars:(...args)=>h.service.listCalendars(...args),async listAppointments(...args){
+   const rows=await h.service.listAppointments(...args);
+   return changed?rows.map(row=>({...row,version:row.version+1,customerEmail:'new@example.com'})):rows;
+ }};
+ const ledger={...h.store.ledger,async claim(...args){const claimed=await h.store.ledger.claim(...args);changed=true;return claimed;}};
+ const dispatcher=createReminderDispatcher({bookings,ledger,senders:{email},http:fakeHttp(()=>({})).http,config:{channels:['email'],leadMinutes:24*60},now:()=>h.clock.now});
+ assert.equal((await dispatcher.runDue(CO_A)).sent,0);
+ assert.equal(email.sent.length,0);
+ assert.equal((await dispatcher.runDue(CO_A)).sent,1);
+ assert.equal(email.sent[0].recipient,'new@example.com');
 });

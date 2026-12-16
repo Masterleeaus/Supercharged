@@ -68,6 +68,7 @@ export default function LoginPage() {
 
   const registerSchema = z.object({
     name: z.string().min(2, t("loginPage.errors.nameLength")),
+    companyName: z.string().trim().max(120, "Business name must be at most 120 characters"),
     email: z.string().email(t("loginPage.errors.invalidEmail")),
     password: z.string().min(8, t("loginPage.errors.passwordLength")),
     confirmPassword: z.string(),
@@ -141,7 +142,7 @@ export default function LoginPage() {
 
   const registerForm = useForm<RegisterFormData>({
     resolver: zodResolver(registerSchema),
-    defaultValues: { name: "", email: "", password: "", confirmPassword: "" },
+    defaultValues: { name: "", companyName: "", email: "", password: "", confirmPassword: "" },
   });
 
   const forgotPasswordForm = useForm<ForgotPasswordFormData>({
@@ -313,6 +314,7 @@ export default function LoginPage() {
           email: registerData.email,
           password: registerData.password,
           name: registerData.name,
+          ...(registerData.companyName.trim() ? { companyName: registerData.companyName.trim() } : {}),
         }),
       });
 
@@ -736,6 +738,15 @@ export default function LoginPage() {
                             {registerForm.formState.errors.name && (
                               <p className="text-sm text-destructive">{registerForm.formState.errors.name.message}</p>
                             )}
+                          </div>
+
+                          <div className="space-y-2">
+                            <Label htmlFor="register-company-name" className="text-gray-700 dark:text-gray-300">Business name (optional)</Label>
+                            <Input id="register-company-name" type="text" autoComplete="organization" maxLength={120}
+                              className="h-12 bg-gray-50 dark:bg-[#0a1628] border-gray-200 dark:border-brand/20"
+                              {...registerForm.register("companyName")} data-testid="input-register-company-name" />
+                            <p className="text-xs text-muted-foreground">If you are joining an existing business by invitation, leave this blank.</p>
+                            {registerForm.formState.errors.companyName && <p className="text-sm text-destructive">{registerForm.formState.errors.companyName.message}</p>}
                           </div>
 
                           <div className="space-y-2">

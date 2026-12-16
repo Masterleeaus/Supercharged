@@ -72,7 +72,7 @@ function ReadComposer({ companyId, actorId, administrator }: { companyId: string
   return <Card className="space-y-3 p-4 md:p-6" data-testid="workspace-assistant-read">
     <div>
       <h2 className="text-lg font-semibold">Assistant</h2>
-      <p className="text-sm text-muted-foreground">Ask for verified business counts. No changes are made to your records.</p>
+      <p className="text-sm text-muted-foreground">Ask for verified business counts or explicitly request a draft, rewrite or summary of text you supply. Paid-plan drafting uses an AI provider; do not include private customer details. No changes are made to your records.</p>
     </div>
     <div className="flex flex-wrap gap-2">
       {examples.map(question => <Button key={question} type="button" size="sm" variant="outline" disabled={busy || !valid} onClick={() => { setText(question); setResult(null); setError(""); }}>{question}</Button>)}
@@ -85,6 +85,7 @@ function ReadComposer({ companyId, actorId, administrator }: { companyId: string
       </div>
     </form>
     {valid && result?.kind === "answer" && <p role="status" className="rounded-md border p-3 text-sm">{result.text}</p>}
+    {valid && result?.kind === "draft" && <div role="status" className="rounded-md border p-3 text-sm"><p className="font-medium">AI draft — review before use</p><p className="whitespace-pre-wrap">{result.text}</p></div>}
     {valid && result?.kind === "unsupported" && <p role="status" className="text-sm text-muted-foreground">This question is not supported by the verified read tools. Try one of the suggested questions.</p>}
     {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
     {!valid && <p role="alert" className="text-sm text-destructive">Your company session changed. Reload the workspace.</p>}

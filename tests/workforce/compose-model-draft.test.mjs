@@ -4,6 +4,7 @@ import { composeWorkforceRuntime, resetCompanySweepsForTests } from '../../serve
 import { createMemoryRunStore } from '../../server/workforce/runtime/store.ts';
 import { createBudgetLedger } from '../../server/workforce/runtime/budgets.ts';
 import { runtimeHealth } from '../../server/workforce/runtime/health.ts';
+import { createControlState } from '../../server/workforce/runtime/controls.ts';
 
 const A='aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', B='bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
 const draft={system:'private secret',prompt:'Draft a short reply',maxOutputTokens:20};
@@ -55,6 +56,7 @@ function fixture(overrides={}){
   env:{WORKFORCE_MODEL_ENABLED:'true',WORKFORCE_OPENAI_API_KEY:'synthetic-key',WORKFORCE_OPENAI_MODEL:'approved'},
   pool,policy:{model:'approved',inputMicrosPerMillion:1000000,outputMicrosPerMillion:1000000,maxRunTokens:500,maxRunMicros:500,maxCompanyDayTokens:10000,maxCompanyDayMicros:10000},
   authorize:async(co,id,call)=>co===A&&id===call&&allowed,
+  authorizeActor:async(co,actor)=>co===A&&actor==='member-a'&&allowed,
   redact:(co,value)=>{assert.equal(co,A);return value.replaceAll('secret','[redacted]');},
   async fetch(url,options){
    calls++;
@@ -70,6 +72,10 @@ function fixture(overrides={}){
   approvalService:{async gateAction(){return {status:'pending',approval:{id:'a1'}};},async getApproval(){return null;},async markExecuted(){return null;}},
   readStore:{async listBookings(){return [];},async getBooking(){return null;},async listInvoices(){return [];},async getInvoice(){return null;},async listPayments(){return [];}},
   redact:value=>value,modelDraft,...overrides};
+ if (overrides.actorMode) {
+  delete deps.actorMode;
+  Object.assign(modelDraft.env,{WORKFORCE_MODEL_INPUT_MICROS_PER_MILLION:'1000000',WORKFORCE_MODEL_OUTPUT_MICROS_PER_MILLION:'1000000',WORKFORCE_MODEL_MAX_RUN_TOKENS:'500',WORKFORCE_MODEL_MAX_RUN_MICROS:'500',WORKFORCE_MODEL_MAX_COMPANY_DAY_TOKENS:'10000',WORKFORCE_MODEL_MAX_COMPANY_DAY_MICROS:'10000'});
+ }
  const runtime=composeWorkforceRuntime(deps);
  async function queued(maxTokens=500,maxToolCalls=0){
   const result=await runtime.engine.createRun({companyId:A,team,budget:{maxTokens,maxToolCalls}});
@@ -139,4 +145,35 @@ test('run cap refuses before dispatch; revoked delivery and provider outage reta
  assert.ok([...h.rows.values()][0].tokens>20n);
  assert.equal((await h.runtime.engine.startRun(A,q.id,draft)).ok,false);
  assert.equal(h.calls(),1);
+});
+
+test('process-wide runtime binds a reactive draft to current actor and durable run without a roster',async()=>{
+ const f=fixture({companyScope:undefined,actorMode:true,controls:{state:()=>createControlState()}});
+ assert.equal(f.runtime.companyScope,null);
+ assert.equal((await f.runtime.draftForActor(B,'member-a',draft)).ok,false);
+ assert.equal((await f.runtime.draftForActor(A,'wrong-member',draft)).ok,false);
+ const legacy=await f.queued();
+ assert.equal((await f.runtime.engine.startRun(A,legacy.id,draft)).reason,'model_not_configured');
+ assert.equal(f.calls(),0);
+ const answer=await f.runtime.draftForActor(A,'member-a',draft);
+ assert.equal(answer.ok,true);
+ assert.equal(answer.run.status,'completed');
+ assert.equal(f.calls(),1);
+ const created=(await f.store.listAudit(A,answer.run.id)).find(e=>e.kind==='run.created');
+ assert.equal(created.data.modelRequestedBy,'member-a');
+});
+
+test('reactive actor revocation after dispatch suppresses the draft and keeps its settled receipt',async()=>{
+ const f=fixture({companyScope:undefined,actorMode:true,controls:{state:()=>createControlState()}});
+ f.revoke();
+ const result=await f.runtime.draftForActor(A,'member-a',draft);
+ assert.equal(result.ok,false);
+ assert.equal(result.run.status,'failed');
+ assert.equal(result.detail,undefined);
+ assert.equal(f.calls(),1);
+ assert.equal([...f.rows.values()][0].outcome,'success');
+ assert.equal([...f.rows.values()][0].tokens,14n);
+ const next=await f.runtime.draftForActor(A,'member-a',draft);
+ assert.equal(next.reason,'model_authorization_denied');
+ assert.equal(f.calls(),1);
 });
