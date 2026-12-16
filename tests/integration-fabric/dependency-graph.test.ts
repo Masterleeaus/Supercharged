@@ -29,3 +29,30 @@ test("self-cycle, sparse inputs and oversized graph rejected",()=>{
 test("checks each version even when another path already visited the node",()=>{
   assert.equal(resolveDependencies([req("a"),req("a","2")],[node("a")]).valid,false);
 });
+
+test("rejects custom root, snapshot and dependency iterators without invocation",()=>{
+  let calls=0;
+  const roots=[req("missing")];
+  Object.defineProperty(roots,Symbol.iterator,{value:function*(){calls++; yield* []; }});
+  assert.equal(resolveDependencies(roots,[]).valid,false);
+  const snapshot=[node("a")];
+  Object.defineProperty(snapshot,Symbol.iterator,{value:function*(){calls++; yield* []; }});
+  assert.equal(resolveDependencies([req("a")],snapshot).valid,false);
+  const deps=[req("missing")];
+  Object.defineProperty(deps,Symbol.iterator,{value:function*(){calls++; yield* []; }});
+  assert.equal(resolveDependencies([req("a")],[node("a",deps)]).valid,false);
+  assert.equal(calls,0);
+});
+test("rejects nested accessor without invoking it",()=>{
+  const root=req("a"); let calls=0;
+  Object.defineProperty(root,"id",{enumerable:true,get(){calls++;return "a";}});
+  assert.equal(resolveDependencies([root],[node("a")]).valid,false);
+  assert.equal(calls,0);
+});
+
+test("rejects ordinary non-array graph inputs", () => {
+  const invalid = JSON.parse('{"id":"app"}');
+  for (const result of [resolveDependencies(invalid, []), resolveDependencies([], invalid)]) {
+    assert.deepEqual(result, { valid: false, order: [], errors: ["graph.bounds"], activationAllowed: false });
+  }
+});

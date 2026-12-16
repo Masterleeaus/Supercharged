@@ -1,3 +1,4 @@
+import { snapshotPlainData } from "./plain-data.ts";
 // F03: pure preparation analysis, not a registry or runtime authority.
 export type Requirement = { id: string; version: string };
 export type CapabilitySnapshotEntry = Requirement & {
@@ -21,6 +22,10 @@ export function resolveDependencies(roots: readonly Requirement[], snapshot: rea
   const errors = new Set<string>();
   const order: string[] = [];
   const finish = (): DependencyReport => ({valid:errors.size===0,order:errors.size ? [] : order,errors:[...errors].sort(compare),activationAllowed:false});
+  const detached = snapshotPlainData({roots,snapshot});
+  if (!detached.ok) { errors.add("graph.input"); return finish(); }
+  const data = detached.value as {roots:readonly Requirement[];snapshot:readonly CapabilitySnapshotEntry[]};
+  roots=data.roots; snapshot=data.snapshot;
   if (!Array.isArray(roots) || !Array.isArray(snapshot) || roots.length > 1000 || snapshot.length > 1000) {
     errors.add("graph.bounds"); return finish();
   }

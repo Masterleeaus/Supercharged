@@ -11,6 +11,10 @@
  * guard, so unsigned traffic cannot fill the guard's table. If the handler fails, the event id is forgotten so the
  * provider's retry is accepted. The event is not lost and is not processed twice on success.
  *
+ * Legacy v1 does not authenticate event identity; v2 must be selected by trusted
+ * provider configuration before live use. Never select the version from a request header.
+ * Neither mode provides durable exactly-once effects; the canonical receipt owner must do that.
+ *
  * Pure: no database, no clock except the injected one. Plivo keeps its own V2 verification in
  * server/engines/plivo/plivo-signature.ts; this adapter is for new providers.
  */
@@ -21,6 +25,9 @@ export const TELEPHONY_TIMESTAMP_HEADER = 'x-telephony-timestamp';
 export const TELEPHONY_EVENT_ID_HEADER = 'x-telephony-event-id';
 export const TELEPHONY_SIGNATURE_HEADER = 'x-telephony-signature';
 const SIGNATURE_PREFIX = 'sha256=';
+const V2_PREFIX = 'sha256-v2=';
+const scopeId = /^[A-Za-z0-9._-]{1,128}$/;
+const eventIdPattern = /^[A-Za-z0-9._:-]{1,256}$/;
 
 export type TelephonyRefusal = 'missing_headers' | 'unknown_tenant' | 'bad_signature' | ReplayRefusalReason;
 
@@ -37,6 +44,8 @@ export interface TelephonyEventInput {
 
 export interface TelephonyAdapterDeps {
   guard: ReplayGuard;
+  /** Trusted provider configuration. Undefined retains legacy compatibility, not live release approval. */
+  signatureVersion?: 'v1' | 'v2';
   /** Returns the signing secret for a tenant, or null when the tenant has none. Unknown tenants are refused. */
   secretFor: (tenantId: string) => string | null;
 }
@@ -56,6 +65,32 @@ export function signTelephonyEvent(secret: string, timestampSeconds: number, raw
   return SIGNATURE_PREFIX + createHmac('sha256', secret).update(`${timestampSeconds}.${rawBody}`, 'utf8').digest('hex');
 }
 
+export interface TelephonySignatureScope {
+  provider: string;
+  tenantId: string;
+  eventId: string;
+}
+
+function validV2Scope(scope: TelephonySignatureScope): boolean {
+  return typeof scope.provider === 'string' && scopeId.test(scope.provider) &&
+    typeof scope.tenantId === 'string' && scopeId.test(scope.tenantId) &&
+    typeof scope.eventId === 'string' && eventIdPattern.test(scope.eventId);
+}
+
+function validV2Time(seconds: number): boolean {
+  return Number.isSafeInteger(seconds) && seconds >= 0 && Number.isSafeInteger(seconds * 1000);
+}
+
+/** HMAC over UTF-8, byte-length-prefixed fields, in this exact order; no normalization. */
+export function signTelephonyEventV2(secret: string, scope: TelephonySignatureScope, timestampSeconds: number, rawBody: string): string {
+  if (!validV2Scope(scope) || !validV2Time(timestampSeconds) || typeof rawBody !== 'string') {
+    throw new TypeError('invalid telephony signature scope');
+  }
+  const fields = ['supercharged.telephony.v2', scope.provider, scope.tenantId, scope.eventId, String(timestampSeconds), rawBody];
+  const payload = fields.map(field => `${Buffer.byteLength(field, 'utf8')}:${field}`).join('');
+  return V2_PREFIX + createHmac('sha256', secret).update(payload, 'utf8').digest('hex');
+}
+
 function signatureMatches(expected: string, given: string): boolean {
   const a = Buffer.from(expected, 'utf8');
   const b = Buffer.from(given, 'utf8');
@@ -64,6 +99,11 @@ function signatureMatches(expected: string, given: string): boolean {
 
 /** Verifies one event. Accepted events are recorded in the replay guard. */
 export function verifyTelephonyEvent(input: TelephonyEventInput, deps: TelephonyAdapterDeps): TelephonyVerdict {
+  const version = deps.signatureVersion === undefined ? 'v1' : deps.signatureVersion;
+  if (version !== 'v1' && version !== 'v2') return { accepted: false, reason: 'bad_signature' };
+  if (version === 'v2' && [TELEPHONY_TIMESTAMP_HEADER, TELEPHONY_EVENT_ID_HEADER, TELEPHONY_SIGNATURE_HEADER].some(name => typeof input.headers[name] !== 'string')) {
+    return { accepted: false, reason: 'missing_headers' };
+  }
   const timestampRaw = header(input.headers, TELEPHONY_TIMESTAMP_HEADER);
   const eventId = header(input.headers, TELEPHONY_EVENT_ID_HEADER);
   const signature = header(input.headers, TELEPHONY_SIGNATURE_HEADER);
@@ -75,11 +115,17 @@ export function verifyTelephonyEvent(input: TelephonyEventInput, deps: Telephony
     return { accepted: false, reason: 'missing_timestamp' };
   }
 
+  const scope = { provider: input.provider, tenantId: input.tenantId, eventId };
+  if (version === 'v2' && (!validV2Time(timestampSeconds) || String(timestampSeconds) !== timestampRaw || !validV2Scope(scope) || typeof input.rawBody !== 'string')) {
+    return { accepted: false, reason: 'bad_signature' };
+  }
   const secret = deps.secretFor(input.tenantId);
   if (!secret) {
     return { accepted: false, reason: 'unknown_tenant' };
   }
-  const expected = signTelephonyEvent(secret, timestampSeconds, input.rawBody);
+  const expected = version === 'v2'
+    ? signTelephonyEventV2(secret, scope, timestampSeconds, input.rawBody)
+    : signTelephonyEvent(secret, timestampSeconds, input.rawBody);
   if (!signatureMatches(expected, signature)) {
     return { accepted: false, reason: 'bad_signature' };
   }

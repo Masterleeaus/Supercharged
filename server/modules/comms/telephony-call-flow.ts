@@ -114,9 +114,15 @@ const ESCALATION_FOR: Partial<Record<CallEvent, EscalationReason>> = {
   complaint_reported: 'complaint',
 };
 
+function validThreadId(value: unknown): value is string {
+  return typeof value === 'string' && value.length > 0 && value.trim() === value;
+}
+
 /** True when the thread has an open handoff, or when that cannot be told (fail closed). */
 async function handedOff(deps: CallFlowDeps, tenantId: string, threadId: string | undefined): Promise<boolean> {
-  if (!deps.rules || !threadId) return false;
+  if (!deps.rules) return false;
+  // Configured handoff rules require an identified thread before any automated effect.
+  if (!validThreadId(threadId)) return true;
   const decision = await automatedReplyAllowed(deps.rules.handoffs, tenantId, threadId);
   return !decision.allowed;
 }
@@ -138,7 +144,7 @@ export async function decideCallFlow(input: CallFlowInput, deps: CallFlowDeps): 
     case 'call_missed':
     case 'voicemail_left': {
       const actions: CallAction[] = [{ type: 'record_voicemail', tenantId, callerPhone: input.callerPhone }];
-      // A person has the thread, so automation queues nothing.
+      // A person has the thread, or its status cannot be established; queue nothing.
       if (await handedOff(deps, tenantId, input.threadId)) return { ok: true, actions, blocked: null };
       // A callback is a new outbound contact, so it needs a fresh gate check on the sms channel.
       const decision = await deps.gate.check({
@@ -165,7 +171,7 @@ export async function decideCallFlow(input: CallFlowInput, deps: CallFlowDeps): 
     case 'complaint_reported': {
       const actions: CallAction[] = [];
       if (deps.rules) {
-        if (!input.threadId) return { ok: false, reason: 'thread_required' };
+        if (!validThreadId(input.threadId)) return { ok: false, reason: 'thread_required' };
         const reason = ESCALATION_FOR[input.event] as EscalationReason;
         const record = await deps.rules.handoffs.open(tenantId, input.threadId, reason, (deps.rules.now ?? (() => new Date()))());
         actions.push({ type: 'open_handoff', tenantId, handoffId: record.id, reason });

@@ -16,3 +16,53 @@ test("verifies known SHA256 bytes without granting activation",()=>{
   assert.deepEqual(verifyPreparationSource(c,"abc"),{valid:false,errors:["source.bytes"],activationAllowed:false});
   assert.equal(verifyPreparationSource(null,Buffer.from("abc")).valid,false);
 });
+
+test("rejects custom iterators without invoking them",()=>{
+  const c=candidate(); let invoked=false;
+  Object.defineProperty(c.permissions,Symbol.iterator,{value:function*(){invoked=true;yield "finance.read";}});
+  assert.equal(validatePreparationPassport(c).valid,false); assert.equal(invoked,false);
+  const d=candidate(); Object.defineProperty(d.dependencies,Symbol.iterator,{value:function*(){invoked=true; yield* []; }});
+  assert.equal(validatePreparationPassport(d).valid,false); assert.equal(invoked,false);
+});
+test("rejects changing digest accessor without invoking it",()=>{
+  const c=candidate(); let calls=0;
+  Object.defineProperty(c.source,"sha256",{enumerable:true,get(){calls++;return "a".repeat(64);}});
+  assert.equal(verifyPreparationSource(c,Buffer.from("abc")).valid,false); assert.equal(calls,0);
+});
+test("rejects proxies, custom prototypes and extra array properties",()=>{
+  const c=candidate(); let calls=0;
+  assert.equal(validatePreparationPassport(new Proxy(c,{ownKeys(){calls++;return Reflect.ownKeys(c);}})).valid,false);
+  assert.equal(calls,0);
+  Object.setPrototypeOf(c.source,{});
+  assert.equal(validatePreparationPassport(c).valid,false);
+  const d=candidate(); Object.defineProperty(d.permissions,"extra",{value:1,enumerable:true});
+  assert.equal(validatePreparationPassport(d).valid,false);
+});
+
+test("rejects invalid source byte inputs", () => {
+  const transferred = new Uint8Array([1, 2]);
+  structuredClone(transferred.buffer, { transfer: [transferred.buffer] });
+  for (const input of [null, [1, 2], new Uint16Array([1, 2]), transferred]) {
+    assert.deepEqual(verifyPreparationSource(candidate(), input), {
+      valid: false, errors: ["source.bytes"], activationAllowed: false,
+    });
+  }
+});
+
+test("rejects shared backing without invoking caller buffer getters", () => {
+  const c = candidate();
+  c.source.sha256 = "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad";
+  const shared = new Uint8Array(new SharedArrayBuffer(3));
+  shared.set([97, 98, 99]);
+  let calls = 0;
+  Object.defineProperty(shared, "buffer", {get(){calls++;return new ArrayBuffer(3);}});
+  assert.deepEqual(verifyPreparationSource(c, shared), {
+    valid:false,errors:["source.bytes"],activationAllowed:false,
+  });
+  const ordinary = new Uint8Array([97, 98, 99]);
+  Object.defineProperty(ordinary, "buffer", {get(){calls++;throw Error("caller getter");}});
+  assert.deepEqual(verifyPreparationSource(c, ordinary), {
+    valid:true,errors:[],activationAllowed:false,
+  });
+  assert.equal(calls,0);
+});

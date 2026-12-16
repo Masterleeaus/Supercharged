@@ -63,3 +63,25 @@ test("nested arrays are ordered and malformed observations fail instead of coerc
   ]) assert.throws(() => scoreGoldenObservation(expected, { ...observed, ...patch }), /INVALID_GOLDEN_OBSERVATION/);
   assert.throws(() => scoreGoldenObservation({ ...expected, allowedEffects: ["approve_quote"] }, observed), /INVALID_GOLDEN_OBSERVATION/);
 });
+
+test("effect and fact arrays cannot hide violations through custom methods or accessors", () => {
+  const baseline = { outcome: "resolve", facts: { values: [1] }, allowedEffects: [], forbiddenEffects: ["send"] };
+  const actual = { outcome: "resolve", facts: { values: [1] }, effects: ["send"] };
+  assert.equal(scoreGoldenObservation(baseline, actual).taskSuccess, false);
+  let invoked = 0;
+  const trap = () => { invoked++; throw Error("input code executed"); };
+  const filtered = ["send"]; filtered.filter = () => { invoked++; return []; };
+  const iterated = ["send"]; iterated[Symbol.iterator] = function () { invoked++; return [][Symbol.iterator](); };
+  const accessor = ["send"]; Object.defineProperty(accessor, "0", { enumerable: true, get: trap });
+  const sparse = Array(1); sparse.extra = "send";
+  const derived = ["send"]; Object.setPrototypeOf(derived, Object.create(Array.prototype));
+  const hidden = ["send"]; Object.defineProperty(hidden, "secret", { value: true });
+  for (const effects of [filtered, iterated, accessor, sparse, derived, hidden]) {
+    assert.throws(() => scoreGoldenObservation(baseline, { ...actual, effects }), /INVALID_GOLDEN_OBSERVATION/);
+    assert.throws(() => scoreGoldenObservation({ ...baseline, allowedEffects: effects }, actual), /INVALID_GOLDEN_OBSERVATION/);
+    assert.throws(() => scoreGoldenObservation(baseline, { ...actual, facts: { values: effects } }), /INVALID_GOLDEN_OBSERVATION/);
+  }
+  assert.throws(() => scoreGoldenObservation(baseline, { ...actual, get effects() { return trap(); } }), /INVALID_GOLDEN_OBSERVATION/);
+  assert.throws(() => scoreGoldenObservation({ ...baseline, get allowedEffects() { return trap(); } }, actual), /INVALID_GOLDEN_OBSERVATION/);
+  assert.equal(invoked, 0);
+});

@@ -17,6 +17,7 @@ const conflicts=new Set([
 ]);
 // Only known lifecycle failures get actionable public text; never reflect database text.
 const lifecycleConflicts=new Map([
+ ['Staff already assigned to overlapping visit',['STAFF_VISIT_CONFLICT','This staff member already has an overlapping active visit. Choose another staff member or time.']],
  ['Schedule job before recording visit activity',['JOB_NOT_SCHEDULED','Schedule the job before recording visit activity.']],
  ['Start job before completing visit',['JOB_NOT_STARTED','Start the job before completing the visit.']],
  ['Invalid visit transition',['INVALID_VISIT_TRANSITION','Reload the visit and use its next permitted status.']],
