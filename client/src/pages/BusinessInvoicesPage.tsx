@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { apiRequest } from "@/lib/queryClient";
+import { ApiError, apiRequest } from "@/lib/queryClient";
 import { AuthStorage } from "@/lib/auth-storage";
 import { checkedWorkspaceAuthorization, workspaceActorId } from "@/lib/workspace-company-request";
 import { Button } from "@/components/ui/button";
@@ -140,8 +140,15 @@ function InvoiceEditor({invoice:i,refresh,busy,actorId}:{invoice:Invoice;refresh
           const fresh=await(await apiRequest("GET",invoiceDetailPath(i.id),undefined,{expectedCompanyId:i.companyId,expectedActorId:actorId})).json() as {data:Invoice};
           return paymentPayload(requireFreshPaymentInvoice(i,fresh.data),op.amount,op.method,crypto.randomUUID());
         },async p=>{
-          const response=await(await apiRequest("POST",invoicePath(i.id,"payments"),p,{expectedCompanyId:i.companyId,expectedActorId:actorId})).json() as {data:unknown};
-          return paymentReceipt(response.data,i,p);
+          try {
+            const response=await(await apiRequest("POST",invoicePath(i.id,"payments"),p,{expectedCompanyId:i.companyId,expectedActorId:actorId})).json() as {data:unknown};
+            return paymentReceipt(response.data,i,p);
+          } catch(e) {
+            if (!(e instanceof ApiError) || e.status!==409 || !e.data || typeof e.data!=="object" ||
+                !("code" in e.data) || e.data.code!=="PAYMENT_EXCEEDS_BALANCE") throw e;
+            checkedWorkspaceAuthorization(AuthStorage.getAuthHeader(),i.companyId,actorId);
+            return null;
+          }
         });
       });
     },

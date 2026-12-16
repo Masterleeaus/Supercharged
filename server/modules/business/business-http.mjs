@@ -1,5 +1,6 @@
 // Trusted HTTP boundary. Authentication middleware must populate req.user.
 // Every operation and its audit receipt share the restricted transaction.
+import {PaymentOverBalanceError} from './invoice-lifecycle.mjs';
 import {isUnchangedBusinessRow} from './business-mutation-result.mjs';
 const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const validId=v=>typeof v==='string'&&UUID.test(v);
@@ -60,6 +61,7 @@ export function businessHandler({transact,parse,run,action=null,resource=null,sh
   }catch(error){
    if(error instanceof BusinessHttpError)return res.status(error.status).json({error:error.message});
    if(error instanceof TypeError||error instanceof RangeError)return res.status(400).json({error:'Invalid business request'});
+   if(error instanceof PaymentOverBalanceError)return res.status(409).json({error:'Payment was not recorded because it exceeds the remaining balance.',code:'PAYMENT_EXCEEDS_BALANCE'});
    const lifecycle=lifecycleConflicts.get(error?.message);
    if(lifecycle)return res.status(409).json({error:lifecycle[1],code:lifecycle[0]});
    if(conflicts.has(error?.message))return res.status(409).json({error:'Business record conflict'});

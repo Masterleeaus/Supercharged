@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import pg from 'pg';
 import {withTenant} from '../../server/infrastructure/database/tenant-context.ts';
 import {createScratchDatabase,enabled,ensureRestrictedRole,readMigration} from './support/tenancy-migration-chain.mjs';
+import {PaymentOverBalanceError} from '../../server/modules/business/invoice-lifecycle.mjs';
 import {createServiceInvoice,changeServiceInvoice,recordServicePayment} from '../../server/modules/business/service-invoice-store.mjs';
 const A='11111111-1111-4111-8111-111111111111',B='22222222-2222-4222-8222-222222222222';
 test('service invoice workflow: completed quote/job, immutable snapshot, scoped concurrent receipts and rollback',{skip:enabled?false:'requires disposable PostgreSQL'},async()=>{
@@ -38,10 +39,13 @@ test('service invoice workflow: completed quote/job, immutable snapshot, scoped 
   assert.equal(p1.paymentId,p2.paymentId);assert.equal(Number(p1.created)+Number(p2.created),1);
   await assert.rejects(scope(A,t=>recordServicePayment(t,A,invoice,{...p,amountCents:1})),/idempotency conflict/);
   assert.equal(await scope(B,t=>recordServicePayment(t,B,invoice,p)),null);
-  await assert.rejects(scope(A,t=>recordServicePayment(t,A,invoice,{...p,amountCents:6001,idempotencyKey:'too_much'})),/remaining balance/);
+  const tooMuch={...p,amountCents:6001,idempotencyKey:'too_much'};
+  await assert.rejects(scope(A,t=>recordServicePayment(t,A,invoice,tooMuch)),PaymentOverBalanceError);
+  assert.equal((await db.query('SELECT count(*)::int AS n FROM service_invoice_payments')).rows[0].n,1);
   const last=await scope(A,t=>recordServicePayment(t,A,invoice,{...p,amountCents:6000,idempotencyKey:'receipt_2'}));
   assert.equal(last.invoice.status,'paid');assert.equal(last.invoice.paidCents,11000);
   assert.equal((await scope(A,t=>recordServicePayment(t,A,invoice,p))).created,false);
+  await assert.rejects(scope(A,t=>recordServicePayment(t,A,invoice,tooMuch)),PaymentOverBalanceError);
   await assert.rejects(scope(A,t=>t.query('DELETE FROM service_invoice_payments WHERE invoice_id=$1',[invoice])),{code:'42501'});
   assert.equal((await scope(B,t=>t.query('SELECT * FROM service_invoices'))).rows.length,0);
   assert.equal((await db.query('SELECT count(*)::int AS n FROM service_invoice_payments')).rows[0].n,2);

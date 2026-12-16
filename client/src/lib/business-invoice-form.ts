@@ -179,13 +179,19 @@ export function clearPaymentJournal(i:Invoice,actorId:string,p:Payment,durable:R
 }
 // Caller holds the company/invoice-wide lock and pins the actor on each request.
 export async function executePaymentAttempt(i:Invoice,actorId:string,expected:Payment|null,durable:RetryStore,legacy:RetryStore,
-  create:()=>Promise<Payment>,send:(p:Payment)=>Promise<string>) {
+  create:()=>Promise<Payment>,send:(p:Payment)=>Promise<string|null>) {
   const pending=readPaymentJournal(i,actorId,durable,legacy);
   if(expected&&(!pending||!samePayment(expected,pending)))throw new Error("Pending receipt changed in another tab. Refresh before retrying.");
   if(!expected&&pending)throw new Error("Another payment is pending. Review its details and retry explicitly.");
   const p=pending??await create();
   persistPaymentJournal(i,actorId,p,durable,legacy);
+  // null is a definitive refusal after the server checked this exact key under lock.
+  // A transport error or any ambiguous conflict must throw and leave the journal intact.
   const receiptId=await send(p);
+  if (receiptId===null) {
+    clearPaymentJournal(i,actorId,p,durable,legacy);
+    return {receiptId:null,warning:"Payment was not recorded. Review the updated balance and enter a new amount."};
+  }
   try {
     clearPaymentJournal(i,actorId,p,durable,legacy);
     return {receiptId,warning:null};

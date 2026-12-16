@@ -1,3 +1,4 @@
+import {PaymentOverBalanceError} from '../../server/modules/business/invoice-lifecycle.mjs';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {businessHandler,BusinessHttpError} from '../../server/modules/business/business-http.mjs';
@@ -97,4 +98,11 @@ test('known lifecycle conflicts return safe actionable codes and rollback withou
   assert.equal(typeof s.res.body.error,'string');
   assert.deepEqual(s.calls.map(x=>x[0]),['begin','role','run','rollback']);
  }
+});
+
+test('typed over-balance refusal reports that payment was not recorded after rollback',async()=>{
+ const s=await invoke(setup({runError:new PaymentOverBalanceError()}));
+ assert.equal(s.res.statusCode,409);
+ assert.deepEqual(s.res.body,{error:'Payment was not recorded because it exceeds the remaining balance.',code:'PAYMENT_EXCEEDS_BALANCE'});
+ assert.equal(s.calls.at(-1)[0],'rollback');
 });
