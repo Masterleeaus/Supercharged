@@ -131,6 +131,22 @@ test('owner settings activate and pause atomically with canonical calendar and l
   assert.equal((await request('admin-a')).data.rolloutEnabled,false);
   assert.equal((await request('owner-b','PUT',{...pause(initial.data.revision),companyId:A})).status,400);
   const beforePreview=await counts();
+  // Existing durable claims only. Do not manufacture results in the runtime.
+  const historyBefore=await request('owner-b','GET',undefined,'/history');
+  assert.equal(historyBefore.status,200);
+  assert.equal(historyBefore.data.companyId,B);
+  assert.equal(historyBefore.data.taskId,'overdue-invoice-check');
+  assert.deepEqual(historyBefore.data.runs,[]);
+  assert.equal((await request('member-a','GET',undefined,'/history')).status,403);
+  assert.equal((await request('foreign-owner','GET',undefined,'/history')).status,403);
+  assert.equal((await request('owner-b','GET',undefined,'/history?companyId='+A)).status,400);
+  await admin.query("INSERT INTO smart_task_run_claims(company_id,run_key,task_id,task_version,phase) VALUES($1,$2,'overdue-invoice-check','1.0.0','uncertain'),($3,$4,'overdue-invoice-check','1.0.0','completed')",[B,'a'.repeat(64),A,'b'.repeat(64)]);
+  const history=await request('owner-b','GET',undefined,'/history');
+  assert.equal(history.status,200);
+  assert.deepEqual(history.data.runs.map(row=>[row.runRef,row.phase]),[['a'.repeat(64),'uncertain']]);
+  assert.deepEqual(Object.keys(history.data.runs[0]).sort(),['createdAt','phase','runRef','updatedAt','version']);
+  assert.deepEqual(await counts(),beforePreview);
+  assert.equal((await request('owner-b')).data.revision,initial.data.revision);
   assert.equal((await request('member-a','POST',{text:'check overdue invoices'},'/preview')).status,403);
   assert.equal((await request('foreign-owner','POST',{text:'check overdue invoices'},'/preview')).status,403);
   assert.equal((await request('owner-b','POST',{text:'check overdue invoices',companyId:A},'/preview')).status,400);

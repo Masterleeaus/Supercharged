@@ -7,16 +7,19 @@ import { getCompanyScope, CompanyScopeError } from '../../middleware/company-sco
 import { createOverdueSettings, OverdueSettingsError, type OverdueSettingsDeps, type OverdueSettingsChange } from '../../workforce/smart-tasks/overdue-settings.ts';
 
 export function registerOverdueSettingsRoutes(app:Express,deps:OverdueSettingsDeps & {authenticate:RequestHandler; enabled:()=>boolean}):void {
-  const handle=(mode:'read'|'write'|'preview'):RequestHandler=>async(req:AuthRequest,res:Response)=>{
+  const handle=(mode:'read'|'write'|'preview'|'history'):RequestHandler=>async(req:AuthRequest,res:Response)=>{
     res.setHeader('Cache-Control','no-store');
     const actor=req.userId;
     if(typeof actor!=='string'||!actor||req.user?.id!==actor){res.status(401).json({error:'Authentication required'});return;}
     try {
       const companyId=getCompanyScope(req);
-      if(Object.keys(req.query).length||(mode==='read'&&req.body!==undefined&&(req.body===null||typeof req.body!=='object'||Array.isArray(req.body)||Object.keys(req.body).length))){
+      if(Object.keys(req.query).length||((mode==='read'||mode==='history')&&req.body!==undefined&&(req.body===null||typeof req.body!=='object'||Array.isArray(req.body)||Object.keys(req.body).length))){
         res.status(400).json({error:'invalid_change'});return;
       }
       const settings=createOverdueSettings({companyId,actorUserId:actor},deps);
+      if(mode==='history'){
+        res.json({data:{companyId,taskId:'overdue-invoice-check',runs:await settings.history()}});return;
+      }
       const data=mode==='write'?await settings.change(req.body as OverdueSettingsChange):await settings.get();
       // Report only this caller's rollout permission, not the allowlist.
       const rolloutEnabled=deps.enabled()===true&&await deps.authorize({companyId,ownerUserId:actor})===true;
@@ -57,4 +60,5 @@ export function registerOverdueSettingsRoutes(app:Express,deps:OverdueSettingsDe
   app.get('/api/desk/business/smart-tasks/overdue-invoice-check',deps.authenticate,handle('read'));
   app.put('/api/desk/business/smart-tasks/overdue-invoice-check',deps.authenticate,handle('write'));
   app.post('/api/desk/business/smart-tasks/overdue-invoice-check/preview',deps.authenticate,handle('preview'));
+  app.get('/api/desk/business/smart-tasks/overdue-invoice-check/history',deps.authenticate,handle('history'));
 }
