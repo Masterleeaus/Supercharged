@@ -30,7 +30,7 @@ export interface ModelDraftDeps {
 
 export function buildModelDraft(env: Record<string, string | undefined>, deps: ModelDraftDeps): ModelDraftResult {
   const policy = readModelPolicy(env);
-  if (!policy.ok) return { ok: false, problem: policy.problem };
+  if (policy.ok === false) return { ok: false, problem: policy.problem };
   const key = env.WORKFORCE_OPENAI_API_KEY;
   if (typeof key !== 'string' || key.trim() === '') return { ok: false, problem: 'key_missing' };
   const { entitlement } = deps;

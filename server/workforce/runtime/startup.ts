@@ -285,7 +285,7 @@ export async function startWorkforceRuntime(deps: WorkforceStartupDeps = {}): Pr
       } else if (deps.store === undefined) {
         const built = await modelDraftDefault(deps.env ?? process.env);
         if (built === null) modelLine = 'AI model NOT CONFIGURED (model_settings_unavailable)';
-        else if (!built.ok) modelLine = `AI model NOT CONFIGURED: ${describeModelDraftProblem(built.problem)}`;
+        else if (built.ok === false) modelLine = `AI model NOT CONFIGURED: ${describeModelDraftProblem(built.problem)}`;
         else {
           modelDraft = built.draft;
           modelLine = 'AI model settings found: AI is for paid-plan businesses only';
