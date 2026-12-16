@@ -1073,16 +1073,25 @@
           "tests/business/customer-rebooking-proposal.test.mjs",
           "migrations/0069_customer_outreach_holds.sql",
           "migrations/0069_customer_outreach_holds.down.sql",
-          "tests/postgres/tenant-postgres-customer-outreach-holds.test.mjs"
+          "tests/postgres/tenant-postgres-customer-outreach-holds.test.mjs",
+          "migrations/meta/_journal.json",
+          "scripts/run-safe-migration.mjs"
         ],
         "claimed_at_utc": "2026-12-16T06:13:26.100Z",
-        "expires_at_utc": "2026-12-16T09:13:26.102Z"
+        "expires_at_utc": "2026-12-16T10:51:06.787Z",
+        "pr": 962,
+        "head": "2a9689a5b9c956401274193d762281a68f6235ff",
+        "dependency": {
+          "pr": 953,
+          "head": "65010bb40fa8a6691f53fbba2f811e0a1414204e",
+          "mode": "stacked successor, prior writer expired; no changes to predecessor branch; merge after independent prerequisite"
+        }
       },
       "issue": 868,
       "related_issues": [
         720
       ],
-      "status": "CLAIMED",
+      "status": "REVIEW",
       "selection": {
         "stage": "PROVISIONAL_A1",
         "priority": "high",
@@ -1129,6 +1138,18 @@
           "release_control": "CUSTOMER_LIFECYCLE_ENABLED=true explicitly enabled after release approval; read-only UI capability from server detail",
           "merged": true,
           "merge_commit": "ff4c7f53551b5d863557425d301a2dda9d2d0a6f"
+        },
+        "governed_proposal": {
+          "pr": 962,
+          "head": "2a9689a5b9c956401274193d762281a68f6235ff",
+          "parent": 801,
+          "source": "server/modules/business/customer-outreach-proposal.mjs",
+          "api": "POST /api/desk/clients/:clientId/jobs/:jobId/rebooking-proposal",
+          "consumer": "client/src/pages/CustomersPage.tsx",
+          "shared_review": true,
+          "complaint_read": "0069_customer_outreach_holds",
+          "tests": "13 retrieved-source V8 groups passed; one native loader group and real PG not run locally",
+          "remaining": "Register 0069 after #953 0068, full CI, independent review and merged acceptance; governed delivery and campaign evidence outstanding"
         }
       },
       "lifecycle_state": "CONNECTED",
@@ -3562,12 +3583,13 @@
         ],
         "evidence": "Related issue #710; host tree checked, functional gap not verified."
       },
-      "selected_canonical_implementation": null,
+      "selected_canonical_implementation": "Approved device-local or managed model adapter through existing #710 model provider and common budget/authorization boundary; no arbitrary endpoint or server-loopback probing.",
       "assigned_agent": null,
       "exclusive_claim": null,
-      "issue": null,
+      "issue": 930,
       "related_issues": [
-        710
+        710,
+        930
       ],
       "status": "DISCOVERED",
       "selection": {
@@ -3580,7 +3602,14 @@
         "delivery_unit": "product_package"
       },
       "integration_package_id": "integration.model-council",
-      "integration_package_issue": 930
+      "integration_package_issue": 930,
+      "assessment": {
+        "stage": "A2_PRODUCT_ASSESSED_PARTIAL",
+        "date": "2026-12-16",
+        "readiness": "Whole-package delivery under #930; rights, dependency closure and production integration outstanding",
+        "evidence": "154 files; 29 manifest capabilities; 5/5 selected original PHP runners passed; 6 adverse policy cases and 2 mocked local-provider probes; native provider/ledger comparison recorded in #930",
+        "licence": "Unverified"
+      }
     },
     {
       "id": "intelligence.scheduled.briefing",
@@ -5088,14 +5117,15 @@
       "existing_supercharged": {
         "evidence": "Current tree contains canonical model provider, workforce recovery, approval authority, audit chain and retention. Related issues #710, #738, #860; exact gap A2 to establish."
       },
-      "selected_canonical_implementation": null,
+      "selected_canonical_implementation": "Canonical risk-first strategy planning and bounded advisory Council orchestration over existing provider/budget/assurance contracts; no authority from agreement or role labels.",
       "assigned_agent": null,
       "exclusive_claim": null,
-      "issue": null,
+      "issue": 930,
       "related_issues": [
         710,
         738,
-        860
+        860,
+        930
       ],
       "status": "DISCOVERED",
       "lifecycle_state": "DISCOVERED",
@@ -5109,7 +5139,14 @@
         "delivery_unit": "product_package"
       },
       "integration_package_id": "integration.model-council",
-      "integration_package_issue": 930
+      "integration_package_issue": 930,
+      "assessment": {
+        "stage": "A2_PRODUCT_ASSESSED_PARTIAL",
+        "date": "2026-12-16",
+        "readiness": "Whole-package delivery under #930; rights, dependency closure and production integration outstanding",
+        "evidence": "154 files; 29 manifest capabilities; 5/5 selected original PHP runners passed; 6 adverse policy cases and 2 mocked local-provider probes; native provider/ledger comparison recorded in #930",
+        "licence": "Unverified"
+      }
     },
     {
       "id": "intelligence.autonomy.evidence-regression",
@@ -5447,7 +5484,8 @@
         "TZ-INTERFACE-RUNTIME-CUMULATIVE-SUBGOAL-FINAL.zip",
         "Titan-Business-Ops-Pass20-TITAN-ZERO-MIGRATION-STAGED-CUMULATIVE.zip",
         "titan-zero-agent3-hatchet-pass20-v0.20.0-CUMULATIVE.zip",
-        "titan-zero-workforce-data-machine-pass99-v0.3.97-source.zip"
+        "titan-zero-workforce-data-machine-pass99-v0.3.97-source.zip",
+        "Titan Field Master v1.0.12.zip"
       ],
       "existing_issue_refs": [
         871,
@@ -5501,7 +5539,20 @@
           "package_operational": false,
           "remaining": "Independent #941 prerequisite, exact-head CI and independent #953 merge, mounted browser acceptance, service requirement mapping, dispatch ranking and renewal Smart Task."
         }
-      }
+      },
+      "source_product_inventory": [
+        {
+          "product": "Titan Field",
+          "archive": "Titan Field Master v1.0.12.zip",
+          "sha256": "64ad7c55e5a6de854058c341b6dc0cbeceb97f87937dcbf6b81f6bce6455e1f2",
+          "files": 176,
+          "test_directory_files": 32,
+          "views": 20,
+          "migrations": 13,
+          "file_id": "file_00000000e2e481faa8bf9aa44d7c99f3",
+          "location": "/MASTER Software/Masters/Operations/Titan Field"
+        }
+      ]
     },
     {
       "id": "integration.customer-growth",
@@ -5788,7 +5839,8 @@
       "source_archives": [
         "titan-business-ops-monica-historical-preservation.zip",
         "titan-zero-mobile-apps-1.8.99-install-ready-pass94.zip",
-        "Titan Connect Master v0.10.7.zip"
+        "Titan Connect Master v0.10.7.zip",
+        "Titan Omnichannel Master v4.0.0-rc.4.zip"
       ],
       "existing_issue_refs": [
         911,
@@ -5807,6 +5859,17 @@
           "test_files": 24,
           "migrations": 8,
           "views": 28
+        },
+        {
+          "product": "Titan Omnichannel",
+          "archive": "Titan Omnichannel Master v4.0.0-rc.4.zip",
+          "sha256": "37a7e38f2672fcf3d8733036a4064fa06b7a1f35fecc561db462c1a3aea98cf4",
+          "files": 391,
+          "test_directory_files": 27,
+          "views": 40,
+          "migrations": 47,
+          "file_id": "file_00000000174c81fa8388d06b7eb7ca89",
+          "location": "/MASTER Software/Masters/Operations/Titan Omnichannel"
         }
       ],
       "selection_evidence": "A1 complete package archive inventory and manifest inspection; compare v0.10.8 lineage and existing native inbox/comms. No licence or execution verification."
@@ -5886,11 +5949,35 @@
         "Titan-Zero-Universal-Workspace-v3-Pass01-Canonical-Baseline-Reconvergence-FULL-CUMULATIVE.zip",
         "Titan Model Council Master v1.0.0-rc.2.zip"
       ],
-      "existing_issue_refs": [],
+      "existing_issue_refs": [
+        710,
+        735,
+        736,
+        859,
+        920,
+        921,
+        932,
+        364,
+        474,
+        489
+      ],
       "status": "PRODUCT_ASSESSMENT_REQUIRED",
       "acceptance": "Inventory complete donor product, map all modules/routes/UI/jobs/tests and dependencies; preserve original functionality via native module or governed adapter; compare existing implementation, document exclusions, connect real canonical workflow and verify end-to-end. Prepared reference is not completed integration.",
       "release_gate": 473,
-      "fabric_dependency": 864
+      "fabric_dependency": 864,
+      "reconciliation": {
+        "a2_full_product": {
+          "date": "2026-12-16",
+          "issue": 930,
+          "assessment": "Complete Model Council archive filename inventory and functional disposition; actual selected policy/local-provider sources and host provider/budget contracts reviewed; detailed source and rights review outstanding",
+          "source_files": 154,
+          "declared_capabilities": 29,
+          "original_tests": "5 original standalone policy runners passed; 39 remaining Model Council test files not executed; Universal browser bridge suite not run",
+          "production_evidence": "Native tenant-pinned OpenAI provider and priced reservations, single-turn draft composition and configuration health inspected; no Council/Ollama production path identified in inspected tree",
+          "remaining": "Canonical policy floor, bounded deliberation, approved multi-provider and device-local inference, shared model budget extension, scoped evidence/receipts, real mounted consumer, dependency and rights clearance",
+          "package_operational": false
+        }
+      }
     },
     {
       "id": "integration.autonomy",
@@ -6076,7 +6163,8 @@
       "capability_ids": [],
       "scope": "Extend existing native service-commerce selection, quote, booking, deposits, payments, resources and fulfilment. Architecture donor only; recover full functional sources where needed; isolate retail.",
       "source_archives": [
-        "Titan Commerce Master Step 37.zip"
+        "Titan Commerce Master Step 37.zip",
+        "Titan Bookings Quotes Master v1.1.1.zip"
       ],
       "source_product_inventory": [
         {
@@ -6085,6 +6173,17 @@
           "sha256": "c4eb0e0a8eddc4659e8136fd1b0ad5d7826427fa3e4612ad0d4fffba3266f499",
           "files": 32,
           "disposition": "Architecture and contracts reference; service-commerce scope only; retail isolated."
+        },
+        {
+          "product": "Titan Bookings Quotes",
+          "archive": "Titan Bookings Quotes Master v1.1.1.zip",
+          "sha256": "ba3251684967132c1eb11e9ce1bffab4baa9440f16b148d1cf1f9c6b2ab43588",
+          "files": 252,
+          "test_directory_files": 94,
+          "views": 9,
+          "migrations": 22,
+          "file_id": "file_000000004d5881faa2df3db959a70bc5",
+          "location": "/MASTER Software/Masters/Operations/Titan Bookings Quotes"
         }
       ],
       "existing_issue_refs": [
@@ -6098,6 +6197,64 @@
       "status": "PRODUCT_ASSESSMENT_REQUIRED",
       "selection_evidence": "A1 archive SHA256, complete path inventory, manifest/readme inspection and current host tree comparison; original test execution and rights unverified.",
       "acceptance": "Whole source feature disposition, reuse original functional code and tests where feasible, actual production consumers and mounted workflows, canonical authority, tenant isolation, rollback, exact-head CI and independent review.",
+      "release_gate": 473,
+      "fabric_dependency": 864
+    },
+    {
+      "id": "integration.reach",
+      "name": "Titan Reach — complete acquisition and marketing suite",
+      "owning_issue": 772,
+      "capability_ids": [],
+      "scope": "Campaigns, Flow and Pro whole-product assessment, preserve playbooks, automation execution, local presence, publishing, paid growth controls and service acquisition journeys. Canonical CRM, messaging, workforce and map owners; compare Reach Agent and Architect lineage before implementation.",
+      "source_archives": [
+        "Titan Reach Campaigns Master v4.55.5.zip",
+        "Titan Reach Flow Master v1.43.5.zip",
+        "Titan Reach Pro Master v5.59.8.zip"
+      ],
+      "source_product_inventory": [
+        {
+          "product": "Titan Reach Campaigns",
+          "archive": "Titan Reach Campaigns Master v4.55.5.zip",
+          "sha256": "7c3648696472cf6e45a518d9769b26b4a8f82b2ff6a93a407582fd2c34a07b0d",
+          "files": 141,
+          "test_directory_files": 45,
+          "views": 3,
+          "migrations": 1,
+          "file_id": "file_00000000972481faae46767afe8bdd1b",
+          "location": "/MASTER Software/Masters/Operations/Titan Reach Campaigns"
+        },
+        {
+          "product": "Titan Reach Flow",
+          "archive": "Titan Reach Flow Master v1.43.5.zip",
+          "sha256": "014c127fd6c3a5b93ac6160451674baefd1696d9f922d2c047c0cb9ec1cf2878",
+          "files": 192,
+          "test_directory_files": 43,
+          "views": 7,
+          "migrations": 12,
+          "file_id": "file_00000000a58c8230b7c42ad0246e22d4",
+          "location": "/MASTER Software/Masters/Operations/Titan Reach Flow"
+        },
+        {
+          "product": "Titan Reach Pro",
+          "archive": "Titan Reach Pro Master v5.59.8.zip",
+          "sha256": "1628f81f05ff6c356026ca40ded341a952bdc977fd5c212e49e741d6d1a2b2d3",
+          "files": 326,
+          "test_directory_files": 47,
+          "views": 41,
+          "migrations": 22,
+          "file_id": "file_000000007ee481fa9b50600b020437f0",
+          "location": "/MASTER Software/Masters/Operations/Titan Reach Pro"
+        }
+      ],
+      "existing_issue_refs": [
+        772,
+        801,
+        318,
+        959,
+        489
+      ],
+      "status": "PRODUCT_ASSESSMENT_REQUIRED",
+      "acceptance": "Inventory entire donor products and original tests; connect complete approved prospect-to-booking workflow, tenant scoped provider/consent/budget controls, UI, rollback and exact-head CI; no second scheduler, CRM or outreach authority.",
       "release_gate": 473,
       "fabric_dependency": 864
     }

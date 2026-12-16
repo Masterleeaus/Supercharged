@@ -459,6 +459,14 @@ jobs:
           node-version: 22
       - name: Check listed migrations exist
         run: node scripts/check-migration-inventory.mjs
+      # Reuse the existing full-suite assertions without waiting for npm ci.
+      - name: Check migration registration and tenancy coverage early
+        shell: bash
+        run: |
+          status=0
+          node --test --test-name-pattern='every committed numbered migration is registered, or is a known exclusion' tests/infrastructure/migration-runner.test.mjs || status=1
+          node --test tests/infrastructure/tenancy-inventory.test.mjs || status=1
+          exit "$status"
       # Issue #253: block any schema push path that could change shared tables outside the migration chain.
       - name: Schema authority drift check
         run: node scripts/check-schema-authority.mjs
