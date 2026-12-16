@@ -21,7 +21,7 @@ test("every endpoint uses the pinned restricted tenant transaction, not the glob
   assert.match(tenantContext, /resolveAppRole\(options\)/);
   assert.match(tenantContext, /SELECT set_config\(\$1, \$2, true\)/);
   assert.doesNotMatch(source, /import \{ db \} from/);
-  assert.equal((source.match(/withTenant\(pool, companyId/g) || []).length, 9);
+  assert.equal((source.match(/withTenant\(pool, companyId/g) || []).length, 10);
 });
 
 test("customer and property writes emit auditable record events", () => {
@@ -55,8 +55,20 @@ test("expected foreign-key conflicts are distinct from operational failures", ()
   assert.match(source, /Client is in use and cannot be deleted/);
 });
 
-test("all nine routes check current membership; only company managers can delete", () => {
-  const routes = [...source.matchAll(/app\.(get|post|patch|delete)\("[^"]+", authenticateToken, (requireMember|requireManager), async/g)];
-  assert.equal(routes.length, 9);
-  for (const [, method, guard] of routes) assert.equal(guard, method === "delete" ? "requireManager" : "requireMember");
+test("all ten routes check current membership and use a pinned tenant transaction", () => {
+  const routes = [...source.matchAll(/app\.(get|post|patch|delete)\("([^"]+)", authenticateToken, (requireMember|requireManager), async/g)];
+  assert.equal(routes.length, 10);
+  for (const [index, route] of routes.entries()) {
+    const [, method, path, guard] = route;
+    const rebooking = method === "get" && path === "/api/desk/clients/:clientId/rebooking-opportunities";
+    assert.equal(guard, method === "delete" || rebooking ? "requireManager" : "requireMember");
+    const segment = source.slice(route.index, routes[index + 1]?.index ?? source.length);
+    assert.equal((segment.match(/withTenant\(pool, companyId/g) || []).length, 1, path);
+    if (rebooking) {
+      assert.match(segment, /business_actor_role\(\$1,\$2\)/);
+      assert.ok(segment.indexOf('role !== "owner" && role !== "admin"') > segment.indexOf("business_actor_role"));
+      assert.ok(segment.indexOf('role !== "owner" && role !== "admin"') < segment.indexOf("await readRebookingOpportunities"));
+      assert.match(segment, /readRebookingOpportunities\(db, companyId, clientId,/);
+    }
+  }
 });
