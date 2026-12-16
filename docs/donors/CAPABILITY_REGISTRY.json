@@ -1085,7 +1085,8 @@
           "pr": 953,
           "head": "65010bb40fa8a6691f53fbba2f811e0a1414204e",
           "mode": "stacked successor, prior writer expired; no changes to predecessor branch; merge after independent prerequisite"
-        }
+        },
+        "writer_released": true
       },
       "issue": 868,
       "related_issues": [
@@ -1156,7 +1157,15 @@
             "prerequisite_head": "65010bb40fa8a6691f53fbba2f811e0a1414204e",
             "registered_on_branch": true
           },
-          "native_ci": "prior 9548 passed, 1 failure missing registration, 235 skipped; fresh head pending"
+          "native_ci": "prior 9548 passed, 1 failure missing registration, 235 skipped; fresh head pending",
+          "pg_acceptance": {
+            "previous_head": "2a9689a5b9c956401274193d762281a68f6235ff",
+            "job": 153205782481,
+            "subtest": 66,
+            "result": "passed",
+            "suite": "165 passed, zero failed, zero skipped (173 including suite entries)",
+            "scope": "actual PostgreSQL complaint links, role and tenant isolation, no new writer"
+          }
         }
       },
       "lifecycle_state": "CONNECTED",
