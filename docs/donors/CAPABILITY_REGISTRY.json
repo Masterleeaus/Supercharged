@@ -152,7 +152,9 @@
           "pr_head": "2dc3a2e408845496254a095050d880aaf7bb510c",
           "scope": "Focused local tests passed; full CI and review pending."
         }
-      ]
+      ],
+      "integration_package_id": "integration.decision-interaction",
+      "integration_package_issue": 735
     },
     {
       "id": "commercial.quote.cost-and-margin-policy",
@@ -298,7 +300,9 @@
         859,
         856,
         853
-      ]
+      ],
+      "integration_package_id": "integration.financial-operations",
+      "integration_package_issue": 927
     },
     {
       "id": "runtime.engine.php",
@@ -326,6 +330,10 @@
       "test_evidence": [],
       "blockers": [
         "Post-MVP #473 GO; contract #853 agreement required for dependent work; CAS claim and exact file claim required before implementation."
+      ],
+      "related_issues": [
+        851,
+        864
       ]
     },
     {
@@ -354,6 +362,10 @@
       "test_evidence": [],
       "blockers": [
         "Post-MVP #473 GO; contract #853 agreement required for dependent work; CAS claim and exact file claim required before implementation."
+      ],
+      "related_issues": [
+        851,
+        864
       ]
     },
     {
@@ -416,6 +428,10 @@
         "Exact contract revision must be acknowledged by PHP lead before dependent implementation",
         "Independent full schema validation and digest vectors outstanding",
         "Post-MVP #473 GO for production implementation/activation"
+      ],
+      "related_issues": [
+        851,
+        864
       ]
     },
     {
@@ -471,6 +487,10 @@
       ],
       "blockers": [
         "Post-MVP #473 GO; contract #853 agreement required for dependent work; CAS claim and exact file claim required before implementation."
+      ],
+      "related_issues": [
+        851,
+        864
       ]
     },
     {
@@ -513,6 +533,10 @@
       "test_evidence": [],
       "blockers": [
         "Post-MVP #473 GO; contract #853 agreement required for dependent work; CAS claim and exact file claim required before implementation."
+      ],
+      "related_issues": [
+        851,
+        864
       ]
     },
     {
@@ -567,10 +591,12 @@
       "selected_canonical_implementation": "Strict draft-only causal merge; no behavioral profiling or canonical writer.",
       "assigned_agent": "IMP-ee825b4c-a807-435b-9192-af43a0d0b218",
       "exclusive_claim": null,
-      "issue": 894,
+      "issue": 788,
       "related_issues": [
         352,
-        794
+        794,
+        894,
+        788
       ],
       "status": "MERGED",
       "selection": {
@@ -885,9 +911,10 @@
       "selected_canonical_implementation": "Pure strict candidate ranking preparation; no assignment authority.",
       "assigned_agent": "IMP-5eb3f43f-4cde-428b-a650-59b830276baa",
       "exclusive_claim": null,
-      "issue": 871,
+      "issue": 706,
       "related_issues": [
-        706
+        706,
+        871
       ],
       "status": "MERGED",
       "selection": {
@@ -1727,9 +1754,10 @@
       "selected_canonical_implementation": "Consolidate skill and capacity requirements into existing dispatch package; additional tests after #875 review, no second ranking engine.",
       "assigned_agent": null,
       "exclusive_claim": null,
-      "issue": 871,
+      "issue": 706,
       "related_issues": [
-        706
+        706,
+        871
       ],
       "status": "DISCOVERED",
       "selection": {
@@ -1780,9 +1808,10 @@
       "selected_canonical_implementation": "Reuse native local-time resolution; bounded recurrence/exception contract; reject fixed-UTC daily, month overflow and unchecked receipt sequence.",
       "assigned_agent": "IMP-5eb3f43f-4cde-428b-a650-59b830276baa",
       "exclusive_claim": null,
-      "issue": 881,
+      "issue": 706,
       "related_issues": [
-        706
+        706,
+        881
       ],
       "status": "MERGED",
       "selection": {
@@ -1884,10 +1913,12 @@
       "selected_canonical_implementation": "Strict scoped competency proof with canonical evidence, expiry and revocation; no heuristic scores or new registry.",
       "assigned_agent": "IMP-ee825b4c-a807-435b-9192-af43a0d0b218",
       "exclusive_claim": null,
-      "issue": 883,
+      "issue": 706,
       "related_issues": [
         724,
-        631
+        631,
+        883,
+        706
       ],
       "status": "MERGED",
       "selection": {
@@ -1962,9 +1993,11 @@
       "selected_canonical_implementation": "Immutable correction evidence proposals; no credit/refund mutation.",
       "assigned_agent": "IMP-5eb3f43f-4cde-428b-a650-59b830276baa",
       "exclusive_claim": null,
-      "issue": 877,
+      "issue": 927,
       "related_issues": [
-        723
+        723,
+        877,
+        927
       ],
       "status": "MERGED",
       "selection": {
@@ -2066,9 +2099,11 @@
       "selected_canonical_implementation": "Consolidated receipt reconciliation evidence; preserve canonical balances and #613 reminder.",
       "assigned_agent": "IMP-5eb3f43f-4cde-428b-a650-59b830276baa",
       "exclusive_claim": null,
-      "issue": 877,
+      "issue": 927,
       "related_issues": [
-        723
+        723,
+        877,
+        927
       ],
       "status": "MERGED",
       "selection": {
@@ -2718,9 +2753,11 @@
       "selected_canonical_implementation": "Read-only canonical causal event projection; preserve existing activity feed/review inbox.",
       "assigned_agent": null,
       "exclusive_claim": null,
-      "issue": 892,
+      "issue": 921,
       "related_issues": [
-        196
+        196,
+        892,
+        921
       ],
       "status": "DISCOVERED",
       "selection": {
@@ -2775,9 +2812,11 @@
       "selected_canonical_implementation": "Same package: scoped presentation dedup with immutable event fingerprint and explicit conflict.",
       "assigned_agent": null,
       "exclusive_claim": null,
-      "issue": 892,
+      "issue": 921,
       "related_issues": [
-        196
+        196,
+        892,
+        921
       ],
       "status": "DISCOVERED",
       "selection": {
@@ -2832,9 +2871,11 @@
       "selected_canonical_implementation": "Canonical acceptance regression only; no second delivery store. Verify provider idempotency and uncertain outcome reconciliation.",
       "assigned_agent": null,
       "exclusive_claim": null,
-      "issue": 911,
+      "issue": 318,
       "related_issues": [
-        196
+        196,
+        911,
+        318
       ],
       "status": "DISCOVERED",
       "selection": {
@@ -2889,9 +2930,11 @@
       "selected_canonical_implementation": "Same package: canonical review/approval route projection only, no authority.",
       "assigned_agent": null,
       "exclusive_claim": null,
-      "issue": 892,
+      "issue": 921,
       "related_issues": [
-        474
+        474,
+        892,
+        921
       ],
       "status": "DISCOVERED",
       "selection": {
@@ -3032,9 +3075,10 @@
       "selected_canonical_implementation": "Consolidate interval/travel conflict evidence into #706 dispatch pathway; do not expand current #875 claim or duplicate ranking. Future independent conflict slice only if gap remains.",
       "assigned_agent": "IMP-5eb3f43f-4cde-428b-a650-59b830276baa",
       "exclusive_claim": null,
-      "issue": 871,
+      "issue": 706,
       "related_issues": [
-        706
+        706,
+        871
       ],
       "status": "MERGED",
       "selection": {
@@ -3356,9 +3400,11 @@
       "selected_canonical_implementation": "Reference-only typed field guidance from canonical job state and permission.",
       "assigned_agent": null,
       "exclusive_claim": null,
-      "issue": 912,
+      "issue": 788,
       "related_issues": [
-        796
+        796,
+        912,
+        788
       ],
       "status": "DISCOVERED",
       "selection": {
@@ -3407,9 +3453,11 @@
       "selected_canonical_implementation": "Contextual minimal scoped selection contract; reuse existing CRM, no UI copy.",
       "assigned_agent": null,
       "exclusive_claim": null,
-      "issue": 912,
+      "issue": 788,
       "related_issues": [
-        614
+        614,
+        912,
+        788
       ],
       "status": "DISCOVERED",
       "selection": {
@@ -3462,9 +3510,11 @@
       "selected_canonical_implementation": "Consolidated permission-safe device capability projection; no implicit media/location/share.",
       "assigned_agent": null,
       "exclusive_claim": null,
-      "issue": 899,
+      "issue": 788,
       "related_issues": [
-        794
+        794,
+        899,
+        788
       ],
       "status": "DISCOVERED",
       "selection": {
@@ -3517,9 +3567,11 @@
       "selected_canonical_implementation": "Strict server-authorized manifest and quota reference, no duplicate vault/store.",
       "assigned_agent": null,
       "exclusive_claim": null,
-      "issue": 898,
+      "issue": 788,
       "related_issues": [
-        794
+        794,
+        898,
+        788
       ],
       "status": "DISCOVERED",
       "selection": {
@@ -3572,9 +3624,11 @@
       "selected_canonical_implementation": "Same package, scoped degraded readiness diagnostics.",
       "assigned_agent": null,
       "exclusive_claim": null,
-      "issue": 899,
+      "issue": 788,
       "related_issues": [
-        794
+        794,
+        899,
+        788
       ],
       "status": "DISCOVERED",
       "selection": {
@@ -3762,9 +3816,11 @@
       "selected_canonical_implementation": "Single-use install prompt lifecycle; preserve existing shell, real installation unverified.",
       "assigned_agent": null,
       "exclusive_claim": null,
-      "issue": 900,
+      "issue": 788,
       "related_issues": [
-        790
+        790,
+        900,
+        788
       ],
       "status": "DISCOVERED",
       "selection": {
@@ -3815,9 +3871,11 @@
       "selected_canonical_implementation": "Scoped reminder eligibility/pending preservation; no second scheduler or transport.",
       "assigned_agent": null,
       "exclusive_claim": null,
-      "issue": 910,
+      "issue": 318,
       "related_issues": [
-        794
+        794,
+        910,
+        318
       ],
       "status": "DISCOVERED",
       "selection": {
@@ -5088,20 +5146,24 @@
         "commercial.job.cost-variance",
         "commercial.finance.cashflow-forecast",
         "commercial.finance.profitability-projection",
-        "commercial.finance.bank-reconciliation-suggestions"
+        "commercial.finance.bank-reconciliation-suggestions",
+        "commercial.quote.cost-and-margin-policy"
       ],
       "scope": "Full financial engine and ledger package: costing, quote arithmetic, invoicing, receivables, reporting, forecasting and reconciliation; preserve original engines and tests where feasible; canonical invoices/payments remain host owned.",
       "source_archives": [
         "Titan-Zero-CANONICAL-MERGE84-OWNER-DIRECTED-2026-09-21.zip",
         "TZ-INTERFACE-RUNTIME-CUMULATIVE-SUBGOAL-FINAL.zip",
         "Titan-Business-Ops-Pass20-TITAN-ZERO-MIGRATION-STAGED-CUMULATIVE.zip",
-        "Titan Ledger Master v1.20.0-rc.5.zip"
+        "Titan Ledger Master v1.20.0-rc.5.zip",
+        "Titan Financial Engine Master v0.4.0.zip"
       ],
       "existing_issue_refs": [
         684,
         877,
         876,
-        878
+        878,
+        792,
+        859
       ],
       "status": "PRODUCT_ASSESSMENT_REQUIRED",
       "acceptance": "Inventory complete donor product, map all modules/routes/UI/jobs/tests and dependencies; preserve original functionality via native module or governed adapter; compare existing implementation, document exclusions, connect real canonical workflow and verify end-to-end. Prepared reference is not completed integration.",
@@ -5314,6 +5376,27 @@
       "existing_issue_refs": [],
       "status": "PRODUCT_ASSESSMENT_REQUIRED",
       "acceptance": "Inventory complete donor product, map all modules/routes/UI/jobs/tests and dependencies; preserve original functionality via native module or governed adapter; compare existing implementation, document exclusions, connect real canonical workflow and verify end-to-end. Prepared reference is not completed integration.",
+      "release_gate": 473,
+      "fabric_dependency": 864
+    },
+    {
+      "id": "integration.decision-interaction",
+      "name": "Titan Decision + Interaction Engines",
+      "owning_issue": 735,
+      "capability_ids": [
+        "intelligence.intent.recognition"
+      ],
+      "scope": "Existing native deterministic intelligence foundation, one canonical capability catalogue and policy authority; preserve MVP scope and active #736 implementation. No second decision runtime; optional extensions under #738 and #859 retain release scope.",
+      "source_archives": [
+        "Titan-Zero-CANONICAL-MERGE84-OWNER-DIRECTED-2026-09-21.zip",
+        "Interaction-engine GitHub repository"
+      ],
+      "existing_issue_refs": [
+        736,
+        737
+      ],
+      "status": "PRODUCT_ASSESSMENT_REQUIRED",
+      "acceptance": "Complete source/host assessment of pinned Decision and Interaction Engines and their current native integration. Reconcile existing consumers, contracts, tests, authority and production wiring; retain MVP release acceptance and independent verification. No duplicate engines.",
       "release_gate": 473,
       "fabric_dependency": 864
     }
