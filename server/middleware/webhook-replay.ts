@@ -45,7 +45,8 @@ export interface ReplayGuardOptions {
   /**
    * How long an accepted key is remembered, per provider, in milliseconds.
    * Merged over DEFAULT_RETENTION_MS_BY_PROVIDER. A provider with no entry is
-   * remembered for windowMs.
+   * remembered for at least windowMs. Retention also covers the remaining
+   * timestamp acceptance window, including future-dated events.
    */
   retentionMsByProvider?: Readonly<Record<string, number>>;
   /**
@@ -120,7 +121,7 @@ export function createReplayGuard(options: ReplayGuardOptions): ReplayGuard {
   }
 
   function retentionFor(provider: string): number {
-    return retentionByProvider[provider] ?? windowMs;
+    return Object.hasOwn(retentionByProvider, provider) ? retentionByProvider[provider] : windowMs;
   }
 
   function sweep(current: number): void {
@@ -145,6 +146,9 @@ export function createReplayGuard(options: ReplayGuardOptions): ReplayGuard {
     }
 
     const current = now();
+    if (typeof current !== "number" || !Number.isFinite(current)) {
+      return { accepted: false, reason: "timestamp_out_of_window" };
+    }
     sweep(current);
 
     if (Math.abs(current - timestampMs) > windowMs) {
@@ -165,7 +169,9 @@ export function createReplayGuard(options: ReplayGuardOptions): ReplayGuard {
         seen.delete(oldest);
       }
     }
-    seen.set(key, { acceptedAt: current, retentionMs: retentionFor(provider) });
+    // Never expire a replay key while its original timestamp can still pass freshness.
+    const retentionMs = Math.max(retentionFor(provider), windowMs, windowMs + (timestampMs - current));
+    seen.set(key, { acceptedAt: current, retentionMs });
     return { accepted: true };
   }
 
