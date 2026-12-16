@@ -12,9 +12,10 @@
  * - A provider failure during booking leaves no half booking: the booking agent releases a provider slot it
  *   could not record locally, and the event is forgotten by the replay guard so the provider's retry is taken.
  * - A confirmation that fails to send does not undo the booking; it is reported as not notified so the
- *   outbox can retry it with the same idempotency key.
+ *   outbox can retry it with the same idempotency key, subject to fresh consent and handoff checks.
  */
 import { decideCallFlow, type ReceptionistRuleDeps } from './telephony-call-flow.ts';
+import { automatedReplyAllowed } from './receptionist-rules.ts';
 import type { PreSendBlockReason, PreSendDecision, PreSendGate } from './presend-gate.ts';
 import { processTelephonyEvent, type TelephonyAdapterDeps, type TelephonyRefusal } from './telephony-event-adapter.ts';
 import type { BookingAgent } from '../booking-agent/dispatcher.ts';
@@ -151,13 +152,14 @@ export async function runReceptionistBooking(
     if (!body.customerConfirmed) return stop('not_confirmed');
 
     // Checked before booking, so a caller who may not be texted is never booked by automation.
-    const send = await deps.gate.check({
+    const confirmationCheck = {
       companyId: tenantId,
       channel: 'sms',
       address: body.caller.phone,
       surface: 'inbox',
       actorId: 'receptionist',
-    });
+    } as const;
+    const send = await deps.gate.check(confirmationCheck);
     if (!send.allowed) {
       const reason = (send as Extract<PreSendDecision, { allowed: false }>).reason;
       await deps.gate.recordBlock({ companyId: tenantId, channel: 'sms', surface: 'inbox', actorId: 'receptionist' }, reason);
@@ -205,6 +207,16 @@ export async function runReceptionistBooking(
 
     const uid: string = bookingUid;
     try {
+      // Booking may have taken time. Recheck consent and human takeover before contact.
+      // A late refusal or failed check must not forget the event or undo the committed booking.
+      const currentSend = await deps.gate.check(confirmationCheck);
+      if (currentSend.allowed !== true) {
+        if (currentSend.allowed === false) await deps.gate.recordBlock(confirmationCheck, currentSend.reason);
+        return { status: 'booked', bookingUid: uid, notified: false };
+      }
+      if (deps.rules && !(await automatedReplyAllowed(deps.rules.handoffs, tenantId, body.callId)).allowed) {
+        return { status: 'booked', bookingUid: uid, notified: false };
+      }
       await deps.notify({
         companyId: tenantId,
         channel: 'sms',
