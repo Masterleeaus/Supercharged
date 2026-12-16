@@ -91,7 +91,7 @@ function toMs(value: DateInput): number {
       ? value.getTime()
       : typeof value === 'number'
         ? value
-        : Date.parse(value);
+        : typeof value === 'string' ? Date.parse(value) : Number.NaN;
   return Number.isFinite(ms) ? ms : Number.NaN;
 }
 
@@ -185,11 +185,20 @@ export function checkConsent(input: CheckConsentInput): ConsentDecision {
     return { allowed: false, reason: 'invalid_contact' };
   }
 
+  const nowMs = toMs(now);
+  if (!Number.isFinite(nowMs)) return { allowed: false, reason: 'invalid_contact' };
+
   const events = contact.consents ?? [];
+  if (!Array.isArray(events)) return { allowed: false, reason: 'invalid_contact' };
   for (const event of events) {
-    const badTime = !Number.isFinite(toMs(event.at));
+    if (!event || typeof event !== 'object') return { allowed: false, reason: 'invalid_contact' };
+    const eventMs = toMs(event.at);
+    // Consent is evidence of an event that has occurred, not a scheduled grant.
+    const badTime = !Number.isFinite(eventMs) || eventMs > nowMs;
     const badChannel = event.channel !== 'all' && !isChannel(event.channel);
-    if (badTime || badChannel) {
+    const badAction = event.action !== 'opt_in' && event.action !== 'opt_out';
+    const badSource = !(['contact', 'staff', 'import', 'system'] as const).includes(event.source);
+    if (badTime || badChannel || badAction || badSource) {
       return { allowed: false, reason: 'invalid_contact' };
     }
   }
