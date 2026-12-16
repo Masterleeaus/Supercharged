@@ -4160,10 +4160,11 @@
       "selected_canonical_implementation": null,
       "assigned_agent": null,
       "exclusive_claim": null,
-      "issue": null,
+      "issue": 927,
       "related_issues": [
         724,
-        356
+        356,
+        927
       ],
       "status": "DISCOVERED",
       "lifecycle_state": "DISCOVERED",
@@ -4177,7 +4178,13 @@
         "delivery_unit": "product_package"
       },
       "integration_package_id": "integration.financial-operations",
-      "integration_package_issue": 927
+      "integration_package_issue": 927,
+      "assessment": {
+        "stage": "A2_PRODUCT_ASSESSED_PARTIAL",
+        "date": "2026-12-16",
+        "readiness": "part of Financial Engine + Ledger delivery under #927; no separate implementation issue",
+        "evidence": "Selected original PHP tests passed; archive inventory and duplicate/date/category probes recorded in #927; full dependency closure, rights and production integration outstanding"
+      }
     },
     {
       "id": "commercial.finance.profitability-projection",
@@ -4205,10 +4212,11 @@
       "selected_canonical_implementation": null,
       "assigned_agent": null,
       "exclusive_claim": null,
-      "issue": null,
+      "issue": 927,
       "related_issues": [
         724,
-        878
+        878,
+        927
       ],
       "status": "DISCOVERED",
       "lifecycle_state": "DISCOVERED",
@@ -4222,7 +4230,13 @@
         "delivery_unit": "product_package"
       },
       "integration_package_id": "integration.financial-operations",
-      "integration_package_issue": 927
+      "integration_package_issue": 927,
+      "assessment": {
+        "stage": "A2_PRODUCT_ASSESSED_PARTIAL",
+        "date": "2026-12-16",
+        "readiness": "part of Financial Engine + Ledger delivery under #927; no separate implementation issue",
+        "evidence": "Selected original PHP tests passed; archive inventory and duplicate/date/category probes recorded in #927; full dependency closure, rights and production integration outstanding"
+      }
     },
     {
       "id": "commercial.finance.bank-reconciliation-suggestions",
@@ -4254,10 +4268,11 @@
       "selected_canonical_implementation": null,
       "assigned_agent": null,
       "exclusive_claim": null,
-      "issue": null,
+      "issue": 927,
       "related_issues": [
         356,
-        877
+        877,
+        927
       ],
       "status": "DISCOVERED",
       "lifecycle_state": "DISCOVERED",
@@ -4271,7 +4286,13 @@
         "delivery_unit": "product_package"
       },
       "integration_package_id": "integration.financial-operations",
-      "integration_package_issue": 927
+      "integration_package_issue": 927,
+      "assessment": {
+        "stage": "A2_PRODUCT_ASSESSED_PARTIAL",
+        "date": "2026-12-16",
+        "readiness": "part of Financial Engine + Ledger delivery under #927; no separate implementation issue",
+        "evidence": "Selected original PHP tests passed; archive inventory and duplicate/date/category probes recorded in #927; full dependency closure, rights and production integration outstanding"
+      }
     },
     {
       "id": "workforce.people.employment-lifecycle",
@@ -5533,6 +5554,19 @@
           ],
           "package_operational": false,
           "remaining": "Cost source attribution, approved variations, Finance Administration tool, full package inventory/verification."
+        },
+        "a2_full_product": {
+          "date": "2026-12-16",
+          "issue": 927,
+          "assessment": "Complete archive filename inventory and feature-group disposition; detailed dependency and licensing review outstanding",
+          "source_files": {
+            "financial": 108,
+            "ledger": 277
+          },
+          "original_tests": "Financial 45/45 test cases; Ledger 10/10 selected standalone files, 68 unexecuted",
+          "production_evidence": "PR #938 merged, job-financial-summary.mjs present on main; PR #940 open; mounted acceptance unverified",
+          "remaining": "Canonical accounting journal, receivable/payable corrections, bank reconciliation, financial reporting and forecasting; all 17 calculator and integration contract dispositions in #927; source rights, native/approved runtime, exact-head CI, mounted workflows and release approval",
+          "package_operational": false
         }
       }
     },
