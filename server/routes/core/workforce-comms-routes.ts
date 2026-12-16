@@ -124,7 +124,9 @@ export async function registerWorkforceCommsRoutes(app: Express, deps: { commsAu
         const status = controls?.get(agent.agentId)?.status;
         // The in-process operator control may be more restrictive than the roster row.
         // Never replace a retired or otherwise inactive persisted agent with "active".
-        return agent.status === 'active' && (status === 'paused' || status === 'retired') ? { ...agent, status } : agent;
+        if (agent.status !== 'active') return agent;
+        if (status === 'disabled') return { ...agent, status: 'paused' as const };
+        return status === 'paused' || status === 'retired' ? { ...agent, status } : agent;
       });
     } : undefined },
     { authenticate: authenticateToken as unknown as import('express').RequestHandler, requireCompanyScope: requireCompanyScope(), requireApprover: customerAccess(pool, true) as RequestHandler },
