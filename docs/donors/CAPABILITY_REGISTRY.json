@@ -5512,7 +5512,8 @@
       "source_archives": [
         "Titan-Zero-CANONICAL-MERGE84-OWNER-DIRECTED-2026-09-21.zip",
         "TZ-INTERFACE-RUNTIME-CUMULATIVE-SUBGOAL-FINAL.zip",
-        "Titan-Business-Ops-Pass20-TITAN-ZERO-MIGRATION-STAGED-CUMULATIVE.zip"
+        "Titan-Business-Ops-Pass20-TITAN-ZERO-MIGRATION-STAGED-CUMULATIVE.zip",
+        "Titan CRM Master Step 41.zip"
       ],
       "existing_issue_refs": [
         868,
@@ -5539,7 +5540,16 @@
         "care_head": "e37a656719f61be822819ffb97dc512b663247f5",
         "review_pr": 952,
         "review_head": "c4e6c3b407dba9ee4decdb2317fcc5c4e3284a96"
-      }
+      },
+      "source_product_inventory": [
+        {
+          "product": "Titan CRM",
+          "archive": "Titan CRM Master Step 41.zip",
+          "sha256": "f71afd3fabfc2af8d72aca9000932b1913cf785895adcc51d853188e2a751c7e",
+          "files": 32,
+          "disposition": "Architecture and contracts reference; not full deployable CRM."
+        }
+      ]
     },
     {
       "id": "integration.financial-operations",
@@ -5959,6 +5969,103 @@
       "selection_evidence": "A1 archive inventory, independently computed hashes and manifest/readme inspection; no test execution, licence clearance or integration claim.",
       "dependencies": "Existing Signal #921, Assurance #920, Risk #859, broker #855, native jobs #629/#722 and UI #788. Donor Signal >=1.0 and Command Bus >=1.0 requirements not met by observed historical versions; qualify adapters.",
       "acceptance": "Complete original module inventory and dispositions; native/governed integration, canonical data, actual mounted field workflow and original/adapted tests, tenant isolation and independent review.",
+      "release_gate": 473,
+      "fabric_dependency": 864
+    },
+    {
+      "id": "integration.forge",
+      "name": "Titan Forge — workforce configuration and team builder",
+      "owning_issue": 958,
+      "capability_ids": [],
+      "scope": "Whole workforce build specification, role catalogue, composition, entitlements, provider selection, template generation, validation and governed release lifecycle. Explicitly disposition developer-oriented features to Nexus/Code.",
+      "source_archives": [
+        "Titan Forge Master v0.9.0-alpha.9.zip"
+      ],
+      "source_product_inventory": [
+        {
+          "product": "Titan Forge",
+          "archive": "Titan Forge Master v0.9.0-alpha.9.zip",
+          "sha256": "ec9371fbdc10f0eb6683101d34e11376259cc082e2fe32b0a84c8325e569609f",
+          "files": 187,
+          "test_directory_files": 41,
+          "disposition": "Whole product assessment; developer-specific generation may belong in Nexus/Code."
+        }
+      ],
+      "existing_issue_refs": [
+        958,
+        489,
+        733,
+        735,
+        864
+      ],
+      "status": "PRODUCT_ASSESSMENT_REQUIRED",
+      "selection_evidence": "A1 archive SHA256, complete path inventory, manifest/readme inspection and current host tree comparison; original test execution and rights unverified.",
+      "acceptance": "Whole source feature disposition, reuse original functional code and tests where feasible, actual production consumers and mounted workflows, canonical authority, tenant isolation, rollback, exact-head CI and independent review.",
+      "release_gate": 473,
+      "fabric_dependency": 864
+    },
+    {
+      "id": "integration.maps",
+      "name": "Titan Maps Intelligence — geographic and field intelligence",
+      "owning_issue": 959,
+      "capability_ids": [],
+      "scope": "Whole geographic intelligence product: territories, travel matrices, routes, geocoding, dispatch, fallback, consent-scoped tracking, offline spatial, provider quotas/health and controlled geographic discovery.",
+      "source_archives": [
+        "Titan Maps Intelligence Master v2.0.9.zip"
+      ],
+      "source_product_inventory": [
+        {
+          "product": "Titan Maps Intelligence",
+          "archive": "Titan Maps Intelligence Master v2.0.9.zip",
+          "sha256": "2f9ecdc86e1c6aee335c452da8ecaffdf38b6ce5d147e02c699a268e7bfebe6d",
+          "files": 584,
+          "php_files": 566,
+          "disposition": "Whole product assessment; canonical assignment, CRM, provider authority and privacy."
+        }
+      ],
+      "existing_issue_refs": [
+        959,
+        706,
+        772,
+        794,
+        928,
+        476
+      ],
+      "status": "PRODUCT_ASSESSMENT_REQUIRED",
+      "selection_evidence": "A1 archive SHA256, complete path inventory, manifest/readme inspection and current host tree comparison; original test execution and rights unverified.",
+      "acceptance": "Whole source feature disposition, reuse original functional code and tests where feasible, actual production consumers and mounted workflows, canonical authority, tenant isolation, rollback, exact-head CI and independent review.",
+      "release_gate": 473,
+      "fabric_dependency": 864
+    },
+    {
+      "id": "integration.service-commerce",
+      "name": "Conversational Service Commerce — complete native module",
+      "owning_issue": 795,
+      "capability_ids": [],
+      "scope": "Extend existing native service-commerce selection, quote, booking, deposits, payments, resources and fulfilment. Architecture donor only; recover full functional sources where needed; isolate retail.",
+      "source_archives": [
+        "Titan Commerce Master Step 37.zip"
+      ],
+      "source_product_inventory": [
+        {
+          "product": "Titan Commerce",
+          "archive": "Titan Commerce Master Step 37.zip",
+          "sha256": "c4eb0e0a8eddc4659e8136fd1b0ad5d7826427fa3e4612ad0d4fffba3266f499",
+          "files": 32,
+          "disposition": "Architecture and contracts reference; service-commerce scope only; retail isolated."
+        }
+      ],
+      "existing_issue_refs": [
+        795,
+        797,
+        356,
+        684,
+        927,
+        928
+      ],
+      "status": "PRODUCT_ASSESSMENT_REQUIRED",
+      "selection_evidence": "A1 archive SHA256, complete path inventory, manifest/readme inspection and current host tree comparison; original test execution and rights unverified.",
+      "acceptance": "Whole source feature disposition, reuse original functional code and tests where feasible, actual production consumers and mounted workflows, canonical authority, tenant isolation, rollback, exact-head CI and independent review.",
       "release_gate": 473,
       "fabric_dependency": 864
     }
