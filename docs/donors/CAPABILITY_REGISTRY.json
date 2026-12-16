@@ -1073,12 +1073,19 @@
           "tests/business/customer-rebooking-proposal.test.mjs",
           "migrations/0069_customer_outreach_holds.sql",
           "migrations/0069_customer_outreach_holds.down.sql",
-          "tests/postgres/tenant-postgres-customer-outreach-holds.test.mjs"
+          "tests/postgres/tenant-postgres-customer-outreach-holds.test.mjs",
+          "migrations/meta/_journal.json",
+          "scripts/run-safe-migration.mjs"
         ],
         "claimed_at_utc": "2026-12-16T06:13:26.100Z",
-        "expires_at_utc": "2026-12-16T09:13:26.102Z",
+        "expires_at_utc": "2026-12-16T10:51:06.787Z",
         "pr": 962,
-        "head": "2a9689a5b9c956401274193d762281a68f6235ff"
+        "head": "2a9689a5b9c956401274193d762281a68f6235ff",
+        "dependency": {
+          "pr": 953,
+          "head": "65010bb40fa8a6691f53fbba2f811e0a1414204e",
+          "mode": "stacked successor, prior writer expired; no changes to predecessor branch; merge after independent prerequisite"
+        }
       },
       "issue": 868,
       "related_issues": [
