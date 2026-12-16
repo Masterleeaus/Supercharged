@@ -555,7 +555,7 @@
         "claimed_at_utc": "2026-12-16T00:14:52.143Z",
         "expires_at_utc": "2026-12-16T03:14:52.143Z",
         "pr": 901,
-        "head_sha": "a4ce89226addcfd64d31c87e1f633bcbe01b7caf"
+        "head_sha": "ba5fb79edb89aeea27f813830c41e5d796abb44e"
       },
       "issue": 894,
       "related_issues": [
@@ -580,9 +580,9 @@
       },
       "implementation_evidence": {
         "pr": 901,
-        "head": "a4ce89226addcfd64d31c87e1f633bcbe01b7caf",
-        "tests": "Node 22.16.0 10/10; 10k evaluations 374.33ms; exact remote blobs matched",
-        "scope": "PREPARED only; no production activation; CI and independent review pending"
+        "head": "ba5fb79edb89aeea27f813830c41e5d796abb44e",
+        "tests": "Node 22.16.0 10/10; 10k 559.11ms; unchanged source and revised test hashes verified",
+        "scope": "PREPARED; lint require-yield repaired; fresh CI/review pending; no activation"
       }
     },
     {
@@ -694,7 +694,13 @@
         "ci": "49662358902/49662358863 success",
         "merge_commit": "41823cc182c9fada212d98cf161337827445f636",
         "issue_state": "closed",
-        "remaining": "Parent must enforce durable monotonic time/backoff and sticky-state receipt reconciliation; #794 comment 7753235036"
+        "remaining": "Parent must enforce durable monotonic time/backoff and sticky-state receipt reconciliation; #794 comment 7753235036",
+        "follow_up": {
+          "pr": 895,
+          "head": "cd6be2f652524278fef87271128e5e6e7a109169",
+          "ci": "49680847505 and 49680847458 passed",
+          "review": "independent 4 probes passed, not merged"
+        }
       },
       "lifecycle_state": "PREPARED",
       "lifecycle_evidence": {
