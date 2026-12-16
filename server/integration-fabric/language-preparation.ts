@@ -44,13 +44,14 @@ export function prepareLanguages(input: unknown): LanguagePreparation {
     if(!locks.length) review.push("lockfile-not-observed");
     if(!tests.length) review.push("tests-not-observed");
     if(framework!=="none") review.push("confirm-framework-from-source");
+    if(language==="php" && manifests.includes("extension.json")) review.push("confirm-extension-manifest","review-host-framework-dependencies");
     candidates.push({language,framework,manifests,locks,sources:relevant.filter(p=>!tests.includes(p)),tests,review});
   }
   add("typescript","none",/\.(?:ts|tsx|mts|cts)$/,["package.json","tsconfig.json"],["package-lock.json","pnpm-lock.yaml","yarn.lock","bun.lock"]);
   const laravel=paths.has("artisan")&&paths.has("bootstrap/app.php");
   const wordpress=paths.has("wp-includes/version.php")||sourceFiles.some(p=>p.startsWith("wp-content/plugins/"));
   if(laravel&&wordpress) return blocked("inventory.framework-ambiguous");
-  add("php",laravel?"laravel-candidate":wordpress?"wordpress-candidate":"none",/\.php$/,["composer.json",...(wordpress?["wp-includes/version.php"]:[])],["composer.lock"]);
+  add("php",laravel?"laravel-candidate":wordpress?"wordpress-candidate":"none",/\.php$/,["composer.json","extension.json",...(wordpress?["wp-includes/version.php"]:[])],["composer.lock"]);
   add("python","none",/\.py$/,["pyproject.toml","requirements.txt","setup.py"],["uv.lock","poetry.lock","Pipfile.lock"]);
   add("rust","none",/\.rs$/,["Cargo.toml"],["Cargo.lock"]);
   return candidates.length?{status:"candidate",errors:[],candidates,activationAllowed:false}:blocked("inventory.unsupported");
