@@ -3,6 +3,7 @@ import type { AuthRequest } from '../../middleware/auth';
 import { getCompanyScope } from '../../middleware/company-scope.ts';
 import { answerCustomerRead } from '../../intelligence/assistant-customer-read.ts';
 import type { ToolRegistry } from '../../workforce/runtime/tool-registry.ts';
+import { getActiveWorkforceRuntime } from '../../workforce/runtime/compose.ts';
 
 export function registerAssistantReadRoutes(app: Express, deps: { authenticate: RequestHandler; requireMember: RequestHandler; registry: ToolRegistry | null }): void {
   app.post('/api/desk/assistant/read', deps.authenticate, deps.requireMember, async (req: AuthRequest, res: Response) => {
@@ -16,6 +17,20 @@ export function registerAssistantReadRoutes(app: Express, deps: { authenticate: 
     const answer = await answerCustomerRead(deps.registry, { companyId, actorId: req.userId, purpose: 'assistant', nowMs: Date.now() }, text);
     res.setHeader('Cache-Control', 'no-store');
     if (answer.kind === 'unavailable') return res.status(503).json({ error: 'Assistant read unavailable' });
+    // Keep verified business reads deterministic. Only explicitly requested text drafting may
+    // use a model, and no business records or tool outputs are sent to that provider.
+    if (answer.kind === 'unsupported' && /^(draft|rewrite|summari[sz]e)\s+\S/i.test(text.trim())) {
+      const runtime = getActiveWorkforceRuntime();
+      if (!runtime) return res.status(503).json({ error: 'Assistant drafting unavailable' });
+      const result = await runtime.draftForActor(companyId,req.userId,{
+        system:'You are a service-business writing assistant. Produce a draft from the supplied text only. Do not claim access to business records, invent facts, or imply any action was performed. Return plain text; ask for missing details where necessary.',
+        prompt:text.trim(),maxOutputTokens:256,
+      });
+      if (result.ok === false) return res.status(result.reason === 'model_authorization_denied' ? 403 : 503).json({ error:'Assistant drafting unavailable' });
+      const draft = result.detail?.draft;
+      if (typeof draft !== 'string' || !draft.trim()) return res.status(503).json({ error:'Assistant drafting unavailable' });
+      return res.json({data:{kind:'draft',text:draft}});
+    }
     return res.json({ data: answer });
   });
 }
