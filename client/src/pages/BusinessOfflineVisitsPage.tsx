@@ -29,11 +29,12 @@ export default function BusinessOfflineVisitsPage(){
  const [note,setNote]=useState("");
  const [busy,setBusy]=useState(false);
  const [error,setError]=useState<string|null>(null);
+ const [removeArmed,setRemoveArmed]=useState<string|null>(null);
  const vault=useRef<Vault|null>(null),epoch=useRef(0),scope=useRef<Scope|null>(null);
  const alive=useRef(true);
  function lock(){
   epoch.current++;vault.current?.close();vault.current=null;scope.current=null;
-  setUnlocked(false);setVisits([]);setItems([]);setSelected("");setNote("");setSecret("");setBusy(false);setError(null);
+  setUnlocked(false);setVisits([]);setItems([]);setSelected("");setNote("");setSecret("");setBusy(false);setError(null);setRemoveArmed(null);
  }
  useEffect(()=>{
   alive.current=true;
@@ -115,8 +116,9 @@ export default function BusinessOfflineVisitsPage(){
        read:d=>request(s,g,"GET",path(d)),
        complete:d=>request(s,g,"POST",path(d)+"/complete",{assignedUserId:d.assignedUserId,revision:d.revision,note:d.note}),
       }))}>{item.status==="reconcile"?"Check recorded outcome":"Synchronize"}</Button>}
-      <Button variant="outline" disabled={busy} onClick={()=>{if(window.confirm("Remove this local evidence? This cannot undo a recorded visit completion."))void act(v=>v.queue.remove(item.id));}}>Remove local evidence</Button>
+      <Button variant="outline" disabled={busy} onClick={()=>setRemoveArmed(item.id)}>Remove local evidence</Button>
      </div>
+     {removeArmed===item.id&&<div role="alert" className="space-y-2 rounded border p-3"><p>Remove this encrypted local evidence? This cannot undo any recorded visit completion.</p><div className="flex gap-2"><Button variant="destructive" disabled={busy} onClick={()=>void act(async v=>{await v.queue.remove(item.id);setRemoveArmed(null);})}>Confirm removal</Button><Button variant="outline" disabled={busy} onClick={()=>setRemoveArmed(null)}>Keep evidence</Button></div></div>}
     </div>)}
    </Card>
   </>}
