@@ -2,7 +2,7 @@
 import { withTenant, type TenantPool } from '../../infrastructure/database/tenant-context.ts';
 import type { SqlExecutor } from '../runtime/pg-store.ts';
 import { canonicalJson } from '../runtime/idempotency.ts';
-import { createDefinitionStore } from './definition-store.ts';
+import { createDefinitionStore, type DefinitionHead } from './definition-store.ts';
 import { createDurableClaims, durableRunKey } from './durable-claims.ts';
 import { runDurableSmartTask } from './durable-runner.ts';
 import { createTenantRunnerPorts } from './tenant-runner-ports.ts';
@@ -16,18 +16,19 @@ const HASH = /^[0-9a-f]{64}$/;
 export class JobCompletionReviewError extends Error {
   constructor(public readonly code: 'forbidden' | 'not_found' | 'conflict' | 'invalid') { super(code); }
 }
-export interface JobCompletionScope { companyId: string; actorUserId: string; jobId: string }
+export interface JobCompletionSettingsScope { companyId: string; actorUserId: string }
+export interface JobCompletionScope extends JobCompletionSettingsScope { jobId: string }
 export type JobCompletionChange = { action: 'run' | 'pause'; expectedRevision: number | null; planKey: string; confirmed: true };
-function validate(s: JobCompletionScope) {
-  if (!UUID.test(s.companyId) || !UUID.test(s.jobId) || typeof s.actorUserId !== 'string' ||
+function validateCompany(s: JobCompletionSettingsScope) {
+  if (!UUID.test(s.companyId) || typeof s.actorUserId !== 'string' ||
       !/^[A-Za-z0-9][A-Za-z0-9_.-]{0,127}$/.test(s.actorUserId)) throw new JobCompletionReviewError('invalid');
 }
 async function role(db: SqlExecutor, co: string, actor: string) {
   const rows = (await db.query('SELECT public.business_actor_role($1,$2) AS role',[co,actor])).rows;
   if (rows.length !== 1 || !['owner','admin'].includes(String(rows[0].role))) throw new JobCompletionReviewError('forbidden');
 }
-function transaction<T>(pool: TenantPool, s: JobCompletionScope, work: (db: SqlExecutor)=>Promise<T>) {
-  validate(s);
+function transaction<T>(pool: TenantPool, s: JobCompletionSettingsScope, work: (db: SqlExecutor)=>Promise<T>) {
+  validateCompany(s);
   return withTenant(pool,s.companyId,async client=>{
     const db: SqlExecutor={async query(sql,values){
       return {rows:(await client.query<Record<string,unknown>>(sql,[...values])).rows,rowCount:null};
@@ -39,13 +40,59 @@ function transaction<T>(pool: TenantPool, s: JobCompletionScope, work: (db: SqlE
 function identity(s: JobCompletionScope, version: string, planKey: string) {
   return {companyId:s.companyId,taskId:TASK,taskVersion:version,kind:'manual' as const,ref:'job:'+s.jobId+':'+planKey};
 }
-async function currentDefinition(db: SqlExecutor,s: JobCompletionScope) {
+async function currentDefinition(db: SqlExecutor,s: JobCompletionSettingsScope) {
   const current=await createDefinitionStore(db).current(s.companyId,TASK);
   const template=getTemplate(TASK);
   if(!template || (current && canonicalJson(current.definition)!==canonicalJson(template))) throw new JobCompletionReviewError('conflict');
   return {current,template};
 }
+export interface JobCompletionSettingsView {
+  companyId:string; taskId:'job-completion'; manualOnly:true;
+  state:'not_configured'|DefinitionHead['state']; revision:number|null; version:string|null;
+  customerContact:false; automaticInvoice:false;
+}
+function settingsView(s:JobCompletionSettingsScope,head:DefinitionHead|null):JobCompletionSettingsView {
+  return {companyId:s.companyId,taskId:TASK,manualOnly:true,state:head?.state??'not_configured',
+    revision:head?.revision??null,version:head?.currentVersion??null,customerContact:false,automaticInvoice:false};
+}
+export async function getTenantJobCompletionSettings(pool:TenantPool,s:JobCompletionSettingsScope) {
+  return transaction(pool,s,async db=>{
+    const {current}=await currentDefinition(db,s);
+    return settingsView(s,current?.head??null);
+  });
+}
+// Only the existing canonical manual definition is installed. No run or job data
+// is created here; the Jobs panel still requires a fresh reviewed job plan.
+export type JobCompletionSettingsChange={action:'activate'|'pause';expectedRevision:number|null;confirmed:true};
+export async function changeTenantJobCompletionSettings(pool:TenantPool,s:JobCompletionSettingsScope,input:unknown) {
+  if(!input||typeof input!=='object'||Object.getPrototypeOf(input)!==Object.prototype||Reflect.ownKeys(input).length!==3||
+    !Object.hasOwn(input,'action')||!Object.hasOwn(input,'confirmed')||!Object.hasOwn(input,'expectedRevision'))throw new JobCompletionReviewError('invalid');
+  const v=input as JobCompletionSettingsChange;
+  if(v.confirmed!==true||!['activate','pause'].includes(v.action)||
+    (v.expectedRevision!==null&&(!Number.isInteger(v.expectedRevision)||v.expectedRevision<1||v.expectedRevision>=2147483647))||
+    (v.action==='pause'&&v.expectedRevision===null))throw new JobCompletionReviewError('invalid');
+  return transaction(pool,s,async db=>{
+    await db.query('SELECT task_id FROM public.smart_task_heads WHERE company_id=$1 AND task_id=$2 FOR UPDATE',[s.companyId,TASK]);
+    const {current,template}=await currentDefinition(db,s);
+    let h=current?.head??null;
+    if((h?.revision??null)!==v.expectedRevision)throw new JobCompletionReviewError('conflict');
+    const definitions=createDefinitionStore(db);
+    if(v.action==='pause'){
+      if(!h||h.state!=='active')throw new JobCompletionReviewError('conflict');
+      h=await definitions.move(s.companyId,TASK,h.revision,'paused');
+    }else{
+      if(h&&h.state!=='draft'&&h.state!=='paused')throw new JobCompletionReviewError('conflict');
+      if(!h)h=await definitions.create(s.companyId,s.actorUserId,template);
+      if(!h)throw new JobCompletionReviewError('conflict');
+      await role(db,s.companyId,h.ownerUserId);
+      h=await definitions.move(s.companyId,TASK,h.revision,'active');
+    }
+    if(!h)throw new JobCompletionReviewError('conflict');
+    return settingsView(s,h);
+  });
+}
 export async function getTenantJobCompletionReview(pool: TenantPool,s: JobCompletionScope) {
+  if(!UUID.test(s.jobId))throw new JobCompletionReviewError('invalid');
   return transaction(pool,s,async db=>{
     const {current}=await currentDefinition(db,s);
     const review=await readJobCompletionOutcome(db,s.companyId,s.jobId);
@@ -59,7 +106,7 @@ export async function getTenantJobCompletionReview(pool: TenantPool,s: JobComple
   });
 }
 export async function changeTenantJobCompletionReview(pool: TenantPool,s: JobCompletionScope,change: JobCompletionChange,now=Date.now) {
-  if(!change || change.confirmed!==true || !['run','pause'].includes(change.action) ||
+  if(!UUID.test(s.jobId)||!change || change.confirmed!==true || !['run','pause'].includes(change.action) ||
       !HASH.test(change.planKey) || (change.expectedRevision!==null &&
       (!Number.isInteger(change.expectedRevision)||change.expectedRevision<1||change.expectedRevision>=2147483647))) {
     throw new JobCompletionReviewError('invalid');

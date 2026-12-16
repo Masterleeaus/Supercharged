@@ -953,6 +953,36 @@
       },
       "reason": "Signed active site with explicit booking rollout grant, timestamp/audience/HMAC and atomic nonce and tenant-scoped canonical booking receipt; route defaults off.",
       "approvedBy": "n/a: guarded in code; deployment activation requires owner authorization"
+    },
+    {
+      "file": "server/routes/core/overdue-settings-routes.ts",
+      "receiver": "app",
+      "method": "GET",
+      "path": "/api/desk/business/smart-tasks/job-completion",
+      "guardedBy": {
+        "file": "server/routes/core/workforce-comms-routes.ts",
+        "needles": [
+          "registerOverdueSettingsRoutes(app, {",
+          "pool, authenticate: authenticateToken as RequestHandler,"
+        ]
+      },
+      "reason": "Authenticated company-scoped manual definition settings; native live owner/admin and CAS inside job-completion runner; no job run.",
+      "approvedBy": "n/a: guarded in code"
+    },
+    {
+      "file": "server/routes/core/overdue-settings-routes.ts",
+      "receiver": "app",
+      "method": "PUT",
+      "path": "/api/desk/business/smart-tasks/job-completion",
+      "guardedBy": {
+        "file": "server/routes/core/workforce-comms-routes.ts",
+        "needles": [
+          "registerOverdueSettingsRoutes(app, {",
+          "pool, authenticate: authenticateToken as RequestHandler,"
+        ]
+      },
+      "reason": "Authenticated company-scoped manual definition settings; native live owner/admin and CAS inside job-completion runner; no job run.",
+      "approvedBy": "n/a: guarded in code"
     }
   ]
 }
