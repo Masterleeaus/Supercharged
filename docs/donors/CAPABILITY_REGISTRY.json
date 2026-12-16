@@ -6582,7 +6582,14 @@
         931,
         932,
         855,
-        864
+        864,
+        921,
+        930,
+        922,
+        489,
+        364,
+        196,
+        471
       ],
       "status": "PRODUCT_ASSESSMENT_REQUIRED",
       "selection_evidence": "A1 independently hashed archive, full file inventory and manifest inspection, current host tree compared; no original tests run or licensing clearance.",
@@ -6595,6 +6602,22 @@
           "issue": 966,
           "canonical_boundary": "Human oversight/read projections and guardrail change requests; canonical policy and approval writers retained.",
           "assessment": "Package-level ownership and overlap reviewed; original source assessment and actual production verification pending.",
+          "package_operational": false
+        },
+        "a2_full_product": {
+          "date": "2026-12-17",
+          "issue": 966,
+          "assessment": "Complete filename inventory, selected source review, all standalone contract PHP tests, seven direct probes and canonical host comparison. Detailed per-file dependency and rights review outstanding.",
+          "source_files": 252,
+          "declared_capabilities": 27,
+          "integrity": {
+            "verified": 246,
+            "mismatched": 4,
+            "archive_sha256_matches": true
+          },
+          "original_tests": "37/44 standalone PHP contract files passed. Seven failures preserved, including a malformed duplicate-key tenant fixture, release integrity/version/preflight and migration-count mismatches. Eight other test-directory files not executed.",
+          "production_evidence": "Existing policy evaluator, review inbox, operator controls, metrics and native approval paths examined; separate mounted Governance workflow not verified.",
+          "remaining": "Reconcile original release integrity/lineage, licensing and dependencies; strict source completeness, trustworthy receipts, scoped oversight, canonical policy/action integration and mounted tests.",
           "package_operational": false
         }
       }
