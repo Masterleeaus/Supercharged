@@ -2241,7 +2241,13 @@
           "client/src/lib/business-job-form.ts",
           "client/src/pages/BusinessJobsPage.tsx",
           "tests/business/job-financial-summary.test.mjs",
-          "tests/client/business-job-financial.test.mjs"
+          "tests/client/business-job-financial.test.mjs",
+          "migrations/0064_job_cost_assessments.sql",
+          "migrations/0064_job_cost_assessments.down.sql",
+          "migrations/meta/_journal.json",
+          "scripts/run-safe-migration.mjs",
+          "shared/schema.ts",
+          "tests/postgres/tenant-postgres-job-costs.test.mjs"
         ],
         "claimed_at_utc": "2026-12-16T02:21:44.338Z",
         "expires_at_utc": "2026-12-16T05:21:44.338Z"
