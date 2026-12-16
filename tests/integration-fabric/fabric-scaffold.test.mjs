@@ -32,6 +32,15 @@ test('real ZIP scanner and language module generate deterministic source-bound d
   assert.deepEqual(plan.adapters[0].sources, [{ path: 'src/Engine.php', sha256: createHash('sha256').update('fixture').digest('hex') }]);
   assert.equal(plan.adapters[0].originalTests[0].path, 'tests/EngineTest.php');
   assert.equal(plan.activationAllowed, false);
+  const inventoryReport = read(out, 'inventory-report.json');
+  assert.equal(inventoryReport.archiveSha256, plan.archiveSha256);
+  assert.equal(inventoryReport.activationAllowed, false);
+  assert.deepEqual(read(out, 'inventory.json'), inventoryReport.inventory);
+  assert.equal(inventoryReport.inventory.files.length, 3);
+  const language = read(out, 'language-report.json');
+  assert.equal(language.activationAllowed, false);
+  assert.deepEqual(language.candidates[0].sources, plan.adapters[0].sources.map(item => item.path));
+  assert.deepEqual(language.candidates[0].tests, plan.adapters[0].originalTests.map(item => item.path));
   assert.equal(read(out, 'parity.draft.json').candidateDigest, null);
   assert.match(readFileSync(join(out, 'adapter-php.draft.ts'), 'utf8'), /fabric.adapter-not-connected/);
   assert.equal(run(archive, out).status, 1);
