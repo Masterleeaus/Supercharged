@@ -2250,7 +2250,18 @@
         "expires_at_utc": "2026-12-16T05:24:43.337Z",
         "shared_registration_dependency": 878,
         "pr": 940,
-        "head_sha": "743c65240d6cdf3969a2e3294a5ed3a9755d34cb"
+        "head_sha": "743c65240d6cdf3969a2e3294a5ed3a9755d34cb",
+        "dependent_paths": [
+          "migrations/meta/_journal.json",
+          "scripts/run-safe-migration.mjs",
+          "shared/schema.ts",
+          "server/routes/core/business-workflow-routes.ts"
+        ],
+        "dependency": {
+          "pr": 938,
+          "head_sha": "c18fd213dce99d8170b59866981252ce0b05170c",
+          "mode": "stacked successor only; no changes to prerequisite branch, merge after prerequisite green and merged"
+        }
       }
     },
     {
