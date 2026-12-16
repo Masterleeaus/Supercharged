@@ -25,4 +25,6 @@ jobs:
       - name: Check new documentation lines
         env:
           BASE_SHA: ${{ github.event_name == 'push' && github.event.before || github.event.pull_request.base.sha }}
-        run: node scripts/check-donor-publication.mjs "$BASE_SHA"
+          HEAD_SHA: ${{ github.event_name == 'push' && github.sha || github.event.pull_request.head.sha }}
+          RANGE_MODE: ${{ github.event_name == 'pull_request' && 'pr' || 'push' }}
+        run: node scripts/check-donor-publication.mjs "$BASE_SHA" "$HEAD_SHA" "$RANGE_MODE"
