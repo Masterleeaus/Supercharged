@@ -1977,13 +1977,26 @@
       },
       "selected_canonical_implementation": "Bounded exact multi-line preparation; preserve native single-line calculator and #859.",
       "assigned_agent": "IMP-5eb3f43f-4cde-428b-a650-59b830276baa",
-      "exclusive_claim": null,
+      "exclusive_claim": {
+        "agent": "IMP-5eb3f43f-4cde-428b-a650-59b830276baa",
+        "issue": 629,
+        "branch": "agent/imp-5eb3f43f/629-quote-job-replay",
+        "paths": [
+          "server/modules/business/quote-job-store.mjs",
+          "server/modules/business/booking-quote-store.mjs",
+          "tests/business/quote-job-replay.test.mjs",
+          "tests/business/booking-quote-store.test.mjs",
+          "tests/postgres/tenant-postgres-quote-job-foundation.test.mjs"
+        ],
+        "claimed_at_utc": "2026-12-16T02:16:34.486Z",
+        "expires_at_utc": "2026-12-16T05:16:34.486Z"
+      },
       "issue": 876,
       "related_issues": [
         684,
         792
       ],
-      "status": "MERGED",
+      "status": "CLAIMED",
       "selection": {
         "stage": "PROVISIONAL_A1",
         "priority": "high",
