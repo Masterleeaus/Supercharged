@@ -5,9 +5,8 @@ import { authenticateToken } from '../../middleware/auth';
 import { requireCompanyScope } from '../../middleware/company-scope';
 import { withTenant, type TenantPool, type TenantQueryClient } from '../../infrastructure/database/tenant-context';
 import { ApprovalService, type ApprovalDb, type RedactFn, type TenantRunner } from './approval-service';
-import { APPROVAL_ROUTES, createApprovalRouter } from './approval-routes';
+import { APPROVAL_ROUTES, createApprovalRouter, type TeamApprovalRouteDeps } from './approval-routes';
 import type { ApprovalMessageTx, MessageStatusWrite, TransactionRunner, ApprovalDecisionWrite } from './apply-atomic';
-import type { TeamApprovalRouteDeps } from './approval-routes';
 
 export { ApprovalService, parseRuleInput, defaultRedact } from './approval-service';
 export type { ApprovalStatus, ApprovalView, GateActionInput, GateActionResult, RuleInput, RuleView, TenantRunner } from './approval-service';
