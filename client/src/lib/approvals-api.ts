@@ -16,6 +16,12 @@
 import { apiRequest } from "@/lib/queryClient";
 import { TEAM_LIMIT_PATH, parseTeamLimit, teamDecisionPath, type TeamLimit } from "@/lib/team-approvals";
 
+/** The company and user a team-limit request must still belong to when it is sent (checked on the bearer). */
+export interface TeamLimitScope {
+  expectedCompanyId: string;
+  expectedActorId: string;
+}
+
 export type ApprovalStatus = "pending" | "approved" | "rejected" | "expired";
 
 export interface ApprovalItem {
@@ -167,14 +173,16 @@ export async function decideTeamApproval(
   return mapApprovalWire(data.approval);
 }
 
-export const teamLimitQueryKey = ["approvals", "team-limit"] as const;
-
-export async function readTeamLimit(): Promise<TeamLimit> {
-  const res = await apiRequest("GET", TEAM_LIMIT_PATH);
+export async function readTeamLimit(scope: TeamLimitScope): Promise<TeamLimit> {
+  const res = await apiRequest("GET", TEAM_LIMIT_PATH, undefined, scope);
   return parseTeamLimit(await res.json());
 }
 
-export async function saveTeamLimit(ownerOnlyAboveCents: number, expectedRevision: number | null): Promise<TeamLimit> {
-  const res = await apiRequest("PUT", TEAM_LIMIT_PATH, { ownerOnlyAboveCents, expectedRevision });
+export async function saveTeamLimit(
+  ownerOnlyAboveCents: number,
+  expectedRevision: number | null,
+  scope: TeamLimitScope,
+): Promise<TeamLimit> {
+  const res = await apiRequest("PUT", TEAM_LIMIT_PATH, { ownerOnlyAboveCents, expectedRevision }, scope);
   return parseTeamLimit(await res.json());
 }

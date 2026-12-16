@@ -52,11 +52,25 @@ export function parseTeamLimit(body: unknown): TeamLimit {
  */
 export function dollarsToCents(text: string): number | null {
   if (typeof text !== "string") return null;
-  const cleaned = text.trim().replace(/^\$/, "").replace(/,/g, "");
-  if (!/^\d{1,9}(\.\d{1,2})?$/.test(cleaned)) return null;
-  const [whole, fraction = ""] = cleaned.split(".");
+  // Whole dollars are plain digits or correctly grouped in threes ("1,000", "12,500,000"), checked before any comma
+  // is removed, so a slip like "1,00" or "2,50.00" is refused rather than read as $100 or $250.
+  const match = /^(\d{1,9}|\d{1,3}(?:,\d{3}){1,2})(?:\.(\d{1,2}))?$/.exec(text.trim().replace(/^\$/, ""));
+  if (!match) return null;
+  const whole = match[1].replace(/,/g, "");
+  const fraction = match[2] ?? "";
   const cents = Number(whole) * 100 + Number(fraction.padEnd(2, "0"));
   return Number.isSafeInteger(cents) && cents <= MAX_OWNER_ONLY_ABOVE_CENTS ? cents : null;
+}
+
+/**
+ * Cache key for the owner-only amount, bound to the active company and the signed-in user, so a cached amount or
+ * a pending save from one company or session is never shown or applied under another.
+ */
+export function teamLimitQueryKey(companyId: string, actorId: string): readonly ["approvals", "team-limit", string, string] {
+  if (typeof companyId !== "string" || companyId === "" || typeof actorId !== "string" || actorId === "") {
+    throw new TypeError("Team limit needs the active company and user");
+  }
+  return ["approvals", "team-limit", companyId, actorId] as const;
 }
 
 /** "$1,000" or "$2,500.50"; whole dollars drop the cents. */

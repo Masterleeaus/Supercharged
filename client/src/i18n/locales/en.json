@@ -7304,7 +7304,8 @@
         "label": "Amount in dollars",
         "save": "Save",
         "cancel": "Cancel",
-        "badAmount": "Type a dollar amount, like 1000 or 2500.50.",
+        "badAmount": "Type a dollar amount, like 1000, 1,000 or 2500.50.",
+        "sessionChanged": "Your company or user session changed. Reload the page before changing the amount.",
         "saved": "Owner-only amount set to {{amount}}",
         "saveFailed": "Could not change the amount",
         "refusal": {

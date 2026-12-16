@@ -11,6 +11,7 @@ import {
   teamRefusalOf,
   teamNameKey,
   teamRequestAmountCents,
+  teamLimitQueryKey,
 } from '../../client/src/lib/team-approvals.ts';
 
 test('decision paths use the team routes and refuse ids the server would refuse', () => {
@@ -48,6 +49,46 @@ test('typed dollar amounts become exact cents, and typos are refused', () => {
   for (const bad of ['', 'abc', '-5', '1.234', '1e3', '10 000', '.5', '1..2', null]) {
     assert.equal(dollarsToCents(bad), null, String(bad));
   }
+});
+
+test('commas count only when they group whole dollars in threes', () => {
+  assert.equal(dollarsToCents('1,000'), 100000);
+  assert.equal(dollarsToCents('$12,500.50'), 1250050);
+  assert.equal(dollarsToCents('999,999,999.99'), 99999999999);
+  assert.equal(dollarsToCents('1,000,000,000'), null, 'above the server cap');
+  // Each of these would have saved a different amount if commas were dropped first ($100, $250, ...).
+  for (const bad of ['1,00', '$2,50.00', ',100', '100,', '1,,000', '1,0000', '12,34,567', '1000,000', '1,000.5,0', '1,000.123']) {
+    assert.equal(dollarsToCents(bad), null, bad);
+  }
+});
+
+test('the limit cache key is bound to the active company and user', () => {
+  assert.deepEqual(teamLimitQueryKey('co-1', 'user-1'), ['approvals', 'team-limit', 'co-1', 'user-1']);
+  assert.notDeepEqual(teamLimitQueryKey('co-1', 'user-1'), teamLimitQueryKey('co-2', 'user-1'));
+  assert.notDeepEqual(teamLimitQueryKey('co-1', 'user-1'), teamLimitQueryKey('co-1', 'user-2'));
+  for (const [co, actor] of [['', 'u'], ['c', ''], [null, 'u'], ['c', undefined]]) {
+    assert.throws(() => teamLimitQueryKey(co, actor), /active company and user/);
+  }
+});
+
+test('switching company or user cancels the limit draft and any save in flight', async () => {
+  const { readFileSync } = await import('node:fs');
+  const card = readFileSync(new URL('../../client/src/components/approvals/TeamLimitCard.tsx', import.meta.url), 'utf8');
+  // A new company or user remounts the editor, dropping its draft.
+  assert.match(card, /<TeamLimitEditor key=\{`\$\{active\.id\}:\$\{actorId\}`\} companyId=\{active\.id\} actorId=\{actorId\} \/>/);
+  // Cache and requests carry the company and user; the bearer is checked before and after each request.
+  assert.match(card, /teamLimitQueryKey\(companyId, actorId\)/);
+  assert.match(card, /readTeamLimit\(scope\)/);
+  assert.match(card, /saveTeamLimit\(cents, query\.data\?\.revision \?\? null, scope\)/);
+  assert.equal((card.match(/verifySession\(\);/g) ?? []).length >= 5, true);
+  // A save that finishes after a switch never touches the new screen; a changed session drops the draft.
+  assert.match(card, /if \(!alive\.current\) return;/);
+  assert.match(card, /setSessionValid\(false\);\n\s+setEditing\(false\);\n\s+setDraft\(""\);/);
+  assert.match(card, /window\.addEventListener\("storage", sync\)/);
+  assert.doesNotMatch(card, /staleTime: 60_000/);
+  const api = readFileSync(new URL('../../client/src/lib/approvals-api.ts', import.meta.url), 'utf8');
+  assert.match(api, /apiRequest\("GET", TEAM_LIMIT_PATH, undefined, scope\)/);
+  assert.match(api, /apiRequest\("PUT", TEAM_LIMIT_PATH, \{ ownerOnlyAboveCents, expectedRevision \}, scope\)/);
 });
 
 test('amounts are shown as plain dollars', () => {
