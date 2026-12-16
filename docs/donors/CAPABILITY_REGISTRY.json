@@ -1622,24 +1622,12 @@
       },
       "selected_canonical_implementation": "Immutable correction evidence proposals; no credit/refund mutation.",
       "assigned_agent": "IMP-5eb3f43f-4cde-428b-a650-59b830276baa",
-      "exclusive_claim": {
-        "agent": "IMP-5eb3f43f-4cde-428b-a650-59b830276baa",
-        "issue": 877,
-        "branch": "agent/imp-5eb3f43f/877-invoice-evidence",
-        "paths": [
-          "tests/donors/invoice-correction-evidence.test.mjs",
-          "tests/donors/support/invoice-correction-evidence.mjs"
-        ],
-        "claimed_at_utc": "2026-12-15T23:45:49.137Z",
-        "expires_at_utc": "2026-12-16T02:45:49.137Z",
-        "pr": 887,
-        "head_sha": "1f3cc1fdbb9c7b1d13b249a46883b934a12c3244"
-      },
+      "exclusive_claim": null,
       "issue": 877,
       "related_issues": [
         723
       ],
-      "status": "REVIEW",
+      "status": "MERGED",
       "selection": {
         "stage": "PROVISIONAL_A1",
         "priority": "high",
@@ -1668,16 +1656,29 @@
       },
       "lifecycle_state": "PREPARED",
       "reconciliation": {
-        "at": "2026-12-16T00:09:42.417Z",
+        "at": "2026-12-16T00:12:35.723Z",
         "pr": 887,
-        "merge": null,
+        "merge": "256466ea50b148b6f147f278d3180570a1335a09",
         "target": "server/modules/business/invoice-lifecycle.mjs, service-invoice-store.mjs; #723/#684",
         "consumer": "existing invoice workspace and Finance team; reference not connected",
         "blocker": "#473 GO for V18/V19; #356/#337 provenance/approval; MVP receipt integrity slice under #684 separately",
         "production_connected": false,
         "activation": "NOT_ACTIVATED",
-        "reason": "Test-only paths; merged preparation does not establish operational integration",
-        "reviewed_head": "1f3cc1fdbb9c7b1d13b249a46883b934a12c3244"
+        "reason": "Verified merged test-only blobs on main; partial MVP native receipt guard tracked independently in #897; full V18/V19 remains deferred.",
+        "reviewed_head": "1f3cc1fdbb9c7b1d13b249a46883b934a12c3244",
+        "prior_claim": {
+          "agent": "IMP-5eb3f43f-4cde-428b-a650-59b830276baa",
+          "issue": 877,
+          "branch": "agent/imp-5eb3f43f/877-invoice-evidence",
+          "paths": [
+            "tests/donors/invoice-correction-evidence.test.mjs",
+            "tests/donors/support/invoice-correction-evidence.mjs"
+          ],
+          "claimed_at_utc": "2026-12-15T23:45:49.137Z",
+          "expires_at_utc": "2026-12-16T02:45:49.137Z",
+          "pr": 887,
+          "head_sha": "1f3cc1fdbb9c7b1d13b249a46883b934a12c3244"
+        }
       }
     },
     {
@@ -1707,24 +1708,12 @@
       },
       "selected_canonical_implementation": "Consolidated receipt reconciliation evidence; preserve canonical balances and #613 reminder.",
       "assigned_agent": "IMP-5eb3f43f-4cde-428b-a650-59b830276baa",
-      "exclusive_claim": {
-        "agent": "IMP-5eb3f43f-4cde-428b-a650-59b830276baa",
-        "issue": 877,
-        "branch": "agent/imp-5eb3f43f/877-invoice-evidence",
-        "paths": [
-          "tests/donors/invoice-correction-evidence.test.mjs",
-          "tests/donors/support/invoice-correction-evidence.mjs"
-        ],
-        "claimed_at_utc": "2026-12-15T23:45:49.137Z",
-        "expires_at_utc": "2026-12-16T02:45:49.137Z",
-        "pr": 887,
-        "head_sha": "1f3cc1fdbb9c7b1d13b249a46883b934a12c3244"
-      },
+      "exclusive_claim": null,
       "issue": 877,
       "related_issues": [
         723
       ],
-      "status": "REVIEW",
+      "status": "MERGED",
       "selection": {
         "stage": "PROVISIONAL_A1",
         "priority": "high",
@@ -1753,16 +1742,29 @@
       },
       "lifecycle_state": "PREPARED",
       "reconciliation": {
-        "at": "2026-12-16T00:09:42.417Z",
+        "at": "2026-12-16T00:12:35.723Z",
         "pr": 887,
-        "merge": null,
+        "merge": "256466ea50b148b6f147f278d3180570a1335a09",
         "target": "server/modules/business/invoice-lifecycle.mjs, service-invoice-store.mjs; #723/#684",
         "consumer": "existing invoice workspace and Finance team; reference not connected",
         "blocker": "#473 GO for V18/V19; #356/#337 provenance/approval; MVP receipt integrity slice under #684 separately",
         "production_connected": false,
         "activation": "NOT_ACTIVATED",
-        "reason": "Test-only paths; merged preparation does not establish operational integration",
-        "reviewed_head": "1f3cc1fdbb9c7b1d13b249a46883b934a12c3244"
+        "reason": "Verified merged test-only blobs on main; partial MVP native receipt guard tracked independently in #897; full V18/V19 remains deferred.",
+        "reviewed_head": "1f3cc1fdbb9c7b1d13b249a46883b934a12c3244",
+        "prior_claim": {
+          "agent": "IMP-5eb3f43f-4cde-428b-a650-59b830276baa",
+          "issue": 877,
+          "branch": "agent/imp-5eb3f43f/877-invoice-evidence",
+          "paths": [
+            "tests/donors/invoice-correction-evidence.test.mjs",
+            "tests/donors/support/invoice-correction-evidence.mjs"
+          ],
+          "claimed_at_utc": "2026-12-15T23:45:49.137Z",
+          "expires_at_utc": "2026-12-16T02:45:49.137Z",
+          "pr": 887,
+          "head_sha": "1f3cc1fdbb9c7b1d13b249a46883b934a12c3244"
+        }
       }
     },
     {
