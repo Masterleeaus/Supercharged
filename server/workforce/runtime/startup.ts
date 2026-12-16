@@ -4,7 +4,11 @@
  *
  * Fail closed:
  * - A missing catalogue, store or composition error leaves no active runtime. Health then reports not ready.
- * - No model provider exists in this build, so the runtime refuses startRun and health reports the model NOT CONFIGURED.
+ * - AI model: on the production path the model draft settings are built from the server environment
+ *   (model-draft-config.ts) with the AI feature access check as the authorize step (owner decisions 16 December 2026: the
+ *   Assistant and Agent Teams are for paid-plan businesses only; free plans keep the low-token features). Missing or malformed settings, or no provider key, leave the model off. The
+ *   process-wide runtime has no business scope, so it still refuses model runs; only a business-scoped runtime can
+ *   start one, and every call asks the paid-plan check again.
  * - No company scope is set at startup. The process serves many companies, so identity is not ready and health
  *   stays not ready. Each company is swept for interrupted runs on its first call (compose.ts).
  * - No handoff roster store is set, so every handoff is refused. No budget ledger or company policy is set, so
@@ -34,6 +38,8 @@ import { StoreUnavailableError, type RunStore } from './store.ts';
 import { createPgRunStore, type SqlExecutor, type SqlResult } from './pg-store.ts';
 import { runtimeHealth } from './health.ts';
 import { OVERDUE_SWEEP_JOB_ID, scheduleTenantOverdueSweep } from '../smart-tasks/overdue-sweep.ts';
+import { buildModelDraft, describeModelDraftProblem, type ModelDraftConfig, type ModelDraftResult } from './model-draft-config.ts';
+import { createPaidPlanEntitlement } from './paid-plan-entitlement.ts';
 import type { TenantOverdueRunnerDeps } from '../smart-tasks/tenant-overdue-runner.ts';
 
 export type StartupLogger = Pick<Console, 'log' | 'error'>;
@@ -57,6 +63,13 @@ export interface WorkforceStartupDeps {
     enabled: () => boolean;
     authorize: TenantOverdueRunnerDeps['authorize'];
   };
+  /**
+   * Model draft settings. Absent: built from the server environment on the production path (no injected run store),
+   * otherwise none. Null: the model stays off.
+   */
+  modelDraft?: ModelDraftConfig | null;
+  /** Server environment for the default model draft settings. Defaults to process.env. */
+  env?: Record<string, string | undefined>;
   now?: () => Date;
   /** How often the scheduler is ticked. Defaults to one minute. */
   tickMs?: number;
@@ -171,6 +184,23 @@ async function availabilityReadsDefault(): Promise<AvailabilityBinding | undefin
   }
 }
 
+/**
+ * The production model draft settings: strict environment settings, the provider key, and the paid-plan check over
+ * the app pool (subscriptions are kept per user, so the check reads through the business's owner). Null when the
+ * database module cannot load.
+ */
+async function modelDraftDefault(env: Record<string, string | undefined>): Promise<ModelDraftResult | null> {
+  try {
+    const { pool } = await import('../../db.ts');
+    const entitlement = createPaidPlanEntitlement({
+      db: { query: async (text, values) => (await pool.query(text, [...values])) as unknown as { rows: Array<Record<string, unknown>> } },
+    });
+    return buildModelDraft(env, { pool: pool as unknown as TenantPool, entitlement, redact: (_companyId, text) => redactForAudit(text) });
+  } catch {
+    return null;
+  }
+}
+
 async function approvalDefault(): Promise<ApprovalServiceLike> {
   const approvals = await import('../../modules/approvals/index.ts');
   return new approvals.ApprovalService({ tenant: approvals.poolTenantRunner, redact: approvals.defaultRedact });
@@ -206,6 +236,7 @@ export async function startWorkforceRuntime(deps: WorkforceStartupDeps = {}): Pr
 
   let reason: string | null = null;
   let runtime: WorkforceRuntime | null = null;
+  let modelLine = 'AI model NOT CONFIGURED: model runs cannot start';
 
   try {
     // Resolve the stores. A default that cannot load leaves the run store unset, which fails closed below.
@@ -247,6 +278,19 @@ export async function startWorkforceRuntime(deps: WorkforceStartupDeps = {}): Pr
     if (reason === null && catalogue !== undefined && store !== undefined) {
       const approvalService = deps.approvalService ?? (await approvalDefault());
       const controls = deps.controls ?? (await controlsDefault());
+      let modelDraft: ModelDraftConfig | undefined;
+      if (deps.modelDraft !== undefined) {
+        modelDraft = deps.modelDraft ?? undefined;
+        if (modelDraft !== undefined) modelLine = 'AI model settings found: Assistant and Agent Teams AI is for paid-plan businesses only';
+      } else if (deps.store === undefined) {
+        const built = await modelDraftDefault(deps.env ?? process.env);
+        if (built === null) modelLine = 'AI model NOT CONFIGURED (model_settings_unavailable)';
+        else if (built.ok === false) modelLine = `AI model NOT CONFIGURED: ${describeModelDraftProblem(built.problem)}`;
+        else {
+          modelDraft = built.draft;
+          modelLine = 'AI model settings found: Assistant and Agent Teams AI is for paid-plan businesses only';
+        }
+      }
       runtime = composeWorkforceRuntime({
         store,
         catalogue,
@@ -261,6 +305,7 @@ export async function startWorkforceRuntime(deps: WorkforceStartupDeps = {}): Pr
         controls,
         now,
         onRunFinished: reconciler === null ? undefined : (companyId, runId) => reconciler.runAfterRun(companyId, runId),
+        ...(modelDraft !== undefined ? { modelDraft } : {}),
       });
     }
   } catch (err) {
@@ -311,7 +356,7 @@ export async function startWorkforceRuntime(deps: WorkforceStartupDeps = {}): Pr
   } else {
     logger.error(`[workforce] runtime not composed (${reason ?? 'unknown'}); health NOT_READY`);
   }
-  logger.log('[workforce] model provider NOT CONFIGURED: runs cannot start');
+  logger.log(`[workforce] ${modelLine}`);
   logger.log(`[workforce] scheduled jobs: ${jobs.length > 0 ? jobs.join(', ') : 'none'}`);
 
   return { runtime, reason: runtime === null ? reason : null, jobs, scheduler, stop };
