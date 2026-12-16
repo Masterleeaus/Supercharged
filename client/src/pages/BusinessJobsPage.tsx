@@ -1,6 +1,8 @@
 import { useState, type FormEvent } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
+import { AuthStorage } from "@/lib/auth-storage";
+import { workspaceActorId } from "@/lib/workspace-company-request";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -8,7 +10,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { customerPath, scopedRows, canRemoveCustomer, type CustomerDetail } from "@/lib/customer-directory";
 import { quoteMoney } from "@/lib/business-quote-form";
-import { jobsPath, jobMutationRequest, verifyJobMutationReceipt, staffSearchPath, eligibleStaff, selectedStaffAssignment, visitInterval, visitStatusPayload, jobVisitPagePath, validatedJobVisitPage, visitActions, jobClosed, type Job, type Visit, type JobStatus, type VisitStatus, type Staff, type JobMutation } from "@/lib/business-job-form";
+import { jobsPath, jobMutationRequest, verifyJobMutationReceipt, staffSearchPath, eligibleStaff, selectedStaffAssignment, visitInterval, visitStatusPayload, jobVisitPagePath, validatedJobVisitPage, visitActions, jobClosed, type Job, type Visit, type JobStatus, type VisitStatus, type Staff, type JobMutation, jobCostBuckets, jobCostInputs, jobFinancialPath, validatedJobFinancialSummary, costAssessmentPayload, verifiedCostAssessmentReceipt, jobFinancialMoney, type JobFinancialSummary } from "@/lib/business-job-form";
 
 type CompanyList = { activeCompanyId: string | null; companies: Array<{ id: string; name: string | null; role: string | null }> };
 type Operation = JobMutation;
@@ -67,7 +69,64 @@ function VisitEditor({job,visit,busy,perform}:{job:Job;visit:Visit;busy:boolean;
     <ErrorNotice error={error}/>
   </article>;
 }
-function JobDetails({job,busy,perform,uncertain,acknowledge}:{job:Job;busy:boolean;perform:(op:Operation)=>void;uncertain:boolean;acknowledge:()=>void}){
+function JobCostEditor({summary,actorId,busy,reload,onSaved}:{summary:JobFinancialSummary;actorId:string;busy:boolean;reload:()=>void;onSaved:(s:JobFinancialSummary)=>void}){
+  const [estimated,setEstimated]=useState(()=>jobCostInputs(summary.estimated));
+  const [actual,setActual]=useState(()=>jobCostInputs(summary.actual));
+  const [error,setError]=useState<unknown>(null);
+  const save=useMutation({mutationFn:async(payload:ReturnType<typeof costAssessmentPayload>)=>{
+    const response=await apiRequest("PUT",jobFinancialPath(summary.jobId),payload,{expectedCompanyId:summary.companyId,expectedActorId:actorId});
+    return verifiedCostAssessmentReceipt((await response.json()).data,summary,payload);
+  },onSuccess:onSaved,retry:false});
+  const locked=busy||save.isPending;
+  const submit=(e:FormEvent)=>{e.preventDefault();setError(null);try{
+    if(!locked)save.mutate(costAssessmentPayload(summary,estimated,actual));
+  }catch(e){setError(e);}};
+  return <form className="space-y-3 border-t pt-4" onSubmit={submit}>
+    <h3 className="font-semibold">Job cost assessment</h3>
+    <p className="text-xs text-muted-foreground">Enter total costs in {summary.currency} excluding tax. Blank means unknown; enter 0 only when you know there was no cost. Use actual internal costs, not customer billing rates.</p>
+    <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)] items-center gap-2 text-sm">
+      <span>Cost category</span><span>Estimated</span><span>Actual</span>
+      {jobCostBuckets.map(bucket=><div className="contents" key={bucket}>
+        <span className="capitalize">{bucket}</span>
+        <Input aria-label={bucket+" estimated cost"} inputMode="decimal" maxLength={11} value={estimated[bucket]} disabled={locked} placeholder="Unknown" onChange={e=>setEstimated(v=>({...v,[bucket]:e.target.value}))}/>
+        <Input aria-label={bucket+" actual cost"} inputMode="decimal" maxLength={11} value={actual[bucket]} disabled={locked} placeholder="Unknown" onChange={e=>setActual(v=>({...v,[bucket]:e.target.value}))}/>
+      </div>)}
+    </div>
+    <ErrorNotice error={error??save.error}/>
+    {save.isError&&<p className="text-sm text-muted-foreground">Check the latest recorded costs before retrying. Refreshing may replace unsaved edits.</p>}
+    <div className="flex flex-wrap gap-2"><Button type="submit" disabled={locked||save.isError}>{save.isPending?"Saving…":"Save cost assessment"}</Button>
+    <Button type="button" variant="outline" disabled={locked} onClick={()=>{if(window.confirm("Reload recorded costs and discard unsaved changes?"))reload();}}>Reload costs</Button></div>
+  </form>;
+}
+function JobFinancialPanel({job,actorId,busy}:{job:Job;actorId:string;busy:boolean}){
+  const client=useQueryClient();
+  const key=["business-job-financial",job.companyId,actorId,job.id] as const;
+  const query=useQuery({queryKey:key,queryFn:async()=>{
+    const response=await apiRequest("GET",jobFinancialPath(job.id),undefined,{expectedCompanyId:job.companyId,expectedActorId:actorId});
+    return validatedJobFinancialSummary((await response.json()).data,job.companyId,job.id);
+  },staleTime:0,refetchOnMount:"always",refetchOnWindowFocus:false,retry:false});
+  const s=query.isSuccess?query.data:null;
+  const [editorEpoch,setEditorEpoch]=useState(0);
+  const [saved,setSaved]=useState(false);
+  const reload=()=>{setSaved(false);void query.refetch().then(result=>{if(result.isSuccess)setEditorEpoch(v=>v+1);});};
+  return <Card className="space-y-4 p-4 md:p-6">
+    <h2 className="text-lg font-semibold">Job finances and cost variance</h2>
+    {query.isFetching&&<p role="status" className="text-sm">Checking recorded job finances…</p>}
+    <ErrorNotice error={query.error}/>
+    {query.isError&&<Button variant="outline" onClick={reload}>Reload job finances</Button>}
+    {s&&<>
+      <dl className="grid grid-cols-2 gap-3 text-sm">
+        {([["Approved quote (ex tax)",s.soldExTax],["Issued invoices (ex tax)",s.billedExTax],["Recorded receipts (gross)",s.collectedGross],["Estimated costs (ex tax)",s.estimatedTotal],["Actual costs (ex tax)",s.actualTotal],["Cost variance (actual − estimate)",s.variance],["Contribution vs approved quote",s.grossContribution]] as const).map(([label,value])=><div key={label}><dt className="text-muted-foreground">{label}</dt><dd className="font-medium">{jobFinancialMoney(value,s.currency)}</dd></div>)}
+      </dl>
+      <p className="text-xs text-muted-foreground">Receipts are recorded payments, not independent bank settlement. Contribution uses the approved quote and all six recorded cost categories; unrecorded variations and costs are not included.</p>
+      {s.billingReconciliationRequired&&<p role="alert" className="text-sm text-destructive">Invoice and receipt evidence disagree. Reconcile the canonical records before relying on billing totals.</p>}
+      {s.costReconciliationRequired&&<p role="alert" className="text-sm text-destructive">Recorded cost currency differs from the job. Reconcile before editing.</p>}
+      {saved&&<p role="status" className="text-sm">Cost assessment saved and verified.</p>}
+      {s.currency&&!s.costReconciliationRequired&&<JobCostEditor key={s.version+":"+s.currency+":"+editorEpoch} summary={s} actorId={actorId} busy={busy||query.isFetching} reload={reload} onSaved={row=>{client.setQueryData(key,row);setSaved(true);}}/>}
+    </>}
+  </Card>;
+}
+function JobDetails({job,actorId,busy,perform,uncertain,acknowledge}:{job:Job;actorId:string;busy:boolean;perform:(op:Operation)=>void;uncertain:boolean;acknowledge:()=>void}){
   const [start,setStart]=useState("");
   const [end,setEnd]=useState("");
   const [error,setError]=useState<Error|null>(null);
@@ -96,6 +155,7 @@ function JobDetails({job,busy,perform,uncertain,acknowledge}:{job:Job;busy:boole
       {visits.isSuccess && (job.status==="draft"||job.status==="scheduled") && rows.some(v=>["arrived","in_progress","completed"].includes(v.status)&&v.assignedUserId) && <p role="status" className="text-sm text-muted-foreground">Recorded visit activity exists. Advance the job through its available status actions to reconcile it without changing visit history.</p>}
       {confirm?<div className="space-y-2 rounded border p-3"><p>Confirm: {labels[confirm]} this job. The server validates all visits and required evidence.</p><div className="flex gap-2"><Button disabled={busy||uncertain||!actions.includes(confirm)} onClick={()=>{perform({kind:"job-status",jobId:job.id,body:{status:confirm}});setConfirm(null);}}>Confirm</Button><Button variant="outline" disabled={busy} onClick={()=>setConfirm(null)}>Back</Button></div></div>:<div className="flex flex-wrap gap-2">{actions.map(status=><Button key={status} variant="outline" disabled={busy||uncertain} onClick={()=>setConfirm(status)}>{labels[status]}</Button>)}</div>}
     </Card>
+    <JobFinancialPanel job={job} actorId={actorId} busy={busy||uncertain}/>
     <Card className="space-y-4 p-4 md:p-6">
       <h2 className="text-lg font-semibold">Scheduled visits and evidence</h2>
       {visits.isLoading&&<p role="status">Loading visits…</p>}<ErrorNotice error={visits.error}/>{visits.isError&&<Button variant="outline" onClick={()=>void visits.refetch()}>Try again</Button>}
@@ -117,7 +177,7 @@ function JobDetails({job,busy,perform,uncertain,acknowledge}:{job:Job;busy:boole
     </Card>
   </div>;
 }
-function Workspace({companyId}:{companyId:string}){
+function Workspace({companyId,actorId}:{companyId:string;actorId:string}){
   const client=useQueryClient();
   const key=["business-jobs",companyId] as const;
   const [selected,setSelected]=useState<string|null>(null);
@@ -137,7 +197,7 @@ function Workspace({companyId}:{companyId:string}){
         {rows.map(j=><button type="button" key={j.id} disabled={mutation.isPending||uncertain} aria-pressed={selected===j.id} onClick={()=>{mutation.reset();setSelected(j.id);}} className="block w-full rounded border p-3 text-left hover:bg-muted"><span className="block font-medium break-words">{j.title}</span><span className="text-sm">{j.status.replaceAll("_"," ")} · {quoteMoney(j.totalCents,j.currency)}</span></button>)}
         {list.isSuccess&&list.data.length===100&&<p className="text-xs text-muted-foreground">Showing the 100 most recently updated jobs.</p>}
       </Card>
-      {job?<JobDetails key={job.id} job={job} busy={mutation.isPending} uncertain={uncertain} acknowledge={()=>{setUncertain(false);mutation.reset();}} perform={op=>mutation.mutate(op)}/>:<Card className="p-6"><p>Select a job to manage visits and completion.</p></Card>}
+      {job?<JobDetails key={job.id} job={job} actorId={actorId} busy={mutation.isPending} uncertain={uncertain} acknowledge={()=>{setUncertain(false);mutation.reset();}} perform={op=>mutation.mutate(op)}/>:<Card className="p-6"><p>Select a job to manage visits and completion.</p></Card>}
     </div></div>;
 }
 export default function BusinessJobsPage(){
@@ -146,5 +206,7 @@ export default function BusinessJobsPage(){
   if(companies.isError)return <div className="space-y-3"><ErrorNotice error={companies.error}/><Button onClick={()=>void companies.refetch()}>Try again</Button></div>;
   const active=companies.data?.companies.find(c=>c.id===companies.data?.activeCompanyId);
   if(!active||!canRemoveCustomer(active.role))return <p role="alert">A company owner or administrator is required to manage jobs.</p>;
-  return <Workspace key={active.id} companyId={active.id}/>;
+  let actorId:string;
+  try{actorId=workspaceActorId(AuthStorage.getAuthHeader(),active.id);}catch(e){return <ErrorNotice error={e}/>;}
+  return <Workspace key={active.id+":"+actorId} companyId={active.id} actorId={actorId}/>;
 }
