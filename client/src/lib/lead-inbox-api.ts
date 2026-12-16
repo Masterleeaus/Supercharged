@@ -9,8 +9,13 @@
  */
 import { ApiError, apiRequest } from "@/lib/queryClient";
 
+export type LeadLifecycleState = 'discovered' | 'qualified' | 'decline' | 'escalation';
+export type LeadDecision = Exclude<LeadLifecycleState, 'discovered'>;
 export interface InboxLead {
   id: string;
+  companyId?: string;
+  lifecycleState?: LeadLifecycleState;
+  lifecycleRevision?: number;
   source: "web_form" | "widget" | "google_business_profile" | "bridge";
   origin?: string;
   name: string;
@@ -43,6 +48,11 @@ export const bridgesQueryKey = ["/api/connectors/bridges"] as const;
 export async function getLeadInbox(): Promise<InboxLead[]> {
   const res = await apiRequest("GET", "/api/connectors/lead-inbox?limit=100");
   return ((await res.json()) as { leads: InboxLead[] }).leads;
+}
+
+export async function recordLeadDecision(lead: InboxLead, input: {operationId: string; expectedRevision: number; target: LeadDecision; reason: string}): Promise<void> {
+  if (!lead.companyId || !lead.id || !Number.isInteger(lead.lifecycleRevision) || lead.lifecycleRevision !== input.expectedRevision) throw new Error("Reload the lead first.");
+  await apiRequest("POST", "/api/connectors/lead-inbox/" + encodeURIComponent(lead.id) + "/transition", input, { expectedCompanyId: lead.companyId });
 }
 
 export async function getBridges(): Promise<BridgeSummary[]> {
