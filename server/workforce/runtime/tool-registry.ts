@@ -8,6 +8,9 @@
  *   6. evaluatePolicy (approvals/policy-evaluator.ts), with the tool's risk, access and category, the company
  *      policy, and approval state 'none'. It runs the authority ladder first, then company rules and category
  *      gates. deny refuses; require_approval goes to the gate
+ *   6a. team rule (issue 489): when the call comes from an Agent Team run, a change that involves money needs approval
+ *      even where the policy would allow it (workforce/capabilities/team-permissions.ts). The policy is never
+ *      loosened by this: a call the policy gates stays gated.
  *   7. approval, when required: the gate records the request, and the call runs only after a human approval is
  *      re-read from the gate and checked against companyId, tool id and a hash of the exact params. The policy
  *      is then evaluated again with approval state 'approved', and it must allow
@@ -39,6 +42,7 @@ import { providerIdempotencyKey } from './provider-idempotency.ts';
 import { resolveUnknownOutcome, type UnknownOutcomeChange, type UnknownOutcomeResolution } from './unknown-outcomes.ts';
 import { refusePredictiveDirectWrite, stagePredictiveAction, type PredictiveShadow, type PredictiveStageParams } from './predictive-staging.ts';
 import type { ShadowCategory } from './shadow-changes.ts';
+import { decideTeamAction } from '../capabilities/team-permissions.ts';
 
 export { RISK_TIERS, type RiskTier };
 export type { ToolHandler };
@@ -264,7 +268,16 @@ export interface ToolInvocation {
   correlationId?: string | null;
   /** Set when resuming a call that was waiting for approval. */
   approvalId?: string | null;
+  /**
+   * The Agent Team whose run made this call (run.ts passes the run's team id). When set, a change that involves money
+   * needs an approval even where the policy would allow it, and the approval is marked as a team request so only the
+   * company owner or an admin can decide it.
+   */
+  teamId?: string | null;
 }
+
+/** Longest team id accepted on an invocation. Longer or non-string values are ignored (no team rule applies). */
+const MAX_TEAM_ID_LENGTH = 64;
 
 export type ToolInvocationResult =
   | {
@@ -964,6 +977,14 @@ export function createToolRegistry(options: ToolRegistryOptions): ToolRegistry {
       const first = evaluatePolicy({ ...policyBase, approvalState: 'none' });
       if (first.decision === 'deny') return refuse(companyId, base, 'authority_denied', first.reason);
 
+      // Issue 489: a team's money change asks even when the policy allows it. The team rule only adds approvals.
+      const teamId =
+        typeof invocation.teamId === 'string' && invocation.teamId !== '' && invocation.teamId.length <= MAX_TEAM_ID_LENGTH
+          ? invocation.teamId
+          : null;
+      const team = teamId === null ? null : decideTeamAction({ team: teamId, toolId, access: definition.access ?? 'write', params });
+      const teamNeedsApproval = team !== null && team.mode === 'needs_approval';
+
       // Freshness is checked before any approval is requested, so a stale call never reaches the gate.
       if (typeof definition.freshnessOf === 'function') {
         let verdict: ReturnType<typeof assertFreshForAction>;
@@ -981,7 +1002,7 @@ export function createToolRegistry(options: ToolRegistryOptions): ToolRegistry {
       }
 
       let approvalUsed: string | null = null;
-      if (first.decision === 'require_approval') {
+      if (first.decision === 'require_approval' || teamNeedsApproval) {
         let approvalId: string;
         if (typeof invocation.approvalId === 'string' && invocation.approvalId !== '') {
           approvalId = invocation.approvalId;
@@ -993,7 +1014,14 @@ export function createToolRegistry(options: ToolRegistryOptions): ToolRegistry {
               agentId: actor.kind === 'agent' ? actor.agentId : null,
               action: toolId,
               params: redact(params),
-              context: { paramsSha256, runId, tier, roleId: actor.kind === 'agent' ? actor.roleId : null },
+              context: {
+                paramsSha256,
+                runId,
+                tier,
+                roleId: actor.kind === 'agent' ? actor.roleId : null,
+                // Marks a team request. Only the company owner or an admin can decide it (approval-routes team routes).
+                ...(teamId !== null ? { teamId, teamReason: team !== null && team.mode === 'needs_approval' ? team.reason : 'policy' } : {}),
+              },
               urgency: 'normal',
               ttlMs: approvalTtlMs,
             });
@@ -1009,7 +1037,12 @@ export function createToolRegistry(options: ToolRegistryOptions): ToolRegistry {
           const logged = await auditSafely({
             companyId,
             runId,
-            data: { ...auditFields(base), outcome: 'awaiting_approval', reason: first.reason, approvalId },
+            data: {
+              ...auditFields(base),
+              outcome: 'awaiting_approval',
+              reason: first.decision === 'require_approval' ? first.reason : 'team money change needs owner or admin approval',
+              approvalId,
+            },
           });
           if (!logged) return refuse(companyId, base, 'audit_unavailable', 'Decision could not be recorded. Nothing ran.');
           return { outcome: 'awaiting_approval', toolId, tier, approvalId, paramsSha256 };

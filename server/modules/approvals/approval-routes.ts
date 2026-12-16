@@ -11,6 +11,39 @@ export interface ApprovalRouteDecisionDeps {
    * When absent, approve and reject are refused with 503 (fail closed).
    */
   transactionsFor?: (companyId: string) => TransactionRunner;
+  /**
+   * Agent Team requests (issue 489). Injected by the composition root; when absent the team routes return 503.
+   * Who may decide comes from the live company membership checked in PostgreSQL, not from the global user role.
+   */
+  teamApprovals?: TeamApprovalRouteDeps;
+}
+
+/** Result of deciding a team request. Mirrors workforce/capabilities/team-approval-decisions.ts. */
+export type TeamDecisionOutcome =
+  | { kind: 'decided'; approvalId: string; action: string; status: 'approved' | 'rejected'; amountCents: number | null; teamId: string }
+  | { kind: 'not_found' }
+  | { kind: 'not_team' }
+  | { kind: 'not_pending'; status: string }
+  | { kind: 'owner_required' }
+  | { kind: 'forbidden' };
+
+export interface TeamApprovalRouteDeps {
+  decide(input: {
+    companyId: string;
+    approvalId: string;
+    actorUserId: string;
+    decision: 'approved' | 'rejected';
+    reason?: string;
+  }): Promise<TeamDecisionOutcome>;
+  /** Owner or admin only. Throws an error with code 'forbidden' otherwise. */
+  readLimit(companyId: string, actorUserId: string): Promise<{ ownerOnlyAboveCents: number; revision: number | null }>;
+  /** Owner only. Throws an error with code 'forbidden', 'conflict' or 'invalid'. */
+  setLimit(
+    companyId: string,
+    actorUserId: string,
+    ownerOnlyAboveCents: number,
+    expectedRevision: number | null
+  ): Promise<{ ownerOnlyAboveCents: number; revision: number | null }>;
 }
 
 export interface ApprovalRouteDef {
@@ -21,6 +54,8 @@ export interface ApprovalRouteDef {
 /** Mounted paths relative to the module base path. Kept next to the router so they stay in sync. */
 export const APPROVAL_ROUTES: readonly ApprovalRouteDef[] = [
   { method: 'GET', path: '/' },
+  { method: 'GET', path: '/team-limit' },
+  { method: 'PUT', path: '/team-limit' },
   { method: 'GET', path: '/rules' },
   { method: 'POST', path: '/rules' },
   { method: 'PUT', path: '/rules/:ruleId' },
@@ -28,6 +63,8 @@ export const APPROVAL_ROUTES: readonly ApprovalRouteDef[] = [
   { method: 'GET', path: '/:id' },
   { method: 'POST', path: '/:id/approve' },
   { method: 'POST', path: '/:id/reject' },
+  { method: 'POST', path: '/:id/team-approve' },
+  { method: 'POST', path: '/:id/team-reject' },
   { method: 'POST', path: '/:id/revoke' },
   { method: 'POST', path: '/:id/resubmit' },
   { method: 'POST', path: '/:id/executed' },
@@ -86,7 +123,7 @@ function scoped(handler: ScopedHandler): RequestHandler {
 function publishDecision(
   service: ApprovalService,
   context: { decidedBy: string; approvalAction: string }
-): (applied: AppliedDecision) => Promise<void> {
+): (applied: Pick<AppliedDecision, 'companyId' | 'approvalId' | 'decision'>) => Promise<void> {
   return async (applied) => {
     try {
       service.notifyDecision(applied.companyId, applied.approvalId, applied.decision);
@@ -102,6 +139,19 @@ function publishDecision(
     });
   };
 }
+
+/** Error code thrown by the team limit store ('forbidden', 'conflict', 'invalid'), or undefined. */
+function teamErrorCode(error: unknown): string | undefined {
+  const code = error !== null && typeof error === 'object' ? (error as { code?: unknown }).code : undefined;
+  return code === 'forbidden' || code === 'conflict' || code === 'invalid' ? code : undefined;
+}
+
+const TEAM_ERROR_STATUS: Readonly<Record<string, number>> = { forbidden: 403, conflict: 409, invalid: 400 };
+const TEAM_ERROR_TEXT: Readonly<Record<string, string>> = {
+  forbidden: 'Only the company owner or an admin can do this',
+  conflict: 'The amount changed since you read it. Read it again and retry.',
+  invalid: 'ownerOnlyAboveCents must be a whole number of cents from 0 to 100000000000',
+};
 
 /** The message a send approval gates, taken from the approval params. Null if absent or malformed. */
 function linkedMessageId(params: Record<string, unknown>): string | null {
@@ -127,6 +177,66 @@ export function createApprovalRouter(service: ApprovalService, decisionDeps: App
       limit: Number.isFinite(limit) ? limit : 50,
     });
     res.json({ approvals });
+  }));
+
+  // Agent Team approval amount (issue 489). Registered before '/:id' so the path is not read as an approval id.
+  // No global role check: the company membership is checked in PostgreSQL (owner or admin may read; owner sets).
+  router.get('/team-limit', scoped(async (req, res, companyId) => {
+    const team = decisionDeps.teamApprovals;
+    if (!team) {
+      res.status(503).json({ error: 'Team approvals are unavailable' });
+      return;
+    }
+    if (!req.userId) {
+      res.status(401).json({ error: 'Authentication required' });
+      return;
+    }
+    try {
+      res.json({ limit: await team.readLimit(companyId, req.userId) });
+    } catch (error: unknown) {
+      const code = teamErrorCode(error);
+      if (!code) throw error;
+      res.status(TEAM_ERROR_STATUS[code]).json({ error: TEAM_ERROR_TEXT[code] });
+    }
+  }));
+
+  router.put('/team-limit', scoped(async (req, res, companyId) => {
+    const team = decisionDeps.teamApprovals;
+    if (!team) {
+      res.status(503).json({ error: 'Team approvals are unavailable' });
+      return;
+    }
+    if (!req.userId) {
+      res.status(401).json({ error: 'Authentication required' });
+      return;
+    }
+    const body: unknown = req.body;
+    if (body === null || typeof body !== 'object' || Array.isArray(body)) {
+      res.status(400).json({ error: TEAM_ERROR_TEXT.invalid });
+      return;
+    }
+    const extra = Object.keys(body).filter((key) => key !== 'ownerOnlyAboveCents' && key !== 'expectedRevision');
+    if (extra.length > 0) {
+      res.status(400).json({ error: `Only ownerOnlyAboveCents and expectedRevision can be sent; not allowed: ${extra.join(', ')}` });
+      return;
+    }
+    const cents = (body as { ownerOnlyAboveCents?: unknown }).ownerOnlyAboveCents;
+    const revision = (body as { expectedRevision?: unknown }).expectedRevision ?? null;
+    if (typeof cents !== 'number' || !Number.isSafeInteger(cents) || cents < 0 || cents > 100_000_000_000) {
+      res.status(400).json({ error: TEAM_ERROR_TEXT.invalid });
+      return;
+    }
+    if (revision !== null && (typeof revision !== 'number' || !Number.isSafeInteger(revision) || revision < 1)) {
+      res.status(400).json({ error: 'expectedRevision must be a whole number from 1, or null for the first change' });
+      return;
+    }
+    try {
+      res.json({ limit: await team.setLimit(companyId, req.userId, cents, revision as number | null) });
+    } catch (error: unknown) {
+      const code = teamErrorCode(error);
+      if (!code) throw error;
+      res.status(TEAM_ERROR_STATUS[code]).json({ error: code === 'forbidden' ? 'Only the company owner can change this amount' : TEAM_ERROR_TEXT[code] });
+    }
   }));
 
   router.get('/rules', adminOnly, scoped(async (_req, res, companyId) => {
@@ -255,6 +365,65 @@ export function createApprovalRouter(service: ApprovalService, decisionDeps: App
         return;
       }
       res.status(409).json({ error: 'Approval is no longer pending', status: current.status });
+    }));
+  }
+
+  // Agent Team requests (issue 489): the owner or an admin decides; above the company's amount only the owner approves.
+  // No global role check here: the live company membership is checked in the same transaction as the write.
+  for (const decision of ['approve', 'reject'] as const) {
+    router.post(`/:id/team-${decision}`, scoped(async (req, res, companyId) => {
+      const team = decisionDeps.teamApprovals;
+      if (!team) {
+        res.status(503).json({ error: 'Team approvals are unavailable' });
+        return;
+      }
+      const id = parseId(req.params.id);
+      if (!id) {
+        res.status(400).json({ error: 'Invalid approval id' });
+        return;
+      }
+      if (!req.userId) {
+        res.status(401).json({ error: 'Authentication required' });
+        return;
+      }
+      const reason = req.body?.reason;
+      if (reason !== undefined && (typeof reason !== 'string' || reason.length > 500)) {
+        res.status(400).json({ error: 'reason must be a string up to 500 chars' });
+        return;
+      }
+      const result = await team.decide({
+        companyId,
+        approvalId: id,
+        actorUserId: req.userId,
+        decision: decision === 'approve' ? 'approved' : 'rejected',
+        reason,
+      });
+      switch (result.kind) {
+        case 'decided': {
+          const decidedBy = `dashboard:${req.userId}`;
+          await publishDecision(service, { decidedBy, approvalAction: result.action })({
+            companyId,
+            approvalId: result.approvalId,
+            decision: result.status,
+          });
+          res.json({ approval: await service.getApproval(companyId, id) });
+          return;
+        }
+        case 'not_found':
+          res.status(404).json({ error: 'Approval not found' });
+          return;
+        case 'not_team':
+          res.status(409).json({ error: 'Approval is not an Agent Team request' });
+          return;
+        case 'not_pending':
+          res.status(409).json({ error: 'Approval is no longer pending', status: result.status });
+          return;
+        case 'owner_required':
+          res.status(403).json({ error: 'Only the company owner can approve this amount' });
+          return;
+        default:
+          res.status(403).json({ error: TEAM_ERROR_TEXT.forbidden });
+      }
     }));
   }
 

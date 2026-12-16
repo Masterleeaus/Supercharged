@@ -7,6 +7,7 @@ import { withTenant, type TenantPool, type TenantQueryClient } from '../../infra
 import { ApprovalService, type ApprovalDb, type RedactFn, type TenantRunner } from './approval-service';
 import { APPROVAL_ROUTES, createApprovalRouter } from './approval-routes';
 import type { ApprovalMessageTx, MessageStatusWrite, TransactionRunner, ApprovalDecisionWrite } from './apply-atomic';
+import type { TeamApprovalRouteDeps } from './approval-routes';
 
 export { ApprovalService, parseRuleInput, defaultRedact } from './approval-service';
 export type { ApprovalStatus, ApprovalView, GateActionInput, GateActionResult, RuleInput, RuleView, TenantRunner } from './approval-service';
@@ -30,6 +31,7 @@ export function sqlApprovalMessageTx(client: TenantQueryClient): ApprovalMessage
         `UPDATE approvals
             SET status = $3, decided_by = $4, decided_at = $5, decision_reason = $6, updated_at = $5
           WHERE company_id = $1 AND id = $2 AND status = 'pending' AND expires_at > $5
+            AND NOT (context ? 'teamId')
           RETURNING id`,
         [write.companyId, write.approvalId, write.decision, write.decidedBy, write.decidedAt, write.reason]
       );
@@ -49,6 +51,34 @@ export function sqlApprovalMessageTx(client: TenantQueryClient): ApprovalMessage
     },
   };
 }
+
+/**
+ * Agent Team request decisions and the company's owner-only amount (issue 489), backed by the app pool in
+ * server/db.ts. The pool and the stores load on first use, so importing this module needs no DATABASE_URL.
+ */
+export const poolTeamApprovals: TeamApprovalRouteDeps = {
+  async decide(input) {
+    const [{ pool }, { createTeamApprovalDecisions }] = await Promise.all([
+      import('../../db'),
+      import('../../workforce/capabilities/team-approval-decisions.ts'),
+    ]);
+    return createTeamApprovalDecisions({ pool: pool as unknown as TenantPool }).decide(input);
+  },
+  async readLimit(companyId, actorUserId) {
+    const [{ pool }, { createTeamApprovalAuthority }] = await Promise.all([
+      import('../../db'),
+      import('../../workforce/capabilities/team-approval-authority-store.ts'),
+    ]);
+    return createTeamApprovalAuthority({ pool: pool as unknown as TenantPool }).read(companyId, actorUserId);
+  },
+  async setLimit(companyId, actorUserId, ownerOnlyAboveCents, expectedRevision) {
+    const [{ pool }, { createTeamApprovalAuthority }] = await Promise.all([
+      import('../../db'),
+      import('../../workforce/capabilities/team-approval-authority-store.ts'),
+    ]);
+    return createTeamApprovalAuthority({ pool: pool as unknown as TenantPool }).set(companyId, actorUserId, ownerOnlyAboveCents, expectedRevision);
+  },
+};
 
 /**
  * Returns a transaction runner for one company, backed by the app pool in server/db.ts.
@@ -75,6 +105,8 @@ export interface ApprovalModuleOptions {
    * poolTransactionsFor. Without it, decide routes return 503.
    */
   transactionsFor?: (companyId: string) => TransactionRunner;
+  /** Agent Team request decisions and the owner-only amount. Defaults to poolTeamApprovals. */
+  teamApprovals?: TeamApprovalRouteDeps;
   service?: ApprovalService;
   /** Defaults to authenticateToken from server/middleware/auth.ts. */
   authenticate?: RequestHandler;
@@ -116,7 +148,9 @@ export function registerApprovalModule(
 
   const transactionsFor = options.transactionsFor ?? poolTransactionsFor;
 
-  app.use(basePath, authenticate, requireCompanyScope(), createApprovalRouter(service, { transactionsFor }));
+  const teamApprovals = options.teamApprovals ?? poolTeamApprovals;
+
+  app.use(basePath, authenticate, requireCompanyScope(), createApprovalRouter(service, { transactionsFor, teamApprovals }));
 
   return {
     registered: true,

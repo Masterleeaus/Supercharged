@@ -25,7 +25,8 @@ export type ApproverRequirement = 'owner_or_admin' | 'owner';
 export type ApprovalAuthority = 'allowed' | 'owner_required' | 'forbidden';
 
 export interface TeamActionInput {
-  team: TeamId;
+  /** The team's id. A run's team may carry any id; only 'finance-admin' changes the class. */
+  team: TeamId | string;
   toolId: string;
   /** The tool's effective access. Anything other than 'read' counts as a change. */
   access: unknown;
@@ -56,14 +57,31 @@ function ownValue(params: Record<string, unknown>, key: string): unknown {
   return descriptor !== undefined && Object.hasOwn(descriptor, 'value') ? descriptor.value : undefined;
 }
 
-/** A whole number of cents from 0 up to the largest owner-only amount, or null when absent or malformed. */
+/**
+ * The amount a call states, in whole cents, from its own amountCents or amount_cents. Null when neither is given or
+ * the value is malformed. Used again at decision time on the stored request, so a resubmitted request is judged on
+ * the amount it now carries.
+ */
+export function teamAmountCents(params: unknown): number | null {
+  return params !== null && typeof params === 'object' && !Array.isArray(params) ? amountOf(params as Record<string, unknown>) : null;
+}
+
+/**
+ * A non-negative whole number of cents, or null when absent or malformed. When both keys are given they must agree;
+ * two different amounts read as unknown, so the owner decides.
+ */
 function amountOf(params: Record<string, unknown>): number | null {
+  let found: number | null = null;
+  let seen = false;
   for (const key of AMOUNT_KEYS) {
     const value = ownValue(params, key);
     if (value === undefined) continue;
-    return typeof value === 'number' && Number.isSafeInteger(value) && value >= 0 ? value : null;
+    if (typeof value !== 'number' || !Number.isSafeInteger(value) || value < 0) return null;
+    if (seen && value !== found) return null;
+    found = value;
+    seen = true;
   }
-  return null;
+  return found;
 }
 
 /**
