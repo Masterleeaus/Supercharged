@@ -49,7 +49,7 @@ export function StarterServiceSuggestions({ companyId, actorId, disabled, onChoo
     {preview.isError && <p role="alert" className="text-sm text-destructive">{preview.error instanceof Error ? preview.error.message : "Could not load suggestions."}</p>}
     {preview.data?.map((fields, index)=><div className="flex flex-wrap items-center justify-between gap-3 rounded border p-3" key={index}>
       <div><p className="font-medium">{fields.name}</p><p className="text-sm text-muted-foreground">{fields.duration} min · Price not set</p></div>
-      <Button type="button" variant="outline" disabled={locked} onClick={()=>{checkedWorkspaceAuthorization(AuthStorage.getAuthHeader(),companyId,actorId);onChoose(fields);}}>Review service</Button>
+      <Button type="button" variant="outline" disabled={locked} onClick={()=>onChoose(fields)}>Review service</Button>
     </div>)}
   </Card>;
 }

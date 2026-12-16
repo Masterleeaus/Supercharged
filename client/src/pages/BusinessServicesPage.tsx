@@ -69,7 +69,7 @@ function Catalogue({ companyId, actorId }: { companyId: string; actorId: string 
   const query = useQuery({ queryKey:[...key,includeInactive], queryFn:()=>listServices(includeInactive),enabled:!scopeLost,retry:false,staleTime:0,refetchOnMount:"always",refetchOnWindowFocus:true });
   const activeServices=useQuery({queryKey:[...key,false],queryFn:()=>listServices(false),enabled:!scopeLost,retry:false,staleTime:0,refetchOnMount:"always",refetchOnWindowFocus:true});
   const calendars=useQuery({queryKey:["booking-calendars",companyId,actorId],queryFn:async()=>calendarRows((await scopedRead<{data:Calendar[]}>(bookingBase+"/calendars")).data),enabled:!scopeLost,retry:false,staleTime:0,refetchOnMount:"always",refetchOnWindowFocus:true});
-  const step=firstSetupStep(activeServices.isSuccess&&!activeServices.isFetching?activeServices.data.filter(s=>s.active).length:null,calendars.isSuccess&&!calendars.isFetching?calendars.data.length:null);
+  const step=firstSetupStep(activeServices.isSuccess&&activeServices.isFetchedAfterMount?activeServices.data.filter(s=>s.active).length:null,calendars.isSuccess&&calendars.isFetchedAfterMount?calendars.data.length:null);
   const mutation = useMutation({
     mutationFn: async ({edit,fields}:Save) => {
       checkScope();
