@@ -590,7 +590,20 @@
       },
       "selected_canonical_implementation": "Strict draft-only causal merge; no behavioral profiling or canonical writer.",
       "assigned_agent": "IMP-ee825b4c-a807-435b-9192-af43a0d0b218",
-      "exclusive_claim": null,
+      "exclusive_claim": {
+        "agent": "IMP-ee825b4c-a807-435b-9192-af43a0d0b218",
+        "issue": 794,
+        "branch": "imp-ee825b4c/794-offline-completion",
+        "paths": [
+          "client/src/lib/offline-visit-queue.ts",
+          "client/src/pages/BusinessOfflineVisitsPage.tsx",
+          "tests/client/offline-visit-queue.test.mjs"
+        ],
+        "claimed_at_utc": "2026-12-16T02:55:34.122Z",
+        "expires_at_utc": "2026-12-16T05:55:34.122Z",
+        "pr": 945,
+        "head_sha": "91ef22985e785fa27816e25506469daa9e67a4d1"
+      },
       "issue": 788,
       "related_issues": [
         352,
@@ -598,7 +611,7 @@
         894,
         788
       ],
-      "status": "MERGED",
+      "status": "CLAIMED",
       "selection": {
         "stage": "PROVISIONAL_A1",
         "priority": "high",
