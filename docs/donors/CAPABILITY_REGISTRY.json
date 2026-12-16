@@ -855,11 +855,25 @@
         "benchmark": "10000 x 20 workers in 2416.1 ms; zero model/provider calls by construction",
         "fabric": "Native exception; #865 unreleased",
         "licence": "Independent behavioral implementation; no donor code copied",
-        "remaining": "Fresh exact-head CI and independent acceptance; #706 mounted workflow after #473 GO"
+        "remaining": "After #473 GO, reuse job-visit-store assignment transaction and booking availability; project tenant+job+revision-bound skill, capacity and conflict evidence from #631/#630, reject stale or missing data, provide ranked candidates to existing assignment consumer, require explicit permission/approval and recheck on write. Verify two-company denial, overlapping visits, stale revision, changed skills/capacity and selected assignment in actual workspace.",
+        "ci_verified": [
+          {
+            "name": "PR checks",
+            "id": 49672490351,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Lint",
+            "id": 49672490334,
+            "status": "completed",
+            "conclusion": "success"
+          }
+        ]
       },
       "lifecycle_state": "PREPARED",
       "reconciliation": {
-        "at": "2026-12-16T00:09:42.417Z",
+        "at": "2026-12-16T00:13:30.773Z",
         "pr": 875,
         "merge": "fb39ae3a613d6d049eda1db0eb937d06877dec0e",
         "target": "server/modules/business/job-visit-store.mjs and existing booking availability; #706/#631",
@@ -881,7 +895,8 @@
           "expires_at_utc": "2026-12-16T02:18:01.932Z",
           "pr": 875,
           "head_sha": "9c531d5cb84e0158a84617fde7b168706175475f"
-        }
+        },
+        "acceptance_plan": "After #473 GO, reuse job-visit-store assignment transaction and booking availability; project tenant+job+revision-bound skill, capacity and conflict evidence from #631/#630, reject stale or missing data, provide ranked candidates to existing assignment consumer, require explicit permission/approval and recheck on write. Verify two-company denial, overlapping visits, stale revision, changed skills/capacity and selected assignment in actual workspace."
       }
     },
     {
@@ -1565,11 +1580,25 @@
         "benchmark": "1000 evaluations 154.03 ms",
         "fabric": "Native exception; no verified release",
         "licence": "Independent behavioral implementation, no copied historical donor",
-        "remaining": "Exact-head CI and review; #706/#630 version migration, durable receipts, transactional availability/permissions and owner-approved policies after #473 GO"
+        "remaining": "After #473 GO, #706/#630 define service-agreement version, local-time/exception policies and occurrence receipts. Reuse local-time.ts and schedule-slots.ts with canonical agreement persistence, existing booking/availability consumer and transactional idempotent occurrence creation. Verify DST gaps/folds, month-end, move/cancel, retry, same-day collisions, overlapping bookings, tenant/permission denial and actual scheduling workspace.",
+        "ci_verified": [
+          {
+            "name": "Lint",
+            "id": 49676995122,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "PR checks",
+            "id": 49676995143,
+            "status": "completed",
+            "conclusion": "success"
+          }
+        ]
       },
       "lifecycle_state": "PREPARED",
       "reconciliation": {
-        "at": "2026-12-16T00:09:42.417Z",
+        "at": "2026-12-16T00:13:30.773Z",
         "pr": 890,
         "merge": "5f2fb5d7e770c74a79b145566aabeba3b8224cf0",
         "target": "server/modules/chatbot/bookings/local-time.ts, server/workforce/smart-tasks/schedule-slots.ts, canonical #706 agreement storage",
@@ -1591,7 +1620,8 @@
           "expires_at_utc": "2026-12-16T02:45:49.137Z",
           "pr": 890,
           "head_sha": "16fe85cb96fda28951bc8431688a019e2f84a3a8"
-        }
+        },
+        "acceptance_plan": "After #473 GO, #706/#630 define service-agreement version, local-time/exception policies and occurrence receipts. Reuse local-time.ts and schedule-slots.ts with canonical agreement persistence, existing booking/availability consumer and transactional idempotent occurrence creation. Verify DST gaps/folds, month-end, move/cancel, retry, same-day collisions, overlapping bookings, tenant/permission denial and actual scheduling workspace."
       }
     },
     {
@@ -1725,11 +1755,25 @@
         "benchmark": "10000 evaluations 127.99 ms",
         "fabric": "Native exception; no applicable verified release",
         "licence": "No donor copying; independent behavioral fixture",
-        "remaining": "Exact-head CI, independent review, canonical provenance/transaction/approval and mounted acceptance after #473 GO"
+        "remaining": "After #473 GO, #723 V18/V19 and #356/#337 define verified provider receipt/dispute and approval evidence. Extend invoice-lifecycle and service-invoice-store, preserve canonical ledger and #613 reminder; wire Finance team/workspace only through authorized existing services. Verify receipt conflict/duplicate/uncertain outcome, cross-tenant rejection, immutable invoice corrections, approval denial, refund/correction policy, mounted workflow. #897 only repairs a lower-bound inconsistency in existing MVP replay.",
+        "ci_verified": [
+          {
+            "name": "Lint",
+            "id": 49676995011,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "PR checks",
+            "id": 49676995025,
+            "status": "completed",
+            "conclusion": "success"
+          }
+        ]
       },
       "lifecycle_state": "PREPARED",
       "reconciliation": {
-        "at": "2026-12-16T00:12:35.723Z",
+        "at": "2026-12-16T00:13:30.773Z",
         "pr": 887,
         "merge": "256466ea50b148b6f147f278d3180570a1335a09",
         "target": "server/modules/business/invoice-lifecycle.mjs, service-invoice-store.mjs; #723/#684",
@@ -1751,7 +1795,8 @@
           "expires_at_utc": "2026-12-16T02:45:49.137Z",
           "pr": 887,
           "head_sha": "1f3cc1fdbb9c7b1d13b249a46883b934a12c3244"
-        }
+        },
+        "acceptance_plan": "After #473 GO, #723 V18/V19 and #356/#337 define verified provider receipt/dispute and approval evidence. Extend invoice-lifecycle and service-invoice-store, preserve canonical ledger and #613 reminder; wire Finance team/workspace only through authorized existing services. Verify receipt conflict/duplicate/uncertain outcome, cross-tenant rejection, immutable invoice corrections, approval denial, refund/correction policy, mounted workflow. #897 only repairs a lower-bound inconsistency in existing MVP replay."
       }
     },
     {
@@ -1811,11 +1856,25 @@
         "benchmark": "10000 evaluations 127.99 ms",
         "fabric": "Native exception; no applicable verified release",
         "licence": "No donor copying; independent behavioral fixture",
-        "remaining": "Exact-head CI, independent review, canonical provenance/transaction/approval and mounted acceptance after #473 GO"
+        "remaining": "After #473 GO, #723 V18/V19 and #356/#337 define verified provider receipt/dispute and approval evidence. Extend invoice-lifecycle and service-invoice-store, preserve canonical ledger and #613 reminder; wire Finance team/workspace only through authorized existing services. Verify receipt conflict/duplicate/uncertain outcome, cross-tenant rejection, immutable invoice corrections, approval denial, refund/correction policy, mounted workflow. #897 only repairs a lower-bound inconsistency in existing MVP replay.",
+        "ci_verified": [
+          {
+            "name": "Lint",
+            "id": 49676995011,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "PR checks",
+            "id": 49676995025,
+            "status": "completed",
+            "conclusion": "success"
+          }
+        ]
       },
       "lifecycle_state": "PREPARED",
       "reconciliation": {
-        "at": "2026-12-16T00:12:35.723Z",
+        "at": "2026-12-16T00:13:30.773Z",
         "pr": 887,
         "merge": "256466ea50b148b6f147f278d3180570a1335a09",
         "target": "server/modules/business/invoice-lifecycle.mjs, service-invoice-store.mjs; #723/#684",
@@ -1837,7 +1896,8 @@
           "expires_at_utc": "2026-12-16T02:45:49.137Z",
           "pr": 887,
           "head_sha": "1f3cc1fdbb9c7b1d13b249a46883b934a12c3244"
-        }
+        },
+        "acceptance_plan": "After #473 GO, #723 V18/V19 and #356/#337 define verified provider receipt/dispute and approval evidence. Extend invoice-lifecycle and service-invoice-store, preserve canonical ledger and #613 reminder; wire Finance team/workspace only through authorized existing services. Verify receipt conflict/duplicate/uncertain outcome, cross-tenant rejection, immutable invoice corrections, approval denial, refund/correction policy, mounted workflow. #897 only repairs a lower-bound inconsistency in existing MVP replay."
       }
     },
     {
@@ -1898,11 +1958,25 @@
         "benchmark": "10000 x 20 lines 521.4 ms; no model calls by construction",
         "fabric": "Native exception; catalogue unreleased",
         "licence": "Independent behavioral reference; no donor source copied",
-        "remaining": "CI, independent review; parent #792 approval, full mounted quote/invoice parity and #473 GO"
+        "remaining": "After #473 GO, #792/#859 define authoritative multi-line quote/option schema, tax/discount allocation/rounding policy and storage bounds. Extend service-pricing/quote-create-store, reuse selected quote option and invoice conversion, preserve existing single-line results. Verify multi-line quote→selection→invoice parity, concurrent revision changes, currency and tenant denial in real transaction; retire duplicate fixture calculator only after production equivalence.",
+        "ci_verified": [
+          {
+            "name": "Lint",
+            "id": 49671751060,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "PR checks",
+            "id": 49671751187,
+            "status": "completed",
+            "conclusion": "success"
+          }
+        ]
       },
       "lifecycle_state": "PREPARED",
       "reconciliation": {
-        "at": "2026-12-16T00:09:42.417Z",
+        "at": "2026-12-16T00:13:30.773Z",
         "pr": 885,
         "merge": "7990de07f78a53b116bb5a6a2ce70da045acab27",
         "target": "server/modules/business/service-pricing.mjs, quote-create-store.mjs; #792",
@@ -1924,7 +1998,8 @@
           "expires_at_utc": "2026-12-16T02:13:30Z",
           "pr": 885,
           "head_sha": "a7325ca14bb4a5331dbd27cd9c554f3e65aae202"
-        }
+        },
+        "acceptance_plan": "After #473 GO, #792/#859 define authoritative multi-line quote/option schema, tax/discount allocation/rounding policy and storage bounds. Extend service-pricing/quote-create-store, reuse selected quote option and invoice conversion, preserve existing single-line results. Verify multi-line quote→selection→invoice parity, concurrent revision changes, currency and tenant denial in real transaction; retire duplicate fixture calculator only after production equivalence."
       }
     },
     {
