@@ -125,7 +125,7 @@ function Directory({ companyId, role }: { companyId: string; role: string | null
     queryKey: [...key, "detail", selected], enabled: selected !== null, retry: false,
     queryFn: async () => {
       if (!selected) throw new Error("Select a customer");
-      const { data } = await read<{ data: CustomerDetail }>(customerPath(selected));
+      const { data } = await read<{ data: CustomerDetail & { rebookingEnabled?: boolean } }>(customerPath(selected));
       scopedRows([data], companyId);
       if (data.id !== selected || scopedRows(data.properties, companyId).some(p => p.clientId !== selected)) throw new Error("Customer changed. Reload the workspace.");
       return data;
@@ -179,7 +179,7 @@ function Directory({ companyId, role }: { companyId: string; role: string | null
             <div className="flex flex-wrap gap-2"><Button variant="outline" disabled={busy} onClick={() => setCustomerEditor("edit")}>Edit customer</Button>
             {canRemoveCustomer(role) && <Button variant="outline" disabled={busy} onClick={() => remove(current.name, { method: "DELETE", path: customerPath(current.id), after: () => setSelected(null) })}>Delete customer</Button>}</div></>}
         </Section>
-        {canRemoveCustomer(role) && <RebookingSection key={current.id} companyId={companyId} clientId={current.id} />}
+        {canRemoveCustomer(role) && current.rebookingEnabled === true && <RebookingSection key={current.id} companyId={companyId} clientId={current.id} />}
         <Section title="Service properties">
           <Button disabled={busy} onClick={() => setPropertyEditor("new")}>Add property</Button>
           {propertyEditor && <PropertyForm key={propertyEditor === "new" ? "new" : propertyEditor.id} initial={propertyEditor === "new" ? emptyProperty() : propertyFields(propertyEditor)} busy={busy} save={fields => run({ method: propertyEditor === "new" ? "POST" : "PATCH", path: propertiesPath(current.id, propertyEditor === "new" ? undefined : propertyEditor.id), body: propertyPayload(fields) })} cancel={() => setPropertyEditor(null)} />}
