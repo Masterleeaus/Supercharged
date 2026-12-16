@@ -1167,18 +1167,25 @@
           "migrations/0066_intake_lead_progression.sql",
           "migrations/0066_intake_lead_progression.down.sql",
           "tests/modules/intake-lead-progression.test.mjs",
-          "tests/postgres/tenant-postgres-intake-lead-progression.test.mjs"
+          "tests/postgres/tenant-postgres-intake-lead-progression.test.mjs",
+          "migrations/meta/_journal.json",
+          "scripts/run-safe-migration.mjs"
         ],
         "claimed_at_utc": "2026-12-16T02:30:39.792Z",
-        "expires_at_utc": "2026-12-16T05:30:39.795Z",
+        "expires_at_utc": "2026-12-16T07:32:01.111Z",
         "pr": 941,
-        "head": "19c9a8e53f9b85aaf947ce1c2a418ebd95c3a1f6"
+        "head": "19c9a8e53f9b85aaf947ce1c2a418ebd95c3a1f6",
+        "dependency": {
+          "pr": 940,
+          "head": "696a8c97dac0efe1160afafcf1bbeb8b71584fc3",
+          "mode": "stacked successor only; merge after independently merged prerequisite"
+        }
       },
       "issue": 869,
       "related_issues": [
         772
       ],
-      "status": "REVIEW",
+      "status": "CLAIMED",
       "selection": {
         "stage": "PROVISIONAL_A1",
         "priority": "high",
