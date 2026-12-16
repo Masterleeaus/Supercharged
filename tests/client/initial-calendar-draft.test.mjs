@@ -23,7 +23,7 @@ test('expired, malformed, mismatched or injected drafts are discarded',()=>{
  saveCalendarDraft(s,A,'owner',draft,now);
  const k=[...s.data.keys()][0];s.setItem(k,'{malformed');
  assert.equal(loadCalendarDraft(s,A,'owner',now),null);
- const blocked={getItem(){throw Error('blocked')},setItem(){throw Error('blocked')},removeItem(){throw Error('blocked')}};
+ const blocked={getItem(){throw Error('blocked');},setItem(){throw Error('blocked');},removeItem(){throw Error('blocked');}};
  assert.equal(loadCalendarDraft(blocked,A,'owner',now),null);assert.equal(saveCalendarDraft(blocked,A,'owner',draft,now),false);
 });
 test('mounted first calendar always requires new confirmation and clears after verified success',()=>{
