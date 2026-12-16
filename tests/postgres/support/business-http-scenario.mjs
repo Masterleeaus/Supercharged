@@ -58,8 +58,8 @@ try{
  const assistantAudit=[],assistantReads=[];
  const unexpectedApproval=async()=>{throw Error('Assistant read must not request approval');};
  const registry=createToolRegistry({gate:{gateAction:unexpectedApproval,readApproval:unexpectedApproval,claimApproval:unexpectedApproval},audit:{record:event=>{assistantAudit.push(event);}},redact:value=>value});
- registry.register(customerCountDefinition((co,signal)=>withTenant(pool,co,async client=>{
-  assert.equal(signal.aborted,false);assistantReads.push([co,'customers']);return readCustomerCount(client,co);
+ registry.register(customerCountDefinition((co,actor,signal)=>withTenant(pool,co,async client=>{
+  assert.equal(signal.aborted,false);assistantReads.push([co,'customers']);return readCustomerCount(client,co,actor);
  })));
  for(const tool of [JOB_COUNT_TOOL,OVERDUE_COUNT_TOOL])registry.register(businessCountDefinition(tool,(co,actor,capability,signal)=>withTenant(pool,co,async client=>{
   assert.equal(signal.aborted,false);assistantReads.push([co,actor,capability]);return readBusinessCount(client,co,actor,capability);
