@@ -13,8 +13,8 @@ import { createDurableSuppressionList, createSuppressionList, type SuppressionLi
 import { createConsentStore, type ConsentStore } from './consent-store.ts';
 import { createPostgresConsentPersistence } from './consent-store-postgres.ts';
 import { createPostgresSuppressionPersistence } from './suppression-postgres.ts';
-import type { TenantPool } from '../../infrastructure/database/tenant-context.ts';
-import { getDefaultCompanySettingsStore, type CompanySettingsStore } from '../settings/company-settings.ts';
+import type { TenantPool, TenantQueryClient } from '../../infrastructure/database/tenant-context.ts';
+import { createCompanySettingsStore, getDefaultCompanySettingsStore, type CompanySettingsStore } from '../settings/company-settings.ts';
 
 export interface ProductionPreSendGateOptions {
   /** Durable audit writer, e.g. logAuditEvent from services/audit-log. Required. */
@@ -41,7 +41,8 @@ export function createProductionPreSendGate(options: ProductionPreSendGateOption
     },
     async loadQuietHours(companyId) {
       const stored = await settings.getQuietHours(companyId);
-      return stored.ok && stored.settings
+      if (!stored.ok) throw new Error('quiet hours unavailable');
+      return stored.settings
         ? { startHour: stored.settings.startHour, endHour: stored.settings.endHour }
         : null;
     },
@@ -76,18 +77,20 @@ export function createProductionPreSendGate(options: ProductionPreSendGateOption
  */
 export function createPostgresPreSendGate(options: {
   pool: TenantPool;
+  /** Internal composition only: share the caller's pinned tenant transaction. */
+  run?: <T>(companyId: string, work: (client: TenantQueryClient) => Promise<T>) => Promise<T>;
   write: AuditWriter;
   settings?: CompanySettingsStore;
   now?: () => Date;
 }): PreSendGate & { consent: ConsentStore } {
   if (!options || !options.pool) throw new TypeError('pre-send gate: pool required');
-  const consent = createConsentStore({ persistence: createPostgresConsentPersistence({ pool: options.pool }), now: options.now });
+  const consent = createConsentStore({ persistence: createPostgresConsentPersistence({ pool: options.pool, run: options.run }), now: options.now });
   const suppression = createDurableSuppressionList({
-    persistence: createPostgresSuppressionPersistence({ pool: options.pool }),
+    persistence: createPostgresSuppressionPersistence({ pool: options.pool, run: options.run }),
   });
   const gate = createProductionPreSendGate({
     write: options.write,
-    settings: options.settings,
+    settings: options.settings ?? createCompanySettingsStore({ pool: options.pool, run: options.run }),
     now: options.now,
     consent,
     suppression,

@@ -46,12 +46,16 @@ export interface GatedSendInput extends OutboundMessage {
 
 export type GatedSendOutcome =
   | { status: 'sent'; externalId: string }
-  | { status: 'blocked'; reason: PreSendBlockReason | 'approval_required' }
+  | { status: 'blocked'; reason: PreSendBlockReason | 'approval_required' | 'review_governance_required' }
   | { status: 'deferred'; reason: 'quiet_hours' }
   | { status: 'failed' };
 
 export async function gatedSend(ports: GatedSendPorts, input: GatedSendInput): Promise<GatedSendOutcome> {
   if (!ports || !ports.gate || !ports.transport) throw new TypeError('gatedSend: gate and transport required');
+
+  // Job review invitations require the Customer Management approval/receipt contract.
+  // The legacy transport cannot prove an atomic per-job claim or confirmed delivery.
+  if (input.workflow === 'review_request') return { status: 'blocked', reason: 'review_governance_required' };
 
   const refs = { messageId: null, threadId: null };
   const who = { companyId: input.companyId, channel: input.channel, surface: input.surface, actorId: 'system' } as const;
