@@ -933,12 +933,23 @@
       },
       "selected_canonical_implementation": "Pure native eligibility reference, no scheduling or sends; canonical event/consent and dedup mapping.",
       "assigned_agent": "IMP-595186eb-0073-4d3f-be15-d24b725f5126",
-      "exclusive_claim": null,
+      "exclusive_claim": {
+        "agent": "IMP-595186eb-0073-4d3f-be15-d24b725f5126",
+        "issue": 868,
+        "branch": "imp-595186eb/868-retention-policy",
+        "paths": [
+          "server/workforce/catalogue/roles/field-rebooking-reminder.ts",
+          "server/workforce/catalogue/roles/trades-seasonal-maintenance-reminder.ts",
+          "tests/workforce/rebooking-policy.test.mjs"
+        ],
+        "claimed_at_utc": "2026-12-16T00:15:28.477Z",
+        "expires_at_utc": "2026-12-16T03:15:28.482Z"
+      },
       "issue": 868,
       "related_issues": [
         720
       ],
-      "status": "MERGED",
+      "status": "CLAIMED",
       "selection": {
         "stage": "PROVISIONAL_A1",
         "priority": "high",
