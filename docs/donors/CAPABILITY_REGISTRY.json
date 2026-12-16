@@ -1080,7 +1080,7 @@
         "claimed_at_utc": "2026-12-16T06:13:26.100Z",
         "expires_at_utc": "2026-12-16T10:51:06.787Z",
         "pr": 962,
-        "head": "2a9689a5b9c956401274193d762281a68f6235ff",
+        "head": "669d4f2bd5f52adef243866f451988574f14030c",
         "dependency": {
           "pr": 953,
           "head": "65010bb40fa8a6691f53fbba2f811e0a1414204e",
@@ -1141,7 +1141,7 @@
         },
         "governed_proposal": {
           "pr": 962,
-          "head": "2a9689a5b9c956401274193d762281a68f6235ff",
+          "head": "669d4f2bd5f52adef243866f451988574f14030c",
           "parent": 801,
           "source": "server/modules/business/customer-outreach-proposal.mjs",
           "api": "POST /api/desk/clients/:clientId/jobs/:jobId/rebooking-proposal",
@@ -1149,7 +1149,14 @@
           "shared_review": true,
           "complaint_read": "0069_customer_outreach_holds",
           "tests": "13 retrieved-source V8 groups passed; one native loader group and real PG not run locally",
-          "remaining": "Register 0069 after #953 0068, full CI, independent review and merged acceptance; governed delivery and campaign evidence outstanding"
+          "remaining": "Independent #953 merge, fresh CI/PG, mounted acceptance, governed delivery and campaign evidence",
+          "migration_registration": {
+            "idx": 69,
+            "prerequisite": 953,
+            "prerequisite_head": "65010bb40fa8a6691f53fbba2f811e0a1414204e",
+            "registered_on_branch": true
+          },
+          "native_ci": "prior 9548 passed, 1 failure missing registration, 235 skipped; fresh head pending"
         }
       },
       "lifecycle_state": "CONNECTED",
@@ -1759,7 +1766,7 @@
       "related_issues": [
         801
       ],
-      "status": "REVIEW",
+      "status": "MERGED",
       "selection": {
         "stage": "PROVISIONAL_A1",
         "priority": "low",
@@ -1791,7 +1798,7 @@
         "ci": "PR checks 49679956917 and lint 49679956861 success",
         "merge_scope": "Isolated test reference only; both main blobs confirmed"
       },
-      "lifecycle_state": "IMPLEMENTED",
+      "lifecycle_state": "CONNECTED",
       "production_reconciliation": {
         "acceptance_issue": 882,
         "acceptance_comment": 7754244645,
@@ -1864,6 +1871,12 @@
           "Smart Tasks #720"
         ],
         "not_standalone": true
+      },
+      "lifecycle": {
+        "state": "CONNECTED",
+        "activated": false,
+        "proposal_merge": "5835e5baa4babc4b01963715b078e3d2a3740899",
+        "shared_successor": 962
       }
     },
     {
