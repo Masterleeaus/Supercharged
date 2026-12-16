@@ -12,6 +12,11 @@ const B = '22222222-2222-4222-8222-222222222222';
 const NOW = new Date('2026-12-16T03:30:00Z');
 const LATER = new Date('2026-12-16T05:30:00Z');
 const EARLIER = new Date('2026-12-16T01:30:00Z');
+const INV_LARGE = '33333333-3333-4333-8333-333333333333';
+const INV_SMALL = '44444444-4444-4444-8444-444444444444';
+const INV_B = '55555555-5555-4555-8555-555555555555';
+const INV_MISSING = '66666666-6666-4666-8666-666666666666';
+const PAYMENT = '77777777-7777-4777-8777-777777777777';
 
 test('team requests: owner or admin decide, owner alone above the amount, one transaction, company pinned', { skip: enabled ? false : 'requires disposable PostgreSQL' }, async () => {
   const scratch = await createScratchDatabase();
@@ -44,6 +49,14 @@ test('team requests: owner or admin decide, owner alone above the amount, one tr
       GRANT SELECT, INSERT, UPDATE, DELETE ON approvals TO desk_app;`);
     await db.query(readMigration('0050_business_api_authority'));
     await db.query(readMigration('0067_team_approval_authority'));
+    // The stored invoice amount, as 0048 keeps it, behind the same tenant policy. Payments are left out on purpose.
+    await db.query(`
+      CREATE TABLE service_invoices(id uuid NOT NULL, company_id uuid NOT NULL, total_cents integer NOT NULL, PRIMARY KEY(company_id,id));
+      ALTER TABLE service_invoices ENABLE ROW LEVEL SECURITY;
+      CREATE POLICY service_invoices_tenant ON service_invoices FOR ALL TO desk_app
+        USING (company_id = nullif(current_setting('app.company_id', true), '')::uuid);
+      GRANT SELECT ON service_invoices TO desk_app;`);
+    await db.query('INSERT INTO service_invoices VALUES($1,$4,500000),($2,$4,20000),($3,$5,1)', [INV_LARGE, INV_SMALL, INV_B, A, B]);
 
     const add = async (id, company, params, context, expiresAt = LATER, status = 'pending') => {
       await db.query(
@@ -61,6 +74,12 @@ test('team requests: owner or admin decide, owner alone above the amount, one tr
     await add('race', A, { amountCents: 50_000 }, team);
     await add('member', A, { amountCents: 1 }, team);
     await add('other', B, { amountCents: 1 }, team);
+    await add('hidden-large', A, { invoiceId: INV_LARGE, amountCents: 100 }, team);
+    await add('invoice-small', A, { invoice_id: INV_SMALL }, team);
+    await add('invoice-other', A, { invoiceId: INV_B, amountCents: 1 }, team);
+    await add('invoice-missing', A, { invoiceId: INV_MISSING, amountCents: 1 }, team);
+    await add('invoice-disagree', A, { invoiceId: INV_SMALL, invoice_id: INV_LARGE }, team);
+    await add('payment-unreadable', A, { paymentId: PAYMENT, amountCents: 1 }, team);
 
     const decisions = createTeamApprovalDecisions({ pool });
     const decide = (companyId, approvalId, actorUserId, decision = 'approved', reason) =>
@@ -71,6 +90,10 @@ test('team requests: owner or admin decide, owner alone above the amount, one tr
     const small = await decide(A, 'small', 'a-admin', 'approved', 'looks right');
     assert.deepEqual(small, { kind: 'decided', approvalId: 'small', action: 'invoices.mark_sent', status: 'approved', amountCents: 25_000, teamId: 'finance-admin' });
     assert.deepEqual(await statusOf('small'), { status: 'approved', decided_by: 'dashboard:a-admin' });
+    // The decision record the tool registry requires, bound to this row.
+    const recorded = (await db.query('SELECT context FROM approvals WHERE id=$1', ['small'])).rows[0].context;
+    assert.deepEqual(recorded.teamDecision, { approvalId: 'small', decision: 'approved', by: 'dashboard:a-admin' });
+    assert.equal(recorded.teamId, 'finance-admin');
 
     // Above $1,000 only the owner approves; the admin's attempt changes nothing.
     assert.deepEqual(await decide(A, 'large', 'a-admin'), { kind: 'owner_required' });
@@ -84,6 +107,22 @@ test('team requests: owner or admin decide, owner alone above the amount, one tr
     assert.equal(rejected.kind, 'decided');
     assert.equal(rejected.status, 'rejected');
     assert.deepEqual(await statusOf('unknown'), { status: 'rejected', decided_by: 'dashboard:a-admin' });
+
+    // A named invoice's stored amount governs: a $1 stated amount cannot hide a $5,000 invoice.
+    assert.deepEqual(await decide(A, 'hidden-large', 'a-admin'), { kind: 'owner_required' });
+    assert.equal((await statusOf('hidden-large')).status, 'pending');
+    const hidden = await decide(A, 'hidden-large', 'a-owner');
+    assert.equal(hidden.kind, 'decided');
+    assert.equal(hidden.amountCents, 500_000);
+    // A small stored invoice with no stated amount is within an admin's reach.
+    const invoiceSmall = await decide(A, 'invoice-small', 'a-admin');
+    assert.equal(invoiceSmall.kind, 'decided');
+    assert.equal(invoiceSmall.amountCents, 20_000);
+    // Another company's invoice, a missing one, two different ids, or a store that cannot be read: owner only.
+    assert.deepEqual(await decide(A, 'invoice-other', 'a-admin'), { kind: 'owner_required' });
+    assert.deepEqual(await decide(A, 'invoice-missing', 'a-admin'), { kind: 'owner_required' });
+    assert.deepEqual(await decide(A, 'invoice-disagree', 'a-admin'), { kind: 'owner_required' });
+    assert.deepEqual(await decide(A, 'payment-unreadable', 'a-admin'), { kind: 'owner_required' });
 
     // Members and outsiders never decide, either way.
     assert.deepEqual(await decide(A, 'member', 'a-member'), { kind: 'forbidden' });

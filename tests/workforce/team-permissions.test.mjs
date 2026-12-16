@@ -8,6 +8,9 @@ import {
   classifyTeamAction,
   decideTeamAction,
   parseOwnerOnlyAboveCents,
+  teamAmountCents,
+  teamDeclaredAmountCents,
+  teamMoneyRecordIds,
 } from '../../server/workforce/capabilities/team-permissions.ts';
 import { MVP_TEAM_DUTIES, MVP_TOOL_SOURCES } from '../../server/workforce/capabilities/mvp-teams.ts';
 
@@ -44,7 +47,7 @@ test('an unknown or missing access counts as a change, so it cannot dodge the mo
 });
 
 test('admins approve at or below the company amount; above it, or with no amount, only the owner', () => {
-  const at = decideTeamAction(call('finance-admin', 'customer_messages.draft', 'write', { invoiceId: 'i', amountCents: 100_000 }));
+  const at = decideTeamAction(call('finance-admin', 'customer_messages.draft', 'write', { amountCents: 100_000 }));
   assert.equal(at.approver, 'owner_or_admin');
   assert.equal(at.amountCents, 100_000);
   assert.equal(decideTeamAction(call('finance-admin', 'customer_messages.draft', 'write', { amountCents: 100_001 })).approver, 'owner');
@@ -53,6 +56,27 @@ test('admins approve at or below the company amount; above it, or with no amount
   assert.equal(decideTeamAction(call('finance-admin', 'customer_messages.draft', 'write', { amountCents: 30_000 }), 25_000).approver, 'owner');
   assert.equal(approverRequirement(0, 0), 'owner_or_admin');
   assert.equal(approverRequirement(1, 0), 'owner');
+});
+
+test('a call that names an invoice or payment is owner-only here: the stored amount governs, not the stated one', () => {
+  for (const params of [
+    { invoiceId: 'i', amountCents: 100 },
+    { invoice_id: 'i', amountCents: 0 },
+    { paymentId: 'p', amount_cents: 1 },
+    { payment_id: 'p' },
+  ]) {
+    const decision = decideTeamAction(call('finance-admin', 'customer_messages.draft', 'write', params));
+    assert.equal(decision.amountCents, null);
+    assert.equal(decision.approver, 'owner');
+    assert.equal(teamAmountCents(params), null);
+  }
+  assert.equal(teamDeclaredAmountCents({ invoiceId: 'i', amountCents: 100 }), 100);
+  assert.equal(teamDeclaredAmountCents({}), undefined);
+  assert.equal(teamDeclaredAmountCents({ amountCents: 1, amount_cents: 2 }), null);
+  assert.deepEqual(teamMoneyRecordIds({ invoiceId: 'i', invoice_id: 'i' }), { invoiceId: 'i', paymentId: null });
+  assert.equal(teamMoneyRecordIds({ invoiceId: 'i', invoice_id: 'j' }), null);
+  assert.equal(teamMoneyRecordIds({ paymentId: 7 }), null);
+  assert.equal(teamMoneyRecordIds({ invoiceId: '' }), null);
 });
 
 test('a malformed amount is treated as unknown, so only the owner may approve', () => {

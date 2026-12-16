@@ -26,6 +26,8 @@ function toRecord(companyId: CompanyId, view: ApprovalView): ApprovalRecord {
     decidedBy: view.decidedBy,
     paramsSha256: view.paramsSha256,
     executed: view.executedAt !== null,
+    teamId: view.teamId ?? null,
+    teamApproved: view.teamApproved === true,
   };
 }
 

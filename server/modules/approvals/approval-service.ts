@@ -119,6 +119,18 @@ export interface ApprovalServiceOptions {
 /** The registry stores team ids of 1 to 64 characters (tool-registry.ts MAX_TEAM_ID_LENGTH). */
 const MAX_TEAM_ID_LENGTH = 64;
 
+/**
+ * True when the row carries the team decision record that only the team decision path writes
+ * (team-approval-decisions.ts): it names this row's own id and says approved. A record copied onto a
+ * resubmitted row names the old id, so it never counts.
+ */
+function teamApprovedOf(row: { id: string; context: Record<string, unknown> | null }): boolean {
+  const record = row.context?.teamDecision;
+  if (record === null || typeof record !== 'object' || Array.isArray(record)) return false;
+  const fields = record as Record<string, unknown>;
+  return fields.approvalId === row.id && fields.decision === 'approved' && typeof fields.by === 'string' && fields.by !== '';
+}
+
 export interface ApprovalView {
   id: string;
   requestedBy: string | null;
@@ -135,9 +147,11 @@ export interface ApprovalView {
   paramsSha256: string | null;
   /**
    * The Agent Team that asked (context.teamId, issue 489), or null for other requests. The screen uses it to
-   * send the decision to the team routes, where the owner or an admin decides. Display only; never an authority.
+   * send the decision to the team routes, and the tool registry only accepts a team's approval for that team.
    */
   teamId: string | null;
+  /** True only when the owner or an admin approved this row through the team decision path. */
+  teamApproved: boolean;
   createdAt: Date;
   decidedAt: Date | null;
   executedAt: Date | null;
@@ -482,6 +496,7 @@ export class ApprovalService {
       decisionReason: row.decisionReason,
       paramsSha256: typeof row.context?.paramsSha256 === 'string' ? row.context.paramsSha256 : null,
       teamId: typeof row.context?.teamId === 'string' && row.context.teamId !== '' && row.context.teamId.length <= MAX_TEAM_ID_LENGTH ? row.context.teamId : null,
+      teamApproved: teamApprovedOf(row),
       createdAt: row.createdAt,
       decidedAt: row.decidedAt,
       executedAt: row.executedAt,

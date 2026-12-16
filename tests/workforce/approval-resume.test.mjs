@@ -58,6 +58,8 @@ function inMemoryApprovalService() {
         status: 'pending',
         decidedBy: null,
         paramsSha256: typeof input.context?.paramsSha256 === 'string' ? input.context.paramsSha256 : null,
+        teamId: typeof input.context?.teamId === 'string' ? input.context.teamId : null,
+        teamApproved: false,
         executedAt: null,
       };
       rows.set(id, row);
@@ -77,6 +79,8 @@ function inMemoryApprovalService() {
       const row = rows.get(id);
       row.status = status;
       row.decidedBy = decidedBy;
+      // Issue 489: a team request is decided through the team route, which records the team decision.
+      row.teamApproved = status === 'approved' && row.teamId !== null;
     },
   };
 }
@@ -227,6 +231,8 @@ test('5. an approval cannot be used twice: a second resume is refused and the ha
     params: { ...PARAMS },
     // The run engine supplies autonomy from the team snapshot. A direct registry call must supply it too.
     actor: { ...WRITER, autonomy: 'auto' },
+    // The run engine also supplies the team; the approval is bound to it (issue 489).
+    teamId: 'team-1',
     approvalId,
   });
   assert.equal(replay.outcome, 'refused');

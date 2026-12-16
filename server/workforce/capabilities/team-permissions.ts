@@ -57,31 +57,62 @@ function ownValue(params: Record<string, unknown>, key: string): unknown {
   return descriptor !== undefined && Object.hasOwn(descriptor, 'value') ? descriptor.value : undefined;
 }
 
+const INVOICE_KEYS = ['invoiceId', 'invoice_id'] as const;
+const PAYMENT_KEYS = ['paymentId', 'payment_id'] as const;
+
 /**
- * The amount a call states, in whole cents, from its own amountCents or amount_cents. Null when neither is given or
- * the value is malformed. Used again at decision time on the stored request, so a resubmitted request is judged on
- * the amount it now carries.
+ * The amount used to pick the approver from the call alone, in whole cents. Null when no amount is given, when it is
+ * malformed, or when the call names an existing invoice or payment: then the stored record's amount governs, and only
+ * the decision route can read it (team-approval-decisions.ts), so from the call alone the owner decides.
  */
 export function teamAmountCents(params: unknown): number | null {
   return params !== null && typeof params === 'object' && !Array.isArray(params) ? amountOf(params as Record<string, unknown>) : null;
 }
 
 /**
- * A non-negative whole number of cents, or null when absent or malformed. When both keys are given they must agree;
- * two different amounts read as unknown, so the owner decides.
+ * The amount the call itself states: undefined when it states none, null when it is malformed, otherwise a
+ * non-negative whole number of cents. When both keys are given they must agree; two different amounts are malformed.
  */
-function amountOf(params: Record<string, unknown>): number | null {
-  let found: number | null = null;
-  let seen = false;
+export function teamDeclaredAmountCents(params: Record<string, unknown>): number | null | undefined {
+  let found: number | undefined;
   for (const key of AMOUNT_KEYS) {
     const value = ownValue(params, key);
     if (value === undefined) continue;
     if (typeof value !== 'number' || !Number.isSafeInteger(value) || value < 0) return null;
-    if (seen && value !== found) return null;
+    if (found !== undefined && value !== found) return null;
     found = value;
-    seen = true;
   }
   return found;
+}
+
+/**
+ * The invoice and payment a call names, each a string or null. Null overall when an id is not a non-empty string or
+ * the two spellings of one id disagree, so the owner decides.
+ */
+export function teamMoneyRecordIds(params: Record<string, unknown>): { invoiceId: string | null; paymentId: string | null } | null {
+  const pick = (keys: readonly string[]): string | null | false => {
+    let found: string | null = null;
+    for (const key of keys) {
+      const value = ownValue(params, key);
+      if (value === undefined) continue;
+      if (typeof value !== 'string' || value === '' || value.length > 64) return false;
+      if (found !== null && value !== found) return false;
+      found = value;
+    }
+    return found;
+  };
+  const invoiceId = pick(INVOICE_KEYS);
+  const paymentId = pick(PAYMENT_KEYS);
+  return invoiceId === false || paymentId === false ? null : { invoiceId, paymentId };
+}
+
+function namesMoneyRecord(params: Record<string, unknown>): boolean {
+  return [...INVOICE_KEYS, ...PAYMENT_KEYS].some((key) => ownValue(params, key) !== undefined);
+}
+
+function amountOf(params: Record<string, unknown>): number | null {
+  if (namesMoneyRecord(params)) return null;
+  return teamDeclaredAmountCents(params) ?? null;
 }
 
 /**
