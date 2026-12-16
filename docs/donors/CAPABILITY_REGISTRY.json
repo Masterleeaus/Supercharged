@@ -1634,8 +1634,8 @@
         "acceptance_issue": 882,
         "acceptance_comment": 7754244645,
         "blockers": [
-          "canonical job/invoice/receipt provenance and human action binding",
-          "registered/mounted workflow and CI",
+          "actual inbound care response and human action binding",
+          "native CI, mounted two-tenant PostgreSQL and browser proof",
           "existing release authorization"
         ],
         "verified_end_to_end": false,
@@ -1647,9 +1647,15 @@
           "server/modules/comms/suggest-reply.ts",
           "server/modules/business/job-completion-readiness.mjs",
           "server/modules/business/service-invoice-store.mjs",
-          "server/modules/inbox/receipt-service.ts"
+          "server/modules/inbox/receipt-service.ts",
+          "server/modules/business/customer-care-assessment.mjs",
+          "server/modules/business/job-visit-store.mjs",
+          "server/modules/business/invoice-lifecycle.mjs",
+          "server/routes/core/customer-care-routes.ts",
+          "server/routes.ts",
+          "client/src/pages/BusinessInvoicesPage.tsx"
         ],
-        "consumers": "Inbox message read API and complaint routing on branch; not grounded response or mounted UI",
+        "consumers": "Existing Inbox reported classification #936; verified job and recorded invoice receipt evidence via authenticated native API and invoice workspace #946, both on branch",
         "review_gate": "Actual outreach must wait during verified human takeover/contact restrictions; neutral eligibility is not send authority; resolve #720/#801 contract and test actual consumer.",
         "connected_intent_patch": {
           "pr": 936,
@@ -1658,7 +1664,16 @@
           "scope": "Existing Inbox read consumer and enquiry complaint route; reported-only, not verified facts",
           "tests": "3/3 Inbox adapted V8 and earlier runner probes; native suite pending"
         },
-        "parent_acceptance_comment": 7757219000
+        "parent_acceptance_comment": 7757419452,
+        "grounded_assessment": {
+          "pr": 946,
+          "head": "e37a656719f61be822819ffb97dc512b663247f5",
+          "contract": "customer-care-assessment.v1",
+          "state": "open PR; native registered route and actual UI consumer on branch; not deployed",
+          "tests": "8/8 exact retrieved JavaScript test bodies evaluated in V8 using explicit module bindings and assertion adapter; synthetic SQL results, static UI/route checks; native CI/PG/browser outstanding",
+          "parent": 801,
+          "acceptance_comment": 7757419452
+        }
       },
       "integration_package_id": "integration.customer-growth",
       "integration_package_issue": 801,
@@ -1708,7 +1723,7 @@
       "related_issues": [
         801
       ],
-      "status": "MERGED",
+      "status": "REVIEW",
       "selection": {
         "stage": "PROVISIONAL_A1",
         "priority": "low",
@@ -1745,9 +1760,9 @@
         "acceptance_issue": 882,
         "acceptance_comment": 7754244645,
         "blockers": [
-          "canonical completed-job association, neutral eligibility, consent/frequency",
-          "durable invitation receipt/approval and mounted UI",
-          "existing release authorization"
+          "verified contact and consent/hold/frequency/previous delivery",
+          "approval, semantic effect claim and durable provider receipt",
+          "native CI, mounted verification, existing release authorization"
         ],
         "verified_end_to_end": false,
         "activated": false,
@@ -1758,9 +1773,16 @@
           "server/workforce/smart-tasks/templates.ts",
           "server/workforce/smart-tasks/durable-claims.ts",
           "server/modules/comms/presend-gate.ts",
-          "server/workforce/runtime/action-journal-pg.ts"
+          "server/workforce/runtime/action-journal-pg.ts",
+          "server/modules/business/customer-care-assessment.mjs",
+          "server/modules/business/job-visit-store.mjs",
+          "server/modules/business/service-invoice-store.mjs",
+          "server/modules/business/invoice-lifecycle.mjs",
+          "server/routes/core/customer-care-routes.ts",
+          "server/routes.ts",
+          "client/src/pages/BusinessInvoicesPage.tsx"
         ],
-        "consumers": "Merged neutral role catalogue policy; actual eligibility calculation, approved invitation and durable delivery receipt not connected",
+        "consumers": "Merged neutral catalogue policy; objective completion assessment through canonical job evidence, authenticated API and invoice workspace #946 on branch; no actual invitation",
         "policy_patch": {
           "pr": 896,
           "head": "dd7fa804e0341d736fc4b1ea13be2687f0da246b",
@@ -1771,7 +1793,16 @@
           "merge_commit": "79ad696b3db69dee7c77caac9e07c3b70f84a54a"
         },
         "review_gate": "Actual outreach must wait during verified human takeover/contact restrictions; neutral eligibility is not send authority; resolve #720/#801 contract and test actual consumer.",
-        "parent_acceptance_comment": 7757219000
+        "parent_acceptance_comment": 7757419452,
+        "grounded_assessment": {
+          "pr": 946,
+          "head": "e37a656719f61be822819ffb97dc512b663247f5",
+          "contract": "customer-care-assessment.v1",
+          "state": "open PR; native registered route and actual UI consumer on branch; not deployed",
+          "tests": "8/8 exact retrieved JavaScript test bodies evaluated in V8 using explicit module bindings and assertion adapter; synthetic SQL results, static UI/route checks; native CI/PG/browser outstanding",
+          "parent": 801,
+          "acceptance_comment": 7757419452
+        }
       },
       "integration_package_id": "integration.customer-growth",
       "integration_package_issue": 801,
@@ -5376,12 +5407,14 @@
       "completion_boundary": 801,
       "reconciliation": {
         "own_slice": "IMP-f0de0367",
-        "issue_comment": 7757219000,
+        "issue_comment": 7757419452,
         "pr": 936,
         "head": "1d952bdb4294022199f3d1e17a489698a5c9f77d",
         "main_maturity": "PREPARED for three recovered capabilities; native policy/security corrections merged",
-        "branch_maturity": "IMPLEMENTED with partial consumer connections; not REGISTERED, VERIFIED or OPERATIONAL",
-        "remaining": "complete donor inventory and rights, booking production composition, grounded care and neutral review workflow, mounted integration acceptance"
+        "branch_maturity": "Native customer booking, enquiry, care assessment and invoice UI connections in open PRs #936/#946; partial module, not verified or operational",
+        "remaining": "complete donor inventory/rights, booking production composition, durable enquiry and care action, verified contact/approval/delivery for neutral review, mounted acceptance",
+        "care_pr": 946,
+        "care_head": "e37a656719f61be822819ffb97dc512b663247f5"
       }
     },
     {
