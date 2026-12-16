@@ -3838,10 +3838,10 @@
       "existing_supercharged": {
         "evidence": "Current tree inspected: canonical decision evidence, confidence, learning and signal modules; workforce runtime health and approvals. Related issues #364, #735. A2 establish exact gaps."
       },
-      "selected_canonical_implementation": null,
+      "selected_canonical_implementation": "Existing Risk pilot owns original scorer and parity; no second implementation. Native authorization remains final.",
       "assigned_agent": null,
       "exclusive_claim": null,
-      "issue": null,
+      "issue": 859,
       "related_issues": [
         364,
         735
@@ -3855,6 +3855,14 @@
         "pathway": "Original PHP only through verified governed runtime or independently justified native exception; #853/#856/#864 pending qualification. No direct execution.",
         "release_scope": "Post-MVP #473 GO; no expansion of MVP.",
         "next": "A2 compare native alternatives and exact contracts, licence, security, tests and dependency closure; prior A6 PHP support request applies."
+      },
+      "assessment": {
+        "stage": "A2_EXISTING_OWNER",
+        "readiness": "Existing Risk PHP pilot under #859; no separate implementation; frozen contract and approved runtime required",
+        "licence": "No source copying until rights verified",
+        "fabric": "Approved runtime pathway under existing pilot #859; not certified",
+        "date": "2026-12-16",
+        "evidence": "Prior original Risk smoke and scorer benchmark pass documented on #859; no repeat execution this pass"
       }
     },
     {
@@ -3924,10 +3932,10 @@
       "existing_supercharged": {
         "evidence": "Current tree inspected: canonical decision evidence, confidence, learning and signal modules; workforce runtime health and approvals. Related issues #735, #738. A2 establish exact gaps."
       },
-      "selected_canonical_implementation": null,
+      "selected_canonical_implementation": "Native strict advisory evidence quality validation; preserve native calibration and authority.",
       "assigned_agent": null,
       "exclusive_claim": null,
-      "issue": null,
+      "issue": 920,
       "related_issues": [
         735,
         738
@@ -3941,6 +3949,14 @@
         "pathway": "Original PHP only through verified governed runtime or independently justified native exception; #853/#856/#864 pending qualification. No direct execution.",
         "release_scope": "Post-MVP #473 GO; no expansion of MVP.",
         "next": "A2 compare native alternatives and exact contracts, licence, security, tests and dependency closure; prior A6 PHP support request applies."
+      },
+      "assessment": {
+        "stage": "A2_PREPARATION_READY",
+        "readiness": "isolated preparation only; #473 GO gates production activation",
+        "licence": "No source copying until rights verified",
+        "fabric": "Native exception; no verified applicable release",
+        "date": "2026-12-16",
+        "evidence": "Two original PHP test files passed with reviewed classes preloaded; three probes"
       }
     },
     {
@@ -3968,10 +3984,10 @@
       "existing_supercharged": {
         "evidence": "Current tree inspected: canonical decision evidence, confidence, learning and signal modules; workforce runtime health and approvals. Related issues #738, #737. A2 establish exact gaps."
       },
-      "selected_canonical_implementation": null,
+      "selected_canonical_implementation": "Deduplicated scoped drift diagnostic only; no automatic calibration mutation.",
       "assigned_agent": null,
       "exclusive_claim": null,
-      "issue": null,
+      "issue": 920,
       "related_issues": [
         738,
         737
@@ -3985,6 +4001,14 @@
         "pathway": "Original PHP only through verified governed runtime or independently justified native exception; #853/#856/#864 pending qualification. No direct execution.",
         "release_scope": "Post-MVP #473 GO; no expansion of MVP.",
         "next": "A2 compare native alternatives and exact contracts, licence, security, tests and dependency closure; prior A6 PHP support request applies."
+      },
+      "assessment": {
+        "stage": "A2_PREPARATION_READY",
+        "readiness": "isolated preparation only; #473 GO gates production activation",
+        "licence": "No source copying until rights verified",
+        "fabric": "Native exception; no verified applicable release",
+        "date": "2026-12-16",
+        "evidence": "Two original PHP test files passed with reviewed classes preloaded; three probes"
       }
     },
     {
@@ -4010,10 +4034,10 @@
       "existing_supercharged": {
         "evidence": "Current tree inspected: canonical decision evidence, confidence, learning and signal modules; workforce runtime health and approvals. Related issues #738, #860. A2 establish exact gaps."
       },
-      "selected_canonical_implementation": null,
+      "selected_canonical_implementation": "Descriptive lineage diversity only; no inferred independence or provider calls.",
       "assigned_agent": null,
       "exclusive_claim": null,
-      "issue": null,
+      "issue": 920,
       "related_issues": [
         738,
         860
@@ -4027,6 +4051,14 @@
         "pathway": "Original PHP only through verified governed runtime or independently justified native exception; #853/#856/#864 pending qualification. No direct execution.",
         "release_scope": "Post-MVP #473 GO; no expansion of MVP.",
         "next": "A2 compare native alternatives and exact contracts, licence, security, tests and dependency closure; prior A6 PHP support request applies."
+      },
+      "assessment": {
+        "stage": "A2_PREPARATION_READY",
+        "readiness": "isolated preparation only; #473 GO gates production activation",
+        "licence": "No source copying until rights verified",
+        "fabric": "Native exception; no verified applicable release",
+        "date": "2026-12-16",
+        "evidence": "Two original PHP test files passed with reviewed classes preloaded; three probes"
       }
     },
     {
@@ -4054,10 +4086,10 @@
       "existing_supercharged": {
         "evidence": "Current tree inspected: canonical decision evidence, confidence, learning and signal modules; workforce runtime health and approvals. Related issues #738, #196. A2 establish exact gaps."
       },
-      "selected_canonical_implementation": null,
+      "selected_canonical_implementation": "Scoped complete-window anomaly evidence; reuse native metrics and watch lifecycle.",
       "assigned_agent": null,
       "exclusive_claim": null,
-      "issue": null,
+      "issue": 921,
       "related_issues": [
         738,
         196
@@ -4071,6 +4103,14 @@
         "pathway": "Original PHP only through verified governed runtime or independently justified native exception; #853/#856/#864 pending qualification. No direct execution.",
         "release_scope": "Post-MVP #473 GO; no expansion of MVP.",
         "next": "A2 compare native alternatives and exact contracts, licence, security, tests and dependency closure; prior A6 PHP support request applies."
+      },
+      "assessment": {
+        "stage": "A2_PREPARATION_READY",
+        "readiness": "isolated preparation only; #473 GO gates production activation",
+        "licence": "No source copying until rights verified",
+        "fabric": "Native exception; no verified applicable release",
+        "date": "2026-12-16",
+        "evidence": "Actual two services and three DTOs reviewed; three PHP probes, original PHPUnit not run"
       }
     },
     {
@@ -4096,10 +4136,10 @@
       "existing_supercharged": {
         "evidence": "Current tree inspected: canonical decision evidence, confidence, learning and signal modules; workforce runtime health and approvals. Related issues #738, #724. A2 establish exact gaps."
       },
-      "selected_canonical_implementation": null,
+      "selected_canonical_implementation": "Severity-preserving advisory attention ordering; missing data unknown, not healthy.",
       "assigned_agent": null,
       "exclusive_claim": null,
-      "issue": null,
+      "issue": 921,
       "related_issues": [
         738,
         724
@@ -4113,6 +4153,14 @@
         "pathway": "Original PHP only through verified governed runtime or independently justified native exception; #853/#856/#864 pending qualification. No direct execution.",
         "release_scope": "Post-MVP #473 GO; no expansion of MVP.",
         "next": "A2 compare native alternatives and exact contracts, licence, security, tests and dependency closure; prior A6 PHP support request applies."
+      },
+      "assessment": {
+        "stage": "A2_PREPARATION_READY",
+        "readiness": "isolated preparation only; #473 GO gates production activation",
+        "licence": "No source copying until rights verified",
+        "fabric": "Native exception; no verified applicable release",
+        "date": "2026-12-16",
+        "evidence": "Actual two services and three DTOs reviewed; three PHP probes, original PHPUnit not run"
       }
     },
     {
@@ -4141,10 +4189,10 @@
       "existing_supercharged": {
         "evidence": "Current tree inspected: canonical decision evidence, confidence, learning and signal modules; workforce runtime health and approvals. Related issues #738. A2 establish exact gaps."
       },
-      "selected_canonical_implementation": null,
+      "selected_canonical_implementation": "Verified scoped outcome measurement, dedupe and attribution limits; reuse Step25 learning owner.",
       "assigned_agent": null,
       "exclusive_claim": null,
-      "issue": null,
+      "issue": 922,
       "related_issues": [
         738
       ],
@@ -4157,6 +4205,14 @@
         "pathway": "Original PHP only through verified governed runtime or independently justified native exception; #853/#856/#864 pending qualification. No direct execution.",
         "release_scope": "Post-MVP #473 GO; no expansion of MVP.",
         "next": "A2 compare native alternatives and exact contracts, licence, security, tests and dependency closure; prior A6 PHP support request applies."
+      },
+      "assessment": {
+        "stage": "A2_PREPARATION_READY",
+        "readiness": "isolated preparation only; #473 GO gates production activation",
+        "licence": "No source copying until rights verified",
+        "fabric": "Native exception; no verified applicable release",
+        "date": "2026-12-16",
+        "evidence": "Original PHP contract test passed; two unsafe behavior probes"
       }
     },
     {
