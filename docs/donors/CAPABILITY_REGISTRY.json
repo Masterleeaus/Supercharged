@@ -1226,13 +1226,13 @@
         "claimed_at_utc": "2026-12-16T00:15:38.162Z",
         "expires_at_utc": "2026-12-16T03:15:38.162Z",
         "pr": 897,
-        "head_sha": "354cc662e1f99c8d82cf56e49e563d7811a78f72"
+        "head_sha": "8badb7d60b80c051843497f26cac1d80c2fcd579"
       },
       "issue": 684,
       "related_issues": [
         684
       ],
-      "status": "IMPLEMENTING",
+      "status": "REVIEW",
       "selection": {
         "stage": "PROVISIONAL_A1",
         "priority": "high",
@@ -1255,17 +1255,17 @@
         "scope": "Existing MVP connected flow; full browser/staging acceptance unverified. Extend canonical replay integrity; no new finance writer or post-MVP activation."
       },
       "implementation_evidence": {
-        "scope": "Native existing MVP payment replay integrity repair, already connected store; candidate on PR not merged",
+        "scope": "Native connected MVP receipt-integrity candidate: server replay lower bound plus browser confirmation against exact submitted payment and immutable invoice facts",
         "pr": 897,
-        "head_sha": "354cc662e1f99c8d82cf56e49e563d7811a78f72",
+        "head_sha": "8badb7d60b80c051843497f26cac1d80c2fcd579",
         "repair_state": "IMPLEMENTED",
-        "tests": "Node 22.16.0: baseline 6/12, fixed 12/12 actual production store with transaction double; unchanged exact main invoice lifecycle suite 8/8; total 20/20",
-        "production_path": "server/modules/business/invoice-lifecycle.mjs",
-        "consumer": "recordServicePayment in service-invoice-store.mjs, existing POST /api/desk/business/invoices/:invoiceId/payments",
+        "tests": "Earlier server Node 22.16.0 20/20 at unchanged server blobs. This pass exact retrieved receipt/invoiceBalance bodies with TS annotations erased in isolated V8: baseline 7/16, fixed 16/16; exact retrieved journal functions 6/6 assertions with in-memory storage, not full module/browser. Added actual module regressions; repository CI pending.",
+        "production_path": "server/modules/business/invoice-lifecycle.mjs; client/src/lib/business-invoice-form.ts",
+        "consumer": "recordServicePayment and existing BusinessInvoicesPage.tsx payment submission; existing durable journal and API",
         "licence": "Independently authored native guard from #877 behavioral evidence; no donor copying",
         "fabric": "Native existing service repair; no released applicable Fabric tool",
         "activation": "Candidate not merged; no deployment",
-        "remaining": "Exact-head repository CI, independent review, PostgreSQL and mounted browser/staging acceptance. Matched receipt lower bound only; no full ledger or external payment verification."
+        "remaining": "Fresh exact-head full CI and independent review; browser/PostgreSQL/staging acceptance. Exact-key replay without invoice remains supported and relies on server receipt guard. No full ledger reconciliation or external confirmation."
       }
     },
     {
