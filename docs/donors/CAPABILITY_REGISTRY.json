@@ -5254,13 +5254,14 @@
       "existing_supercharged": {
         "evidence": "Current tree contains canonical model provider, workforce recovery, approval authority, audit chain and retention. Related issues #738, #855; exact gap A2 to establish."
       },
-      "selected_canonical_implementation": null,
+      "selected_canonical_implementation": "Scoped verified correction proposals; native command/approval authority and exact revision, no snapshot overwrite.",
       "assigned_agent": null,
       "exclusive_claim": null,
-      "issue": null,
+      "issue": 932,
       "related_issues": [
         738,
-        855
+        855,
+        932
       ],
       "status": "DISCOVERED",
       "lifecycle_state": "DISCOVERED",
@@ -5274,7 +5275,14 @@
         "delivery_unit": "product_package"
       },
       "integration_package_id": "integration.rewind",
-      "integration_package_issue": 932
+      "integration_package_issue": 932,
+      "assessment": {
+        "stage": "A2_PRODUCT_ASSESSED_PARTIAL",
+        "date": "2026-12-16",
+        "readiness": "Whole-package delivery under #932; detailed source, rights and production integration outstanding",
+        "evidence": "276 files, 44 declared capabilities, 6 original standalone verifiers executed, six adverse isolated probes and native comparison documented in #932",
+        "licence": "Unverified"
+      }
     },
     {
       "id": "events.audit.trace-integrity",
@@ -5298,13 +5306,14 @@
       "existing_supercharged": {
         "evidence": "Current tree contains canonical model provider, workforce recovery, approval authority, audit chain and retention. Related issues #196, #738; exact gap A2 to establish."
       },
-      "selected_canonical_implementation": null,
+      "selected_canonical_implementation": "Versioned verification of native audit/event stream with tenant and trusted anchors; distinguish valid prefix from completeness.",
       "assigned_agent": null,
       "exclusive_claim": null,
-      "issue": null,
+      "issue": 932,
       "related_issues": [
         196,
-        738
+        738,
+        932
       ],
       "status": "DISCOVERED",
       "lifecycle_state": "DISCOVERED",
@@ -5318,7 +5327,14 @@
         "delivery_unit": "product_package"
       },
       "integration_package_id": "integration.rewind",
-      "integration_package_issue": 932
+      "integration_package_issue": 932,
+      "assessment": {
+        "stage": "A2_PRODUCT_ASSESSED_PARTIAL",
+        "date": "2026-12-16",
+        "readiness": "Whole-package delivery under #932; detailed source, rights and production integration outstanding",
+        "evidence": "276 files, 44 declared capabilities, 6 original standalone verifiers executed, six adverse isolated probes and native comparison documented in #932",
+        "licence": "Unverified"
+      }
     },
     {
       "id": "events.audit.snapshot-difference",
@@ -5342,13 +5358,14 @@
       "existing_supercharged": {
         "evidence": "Current tree contains canonical model provider, workforce recovery, approval authority, audit chain and retention. Related issues #738, #855; exact gap A2 to establish."
       },
-      "selected_canonical_implementation": null,
+      "selected_canonical_implementation": "Read-only authorized historical projection and domain-schema risk classification, bounded comparisons.",
       "assigned_agent": null,
       "exclusive_claim": null,
-      "issue": null,
+      "issue": 932,
       "related_issues": [
         738,
-        855
+        855,
+        932
       ],
       "status": "DISCOVERED",
       "lifecycle_state": "DISCOVERED",
@@ -5362,7 +5379,14 @@
         "delivery_unit": "product_package"
       },
       "integration_package_id": "integration.rewind",
-      "integration_package_issue": 932
+      "integration_package_issue": 932,
+      "assessment": {
+        "stage": "A2_PRODUCT_ASSESSED_PARTIAL",
+        "date": "2026-12-16",
+        "readiness": "Whole-package delivery under #932; detailed source, rights and production integration outstanding",
+        "evidence": "276 files, 44 declared capabilities, 6 original standalone verifiers executed, six adverse isolated probes and native comparison documented in #932",
+        "licence": "Unverified"
+      }
     },
     {
       "id": "events.audit.retention-classification",
@@ -5386,13 +5410,14 @@
       "existing_supercharged": {
         "evidence": "Current tree contains canonical model provider, workforce recovery, approval authority, audit chain and retention. Related issues #738, #802; exact gap A2 to establish."
       },
-      "selected_canonical_implementation": null,
+      "selected_canonical_implementation": "Existing canonical retention authority with strict policy/hold/dependency checks, dry-run and purge receipts.",
       "assigned_agent": null,
       "exclusive_claim": null,
-      "issue": null,
+      "issue": 932,
       "related_issues": [
         738,
-        802
+        802,
+        932
       ],
       "status": "DISCOVERED",
       "lifecycle_state": "DISCOVERED",
@@ -5406,7 +5431,14 @@
         "delivery_unit": "product_package"
       },
       "integration_package_id": "integration.rewind",
-      "integration_package_issue": 932
+      "integration_package_issue": 932,
+      "assessment": {
+        "stage": "A2_PRODUCT_ASSESSED_PARTIAL",
+        "date": "2026-12-16",
+        "readiness": "Whole-package delivery under #932; detailed source, rights and production integration outstanding",
+        "evidence": "276 files, 44 declared capabilities, 6 original standalone verifiers executed, six adverse isolated probes and native comparison documented in #932",
+        "licence": "Unverified"
+      }
     }
   ],
   "integration_packages": [
@@ -6109,11 +6141,33 @@
       "source_archives": [
         "Titan Rewind Master v1.0.9.zip"
       ],
-      "existing_issue_refs": [],
+      "existing_issue_refs": [
+        196,
+        921,
+        931,
+        922,
+        855,
+        364,
+        738,
+        802
+      ],
       "status": "PRODUCT_ASSESSMENT_REQUIRED",
       "acceptance": "Inventory complete donor product, map all modules/routes/UI/jobs/tests and dependencies; preserve original functionality via native module or governed adapter; compare existing implementation, document exclusions, connect real canonical workflow and verify end-to-end. Prepared reference is not completed integration.",
       "release_gate": 473,
-      "fabric_dependency": 864
+      "fabric_dependency": 864,
+      "reconciliation": {
+        "a2_full_product": {
+          "date": "2026-12-16",
+          "issue": 932,
+          "assessment": "Whole archive filename inventory, selected source review, direct probes and canonical host comparison; detailed dependency and rights review outstanding",
+          "source_files": 276,
+          "declared_capabilities": 44,
+          "original_tests": "1/6 original standalone files passed; five fail solely on stale expected version 1.0.6; remaining 34 files unexecuted. Large trace 6/6 checks, 100000 synthetic events",
+          "production_evidence": "Native audit-chain, recovery, retention and inbox outbox paths inspected; dedicated mounted Rewind not verified",
+          "remaining": "Verified trace scope/completeness, historical comparison, isolated replay, signed evidence, governed recovery, retention/hold and mounted integration; rights and dependency closure",
+          "package_operational": false
+        }
+      }
     },
     {
       "id": "integration.decision-interaction",
