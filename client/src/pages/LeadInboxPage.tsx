@@ -7,7 +7,9 @@
  */
 import { useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { queryClient } from "@/lib/queryClient";
+import { apiRequest, queryClient } from "@/lib/queryClient";
+import { AuthStorage } from "@/lib/auth-storage";
+import { checkedWorkspaceAuthorization, workspaceActorId } from "@/lib/workspace-company-request";
 import {
   bridgeErrorText,
   bridgesQueryKey,
@@ -18,6 +20,9 @@ import {
   leadSourceText,
   removeBridge,
   type CreatedBridge,
+  recordLeadDecision,
+  type InboxLead,
+  type LeadDecision,
 } from "@/lib/lead-inbox-api";
 import { useToast } from "@/hooks/use-toast";
 import { Button } from "@/components/ui/button";
@@ -44,8 +49,46 @@ function NotSetUp() {
   );
 }
 
-function LeadsCard() {
-  const leads = useQuery({ queryKey: leadInboxQueryKey, queryFn: getLeadInbox, retry: false });
+function LeadProgression({ lead, actorId }: { lead: InboxLead; actorId: string }) {
+  const { toast } = useToast();
+  const [reason, setReason] = useState("");
+  const [pending, setPending] = useState<{operationId: string; expectedRevision: number; target: LeadDecision; reason: string} | null>(null);
+  const labels = { discovered: "New enquiry", qualified: "Qualified", decline: "Declined", escalation: "Referred for human review" };
+  const change = useMutation({
+    mutationFn: (command: NonNullable<typeof pending>) => recordLeadDecision(lead, actorId, command),
+    retry: false,
+    onSuccess: async () => {
+      setReason(""); setPending(null);
+      await queryClient.invalidateQueries({queryKey: [...leadInboxQueryKey, lead.companyId, actorId]});
+      try { checkedWorkspaceAuthorization(AuthStorage.getAuthHeader(), lead.companyId ?? "", actorId); toast({title: "Decision recorded"}); } catch { /* Old workspace must not display a receipt. */ }
+    },
+    onError: () => toast({title: "Decision not confirmed", description: "Retry the same decision or reload the enquiry before making a new one.", variant: "destructive"}),
+  });
+  if (!lead.lifecycleState || !Number.isInteger(lead.lifecycleRevision) || !lead.companyId) return null;
+  const state = lead.lifecycleState;
+  const terminal = state === "decline" || state === "escalation";
+  const submit = (target: LeadDecision) => {
+    if (pending || change.isPending || !reason.trim()) return;
+    const command = {operationId: crypto.randomUUID(), expectedRevision: lead.lifecycleRevision!, target, reason: reason.trim()};
+    setPending(command);
+    change.mutate(command);
+  };
+  return <div className="mt-2 space-y-2 rounded-md border p-3">
+    <p className="text-sm font-medium">Lead status: {labels[state]}</p>
+    {!terminal && <><Label className="grid gap-1">Decision evidence (required)<Input value={reason} maxLength={1000} onChange={e => setReason(e.target.value)} disabled={!!pending || change.isPending} /></Label>
+    <div className="flex flex-wrap gap-2">
+      {state === "discovered" && <Button size="sm" variant="outline" disabled={!!pending || change.isPending || !reason.trim()} onClick={() => submit("qualified")}>Qualify</Button>}
+      <Button size="sm" variant="outline" disabled={!!pending || change.isPending || !reason.trim()} onClick={() => submit("decline")}>Record decline</Button>
+      <Button size="sm" variant="outline" disabled={!!pending || change.isPending || !reason.trim()} onClick={() => submit("escalation")}>Refer for review</Button>
+    </div></>}
+    {pending && change.isError && <div className="flex gap-2"><Button size="sm" onClick={() => change.mutate(pending)} disabled={change.isPending}>Retry same decision</Button><Button variant="outline" size="sm" onClick={async () => { await queryClient.invalidateQueries({queryKey: [...leadInboxQueryKey, lead.companyId, actorId]}); setPending(null); change.reset(); }}>Reload status</Button></div>}
+    <p className="text-xs text-muted-foreground">Internal decision only; not a marketing opt-in, booking or send approval.</p>
+  </div>;
+}
+
+type CompanyList = { activeCompanyId: string | null; companies: Array<{ id: string; role: string | null }> };
+function LeadsCard({companyId, actorId}: {companyId: string; actorId: string}) {
+  const leads = useQuery({ queryKey: [...leadInboxQueryKey, companyId, actorId], queryFn: () => getLeadInbox(companyId, actorId), retry: false, staleTime: 0, gcTime: 0 });
   if (leads.isLoading) return <Skeleton className="h-40 w-full" />;
   if (leads.isError) return <NotSetUp />;
   const rows = leads.data ?? [];
@@ -66,6 +109,7 @@ function LeadsCard() {
               </div>
               <div className="text-sm text-muted-foreground">{[lead.email, lead.phone].filter(Boolean).join(" · ")}</div>
               {lead.message ? <p className="text-sm whitespace-pre-wrap">{lead.message}</p> : null}
+              <LeadProgression key={actorId + ":" + lead.id + ":" + lead.lifecycleRevision} lead={lead} actorId={actorId} />
             </li>
           ))}
         </ul>
@@ -207,13 +251,20 @@ function bridgeEventsText(events: string[]): string {
 }
 
 export default function LeadInboxPage() {
+  const companies = useQuery({ queryKey: ["/api/auth/companies"], queryFn: async () => (await (await apiRequest("GET", "/api/auth/companies")).json()) as CompanyList, retry: false, refetchOnMount: "always" });
+  if (companies.isPending || companies.isFetching) return <Skeleton className="h-40 w-full" />;
+  const active = companies.data?.companies.find(c => c.id === companies.data?.activeCompanyId);
+  if (companies.isError || !active || !["owner","admin"].includes(active.role ?? "")) return <Alert><AlertTitle>Company administrator required</AlertTitle><AlertDescription>Select an active company you manage.</AlertDescription></Alert>;
+  let actorId: string;
+  try { actorId = workspaceActorId(AuthStorage.getAuthHeader(), active.id); }
+  catch { return <Alert><AlertTitle>Session changed</AlertTitle><AlertDescription>Reload the lead inbox before continuing.</AlertDescription></Alert>; }
   return (
     <div className="max-w-2xl mx-auto p-4 space-y-4" data-testid="page-lead-inbox">
       <div>
         <h1 className="text-2xl font-semibold">Lead inbox</h1>
         <p className="text-sm text-muted-foreground">Every enquiry in one place, whichever way it came in.</p>
       </div>
-      <LeadsCard />
+      <LeadsCard key={active.id + ":" + actorId} companyId={active.id} actorId={actorId} />
       <BridgesCard />
     </div>
   );
