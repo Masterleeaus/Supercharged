@@ -9,7 +9,7 @@ test("due date must be valid and future",()=>{assert.deepEqual(duePayload(""),{d
 test("invoice lifecycle hints refuse paid or invalid balances",()=>{assert.equal(invoiceBalance(invoice),11000);assert.deepEqual(invoiceActions({...invoice,status:"draft"},0),["issue","void"]);assert.deepEqual(invoiceActions({...invoice,status:"paid",paidCents:11000},0),[]);assert.deepEqual(invoiceActions({...invoice,dueAt:"2025-01-01"},Date.parse("2026-01-01")),["mark_overdue","void"]);assert.throws(()=>invoiceBalance({...invoice,paidCents:12000}));assert.equal(canRecordPayment({...invoice,status:"void"}),false);assert.throws(()=>invoiceBalance({...invoice,status:"partial",paidCents:0}));});
 test("payments use integer cents, strict method, remaining balance and immutable key",()=>{const p=paymentPayload(invoice,"12.34","payid","retry_1");assert.deepEqual(p,{amountCents:1234,currency:"AUD",method:"payid",idempotencyKey:"retry_1"});assert.ok(Object.isFrozen(p));for(const amount of ["0","-1","1e2","1.234","110.01"])assert.throws(()=>paymentPayload(invoice,amount,"cash","a"));assert.throws(()=>paymentPayload(invoice,"1","unknown","a"));});
 test("uncertain payment preserves exact retry even if invoice balance changes",()=>{const p=paymentPayload(invoice,"110","cash","same-key");assert.deepEqual(pendingPayment(JSON.stringify(p),"AUD"),p);assert.throws(()=>pendingPayment(JSON.stringify(p),"USD"));assert.throws(()=>pendingPayment("{}", "AUD"));assert.notEqual(paymentStorageKey(co,id),paymentStorageKey(id,id));});
-test("receipt confirms creation or exact replay, not a foreign invoice",()=>{assert.equal(paymentReceipt({created:false,paymentId:q},invoice),q);assert.equal(paymentReceipt({created:true,paymentId:q,invoice:{...invoice,status:"paid",paidCents:11000}},invoice),q);assert.throws(()=>paymentReceipt({created:true,paymentId:q},invoice));assert.throws(()=>paymentReceipt({created:true,paymentId:q,invoice:{...invoice,companyId:id}},invoice));});
+test("receipt confirms creation or exact replay, not a foreign invoice",()=>{const payment=paymentPayload(invoice,"110","cash","receipt");assert.equal(paymentReceipt({created:false,paymentId:q},invoice,payment),q);assert.equal(paymentReceipt({created:true,paymentId:q,invoice:{...invoice,status:"paid",paidCents:11000}},invoice,payment),q);assert.throws(()=>paymentReceipt({created:true,paymentId:q},invoice,payment));assert.throws(()=>paymentReceipt({created:true,paymentId:q,invoice:{...invoice,companyId:id}},invoice,payment));});
 
 test("bounded invoice pages and exact reference retrieval",()=>{
  assert.equal(invoiceListPath(100),"/api/desk/business/invoices?limit=50&offset=100");
@@ -95,4 +95,32 @@ test("storage errors refuse writes and stale balances require refreshed user rev
  assert.equal(requireFreshPaymentInvoice(invoice,invoice),invoice);
  assert.throws(()=>requireFreshPaymentInvoice(invoice,{...invoice,status:"partial",paidCents:1000}),/Invoice changed/);
  assert.throws(()=>requireFreshPaymentInvoice(invoice,{...invoice,companyId:job}));
+});
+
+test("receipt confirmation binds submitted amount and immutable invoice facts",()=>{
+ const before={...invoice,status:"partial",paidCents:2000},p=paymentPayload(before,"10","cash","stable-key");
+ const row={...before,paidCents:3000};
+ const response=(changes={},created=true)=>({created,paymentId:q,invoice:{...row,...changes}});
+ assert.equal(paymentReceipt(response(),before,p),q);
+ assert.equal(paymentReceipt(response({paidCents:4000}),before,p),q);
+ assert.equal(paymentReceipt(response({paidCents:11000,status:"paid"}),before,p),q);
+ assert.equal(paymentReceipt({created:false,paymentId:q},before,p),q);
+ for(const changes of [{paidCents:2000},{paidCents:2999},{paidCents:1000},{currency:"USD"},{subtotalCents:11000,totalCents:12000},{clientId:job},{quoteId:job},{workOrderId:q},{companyId:id},{id:q}])
+  assert.throws(()=>paymentReceipt(response(changes),before,p),/not confirmed/);
+ assert.throws(()=>paymentReceipt(response({paidCents:1000},false),before,p),/not confirmed/);
+ assert.throws(()=>paymentReceipt(response(),before,{...p,currency:"USD"}),/not confirmed/);
+});
+test("contradictory created receipt preserves durable retry; valid exact-key replay clears it",async()=>{
+ const durable=memoryStore(),legacy=memoryStore(),p=paymentPayload(invoice,"10","cash","stable-key");
+ let sent=0;
+ const create=async()=>p;
+ await assert.rejects(executePaymentAttempt(invoice,actor,null,durable,legacy,create,async payment=>{
+  sent++;return paymentReceipt({created:true,paymentId:q,invoice},invoice,payment);
+ }),/not confirmed/);
+ assert.deepEqual(readPaymentJournal(invoice,actor,durable,legacy),p);
+ const result=await executePaymentAttempt(invoice,actor,p,durable,legacy,async()=>{throw Error("must not create a new key");},async payment=>{
+  sent++;assert.deepEqual(payment,p);return paymentReceipt({created:false,paymentId:q},invoice,payment);
+ });
+ assert.equal(result.receiptId,q);assert.equal(sent,2);
+ assert.equal(readPaymentJournal(invoice,actor,durable,legacy),null);
 });
