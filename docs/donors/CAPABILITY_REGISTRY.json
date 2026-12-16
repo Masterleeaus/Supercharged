@@ -690,7 +690,10 @@
         "activated": false,
         "correction_pr": 895,
         "correction_head": "cd6be2f652524278fef87271128e5e6e7a109169",
-        "correction_tests": "Reproduced earlier retry on exact merged blobs; Node 22.16.0 10/10 corrected, 10k 43.58ms; both remote blobs match local. Independent review/CI pending."
+        "correction_tests": "Reproduced earlier retry on exact merged blobs; Node 22.16.0 10/10 corrected, 10k 43.58ms; both remote blobs match local. Independent review/CI pending.",
+        "canonical_destination": "server/engines/interaction/offline/{types,command-outbox,sync-client,indexeddb-store}.ts; server/workforce/runtime/{action-journal-pg,unknown-outcomes}.ts; #196/#352/#794",
+        "retrospective_acceptance_plan": "https://github.com/Masterleeaus/Supercharged/issues/794#issuecomment-7754250123",
+        "consolidation": "Actual main outbox/sync/crypto exact blobs executed, synthetic memory store and fetch: 3/3 gap reproductions (uncertain requeue, receiptless success, stranded syncing); no mounted verification; #893/#894 consolidation"
       }
     },
     {
@@ -1659,7 +1662,10 @@
         "canonical_owner": "#631/#724; server/workforce/courses existing learning owner; #706/#871 dispatch hard constraint consumer",
         "consumer": "future dispatch eligibility and renewal Smart Task, neither connected",
         "blocker": "#473 GO; canonical credential/assessor/expiry/revocation storage, authorization and fresh assignment recheck; two-company mounted dispatch/renewal E2E",
-        "activated": false
+        "activated": false,
+        "canonical_destination": "server/workforce/courses/{progression,store}; server/modules/business/{job-lifecycle,job-visit-store}.mjs; #631/#706/#724",
+        "retrospective_acceptance_plan": "https://github.com/Masterleeaus/Supercharged/issues/883#issuecomment-7754252405",
+        "consolidation": "Consolidate with #871 dispatch; course progress not credential; verified expiry/revocation evidence and mounted authorization outstanding"
       }
     },
     {
@@ -2027,7 +2033,10 @@
         "canonical_owner": "#792/#629/#684; server/modules/business/quote-create-store.mjs and service-invoice-store.mjs existing canonical records; proposed domain read projection only",
         "consumer": "future canonical job finance read via existing job workspace/Finance Administration, not connected",
         "blocker": "#473 GO; approved option/version and cost/variation evidence #631/#724/#797; compare #859 margin pilot; tenant-authorized read and mounted job finance E2E",
-        "activated": false
+        "activated": false,
+        "canonical_destination": "server/modules/business/{quote-create-store,quote-job-store,job-lifecycle,invoice-lifecycle,service-invoice-store}.mjs",
+        "retrospective_acceptance_plan": "https://github.com/Masterleeaus/Supercharged/issues/878#issuecomment-7754251536",
+        "consolidation": "Consolidate canonical receipt and pricing contracts with #876/#877 and #859; existing Finance Administration/job workspace planned only"
       }
     },
     {
