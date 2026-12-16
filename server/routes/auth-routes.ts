@@ -85,7 +85,10 @@ export function createAuthRoutes(ctx: RouteContext): Router {
 
       logger.info(`[AUTH OTP DEBUG] OTP code generated for ${email}`, undefined, 'Auth');
 
-      await emailService.sendOTPEmail(email, otpCode, name, otpExpiryMinutes);
+      const delivery = await emailService.sendOTPEmail(email, otpCode, name, otpExpiryMinutes);
+      if (!delivery.success) {
+        return res.status(503).json({ error: "Could not send the verification code. Please try again." });
+      }
 
       logger.info(`Sent verification code to ${email}`, undefined, 'Auth');
       
