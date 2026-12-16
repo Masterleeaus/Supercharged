@@ -2956,10 +2956,10 @@
       "existing_supercharged": {
         "evidence": "Related issue #794; existing interaction offline modules and chatbot PWA present, precise gap A2 to establish."
       },
-      "selected_canonical_implementation": null,
+      "selected_canonical_implementation": "Consolidated permission-safe device capability projection; no implicit media/location/share.",
       "assigned_agent": null,
       "exclusive_claim": null,
-      "issue": null,
+      "issue": 899,
       "related_issues": [
         794
       ],
@@ -2971,6 +2971,14 @@
         "pathway": "Potential native exception; no verified Fabric release. A2 confirm.",
         "release_scope": "Post-MVP additions only",
         "next": "A2 compare current host, validate licence, exact scope, security and tests."
+      },
+      "assessment": {
+        "stage": "A2_PREPARATION_READY",
+        "readiness": "isolated preparation only; #473 GO gates production activation",
+        "licence": "No donor copying until rights verified",
+        "fabric": "Native exception; no applicable verified release",
+        "date": "2026-12-16",
+        "evidence": "Actual device and readiness source reviewed; synthetic DB failure probe reproduced"
       }
     },
     {
@@ -3000,10 +3008,10 @@
       "existing_supercharged": {
         "evidence": "Related issue #794; existing interaction offline modules and chatbot PWA present, precise gap A2 to establish."
       },
-      "selected_canonical_implementation": null,
+      "selected_canonical_implementation": "Strict server-authorized manifest and quota reference, no duplicate vault/store.",
       "assigned_agent": null,
       "exclusive_claim": null,
-      "issue": null,
+      "issue": 898,
       "related_issues": [
         794
       ],
@@ -3015,6 +3023,14 @@
         "pathway": "Potential native exception; no verified Fabric release. A2 confirm.",
         "release_scope": "Post-MVP additions only",
         "next": "A2 compare current host, validate licence, exact scope, security and tests."
+      },
+      "assessment": {
+        "stage": "A2_PREPARATION_READY",
+        "readiness": "isolated preparation only; #473 GO gates production activation",
+        "licence": "No donor copying until rights verified",
+        "fabric": "Native exception; no applicable verified release",
+        "date": "2026-12-16",
+        "evidence": "Actual source and archive hashes verified; synthetic foreign-record and force/expiry probes reproduced"
       }
     },
     {
@@ -3044,10 +3060,10 @@
       "existing_supercharged": {
         "evidence": "Related issue #794; existing interaction offline modules and chatbot PWA present, precise gap A2 to establish."
       },
-      "selected_canonical_implementation": null,
+      "selected_canonical_implementation": "Same package, scoped degraded readiness diagnostics.",
       "assigned_agent": null,
       "exclusive_claim": null,
-      "issue": null,
+      "issue": 899,
       "related_issues": [
         794
       ],
@@ -3059,6 +3075,14 @@
         "pathway": "Potential native exception; no verified Fabric release. A2 confirm.",
         "release_scope": "Post-MVP additions only",
         "next": "A2 compare current host, validate licence, exact scope, security and tests."
+      },
+      "assessment": {
+        "stage": "A2_PREPARATION_READY",
+        "readiness": "isolated preparation only; #473 GO gates production activation",
+        "licence": "No donor copying until rights verified",
+        "fabric": "Native exception; no applicable verified release",
+        "date": "2026-12-16",
+        "evidence": "Actual device and readiness source reviewed; synthetic DB failure probe reproduced"
       }
     },
     {
@@ -3214,10 +3238,10 @@
       "existing_supercharged": {
         "evidence": "Existing related issue #790; functional gap and scope to be verified by A2."
       },
-      "selected_canonical_implementation": null,
+      "selected_canonical_implementation": "Single-use install prompt lifecycle; preserve existing shell, real installation unverified.",
       "assigned_agent": null,
       "exclusive_claim": null,
-      "issue": null,
+      "issue": 900,
       "related_issues": [
         790
       ],
@@ -3229,6 +3253,14 @@
         "pathway": "Potential native exception; Fabric catalogue not certified. A2 must justify and confirm rights.",
         "release_scope": "Optional additions post-MVP; existing MVP gap only if independently established.",
         "next": "A2 compare existing code, consolidate dependencies, validate licence and tests."
+      },
+      "assessment": {
+        "stage": "A2_PREPARATION_READY",
+        "readiness": "isolated preparation only; #473 GO gates production activation",
+        "licence": "No donor copying until rights verified",
+        "fabric": "Native exception; no applicable verified release",
+        "date": "2026-12-16",
+        "evidence": "Actual source hash verified; synthetic once-only install prompt test passed"
       }
     },
     {
