@@ -124,6 +124,8 @@ export interface BookingServiceDeps {
   /** Defaults to the CHATBOT_BOOKINGS_ENABLED flag. Tests pass it explicitly. */
   enabled?: boolean;
   events?: BookingEventSink;
+  /** Transactional callers may defer the existing bridge until their outer commit. */
+  bridgeEvent?: typeof emitBridgeEvent;
   /**
    * Records that a customer who books and gives an email may get email about that booking (#553). The pre-send gate
    * reads these records. A failure is logged by the caller's recorder and never fails the booking.
@@ -448,7 +450,7 @@ export function createBookingService(deps: BookingServiceDeps): BookingService {
       return result.record;
     });
     // Zapier, Make and n8n bridges that asked for booking.created get it signed (#359). Never blocks the booking.
-    if (!done.replayed) emitBridgeEvent(scope, "booking.created", bookingEventData(done.record));
+    if (!done.replayed) (deps.bridgeEvent ?? emitBridgeEvent)(scope, "booking.created", bookingEventData(done.record));
     return done;
   };
 

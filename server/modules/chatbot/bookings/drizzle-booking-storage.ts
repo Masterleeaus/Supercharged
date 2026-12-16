@@ -92,7 +92,7 @@ type BookingTx = Parameters<Parameters<BookingDb["transaction"]>[0]>[0];
 type Executor = BookingDb | BookingTx;
 
 export interface DrizzleBookingStorageOptions {
-  db: BookingDb;
+  db: Executor;
   /** Defaults to a box that reads CHATBOT_SECRET_KEY from process.env on first use. Tests pass their own. */
   secretBox?: SecretBox;
   now?: () => Date;
