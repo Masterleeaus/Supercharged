@@ -13,6 +13,7 @@ export const SMART_TASK_ACTIONS: Readonly<Record<string, ActionSpec>> = Object.f
   'reports.daily_metrics': { risk: 'read', owner: 'platform', description: 'Read yesterday\'s structured business metrics.' },
   'enquiries.find_duplicate': { risk: 'read', owner: 'platform', description: 'Look for an open enquiry from the same contact.' },
   'competencies.expiring': { risk: 'read', owner: 'workforce-capability', description: 'Ask the training module for verified credentials that expire soon.' },
+  'jobs.completion_review': { risk: 'write', owner: 'business-management', description: 'Review recorded job completion and create deduplicated internal review tasks only.' },
   'invoices.overdue_summary': { risk: 'read', owner: 'business-management', description: 'Ask the business management module for overdue invoice counts and totals.' },
   'messages.send': { risk: 'approval', owner: 'platform', description: 'Send a customer message through the consent gate.' },
   'reminders.schedule': { risk: 'approval', owner: 'platform', description: 'Schedule a customer reminder through the consent gate.' },

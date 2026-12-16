@@ -57,7 +57,7 @@ const enquiry = (message, ref = 'msg-1') => ({ kind: 'event', ref, facts: { mess
 // ---------- schema ----------
 
 test('every built-in template is a valid Smart Task', () => {
-  assert.equal(SMART_TASK_TEMPLATES.length, 6);
+  assert.equal(SMART_TASK_TEMPLATES.length, 7);
   for (const t of SMART_TASK_TEMPLATES) assert.deepEqual(validateSmartTask(t).errors, [], t.id);
 });
 

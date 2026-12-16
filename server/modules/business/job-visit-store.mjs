@@ -3,6 +3,7 @@
 import {planVisitAssignment,planVisitTransition,planJobTransition} from './job-lifecycle.mjs';
 import {unchangedBusinessRow} from './business-mutation-result.mjs';
 import {draftCustomerCompletionSummary} from './job-completion-summary.mjs';
+import {jobCompletionReadiness} from './job-completion-readiness.mjs';
 const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 function ids(...v){if(v.some(x=>typeof x!=='string'||!UUID.test(x)))throw TypeError('Invalid identity');}
 const vc='id,company_id AS "companyId",work_order_id AS "workOrderId",assigned_user_id AS "assignedUserId",status,scheduled_start AS "scheduledStart",scheduled_end AS "scheduledEnd",arrived_at AS "arrivedAt",completed_at AS "completedAt",tech_notes AS "techNotes"';
@@ -108,4 +109,33 @@ export async function readCustomerJobCompletion(c,co,customer,j){
   if(!['Finish all visits and complete at least one','Completion evidence required','Required completion criteria outstanding','Invalid visit completion time'].includes(error?.message))throw error;
   return Object.freeze({...base,completion:'unverified',summary:null});
  }
+}
+
+// #722: read one complete canonical job snapshot for an authorized review.
+// The caller must acquire any quote lock before this job lock.
+export async function readJobCompletionEvidence(c,co,j){
+ ids(co,j);
+ const job=await lockJob(c,co,j);
+ if(!job)return null;
+ if(job.id!==j||job.companyId!==co||!(job.transactionTime instanceof Date)||!Number.isFinite(job.transactionTime.getTime()))throw Error('Invalid completion job snapshot');
+ const snapshot=await jobSnapshot(c,co,j,true);
+ if(snapshot.visits.length>100)throw Error('Completion review exceeds supported visit count');
+ const readiness=jobCompletionReadiness(co,job,snapshot,job.transactionTime);
+ const completedVisitIds=snapshot.visits.filter(v=>v.status==='completed').map(v=>{
+  ids(v.id);
+  if(v.companyId!==co||v.workOrderId!==j)throw Error('Invalid completion visit scope');
+  return v.id;
+ }).sort();
+ if(new Set(completedVisitIds).size!==completedVisitIds.length)throw Error('Duplicate completion visit');
+ let summary=null, summaryState='not_completed';
+ if(job.status==='completed'){
+  summaryState='unverified';
+  if(job.completedAt instanceof Date&&Number.isFinite(job.completedAt.getTime())&&job.completedAt<=job.transactionTime){
+   try{summary=draftCustomerCompletionSummary(co,job,snapshot);summaryState='verified';}
+   catch(error){
+    if(!['Finish all visits and complete at least one','Completion evidence required','Required completion criteria outstanding','Invalid visit completion time'].includes(error?.message))throw error;
+   }
+  }
+ }
+ return {companyId:co,jobId:j,jobStatus:job.status,readiness,summary,summaryState,completedVisitIds};
 }
