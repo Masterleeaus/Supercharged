@@ -11,8 +11,17 @@ const hash = parts => createHash('sha256').update(JSON.stringify(parts)).digest(
 const verdict = (status,reason,extra={}) => ({status,reason,...extra});
 // #779 prospect states, not legacy CRM authority. Unsupported historical names abstain.
 // #781 supplies verified response events, #196 owns durable event/receipt storage.
-export function evaluateLeadEvidence({context, current, event, receipts = new Map()} = {}) {
-  if (!fields(context,['companyId','prospectId','campaignId','actorId']) || !Object.values(context).every(id) || !(receipts instanceof Map)) return verdict('abstain','invalid-context');
+// Ordinary data records and intrinsic Map receipts only. The caller owns verified
+// receipt projection; arbitrary Proxy records and compromised realms are out of scope.
+export function evaluateLeadEvidence(input) {
+  const required = ['context','current','event'];
+  if (!fields(input, required) && !fields(input, [...required,'receipts'])) return verdict('abstain','invalid-context');
+  const {context,current,event,receipts = new Map()} = input;
+  if (!fields(context,['companyId','prospectId','campaignId','actorId']) || !Object.values(context).every(id)) return verdict('abstain','invalid-context');
+  try {
+    if (Object.getPrototypeOf(receipts) !== Map.prototype || Reflect.ownKeys(receipts).length) return verdict('abstain','invalid-context');
+    Map.prototype.has.call(receipts, '');
+  } catch { return verdict('abstain','invalid-context'); }
   if (!fields(current,['companyId','prospectId','campaignId','state','revision','lastSequence']) || !fields(event,['companyId','prospectId','campaignId','eventId','evidenceId','actorId','from','target','expectedRevision','sequence'])) return verdict('abstain','incomplete-provenance');
   for (const k of ['companyId','prospectId','campaignId']) if (current[k] !== context[k] || event[k] !== context[k]) return verdict('deny','scope-mismatch');
   if (event.actorId !== context.actorId) return verdict('deny','actor-mismatch');
@@ -20,7 +29,7 @@ export function evaluateLeadEvidence({context, current, event, receipts = new Ma
   if (![current.state,event.from,event.target].every(known)) return verdict('abstain','unsupported-state');
   const operationKey=hash([context.companyId,event.eventId]);
   const inputDigest=hash([event.companyId,event.prospectId,event.campaignId,event.eventId,event.evidenceId,event.actorId,event.from,event.target,event.expectedRevision,event.sequence]);
-  if (receipts.has(operationKey)) return receipts.get(operationKey) === inputDigest ? verdict('replay','exact-receipt',{operationKey,inputDigest}) : verdict('deny','operation-conflict');
+  if (Map.prototype.has.call(receipts,operationKey)) return Map.prototype.get.call(receipts,operationKey) === inputDigest ? verdict('replay','exact-receipt',{operationKey,inputDigest}) : verdict('deny','operation-conflict');
   if (current.revision !== event.expectedRevision || current.state !== event.from || event.sequence <= current.lastSequence) return verdict('deny','stale-or-reordered');
   if (event.target === current.state) return verdict('noop','same-state',{operationKey,inputDigest});
   if (terminal.has(current.state)) return verdict('deny','terminal-regression');
