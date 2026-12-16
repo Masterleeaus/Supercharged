@@ -2064,12 +2064,19 @@
           "tests/postgres/tenant-postgres-workforce-competency.test.mjs",
           "server/modules/business/business-http.mjs",
           "shared/schema.ts",
-          "tests/infrastructure/tenancy-inventory.test.mjs"
+          "tests/infrastructure/tenancy-inventory.test.mjs",
+          "migrations/meta/_journal.json",
+          "scripts/run-safe-migration.mjs"
         ],
         "claimed_at_utc": "2026-12-16T04:32:28.074Z",
         "expires_at_utc": "2026-12-16T07:32:28.074Z",
         "pr": 953,
-        "head_sha": "c25b80c9c62074e1add169e181d1d804f6becee8"
+        "head_sha": "c25b80c9c62074e1add169e181d1d804f6becee8",
+        "dependency": {
+          "pr": 941,
+          "head": "d1088fa3b4ea7b8b33c70b0ea9d0b4cb5a63d112",
+          "mode": "history-preserving stacked successor only; no edits to predecessor; independent merge required"
+        }
       },
       "issue": 706,
       "related_issues": [
