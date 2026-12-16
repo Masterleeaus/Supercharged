@@ -70,6 +70,7 @@ BEGIN
    IS DISTINCT FROM ((line->>'serviceVersion')::bigint,line->>'serviceName',line->>'pricingMode',(line->>'rateCents')::bigint,NEW.currency)
   THEN RAISE EXCEPTION 'Active catalogue line snapshot required' USING ERRCODE='23514'; END IF;
   expected_gross:=(CASE WHEN s.pricing_mode='fixed' THEN s.rate_cents::bigint ELSE (s.rate_cents::bigint*(line->>'durationMinutes')::bigint+30)/60 END)*(line->>'quantity')::bigint;
+  IF expected_gross>2147483647 THEN RAISE EXCEPTION 'Quote exceeds supported range' USING ERRCODE='23514'; END IF;
   expected_discount:=(expected_gross*(line->>'discountBps')::bigint+5000)/10000;
   IF expected_gross IS DISTINCT FROM (line->>'grossMinor')::bigint OR expected_discount IS DISTINCT FROM (line->>'lineDiscountMinor')::bigint
   THEN RAISE EXCEPTION 'Quote line calculation mismatch' USING ERRCODE='23514'; END IF;

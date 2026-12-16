@@ -61,7 +61,7 @@ function QuoteForm({ companyId, submit, pending, busy, retry, discard }: { compa
       <ErrorNotice error={properties.error}/>
       <Label className="grid gap-2">Service property (optional)<select className={selectStyle} value={fields.propertyId} disabled={!fields.clientId||properties.isFetching} onChange={e=>edit("propertyId",e.target.value)}><option value="">No property</option>{(properties.data??[]).map(p=><option key={p.id} value={p.id}>{p.name?p.name+" — ":""}{p.address}</option>)}</select></Label>
       <ErrorNotice error={services.error}/>
-      <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={multi} onChange={e=>setMulti(e.target.checked)}/>Multiple service lines and discounts</label>
+      {import.meta.env.VITE_MULTILINE_QUOTES_ENABLED==="true"&&<label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={multi} onChange={e=>setMulti(e.target.checked)}/>Multiple service lines and discounts</label>}
       {!multi?<>
       <Label className="grid gap-2">Service<select className={selectStyle} required value={fields.serviceId} onChange={e=>{const service=services.data?.find(s=>s.id===e.target.value);setFields(p=>({...p,serviceId:service?.id??"",duration:service?String(service.durationMinutes):""}));}}><option value="">Select active service</option>{(services.data??[]).map(s=><option key={s.id} value={s.id}>{s.name} — {s.currency} {rateText(s.rateCents)}{s.pricingMode==="hourly"?"/hr":" fixed"}</option>)}</select></Label>
       <div className="grid gap-4 sm:grid-cols-2">

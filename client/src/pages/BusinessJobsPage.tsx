@@ -157,7 +157,7 @@ function JobDetails({job,actorId,busy,perform,uncertain,acknowledge}:{job:Job;ac
       {visits.isSuccess && (job.status==="draft"||job.status==="scheduled") && rows.some(v=>["arrived","in_progress","completed"].includes(v.status)&&v.assignedUserId) && <p role="status" className="text-sm text-muted-foreground">Recorded visit activity exists. Advance the job through its available status actions to reconcile it without changing visit history.</p>}
       {confirm?<div className="space-y-2 rounded border p-3"><p>Confirm: {labels[confirm]} this job. The server validates all visits and required evidence.</p><div className="flex gap-2"><Button disabled={busy||uncertain||!actions.includes(confirm)} onClick={()=>{perform({kind:"job-status",jobId:job.id,body:{status:confirm}});setConfirm(null);}}>Confirm</Button><Button variant="outline" disabled={busy} onClick={()=>setConfirm(null)}>Back</Button></div></div>:<div className="flex flex-wrap gap-2">{actions.map(status=><Button key={status} variant="outline" disabled={busy||uncertain} onClick={()=>setConfirm(status)}>{labels[status]}</Button>)}</div>}
     </Card>
-    <JobFinancialPanel job={job} actorId={actorId} busy={busy||uncertain}/>
+    {import.meta.env.VITE_JOB_COST_ASSESSMENTS_ENABLED==="true"&&<JobFinancialPanel job={job} actorId={actorId} busy={busy||uncertain}/>}
     <Card className="space-y-4 p-4 md:p-6">
       <h2 className="text-lg font-semibold">Scheduled visits and evidence</h2>
       {visits.isLoading&&<p role="status">Loading visits…</p>}<ErrorNotice error={visits.error}/>{visits.isError&&<Button variant="outline" onClick={()=>void visits.refetch()}>Try again</Button>}
