@@ -33,6 +33,10 @@ test('multi-line quote immutable exact pricing, replay, lifecycle and tenant iso
   await assert.rejects(scope(A,c=>c.query("UPDATE estimates SET multiline_snapshot=jsonb_set(multiline_snapshot,'{lines,0,quantity}','3') WHERE id=$1",[q])),{code:'23514'});
   // Bounded gross validation must precede discount multiplication, even for a forged line.
   const huge=structuredClone(a.quote.multilineSnapshot);
+  const expensive=await service(A,'Expensive',100000000);
+  huge.lines[0].serviceId=expensive;
+  huge.lines[0].serviceName='Expensive';
+  huge.lines[0].rateCents=100000000;
   huge.lines[0].quantity=1000000;
   huge.lines[0].grossMinor=2147483647;
   await assert.rejects(scope(A,c=>c.query('INSERT INTO estimates(company_id,client_id,creation_key,currency,subtotal_cents,tax_cents,total_cents,multiline_snapshot) VALUES($1,$2,$3,$4,$5,$6,$7,$8)',[A,customer,'huge','AUD',2070,162,2232,JSON.stringify(huge)])),{code:'23514'});
