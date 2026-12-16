@@ -1164,13 +1164,15 @@
           "tests/business/service-payment-replay-integrity.test.mjs"
         ],
         "claimed_at_utc": "2026-12-16T00:09:42.417Z",
-        "expires_at_utc": "2026-12-16T03:09:42.417Z"
+        "expires_at_utc": "2026-12-16T03:09:42.417Z",
+        "pr": 897,
+        "head_sha": "354cc662e1f99c8d82cf56e49e563d7811a78f72"
       },
       "issue": 684,
       "related_issues": [
         684
       ],
-      "status": "CLAIMED",
+      "status": "REVIEW",
       "selection": {
         "stage": "PROVISIONAL_A1",
         "priority": "high",
@@ -1191,6 +1193,19 @@
         "production_path": "server/modules/business/invoice-lifecycle.mjs and service-invoice-store.mjs",
         "consumer": "existing mounted /api/desk/business invoice/payment route",
         "scope": "Existing MVP connected flow; full browser/staging acceptance unverified. Extend canonical replay integrity; no new finance writer or post-MVP activation."
+      },
+      "implementation_evidence": {
+        "scope": "Native existing MVP payment replay integrity repair, already connected store; candidate on PR not merged",
+        "pr": 897,
+        "head_sha": "354cc662e1f99c8d82cf56e49e563d7811a78f72",
+        "repair_state": "IMPLEMENTED",
+        "tests": "Node 22.16.0: baseline 6/12, fixed 12/12 actual production store with transaction double; unchanged exact main invoice lifecycle suite 8/8; total 20/20",
+        "production_path": "server/modules/business/invoice-lifecycle.mjs",
+        "consumer": "recordServicePayment in service-invoice-store.mjs, existing POST /api/desk/business/invoices/:invoiceId/payments",
+        "licence": "Independently authored native guard from #877 behavioral evidence; no donor copying",
+        "fabric": "Native existing service repair; no released applicable Fabric tool",
+        "activation": "Candidate not merged; no deployment",
+        "remaining": "Exact-head repository CI, independent review, PostgreSQL and mounted browser/staging acceptance. Matched receipt lower bound only; no full ledger or external payment verification."
       }
     },
     {
