@@ -16,7 +16,7 @@ function totals(row) {
   if (!row || ![row.subtotalCents, row.taxCents, row.totalCents].every(cents) ||
       row.subtotalCents + row.taxCents !== row.totalCents || !currency(row.currency)) throw Error('Invalid invoice totals or currency');
 }
-function invoiceRecord(companyId, invoice) {
+export function invoiceRecord(companyId, invoice) {
   if (!id(companyId) || !invoice || invoice.companyId !== companyId || !id(invoice.id)) throw Error('Invoice unavailable');
   totals(invoice);
   const { status, paidCents: paid, totalCents: total } = invoice;

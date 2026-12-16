@@ -1,6 +1,6 @@
 // Service invoice repository; call only from an authorized withTenant transaction.
 // All paths lock quote/invoice before writes; never catch SQL failures inside the transaction.
-import { planInvoiceAction, planPayment } from './invoice-lifecycle.mjs';
+import { invoiceRecord, planInvoiceAction, planPayment } from './invoice-lifecycle.mjs';
 import {unchangedBusinessRow} from './business-mutation-result.mjs';
 const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 function ids(...values) { if(values.some(v=>typeof v!=='string'||!UUID.test(v))) throw TypeError('Invalid record identity'); }
@@ -69,4 +69,39 @@ export async function recordServicePayment(client,companyId,invoiceId,payment) {
  const updated=(await client.query('SELECT '+columns+' FROM service_invoices WHERE company_id=$1 AND id=$2',[companyId,invoiceId])).rows[0];
  if(!updated||updated.paidCents!==plan.invoice.paidCents||updated.status!==plan.invoice.status) throw Error('Receipt balance mismatch');
  return {created:true,paymentId:receipt.id,invoice:updated};
+}
+
+/** Internal care facts only. Ledger and balance read in the same SQL snapshot; never infer a bank transfer. */
+export async function readCustomerJobInvoiceEvidence(client,companyId,clientId,jobId) {
+ ids(companyId,clientId,jobId);
+ const rows=(await client.query(`SELECT i.id,i.company_id AS "companyId",i.client_id AS "clientId",
+   i.work_order_id AS "workOrderId",i.status,i.currency,i.subtotal_cents AS "subtotalCents",
+   i.tax_cents AS "taxCents",i.total_cents AS "totalCents",i.paid_cents AS "paidCents",
+   i.issued_at AS "issuedAt",i.paid_at AS "paidAt",now() AS "assessedAt",
+   p.total AS "ledgerCents",p.count AS "receiptCount",p.invalid AS "invalidReceipt"
+ FROM public.service_invoices i
+ LEFT JOIN LATERAL (SELECT COALESCE(sum(r.amount_cents),0)::text AS total,count(*)::text AS count,
+   COALESCE(bool_or(r.currency IS DISTINCT FROM i.currency OR r.amount_cents<=0 OR r.recorded_at IS NULL OR r.recorded_at>now()),false) AS invalid
+   FROM public.service_invoice_payments r WHERE r.company_id=i.company_id AND r.invoice_id=i.id) p ON true
+ WHERE i.company_id=$1 AND i.work_order_id=$2 ORDER BY i.id LIMIT 101`,[companyId,jobId])).rows;
+ if(!Array.isArray(rows)||rows.length>100)throw Error('Customer invoice evidence unavailable');
+ const seen=new Set();
+ return rows.map(row=>{
+  if(row.companyId!==companyId||row.clientId!==clientId||row.workOrderId!==jobId||!UUID.test(row.id)||seen.has(row.id))throw Error('Invalid customer invoice snapshot');
+  seen.add(row.id);
+  const unavailable=()=>Object.freeze({invoiceId:row.id,evidence:'unverified',status:null,financialFacts:null});
+  try{invoiceRecord(companyId,row);}catch{return unavailable();}
+  if(typeof row.ledgerCents!=='string'||!/^\d{1,10}$/.test(row.ledgerCents)||
+     typeof row.receiptCount!=='string'||!/^\d{1,10}$/.test(row.receiptCount)||
+     Number(row.ledgerCents)!==row.paidCents||row.invalidReceipt!==false||
+     (row.paidCents>0&&Number(row.receiptCount)===0)||(row.paidCents===0&&Number(row.receiptCount)!==0))return unavailable();
+  // A draft or voided invoice does not represent an amount currently owed.
+  if(['draft','void'].includes(row.status))return Object.freeze({invoiceId:row.id,evidence:'not_payable',status:row.status,financialFacts:null});
+  const validDate=d=>d instanceof Date&&Number.isFinite(d.getTime());
+  if(!validDate(row.assessedAt)||!validDate(row.issuedAt)||row.issuedAt>row.assessedAt||
+     (row.status==='paid'?(!validDate(row.paidAt)||row.paidAt<row.issuedAt||row.paidAt>row.assessedAt):row.paidAt!==null))return unavailable();
+  return Object.freeze({invoiceId:row.id,evidence:'recorded',status:row.status,
+    financialFacts:Object.freeze({currency:row.currency,totalCents:row.totalCents,recordedPaidCents:row.paidCents,
+      balanceCents:row.totalCents-row.paidCents,recordedReceiptCount:Number(row.receiptCount)})});
+ });
 }

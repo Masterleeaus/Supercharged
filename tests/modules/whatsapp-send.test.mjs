@@ -190,7 +190,7 @@ test('missing token or a non-Graph request is refused before any http call', asy
 
 // ---------- marketing opt-in gate (fake contacts only) ----------
 
-const MKT = { purpose: 'marketing' };
+const MKT = { purpose: 'marketing', now: '2026-11-03T12:00:00Z' };
 const OPTED_IN_WA = {
   handles: { phone: TO },
   consents: [{ channel: 'whatsapp', action: 'opt_in', at: '2026-01-01T00:00:00Z', source: 'contact' }],
@@ -244,4 +244,9 @@ test('an unknown purpose is refused', () => {
 
 test('transactional send with no contact is unchanged and still builds', () => {
   assert.equal(buildWhatsAppRequest(base({ purpose: 'transactional' })).ok, true);
+});
+
+test('marketing builder requires an actual decision time and rejects future evidence', () => {
+  assert.deepEqual(buildWhatsAppRequest(base({ ...MKT, now: undefined, contact: OPTED_IN_WA })), { ok: false, reason: 'opt_in_required' });
+  assert.deepEqual(buildWhatsAppRequest(base({ ...MKT, now: '2025-12-31T00:00:00Z', contact: OPTED_IN_WA })), { ok: false, reason: 'opt_in_required' });
 });

@@ -32,3 +32,11 @@ test('PR comparison uses event head and merge base, never synthetic checkout', (
   assert.throws(() => publicationDiffArgs(base, '--output=x', 'push'));
   assert.throws(() => publicationDiffArgs(base, head, 'unknown'));
 });
+
+test('redacts Drive ID aliases including trailing hyphens without blocking ordinary archive labels', () => {
+  const locator = 'A'.repeat(19) + '-';
+  const findings = scanAddedLines(added('Drive ID ' + locator, 'drive file ' + locator));
+  assert.deepEqual(findings, {'drive-file-reference':2});
+  assert.ok(!JSON.stringify(findings).includes(locator));
+  assert.deepEqual(scanAddedLines(added('Drive ID pending reconciliation', 'Archive SHA256 ' + 'b'.repeat(64))), {});
+});

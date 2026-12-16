@@ -5,6 +5,8 @@
  * only, no runtime imports.
  */
 
+import type { CustomerEnquiryIntent, EscalationReason } from '../comms/receptionist-rules.ts';
+
 export const CHANNELS = ['email', 'sms', 'whatsapp', 'web_chat', 'phone'] as const;
 export type Channel = (typeof CHANNELS)[number];
 
@@ -61,7 +63,18 @@ export type MessageStatus = 'received' | 'draft' | 'awaiting_approval' | 'queued
 
 export type AuthorKind = 'contact' | 'staff' | 'agent';
 
+/** Derived from the received message for staff routing; not a verified incident or send authority. */
+export interface CustomerCareRouting {
+  source: 'reported';
+  intent: CustomerEnquiryIntent | null;
+  escalation: EscalationReason | null;
+  routes: ('safety' | 'privacy' | 'property-damage' | 'payment' | 'service')[];
+  requiresHumanReview: boolean;
+}
+
 export interface Message {
+  /** Read-side projection only; never persisted or trusted for an outbound action. */
+  customerCare?: CustomerCareRouting;
   companyId: string;
   id: string;
   threadId: string;

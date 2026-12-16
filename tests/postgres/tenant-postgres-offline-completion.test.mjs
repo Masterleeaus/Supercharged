@@ -1,0 +1,60 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import pg from 'pg';
+import {withTenant} from '../../server/infrastructure/database/tenant-context.ts';
+import {createScratchDatabase,enabled,ensureRestrictedRole,readMigration} from './support/tenancy-migration-chain.mjs';
+import {createJobVisit,assignJobVisit,changeJobVisit,changeWorkOrder} from '../../server/modules/business/job-visit-store.mjs';
+import {listOfflineVisits,readOfflineVisit,completeOfflineVisit} from '../../server/modules/business/offline-visit-completion.mjs';
+import {businessHandler} from '../../server/modules/business/business-http.mjs';
+const A='11111111-1111-4111-8111-111111111111',B='22222222-2222-4222-8222-222222222222';
+const U='33333333-3333-4333-8333-333333333333',V='44444444-4444-4444-8444-444444444444';
+test('offline completion on the canonical tenant transaction: revision, restart and one effect',{skip:enabled?false:'requires disposable PostgreSQL'},async()=>{
+ const scratch=await createScratchDatabase();
+ const db=new pg.Client({connectionString:scratch.url}),pool=new pg.Pool({connectionString:scratch.url,max:4});
+ await db.connect();
+ try{
+  await ensureRestrictedRole(db);
+  await db.query("CREATE TABLE users(id varchar PRIMARY KEY,name text NOT NULL DEFAULT '',is_active boolean NOT NULL DEFAULT true,is_deleted boolean NOT NULL DEFAULT false)");
+  await db.query('CREATE TABLE user_company_memberships(user_id varchar NOT NULL REFERENCES users(id),company_id uuid NOT NULL,role text NOT NULL,PRIMARY KEY(user_id,company_id))');
+  await db.query("CREATE TABLE audit_logs(id varchar PRIMARY KEY DEFAULT gen_random_uuid()::text,company_id uuid NOT NULL,user_id varchar REFERENCES users(id),action text NOT NULL,resource_type text,resource_id varchar,metadata jsonb,severity text)");
+  for(const m of ['0014_workforce_tool_tables','0044_clients_properties','0047_quote_job_foundation','0049_job_visits','0050_business_api_authority'])await db.query(readMigration(m));
+  await db.query('GRANT USAGE ON SCHEMA public TO desk_app');
+  await db.query("INSERT INTO companies(id,name) VALUES($1,'A'),($2,'B')",[A,B]);
+  await db.query("INSERT INTO users(id) VALUES($1),($2),('owner'),('other-owner')",[U,V]);
+  await db.query("INSERT INTO user_company_memberships VALUES($1,$3,'member'),($2,$3,'member'),('owner',$3,'owner'),('other-owner',$4,'owner')",[U,V,A,B]);
+  const scope=(co,fn)=>withTenant(pool,co,fn,{appRole:'desk_app'});
+  const customer=(await db.query("INSERT INTO clients(company_id,name) VALUES($1,'Customer') RETURNING id",[A])).rows[0].id;
+  const job=(await db.query("INSERT INTO work_orders(company_id,client_id,title,status,total_cents,currency) VALUES($1,$2,'Clean','draft',11000,'AUD') RETURNING id",[A,customer])).rows[0].id;
+  const visit=(await scope(A,c=>createJobVisit(c,A,job,new Date('2030-01-01T00:00:00Z'),new Date('2030-01-01T01:00:00Z')))).id;
+  await scope(A,c=>assignJobVisit(c,A,job,visit,U));
+  await scope(A,c=>changeWorkOrder(c,A,job,'scheduled'));
+  await scope(A,c=>changeJobVisit(c,A,job,visit,'arrived'));
+  await scope(A,c=>changeJobVisit(c,A,job,visit,'in_progress'));
+  await scope(A,c=>changeWorkOrder(c,A,job,'in_progress'));
+  const [snapshot]=await scope(A,c=>listOfflineVisits(c,A));
+  assert.equal(snapshot.id,visit);assert.match(snapshot.revision,/^\d{1,15}\.\d{6}$/);
+  assert.deepEqual(await scope(B,c=>listOfflineVisits(c,B)),[]);
+  assert.equal(await scope(B,c=>readOfflineVisit(c,B,job,visit)),null);
+  const input={assignedUserId:U,revision:snapshot.revision,note:'Verified completion'};
+  const invoke=async(co,actor,body=input)=>{
+   const res={code:0,body:null,status(n){this.code=n;return this;},json(v){this.body=v;return this;}};
+   await businessHandler({transact:scope,parse:()=>body,run:(c,company,data)=>completeOfflineVisit(c,company,job,visit,data),
+    action:'business.visit.transition',resource:data=>data.visit.id,shouldAudit:data=>data.outcome==='committed'})({user:{id:actor,companyId:co}},res);
+   return res;
+  };
+  assert.equal((await invoke(B,'other-owner')).code,404);
+  assert.equal((await invoke(A,U)).code,403);
+  assert.equal((await invoke(A,'owner',{...input,assignedUserId:V})).code,409);
+  assert.equal((await invoke(A,'owner',{...input,revision:'1.000000'})).code,409);
+  await db.query('UPDATE users SET is_active=false WHERE id=$1',[U]);
+  assert.equal((await invoke(A,'owner')).code,409);
+  await db.query('UPDATE users SET is_active=true WHERE id=$1',[U]);
+  const [x,y]=await Promise.all([invoke(A,'owner'),invoke(A,'owner')]);
+  assert.equal(x.code,200);assert.equal(y.code,200);
+  assert.deepEqual([x.body.data.outcome,y.body.data.outcome].sort(),['already-recorded','committed']);
+  const recorded=await scope(A,c=>readOfflineVisit(c,A,job,visit));
+  assert.equal(recorded.status,'completed');assert.equal(recorded.completionNote,input.note);assert.ok(recorded.completedAt);
+  assert.equal((await invoke(A,'owner',{...input,note:'Different evidence'})).code,409);
+  assert.equal((await db.query("SELECT count(*)::int AS n FROM audit_logs WHERE action='business.visit.transition'")).rows[0].n,1);
+ }finally{await pool.end();await db.end();await scratch.drop();}
+});

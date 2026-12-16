@@ -26,6 +26,61 @@ function loadRetry(i:Invoice,actorId:string):PaymentRetry {
     return {payment:readPaymentJournal(i,actorId,localStorage,sessionStorage),error:null};
   } catch(e){return {payment:null,error:message(e)};}
 }
+type CareEvidence = {
+  contract: "customer-care-assessment.v1"; companyId: string; clientId: string; jobId: string; assessedAt: string;
+  completion: "verified" | "not_completed" | "unverified";
+  completionSummary: { body: string } | null;
+  review: { completionEligibility: "eligible_for_review_assessment" | "not_eligible" | "unverified"; sendAuthorized: false };
+  invoices: Array<{ invoiceId: string; evidence: "recorded" | "not_payable" | "unverified"; financialFacts: { currency: string; totalCents: number; recordedPaidCents: number; balanceCents: number; recordedReceiptCount: number } | null }>;
+  sendAuthorized: false;
+};
+function CustomerCareEvidence({ invoice:i, actorId, busy }: { invoice:Invoice; actorId:string; busy:boolean }) {
+  const evidence=useQuery({
+    queryKey:["customer-care-evidence",i.companyId,actorId,i.clientId,i.workOrderId,i.id,i.status,i.paidCents],
+    enabled:false,retry:false,gcTime:0,
+    queryFn:async()=>{
+      if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(i.workOrderId))throw new Error("Invalid job reference.");
+      const url=customerPath(i.clientId)+"/jobs/"+encodeURIComponent(i.workOrderId)+"/care-assessment";
+      const response=await apiRequest("GET",url,undefined,{expectedCompanyId:i.companyId,expectedActorId:actorId});
+      const {data}=await response.json() as {data:CareEvidence};
+      checkedWorkspaceAuthorization(AuthStorage.getAuthHeader(),i.companyId,actorId);
+      if(!data||data.contract!=="customer-care-assessment.v1"||data.companyId!==i.companyId||
+        data.clientId!==i.clientId||data.jobId!==i.workOrderId||data.sendAuthorized!==false||
+        data.review?.sendAuthorized!==false||!Number.isFinite(Date.parse(data.assessedAt))||
+        !["verified","not_completed","unverified"].includes(data.completion)||
+        !["eligible_for_review_assessment","not_eligible","unverified"].includes(data.review.completionEligibility)||
+        (data.completion==="verified")!==(data.review.completionEligibility==="eligible_for_review_assessment")||
+        !Array.isArray(data.invoices)||data.invoices.length>100)
+        throw new Error("Customer evidence changed. Refresh the workspace.");
+      const matches=data.invoices.filter(x=>x.invoiceId===i.id);
+      if(matches.length!==1||!["recorded","not_payable","unverified"].includes(matches[0].evidence))
+        throw new Error("Invoice evidence unavailable. Refresh the workspace.");
+      const entry=matches[0],f=entry.financialFacts;
+      if(entry.evidence==="recorded"){
+        if(!f||f.currency!==i.currency||![f.totalCents,f.recordedPaidCents,f.balanceCents,f.recordedReceiptCount].every(v=>Number.isSafeInteger(v)&&v>=0)||
+          f.totalCents!==i.totalCents||f.recordedPaidCents!==i.paidCents||f.balanceCents!==f.totalCents-f.recordedPaidCents)
+          throw new Error("Invoice balance changed. Refresh the workspace.");
+      }else if(f!==null)throw new Error("Unverified financial evidence.");
+      if(data.completion==="verified"?(typeof data.completionSummary?.body!=="string"||data.completionSummary.body.length>1000):data.completionSummary!==null)
+        throw new Error("Completion evidence unavailable.");
+      return {data,entry};
+    },
+  });
+  const result=evidence.isSuccess&&!evidence.isFetching&&!busy?evidence.data:null;
+  return <section className="space-y-2 rounded border p-3" aria-label="Customer care evidence">
+    <h3 className="font-semibold">Customer care evidence</h3>
+    <p className="text-sm text-muted-foreground">Check recorded completion and payment receipts before responding to a customer.</p>
+    <Button type="button" variant="outline" disabled={busy||evidence.isFetching} onClick={()=>void evidence.refetch()}>{evidence.isFetching?"Checking…":"Check customer evidence"}</Button>
+    <ErrorNotice error={evidence.error}/>
+    {result&&<>
+      <p className="text-xs text-muted-foreground">Assessed {localTime(result.data.assessedAt)}. Refresh before using this evidence.</p>
+      <p className="text-sm">{result.data.completionSummary?.body??(result.data.completion==="unverified"?"Completion requires evidence reconciliation.":"Parent job is not completed.")}</p>
+      {result.entry.financialFacts?<p className="text-sm">Recorded receipts: {result.entry.financialFacts.recordedReceiptCount} · Recorded paid: {quoteMoney(result.entry.financialFacts.recordedPaidCents,i.currency)} · Balance: {quoteMoney(result.entry.financialFacts.balanceCents,i.currency)}</p>:<p className="text-sm">{result.entry.evidence==="not_payable"?"Invoice is not payable.":"Payment evidence requires reconciliation; do not quote a balance."}</p>}
+      <p className="text-sm">{result.data.review.completionEligibility==="eligible_for_review_assessment"?"Completion meets the objective review-assessment prerequisite.":"Completion does not establish review eligibility."}</p>
+      <p className="text-xs text-muted-foreground">Internal evidence only. No customer message or review invitation has been approved or sent.</p>
+    </>}
+  </section>;
+}
 function InvoiceEditor({invoice:i,refresh,busy,actorId}:{invoice:Invoice;refresh:()=>Promise<unknown>;busy:boolean;actorId:string}){
   const [amount,setAmount]=useState("");
   const [method,setMethod]=useState<PaymentMethod>("cash");
@@ -116,6 +171,7 @@ function InvoiceEditor({invoice:i,refresh,busy,actorId}:{invoice:Invoice;refresh
       <dt>Outstanding</dt><dd className="font-semibold">{i.status==="void"?"Not payable":quoteMoney(invoiceBalance(i),i.currency)}</dd>
       <dt>Due</dt><dd>{localTime(i.dueAt)}</dd><dt>Issued</dt><dd>{localTime(i.issuedAt)}</dd><dt>Settled</dt><dd>{localTime(i.paidAt)}</dd>
     </dl>
+    <CustomerCareEvidence invoice={i} actorId={actorId} busy={locked}/>
     {i.status==="draft"&&i.dueAt&&!actions.includes("issue")&&<p role="alert" className="text-sm">The due date has passed or is invalid. Issuance is unavailable; reconcile with the business owner.</p>}
     {!retry.payment&&!retry.error&&(confirm?<div className="space-y-2 rounded border p-3"><p>Confirm: {labels[confirm]}. This records the invoice status only; no message or refund is sent.</p><div className="flex gap-2"><Button disabled={locked||!actions.includes(confirm)} onClick={()=>status.mutate(confirm)}>Confirm</Button><Button variant="outline" disabled={locked} onClick={()=>setConfirm(null)}>Back</Button></div></div>:<div className="flex flex-wrap gap-2">{actions.map(a=><Button key={a} variant="outline" disabled={locked} onClick={()=>setConfirm(a)}>{labels[a]}</Button>)}</div>)}
     <ErrorNotice error={status.error}/><ErrorNotice error={error}/><ErrorNotice error={retry.error}/><ErrorNotice error={payment.error}/>

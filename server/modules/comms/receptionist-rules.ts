@@ -10,6 +10,7 @@
  *   whether automation may act.
  */
 import type { SuppressionList } from './suppression.ts';
+import { matchExactIntent } from '../../intelligence/exact-intent-match.ts';
 
 /** Channels keyed by the same phone number. An opt-out on any of them covers all of them. */
 export const PHONE_KEYED_CHANNELS = ['sms', 'whatsapp', 'phone'] as const;
@@ -78,6 +79,45 @@ export function classifyEscalation(text: unknown): EscalationReason | null {
   if (COMPLAINT_RE.test(value)) return 'complaint';
   if (PERSON_RE.test(value)) return 'person_requested';
   return null;
+}
+
+/** Exact explicit customer intent, not a booking/send or incident-fact authority.
+ * Recovered #870 phrases share the existing deterministic intelligence matcher.
+ * Unknown prose, negation and mixed requests are left for clarification. */
+export type CustomerEnquiryIntent = 'book' | 'quote' | 'callback' | 'complaint';
+const explicitAliases = (phrases: readonly string[]): string[] =>
+  phrases.flatMap(phrase => ['', '.', '!', '?'].map(suffix => phrase + suffix));
+const ENQUIRY_DEFINITIONS = [
+  { name: 'customer.book', aliases: explicitAliases(['please book', 'i would like to book']) },
+  { name: 'customer.quote', aliases: explicitAliases(['please send a quote', 'i would like a quote']) },
+  { name: 'customer.callback', aliases: explicitAliases(['please call me back']) },
+  { name: 'customer.complaint', aliases: explicitAliases(['i want to make a complaint', 'i have a complaint', 'please help with a complaint']) },
+] as const;
+
+export function classifyCustomerEnquiry(text: unknown): CustomerEnquiryIntent | null {
+  const result = matchExactIntent(text, ENQUIRY_DEFINITIONS);
+  if (result.kind !== 'matched') return null;
+  switch (result.name) {
+    case 'customer.book': return 'book';
+    case 'customer.quote': return 'quote';
+    case 'customer.callback': return 'callback';
+    case 'customer.complaint': return 'complaint';
+    default: return null;
+  }
+}
+
+/** Only explicit, non-conflicting enquiries can skip the model in the staff routing task.
+ * The preview is the request; an unrelated or contradictory subject never authorizes it. */
+export function classifyEnquiryForRouting(subject: unknown, preview: unknown): 'booking' | 'quote' | 'callback' | 'complaint' | null {
+  const intent = classifyCustomerEnquiry(preview);
+  if (!intent) return null;
+  if (subject !== undefined && subject !== null && subject !== '') {
+    if (typeof subject !== 'string') return null;
+    const subjectIntent = classifyCustomerEnquiry(subject);
+    const generic = ['new enquiry', 'enquiry', 'message', 'new message'].includes(subject.trim().toLowerCase());
+    if (!generic && subjectIntent !== intent) return null;
+  }
+  return intent === 'book' ? 'booking' : intent;
 }
 
 export type AutomationDecision = { allowed: true } | { allowed: false; reason: 'handed_off' | 'check_failed' };

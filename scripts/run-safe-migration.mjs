@@ -146,6 +146,7 @@ const MIGRATIONS = [
   { file: '0061_smart_task_effect_receipts.sql', required: true },
   { file: '0062_workforce_staff_directory.sql', required: true },
   { file: '0063_staff_hours_generation.sql', required: true },
+  { file: '0067_team_approval_authority.sql', required: true },
   { file: '0064_job_cost_assessments.sql', required: true },
   { file: '0065_multiline_quotes.sql', required: true },
 ];
