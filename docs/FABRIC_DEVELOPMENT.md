@@ -22,7 +22,21 @@ node --experimental-transform-types scripts/fabric-prepare.mjs prepare candidate
 
 The last command needs your local candidate JSON with passport, capabilityRequirements and canonicalSnapshot, plus the exact donor artifact. Use local approved source files; do not commit archives, private storage locators or credentials.
 
-Exit codes: 0 = offline candidate; 1 = blocked; 2 = invalid input. All outputs are non-authorizing. The expanded package/language/parity/bundle/substitute CLI is tracked separately in PR #951; use those modes only after it merges and check the actual CLI version on your checkout.
+Exit codes: 0 = offline candidate; 1 = blocked; 2 = invalid input. All outputs are non-authorizing. The expanded package/language/parity/bundle/substitute CLI is available after #951; check the actual CLI version on your checkout.
+
+## Local ZIP inventory preflight
+
+Python 3 standard library only; no installation, extraction or donor execution. Run from the checkout:
+
+```sh
+python3 scripts/fabric-inventory.py source.zip > inventory-report.json
+python3 scripts/fabric-inventory.py source.zip --inventory-only > inventory.json
+node --experimental-transform-types scripts/fabric-prepare.mjs languages inventory.json
+```
+
+The report binds the archive SHA-256 and per-file hashes to the bytes actually inspected; the inventory-only mode emits the existing language preparation input shape. Keep these local reports private. ZIP-only, maximum 32 MiB compressed, 8 MiB per file, 64 MiB declared expanded size and 5,000 entries. Rejects unsafe paths, unsupported entry types, duplicate paths and selected sensitive filenames; this is not a comprehensive secret scan or safe extraction authorization. Review the license, dependency manifest, host dependencies and owner evidence separately. The #857 owner retains the canonical importer and promotion boundary.
+
+Run its focused tests with `python3 tests/integration-fabric/test_fabric_inventory.py`.
 
 ## GitHub feedback
 
