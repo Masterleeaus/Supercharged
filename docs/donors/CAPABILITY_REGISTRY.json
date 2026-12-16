@@ -3659,12 +3659,13 @@
         ],
         "evidence": "Related issue #724; host tree checked, functional gap not verified."
       },
-      "selected_canonical_implementation": null,
+      "selected_canonical_implementation": "Canonical #613/#724 schedule and portfolio briefing with stable occurrence, durable claim, scoped sources and existing #710 model budgets; no duplicate scheduler or direct provider fetch.",
       "assigned_agent": null,
       "exclusive_claim": null,
-      "issue": null,
+      "issue": 931,
       "related_issues": [
-        724
+        724,
+        931
       ],
       "status": "DISCOVERED",
       "selection": {
@@ -3677,7 +3678,14 @@
         "delivery_unit": "product_package"
       },
       "integration_package_id": "integration.autonomy",
-      "integration_package_issue": 931
+      "integration_package_issue": 931,
+      "assessment": {
+        "stage": "A2_PRODUCT_ASSESSED_PARTIAL",
+        "date": "2026-12-16",
+        "readiness": "Whole-package delivery under #931; rights, dependency closure and production integration outstanding",
+        "evidence": "206 files, 205 hashes verified, 6/8 selected PHP smoke tests, 4/4 scheduled intelligence tests, six direct adverse PHP cases and four mocked scheduler cases documented in #931",
+        "licence": "Unverified"
+      }
     },
     {
       "id": "interface.field.workflow-guide",
@@ -5194,13 +5202,14 @@
       "existing_supercharged": {
         "evidence": "Current tree contains canonical model provider, workforce recovery, approval authority, audit chain and retention. Related issues #738, #364; exact gap A2 to establish."
       },
-      "selected_canonical_implementation": null,
+      "selected_canonical_implementation": "Evidence-linked autonomy restriction/review through existing native policy, controls, approvals and #922 verified outcomes; no automatic promotion or independent grant writer.",
       "assigned_agent": null,
       "exclusive_claim": null,
-      "issue": null,
+      "issue": 931,
       "related_issues": [
         738,
-        364
+        364,
+        931
       ],
       "status": "DISCOVERED",
       "lifecycle_state": "DISCOVERED",
@@ -5214,7 +5223,14 @@
         "delivery_unit": "product_package"
       },
       "integration_package_id": "integration.autonomy",
-      "integration_package_issue": 931
+      "integration_package_issue": 931,
+      "assessment": {
+        "stage": "A2_PRODUCT_ASSESSED_PARTIAL",
+        "date": "2026-12-16",
+        "readiness": "Whole-package delivery under #931; rights, dependency closure and production integration outstanding",
+        "evidence": "206 files, 205 hashes verified, 6/8 selected PHP smoke tests, 4/4 scheduled intelligence tests, six direct adverse PHP cases and four mocked scheduler cases documented in #931",
+        "licence": "Unverified"
+      }
     },
     {
       "id": "intelligence.recovery.compensation-plan",
@@ -6014,11 +6030,42 @@
         "Titan-Zero-Universal-Workspace-v3-Pass01-Canonical-Baseline-Reconvergence-FULL-CUMULATIVE.zip",
         "Titan Autonomy Master v1.8.3.zip"
       ],
-      "existing_issue_refs": [],
+      "existing_issue_refs": [
+        735,
+        736,
+        364,
+        489,
+        613,
+        724,
+        738,
+        859,
+        920,
+        922,
+        932,
+        196,
+        710
+      ],
       "status": "PRODUCT_ASSESSMENT_REQUIRED",
       "acceptance": "Inventory complete donor product, map all modules/routes/UI/jobs/tests and dependencies; preserve original functionality via native module or governed adapter; compare existing implementation, document exclusions, connect real canonical workflow and verify end-to-end. Prepared reference is not completed integration.",
       "release_gate": 473,
-      "fabric_dependency": 864
+      "fabric_dependency": 864,
+      "reconciliation": {
+        "a2_full_product": {
+          "date": "2026-12-16",
+          "issue": 931,
+          "assessment": "Whole archive filename inventory and functional disposition; selected original source and native authority/schedule boundaries reviewed; full dependency and rights review outstanding",
+          "source_files": 206,
+          "integrity": {
+            "verified": 205,
+            "mismatched": 0
+          },
+          "declared_capabilities": 9,
+          "original_tests": "6/8 selected Autonomy smoke test files passed; two missing classes, 46 unexecuted; original scheduled intelligence Node suite 4/4 passed",
+          "production_evidence": "Native controls, authority policy, recovery, Smart Tasks runner and scheduler examined; no actual mounted Autonomy workflow verified",
+          "remaining": "Strict authority/evidence contracts, verified receipt recovery, privacy-preserving learning, canonical scheduled briefing, mounted native UI/tool/agent integration, missing dependency and runbook review",
+          "package_operational": false
+        }
+      }
     },
     {
       "id": "integration.rewind",
