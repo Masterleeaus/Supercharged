@@ -29,12 +29,13 @@ export default function BusinessOfflineVisitsPage(){
  const [note,setNote]=useState("");
  const [busy,setBusy]=useState(false);
  const [error,setError]=useState<string|null>(null);
- const [removeArmed,setRemoveArmed]=useState<string|null>(null);
+ const [removeArmed,setRemoveArmed]=useState<QueueItem|null>(null);
+ const [edit,setEdit]=useState<{base:QueueItem;note:string;conflict:QueueItem|null}|null>(null);
  const vault=useRef<Vault|null>(null),epoch=useRef(0),scope=useRef<Scope|null>(null);
  const alive=useRef(true);
  function lock(){
   epoch.current++;vault.current?.close();vault.current=null;scope.current=null;
-  setUnlocked(false);setVisits([]);setItems([]);setSelected("");setNote("");setSecret("");setBusy(false);setError(null);setRemoveArmed(null);
+  setUnlocked(false);setVisits([]);setItems([]);setSelected("");setNote("");setSecret("");setBusy(false);setError(null);setRemoveArmed(null);setEdit(null);
  }
  useEffect(()=>{
   alive.current=true;
@@ -115,19 +116,27 @@ export default function BusinessOfflineVisitsPage(){
     <Button disabled={busy||!selected||!note.trim()} onClick={()=>void act(async(v,_s,g)=>{const row=visits.find(r=>r.id===selected);if(!row)throw Error("Refresh visits.");await v.queue.enqueue(row,note);if(epoch.current===g){setNote("");setSelected("");}})}>Save encrypted completion</Button>
    </Card>
    <Card className="space-y-3 p-4"><h2 className="font-semibold">Completion queue</h2>
+    <Button variant="outline" disabled={busy} onClick={()=>void act(async()=>{})}>Refresh encrypted queue</Button>
     {!items.length&&<p className="text-sm">No saved completion evidence.</p>}
     {items.map(item=><div key={item.id} className="space-y-2 rounded border p-3">
      <p className="font-medium">Visit {item.draft.visitId.slice(0,8)} · {item.status.replace("-"," ")}</p>
      <p className="whitespace-pre-wrap break-words text-sm">{item.draft.note}</p>
      <div className="flex flex-wrap gap-2">
-      {item.status!=="verified"&&item.status!=="held"&&<Button disabled={busy} onClick={()=>void act((v,s,g)=>v.queue.syncOne(item.id,{
+      {item.status!=="verified"&&item.status!=="held"&&<Button disabled={busy||edit!==null} onClick={()=>void act((v,s,g)=>v.queue.syncOne(item.id,{
        read:d=>request(s,g,"GET",path(d)),
        complete:d=>request(s,g,"POST",path(d)+"/complete",{assignedUserId:d.assignedUserId,revision:d.revision,note:d.note}),
-      }))}>{item.status==="reconcile"?"Check recorded outcome":"Synchronize"}</Button>}
-      <Button variant="outline" disabled={busy} onClick={()=>setRemoveArmed(item.id)}>Remove local evidence</Button>
+      },item.editVersion))}>{item.status==="reconcile"?"Check recorded outcome":"Synchronize"}</Button>}
+      {(item.status==="queued"||item.status==="retry-wait")&&<Button variant="outline" disabled={busy||edit!==null} onClick={()=>{setRemoveArmed(null);setEdit({base:item,note:item.draft.note,conflict:null});}}>Edit queued evidence</Button>}
+      <Button variant="outline" disabled={busy||edit!==null} onClick={()=>setRemoveArmed(item)}>Remove local evidence</Button>
      </div>
-     {removeArmed===item.id&&<div role="alert" className="space-y-2 rounded border p-3"><p>Remove this encrypted local evidence? This cannot undo any recorded visit completion.</p><div className="flex gap-2"><Button variant="destructive" disabled={busy} onClick={()=>void act(async v=>{await v.queue.remove(item.id);setRemoveArmed(null);})}>Confirm removal</Button><Button variant="outline" disabled={busy} onClick={()=>setRemoveArmed(null)}>Keep evidence</Button></div></div>}
+     {removeArmed?.id===item.id&&<div role="alert" className="space-y-2 rounded border p-3"><p>Remove this encrypted local evidence? This cannot undo any recorded visit completion.</p><div className="flex gap-2"><Button variant="destructive" disabled={busy} onClick={()=>void act(async v=>{await v.queue.remove(item.id,removeArmed.editVersion);setRemoveArmed(null);})}>Confirm removal</Button><Button variant="outline" disabled={busy} onClick={()=>setRemoveArmed(null)}>Keep evidence</Button></div></div>}
     </div>)}
+    {edit&&<div className="space-y-3 rounded border p-3">
+     <h3 className="font-semibold">Edit unsent completion evidence</h3>
+     <Textarea aria-label="Edit queued evidence" maxLength={4000} disabled={busy} value={edit.note} onChange={e=>setEdit(previous=>previous?{...previous,note:e.target.value}:null)}/>
+     {edit.conflict&&<div role="alert" className="space-y-2 rounded border p-3"><p>Another tab changed this evidence. Your edit is preserved above. Review the latest saved note before choosing which to keep.</p><p className="whitespace-pre-wrap break-words">{edit.conflict.draft.note}</p><Button variant="outline" disabled={busy} onClick={()=>setEdit(null)}>Keep recorded draft</Button><Button variant="outline" disabled={busy} onClick={()=>setEdit(previous=>previous?.conflict?{...previous,base:previous.conflict,conflict:null}:previous)}>Use latest version as base for my edit</Button></div>}
+     <div className="flex gap-2"><Button disabled={busy||!edit.note.trim()||edit.conflict!==null} onClick={()=>void act(async(v,_s,g)=>{const result=await v.queue.editPending(edit.base.id,edit.base.editVersion,edit.base.draft.note,edit.note);if(epoch.current===g)setEdit(result.status==="conflict"?{...edit,conflict:result.current}:null);})}>Save encrypted edit</Button><Button variant="outline" disabled={busy} onClick={()=>setEdit(null)}>Cancel edit</Button></div>
+    </div>}
    </Card>
   </>}
   {busy&&<p role="status">Checking device evidence…</p>}{error&&<p role="alert" className="text-destructive">{error}</p>}
