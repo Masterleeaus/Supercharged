@@ -4,6 +4,7 @@ import {pool} from "../../db";
 import {authenticateToken} from "../../middleware/auth";
 import {withTenant} from "../../infrastructure/database/tenant-context";
 import {logger} from "../../utils/logger";
+import {evaluateAuthority,HUMAN_ACTOR} from "../../modules/approvals/authority-ladder";
 import {businessHandler,BusinessHttpError} from "../../modules/business/business-http.mjs";
 import {listOfflineVisits,readOfflineVisit,completeOfflineVisit} from "../../modules/business/offline-visit-completion.mjs";
 
@@ -21,12 +22,17 @@ export function registerOfflineVisitRoutes(app:Express):void{
  const prefix="/api/desk/business/offline-visits";
  const transact=(companyId,work)=>withTenant(pool,companyId,work);
  const log=error=>logger.error("[Offline visit] request failed",error);
- const get=(path,read,run)=>app.get(prefix+path,authenticateToken as RequestHandler,businessHandler({transact,parse:read,run,log}) as RequestHandler);
+ const noStore:RequestHandler=(_req,res,next)=>{res.setHeader("Cache-Control","no-store");next();};
+ const get=(path,read,run)=>app.get(prefix+path,noStore,authenticateToken as RequestHandler,businessHandler({transact,parse:read,run,log}) as RequestHandler);
  get("",req=>parse(empty,req.query),(c,co)=>listOfflineVisits(c,co));
  get("/:jobId/:visitId",req=>({...parse(params,req.params),...parse(empty,req.query)}),(c,co,i)=>readOfflineVisit(c,co,i.jobId,i.visitId));
- app.post(prefix+"/:jobId/:visitId/complete",authenticateToken as RequestHandler,businessHandler({
+ app.post(prefix+"/:jobId/:visitId/complete",noStore,authenticateToken as RequestHandler,businessHandler({
   transact,parse:req=>({...parse(params,req.params),...parse(body,req.body)}),
-  run:(c,co,i)=>completeOfflineVisit(c,co,i.jobId,i.visitId,i),
+  run:(c,co,i)=>{
+   // This is the authenticated human workspace, never an autonomous engine action.
+   if(evaluateAuthority({tier:"medium",autonomy:HUMAN_ACTOR,actorIsHuman:true,access:"write"}).decision!=="allow")throw new BusinessHttpError(403,"Offline completion is not authorized");
+   return completeOfflineVisit(c,co,i.jobId,i.visitId,i);
+  },
   action:"business.visit.transition",resource:data=>data.visit.id,shouldAudit:data=>data.outcome==="committed",log,
  }) as RequestHandler);
 }
