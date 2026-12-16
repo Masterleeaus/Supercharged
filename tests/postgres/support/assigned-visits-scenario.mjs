@@ -60,7 +60,7 @@ try{
  await change(ownJob,own,u,{status:'arrived',assignedUserId:X},400);
  await db.query("UPDATE work_orders SET status='scheduled' WHERE id=$1",[ownJob]);
  // A failed audit insert must roll back the canonical visit transition.
- await db.query(`CREATE FUNCTION fail_assigned_audit() RETURNS trigger LANGUAGE plpgsql AS $ BEGIN RAISE EXCEPTION 'test audit failure'; END $; CREATE TRIGGER fail_assigned_audit BEFORE INSERT ON audit_logs FOR EACH ROW EXECUTE FUNCTION fail_assigned_audit();`);
+ await db.query(`CREATE FUNCTION fail_assigned_audit() RETURNS trigger LANGUAGE plpgsql AS $fixture$ BEGIN RAISE EXCEPTION 'test audit failure'; END; $fixture$; CREATE TRIGGER fail_assigned_audit BEFORE INSERT ON audit_logs FOR EACH ROW EXECUTE FUNCTION fail_assigned_audit();`);
  await change(ownJob,own,u,{status:'arrived'},500);
  assert.equal((await db.query("SELECT status FROM visits WHERE id=$1",[own])).rows[0].status,'scheduled');
  await db.query('DROP TRIGGER fail_assigned_audit ON audit_logs; DROP FUNCTION fail_assigned_audit();');
