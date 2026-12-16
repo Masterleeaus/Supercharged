@@ -669,13 +669,30 @@
       },
       "selected_canonical_implementation": "Pure native offline retry disposition reference and synthetic regression fixtures; no production imports or replay authority.",
       "assigned_agent": "IMP-ee825b4c-a807-435b-9192-af43a0d0b218",
-      "exclusive_claim": null,
+      "exclusive_claim": {
+        "agent": "IMP-ee825b4c-a807-435b-9192-af43a0d0b218",
+        "issue": 794,
+        "branch": "imp-ee825b4c/794-offline-completion",
+        "paths": [
+          "server/modules/business/offline-visit-completion.mjs",
+          "server/routes/core/offline-visit-routes.ts",
+          "server/routes/core/user-service-routes.ts",
+          "client/src/lib/offline-visit-queue.ts",
+          "client/src/pages/BusinessOfflineVisitsPage.tsx",
+          "client/src/App.tsx",
+          "client/src/components/app-sidebar.tsx",
+          "tests/business/offline-visit-completion.test.mjs",
+          "tests/client/offline-visit-queue.test.mjs"
+        ],
+        "claimed_at_utc": "2026-12-16T02:36:40.207Z",
+        "expires_at_utc": "2026-12-16T05:36:40.207Z"
+      },
       "issue": 867,
       "related_issues": [
         352,
         794
       ],
-      "status": "MERGED",
+      "status": "CLAIMED",
       "selection": {
         "stage": "PROVISIONAL_A1",
         "priority": "high",
@@ -977,13 +994,15 @@
           "tests/business/rebooking-opportunity.test.mjs"
         ],
         "claimed_at_utc": "2026-12-16T02:23:07.448Z",
-        "expires_at_utc": "2026-12-16T05:23:07.448Z"
+        "expires_at_utc": "2026-12-16T05:23:07.448Z",
+        "pr": 934,
+        "head": "5dc8a3cb7a0d0b76df440949b4b0c6a40cdf92af"
       },
       "issue": 868,
       "related_issues": [
         720
       ],
-      "status": "CLAIMED",
+      "status": "REVIEW",
       "selection": {
         "stage": "PROVISIONAL_A1",
         "priority": "high",
@@ -1016,7 +1035,17 @@
           "configured lapse/maintenance interval and last completed service",
           "verified customer/service/job/invoice binding and future booking check",
           "canonical consent/suppression/frequency, shared effect key per eligibility cycle, permission and transactional recheck"
-        ]
+        ],
+        "connected_candidate": {
+          "pr": 934,
+          "head": "5dc8a3cb7a0d0b76df440949b4b0c6a40cdf92af",
+          "source": "server/modules/business/rebooking-opportunity.mjs",
+          "api": "GET /api/desk/clients/:clientId/rebooking-opportunities",
+          "consumer": "client/src/pages/CustomersPage.tsx",
+          "test": "7/7 focused Node; DB port double and extracted native rule",
+          "scope": "internal review assessment only",
+          "remaining": "governed draft creation and durable execution, actual PG/browser and CI, lead lifecycle separate"
+        }
       },
       "lifecycle_state": "PREPARED",
       "integration_package_id": "integration.customer-growth",
@@ -1046,12 +1075,29 @@
       },
       "selected_canonical_implementation": "Native transition evidence fixture and mapping to #779 authoritative lifecycle; no CRM writer.",
       "assigned_agent": "IMP-595186eb-0073-4d3f-be15-d24b725f5126",
-      "exclusive_claim": null,
+      "exclusive_claim": {
+        "agent": "IMP-595186eb-0073-4d3f-be15-d24b725f5126",
+        "issue": 869,
+        "branch": "imp-595186eb/869-lead-progression",
+        "paths": [
+          "server/connectors/leads/lead-progression.mjs",
+          "server/connectors/leads/intake-lead-pg.ts",
+          "server/connectors/leads/intake-lead-store.ts",
+          "server/connectors/bridge/routes.ts",
+          "client/src/lib/lead-inbox-api.ts",
+          "client/src/pages/LeadInboxPage.tsx",
+          "migrations/0066_intake_lead_progression.sql",
+          "migrations/0066_intake_lead_progression.down.sql",
+          "tests/modules/intake-lead-progression.test.mjs"
+        ],
+        "claimed_at_utc": "2026-12-16T02:30:39.792Z",
+        "expires_at_utc": "2026-12-16T05:30:39.795Z"
+      },
       "issue": 869,
       "related_issues": [
         772
       ],
-      "status": "MERGED",
+      "status": "CLAIMED",
       "selection": {
         "stage": "PROVISIONAL_A1",
         "priority": "high",
@@ -1162,18 +1208,18 @@
         475,
         330
       ],
-      "status": "MERGED",
+      "status": "REVIEW",
       "selection": {
         "stage": "PROVISIONAL_A1",
         "priority": "medium",
         "rationale": "Evidence-bound qualification and handoff drafts; no telephony dependency for selection.",
-        "release_scope": "A2 to verify; optional additions post-MVP",
+        "release_scope": "Owner directs immediate production integration; normal release/deployment authorization remains",
         "next": "A2 reconcile within product package; retain existing issue/claim; do not open standalone micro-capability issue by default.",
         "delivery_unit": "product_package"
       },
       "assessment": {
         "stage": "A2_PREPARATION_READY",
-        "readiness": "isolated native preparation; post-MVP activation after #473 GO",
+        "readiness": "Owner directs integration now; remaining gaps are technical and verification dependencies",
         "licence": "No donor copying without rights verification",
         "fabric": "Native exception; no verified applicable Fabric tool",
         "date": "2026-12-16"
@@ -1205,8 +1251,8 @@
         "acceptance_issue": 870,
         "acceptance_comment": 7754244018,
         "blockers": [
-          "#473 GO",
-          "#330/#475/#328/#334/#336/#338 mounted authorized contracts"
+          "canonical service-bound booking and durable enquiry action binding",
+          "signed provider and mounted acceptance; independent review"
         ],
         "verified_end_to_end": false,
         "activated": false,
@@ -1249,8 +1295,15 @@
           "pr": 925,
           "head": "2ec35c83f85683847e427954a5a7e7707c721e3e",
           "state": "review; no activation",
-          "tests": "local reconstructed Node 22.16.0: baseline 1/5, repaired 5/5; source hash differs from remote; exact-head CI required",
+          "tests": "5/5 Node 22.16.0 exact committed source and test blob verified on pass 9, full CI pending",
           "scope": "existing bounded process-local replay guard; no durable receipt claim"
+        },
+        "connected_intent_patch": {
+          "pr": 936,
+          "head": "f2d3a0d652eade56b3a15e4ed178d125e2a83e18",
+          "state": "native consumer code on branch, independent review pending; no merge/deployment",
+          "scope": "Shared matcher consumed by receptionist and new-enquiry runner; Inbox API exact intent metadata",
+          "tests": "8/8 V8 runner and 3/3 V8 Inbox method probes with explicit shims; native CI pending"
         }
       },
       "integration_package_id": "integration.customer-growth",
@@ -1433,19 +1486,19 @@
       "related_issues": [
         801
       ],
-      "status": "MERGED",
+      "status": "REVIEW",
       "selection": {
         "stage": "PROVISIONAL_A1",
         "priority": "high",
         "rationale": "Deterministic severity and evidence-bound response proposals; protected effects remain with canonical authority.",
         "pathway": "Native/manual exception candidate; Fabric catalogue bootstrap has no verified capabilities. A2 must justify pathway on issue.",
-        "release_scope": "A2 verify existing scope; additions post-MVP",
+        "release_scope": "Owner directs immediate production integration; normal release/deployment authorization remains",
         "next": "A2 reconcile within product package; retain existing issue/claim; do not open standalone micro-capability issue by default.",
         "delivery_unit": "product_package"
       },
       "assessment": {
         "stage": "A2_PREPARATION_READY",
-        "readiness": "isolated native preparation only; post-MVP activation after #473 GO",
+        "readiness": "Owner directs integration now; remaining gaps are technical and verification dependencies",
         "licence": "No donor copying until rights verified",
         "fabric": "Native exception; catalogue bootstrap; no applicable released tool",
         "date": "2026-12-16",
@@ -1470,9 +1523,8 @@
         "acceptance_issue": 882,
         "acceptance_comment": 7754244645,
         "blockers": [
-          "#473 GO",
-          "#801/#720/#337/#336",
-          "fresh per-record provenance, durable dedupe, permissions and mounted acceptance"
+          "canonical job/invoice/receipt grounded response and human action binding",
+          "mounted acceptance and independent review"
         ],
         "verified_end_to_end": false,
         "activated": false,
@@ -1486,7 +1538,14 @@
           "server/modules/inbox/receipt-service.ts"
         ],
         "consumers": "planned #720 V15 / complaint-triage; none connected from fixture",
-        "review_gate": "Actual outreach must wait during verified human takeover/contact restrictions; neutral eligibility is not send authority; resolve #720/#801 contract and test actual consumer."
+        "review_gate": "Actual outreach must wait during verified human takeover/contact restrictions; neutral eligibility is not send authority; resolve #720/#801 contract and test actual consumer.",
+        "connected_intent_patch": {
+          "pr": 936,
+          "head": "f2d3a0d652eade56b3a15e4ed178d125e2a83e18",
+          "state": "native consumer code on branch, independent review pending; no merge/deployment",
+          "scope": "Existing Inbox read consumer and enquiry complaint route; reported-only, not verified facts",
+          "tests": "8/8 V8 runner and 3/3 V8 Inbox method probes with explicit shims; native CI pending"
+        }
       },
       "integration_package_id": "integration.customer-growth",
       "integration_package_issue": 801
@@ -1529,13 +1588,13 @@
         "priority": "low",
         "rationale": "Consent, duplicate suppression and open-case checks useful; reject satisfaction-only public review gating as biased review solicitation.",
         "pathway": "Native/manual exception candidate; Fabric catalogue bootstrap has no verified capabilities. A2 must justify pathway on issue.",
-        "release_scope": "A2 verify existing scope; additions post-MVP",
+        "release_scope": "Owner directs immediate production integration; normal release/deployment authorization remains",
         "next": "A2 reconcile within product package; retain existing issue/claim; do not open standalone micro-capability issue by default.",
         "delivery_unit": "product_package"
       },
       "assessment": {
         "stage": "A2_PREPARATION_READY",
-        "readiness": "isolated native preparation only; post-MVP activation after #473 GO",
+        "readiness": "Owner directs integration now; remaining gaps are technical and verification dependencies",
         "licence": "No donor copying until rights verified",
         "fabric": "Native exception; catalogue bootstrap; no applicable released tool",
         "date": "2026-12-16",
@@ -1560,9 +1619,8 @@
         "acceptance_issue": 882,
         "acceptance_comment": 7754244645,
         "blockers": [
-          "#473 GO",
-          "#801/#720/#337/#336",
-          "fresh per-record provenance, durable dedupe, permissions and mounted acceptance"
+          "canonical completed-job/customer association, consent/frequency and durable invitation claim",
+          "approval and delivery receipt enforcement"
         ],
         "verified_end_to_end": false,
         "activated": false,
@@ -2157,6 +2215,14 @@
           "scope": "Canonical quote totals and linked-job reconciliation in existing quote and booking handoff; full multi-line remains PREPARED",
           "tests": "Baseline 1/6, corrected 6/6; 20/20 retrieved test bodies with V8 shim; PG drift regression committed, full CI/PG pending",
           "remaining": "Independent merge, full CI/PG and mounted browser acceptance; no advanced quote activation"
+        },
+        "multiline_integration": {
+          "pr": 940,
+          "head_sha": "743c65240d6cdf3969a2e3294a5ed3a9755d34cb",
+          "lifecycle": "IMPLEMENTED_CONNECTED_ON_BRANCH",
+          "scope": "Native production calculator + one canonical estimate + authenticated API + existing quote workspace + immutable migration 0065; old donor tests re-export native source",
+          "tests": "35/35 store and historical money test bodies and 6/6 client form bodies in V8 adapted harness. Actual disposable PostgreSQL test committed, not executed here.",
+          "remaining": "Concurrent #878 owns migration runner, journal and schema, must append 0065 after reserved 0064; then full CI/PG and mounted acceptance. Draft; no deployment. Owner explicitly overrides implementation timing. Full Budget/Standard/Premium selection remains additional scope."
         }
       },
       "integration_package_id": "integration.financial-operations",
@@ -2182,7 +2248,20 @@
         ],
         "claimed_at_utc": "2026-12-16T02:24:43.337Z",
         "expires_at_utc": "2026-12-16T05:24:43.337Z",
-        "shared_registration_dependency": 878
+        "shared_registration_dependency": 878,
+        "pr": 940,
+        "head_sha": "743c65240d6cdf3969a2e3294a5ed3a9755d34cb",
+        "dependent_paths": [
+          "migrations/meta/_journal.json",
+          "scripts/run-safe-migration.mjs",
+          "shared/schema.ts",
+          "server/routes/core/business-workflow-routes.ts"
+        ],
+        "dependency": {
+          "pr": 938,
+          "head_sha": "c18fd213dce99d8170b59866981252ce0b05170c",
+          "mode": "stacked successor only; no changes to prerequisite branch, merge after prerequisite green and merged"
+        }
       }
     },
     {
@@ -2273,13 +2352,15 @@
           "tests/postgres/tenant-postgres-job-costs.test.mjs"
         ],
         "claimed_at_utc": "2026-12-16T02:21:44.338Z",
-        "expires_at_utc": "2026-12-16T05:21:44.338Z"
+        "expires_at_utc": "2026-12-16T05:21:44.338Z",
+        "pr": 938,
+        "head_sha": "c18fd213dce99d8170b59866981252ce0b05170c"
       },
       "issue": 878,
       "related_issues": [
         792
       ],
-      "status": "CLAIMED",
+      "status": "REVIEW",
       "selection": {
         "stage": "PROVISIONAL_A1",
         "priority": "high",
@@ -2305,7 +2386,15 @@
         "merge_commit": "c61f4050c96fcdfe120e8355145455a3e79be9bc",
         "ci": "49673379001/49673379127 success",
         "issue_state": "open",
-        "maturity_level": 4
+        "maturity_level": 4,
+        "production": {
+          "pr": 938,
+          "head": "c18fd213dce99d8170b59866981252ce0b05170c",
+          "maturity_level": 7,
+          "scope": "Connected branch: owner/admin cost assessment persistence, authenticated GET/PUT, existing Jobs UI, canonical quote/invoice/receipt read and ex-tax variance. Not merged or end-to-end verified.",
+          "tests": "Native Node 22.16.0 15/15 (9 new, 6 prior); strict helper tsc; exact four blobs matched; disposable PG test committed but not locally run",
+          "remaining": "CI, independent merge, mounted browser, automated cost source attribution, approved variations/allowances and Finance Administration read exposure; no timing deferral."
+        }
       },
       "lifecycle_state": "PREPARED",
       "lifecycle_evidence": {
@@ -2806,12 +2895,29 @@
       },
       "selected_canonical_implementation": "Read-only assignment restart evidence, fresh canonical reconciliation; no replay.",
       "assigned_agent": "IMP-ee825b4c-a807-435b-9192-af43a0d0b218",
-      "exclusive_claim": null,
+      "exclusive_claim": {
+        "agent": "IMP-ee825b4c-a807-435b-9192-af43a0d0b218",
+        "issue": 794,
+        "branch": "imp-ee825b4c/794-offline-completion",
+        "paths": [
+          "server/modules/business/offline-visit-completion.mjs",
+          "server/routes/core/offline-visit-routes.ts",
+          "server/routes/core/user-service-routes.ts",
+          "client/src/lib/offline-visit-queue.ts",
+          "client/src/pages/BusinessOfflineVisitsPage.tsx",
+          "client/src/App.tsx",
+          "client/src/components/app-sidebar.tsx",
+          "tests/business/offline-visit-completion.test.mjs",
+          "tests/client/offline-visit-queue.test.mjs"
+        ],
+        "claimed_at_utc": "2026-12-16T02:36:40.207Z",
+        "expires_at_utc": "2026-12-16T05:36:40.207Z"
+      },
       "issue": 893,
       "related_issues": [
         794
       ],
-      "status": "MERGED",
+      "status": "CLAIMED",
       "selection": {
         "stage": "PROVISIONAL_A1",
         "priority": "high",
@@ -2983,12 +3089,29 @@
       },
       "selected_canonical_implementation": "Strict checkpoint/receipt and CAS proposal; preserve canonical action journal and #867 retry.",
       "assigned_agent": "IMP-ee825b4c-a807-435b-9192-af43a0d0b218",
-      "exclusive_claim": null,
+      "exclusive_claim": {
+        "agent": "IMP-ee825b4c-a807-435b-9192-af43a0d0b218",
+        "issue": 794,
+        "branch": "imp-ee825b4c/794-offline-completion",
+        "paths": [
+          "server/modules/business/offline-visit-completion.mjs",
+          "server/routes/core/offline-visit-routes.ts",
+          "server/routes/core/user-service-routes.ts",
+          "client/src/lib/offline-visit-queue.ts",
+          "client/src/pages/BusinessOfflineVisitsPage.tsx",
+          "client/src/App.tsx",
+          "client/src/components/app-sidebar.tsx",
+          "tests/business/offline-visit-completion.test.mjs",
+          "tests/client/offline-visit-queue.test.mjs"
+        ],
+        "claimed_at_utc": "2026-12-16T02:36:40.207Z",
+        "expires_at_utc": "2026-12-16T05:36:40.207Z"
+      },
       "issue": 893,
       "related_issues": [
         794
       ],
-      "status": "MERGED",
+      "status": "CLAIMED",
       "selection": {
         "stage": "PROVISIONAL_A1",
         "priority": "high",

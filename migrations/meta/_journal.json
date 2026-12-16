@@ -449,6 +449,20 @@
       "when": 1797250008000,
       "tag": "0063_staff_hours_generation",
       "breakpoints": true
+    },
+    {
+      "idx": 64,
+      "version": "7",
+      "when": 1797250009000,
+      "tag": "0064_job_cost_assessments",
+      "breakpoints": true
+    },
+    {
+      "idx": 65,
+      "version": "7",
+      "when": 1797250010000,
+      "tag": "0065_multiline_quotes",
+      "breakpoints": true
     }
   ]
 }

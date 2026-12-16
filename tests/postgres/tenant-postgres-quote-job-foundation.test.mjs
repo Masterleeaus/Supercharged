@@ -37,6 +37,18 @@ test('approved quote creates one job under concurrent requests, tenant isolation
   assert.equal(one.id,two.id); assert.equal(Number(one.created)+Number(two.created),1);
   const jobs=await client.query('SELECT total_cents,currency FROM work_orders WHERE company_id=$1',[A]);
   assert.deepEqual(jobs.rows,[{total_cents:11000,currency:'AUD'}]);
+  // A historical job may drift after the quote link was first validated.
+  // Neither a mismatched amount/currency nor property identity can confirm a replay.
+  for(const [sql,args] of [
+   ['UPDATE work_orders SET total_cents=11001 WHERE id=$1',[one.id]],
+   ["UPDATE work_orders SET currency='USD' WHERE id=$1",[one.id]],
+  ]){
+   await client.query(sql,args);
+   await assert.rejects(scoped(A,c=>createJobFromApprovedQuote(c,A,q,'Clean')),/verified totals and currency/);
+   await client.query("UPDATE work_orders SET total_cents=11000,currency='AUD' WHERE id=$1",[one.id]);
+  }
+  assert.deepEqual(await scoped(A,c=>createJobFromApprovedQuote(c,A,q,'Clean')),{id:one.id,created:false});
+  assert.equal((await client.query('SELECT count(*)::int AS n FROM work_orders WHERE company_id=$1',[A])).rows[0].n,1);
   await client.query(readMigration('0047_quote_job_foundation','down'));
   assert.equal((await client.query('SELECT count(*)::int AS n FROM work_orders')).rows[0].n,1);
   await assert.rejects(scoped(A,c=>createJobFromApprovedQuote(c,A,q,'Blocked')),{code:'42501'});

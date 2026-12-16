@@ -3793,6 +3793,30 @@ export const workOrders = pgTable("work_orders", {
   workOrdersPropertyFk: foreignKey({ columns: [t.companyId, t.propertyId], foreignColumns: [properties.companyId, properties.id] }),
 }));
 
+// Owner-entered ex-tax estimate/actual evidence, one assessment per canonical job.
+export const jobCostAssessments = pgTable("job_cost_assessments", {
+  companyId: uuid("company_id").notNull().references(() => companies.id, { onDelete: "restrict" }),
+  workOrderId: uuid("work_order_id").notNull(),
+  currency: text("currency").notNull(),
+  version: integer("version").notNull().default(1),
+  estimatedLabourCents: integer("estimated_labour_cents"),
+  estimatedMaterialsCents: integer("estimated_materials_cents"),
+  estimatedEquipmentCents: integer("estimated_equipment_cents"),
+  estimatedTransportCents: integer("estimated_transport_cents"),
+  estimatedOverheadCents: integer("estimated_overhead_cents"),
+  estimatedOtherCents: integer("estimated_other_cents"),
+  actualLabourCents: integer("actual_labour_cents"),
+  actualMaterialsCents: integer("actual_materials_cents"),
+  actualEquipmentCents: integer("actual_equipment_cents"),
+  actualTransportCents: integer("actual_transport_cents"),
+  actualOverheadCents: integer("actual_overhead_cents"),
+  actualOtherCents: integer("actual_other_cents"),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+}, (t) => ({
+  jobCostAssessmentPk: primaryKey({columns: [t.companyId, t.workOrderId]}),
+  jobCostAssessmentJobFk: foreignKey({columns: [t.companyId, t.workOrderId], foreignColumns: [workOrders.companyId, workOrders.id]}).onDelete("restrict"),
+}));
+
 export const visits = pgTable("visits", {
   id: wfId(),
   companyId: wfCompany(),
@@ -4117,6 +4141,7 @@ export const estimates = pgTable("estimates", {
   durationMinutes: integer("duration_minutes"),
   taxRateBps: integer("tax_rate_bps"),
   creationKey: text("creation_key"),
+  multilineSnapshot: jsonb("multiline_snapshot"),
   bookingId: varchar("booking_id"),
   bookingVersion: integer("booking_version"),
   bookingStartsAt: timestamp("booking_starts_at", { withTimezone: true }),
