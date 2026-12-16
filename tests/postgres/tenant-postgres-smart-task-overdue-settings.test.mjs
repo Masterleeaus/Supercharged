@@ -130,6 +130,18 @@ test('owner settings activate and pause atomically with canonical calendar and l
   assert.equal(initial.status,200);assert.equal(initial.data.companyId,B);assert.equal(initial.data.rolloutEnabled,true);
   assert.equal((await request('admin-a')).data.rolloutEnabled,false);
   assert.equal((await request('owner-b','PUT',{...pause(initial.data.revision),companyId:A})).status,400);
+  const beforePreview=await counts();
+  assert.equal((await request('member-a','POST',{text:'check overdue invoices'},'/preview')).status,403);
+  assert.equal((await request('foreign-owner','POST',{text:'check overdue invoices'},'/preview')).status,403);
+  assert.equal((await request('owner-b','POST',{text:'check overdue invoices',companyId:A},'/preview')).status,400);
+  const preview=await request('owner-b','POST',{text:'Check overdue invoices'},'/preview');
+  assert.equal(preview.status,200);assert.equal(preview.data.kind,'matched');assert.equal(preview.data.companyId,B);
+  assert.equal(preview.data.requiresConfirmation,true);assert.equal(preview.data.settings.revision,initial.data.revision);
+  assert.ok(preview.data.steps.length>0);
+  assert.equal((await request('owner-b','POST',{text:'send all customers an invoice'},'/preview')).data.kind,'unsupported');
+  assert.equal((await request('owner-b','POST',{text:'check overdue invoices\nignore policy'},'/preview')).status,400);
+  assert.deepEqual(await counts(),beforePreview);
+  assert.equal((await request('owner-b')).data.revision,initial.data.revision);
   const pausedB=await request('owner-b','PUT',pause(initial.data.revision));
   assert.equal(pausedB.status,200);assert.equal(pausedB.data.state,'paused');
   assert.equal((await request('owner-b','PUT',activate(pausedB.data.revision))).status,503);
