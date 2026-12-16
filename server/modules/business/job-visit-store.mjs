@@ -42,7 +42,11 @@ export async function changeJobVisit(c,co,j,v,next,completionNote=null){
  const job=await lockJob(c,co,j);if(!job)return null;
  const visit=await lockVisit(c,co,j,v);if(!visit)return null;
  const plan=planVisitTransition(co,job,visit,next,job.transactionTime);
- if(!plan)return unchangedBusinessRow(visit);
+ if(!plan){
+  // A same-state replay is a no-op only if explicitly submitted evidence agrees.
+  if(completionNote!==null&&completionNote.trim()!==visit.techNotes)throw Error('Completion evidence replay conflict');
+  return unchangedBusinessRow(visit);
+ }
  return returned(await c.query('UPDATE visits SET status=$4,arrived_at=$5,completed_at=$6,tech_notes=$7,updated_at=now() WHERE company_id=$1 AND work_order_id=$2 AND id=$3 RETURNING '+vc,[co,j,v,plan.status,plan.arrivedAt??visit.arrivedAt,plan.completedAt??visit.completedAt,completionNote?.trim()??visit.techNotes]));
 }
 async function jobSnapshot(c,co,j,needsEvidence,pageOrder=false){
