@@ -2071,7 +2071,7 @@
         "claimed_at_utc": "2026-12-16T04:32:28.074Z",
         "expires_at_utc": "2026-12-16T07:32:28.074Z",
         "pr": 953,
-        "head_sha": "c25b80c9c62074e1add169e181d1d804f6becee8",
+        "head_sha": "058b5025d5fcd6d40183cb127998f67e97434a1d",
         "dependency": {
           "pr": 941,
           "head": "d1088fa3b4ea7b8b33c70b0ea9d0b4cb5a63d112",
@@ -2085,7 +2085,7 @@
         883,
         706
       ],
-      "status": "CLAIMED",
+      "status": "REVIEW",
       "selection": {
         "stage": "PROVISIONAL_A1",
         "priority": "medium",
@@ -2115,7 +2115,7 @@
       },
       "lifecycle_state": "PREPARED",
       "lifecycle_evidence": {
-        "as_of_utc": "2026-12-16T04:40:06.763Z",
+        "as_of_utc": "2026-12-16T04:53:19.250Z",
         "main_checked": "5f2fb5d7e770c74a79b145566aabeba3b8224cf0",
         "pr": 888,
         "merge_commit": "8044567e95b51b3b69911259ff30f230ecdfebc0",
@@ -2131,12 +2131,12 @@
         "remaining": "Credential evidence persistence and authorized competency lifecycle, actual assignment eligibility. No standalone skill engine.",
         "production_candidate": {
           "pr": 953,
-          "head": "c25b80c9c62074e1add169e181d1d804f6becee8",
-          "lifecycle": "IMPLEMENTED",
-          "consumer_wiring": "Jobs panel, authenticated user-service route registration, canonical visit trigger implemented on branch; migration not registered yet.",
+          "head": "058b5025d5fcd6d40183cb127998f67e97434a1d",
+          "lifecycle": "CONNECTED",
+          "consumer_wiring": "Native Jobs panel and authenticated routes; migration 0068 registered after released #941 predecessor, Drizzle declarations and explicit RLS inventory updated.",
           "scope": "Human-reviewed credentials, immutable evidence, expiry and revocation, job-specific requirements and canonical assignment/arrival/start enforcement.",
-          "verification": "7/7 exact fetched test bodies passed using V8 import/export adaptation and assertion/DB doubles; disposable PG test committed not executed. Native Node/full CI/browser unverified.",
-          "blocker": "#941 active journal/runner claim; register 0068 and Drizzle/RLS inventory after handoff. #473 gates activation.",
+          "verification": "Prior exact head c25b80c9c62074e1add169e181d1d804f6becee8: native 7/7 focused tests passed in CI; named PostgreSQL acceptance passed, 162/162, zero skipped, full build/typecheck/lint passed. Sole failure was migration runner registration. New head fixes registration and adds direct restricted SQL tests; new CI queued, not yet verified.",
+          "blocker": "#941 independent merge (released pinned head d1088fa3b4ea7b8b33c70b0ea9d0b4cb5a63d112), fresh exact-head CI, browser acceptance, independent #953 review; activation gated.",
           "remaining": "Service-level requirement mapping, actual dispatch ranking and renewal integration #724, full package acceptance."
         }
       },
@@ -5432,18 +5432,18 @@
           "remaining": "Complete native scheduling/dispatch/recurrence using canonical staff/booking/visit/scheduler; A2 full donor inventory, competencies and capacity, durable occurrence lifecycle."
         },
         "imp_ee825b4c": {
-          "utc": "2026-12-16T04:40:06.763Z",
+          "utc": "2026-12-16T04:53:19.250Z",
           "owned_slices": [
             {
               "id": "workforce.skill.evidence",
               "main_lifecycle": "PREPARED",
               "candidate_pr": 953,
-              "candidate_head": "c25b80c9c62074e1add169e181d1d804f6becee8",
-              "candidate_lifecycle": "IMPLEMENTED"
+              "candidate_head": "058b5025d5fcd6d40183cb127998f67e97434a1d",
+              "candidate_lifecycle": "CONNECTED"
             }
           ],
           "package_operational": false,
-          "remaining": "Finish shared migration registration and native PG/browser acceptance; map service requirements, dispatch ranking, renewal Smart Task; release gate remains."
+          "remaining": "Independent #941 prerequisite, exact-head CI and independent #953 merge, mounted browser acceptance, service requirement mapping, dispatch ranking and renewal Smart Task."
         }
       }
     },
