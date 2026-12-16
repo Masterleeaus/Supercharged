@@ -1989,14 +1989,16 @@
           "tests/postgres/tenant-postgres-quote-job-foundation.test.mjs"
         ],
         "claimed_at_utc": "2026-12-16T02:16:34.486Z",
-        "expires_at_utc": "2026-12-16T05:16:34.486Z"
+        "expires_at_utc": "2026-12-16T05:16:34.486Z",
+        "pr": 926,
+        "head_sha": "a024301c6a1e6b9ef88863e327e3e9f2d999c95d"
       },
       "issue": 876,
       "related_issues": [
         684,
         792
       ],
-      "status": "CLAIMED",
+      "status": "REVIEW",
       "selection": {
         "stage": "PROVISIONAL_A1",
         "priority": "high",
@@ -2062,7 +2064,15 @@
           "pr": 885,
           "head_sha": "a7325ca14bb4a5331dbd27cd9c554f3e65aae202"
         },
-        "acceptance_plan": "After #473 GO, #792/#859 define authoritative multi-line quote/option schema, tax/discount allocation/rounding policy and storage bounds. Extend service-pricing/quote-create-store, reuse selected quote option and invoice conversion, preserve existing single-line results. Verify multi-line quote→selection→invoice parity, concurrent revision changes, currency and tenant denial in real transaction; retire duplicate fixture calculator only after production equivalence."
+        "acceptance_plan": "After #473 GO, #792/#859 define authoritative multi-line quote/option schema, tax/discount allocation/rounding policy and storage bounds. Extend service-pricing/quote-create-store, reuse selected quote option and invoice conversion, preserve existing single-line results. Verify multi-line quote→selection→invoice parity, concurrent revision changes, currency and tenant denial in real transaction; retire duplicate fixture calculator only after production equivalence.",
+        "native_mvp_slice": {
+          "pr": 926,
+          "head_sha": "a024301c6a1e6b9ef88863e327e3e9f2d999c95d",
+          "lifecycle": "CONNECTED_ON_BRANCH",
+          "scope": "Canonical quote totals and linked-job reconciliation in existing quote and booking handoff; full multi-line remains PREPARED",
+          "tests": "Baseline 1/6, corrected 6/6; 20/20 retrieved test bodies with V8 shim; PG drift regression committed, full CI/PG pending",
+          "remaining": "Independent merge, full CI/PG and mounted browser acceptance; no advanced quote activation"
+        }
       }
     },
     {
