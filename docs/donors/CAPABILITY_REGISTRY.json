@@ -1302,7 +1302,7 @@
         475,
         330
       ],
-      "status": "REVIEW",
+      "status": "MERGED",
       "selection": {
         "stage": "PROVISIONAL_A1",
         "priority": "medium",
@@ -1331,7 +1331,7 @@
         "merge_commit": "a5d73ea1a016812c8403d94cdcb6f7b0a6a1872f",
         "merge_scope": "Isolated reference and tests only; exact blobs verified on main"
       },
-      "lifecycle_state": "PREPARED",
+      "lifecycle_state": "IMPLEMENTED",
       "production_reconciliation": {
         "pathway": "Reuse exact matcher and verified request preparation; extend existing comms/inbox owner",
         "paths": [
@@ -1394,16 +1394,19 @@
         "shared_replay_patch": {
           "pr": 925,
           "head": "2848e87e25893dcbd7ceb2eafebdfe552bdfd698",
-          "state": "open; additional clock regression repair by independent writer",
+          "state": "merged on main; bounded process-local replay guard; not durable receipt",
           "tests": "previous exact source 5/5; revised head adapted V8 regression reported by independent agent; fresh native CI required",
-          "scope": "existing bounded process-local replay guard; no durable receipt claim"
+          "scope": "existing bounded process-local replay guard; no durable receipt claim",
+          "merge_commit": "d63c547a936627d6d9af54e49bd02518885845ce"
         },
         "connected_intent_patch": {
           "pr": 936,
           "head": "1d952bdb4294022199f3d1e17a489698a5c9f77d",
-          "state": "native source and consumer wiring in open PR, not main or operational",
+          "state": "merged on main; exact-head CI green; partial native consumer wiring, not operational",
           "scope": "Canonical BookingService called by signed v2 receptionist; shared matcher also called by new-enquiry Smart Task and Inbox read path",
-          "tests": "6/6 Node exact adapter blob tests with explicit ports; earlier 8/8 runner and 3/3 Inbox adapted V8 tests; full committed suites pending CI"
+          "tests": "6/6 Node exact adapter blob tests with explicit ports; earlier 8/8 runner and 3/3 Inbox adapted V8 tests; full committed suites pending CI",
+          "merge_commit": "fc4356fb3e5fda32834d53c2b4d280dbb91cc176",
+          "ci": "49703365359/49703365358/49703365287 success"
         },
         "parent_acceptance_comment": 7757219000
       },
@@ -1608,7 +1611,7 @@
       "related_issues": [
         801
       ],
-      "status": "REVIEW",
+      "status": "MERGED",
       "selection": {
         "stage": "PROVISIONAL_A1",
         "priority": "high",
@@ -1640,7 +1643,7 @@
         "ci": "PR checks 49679956917 and lint 49679956861 success",
         "merge_scope": "Isolated test reference only; both main blobs confirmed"
       },
-      "lifecycle_state": "PREPARED",
+      "lifecycle_state": "IMPLEMENTED",
       "production_reconciliation": {
         "acceptance_issue": 882,
         "acceptance_comment": 7754244645,
@@ -1666,24 +1669,28 @@
           "server/routes.ts",
           "client/src/pages/BusinessInvoicesPage.tsx"
         ],
-        "consumers": "Existing Inbox reported classification #936; verified job and recorded invoice receipt evidence via authenticated native API and invoice workspace #946, both on branch",
+        "consumers": "Existing Inbox reported classification #936; verified job and recorded invoice receipt evidence via authenticated native API and invoice workspace #946, both merged on main",
         "review_gate": "Actual outreach must wait during verified human takeover/contact restrictions; neutral eligibility is not send authority; resolve #720/#801 contract and test actual consumer.",
         "connected_intent_patch": {
           "pr": 936,
           "head": "1d952bdb4294022199f3d1e17a489698a5c9f77d",
-          "state": "native read-side consumer in open PR; reported routing only",
+          "state": "merged on main; exact-head CI green; partial native consumer wiring, not operational",
           "scope": "Existing Inbox read consumer and enquiry complaint route; reported-only, not verified facts",
-          "tests": "3/3 Inbox adapted V8 and earlier runner probes; native suite pending"
+          "tests": "3/3 Inbox adapted V8 and earlier runner probes; native suite pending",
+          "merge_commit": "fc4356fb3e5fda32834d53c2b4d280dbb91cc176",
+          "ci": "49703365359/49703365358/49703365287 success"
         },
         "parent_acceptance_comment": 7757419452,
         "grounded_assessment": {
           "pr": 946,
           "head": "e37a656719f61be822819ffb97dc512b663247f5",
           "contract": "customer-care-assessment.v1",
-          "state": "open PR; native registered route and actual UI consumer on branch; not deployed",
+          "state": "merged on main; registered API and UI consumer; mounted acceptance pending",
           "tests": "8/8 exact retrieved JavaScript test bodies evaluated in V8 using explicit module bindings and assertion adapter; synthetic SQL results, static UI/route checks; native CI/PG/browser outstanding",
           "parent": 801,
-          "acceptance_comment": 7757419452
+          "acceptance_comment": 7757419452,
+          "merge_commit": "8ffc95cc8068a9bb2333f788008bc1c85e847caa",
+          "ci": "49704934562/49704934633/49704934821 success"
         }
       },
       "integration_package_id": "integration.customer-growth",
@@ -1766,14 +1773,14 @@
         "ci": "PR checks 49679956917 and lint 49679956861 success",
         "merge_scope": "Isolated test reference only; both main blobs confirmed"
       },
-      "lifecycle_state": "PREPARED",
+      "lifecycle_state": "IMPLEMENTED",
       "production_reconciliation": {
         "acceptance_issue": 882,
         "acceptance_comment": 7754244645,
         "blockers": [
-          "verified contact and consent/hold/frequency/previous delivery",
-          "approval, semantic effect claim and durable provider receipt",
-          "native CI, mounted verification, existing release authorization"
+          "PR #952 independent review and CI",
+          "persistent verified contact and hold authority; global durable semantic send claim and provider receipt",
+          "mounted acceptance and release #473"
         ],
         "verified_end_to_end": false,
         "activated": false,
@@ -1793,7 +1800,7 @@
           "server/routes.ts",
           "client/src/pages/BusinessInvoicesPage.tsx"
         ],
-        "consumers": "Merged neutral catalogue policy; objective completion assessment through canonical job evidence, authenticated API and invoice workspace #946 on branch; no actual invitation",
+        "consumers": "Merged neutral catalogue policy; objective completion assessment through canonical job evidence, authenticated API and invoice workspace #946 merged on main; no actual invitation",
         "policy_patch": {
           "pr": 896,
           "head": "dd7fa804e0341d736fc4b1ea13be2687f0da246b",
@@ -1809,10 +1816,20 @@
           "pr": 946,
           "head": "e37a656719f61be822819ffb97dc512b663247f5",
           "contract": "customer-care-assessment.v1",
-          "state": "open PR; native registered route and actual UI consumer on branch; not deployed",
+          "state": "merged on main; registered API and UI consumer; mounted acceptance pending",
           "tests": "8/8 exact retrieved JavaScript test bodies evaluated in V8 using explicit module bindings and assertion adapter; synthetic SQL results, static UI/route checks; native CI/PG/browser outstanding",
           "parent": 801,
-          "acceptance_comment": 7757419452
+          "acceptance_comment": 7757419452,
+          "merge_commit": "8ffc95cc8068a9bb2333f788008bc1c85e847caa",
+          "ci": "49704934562/49704934633/49704934821 success"
+        },
+        "review_proposal": {
+          "pr": 952,
+          "head": "c4e6c3b407dba9ee4decdb2317fcc5c4e3284a96",
+          "state": "open PR; approval proposal only",
+          "tests": "5/5 retrieved-source V8 groups and two legacy guard probes; synthetic ports; pinned persistence regression committed, native CI outstanding",
+          "release_control": "CUSTOMER_LIFECYCLE_ENABLED=true; #473 open; no send route",
+          "remaining": "persistent verified contact/hold authority, global semantic claim, actual provider delivery receipt, approval resubmission reconciliation, PG/browser acceptance"
         }
       },
       "integration_package_id": "integration.customer-growth",
@@ -5421,11 +5438,13 @@
         "issue_comment": 7757419452,
         "pr": 936,
         "head": "1d952bdb4294022199f3d1e17a489698a5c9f77d",
-        "main_maturity": "PREPARED for three recovered capabilities; native policy/security corrections merged",
-        "branch_maturity": "Native customer booking, enquiry, care assessment and invoice UI connections in open PRs #936/#946; partial module, not verified or operational",
-        "remaining": "complete donor inventory/rights, booking production composition, durable enquiry and care action, verified contact/approval/delivery for neutral review, mounted acceptance",
+        "main_maturity": "IMPLEMENTED partial module: #936/#946 merged exact-head CI green, native booking/enquiry/care assessment and UI; not verified or operational",
+        "branch_maturity": "PR #952 review proposal and legacy direct send refusal; no delivery authority",
+        "remaining": "Complete product inventory/rights, production booking composition, durable enquiry/care action, persistent contact/hold authority and governed review delivery, mounted acceptance and #473 release",
         "care_pr": 946,
-        "care_head": "e37a656719f61be822819ffb97dc512b663247f5"
+        "care_head": "e37a656719f61be822819ffb97dc512b663247f5",
+        "review_pr": 952,
+        "review_head": "c4e6c3b407dba9ee4decdb2317fcc5c4e3284a96"
       }
     },
     {
