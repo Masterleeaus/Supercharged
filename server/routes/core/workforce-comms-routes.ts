@@ -54,10 +54,10 @@ export async function registerWorkforceCommsRoutes(app: Express, deps: { commsAu
   });
   const assistantRegistry = workforce.runtime?.registry ?? null;
   if (assistantRegistry) {
-    assistantRegistry.register(customerCountDefinition((companyId, signal) => withTenant(pool, companyId, async client => {
+    assistantRegistry.register(customerCountDefinition((companyId, actorId, signal) => withTenant(pool, companyId, async client => {
       if (signal.aborted) throw new Error("Assistant read cancelled");
       await client.query("SET LOCAL statement_timeout = 3000");
-      return readCustomerCount(client, companyId);
+      return readCustomerCount(client, companyId, actorId);
     })));
     for (const tool of [JOB_COUNT_TOOL, OVERDUE_COUNT_TOOL] as const) {
       assistantRegistry.register(businessCountDefinition(tool, (companyId, actorId, capability, signal) => withTenant(pool, companyId, async client => {
