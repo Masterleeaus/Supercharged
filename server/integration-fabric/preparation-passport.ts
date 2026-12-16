@@ -1,3 +1,4 @@
+import { snapshotPlainData } from "./plain-data.ts";
 import { createHash } from "node:crypto";
 // Offline candidate evidence only. Never authorizes installation or execution.
 export type PreparationPassport = {
@@ -20,7 +21,7 @@ function exact(v: Record<string, unknown>, keys: string[]): boolean {
 function bounded(v: unknown): v is string {
   return typeof v === "string" && v.length <= 2048 && v.trim().length > 0 && !Array.from(v).some(ch => { const code = ch.charCodeAt(0); return code < 32 || code === 127; });
 }
-export function validatePreparationPassport(input: unknown): { valid: boolean; errors: string[]; activationAllowed: false } {
+function validateSnapshot(input: unknown): { valid: boolean; errors: string[]; activationAllowed: false } {
   const errors: string[] = [];
   if (!record(input) || !exact(input, ["schemaVersion","capabilityId","source","license","dependencies","permissions","pathway"])) {
     return {valid:false,errors:["passport.shape"],activationAllowed:false};
@@ -47,12 +48,19 @@ export function validatePreparationPassport(input: unknown): { valid: boolean; e
   return {valid:errors.length===0,errors,activationAllowed:false};
 }
 
+export function validatePreparationPassport(input: unknown): { valid: boolean; errors: string[]; activationAllowed: false } {
+  const snapshot = snapshotPlainData(input);
+  return snapshot.ok ? validateSnapshot(snapshot.value) : {valid:false,errors:["passport.shape"],activationAllowed:false};
+}
+
 /** Verify supplied bytes only; no filesystem, network, installation or execution. */
 export function verifyPreparationSource(input: unknown, bytes: unknown): { valid: boolean; errors: string[]; activationAllowed: false } {
-  const validation = validatePreparationPassport(input);
+  const snapshot = snapshotPlainData(input);
+  if (!snapshot.ok) return {valid:false,errors:["passport.shape"],activationAllowed:false};
+  const validation = validateSnapshot(snapshot.value);
   if (!validation.valid) return validation;
   if (!(bytes instanceof Uint8Array)) return {valid:false,errors:["source.bytes"],activationAllowed:false};
-  const expected = (input as PreparationPassport).source.sha256;
+  const expected = (snapshot.value as PreparationPassport).source.sha256;
   const actual = createHash("sha256").update(bytes).digest("hex");
   return actual === expected ? validation : {valid:false,errors:["source.digestMismatch"],activationAllowed:false};
 }
