@@ -57,7 +57,8 @@ test('canonical job cost assessment, finance read, audit, version race and two-c
   assert.deepEqual([x.code,y.code].sort(),[200,409]);
   const after=await read();assert.equal(after.version,2);assert.ok([7000,9000].includes(after.actualTotal));
   assert.equal((await scope(B,c=>c.query('SELECT * FROM job_cost_assessments'))).rows.length,0);
-  await assert.rejects(scope(B,c=>c.query('UPDATE job_cost_assessments SET company_id=$1 WHERE work_order_id=$2 RETURNING *',[A,job])).then(r=>{if(r.rows.length===0)throw Error('isolated');}),/isolated/);
+  assert.equal((await scope(B,c=>c.query('UPDATE job_cost_assessments SET version=version+1 WHERE work_order_id=$1 RETURNING *',[job]))).rows.length,0);
+  await assert.rejects(scope(B,c=>c.query("INSERT INTO job_cost_assessments(company_id,work_order_id,currency) VALUES($1,$2,'AUD')",[A,job])),{code:'42501'});
   assert.equal((await db.query("SELECT count(*)::int AS n FROM audit_logs WHERE action='business.job.cost_assessment'")).rows[0].n,2);
   await db.query(readMigration('0064_job_cost_assessments'));
   assert.equal((await read()).version,2);
