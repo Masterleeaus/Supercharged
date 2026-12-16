@@ -2418,11 +2418,12 @@
         },
         "multiline_integration": {
           "pr": 940,
-          "head_sha": "13d72c46e8ac99d333f3a1134c54466fb73bf403",
+          "head_sha": "d5434ae1fcc85820049d7ca2b59d817d7b3b0299",
           "lifecycle": "CONNECTED_ON_BRANCH",
           "scope": "Native calculation and persistence + canonical existing business route + quote workspace; migration 0065 registered after 0064 and schema binding; removed redundant router and donor calculator copy",
-          "tests": "35/35 store and historical money test bodies and 6/6 client form bodies in V8 adapted harness. Actual disposable PostgreSQL test committed, not executed here.",
-          "remaining": "Stacked on corrected #938 355c5035446c47629229c83a59c3ef87e63d4fa6; independent prerequisite merge then reconcile main and fresh CI/PG/browser. No activation."
+          "tests": "Prior 41/41 adapted source/test bodies unchanged; latest exact head 7/7 static wiring assertions. PG scenario now includes quote→job→invoice→partial/final payment, concurrent receipts, tenant isolation, overflow; committed but not run locally.",
+          "remaining": "Pinned #938 b56e38bae92e44e500b2d401978872b971886d3e (default-off costing prerequisite), independently merge then reconcile main; exact-head CI 49705247556/49705246989/49705246984 pending; actual PostgreSQL and mounted browser acceptance. No full package completion.",
+          "activation": "Default off: MULTILINE_QUOTES_ENABLED and VITE_MULTILINE_QUOTES_ENABLED; enable only authorized after migration and release acceptance. Historical quote read retained."
         },
         "architecture": {
           "unit": "engine",
@@ -2460,7 +2461,7 @@
         "expires_at_utc": "2026-12-16T05:24:43.337Z",
         "shared_registration_dependency": 878,
         "pr": 940,
-        "head_sha": "13d72c46e8ac99d333f3a1134c54466fb73bf403",
+        "head_sha": "d5434ae1fcc85820049d7ca2b59d817d7b3b0299",
         "dependent_paths": [
           "migrations/meta/_journal.json",
           "scripts/run-safe-migration.mjs",
@@ -2469,7 +2470,7 @@
         ],
         "dependency": {
           "pr": 938,
-          "head_sha": "355c5035446c47629229c83a59c3ef87e63d4fa6",
+          "head_sha": "b56e38bae92e44e500b2d401978872b971886d3e",
           "mode": "stacked successor only; no changes to prerequisite branch, merge after prerequisite green and merged"
         }
       }
