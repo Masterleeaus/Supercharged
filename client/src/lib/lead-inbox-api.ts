@@ -45,9 +45,11 @@ export interface CreatedBridge {
 export const leadInboxQueryKey = ["/api/connectors/lead-inbox"] as const;
 export const bridgesQueryKey = ["/api/connectors/bridges"] as const;
 
-export async function getLeadInbox(): Promise<InboxLead[]> {
-  const res = await apiRequest("GET", "/api/connectors/lead-inbox?limit=100");
-  return ((await res.json()) as { leads: InboxLead[] }).leads;
+export async function getLeadInbox(companyId?: string): Promise<InboxLead[]> {
+  const res = await apiRequest("GET", "/api/connectors/lead-inbox?limit=100", undefined, companyId ? { expectedCompanyId: companyId } : undefined);
+  const rows = ((await res.json()) as { leads: InboxLead[] }).leads;
+  if (!Array.isArray(rows) || (companyId && rows.some(row => row.companyId !== companyId))) throw new Error("Company changed. Reload the lead inbox.");
+  return rows;
 }
 
 export async function recordLeadDecision(lead: InboxLead, input: {operationId: string; expectedRevision: number; target: LeadDecision; reason: string}): Promise<void> {
