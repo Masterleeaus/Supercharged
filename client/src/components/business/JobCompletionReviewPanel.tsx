@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { z } from "zod";
 import { apiRequest } from "@/lib/queryClient";
@@ -29,12 +30,12 @@ export default function JobCompletionReviewPanel({companyId,jobId,actorId,busy}:
   }
   const query=useQuery({queryKey:["business-job-completion-review",companyId,actorId,jobId],queryFn:async()=>checked((await (await apiRequest("GET",path,undefined,scope)).json()).data),retry:false,staleTime:0,refetchOnMount:"always"});
   const change=useMutation({mutationFn:async(input:{action:"run"|"pause";expectedRevision:number|null;planKey:string;confirmed:true})=>checked((await (await apiRequest("POST",path,input,scope)).json()).data),retry:false,onSettled:()=>{void query.refetch();}});
+  const [confirmation,setConfirmation]=useState<{action:"run"|"pause";revision:number|null;planKey:string}|null>(null);
   const data=query.isSuccess?query.data:null;
   const locked=busy||query.isFetching||change.isPending;
   const invoke=(action:"run"|"pause")=>{
     if(!data||locked)return;
-    if(!window.confirm(action==="pause"?"Pause the company-wide manual completion review?": "Run this manual review and record eligible internal staff tasks? No invoice or customer message will be sent."))return;
-    change.mutate({action,expectedRevision:data.revision,planKey:data.planKey,confirmed:true});
+    setConfirmation({action,revision:data.revision,planKey:data.planKey});
   };
   return <Card className="space-y-3 p-4 md:p-6">
     <h2 className="text-lg font-semibold">Job Completion · Smart Task</h2>
@@ -52,9 +53,14 @@ export default function JobCompletionReviewPanel({companyId,jobId,actorId,busy}:
       <p className="text-sm">Missing invoice review ({data.graceMinutes} min grace): {data.missingInvoice?(data.missingInvoice.staffTaskId?"Task recorded":"Eligible for internal review task"):"Not currently due."}</p>
       {data.runPhase&&<p role="status" className="text-sm">Recorded run: {data.runPhase.replaceAll("_"," ")}. {data.runPhase!=="completed"&&"No automatic replay; inspect recorded tasks before further action."}</p>}
       {change.data?.run&&<p role="status" className="text-sm">Last request: {change.data.run.outcome}, checkpoint {change.data.run.phase??"unavailable"}; AI calls: 0.</p>}
+      {confirmation&&<div className="space-y-2 rounded border p-3">
+        <p>{confirmation.action==="pause"?"Pause the company-wide manual completion review?":"Record eligible internal staff tasks? No invoice or customer message will be sent."}</p>
+        <div className="flex flex-wrap gap-2"><Button disabled={locked||change.isError||confirmation.revision!==data.revision||confirmation.planKey!==data.planKey} onClick={()=>{change.mutate({action:confirmation.action,expectedRevision:confirmation.revision,planKey:confirmation.planKey,confirmed:true});setConfirmation(null);}}>Confirm</Button>
+        <Button variant="outline" onClick={()=>setConfirmation(null)}>Cancel</Button></div>
+      </div>}
       <div className="flex flex-wrap gap-2">
-        <Button disabled={locked||change.isError||data.state==="cancelled"||!!data.runPhase} onClick={()=>invoke("run")}>{data.state==="active"?"Run review":data.state==="paused"?"Resume manual review and run":"Activate manual review and run"}</Button>
-        {data.state==="active"&&<Button variant="outline" disabled={locked} onClick={()=>invoke("pause")}>Pause manual review</Button>}
+        <Button disabled={locked||!!confirmation||change.isError||data.state==="cancelled"||!!data.runPhase} onClick={()=>invoke("run")}>{data.state==="active"?"Run review":data.state==="paused"?"Resume manual review and run":"Activate manual review and run"}</Button>
+        {data.state==="active"&&<Button variant="outline" disabled={locked||!!confirmation} onClick={()=>invoke("pause")}>Pause manual review</Button>}
       </div>
     </>}
   </Card>;

@@ -155,7 +155,13 @@ export function registerBusinessWorkflowRoutes(app: Express): void {
       checked(empty,req.query);
       const scope={companyId:co.toLowerCase(),actorUserId:actor,jobId:id};
       const db=pool as unknown as TenantPool;
-      const data=method==="get"?await getTenantJobCompletionReview(db,scope):await changeTenantJobCompletionReview(db,scope,checked(completionChange,req.body));
+      let data;
+      if(method==="get")data=await getTenantJobCompletionReview(db,scope);
+      else{
+        const change=checked(completionChange,req.body);
+        if(!Object.hasOwn(req.body,"expectedRevision")||change.expectedRevision===undefined)throw new BusinessHttpError(400,"Invalid completion review request");
+        data=await changeTenantJobCompletionReview(db,scope,{...change,expectedRevision:change.expectedRevision});
+      }
       res.status(200).json({data});
     }catch(error){
       if(error instanceof BusinessHttpError){res.status(error.status).json({error:"Invalid business request"});return;}

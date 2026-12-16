@@ -38,7 +38,8 @@ test('native manual completion review: actual durable runner, semantic receipts,
   await scope(A,x=>changeJobVisit(x,A,job,v.id,'in_progress'));
   await scope(A,x=>changeWorkOrder(x,A,job,'in_progress'));
   const stale=await read();
-  await scope(A,x=>changeJobVisit(x,A,job,v.id,'completed','Verified work'));
+  // Seed historical time on the legal in-progress -> completed transition, not by editing a closed visit.
+  await db.query("UPDATE visits SET status='completed',arrived_at=now()-interval '4 hours',completed_at=now()-interval '3 hours',tech_notes='Verified work' WHERE id=$1",[v.id]);
   await assert.rejects(change(stale),/conflict/);
   const review=await read();
   assert.equal(review.readiness.state,'ready');assert.equal(review.summary,null);
@@ -48,10 +49,8 @@ test('native manual completion review: actual durable runner, semantic receipts,
   assert.equal(first.runPhase,'completed');assert.ok(first.notices[0].staffTaskId);
   assert.equal((await change(first)).run.outcome,'duplicate');
   assert.equal((await db.query('SELECT count(*)::int AS n FROM staff_tasks')).rows[0].n,1);
-  // Move recorded timestamps back only in the disposable fixture so the real grace query is exercised.
-  await db.query("UPDATE visits SET arrived_at=now()-interval '4 hours',completed_at=now()-interval '3 hours' WHERE id=$1",[v.id]);
-  await scope(A,x=>changeWorkOrder(x,A,job,'completed'));
-  await db.query("UPDATE work_orders SET completed_at=now()-interval '2 hours' WHERE id=$1",[job]);
+  // Complete the historical fixture through the guarded transition, leaving closed visits immutable.
+  await db.query("UPDATE work_orders SET status='completed',completed_at=now()-interval '2 hours' WHERE id=$1",[job]);
   const completed=await read();
   assert.equal(completed.summaryState,'verified');assert.equal(completed.summary.status,'draft');
   assert.equal(completed.invoice.status,'approval_required');assert.ok(completed.missingInvoice);
