@@ -938,7 +938,8 @@
           "verified customer/service/job/invoice binding and future booking check",
           "canonical consent/suppression/frequency, shared effect key per eligibility cycle, permission and transactional recheck"
         ]
-      }
+      },
+      "lifecycle_state": "PREPARED"
     },
     {
       "id": "commercial.lead-opportunity.lifecycle",
@@ -1014,7 +1015,8 @@
           "owner-approved state/transition and terminal mapping",
           "event/actor/tenant provenance, transactional CAS and durable receipt; no process-local Map authority"
         ]
-      }
+      },
+      "lifecycle_state": "PREPARED"
     },
     {
       "id": "interface.wizard.presentation",
