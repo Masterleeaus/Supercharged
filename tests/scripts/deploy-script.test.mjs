@@ -46,7 +46,11 @@ exit 0`);
     stub(bin, 'pg_dump', `${fail.dump ? 'exit 1' : ''}
 for a in "$@"; do case "$a" in --file=*) f="\${a#--file=}"; echo dump > "$f" ;; esac; done
 exit 0`);
-    stub(bin, 'pg_restore', failIf('restore'));
+    stub(bin, 'pg_restore', `case "$1" in
+  --list) ${failIf('restore')} ;;
+  --file=/dev/null) ${failIf('payload')} ;;
+  *) exit 2 ;;
+esac`);
     const env = { PATH: `${bin}:${process.env.PATH}`, HOME: dir, DEPLOY_TEST_LOG: log };
     if (databaseUrl) env.DATABASE_URL = databaseUrl;
     let result;
@@ -55,7 +59,7 @@ exit 0`);
       if (result.status !== 0) break;
     }
     const calls = readFileSync(log, 'utf8').trim().split('\n').filter(Boolean)
-      .map((line) => line.replace(/--file=\S+/, '--file=<backup>').replace(/pg_restore --list \S+/, 'pg_restore --list <backup>'));
+      .map((line) => line.replace(/--file=\S+/, '--file=<backup>').replace(/(pg_restore (?:--list|--file=\/dev\/null)) \S+/, '$1 <backup>'));
     const backups = existsSync(join(dir, 'supercharged-backups')) ? 'yes' : 'no';
     const backupDir = join(dir, 'supercharged-backups');
     const files = backups === 'yes' ? readdirSync(backupDir).map(name => ({ name, mode: statSync(join(backupDir, name)).mode & 0o777 })) : [];
@@ -74,6 +78,7 @@ test('deploy.sh: npm ci, build, backup, migrate, then restart, in that order', {
     'plugin-backend',
     'pg_dump --format=custom --no-owner --file=<backup> --dbname=postgres://deploy-test/none',
     'pg_restore --list <backup>',
+    'pg_restore --file=/dev/null <backup>',
     'npm run db:migrate',
     'migrate-url postgres://deploy-test/none',
     'pm2 restart agentlabs',
@@ -85,12 +90,15 @@ test('deploy.sh: a failed migration stops the deploy before the restart', { skip
   assert.notEqual(r.status, 0);
   assert.ok(!r.calls.some((c) => c.startsWith('pm2')), r.calls.join('\n'));
   assert.match(r.stderr, /a migration failed/);
+  assert.match(r.stderr, /Earlier migrations may have committed/);
+  assert.equal(r.files.length, 1, 'retain the decoded pre-migration backup');
 });
 
 test('deploy.sh: a failed or unreadable backup stops the deploy before any migration', { skip }, () => {
-  for (const fail of [{ dump: true }, { restore: true }]) {
+  for (const fail of [{ dump: true }, { restore: true }, { payload: true }]) {
     const r = run({ fail });
     assert.notEqual(r.status, 0, JSON.stringify(fail));
+    assert.deepEqual(r.files, [], 'failed archive must not be published');
     assert.ok(!r.calls.some((c) => c.includes('db:migrate') || c.startsWith('pm2')), r.calls.join('\n'));
   }
 });
