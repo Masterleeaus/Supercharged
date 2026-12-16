@@ -23,3 +23,22 @@ test("invalid licence cannot be bypassed by valid dependency graph",()=>{
   const x=fixture(); x.passport.license.identifier="NOASSERTION";
   assert.deepEqual(prepareIntegrationCandidate(x),{status:"blocked",errors:["license.evidence"],dependencyOrder:[],activationAllowed:false});
 });
+
+test("rejects outer accessor and proxy without invoking caller code",()=>{
+  let calls=0;
+  const input=fixture();
+  Object.defineProperty(input,"passport",{enumerable:true,get(){calls++;return fixture().passport;}});
+  assert.deepEqual(prepareIntegrationCandidate(input),{status:"blocked",errors:["factory.shape"],dependencyOrder:[],activationAllowed:false});
+  const proxy=new Proxy(fixture(),{get(){calls++;throw Error("trap");},ownKeys(){calls++;throw Error("trap");}});
+  assert.equal(prepareIntegrationCandidate(proxy).status,"blocked");
+  assert.equal(calls,0);
+});
+test("rejects malformed, inherited, hidden and extra outer fields",()=>{
+  const hidden=fixture();
+  Object.defineProperty(hidden,"sourceBytes",{enumerable:false});
+  const symbol=fixture();
+  Object.defineProperty(symbol,Symbol("extra"),{value:true});
+  for(const bad of [null,[],{},Object.create(fixture()),hidden,symbol,{...fixture(),extra:true}]){
+    assert.deepEqual(prepareIntegrationCandidate(bad),{status:"blocked",errors:["factory.shape"],dependencyOrder:[],activationAllowed:false});
+  }
+});
