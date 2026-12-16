@@ -1,0 +1,41 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {suggestedBookingChoices,setupStaffState,setupAutomationStatus,isSetupBookingEntry,setupBookingsPath,setupAutomationPath,setupTeamPath} from '../../client/src/lib/business-setup-review.ts';
+const A='11111111-1111-4111-8111-111111111111',B='22222222-2222-4222-8222-222222222222',owner='33333333-3333-4333-8333-333333333333',other='44444444-4444-4444-8444-444444444444',serviceId='55555555-5555-4555-8555-555555555555';
+const cal={id:1,name:'Hours',timezone:'UTC'},service={id:serviceId,companyId:A,active:true},staff={id:owner,companyId:A,name:'Owner',role:'owner'};
+test('solo setup prefills only unique existing choices, without manufacturing records',()=>{
+ assert.deepEqual(suggestedBookingChoices([cal],[service],[staff],A,owner),{calendarId:1,serviceId,staffId:owner});
+ assert.deepEqual(suggestedBookingChoices([cal,{...cal,id:2}],[service,{...service,id:other}],[staff,{...staff,id:other,role:'member'}],A,owner),{calendarId:0,serviceId:'',staffId:''});
+ assert.equal(suggestedBookingChoices([cal],[service],[{...staff,id:other}],A,owner).staffId,'');
+ assert.equal(suggestedBookingChoices([cal],[{...service,active:false}],[staff],A,owner).serviceId,'');
+ assert.throws(()=>suggestedBookingChoices([cal],[{...service,companyId:B}],[staff],A,owner));
+ assert.throws(()=>suggestedBookingChoices([cal],[service],[{...staff,companyId:B}],A,owner));
+ assert.equal(setupStaffState([],A,owner),'none');
+ assert.equal(setupStaffState([staff],A,owner),'solo');
+});
+test('automation review reflects persisted status and never implies activation',()=>{
+ const base={companyId:A,taskId:'overdue-invoice-check',state:'not_configured',rolloutEnabled:true,scheduleRegistered:false,revision:null,version:null,timezone:null,at:'09:00',customerContact:false};
+ assert.equal(setupAutomationStatus(base),'review');
+ assert.equal(setupAutomationStatus({...base,rolloutEnabled:false}),'unavailable');
+ assert.equal(setupAutomationStatus({...base,state:'paused'}),'paused');
+ assert.equal(setupAutomationStatus({...base,state:'active',scheduleRegistered:true}),'scheduled');
+ assert.equal(setupAutomationStatus({...base,state:'active',scheduleRegistered:true,rolloutEnabled:false}),'configured');
+ assert.equal(isSetupBookingEntry('?setup=1'),true);
+ assert.equal(isSetupBookingEntry('?setup=0'),false);
+ assert.equal(setupBookingsPath,'/app/bookings?setup=1');
+ assert.equal(setupAutomationPath,'/app/settings?tab=smart-tasks');
+ assert.equal(setupTeamPath,'/app/settings?tab=team');
+});
+test('mounted review reads scoped native endpoints and defaults never run on ordinary booking entry',()=>{
+ const read=p=>readFileSync(new URL('../../'+p,import.meta.url),'utf8');
+ const review=read('client/src/components/business/BusinessSetupReview.tsx'),booking=read('client/src/pages/BusinessBookingsPage.tsx'),services=read('client/src/pages/BusinessServicesPage.tsx');
+ assert.match(services,/<BusinessSetupReview companyId=\{companyId\} actorId=\{actorId\}/);
+ assert.match(review,/expectedCompanyId:companyId,expectedActorId:actorId/);
+ assert.match(review,/read\(staffSearchPath\("",0\)\)/);
+ assert.match(review,/read\(OVERDUE_TASK_PATH\)/);
+ assert.doesNotMatch(review,/apiRequest\("(POST|PUT|PATCH|DELETE)"/);
+ assert.match(booking,/if\(!fromSetup\|\|setupChoicesUsed.current\|\|locked\)return/);
+ assert.match(booking,/calendars.isFetchedAfterMount.*services.isFetchedAfterMount.*staff.isFetchedAfterMount/);
+ assert.match(booking,/setupChoicesUsed.current=true;setStaffId\(e.target.value\)/);
+});
