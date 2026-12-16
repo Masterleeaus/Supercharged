@@ -4349,13 +4349,14 @@
       "existing_supercharged": {
         "evidence": "Related canonical issues #631, #724; current repository tree checked, exact missing functionality must be established by A2."
       },
-      "selected_canonical_implementation": null,
+      "selected_canonical_implementation": "Native People effective-dated employment lifecycle, reuse canonical staff identity and membership/role authority; atomic history, receipt and event, explicit human approval.",
       "assigned_agent": null,
       "exclusive_claim": null,
-      "issue": null,
+      "issue": 929,
       "related_issues": [
         631,
-        724
+        724,
+        929
       ],
       "status": "DISCOVERED",
       "lifecycle_state": "DISCOVERED",
@@ -4369,7 +4370,14 @@
         "delivery_unit": "product_package"
       },
       "integration_package_id": "integration.people",
-      "integration_package_issue": 929
+      "integration_package_issue": 929,
+      "assessment": {
+        "stage": "A2_PRODUCT_ASSESSED_PARTIAL",
+        "date": "2026-12-16",
+        "readiness": "Whole-package delivery under #929, identity contract coordination, rights and dependency clearance outstanding",
+        "evidence": "202 files, 201/201 declared hashes verified, 35/36 original test files pass, eight adverse pure-service probes, host comparison and implementation disposition recorded in #929",
+        "licence": "Unverified"
+      }
     },
     {
       "id": "workforce.people.leave-ledger",
@@ -4397,13 +4405,14 @@
       "existing_supercharged": {
         "evidence": "Related canonical issues #631, #724; current repository tree checked, exact missing functionality must be established by A2."
       },
-      "selected_canonical_implementation": null,
+      "selected_canonical_implementation": "Native People exact-unit leave ledger and authorized request/approval; project approved leave to existing canonical staff time-off authority, versioned jurisdiction/policy, no second availability owner.",
       "assigned_agent": null,
       "exclusive_claim": null,
-      "issue": null,
+      "issue": 929,
       "related_issues": [
         631,
-        724
+        724,
+        929
       ],
       "status": "DISCOVERED",
       "lifecycle_state": "DISCOVERED",
@@ -4417,7 +4426,14 @@
         "delivery_unit": "product_package"
       },
       "integration_package_id": "integration.people",
-      "integration_package_issue": 929
+      "integration_package_issue": 929,
+      "assessment": {
+        "stage": "A2_PRODUCT_ASSESSED_PARTIAL",
+        "date": "2026-12-16",
+        "readiness": "Whole-package delivery under #929, identity contract coordination, rights and dependency clearance outstanding",
+        "evidence": "202 files, 201/201 declared hashes verified, 35/36 original test files pass, eight adverse pure-service probes, host comparison and implementation disposition recorded in #929",
+        "licence": "Unverified"
+      }
     },
     {
       "id": "operations.assets.maintenance",
@@ -5713,11 +5729,35 @@
       "source_archives": [
         "Titan People Master v1.0.0-rc.3.zip"
       ],
-      "existing_issue_refs": [],
+      "existing_issue_refs": [
+        471,
+        630,
+        706,
+        631,
+        724,
+        927
+      ],
       "status": "PRODUCT_ASSESSMENT_REQUIRED",
       "acceptance": "Inventory complete donor product, map all modules/routes/UI/jobs/tests and dependencies; preserve original functionality via native module or governed adapter; compare existing implementation, document exclusions, connect real canonical workflow and verify end-to-end. Prepared reference is not completed integration.",
       "release_gate": 473,
-      "fabric_dependency": 864
+      "fabric_dependency": 864,
+      "reconciliation": {
+        "a2_full_product": {
+          "date": "2026-12-16",
+          "issue": 929,
+          "assessment": "Whole archive filename inventory and module disposition, source integrity verified; detailed dependency and rights review outstanding",
+          "source_files": 202,
+          "integrity": {
+            "verified": 201,
+            "mismatched": 0
+          },
+          "declared_capabilities": 14,
+          "original_tests": "35/36 original Test.php files pass; ProductionHardeningTest fails on missing UPGRADE/UNINSTALL/OPERATIONS docs",
+          "production_evidence": "Native membership and staff availability owners inspected; #953 candidate for competency authority; no People employment/leave production path identified in inspected tree",
+          "remaining": "Canonical identity binding, employment lifecycle, leave ledger/calendar, private records, governed integration, missing runbooks, original and host verification, rights clearance",
+          "package_operational": false
+        }
+      }
     },
     {
       "id": "integration.signal",
