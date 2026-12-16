@@ -110,16 +110,19 @@ export function registerBusinessWorkflowRoutes(app: Express): void {
   },"business.quote.transition");
   register("post","/quotes/:quoteId/job",input(quoteId,z.object({title:z.string().trim().min(1).max(200)}).strict()),(c,co,i)=>createJobWithBookingVisit(c,co,i.quoteId,i.title),"business.job.create",data=>data.id,data=>data.created !== false);
   register("get","/jobs",input(empty),async(c,co)=>(await c.query('SELECT '+jobColumns+' FROM work_orders WHERE company_id=$1 ORDER BY updated_at DESC,id DESC LIMIT 100',[co])).rows);
-  const costBucket=z.object({labour:money.nullable(),materials:money.nullable(),equipment:money.nullable(),transport:money.nullable(),overhead:money.nullable(),other:money.nullable()}).strict();
-  register("get","/jobs/:jobId/financial-summary",req=>({...checked(jobId,req.params),...checked(empty,req.query)}),(c,co,i)=>getJobFinancialSummary(c,co,i.jobId));
-  register("put","/jobs/:jobId/financial-summary",input(jobId,z.object({
-    currency:z.string().regex(/^[A-Z]{3}$/),expectedVersion:z.number().int().min(0).max(2147483646),
-    estimated:costBucket,actual:costBucket,
-  }).strict()),async(c,co,{jobId,...fields})=>{
-    const result=await saveJobCosts(c,co,jobId,fields);
-    if(result?.conflict)throw new BusinessHttpError(409,"Job costs changed. Reload and reconcile before saving.");
-    return result;
-  },"business.job.cost_assessment",data=>data.jobId);
+  // Optional financial package activation is explicit; keep default MVP routes unchanged.
+  if(process.env.JOB_COST_ASSESSMENTS_ENABLED==="true"){
+    const costBucket=z.object({labour:money.nullable(),materials:money.nullable(),equipment:money.nullable(),transport:money.nullable(),overhead:money.nullable(),other:money.nullable()}).strict();
+    register("get","/jobs/:jobId/financial-summary",req=>({...checked(jobId,req.params),...checked(empty,req.query)}),(c,co,i)=>getJobFinancialSummary(c,co,i.jobId));
+    register("put","/jobs/:jobId/financial-summary",input(jobId,z.object({
+      currency:z.string().regex(/^[A-Z]{3}$/),expectedVersion:z.number().int().min(0).max(2147483646),
+      estimated:costBucket,actual:costBucket,
+    }).strict()),async(c,co,{jobId,...fields})=>{
+      const result=await saveJobCosts(c,co,jobId,fields);
+      if(result?.conflict)throw new BusinessHttpError(409,"Job costs changed. Reload and reconcile before saving.");
+      return result;
+    },"business.job.cost_assessment",data=>data.jobId);
+  }
   register("patch","/jobs/:jobId/status",input(jobId,z.object({status:jobStatus}).strict()),(c,co,i)=>changeWorkOrder(c,co,i.jobId,i.status),"business.job.transition");
   register("get","/jobs/:jobId/visits",input(jobId),async(c,co,i)=>(await c.query('SELECT '+visitColumns+' FROM visits WHERE company_id=$1 AND work_order_id=$2 ORDER BY scheduled_start,id LIMIT 100',[co,i.jobId])).rows);
   register("get","/jobs/:jobId/visit-page",req=>({...checked(jobId,req.params),...checked(z.object({
