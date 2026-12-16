@@ -81,6 +81,23 @@ test('persisted field workflow: assignment, completion criteria, tenant isolatio
    assert.ok((await scope(A,c=>getJobVisitPage(c,A,large))).actions.includes('completed'));
    assert.equal((await scope(A,c=>changeWorkOrder(c,A,large,'completed'))).status,'completed');
   }
+  // Two concurrent assignments across different jobs must not reserve the same staff time.
+  const makeJob=async()=> (await db.query("INSERT INTO work_orders(company_id,client_id,title,status,total_cents,currency) VALUES($1,$2,'Conflict check','draft',11000,'AUD') RETURNING id",[A,customer])).rows[0].id;
+  const firstJob=await makeJob(),secondJob=await makeJob();
+  const from=new Date('2030-01-01T00:00:00Z'),to=new Date('2030-01-01T01:00:00Z');
+  const first=await scope(A,c=>createJobVisit(c,A,firstJob,from,to));
+  const second=await scope(A,c=>createJobVisit(c,A,secondJob,from,to));
+  const competed=await Promise.allSettled([scope(A,c=>assignJobVisit(c,A,firstJob,first.id,U)),scope(A,c=>assignJobVisit(c,A,secondJob,second.id,U))]);
+  assert.equal(competed.filter(x=>x.status==='fulfilled').length,1);
+  assert.match(competed.find(x=>x.status==='rejected').reason.message,/overlapping visit/);
+  const [winnerJob,winner,loserJob,loser]=competed[0].status==='fulfilled'?[firstJob,first,secondJob,second]:[secondJob,second,firstJob,first];
+  assert.equal((await db.query('SELECT count(*)::int AS n FROM visits WHERE company_id=$1 AND id=ANY($2::uuid[]) AND assigned_user_id=$3',[A,[first.id,second.id],U])).rows[0].n,1);
+  assert.equal((await scope(A,c=>assignJobVisit(c,A,winnerJob,winner.id,U))).assignedUserId,U);
+  const adjacent=await scope(A,c=>createJobVisit(c,A,loserJob,to,new Date('2030-01-01T02:00:00Z')));
+  assert.equal((await scope(A,c=>assignJobVisit(c,A,loserJob,adjacent.id,U))).assignedUserId,U);
+  await scope(A,c=>changeJobVisit(c,A,winnerJob,winner.id,'cancelled'));
+  assert.equal((await scope(A,c=>assignJobVisit(c,A,loserJob,loser.id,U))).assignedUserId,U);
+  assert.equal(await scope(B,c=>assignJobVisit(c,B,loserJob,loser.id,U)),null);
   await db.query(readMigration('0049_job_visits','down'));
   assert.equal((await db.query('SELECT status FROM visits WHERE id=$1',[visit.id])).rows[0].status,'completed');
   await assert.rejects(scope(A,c=>c.query('SELECT * FROM visits')),{code:'42501'});
