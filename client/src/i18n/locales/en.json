@@ -7277,6 +7277,47 @@
     "error": {
       "title": "Could not load approvals"
     },
+    "team": {
+      "askedBy": "Asked by the {{team}} Agent Team",
+      "amount": "Amount: {{amount}}",
+      "whoDecides": "The owner or an admin can decide this. Above the owner-only amount, only the owner can approve it.",
+      "names": {
+        "sales": "Sales",
+        "operations": "Operations",
+        "finance-admin": "Finance and admin",
+        "other": "custom"
+      },
+      "refusal": {
+        "ownerRequired": "This amount is above the owner-only amount, so only the company owner can approve it.",
+        "forbidden": "Only the company owner or an admin can decide Agent Team requests.",
+        "notFound": "This request no longer exists.",
+        "notTeam": "This request did not come from an Agent Team. Refresh the page and try again.",
+        "notPending": "Someone already decided this request, or it expired.",
+        "conflict": "Something changed while you were deciding. Refresh and try again.",
+        "invalid": "The server could not accept that. Refresh and try again."
+      },
+      "limit": {
+        "title": "Owner-only amount for Agent Teams",
+        "body": "Agent Teams ask before anything involving money. The owner or an admin can approve requests up to {{amount}}. Above that, only the owner can approve.",
+        "default": "This is the starting amount. The owner can change it.",
+        "change": "Change amount",
+        "label": "Amount in dollars",
+        "save": "Save",
+        "cancel": "Cancel",
+        "badAmount": "Type a dollar amount, like 1000 or 2500.50.",
+        "saved": "Owner-only amount set to {{amount}}",
+        "saveFailed": "Could not change the amount",
+        "refusal": {
+          "ownerRequired": "Only the company owner can change this amount.",
+          "forbidden": "Only the company owner can change this amount.",
+          "notFound": "Refresh the page and try again.",
+          "notTeam": "Refresh the page and try again.",
+          "notPending": "Refresh the page and try again.",
+          "conflict": "Someone else changed the amount. It has been reloaded, so check it and try again.",
+          "invalid": "That amount is not allowed. Use a dollar amount from 0 up to one billion."
+        }
+      }
+    },
     "loadMore": "Load more"
   }
 }

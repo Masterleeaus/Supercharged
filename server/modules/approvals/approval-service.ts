@@ -116,6 +116,9 @@ export interface ApprovalServiceOptions {
   now?: () => Date;
 }
 
+/** The registry stores team ids of 1 to 64 characters (tool-registry.ts MAX_TEAM_ID_LENGTH). */
+const MAX_TEAM_ID_LENGTH = 64;
+
 export interface ApprovalView {
   id: string;
   requestedBy: string | null;
@@ -130,6 +133,11 @@ export interface ApprovalView {
   decisionReason: string | null;
   /** Hash of the exact params the gate was asked about (context.paramsSha256). Null if absent. */
   paramsSha256: string | null;
+  /**
+   * The Agent Team that asked (context.teamId, issue 489), or null for other requests. The screen uses it to
+   * send the decision to the team routes, where the owner or an admin decides. Display only; never an authority.
+   */
+  teamId: string | null;
   createdAt: Date;
   decidedAt: Date | null;
   executedAt: Date | null;
@@ -473,6 +481,7 @@ export class ApprovalService {
       decidedBy: row.decidedBy,
       decisionReason: row.decisionReason,
       paramsSha256: typeof row.context?.paramsSha256 === 'string' ? row.context.paramsSha256 : null,
+      teamId: typeof row.context?.teamId === 'string' && row.context.teamId !== '' && row.context.teamId.length <= MAX_TEAM_ID_LENGTH ? row.context.teamId : null,
       createdAt: row.createdAt,
       decidedAt: row.decidedAt,
       executedAt: row.executedAt,
