@@ -54,6 +54,10 @@ export function planInvoiceAction(companyId, invoice, action, now) {
   throw Error('Invalid invoice action');
 }
 
+export class PaymentOverBalanceError extends Error {
+  constructor() { super('Payment exceeds remaining balance'); }
+}
+
 // existingPayment must be the result of a ledger lookup for this invoice and
 // key in the same locked transaction, or null when absent. Enforce a unique
 // (company_id, invoice_id, idempotency_key) constraint in persistence.
@@ -73,8 +77,9 @@ export function planPayment(companyId, invoice, payment, existingPayment, now) {
     if (invoice.paidCents < existingPayment.amountCents) throw Error('Receipt balance mismatch');
     return Object.freeze({ action: 'existing', paymentId: existingPayment.id });
   }
+  if (invoice.status === 'paid') throw new PaymentOverBalanceError();
   if (!payable.has(invoice.status)) throw Error('Invoice is not payable');
-  if (payment.amountCents > invoice.totalCents - invoice.paidCents) throw Error('Payment exceeds remaining balance');
+  if (payment.amountCents > invoice.totalCents - invoice.paidCents) throw new PaymentOverBalanceError();
   const paidCents = invoice.paidCents + payment.amountCents;
   const settled = paidCents === invoice.totalCents;
   const late = invoice.dueAt != null && instant(invoice.dueAt) < at;

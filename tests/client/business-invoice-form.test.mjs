@@ -124,3 +124,19 @@ test("contradictory created receipt preserves durable retry; valid exact-key rep
  assert.equal(result.receiptId,q);assert.equal(sent,2);
  assert.equal(readPaymentJournal(invoice,actor,durable,legacy),null);
 });
+
+test("confirmed over-balance refusal clears only the attempted journal and requires a new submission", async()=>{
+ const actor="owner-1",durable=memoryStore(),legacy=memoryStore(),p=paymentPayload(invoice,"110","cash","original");
+ persistPaymentJournal(invoice,actor,p,durable,legacy);
+ let sends=0;
+ const result=await executePaymentAttempt(invoice,actor,p,durable,legacy,async()=>{throw Error("cannot create a key");},async body=>{
+  sends++;assert.deepEqual(body,p);return null;
+ });
+ assert.equal(sends,1);
+ assert.equal(result.receiptId,null);
+ assert.match(result.warning,/not recorded.*updated balance/i);
+ assert.equal(readPaymentJournal(invoice,actor,durable,legacy),null);
+ const partial={...invoice,paidCents:6000,status:"partial"};
+ const remainder=paymentPayload(partial,"50","cash","corrected");
+ assert.notEqual(remainder.idempotencyKey,p.idempotencyKey);
+});
