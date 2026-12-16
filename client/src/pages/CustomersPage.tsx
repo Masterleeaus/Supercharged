@@ -63,6 +63,55 @@ type Change = { method: "POST" | "PATCH" | "DELETE"; path: string; body?: unknow
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return <Card className="space-y-4 p-4 md:p-6"><h2 className="text-lg font-semibold">{title}</h2>{children}</Card>;
 }
+const rebookingLabels = {
+  due_for_review: "Due for review",
+  not_due: "Not yet due",
+  existing_booking: "Already booked or waitlisted",
+  open_job: "Open job — no reminder",
+  booking_identity_review: "Possible unlinked booking — reconcile first",
+  completion_unverified: "Completion evidence unavailable",
+} as const;
+type RebookingStatus = keyof typeof rebookingLabels;
+type RebookingAssessment = {
+  companyId: string; clientId: string; inactiveDays: number; assessedAt: string;
+  truncated: boolean; sendAuthorized: false;
+  opportunities: Array<{ serviceId: string; serviceName: string; lastCompletedJobId: string; lastCompletedAt: string | null; status: RebookingStatus }>;
+};
+function RebookingSection({ companyId, clientId }: { companyId: string; clientId: string }) {
+  const [interval, setInterval] = useState("90");
+  const days = Number(interval);
+  const valid = /^[1-9][0-9]{0,3}$/.test(interval) && days <= 3650;
+  const assessment = useQuery({
+    queryKey: ["customer-rebooking", companyId, clientId, interval], enabled: false, retry: false, gcTime: 0,
+    queryFn: async (): Promise<RebookingAssessment> => {
+      if (!valid) throw new Error("Choose an interval of 1 to 3650 days");
+      const response = await apiRequest("GET", customerPath(clientId) + "/rebooking-opportunities?inactiveDays=" + days, undefined, { expectedCompanyId: companyId });
+      const { data } = await response.json() as { data: RebookingAssessment };
+      if (!data || data.companyId !== companyId || data.clientId !== clientId || data.inactiveDays !== days || data.sendAuthorized !== false || !Array.isArray(data.opportunities)) throw new Error("Customer changed. Reload the workspace.");
+      return data;
+    },
+  });
+  return <Section title="Rebooking opportunities">
+    <p className="text-sm text-muted-foreground">Review previously completed services against a chosen interval in UTC days. Existing bookings and open jobs are excluded from outreach suggestions.</p>
+    <div className="flex flex-wrap items-end gap-3">
+      <Label className="grid gap-2">Service interval (days)<Input type="number" min={1} max={3650} step={1} value={interval} onChange={e => setInterval(e.target.value)} disabled={assessment.isFetching} className="w-36" /></Label>
+      <Button variant="outline" disabled={!valid || assessment.isFetching} onClick={() => void assessment.refetch()}>{assessment.isFetching ? "Checking…" : "Check opportunities"}</Button>
+    </div>
+    <ErrorNotice error={assessment.error} />
+    {assessment.isSuccess && !assessment.isFetching && <>
+      <p className="text-xs text-muted-foreground">Assessed {new Date(assessment.data.assessedAt).toLocaleString()}. Refresh before acting.</p>
+      {assessment.data.opportunities.length === 0 && <p className="text-sm">No verified completed services with an active catalogue service.</p>}
+      {assessment.data.opportunities.map(item => <article key={item.serviceId} className="space-y-1 rounded-md border p-3">
+        <p className="font-medium break-words">{item.serviceName}</p>
+        <p className="text-sm">Last completed: {item.lastCompletedAt ? new Date(item.lastCompletedAt).toLocaleDateString() : "Unknown"}</p>
+        <p className="text-sm">{rebookingLabels[item.status] ?? "Needs review"}</p>
+        {item.status === "due_for_review" && <p className="text-sm text-muted-foreground">Check current consent, complaints, recovery and contact restrictions before preparing an approved follow-up.</p>}
+      </article>)}
+      {assessment.data.truncated && <p role="status" className="text-sm">Showing the first 100 services; more may exist.</p>}
+      <p className="text-xs text-muted-foreground">Internal assessment only. Nothing has been sent, scheduled or approved.</p>
+    </>}
+  </Section>;
+}
 function Directory({ companyId, role }: { companyId: string; role: string | null }) {
   const queryClient = useQueryClient();
   const [search, setSearch] = useState("");
@@ -76,7 +125,7 @@ function Directory({ companyId, role }: { companyId: string; role: string | null
     queryKey: [...key, "detail", selected], enabled: selected !== null, retry: false,
     queryFn: async () => {
       if (!selected) throw new Error("Select a customer");
-      const { data } = await read<{ data: CustomerDetail }>(customerPath(selected));
+      const { data } = await read<{ data: CustomerDetail & { rebookingEnabled?: boolean } }>(customerPath(selected));
       scopedRows([data], companyId);
       if (data.id !== selected || scopedRows(data.properties, companyId).some(p => p.clientId !== selected)) throw new Error("Customer changed. Reload the workspace.");
       return data;
@@ -130,6 +179,7 @@ function Directory({ companyId, role }: { companyId: string; role: string | null
             <div className="flex flex-wrap gap-2"><Button variant="outline" disabled={busy} onClick={() => setCustomerEditor("edit")}>Edit customer</Button>
             {canRemoveCustomer(role) && <Button variant="outline" disabled={busy} onClick={() => remove(current.name, { method: "DELETE", path: customerPath(current.id), after: () => setSelected(null) })}>Delete customer</Button>}</div></>}
         </Section>
+        {canRemoveCustomer(role) && current.rebookingEnabled === true && <RebookingSection key={current.id} companyId={companyId} clientId={current.id} />}
         <Section title="Service properties">
           <Button disabled={busy} onClick={() => setPropertyEditor("new")}>Add property</Button>
           {propertyEditor && <PropertyForm key={propertyEditor === "new" ? "new" : propertyEditor.id} initial={propertyEditor === "new" ? emptyProperty() : propertyFields(propertyEditor)} busy={busy} save={fields => run({ method: propertyEditor === "new" ? "POST" : "PATCH", path: propertiesPath(current.id, propertyEditor === "new" ? undefined : propertyEditor.id), body: propertyPayload(fields) })} cancel={() => setPropertyEditor(null)} />}

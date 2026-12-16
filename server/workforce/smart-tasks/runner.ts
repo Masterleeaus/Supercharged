@@ -14,6 +14,7 @@
  * Pure orchestration: every side effect goes through the ports, and time comes from `now`.
  */
 import { actionSpec } from './actions.ts';
+import { classifyEnquiryForRouting } from '../../modules/comms/receptionist-rules.ts';
 import { sameApprovalInput } from './approval-binding.ts';
 import { checkAll, readPath } from './conditions.ts';
 import { runKey as makeRunKey } from './triggers.ts';
@@ -278,6 +279,22 @@ async function continueRun(task: SmartTask, deps: RunnerDeps, state: PausedRun, 
     }
 
     if (step.kind === 'ai') {
+      // The canonical enquiry template shares the receptionist's exact-intent recognizer.
+      // This is a classification result only; the existing staff-task action remains the effect owner.
+      if (task.templateId === 'new-enquiry-routing' && task.id === 'new-enquiry-routing' &&
+          task.trigger.type === 'event' && task.trigger.event === 'message.received' &&
+          step.id === 'classify' && step.purpose === 'classify' &&
+          step.inputs.length === 2 && step.inputs[0] === 'message.subject' && step.inputs[1] === 'message.preview' &&
+          Object.keys(step.output).length === 1 && Object.hasOwn(step.output, 'category')) {
+        const category = classifyEnquiryForRouting(readPath(scope(), 'message.subject'), readPath(scope(), 'message.preview'));
+        const output = { category };
+        if (category !== null && matchesOutput(output, step.output)) {
+          outputs[step.id] = output;
+          receipt.steps.push({ stepId: step.id, kind: 'ai', status: 'done', tokensUsed: 0 });
+          if (deps.journal) await deps.journal.completeStep(i);
+          continue;
+        }
+      }
       if (deps.journal) throw new Error('durable_ai_not_configured');
       const record: StepRecord = { stepId: step.id, kind: 'ai', status: 'fallback' };
       receipt.steps.push(record);

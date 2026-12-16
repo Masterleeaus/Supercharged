@@ -7,7 +7,7 @@ const patterns = [
   ['library-file-id', /\bfile_[0-9a-f]{20,}\b/i],
   ['external-account-locator', /\bexternal-(?:gdrive|dropbox|box|sharepoint|onedrive):/i],
   ['private-folder-path', /\/(?:Google Drive|MASTER Software)\/|(?:^|[\s"'(])Google Drive\/100GB Storage\b/i],
-  ['drive-file-reference', /\bDrive file\s+[\w-]{20,}\b/i],
+  ['drive-file-reference', /\bDrive (?:file|ID)\s+[A-Za-z0-9_-]{20,}(?![A-Za-z0-9_-])/i],
   ['private-resource-url', /https?:\/\/(?:drive\.google\.com\/(?:file\/d\/|drive\/(?:u\/\d+\/)?folders\/|open\?id=)|docs\.google\.com\/(?:document|spreadsheets|presentation)\/d\/|chatgpt\.com\/library\/d\/)/i],
 ];
 
