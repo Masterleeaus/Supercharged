@@ -2716,12 +2716,13 @@
       "existing_supercharged": {
         "evidence": "Related owner issue #797 and current tree reviewed; exact equivalent A2 to establish."
       },
-      "selected_canonical_implementation": null,
+      "selected_canonical_implementation": "Curated service resource suggestions only; approved catalogue/UOM and own-key validation; no authority from defaults.",
       "assigned_agent": null,
       "exclusive_claim": null,
-      "issue": null,
+      "issue": 928,
       "related_issues": [
-        797
+        797,
+        928
       ],
       "status": "DISCOVERED",
       "selection": {
@@ -2734,7 +2735,14 @@
         "delivery_unit": "product_package"
       },
       "integration_package_id": "integration.inventory-assets",
-      "integration_package_issue": 928
+      "integration_package_issue": 928,
+      "assessment": {
+        "stage": "A2_PRODUCT_ASSESSED_PARTIAL",
+        "date": "2026-12-16",
+        "readiness": "Whole-package delivery under #928; source rights, dependency closure and real canonical production wiring outstanding",
+        "evidence": "Original archive inventories, 16/18 test files passed, numeric and supply-reference probes, native comparison and package feature disposition recorded on #928. No new helper ticket.",
+        "licence": "Unverified"
+      }
     },
     {
       "id": "commercial.job.supply-reference",
@@ -2758,12 +2766,13 @@
       "existing_supercharged": {
         "evidence": "Related owner issue #724 and current tree reviewed; exact equivalent A2 to establish."
       },
-      "selected_canonical_implementation": null,
+      "selected_canonical_implementation": "Canonical unique tenant-scoped job/PO reference; reject ambiguous matches and legacy short-reference collisions.",
       "assigned_agent": null,
       "exclusive_claim": null,
-      "issue": null,
+      "issue": 928,
       "related_issues": [
-        724
+        724,
+        928
       ],
       "status": "DISCOVERED",
       "selection": {
@@ -2776,7 +2785,14 @@
         "delivery_unit": "product_package"
       },
       "integration_package_id": "integration.inventory-assets",
-      "integration_package_issue": 928
+      "integration_package_issue": 928,
+      "assessment": {
+        "stage": "A2_PRODUCT_ASSESSED_PARTIAL",
+        "date": "2026-12-16",
+        "readiness": "Whole-package delivery under #928; source rights, dependency closure and real canonical production wiring outstanding",
+        "evidence": "Original archive inventories, 16/18 test files passed, numeric and supply-reference probes, native comparison and package feature disposition recorded on #928. No new helper ticket.",
+        "licence": "Unverified"
+      }
     },
     {
       "id": "commercial.lead.service-fit",
@@ -4426,12 +4442,13 @@
       "existing_supercharged": {
         "evidence": "Related canonical issues #724; current repository tree checked, exact missing functionality must be established by A2."
       },
-      "selected_canonical_implementation": null,
+      "selected_canonical_implementation": "Assets canonical maintenance/fleet/repair/warranty lifecycle; native events and #613/#724, no independent scheduler.",
       "assigned_agent": null,
       "exclusive_claim": null,
-      "issue": null,
+      "issue": 928,
       "related_issues": [
-        724
+        724,
+        928
       ],
       "status": "DISCOVERED",
       "lifecycle_state": "DISCOVERED",
@@ -4445,7 +4462,14 @@
         "delivery_unit": "product_package"
       },
       "integration_package_id": "integration.inventory-assets",
-      "integration_package_issue": 928
+      "integration_package_issue": 928,
+      "assessment": {
+        "stage": "A2_PRODUCT_ASSESSED_PARTIAL",
+        "date": "2026-12-16",
+        "readiness": "Whole-package delivery under #928; source rights, dependency closure and real canonical production wiring outstanding",
+        "evidence": "Original archive inventories, 16/18 test files passed, numeric and supply-reference probes, native comparison and package feature disposition recorded on #928. No new helper ticket.",
+        "licence": "Unverified"
+      }
     },
     {
       "id": "operations.assets.tool-custody",
@@ -4470,12 +4494,13 @@
       "existing_supercharged": {
         "evidence": "Related canonical issues #724; current repository tree checked, exact missing functionality must be established by A2."
       },
-      "selected_canonical_implementation": null,
+      "selected_canonical_implementation": "Assets canonical serialized custody/history/condition, atomic matching return and scope verification.",
       "assigned_agent": null,
       "exclusive_claim": null,
-      "issue": null,
+      "issue": 928,
       "related_issues": [
-        724
+        724,
+        928
       ],
       "status": "DISCOVERED",
       "lifecycle_state": "DISCOVERED",
@@ -4489,7 +4514,14 @@
         "delivery_unit": "product_package"
       },
       "integration_package_id": "integration.inventory-assets",
-      "integration_package_issue": 928
+      "integration_package_issue": 928,
+      "assessment": {
+        "stage": "A2_PRODUCT_ASSESSED_PARTIAL",
+        "date": "2026-12-16",
+        "readiness": "Whole-package delivery under #928; source rights, dependency closure and real canonical production wiring outstanding",
+        "evidence": "Original archive inventories, 16/18 test files passed, numeric and supply-reference probes, native comparison and package feature disposition recorded on #928. No new helper ticket.",
+        "licence": "Unverified"
+      }
     },
     {
       "id": "operations.inventory.job-consumption",
@@ -4516,13 +4548,14 @@
       "existing_supercharged": {
         "evidence": "Related canonical issues #797, #878; current repository tree checked, exact missing functionality must be established by A2."
       },
-      "selected_canonical_implementation": null,
+      "selected_canonical_implementation": "Locker canonical movements/reservation/job attribution with #629/#927; fixed-point UOM, immutable effect receipts.",
       "assigned_agent": null,
       "exclusive_claim": null,
-      "issue": null,
+      "issue": 928,
       "related_issues": [
         797,
-        878
+        878,
+        928
       ],
       "status": "DISCOVERED",
       "lifecycle_state": "DISCOVERED",
@@ -4536,7 +4569,14 @@
         "delivery_unit": "product_package"
       },
       "integration_package_id": "integration.inventory-assets",
-      "integration_package_issue": 928
+      "integration_package_issue": 928,
+      "assessment": {
+        "stage": "A2_PRODUCT_ASSESSED_PARTIAL",
+        "date": "2026-12-16",
+        "readiness": "Whole-package delivery under #928; source rights, dependency closure and real canonical production wiring outstanding",
+        "evidence": "Original archive inventories, 16/18 test files passed, numeric and supply-reference probes, native comparison and package feature disposition recorded on #928. No new helper ticket.",
+        "licence": "Unverified"
+      }
     },
     {
       "id": "operations.inventory.reorder",
@@ -4561,13 +4601,14 @@
       "existing_supercharged": {
         "evidence": "Related canonical issues #724, #797; current repository tree checked, exact missing functionality must be established by A2."
       },
-      "selected_canonical_implementation": null,
+      "selected_canonical_implementation": "Locker procurement and reorder proposal, canonical stock read + #724; human-approved PO, no automatic spend.",
       "assigned_agent": null,
       "exclusive_claim": null,
-      "issue": null,
+      "issue": 928,
       "related_issues": [
         724,
-        797
+        797,
+        928
       ],
       "status": "DISCOVERED",
       "lifecycle_state": "DISCOVERED",
@@ -4581,7 +4622,14 @@
         "delivery_unit": "product_package"
       },
       "integration_package_id": "integration.inventory-assets",
-      "integration_package_issue": 928
+      "integration_package_issue": 928,
+      "assessment": {
+        "stage": "A2_PRODUCT_ASSESSED_PARTIAL",
+        "date": "2026-12-16",
+        "readiness": "Whole-package delivery under #928; source rights, dependency closure and real canonical production wiring outstanding",
+        "evidence": "Original archive inventories, 16/18 test files passed, numeric and supply-reference probes, native comparison and package feature disposition recorded on #928. No new helper ticket.",
+        "licence": "Unverified"
+      }
     },
     {
       "id": "intelligence.risk.multidimensional-assessment",
@@ -5611,11 +5659,37 @@
         "Titan Assets Master v0.2.0-alpha.8.zip",
         "Titan Locker Master v1.1.0-alpha.7.zip"
       ],
-      "existing_issue_refs": [],
+      "existing_issue_refs": [
+        797,
+        724,
+        629,
+        927,
+        706,
+        929
+      ],
       "status": "PRODUCT_ASSESSMENT_REQUIRED",
       "acceptance": "Inventory complete donor product, map all modules/routes/UI/jobs/tests and dependencies; preserve original functionality via native module or governed adapter; compare existing implementation, document exclusions, connect real canonical workflow and verify end-to-end. Prepared reference is not completed integration.",
       "release_gate": 473,
-      "fabric_dependency": 864
+      "fabric_dependency": 864,
+      "reconciliation": {
+        "a2_full_product": {
+          "date": "2026-12-16",
+          "issue": 928,
+          "assessment": "Complete filename inventory and cohesive module disposition; Locker quantity-tracked stock and Assets serialized custody/lifecycle retain distinct owners",
+          "source_files": {
+            "assets": 79,
+            "locker": 84
+          },
+          "declared_capabilities": {
+            "assets": 45,
+            "locker": 12
+          },
+          "original_tests": "16/18 executed historical files passed; two stale hard-coded version checks failed; two unexecuted; primarily structural/contracts",
+          "production_evidence": "Existing retail inventory/order-ops primitives and stock-reorder role inspected; service inventory authority and mounted integration not verified; #927 job-cost module present, no stock writer",
+          "remaining": "Detailed source, licence and dependency closure; one canonical service resource authority with #797; transactional stock/procurement and asset custody/maintenance, mounted APIs/UI/tools, tenant/permission/rollback acceptance",
+          "package_operational": false
+        }
+      }
     },
     {
       "id": "integration.people",
