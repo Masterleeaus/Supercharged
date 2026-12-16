@@ -5745,7 +5745,8 @@
       "scope": "Complete notification pipeline, role preferences, provider adapters, receipts and replay protection; assess Titan Connect and canonical messaging infrastructure.",
       "source_archives": [
         "titan-business-ops-monica-historical-preservation.zip",
-        "titan-zero-mobile-apps-1.8.99-install-ready-pass94.zip"
+        "titan-zero-mobile-apps-1.8.99-install-ready-pass94.zip",
+        "Titan Connect Master v0.10.7.zip"
       ],
       "existing_issue_refs": [
         911,
@@ -5754,7 +5755,19 @@
       "status": "PRODUCT_ASSESSMENT_REQUIRED",
       "acceptance": "Inventory complete donor product, map all modules/routes/UI/jobs/tests and dependencies; preserve original functionality via native module or governed adapter; compare existing implementation, document exclusions, connect real canonical workflow and verify end-to-end. Prepared reference is not completed integration.",
       "release_gate": 473,
-      "fabric_dependency": 864
+      "fabric_dependency": 864,
+      "source_product_inventory": [
+        {
+          "product": "Titan Connect",
+          "archive": "Titan Connect Master v0.10.7.zip",
+          "sha256": "c88c46822d6f8371101e626b9f6772b013b7b1a440b4ddeabc1e1033cf3cd238",
+          "files": 288,
+          "test_files": 24,
+          "migrations": 8,
+          "views": 28
+        }
+      ],
+      "selection_evidence": "A1 complete package archive inventory and manifest inspection; compare v0.10.8 lineage and existing native inbox/comms. No licence or execution verification."
     },
     {
       "id": "integration.decision-risk",
@@ -5894,6 +5907,58 @@
       ],
       "status": "PRODUCT_ASSESSMENT_REQUIRED",
       "acceptance": "Complete source/host assessment of pinned Decision and Interaction Engines and their current native integration. Reconcile existing consumers, contracts, tests, authority and production wiring; retain MVP release acceptance and independent verification. No duplicate engines.",
+      "release_gate": 473,
+      "fabric_dependency": 864
+    },
+    {
+      "id": "integration.field-assurance",
+      "name": "Titan AI Vision + Shield + Trust — field assurance suite",
+      "owning_issue": 800,
+      "capability_ids": [],
+      "scope": "Complete visual intelligence, inspection/compliance, work evidence and signoff subsystem. Three complementary original products; canonical workflow capture to inspection to findings, remediation/reinspection, review, signoff and completion. Full source inventory and feature mapping required, not selected helpers.",
+      "source_archives": [
+        "Titan AI Vision Master v1.12.6.zip",
+        "Titan Shield Master v1.0.0-rc.3.zip",
+        "Titan Trust Master v2.1.0.zip"
+      ],
+      "source_product_inventory": [
+        {
+          "product": "Titan AI Vision",
+          "archive": "Titan AI Vision Master v1.12.6.zip",
+          "sha256": "5b56e80f4b25a8450848b9a2e9b73d34264a45daeb24cc0156f6569e14a3127f",
+          "files": 134,
+          "test_files": 31,
+          "migrations": 9,
+          "views": 5
+        },
+        {
+          "product": "Titan Shield",
+          "archive": "Titan Shield Master v1.0.0-rc.3.zip",
+          "sha256": "630a139ee00751df858047993fd2f9b82bdae5436c2e29420302df59232d9bd8",
+          "files": 229,
+          "test_files": 51,
+          "migrations": 11,
+          "views": 2
+        },
+        {
+          "product": "Titan Trust",
+          "archive": "Titan Trust Master v2.1.0.zip",
+          "sha256": "7eb70047ec8874f0756c3c8883a415b01fc3e1aa1cf3e7c0d7d5c8bf317aeb74",
+          "files": 93,
+          "test_files": 3,
+          "migrations": 16,
+          "views": 30
+        }
+      ],
+      "existing_issue_refs": [
+        800,
+        788,
+        722
+      ],
+      "status": "PRODUCT_ASSESSMENT_REQUIRED",
+      "selection_evidence": "A1 archive inventory, independently computed hashes and manifest/readme inspection; no test execution, licence clearance or integration claim.",
+      "dependencies": "Existing Signal #921, Assurance #920, Risk #859, broker #855, native jobs #629/#722 and UI #788. Donor Signal >=1.0 and Command Bus >=1.0 requirements not met by observed historical versions; qualify adapters.",
+      "acceptance": "Complete original module inventory and dispositions; native/governed integration, canonical data, actual mounted field workflow and original/adapted tests, tenant isolation and independent review.",
       "release_gate": 473,
       "fabric_dependency": 864
     }
