@@ -38,7 +38,8 @@ export function parseTeamLimit(body: unknown): TeamLimit {
       ownerOnlyAboveCents < 0 || ownerOnlyAboveCents > MAX_OWNER_ONLY_ABOVE_CENTS) {
     throw new Error("Malformed team limit");
   }
-  if (revision !== null && (typeof revision !== "number" || !Number.isSafeInteger(revision) || revision < 1)) {
+  if (revision === null) return { ownerOnlyAboveCents, revision: null };
+  if (typeof revision !== "number" || !Number.isSafeInteger(revision) || revision < 1) {
     throw new Error("Malformed team limit");
   }
   return { ownerOnlyAboveCents, revision };
