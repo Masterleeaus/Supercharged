@@ -2443,12 +2443,13 @@
         },
         "multiline_integration": {
           "pr": 940,
-          "head_sha": "d5434ae1fcc85820049d7ca2b59d817d7b3b0299",
+          "head_sha": "696a8c97dac0efe1160afafcf1bbeb8b71584fc3",
           "lifecycle": "CONNECTED_ON_BRANCH",
           "scope": "Native calculation and persistence + canonical existing business route + quote workspace; migration 0065 registered after 0064 and schema binding; removed redundant router and donor calculator copy",
-          "tests": "Prior 41/41 adapted source/test bodies unchanged; latest exact head 7/7 static wiring assertions. PG scenario now includes quote→job→invoice→partial/final payment, concurrent receipts, tenant isolation, overflow; committed but not run locally.",
-          "remaining": "Pinned #938 b56e38bae92e44e500b2d401978872b971886d3e (default-off costing prerequisite), independently merge then reconcile main; exact-head CI 49705247556/49705246989/49705246984 pending; actual PostgreSQL and mounted browser acceptance. No full package completion.",
-          "activation": "Default off: MULTILINE_QUOTES_ENABLED and VITE_MULTILINE_QUOTES_ENABLED; enable only authorized after migration and release acceptance. Historical quote read retained."
+          "tests": "Previous exact feature blobs at d5434ae1fcc85820049d7ca2b59d817d7b3b0299: actual CI disposable PostgreSQL job 153112177238, subtest 84 multiline quote immutable exact pricing, replay, lifecycle and tenant isolation passed (zero failures/skips in job); four failed general Test assertions concerned obsolete job-cost tenancy inventory, resolved in independently merged #938. Prior 41 adapted checks. Fresh exact head CI required.",
+          "remaining": "Independent review and current-head CI; mounted browser/staging acceptance; default-off activation only under release approval. Canonical parent #927 remains open.",
+          "activation": "Default off: MULTILINE_QUOTES_ENABLED and VITE_MULTILINE_QUOTES_ENABLED; enable only authorized after migration and release acceptance. Historical quote read retained.",
+          "prerequisite_resolved": true
         },
         "architecture": {
           "unit": "engine",
@@ -2486,7 +2487,7 @@
         "expires_at_utc": "2026-12-16T05:24:43.337Z",
         "shared_registration_dependency": 878,
         "pr": 940,
-        "head_sha": "d5434ae1fcc85820049d7ca2b59d817d7b3b0299",
+        "head_sha": "696a8c97dac0efe1160afafcf1bbeb8b71584fc3",
         "dependent_paths": [
           "migrations/meta/_journal.json",
           "scripts/run-safe-migration.mjs",
@@ -2495,9 +2496,11 @@
         ],
         "dependency": {
           "pr": 938,
-          "head_sha": "b56e38bae92e44e500b2d401978872b971886d3e",
-          "mode": "stacked successor only; no changes to prerequisite branch, merge after prerequisite green and merged"
-        }
+          "head_sha": "04fa5829490161d18b6b852e7c2caf9fed3204d4",
+          "merge": "e9ca160a9a731a851182881fd745ec036e26f9f1",
+          "mode": "merged prerequisite, writer released for independent review"
+        },
+        "writer_released": true
       }
     },
     {
