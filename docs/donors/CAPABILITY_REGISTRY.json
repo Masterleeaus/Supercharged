@@ -649,7 +649,7 @@
           "merge": "4287a4b9f30dd5302bd517de0067e77a90586dc1",
           "ci": 49705781552,
           "pg": 153113928428,
-          "scope": "Same-device single-field draft reconciliation only; cross-device causal merge outstanding",
+          "scope": "Verified same-device single-field encrypted pending-note reconciliation; full cross-device vector clock/common base remains incomplete.",
           "verification": "All exact-head workflows succeeded; disposable PostgreSQL named acceptance passed without skips; full typecheck/build passed. Browser/device acceptance and production activation outstanding."
         }
       }
@@ -2063,7 +2063,9 @@
           "server/modules/business/business-http.mjs"
         ],
         "claimed_at_utc": "2026-12-16T04:32:28.074Z",
-        "expires_at_utc": "2026-12-16T07:32:28.074Z"
+        "expires_at_utc": "2026-12-16T07:32:28.074Z",
+        "pr": 953,
+        "head_sha": "c25b80c9c62074e1add169e181d1d804f6becee8"
       },
       "issue": 706,
       "related_issues": [
@@ -2102,11 +2104,11 @@
       },
       "lifecycle_state": "PREPARED",
       "lifecycle_evidence": {
-        "as_of_utc": "2026-12-16T02:48:51.769Z",
+        "as_of_utc": "2026-12-16T04:40:06.763Z",
         "main_checked": "5f2fb5d7e770c74a79b145566aabeba3b8224cf0",
         "pr": 888,
         "merge_commit": "8044567e95b51b3b69911259ff30f230ecdfebc0",
-        "canonical_owner": "Workforce Operations #706; competency #631/#724; reuse canonical scheduling and dispatch",
+        "canonical_owner": "Workforce Operations #706 / existing Learning & Competency #631",
         "consumer": "future dispatch eligibility and renewal Smart Task, neither connected",
         "blocker": "#473 GO; canonical credential/assessor/expiry/revocation storage, authorization and fresh assignment recheck; two-company mounted dispatch/renewal E2E",
         "activated": false,
@@ -2115,7 +2117,17 @@
         "consolidation": "Consolidate with #871 dispatch; course progress not credential; verified expiry/revocation evidence and mounted authorization outstanding",
         "package_issue": 706,
         "main_lifecycle": "PREPARED",
-        "remaining": "Credential evidence persistence and authorized competency lifecycle, actual assignment eligibility. No standalone skill engine."
+        "remaining": "Credential evidence persistence and authorized competency lifecycle, actual assignment eligibility. No standalone skill engine.",
+        "production_candidate": {
+          "pr": 953,
+          "head": "c25b80c9c62074e1add169e181d1d804f6becee8",
+          "lifecycle": "IMPLEMENTED",
+          "consumer_wiring": "Jobs panel, authenticated user-service route registration, canonical visit trigger implemented on branch; migration not registered yet.",
+          "scope": "Human-reviewed credentials, immutable evidence, expiry and revocation, job-specific requirements and canonical assignment/arrival/start enforcement.",
+          "verification": "7/7 exact fetched test bodies passed using V8 import/export adaptation and assertion/DB doubles; disposable PG test committed not executed. Native Node/full CI/browser unverified.",
+          "blocker": "#941 active journal/runner claim; register 0068 and Drizzle/RLS inventory after handoff. #473 gates activation.",
+          "remaining": "Service-level requirement mapping, actual dispatch ranking and renewal integration #724, full package acceptance."
+        }
       },
       "integration_package_id": "integration.workforce-operations",
       "integration_package_issue": 706
@@ -5409,16 +5421,18 @@
           "remaining": "Complete native scheduling/dispatch/recurrence using canonical staff/booking/visit/scheduler; A2 full donor inventory, competencies and capacity, durable occurrence lifecycle."
         },
         "imp_ee825b4c": {
-          "utc": "2026-12-16T02:48:51.769Z",
+          "utc": "2026-12-16T04:40:06.763Z",
           "owned_slices": [
             {
               "id": "workforce.skill.evidence",
               "main_lifecycle": "PREPARED",
-              "pr": 888
+              "candidate_pr": 953,
+              "candidate_head": "c25b80c9c62074e1add169e181d1d804f6becee8",
+              "candidate_lifecycle": "IMPLEMENTED"
             }
           ],
           "package_operational": false,
-          "remaining": "Native credential evidence and dispatch eligibility; coordinate #631/#724/#706, no duplicate course or credential authority."
+          "remaining": "Finish shared migration registration and native PG/browser acceptance; map service requirements, dispatch ranking, renewal Smart Task; release gate remains."
         }
       }
     },
