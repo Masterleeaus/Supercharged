@@ -590,20 +590,7 @@
       },
       "selected_canonical_implementation": "Strict draft-only causal merge; no behavioral profiling or canonical writer.",
       "assigned_agent": "IMP-ee825b4c-a807-435b-9192-af43a0d0b218",
-      "exclusive_claim": {
-        "agent": "IMP-ee825b4c-a807-435b-9192-af43a0d0b218",
-        "issue": 794,
-        "branch": "imp-ee825b4c/794-offline-completion",
-        "paths": [
-          "client/src/lib/offline-visit-queue.ts",
-          "client/src/pages/BusinessOfflineVisitsPage.tsx",
-          "tests/client/offline-visit-queue.test.mjs"
-        ],
-        "claimed_at_utc": "2026-12-16T02:55:34.122Z",
-        "expires_at_utc": "2026-12-16T05:55:34.122Z",
-        "pr": 945,
-        "head_sha": "bf71a432403c0f61e09e6a880bfb556ba0096660"
-      },
+      "exclusive_claim": null,
       "issue": 788,
       "related_issues": [
         352,
@@ -611,7 +598,7 @@
         894,
         788
       ],
-      "status": "REVIEW",
+      "status": "MERGED",
       "selection": {
         "stage": "PROVISIONAL_A1",
         "priority": "high",
@@ -640,12 +627,12 @@
       },
       "integration_package_id": "integration.mobile-workspace",
       "integration_package_issue": 788,
-      "lifecycle_state": "PREPARED",
+      "lifecycle_state": "VERIFIED",
       "lifecycle_evidence": {
-        "as_of_utc": "2026-12-16T03:00:30.971Z",
+        "as_of_utc": "2026-12-16T04:31:26.681Z",
         "activated": false,
         "package_issue": 788,
-        "main_lifecycle": "PREPARED",
+        "main_lifecycle": "VERIFIED",
         "canonical_owner": "Mobile Workspace / Offline Operations Module #788/#794, #352",
         "remaining": "Draft-only common-base and causal merge under same existing encrypted field module; do not merge canonical business effects; PR #945 is completion evidence only.",
         "production_candidate": {
@@ -655,6 +642,15 @@
           "scope": "Same-device pending completion note reconciliation, versioned encrypted edits, explicit divergent conflict and stale dispatch/removal refusal. Not general cross-device vector clock reconciliation.",
           "verification": "Native Node 22.16.0 exact seven executable source/test/loader blobs: 8/8 client tests; strict TypeScript 5.8.3 queue check passed with exact types. Prior unchanged server 5/5. Memory store and serialized lock doubles, not real browser.",
           "remaining": "Full CI, disposable PostgreSQL, mounted browser IndexedDB/Web Locks, independent merge and release gate; cross-device causal merge, device packs and credential lifecycle remain package work."
+        },
+        "merged_slice": {
+          "pr": 945,
+          "head": "bf71a432403c0f61e09e6a880bfb556ba0096660",
+          "merge": "4287a4b9f30dd5302bd517de0067e77a90586dc1",
+          "ci": 49705781552,
+          "pg": 153113928428,
+          "scope": "Verified same-device single-field encrypted pending-note reconciliation; full cross-device vector clock/common base remains incomplete.",
+          "verification": "All exact-head workflows succeeded; disposable PostgreSQL named acceptance passed without skips; full typecheck/build passed. Browser/device acceptance and production activation outstanding."
         }
       }
     },
@@ -725,33 +721,13 @@
       },
       "selected_canonical_implementation": "Pure native offline retry disposition reference and synthetic regression fixtures; no production imports or replay authority.",
       "assigned_agent": "IMP-ee825b4c-a807-435b-9192-af43a0d0b218",
-      "exclusive_claim": {
-        "agent": "IMP-ee825b4c-a807-435b-9192-af43a0d0b218",
-        "issue": 794,
-        "branch": "imp-ee825b4c/794-offline-completion",
-        "paths": [
-          "server/modules/business/offline-visit-completion.mjs",
-          "server/routes/core/offline-visit-routes.ts",
-          "server/routes/core/user-service-routes.ts",
-          "client/src/lib/offline-visit-queue.ts",
-          "client/src/pages/BusinessOfflineVisitsPage.tsx",
-          "client/src/App.tsx",
-          "client/src/components/app-sidebar.tsx",
-          "tests/business/offline-visit-completion.test.mjs",
-          "tests/client/offline-visit-queue.test.mjs",
-          "tests/postgres/tenant-postgres-offline-completion.test.mjs"
-        ],
-        "claimed_at_utc": "2026-12-16T02:36:40.207Z",
-        "expires_at_utc": "2026-12-16T05:36:40.207Z",
-        "pr": 945,
-        "head_sha": "bf71a432403c0f61e09e6a880bfb556ba0096660"
-      },
+      "exclusive_claim": null,
       "issue": 867,
       "related_issues": [
         352,
         794
       ],
-      "status": "REVIEW",
+      "status": "MERGED",
       "selection": {
         "stage": "PROVISIONAL_A1",
         "priority": "high",
@@ -786,9 +762,9 @@
         },
         "maturity_level": 4
       },
-      "lifecycle_state": "PREPARED",
+      "lifecycle_state": "VERIFIED",
       "lifecycle_evidence": {
-        "as_of_utc": "2026-12-16T03:00:30.971Z",
+        "as_of_utc": "2026-12-16T04:31:26.681Z",
         "main_checked": "5f2fb5d7e770c74a79b145566aabeba3b8224cf0",
         "pr": 872,
         "merge_commit": "41823cc182c9fada212d98cf161337827445f636",
@@ -803,7 +779,7 @@
         "retrospective_acceptance_plan": "https://github.com/Masterleeaus/Supercharged/issues/794#issuecomment-7754250123",
         "consolidation": "Actual main outbox/sync/crypto exact blobs executed, synthetic memory store and fetch: 3/3 gap reproductions (uncertain requeue, receiptless success, stranded syncing); no mounted verification; #893/#894 consolidation",
         "package_issue": 788,
-        "main_lifecycle": "PREPARED",
+        "main_lifecycle": "VERIFIED",
         "production_candidate": {
           "pr": 945,
           "head": "bf71a432403c0f61e09e6a880bfb556ba0096660",
@@ -824,6 +800,15 @@
           "verification": "Native Node 22.16.0 exact seven executable source/test/loader blobs: 8/8 client tests; strict TypeScript 5.8.3 queue check passed with exact types. Prior unchanged server 5/5. Memory store and serialized lock doubles, not real browser.",
           "remaining": "Full CI, disposable PostgreSQL, mounted browser IndexedDB/Web Locks, independent merge and release gate; cross-device causal merge, device packs and credential lifecycle remain package work.",
           "scope": "Existing encrypted native visit completion and restart recovery with version-bound draft editing."
+        },
+        "merged_slice": {
+          "pr": 945,
+          "head": "bf71a432403c0f61e09e6a880bfb556ba0096660",
+          "merge": "4287a4b9f30dd5302bd517de0067e77a90586dc1",
+          "ci": 49705781552,
+          "pg": 153113928428,
+          "scope": "Encrypted field completion, safe retry and restart reconciliation",
+          "verification": "All exact-head workflows succeeded; disposable PostgreSQL named acceptance passed without skips; full typecheck/build passed. Browser/device acceptance and production activation outstanding."
         }
       },
       "integration_package_id": "integration.mobile-workspace",
@@ -1074,26 +1059,12 @@
       },
       "selected_canonical_implementation": "Pure native eligibility reference, no scheduling or sends; canonical event/consent and dedup mapping.",
       "assigned_agent": "IMP-595186eb-0073-4d3f-be15-d24b725f5126",
-      "exclusive_claim": {
-        "agent": "IMP-595186eb-0073-4d3f-be15-d24b725f5126",
-        "issue": 868,
-        "branch": "imp-595186eb/868-rebooking-connected",
-        "paths": [
-          "server/modules/business/rebooking-opportunity.mjs",
-          "server/routes/core/client-routes.ts",
-          "client/src/pages/CustomersPage.tsx",
-          "tests/business/rebooking-opportunity.test.mjs"
-        ],
-        "claimed_at_utc": "2026-12-16T02:23:07.448Z",
-        "expires_at_utc": "2026-12-16T05:23:07.448Z",
-        "pr": 934,
-        "head": "545b7aca458d099096eb9c2a1373d9c6d05d6c81"
-      },
+      "exclusive_claim": null,
       "issue": 868,
       "related_issues": [
         720
       ],
-      "status": "REVIEW",
+      "status": "MERGED",
       "selection": {
         "stage": "PROVISIONAL_A1",
         "priority": "high",
@@ -1111,7 +1082,7 @@
         "date": "2026-12-16"
       },
       "lifecycle": {
-        "state": "PREPARED",
+        "state": "CONNECTED",
         "evidence": {
           "pr": 874,
           "head": "a6ab779f4ffdfb726865d562ed463b6e5eacf1a1",
@@ -1137,10 +1108,12 @@
           "scope": "internal review assessment only",
           "remaining": "Canonical approved follow-up and shared consent/effect execution; PostgreSQL/browser acceptance; parent #801",
           "independent_review": "IMP-f0de0367 repaired two stale route/guard static assertions; fresh CI queued",
-          "release_control": "CUSTOMER_LIFECYCLE_ENABLED=true explicitly enabled after release approval; read-only UI capability from server detail"
+          "release_control": "CUSTOMER_LIFECYCLE_ENABLED=true explicitly enabled after release approval; read-only UI capability from server detail",
+          "merged": true,
+          "merge_commit": "ff4c7f53551b5d863557425d301a2dda9d2d0a6f"
         }
       },
-      "lifecycle_state": "PREPARED",
+      "lifecycle_state": "CONNECTED",
       "integration_package_id": "integration.customer-growth",
       "integration_package_issue": 801
     },
@@ -1182,12 +1155,19 @@
           "migrations/0066_intake_lead_progression.sql",
           "migrations/0066_intake_lead_progression.down.sql",
           "tests/modules/intake-lead-progression.test.mjs",
-          "tests/postgres/tenant-postgres-intake-lead-progression.test.mjs"
+          "tests/postgres/tenant-postgres-intake-lead-progression.test.mjs",
+          "migrations/meta/_journal.json",
+          "scripts/run-safe-migration.mjs"
         ],
         "claimed_at_utc": "2026-12-16T02:30:39.792Z",
-        "expires_at_utc": "2026-12-16T05:30:39.795Z",
+        "expires_at_utc": "2026-12-16T07:32:01.111Z",
         "pr": 941,
-        "head": "19c9a8e53f9b85aaf947ce1c2a418ebd95c3a1f6"
+        "head": "ca0f409807e12e49380214e5594cd03deca95fe0",
+        "dependency": {
+          "pr": 940,
+          "head": "696a8c97dac0efe1160afafcf1bbeb8b71584fc3",
+          "mode": "stacked successor only; merge after independently merged prerequisite"
+        }
       },
       "issue": 869,
       "related_issues": [
@@ -1230,16 +1210,24 @@
         ],
         "connected_candidate": {
           "pr": 941,
-          "head": "19c9a8e53f9b85aaf947ce1c2a418ebd95c3a1f6",
+          "head": "ca0f409807e12e49380214e5594cd03deca95fe0",
           "source": "server/connectors/leads/lead-progression.mjs",
           "store": "server/connectors/leads/intake-lead-pg.ts",
           "api": "POST /api/connectors/lead-inbox/:leadId/transition",
           "consumer": "client/src/pages/LeadInboxPage.tsx",
           "tests": "12/12 Node 22.16.0 production module with DB double, exact source/test hashes matched",
           "scope": "native human triage, existing intake_leads, transactional revision/receipt; no campaign or consent state writer",
-          "remaining": "migration 0066 registration after #938/#940, shared schema paths, real PG/RLS and mounted browser, #779/#781 campaign evidence and shared event governance",
+          "remaining": "Independent merge #940, fresh CI, actual PostgreSQL/browser, campaign evidence path",
           "release_control": "CUSTOMER_LIFECYCLE_ENABLED default off; existing pre-migration reads preserve prior columns; transition refused when disabled",
-          "pg_acceptance": "tests/postgres/tenant-postgres-intake-lead-progression.test.mjs committed; actual PG not run locally"
+          "pg_acceptance": "tests/postgres/tenant-postgres-intake-lead-progression.test.mjs committed; actual PG not run locally",
+          "migration_registration": {
+            "journal_idx": 67,
+            "prerequisite_pr": 940,
+            "prerequisite_head": "696a8c97dac0efe1160afafcf1bbeb8b71584fc3",
+            "registered_on_branch": true,
+            "release_control": "default off"
+          },
+          "actor_scope": "Existing workspace bearer helper binds company and actor before send/retry and after response; actor scoped query key and component key"
         }
       },
       "lifecycle_state": "PREPARED",
@@ -1317,7 +1305,7 @@
         475,
         330
       ],
-      "status": "REVIEW",
+      "status": "MERGED",
       "selection": {
         "stage": "PROVISIONAL_A1",
         "priority": "medium",
@@ -1346,7 +1334,7 @@
         "merge_commit": "a5d73ea1a016812c8403d94cdcb6f7b0a6a1872f",
         "merge_scope": "Isolated reference and tests only; exact blobs verified on main"
       },
-      "lifecycle_state": "PREPARED",
+      "lifecycle_state": "IMPLEMENTED",
       "production_reconciliation": {
         "pathway": "Reuse exact matcher and verified request preparation; extend existing comms/inbox owner",
         "paths": [
@@ -1409,16 +1397,19 @@
         "shared_replay_patch": {
           "pr": 925,
           "head": "2848e87e25893dcbd7ceb2eafebdfe552bdfd698",
-          "state": "open; additional clock regression repair by independent writer",
+          "state": "merged on main; bounded process-local replay guard; not durable receipt",
           "tests": "previous exact source 5/5; revised head adapted V8 regression reported by independent agent; fresh native CI required",
-          "scope": "existing bounded process-local replay guard; no durable receipt claim"
+          "scope": "existing bounded process-local replay guard; no durable receipt claim",
+          "merge_commit": "d63c547a936627d6d9af54e49bd02518885845ce"
         },
         "connected_intent_patch": {
           "pr": 936,
           "head": "1d952bdb4294022199f3d1e17a489698a5c9f77d",
-          "state": "native source and consumer wiring in open PR, not main or operational",
+          "state": "merged on main; exact-head CI green; partial native consumer wiring, not operational",
           "scope": "Canonical BookingService called by signed v2 receptionist; shared matcher also called by new-enquiry Smart Task and Inbox read path",
-          "tests": "6/6 Node exact adapter blob tests with explicit ports; earlier 8/8 runner and 3/3 Inbox adapted V8 tests; full committed suites pending CI"
+          "tests": "6/6 Node exact adapter blob tests with explicit ports; earlier 8/8 runner and 3/3 Inbox adapted V8 tests; full committed suites pending CI",
+          "merge_commit": "fc4356fb3e5fda32834d53c2b4d280dbb91cc176",
+          "ci": "49703365359/49703365358/49703365287 success"
         },
         "parent_acceptance_comment": 7757219000
       },
@@ -1623,7 +1614,7 @@
       "related_issues": [
         801
       ],
-      "status": "REVIEW",
+      "status": "MERGED",
       "selection": {
         "stage": "PROVISIONAL_A1",
         "priority": "high",
@@ -1655,7 +1646,7 @@
         "ci": "PR checks 49679956917 and lint 49679956861 success",
         "merge_scope": "Isolated test reference only; both main blobs confirmed"
       },
-      "lifecycle_state": "PREPARED",
+      "lifecycle_state": "IMPLEMENTED",
       "production_reconciliation": {
         "acceptance_issue": 882,
         "acceptance_comment": 7754244645,
@@ -1681,24 +1672,28 @@
           "server/routes.ts",
           "client/src/pages/BusinessInvoicesPage.tsx"
         ],
-        "consumers": "Existing Inbox reported classification #936; verified job and recorded invoice receipt evidence via authenticated native API and invoice workspace #946, both on branch",
+        "consumers": "Existing Inbox reported classification #936; verified job and recorded invoice receipt evidence via authenticated native API and invoice workspace #946, both merged on main",
         "review_gate": "Actual outreach must wait during verified human takeover/contact restrictions; neutral eligibility is not send authority; resolve #720/#801 contract and test actual consumer.",
         "connected_intent_patch": {
           "pr": 936,
           "head": "1d952bdb4294022199f3d1e17a489698a5c9f77d",
-          "state": "native read-side consumer in open PR; reported routing only",
+          "state": "merged on main; exact-head CI green; partial native consumer wiring, not operational",
           "scope": "Existing Inbox read consumer and enquiry complaint route; reported-only, not verified facts",
-          "tests": "3/3 Inbox adapted V8 and earlier runner probes; native suite pending"
+          "tests": "3/3 Inbox adapted V8 and earlier runner probes; native suite pending",
+          "merge_commit": "fc4356fb3e5fda32834d53c2b4d280dbb91cc176",
+          "ci": "49703365359/49703365358/49703365287 success"
         },
         "parent_acceptance_comment": 7757419452,
         "grounded_assessment": {
           "pr": 946,
           "head": "e37a656719f61be822819ffb97dc512b663247f5",
           "contract": "customer-care-assessment.v1",
-          "state": "open PR; native registered route and actual UI consumer on branch; not deployed",
+          "state": "merged on main; registered API and UI consumer; mounted acceptance pending",
           "tests": "8/8 exact retrieved JavaScript test bodies evaluated in V8 using explicit module bindings and assertion adapter; synthetic SQL results, static UI/route checks; native CI/PG/browser outstanding",
           "parent": 801,
-          "acceptance_comment": 7757419452
+          "acceptance_comment": 7757419452,
+          "merge_commit": "8ffc95cc8068a9bb2333f788008bc1c85e847caa",
+          "ci": "49704934562/49704934633/49704934821 success"
         }
       },
       "integration_package_id": "integration.customer-growth",
@@ -1781,14 +1776,14 @@
         "ci": "PR checks 49679956917 and lint 49679956861 success",
         "merge_scope": "Isolated test reference only; both main blobs confirmed"
       },
-      "lifecycle_state": "PREPARED",
+      "lifecycle_state": "IMPLEMENTED",
       "production_reconciliation": {
         "acceptance_issue": 882,
         "acceptance_comment": 7754244645,
         "blockers": [
-          "verified contact and consent/hold/frequency/previous delivery",
-          "approval, semantic effect claim and durable provider receipt",
-          "native CI, mounted verification, existing release authorization"
+          "PR #952 independent review and CI",
+          "persistent verified contact and hold authority; global durable semantic send claim and provider receipt",
+          "mounted acceptance and release #473"
         ],
         "verified_end_to_end": false,
         "activated": false,
@@ -1808,7 +1803,7 @@
           "server/routes.ts",
           "client/src/pages/BusinessInvoicesPage.tsx"
         ],
-        "consumers": "Merged neutral catalogue policy; objective completion assessment through canonical job evidence, authenticated API and invoice workspace #946 on branch; no actual invitation",
+        "consumers": "Merged neutral catalogue policy; objective completion assessment through canonical job evidence, authenticated API and invoice workspace #946 merged on main; no actual invitation",
         "policy_patch": {
           "pr": 896,
           "head": "dd7fa804e0341d736fc4b1ea13be2687f0da246b",
@@ -1824,10 +1819,20 @@
           "pr": 946,
           "head": "e37a656719f61be822819ffb97dc512b663247f5",
           "contract": "customer-care-assessment.v1",
-          "state": "open PR; native registered route and actual UI consumer on branch; not deployed",
+          "state": "merged on main; registered API and UI consumer; mounted acceptance pending",
           "tests": "8/8 exact retrieved JavaScript test bodies evaluated in V8 using explicit module bindings and assertion adapter; synthetic SQL results, static UI/route checks; native CI/PG/browser outstanding",
           "parent": 801,
-          "acceptance_comment": 7757419452
+          "acceptance_comment": 7757419452,
+          "merge_commit": "8ffc95cc8068a9bb2333f788008bc1c85e847caa",
+          "ci": "49704934562/49704934633/49704934821 success"
+        },
+        "review_proposal": {
+          "pr": 952,
+          "head": "c4e6c3b407dba9ee4decdb2317fcc5c4e3284a96",
+          "state": "open PR; approval proposal only",
+          "tests": "5/5 retrieved-source V8 groups and two legacy guard probes; synthetic ports; pinned persistence regression committed, native CI outstanding",
+          "release_control": "CUSTOMER_LIFECYCLE_ENABLED=true; #473 open; no send route",
+          "remaining": "persistent verified contact/hold authority, global semantic claim, actual provider delivery receipt, approval resubmission reconciliation, PG/browser acceptance"
         }
       },
       "integration_package_id": "integration.customer-growth",
@@ -2041,7 +2046,27 @@
       },
       "selected_canonical_implementation": "Strict scoped competency proof with canonical evidence, expiry and revocation; no heuristic scores or new registry.",
       "assigned_agent": "IMP-ee825b4c-a807-435b-9192-af43a0d0b218",
-      "exclusive_claim": null,
+      "exclusive_claim": {
+        "agent": "IMP-ee825b4c-a807-435b-9192-af43a0d0b218",
+        "issue": 706,
+        "branch": "imp-ee825b4c/706-competency",
+        "paths": [
+          "migrations/0068_workforce_competency.sql",
+          "migrations/0068_workforce_competency.down.sql",
+          "server/workforce/courses/store/competency-store.mjs",
+          "server/routes/core/workforce-competency-routes.ts",
+          "server/routes/core/user-service-routes.ts",
+          "client/src/components/workforce/JobCompetencyPanel.tsx",
+          "client/src/pages/BusinessJobsPage.tsx",
+          "tests/business/workforce-competency.test.mjs",
+          "tests/postgres/tenant-postgres-workforce-competency.test.mjs",
+          "server/modules/business/business-http.mjs"
+        ],
+        "claimed_at_utc": "2026-12-16T04:32:28.074Z",
+        "expires_at_utc": "2026-12-16T07:32:28.074Z",
+        "pr": 953,
+        "head_sha": "c25b80c9c62074e1add169e181d1d804f6becee8"
+      },
       "issue": 706,
       "related_issues": [
         724,
@@ -2049,7 +2074,7 @@
         883,
         706
       ],
-      "status": "MERGED",
+      "status": "CLAIMED",
       "selection": {
         "stage": "PROVISIONAL_A1",
         "priority": "medium",
@@ -2079,11 +2104,11 @@
       },
       "lifecycle_state": "PREPARED",
       "lifecycle_evidence": {
-        "as_of_utc": "2026-12-16T02:48:51.769Z",
+        "as_of_utc": "2026-12-16T04:40:06.763Z",
         "main_checked": "5f2fb5d7e770c74a79b145566aabeba3b8224cf0",
         "pr": 888,
         "merge_commit": "8044567e95b51b3b69911259ff30f230ecdfebc0",
-        "canonical_owner": "Workforce Operations #706; competency #631/#724; reuse canonical scheduling and dispatch",
+        "canonical_owner": "Workforce Operations #706 / existing Learning & Competency #631",
         "consumer": "future dispatch eligibility and renewal Smart Task, neither connected",
         "blocker": "#473 GO; canonical credential/assessor/expiry/revocation storage, authorization and fresh assignment recheck; two-company mounted dispatch/renewal E2E",
         "activated": false,
@@ -2092,7 +2117,17 @@
         "consolidation": "Consolidate with #871 dispatch; course progress not credential; verified expiry/revocation evidence and mounted authorization outstanding",
         "package_issue": 706,
         "main_lifecycle": "PREPARED",
-        "remaining": "Credential evidence persistence and authorized competency lifecycle, actual assignment eligibility. No standalone skill engine."
+        "remaining": "Credential evidence persistence and authorized competency lifecycle, actual assignment eligibility. No standalone skill engine.",
+        "production_candidate": {
+          "pr": 953,
+          "head": "c25b80c9c62074e1add169e181d1d804f6becee8",
+          "lifecycle": "IMPLEMENTED",
+          "consumer_wiring": "Jobs panel, authenticated user-service route registration, canonical visit trigger implemented on branch; migration not registered yet.",
+          "scope": "Human-reviewed credentials, immutable evidence, expiry and revocation, job-specific requirements and canonical assignment/arrival/start enforcement.",
+          "verification": "7/7 exact fetched test bodies passed using V8 import/export adaptation and assertion/DB doubles; disposable PG test committed not executed. Native Node/full CI/browser unverified.",
+          "blocker": "#941 active journal/runner claim; register 0068 and Drizzle/RLS inventory after handoff. #473 gates activation.",
+          "remaining": "Service-level requirement mapping, actual dispatch ranking and renewal integration #724, full package acceptance."
+        }
       },
       "integration_package_id": "integration.workforce-operations",
       "integration_package_issue": 706
@@ -2443,12 +2478,13 @@
         },
         "multiline_integration": {
           "pr": 940,
-          "head_sha": "d5434ae1fcc85820049d7ca2b59d817d7b3b0299",
+          "head_sha": "696a8c97dac0efe1160afafcf1bbeb8b71584fc3",
           "lifecycle": "CONNECTED_ON_BRANCH",
           "scope": "Native calculation and persistence + canonical existing business route + quote workspace; migration 0065 registered after 0064 and schema binding; removed redundant router and donor calculator copy",
-          "tests": "Prior 41/41 adapted source/test bodies unchanged; latest exact head 7/7 static wiring assertions. PG scenario now includes quote→job→invoice→partial/final payment, concurrent receipts, tenant isolation, overflow; committed but not run locally.",
-          "remaining": "Pinned #938 b56e38bae92e44e500b2d401978872b971886d3e (default-off costing prerequisite), independently merge then reconcile main; exact-head CI 49705247556/49705246989/49705246984 pending; actual PostgreSQL and mounted browser acceptance. No full package completion.",
-          "activation": "Default off: MULTILINE_QUOTES_ENABLED and VITE_MULTILINE_QUOTES_ENABLED; enable only authorized after migration and release acceptance. Historical quote read retained."
+          "tests": "Previous exact feature blobs at d5434ae1fcc85820049d7ca2b59d817d7b3b0299: actual CI disposable PostgreSQL job 153112177238, subtest 84 multiline quote immutable exact pricing, replay, lifecycle and tenant isolation passed (zero failures/skips in job); four failed general Test assertions concerned obsolete job-cost tenancy inventory, resolved in independently merged #938. Prior 41 adapted checks. Fresh exact head CI required.",
+          "remaining": "Independent review and current-head CI; mounted browser/staging acceptance; default-off activation only under release approval. Canonical parent #927 remains open.",
+          "activation": "Default off: MULTILINE_QUOTES_ENABLED and VITE_MULTILINE_QUOTES_ENABLED; enable only authorized after migration and release acceptance. Historical quote read retained.",
+          "prerequisite_resolved": true
         },
         "architecture": {
           "unit": "engine",
@@ -2486,7 +2522,7 @@
         "expires_at_utc": "2026-12-16T05:24:43.337Z",
         "shared_registration_dependency": 878,
         "pr": 940,
-        "head_sha": "d5434ae1fcc85820049d7ca2b59d817d7b3b0299",
+        "head_sha": "696a8c97dac0efe1160afafcf1bbeb8b71584fc3",
         "dependent_paths": [
           "migrations/meta/_journal.json",
           "scripts/run-safe-migration.mjs",
@@ -2495,9 +2531,11 @@
         ],
         "dependency": {
           "pr": 938,
-          "head_sha": "b56e38bae92e44e500b2d401978872b971886d3e",
-          "mode": "stacked successor only; no changes to prerequisite branch, merge after prerequisite green and merged"
-        }
+          "head_sha": "04fa5829490161d18b6b852e7c2caf9fed3204d4",
+          "merge": "e9ca160a9a731a851182881fd745ec036e26f9f1",
+          "mode": "merged prerequisite, writer released for independent review"
+        },
+        "writer_released": true
       }
     },
     {
@@ -2569,34 +2607,12 @@
       },
       "selected_canonical_implementation": "Read-only estimate/actual and internal cost variance reference, unknowns explicit.",
       "assigned_agent": "IMP-ee825b4c-a807-435b-9192-af43a0d0b218",
-      "exclusive_claim": {
-        "agent": "IMP-ee825b4c-a807-435b-9192-af43a0d0b218",
-        "issue": 878,
-        "branch": "imp-ee825b4c/878-job-financial",
-        "paths": [
-          "server/modules/business/job-financial-summary.mjs",
-          "server/routes/core/business-workflow-routes.ts",
-          "client/src/lib/business-job-form.ts",
-          "client/src/pages/BusinessJobsPage.tsx",
-          "tests/business/job-financial-summary.test.mjs",
-          "tests/client/business-job-financial.test.mjs",
-          "migrations/0064_job_cost_assessments.sql",
-          "migrations/0064_job_cost_assessments.down.sql",
-          "migrations/meta/_journal.json",
-          "scripts/run-safe-migration.mjs",
-          "shared/schema.ts",
-          "tests/postgres/tenant-postgres-job-costs.test.mjs"
-        ],
-        "claimed_at_utc": "2026-12-16T02:21:44.338Z",
-        "expires_at_utc": "2026-12-16T05:21:44.338Z",
-        "pr": 938,
-        "head_sha": "b56e38bae92e44e500b2d401978872b971886d3e"
-      },
+      "exclusive_claim": null,
       "issue": 878,
       "related_issues": [
         792
       ],
-      "status": "REVIEW",
+      "status": "MERGED",
       "selection": {
         "stage": "PROVISIONAL_A1",
         "priority": "high",
@@ -2632,9 +2648,9 @@
           "remaining": "CI, independent merge, mounted browser, automated cost source attribution, approved variations/allowances and Finance Administration read exposure; no timing deferral."
         }
       },
-      "lifecycle_state": "PREPARED",
+      "lifecycle_state": "VERIFIED",
       "lifecycle_evidence": {
-        "as_of_utc": "2026-12-16T02:48:51.769Z",
+        "as_of_utc": "2026-12-16T04:31:26.681Z",
         "main_checked": "5f2fb5d7e770c74a79b145566aabeba3b8224cf0",
         "pr": 886,
         "merge_commit": "c61f4050c96fcdfe120e8355145455a3e79be9bc",
@@ -2646,13 +2662,22 @@
         "retrospective_acceptance_plan": "https://github.com/Masterleeaus/Supercharged/issues/878#issuecomment-7754251536",
         "consolidation": "Consolidate canonical receipt and pricing contracts with #876/#877 and #859; existing Finance Administration/job workspace planned only",
         "package_issue": 927,
-        "main_lifecycle": "PREPARED",
+        "main_lifecycle": "VERIFIED",
         "production_candidate": {
           "pr": 938,
           "head": "b56e38bae92e44e500b2d401978872b971886d3e",
           "lifecycle": "CONNECTED",
           "verification": "15/15 focused tests previously executed; helper/test unchanged; lint repaired, fresh exact-head CI required",
           "remaining": "Automatic costs, approved variations, Finance Administration read tool, CI/PG/browser and #473 activation"
+        },
+        "merged_slice": {
+          "pr": 938,
+          "head": "04fa5829490161d18b6b852e7c2caf9fed3204d4",
+          "merge": "e9ca160a9a731a851182881fd745ec036e26f9f1",
+          "ci": 49717210975,
+          "pg": 153151771858,
+          "scope": "Manual cost assessment and canonical invoice/receipt projection",
+          "verification": "All exact-head workflows succeeded; disposable PostgreSQL named acceptance passed without skips; full typecheck/build passed. Browser/device acceptance and production activation outstanding."
         }
       },
       "integration_package_id": "integration.financial-operations",
@@ -3148,32 +3173,12 @@
       },
       "selected_canonical_implementation": "Read-only assignment restart evidence, fresh canonical reconciliation; no replay.",
       "assigned_agent": "IMP-ee825b4c-a807-435b-9192-af43a0d0b218",
-      "exclusive_claim": {
-        "agent": "IMP-ee825b4c-a807-435b-9192-af43a0d0b218",
-        "issue": 794,
-        "branch": "imp-ee825b4c/794-offline-completion",
-        "paths": [
-          "server/modules/business/offline-visit-completion.mjs",
-          "server/routes/core/offline-visit-routes.ts",
-          "server/routes/core/user-service-routes.ts",
-          "client/src/lib/offline-visit-queue.ts",
-          "client/src/pages/BusinessOfflineVisitsPage.tsx",
-          "client/src/App.tsx",
-          "client/src/components/app-sidebar.tsx",
-          "tests/business/offline-visit-completion.test.mjs",
-          "tests/client/offline-visit-queue.test.mjs",
-          "tests/postgres/tenant-postgres-offline-completion.test.mjs"
-        ],
-        "claimed_at_utc": "2026-12-16T02:36:40.207Z",
-        "expires_at_utc": "2026-12-16T05:36:40.207Z",
-        "pr": 945,
-        "head_sha": "bf71a432403c0f61e09e6a880bfb556ba0096660"
-      },
+      "exclusive_claim": null,
       "issue": 893,
       "related_issues": [
         794
       ],
-      "status": "REVIEW",
+      "status": "MERGED",
       "selection": {
         "stage": "PROVISIONAL_A1",
         "priority": "high",
@@ -3203,12 +3208,12 @@
       },
       "integration_package_id": "integration.mobile-workspace",
       "integration_package_issue": 788,
-      "lifecycle_state": "PREPARED",
+      "lifecycle_state": "VERIFIED",
       "lifecycle_evidence": {
-        "as_of_utc": "2026-12-16T03:00:30.971Z",
+        "as_of_utc": "2026-12-16T04:31:26.681Z",
         "activated": false,
         "package_issue": 788,
-        "main_lifecycle": "PREPARED",
+        "main_lifecycle": "VERIFIED",
         "canonical_owner": "Mobile Workspace / Offline Operations Module #788/#794; Interaction Engine outbox; existing visit authority #629",
         "production_candidate": {
           "pr": 945,
@@ -3230,6 +3235,15 @@
           "verification": "Native Node 22.16.0 exact seven executable source/test/loader blobs: 8/8 client tests; strict TypeScript 5.8.3 queue check passed with exact types. Prior unchanged server 5/5. Memory store and serialized lock doubles, not real browser.",
           "remaining": "Full CI, disposable PostgreSQL, mounted browser IndexedDB/Web Locks, independent merge and release gate; cross-device causal merge, device packs and credential lifecycle remain package work.",
           "scope": "Existing encrypted native visit completion and restart recovery with version-bound draft editing."
+        },
+        "merged_slice": {
+          "pr": 945,
+          "head": "bf71a432403c0f61e09e6a880bfb556ba0096660",
+          "merge": "4287a4b9f30dd5302bd517de0067e77a90586dc1",
+          "ci": 49705781552,
+          "pg": 153113928428,
+          "scope": "Encrypted field completion, safe retry and restart reconciliation",
+          "verification": "All exact-head workflows succeeded; disposable PostgreSQL named acceptance passed without skips; full typecheck/build passed. Browser/device acceptance and production activation outstanding."
         }
       }
     },
@@ -3383,32 +3397,12 @@
       },
       "selected_canonical_implementation": "Strict checkpoint/receipt and CAS proposal; preserve canonical action journal and #867 retry.",
       "assigned_agent": "IMP-ee825b4c-a807-435b-9192-af43a0d0b218",
-      "exclusive_claim": {
-        "agent": "IMP-ee825b4c-a807-435b-9192-af43a0d0b218",
-        "issue": 794,
-        "branch": "imp-ee825b4c/794-offline-completion",
-        "paths": [
-          "server/modules/business/offline-visit-completion.mjs",
-          "server/routes/core/offline-visit-routes.ts",
-          "server/routes/core/user-service-routes.ts",
-          "client/src/lib/offline-visit-queue.ts",
-          "client/src/pages/BusinessOfflineVisitsPage.tsx",
-          "client/src/App.tsx",
-          "client/src/components/app-sidebar.tsx",
-          "tests/business/offline-visit-completion.test.mjs",
-          "tests/client/offline-visit-queue.test.mjs",
-          "tests/postgres/tenant-postgres-offline-completion.test.mjs"
-        ],
-        "claimed_at_utc": "2026-12-16T02:36:40.207Z",
-        "expires_at_utc": "2026-12-16T05:36:40.207Z",
-        "pr": 945,
-        "head_sha": "bf71a432403c0f61e09e6a880bfb556ba0096660"
-      },
+      "exclusive_claim": null,
       "issue": 893,
       "related_issues": [
         794
       ],
-      "status": "REVIEW",
+      "status": "MERGED",
       "selection": {
         "stage": "PROVISIONAL_A1",
         "priority": "high",
@@ -3438,12 +3432,12 @@
       },
       "integration_package_id": "integration.mobile-workspace",
       "integration_package_issue": 788,
-      "lifecycle_state": "PREPARED",
+      "lifecycle_state": "VERIFIED",
       "lifecycle_evidence": {
-        "as_of_utc": "2026-12-16T03:00:30.971Z",
+        "as_of_utc": "2026-12-16T04:31:26.681Z",
         "activated": false,
         "package_issue": 788,
-        "main_lifecycle": "PREPARED",
+        "main_lifecycle": "VERIFIED",
         "canonical_owner": "Mobile Workspace / Offline Operations Module #788/#794; Interaction Engine outbox; existing visit authority #629",
         "production_candidate": {
           "pr": 945,
@@ -3465,6 +3459,15 @@
           "verification": "Native Node 22.16.0 exact seven executable source/test/loader blobs: 8/8 client tests; strict TypeScript 5.8.3 queue check passed with exact types. Prior unchanged server 5/5. Memory store and serialized lock doubles, not real browser.",
           "remaining": "Full CI, disposable PostgreSQL, mounted browser IndexedDB/Web Locks, independent merge and release gate; cross-device causal merge, device packs and credential lifecycle remain package work.",
           "scope": "Existing encrypted native visit completion and restart recovery with version-bound draft editing."
+        },
+        "merged_slice": {
+          "pr": 945,
+          "head": "bf71a432403c0f61e09e6a880bfb556ba0096660",
+          "merge": "4287a4b9f30dd5302bd517de0067e77a90586dc1",
+          "ci": 49705781552,
+          "pg": 153113928428,
+          "scope": "Encrypted field completion, safe retry and restart reconciliation",
+          "verification": "All exact-head workflows succeeded; disposable PostgreSQL named acceptance passed without skips; full typecheck/build passed. Browser/device acceptance and production activation outstanding."
         }
       }
     },
@@ -5314,35 +5317,39 @@
       "completion_boundary": 788,
       "reconciliation": {
         "imp_ee825b4c": {
-          "utc": "2026-12-16T03:00:30.971Z",
+          "utc": "2026-12-16T04:31:26.681Z",
           "owned_slices": [
             {
               "id": "offline.causal-state-reconciliation",
-              "main_lifecycle": "PREPARED",
+              "main_lifecycle": "VERIFIED",
               "candidate_pr": 945,
               "candidate_head": "bf71a432403c0f61e09e6a880bfb556ba0096660",
-              "candidate_lifecycle": "CONNECTED"
+              "candidate_lifecycle": "VERIFIED",
+              "merged": true
             },
             {
               "id": "offline.conflict-retry-policy",
-              "main_lifecycle": "PREPARED",
+              "main_lifecycle": "VERIFIED",
               "candidate_pr": 945,
               "candidate_head": "bf71a432403c0f61e09e6a880bfb556ba0096660",
-              "candidate_lifecycle": "CONNECTED"
+              "candidate_lifecycle": "VERIFIED",
+              "merged": true
             },
             {
               "id": "offline.assignment.restart",
-              "main_lifecycle": "PREPARED",
+              "main_lifecycle": "VERIFIED",
               "candidate_pr": 945,
               "candidate_head": "bf71a432403c0f61e09e6a880bfb556ba0096660",
-              "candidate_lifecycle": "CONNECTED"
+              "candidate_lifecycle": "VERIFIED",
+              "merged": true
             },
             {
               "id": "offline.restart.evidence",
-              "main_lifecycle": "PREPARED",
+              "main_lifecycle": "VERIFIED",
               "candidate_pr": 945,
               "candidate_head": "bf71a432403c0f61e09e6a880bfb556ba0096660",
-              "candidate_lifecycle": "CONNECTED"
+              "candidate_lifecycle": "VERIFIED",
+              "merged": true
             }
           ],
           "package_operational": false,
@@ -5414,16 +5421,18 @@
           "remaining": "Complete native scheduling/dispatch/recurrence using canonical staff/booking/visit/scheduler; A2 full donor inventory, competencies and capacity, durable occurrence lifecycle."
         },
         "imp_ee825b4c": {
-          "utc": "2026-12-16T02:48:51.769Z",
+          "utc": "2026-12-16T04:40:06.763Z",
           "owned_slices": [
             {
               "id": "workforce.skill.evidence",
               "main_lifecycle": "PREPARED",
-              "pr": 888
+              "candidate_pr": 953,
+              "candidate_head": "c25b80c9c62074e1add169e181d1d804f6becee8",
+              "candidate_lifecycle": "IMPLEMENTED"
             }
           ],
           "package_operational": false,
-          "remaining": "Native credential evidence and dispatch eligibility; coordinate #631/#724/#706, no duplicate course or credential authority."
+          "remaining": "Finish shared migration registration and native PG/browser acceptance; map service requirements, dispatch ranking, renewal Smart Task; release gate remains."
         }
       }
     },
@@ -5464,11 +5473,13 @@
         "issue_comment": 7757419452,
         "pr": 936,
         "head": "1d952bdb4294022199f3d1e17a489698a5c9f77d",
-        "main_maturity": "PREPARED for three recovered capabilities; native policy/security corrections merged",
-        "branch_maturity": "Native customer booking, enquiry, care assessment and invoice UI connections in open PRs #936/#946; partial module, not verified or operational",
-        "remaining": "complete donor inventory/rights, booking production composition, durable enquiry and care action, verified contact/approval/delivery for neutral review, mounted acceptance",
+        "main_maturity": "IMPLEMENTED partial module: #936/#946 merged exact-head CI green, native booking/enquiry/care assessment and UI; not verified or operational",
+        "branch_maturity": "PR #952 review proposal and legacy direct send refusal; no delivery authority",
+        "remaining": "Complete product inventory/rights, production booking composition, durable enquiry/care action, persistent contact/hold authority and governed review delivery, mounted acceptance and #473 release",
         "care_pr": 946,
-        "care_head": "e37a656719f61be822819ffb97dc512b663247f5"
+        "care_head": "e37a656719f61be822819ffb97dc512b663247f5",
+        "review_pr": 952,
+        "review_head": "c4e6c3b407dba9ee4decdb2317fcc5c4e3284a96"
       }
     },
     {
@@ -5542,14 +5553,15 @@
           "remaining": "Complete native multiline #940 verification, canonical invoice correction and receivables workflows; A2 full donor inventory and rights, costing #938, forecast/reconciliation dependencies."
         },
         "imp_ee825b4c": {
-          "utc": "2026-12-16T02:48:51.769Z",
+          "utc": "2026-12-16T04:31:26.681Z",
           "owned_slices": [
             {
               "id": "commercial.job.cost-variance",
-              "main_lifecycle": "PREPARED",
+              "main_lifecycle": "VERIFIED",
               "candidate_pr": 938,
               "candidate_head": "b56e38bae92e44e500b2d401978872b971886d3e",
-              "candidate_lifecycle": "CONNECTED"
+              "candidate_lifecycle": "VERIFIED",
+              "merged": true
             }
           ],
           "package_operational": false,
