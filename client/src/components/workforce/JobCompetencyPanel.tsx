@@ -43,6 +43,7 @@ export default function JobCompetencyPanel({companyId,actorId,jobId,jobStatus,bu
  const [attested,setAttested]=useState(false);
  const [pendingIssue,setPendingIssue]=useState<{staff:string;body:Issue}|null>(null);
  const [revokeArmed,setRevokeArmed]=useState<string|null>(null);
+ const [discardArmed,setDiscardArmed]=useState(false);
  const [error,setError]=useState<string|null>(null);
  const issueRef=useRef<{staff:string;body:Issue}|null>(null);
  const request=async(method:string,path:string,body?:unknown)=>{
@@ -84,7 +85,7 @@ export default function JobCompetencyPanel({companyId,actorId,jobId,jobStatus,bu
    }
    return op.kind;
  },retry:false,onSuccess:async kind=>{
-  setError(null);if(kind==="issue"){issueRef.current=null;setPendingIssue(null);setEvidence("");setExpiry("");setAttested(false);}
+  setError(null);if(kind==="issue"){issueRef.current=null;setPendingIssue(null);setDiscardArmed(false);setEvidence("");setExpiry("");setAttested(false);}
   if(kind==="revoke")setRevokeArmed(null);
   await Promise.all([client.invalidateQueries({queryKey:jobKey}),client.invalidateQueries({queryKey:["workforce-competency-staff",companyId,actorId]})]);
   onRequirementsChanged();
@@ -113,7 +114,7 @@ export default function JobCompetencyPanel({companyId,actorId,jobId,jobStatus,bu
  return <Card className="space-y-4 p-4 md:p-6">
   <h2 className="text-lg font-semibold">Workforce competency and job eligibility</h2>
   <p className="text-sm text-muted-foreground">Only independently reviewed evidence qualifies. Course completion alone is not a credential. Requirements are checked for each assignment and again when recording arrival or starting work.</p>
-  <Label className="grid gap-2">Skill code<Input value={skill} onChange={e=>setSkill(e.target.value)} placeholder="e.g. equipment-safety" maxLength={64} disabled={locked||!!pendingIssue}/></Label>
+  <Label className="grid gap-2">Skill code<Input value={skill} onChange={e=>{setSkill(e.target.value);setAttested(false);}} placeholder="e.g. equipment-safety" maxLength={64} disabled={locked||!!pendingIssue}/></Label>
   <form className="space-y-2" onSubmit={saveRequirement}>
    <h3 className="font-semibold">Job requirements</h3>
    {reqs.data?.rows.map(row=><div key={row.skillCode} className="flex flex-wrap items-center justify-between gap-2 rounded border p-2"><span>{row.skillCode} · {row.required?"Required":"Not required"}</span>{row.required&&<Button type="button" variant="outline" disabled={!canConfigure} onClick={()=>mutate.mutate({kind:"requirement",body:{skillCode:row.skillCode,required:false,expectedVersion:row.version}})}>Remove requirement</Button>}</div>)}
@@ -133,7 +134,7 @@ export default function JobCompetencyPanel({companyId,actorId,jobId,jobStatus,bu
    <Label className="grid gap-2">Expiry (local time)<Input type="datetime-local" value={expiry} disabled={locked||!!pendingIssue} onChange={e=>{setExpiry(e.target.value);setAttested(false);}}/></Label>
    <label className="flex items-start gap-2 text-sm"><input type="checkbox" checked={attested} disabled={locked||!!pendingIssue} onChange={e=>setAttested(e.target.checked)}/>I independently reviewed the evidence and confirm this staff member meets the stated competency until expiry.</label>
    <Button type="submit" disabled={locked||(!pendingIssue&&(!selected||staffId===actorId||!attested))}>{pendingIssue?"Retry same credential request":"Record verified credential"}</Button>
-   {pendingIssue&&<p role="status" className="text-sm">The request identity and evidence remain fixed until the server confirms the result. Retrying cannot create a duplicate.</p>}
+   {pendingIssue&&<div className="space-y-2 rounded border p-3"><p role="status" className="text-sm">Retry the same request to confirm its outcome. If the request failed validation, refresh the records before discarding the local attempt. Discarding does not revoke or delete any saved credential.</p>{discardArmed?<div className="flex flex-wrap gap-2"><Button type="button" variant="destructive" disabled={locked} onClick={()=>{issueRef.current=null;setPendingIssue(null);setDiscardArmed(false);setAttested(false);setError(null);void credentials.refetch();}}>Confirm discard local attempt</Button><Button type="button" variant="outline" disabled={locked} onClick={()=>setDiscardArmed(false)}>Keep attempt</Button></div>:<Button type="button" variant="outline" disabled={locked} onClick={()=>{void credentials.refetch();setDiscardArmed(true);}}>Review records and discard attempt</Button>}</div>}
   </form>
   {[error,reqs.error,staff.error,credentials.error].filter(Boolean).map((e,i)=><p role="alert" className="text-sm text-destructive" key={i}>{typeof e==="string"?e:message(e)}</p>)}
   <Button type="button" variant="outline" disabled={locked} onClick={()=>{void reqs.refetch();void staff.refetch();if(selected)void credentials.refetch();}}>Refresh competency records</Button>
