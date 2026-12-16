@@ -60,5 +60,5 @@ export function registerCustomerCareRoutes(app:Express):void {
   log:error=>logger.error('[Customer care] Review proposal failed',error),
  });
  app.post('/api/desk/clients/:clientId/jobs/:jobId/review-invitation',authenticateToken as RequestHandler,
-  (_req,res,next)=>{res.setHeader('Cache-Control','no-store');next();},propose as RequestHandler);
+  (_req,res,next)=>{res.setHeader('Cache-Control','no-store');if(process.env.CUSTOMER_LIFECYCLE_ENABLED!=='true')return res.status(404).json({error:'Review proposals are not enabled'});next();},propose as RequestHandler);
 }
