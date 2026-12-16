@@ -44,11 +44,21 @@ export function scanAddedLines(diff) {
   return Object.fromEntries(counts);
 }
 
+// PR comparison must use the actual event head, not the synthetic merge checkout.
+// Push comparison retains exact before/after semantics.
+export function publicationDiffArgs(base, head, mode) {
+  const sha = /^[0-9a-f]{40}$/i;
+  if (typeof base !== 'string' || !sha.test(base) || typeof head !== 'string' ||
+      (!sha.test(head) && !(head === 'HEAD' && mode === 'push')) ||
+      !['pr', 'push'].includes(mode)) throw Error('Invalid comparison range');
+  const range = mode === 'pr' ? [base + '...' + head] : [base, head];
+  return ['diff', '--no-ext-diff', '--no-textconv', '--no-renames', '--text', '--unified=0', ...range, '--', 'docs/'];
+}
+
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   try {
-    const base = process.argv[2];
-    if (!base || !/^[0-9a-f]{40}$/i.test(base)) throw Error('Exact base SHA required');
-    const diff = execFileSync('git', ['diff', '--no-ext-diff', '--no-textconv', '--no-renames', '--text', '--unified=0', base, 'HEAD', '--', 'docs/'], {
+    const args = publicationDiffArgs(process.argv[2], process.argv[3] ?? 'HEAD', process.argv[4] ?? 'push');
+    const diff = execFileSync('git', args, {
       encoding: 'utf8', maxBuffer: 32 * 1024 * 1024, stdio: ['ignore', 'pipe', 'pipe'],
     });
     const counts = scanAddedLines(diff);
