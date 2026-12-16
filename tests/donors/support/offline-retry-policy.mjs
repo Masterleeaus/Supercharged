@@ -23,10 +23,14 @@ export function classifyRetry(scope, event, policy, previous = null) {
   }
   if (scope.company !== event.company || scope.operation !== event.operation) return hold('scope-mismatch');
   if (previous !== null) {
-    if (!shape(previous, ['company', 'operation', 'sequence', 'attempt', 'disposition']) ||
+    if (!shape(previous, ['company', 'operation', 'sequence', 'attempt', 'disposition', 'observedAt', 'notBefore']) ||
         previous.company !== scope.company || previous.operation !== scope.operation ||
         !integer(previous.sequence, 1, maxTime) || !integer(previous.attempt, 0, 32) ||
-        !(sticky.has(previous.disposition) || previous.disposition === 'retry-candidate')) return hold('invalid-prior');
+        !(sticky.has(previous.disposition) || previous.disposition === 'retry-candidate') ||
+        !integer(previous.observedAt, 0, maxTime) ||
+        (previous.disposition === 'retry-candidate'
+          ? !integer(previous.notBefore, previous.observedAt + 1, maxTime)
+          : previous.notBefore !== null)) return hold('invalid-prior');
     if (sticky.has(previous.disposition)) return hold('prior-terminal-or-reconciliation');
     if (event.sequence <= previous.sequence) return hold('duplicate-or-reordered');
     if (event.sequence !== previous.sequence + 1 || event.attempt !== previous.attempt + 1) return hold('noncontiguous-evidence');
@@ -37,6 +41,11 @@ export function classifyRetry(scope, event, policy, previous = null) {
     return result('reconcile', 'effect-not-proven-absent', 'authoritative-receipt');
   if (event.failure === 'policy-denied') return result('denied', 'policy-denied', 'none');
   if (event.failure === 'stale-conflict') return result('refresh', 'stale-conflict', 'fresh-canonical-revision');
+  // An uncertain effect still needs reconciliation even if the clock regressed.
+  // Only a proven pre-dispatch failure can become a new retry candidate. The caller
+  // must read the previous observed time and notBefore from durable authority.
+  if (previous !== null && event.now < previous.observedAt) return hold('clock-regression');
+  if (previous !== null && event.now < previous.notBefore) return hold('early-resume');
   if (event.attempt + 1 >= policy.maxAttempts) return result('exhausted', 'attempt-limit', 'none');
   const delay = Math.min(policy.maxDelay, policy.baseDelay * 2 ** event.attempt);
   if (event.now >= policy.deadline || delay > policy.deadline - event.now)
