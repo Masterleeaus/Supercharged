@@ -12,10 +12,12 @@ const eventId = 'evt-1';
 const secret = 'test-only-signing-secret';
 const now = 1800000000;
 const slot = '2027-01-16T00:00:00.000Z';
+const service = '33333333-3333-4333-8333-333333333333';
+const calendar = '44444444-4444-4444-8444-444444444444';
 
 function world(patch = {}, version = 'v2') {
   const rawBody = JSON.stringify({ event: 'booking_requested', tenantId: company, callId: 'call-1',
-    serviceId: 'svc-1', slotStartIso: slot, customerConfirmed: true,
+    serviceId: service, slotStartIso: slot, customerConfirmed: true,
     caller: { name: 'Test', email: 'test@example.test', phone: '+61400000000', timezone: 'Australia/Melbourne' }, ...patch });
   const signature = version === 'v2'
     ? signTelephonyEventV2(secret, { provider, tenantId: company, eventId }, now, rawBody)
@@ -27,9 +29,20 @@ function world(patch = {}, version = 'v2') {
   const deps = {
     telephony: { signatureVersion: version, guard: createReplayGuard({ now: () => now * 1000, windowMs: 300000, maxEntries: 10 }), secretFor: () => secret },
     mode: async () => 'connected',
-    services: async () => { calls.services++; return [{ id: 'svc-1', name: 'Cleaning' }]; },
+    services: async () => { calls.services++; return [{ id: service, name: 'Cleaning' }]; },
     availability: async () => { calls.availability++; return [slot]; },
     gate: { check: async () => { calls.gate++; return { allowed: true }; }, recordBlock: async () => {} },
+    canonicalBooking: {
+      resolveService: async (co, id) => ({ companyId: co, serviceId: id, calendarId: calendar, durationMinutes: 60 }),
+      gate: { gateAction: async () => ({ status: 'approved' }) },
+      bookings: { book: async (co, payload, options) => {
+        calls.booking++;
+        assert.equal(co, company);
+        assert.equal(payload.service_id, service);
+        assert.match(options.idempotencyKey, /^voice_[a-f0-9]{64}$/);
+        return { id: 'booking-1', companyId: co, calendarId: calendar, serviceId: service, status: 'confirmed', startsAt: new Date(payload.starts_at), endsAt: new Date(payload.ends_at), serviceVersion: 1, priceCents: 10000, currency: 'AUD' };
+      } },
+    },
     booking: { dispatch: async () => { calls.booking++; return { outcome: 'executed', bookingUid: 'booking-1' }; } },
     rules: { suppression: {}, handoffs: createInMemoryHandoffStore() },
     notify: async () => { calls.notify++; },
@@ -46,7 +59,7 @@ test('shared native recognition recovers booking, quote, callback and complaint 
 test('v2 exact signed booking evidence reaches the existing booking and consent ports once', async () => {
   const w = world({ intentExcerpt: 'Please book.' });
   assert.deepEqual(await runReceptionistBooking(w.request, w.deps), { status: 'booked', bookingUid: 'booking-1', notified: true });
-  assert.deepEqual(w.calls, { services: 1, availability: 1, gate: 2, booking: 1, notify: 1 });
+  assert.deepEqual(w.calls, { services: 1, availability: 0, gate: 3, booking: 1, notify: 1 });
   assert.equal((await runReceptionistBooking(w.request, w.deps)).reason, 'replay');
   assert.equal(w.calls.booking, 1);
 });
@@ -75,4 +88,21 @@ test('legacy structured confirmation remains compatible; supplied legacy excerpt
   const conflict = world({ intentExcerpt: 'Please send a quote' }, 'v1');
   assert.equal((await runReceptionistBooking(conflict.request, conflict.deps)).reason, 'intent_not_qualified');
   assert.equal(conflict.calls.booking, 0);
+});
+
+test('v2 cannot fall back to the legacy booking writer', async () => {
+  const w = world({ intentExcerpt: 'Please book' });
+  delete w.deps.canonicalBooking;
+  assert.equal((await runReceptionistBooking(w.request, w.deps)).reason, 'booking_not_configured');
+  assert.equal(w.calls.booking, 0);
+});
+test('withdrawn consent after approval blocks the native booking write', async () => {
+  const w = world({ intentExcerpt: 'Please book' });
+  w.deps.canonicalBooking.gate.gateAction = async () => {
+    w.deps.gate.check = async () => ({ allowed: false, reason: 'no_consent' });
+    return { status: 'approved' };
+  };
+  assert.equal((await runReceptionistBooking(w.request, w.deps)).reason, 'booking_failed');
+  assert.equal(w.calls.booking, 0);
+  assert.equal(w.calls.notify, 0);
 });
