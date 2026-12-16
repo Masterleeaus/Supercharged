@@ -197,7 +197,9 @@ export function checkConsent(input: CheckConsentInput): ConsentDecision {
     const badTime = !Number.isFinite(eventMs) || eventMs > nowMs;
     const badChannel = event.channel !== 'all' && !isChannel(event.channel);
     const badAction = event.action !== 'opt_in' && event.action !== 'opt_out';
-    const badSource = !(['contact', 'staff', 'import', 'system'] as const).includes(event.source);
+    // Legacy contact-merge form evidence is read-compatible, but never a contact SMS START.
+    // The durable write contract still accepts only contact/staff/import/system.
+    const badSource = !(['contact', 'staff', 'import', 'system', 'form'] as readonly string[]).includes(event.source);
     if (badTime || badChannel || badAction || badSource) {
       return { allowed: false, reason: 'invalid_contact' };
     }
