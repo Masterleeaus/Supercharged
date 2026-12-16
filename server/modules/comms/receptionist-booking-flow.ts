@@ -211,7 +211,7 @@ export async function runReceptionistBooking(
       // A late refusal or failed check must not forget the event or undo the committed booking.
       const currentSend = await deps.gate.check(confirmationCheck);
       if (currentSend.allowed !== true) {
-        if (currentSend.allowed === false) await deps.gate.recordBlock(confirmationCheck, currentSend.reason);
+        if (currentSend.allowed === false) await deps.gate.recordBlock({ companyId: tenantId, channel: 'sms', surface: 'inbox', actorId: 'receptionist' }, currentSend.reason);
         return { status: 'booked', bookingUid: uid, notified: false };
       }
       if (deps.rules && !(await automatedReplyAllowed(deps.rules.handoffs, tenantId, body.callId)).allowed) {
