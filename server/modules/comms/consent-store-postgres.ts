@@ -2,13 +2,15 @@
 // Every read and write runs through withTenant, so the session carries the company and the row-level
 // policy applies. The company id is also filtered on explicitly. Rows are append-only.
 
-import { withTenant, type TenantPool } from '../../infrastructure/database/tenant-context.ts';
+import { withTenant, type TenantPool, type TenantQueryClient } from '../../infrastructure/database/tenant-context.ts';
 import type { Channel, ConsentSource } from './consent.ts';
 import type { ConsentAction, ConsentPersistence, StoredConsentEvent } from './consent-store.ts';
 
 export interface PostgresConsentOptions {
   /** The app pool. Each call takes its own connection through withTenant. */
   pool: TenantPool;
+  /** Internal composition only: use an already-pinned tenant transaction. */
+  run?: <T>(companyId: string, work: (client: TenantQueryClient) => Promise<T>) => Promise<T>;
 }
 
 interface ConsentRow {
@@ -23,9 +25,10 @@ export function createPostgresConsentPersistence(options: PostgresConsentOptions
   const pool = options?.pool;
   if (!pool || typeof pool.connect !== 'function') throw new TypeError('pool_required');
 
+  const run = options.run ?? (<T>(companyId: string, work: (client: TenantQueryClient) => Promise<T>) => withTenant(pool, companyId, work));
   return {
     async append(event) {
-      await withTenant(pool, event.companyId, async (client) => {
+      await run(event.companyId, async (client) => {
         await client.query(
           `INSERT INTO comms_consent_events (company_id, channel, address, action, source, timezone, occurred_at)
            VALUES ($1, $2, $3, $4, $5, $6, $7)`,
@@ -35,7 +38,7 @@ export function createPostgresConsentPersistence(options: PostgresConsentOptions
     },
 
     async load(companyId, channel, address): Promise<StoredConsentEvent[]> {
-      return withTenant(pool, companyId, async (client) => {
+      return run(companyId, async (client) => {
         const result = await client.query<ConsentRow>(
           `SELECT channel, action, source, timezone, occurred_at
              FROM comms_consent_events
