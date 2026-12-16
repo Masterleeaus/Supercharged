@@ -26,8 +26,9 @@ CREATE TABLE IF NOT EXISTS public.workforce_staff_credentials (
  expires_at timestamptz NOT NULL,
  revoked_at timestamptz,
  revoked_by text,
+ UNIQUE(company_id,staff_user_id,skill_code,evidence_ref),
  CHECK(expires_at>verified_at),
- CHECK((revoked_at IS NULL AND revoked_by IS NULL) OR (revoked_at>=verified_at AND length(revoked_by) BETWEEN 1 AND 255))
+ CHECK((revoked_at IS NULL AND revoked_by IS NULL) OR (revoked_at IS NOT NULL AND revoked_by IS NOT NULL AND revoked_at>=verified_at AND length(revoked_by) BETWEEN 1 AND 255))
 );
 CREATE INDEX IF NOT EXISTS workforce_staff_credentials_lookup ON public.workforce_staff_credentials(company_id,staff_user_id,skill_code,expires_at) WHERE revoked_at IS NULL;
 DO $rls$ DECLARE t text; BEGIN
@@ -53,6 +54,9 @@ BEGIN
  SELECT status INTO state FROM public.work_orders WHERE company_id=NEW.company_id AND id=NEW.work_order_id FOR UPDATE;
  IF NOT FOUND OR state<>'draft' OR EXISTS(SELECT 1 FROM public.visits WHERE company_id=NEW.company_id AND work_order_id=NEW.work_order_id AND assigned_user_id IS NOT NULL AND status NOT IN ('completed','cancelled')) THEN
   RAISE EXCEPTION 'Configure competency before assignment' USING ERRCODE='23514';
+ END IF;
+ IF TG_OP='INSERT' AND (SELECT count(*) FROM public.workforce_job_requirements WHERE company_id=NEW.company_id AND work_order_id=NEW.work_order_id)>=64 THEN
+  RAISE EXCEPTION 'Job requirement inventory is full' USING ERRCODE='23514';
  END IF;
  RETURN NEW;
 END $fn$;
