@@ -7,7 +7,6 @@ import { createTaskBoardRouter } from "../../workforce/runtime/task-board-routes
 import { createPgRunStore, type SqlExecutor } from "../../workforce/runtime/pg-store.ts";
 import { createCompanyControlsRouter } from "../../workforce/runtime/company-controls-routes.ts";
 import { loadCatalogueAtStartup, getActiveCatalogue } from "../../workforce/catalogue/startup.ts";
-import { createRoster, listAgents as listRosterAgents } from "../../workforce/roster.ts";
 import { createWorkforceRosterRouter } from "../../routes/workforce-roster-routes.ts";
 import { createDeadLetterRouter } from "../../routes/dead-letter-routes.ts";
 import { createCampaignRouterForProduction, createDrizzleCampaignStore, type ApprovalPort, type SendTransport } from "../../modules/campaigns/index.ts";
@@ -115,13 +114,22 @@ export async function registerWorkforceCommsRoutes(app: Express, deps: { commsAu
   // Webhook dead-letter listing: admin or manager only, company from the verified session.
   app.use(createDeadLetterRouter({}, { authenticate: authenticateToken as unknown as import('express').RequestHandler, requireCompanyScope: requireCompanyScope(), requireApprover: requireRole("admin", "manager") as unknown as import('express').RequestHandler }));
 
-  // Workforce roster read. In-memory roster built from the active catalogue. It holds no agents until one is
-  // created in this process, and nothing creates them yet. Switch to createPgRoster once DRAFT_workforce_agents is promoted.
-  const workforceCatalogue = getActiveCatalogue();
-  const workforceRoster = workforceCatalogue ? createRoster(workforceCatalogue) : null;
+  // Read the same persistent roster used by administration and internal MCP, never a new empty in-memory roster.
+  // Native company membership is checked on every read; platform admin claims alone cannot grant tenant access.
   app.use(createWorkforceRosterRouter(
-    { listAgents: workforceRoster ? (companyId: string) => listRosterAgents(workforceRoster, companyId) : undefined },
-    { authenticate: authenticateToken as unknown as import('express').RequestHandler, requireCompanyScope: requireCompanyScope(), requireApprover: requireRole("admin", "manager") as unknown as import('express').RequestHandler },
+    { listAgents: adminRoster ? async (companyId: string) => {
+      const agents = await adminRoster.listAgents(companyId);
+      const controls = workforceControls.state.agents.get(companyId);
+      return agents.map(agent => {
+        const status = controls?.get(agent.agentId)?.status;
+        // The in-process operator control may be more restrictive than the roster row.
+        // Never replace a retired or otherwise inactive persisted agent with "active".
+        if (agent.status !== 'active') return agent;
+        if (status === 'disabled') return { ...agent, status: 'paused' as const };
+        return status === 'paused' || status === 'retired' ? { ...agent, status } : agent;
+      });
+    } : undefined },
+    { authenticate: authenticateToken as unknown as import('express').RequestHandler, requireCompanyScope: requireCompanyScope(), requireApprover: customerAccess(pool, true) as RequestHandler },
   ));
 
   // Inbox and Marketing default OFF. If enabled, create verified PostgreSQL-backed
