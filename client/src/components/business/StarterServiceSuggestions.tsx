@@ -1,4 +1,6 @@
 import { useState, type FormEvent } from "react";
+import { AuthStorage } from "@/lib/auth-storage";
+import { checkedWorkspaceAuthorization } from "@/lib/workspace-company-request";
 import { useMutation } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
 import { Button } from "@/components/ui/button";
@@ -8,16 +10,19 @@ import { Label } from "@/components/ui/label";
 import { starterIndustries, starterPath, starterServiceFields, type StarterIndustry, type StarterSelection } from "@/lib/business-onboarding-starter";
 import type { ServiceFields } from "@/lib/business-service-form";
 
-export function StarterServiceSuggestions({ companyId, disabled, onChoose }: {
-  companyId: string; disabled: boolean; onChoose: (fields: ServiceFields) => void;
+export function StarterServiceSuggestions({ companyId, actorId, disabled, onChoose }: {
+  companyId: string; actorId: string; disabled: boolean; onChoose: (fields: ServiceFields) => void;
 }) {
   const [selection, setSelection] = useState<StarterSelection>({
     industry: "general", currency: "", timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || "",
   });
   const preview = useMutation({
     mutationFn: async (requested: StarterSelection) => {
-      const response = await apiRequest("GET", starterPath(requested), undefined, { expectedCompanyId: companyId });
-      return starterServiceFields(await response.json(), requested);
+      checkedWorkspaceAuthorization(AuthStorage.getAuthHeader(), companyId, actorId);
+      const response = await apiRequest("GET", starterPath(requested), undefined, { expectedCompanyId: companyId, expectedActorId: actorId });
+      const data = await response.json();
+      checkedWorkspaceAuthorization(AuthStorage.getAuthHeader(), companyId, actorId);
+      return starterServiceFields(data, requested);
     },
     retry: false,
   });
@@ -44,7 +49,7 @@ export function StarterServiceSuggestions({ companyId, disabled, onChoose }: {
     {preview.isError && <p role="alert" className="text-sm text-destructive">{preview.error instanceof Error ? preview.error.message : "Could not load suggestions."}</p>}
     {preview.data?.map((fields, index)=><div className="flex flex-wrap items-center justify-between gap-3 rounded border p-3" key={index}>
       <div><p className="font-medium">{fields.name}</p><p className="text-sm text-muted-foreground">{fields.duration} min · Price not set</p></div>
-      <Button type="button" variant="outline" disabled={locked} onClick={()=>onChoose(fields)}>Review service</Button>
+      <Button type="button" variant="outline" disabled={locked} onClick={()=>{checkedWorkspaceAuthorization(AuthStorage.getAuthHeader(),companyId,actorId);onChoose(fields);}}>Review service</Button>
     </div>)}
   </Card>;
 }

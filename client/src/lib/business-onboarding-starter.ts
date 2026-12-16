@@ -27,3 +27,13 @@ export function starterServiceFields(response: unknown, selection: StarterSelect
     return { ...emptyService(), name: service.name, currency: selection.currency, duration: String(service.durationMinutes), rate: "" };
   });
 }
+
+// Derive first-setup progress only from successfully read canonical records.
+// An unknown response is not an empty business; never offer provisioning then.
+export function firstSetupStep(activeServiceCount: number | null, calendarCount: number | null): "checking" | "service" | "calendar" | "ready" {
+  if (activeServiceCount === null || calendarCount === null) return "checking";
+  if (!Number.isSafeInteger(activeServiceCount) || activeServiceCount < 0 || !Number.isSafeInteger(calendarCount) || calendarCount < 0) throw new Error("Invalid setup state.");
+  if (!activeServiceCount) return "service";
+  if (!calendarCount) return "calendar";
+  return "ready";
+}
