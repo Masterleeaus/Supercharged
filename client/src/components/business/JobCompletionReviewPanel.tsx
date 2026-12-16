@@ -41,7 +41,7 @@ export default function JobCompletionReviewPanel({companyId,jobId,actorId,busy}:
     <p className="text-xs text-muted-foreground">Manual review only. Uses recorded business evidence, no AI tokens, no automatic invoice or customer send.</p>
     {query.isFetching&&<p role="status">Checking recorded evidence…</p>}
     {(query.isError||change.isError)&&<p role="alert" className="text-sm text-destructive">Review unavailable or changed. Reload recorded results before retrying.</p>}
-    <Button variant="outline" disabled={locked} onClick={()=>void query.refetch()}>Refresh review</Button>
+    <Button variant="outline" disabled={locked} onClick={()=>{void query.refetch().then(result=>{if(result.isSuccess)change.reset();});}}>Refresh review</Button>
     {data&&<>
       <p className="text-sm">Company task: {data.state.replaceAll("_"," ")}</p>
       <p className="text-sm">Completion readiness: {data.readiness.state==="blocked"?(labels[data.readiness.blocker??""]??"Review outstanding evidence."):data.readiness.state==="ready"?"Ready for the existing job completion action.":"Already completed."}</p>

@@ -65,6 +65,8 @@ export async function changeTenantJobCompletionReview(pool: TenantPool,s: JobCom
     throw new JobCompletionReviewError('invalid');
   }
   const head=await transaction(pool,s,async db=>{
+    // Lock an existing head before taking domain locks, matching the effect path.
+    await db.query('SELECT task_id FROM public.smart_task_heads WHERE company_id=$1 AND task_id=$2 FOR UPDATE',[s.companyId,TASK]);
     const {current,template}=await currentDefinition(db,s);
     let h=current?.head??null;
     if((h?.revision??null)!==change.expectedRevision)throw new JobCompletionReviewError('conflict');
