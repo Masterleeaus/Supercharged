@@ -124,7 +124,7 @@ export function createBridgeRouter(deps: BridgeRouteDeps, guards: BridgeRouteGua
     } catch (error) {
       if (error instanceof LeadProgressionError) {
         const code = error.code;
-        const status = code === 'forbidden' ? 403 : code === 'not_found' ? 404 : code === 'invalid_transition' ? 400 : 409;
+        const status = code === 'forbidden' ? 403 : code === 'not_found' ? 404 : code === 'invalid_transition' ? 400 : code === 'progression_disabled' ? 503 : 409;
         return res.status(status).json({ error: code });
       }
       return res.status(503).json({ error: 'lead_progression_unavailable' });
