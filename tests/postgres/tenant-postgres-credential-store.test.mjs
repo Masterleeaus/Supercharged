@@ -29,7 +29,7 @@ async function withStore(timeZone, fn) {
   try {
     await client.query(DDL);
     await client.query(`SET TIME ZONE '${timeZone}'`);
-    await fn(createCredentialStore(client), client);
+    await fn(createCredentialStore(client), client, scratch.url);
   } finally {
     await client.end();
     await scratch.drop();
@@ -51,9 +51,10 @@ for (const zone of ['America/New_York', 'Australia/Melbourne', 'UTC']) {
       const otp = await store.latestOtp('a@example.com', false);
       assert.ok(Math.abs(otp.expiresAt.getTime() - expiresAt.getTime()) < 1000);
       assert.ok(Math.abs(otp.createdAt.getTime() - Date.now()) < 60 * 1000);
-      await store.setOtpAttempts(otp.id, 2);
+      assert.equal(await store.recordOtpFailure(otp.id, otp.otpCode), 1);
+      assert.equal(await store.recordOtpFailure(otp.id, otp.otpCode), 2);
       assert.equal((await store.latestOtp('a@example.com', false)).attempts, 2);
-      await store.markOtpVerified(otp.id, 'reset-hash');
+      assert.equal(await store.markOtpVerified(otp.id, otp.otpCode, 'reset-hash'), true);
       assert.equal((await store.latestOtp('a@example.com', true)).otpCode, 'reset-hash');
       assert.equal(await store.latestOtp('a@example.com', false), null);
       await store.deleteOtpsForEmail('a@example.com');
@@ -111,3 +112,45 @@ for (const zone of ['America/New_York', 'Australia/Melbourne', 'UTC']) {
     });
   });
 }
+
+
+test('concurrent credential claims and password recovery are atomic', { skip: SKIP }, async () => {
+  await withStore('UTC', async (store, client, url) => {
+    const second = new pg.Client({ connectionString: url });
+    await second.connect();
+    try {
+      const other = createCredentialStore(second);
+      const email = 'a@example.com';
+      const expiry = new Date(Date.now() + 300000);
+      await store.createOtp({email, otpCode:'code-a', expiresAt:expiry});
+      let otp = await store.latestOtp(email,false);
+      assert.equal(await store.recordOtpFailure(otp.id,'wrong-hash'),null);
+      const increments = await Promise.all([store.recordOtpFailure(otp.id,otp.otpCode),other.recordOtpFailure(otp.id,otp.otpCode)]);
+      assert.deepEqual(increments.sort(),[1,2]);
+      assert.equal(await other.recordOtpFailure(otp.id,otp.otpCode),3);
+      assert.equal(await store.recordOtpFailure(otp.id,otp.otpCode),null);
+      assert.equal(await other.markOtpVerified(otp.id,otp.otpCode,'not-issued'),false);
+      await store.deleteOtpsForEmail(email);
+      await store.createOtp({email, otpCode:'code-b', expiresAt:expiry});
+      otp = await store.latestOtp(email,false);
+      const claims = await Promise.all([store.markOtpVerified(otp.id,otp.otpCode,'proof-a'),other.markOtpVerified(otp.id,otp.otpCode,'proof-b')]);
+      assert.equal(claims.filter(Boolean).length,1);
+      const proof = claims[0]?'proof-a':'proof-b';
+      await store.createRefreshToken({userId:'u1',token:'session-before-reset',expiresAt:expiry});
+      const input = {otpId:otp.id,email,userId:'u1',proofHash:proof,passwordHash:'new-a'};
+      assert.equal(await store.resetPasswordWithProof({...input,proofHash:'incorrect'}),false);
+      await client.query("CREATE FUNCTION reject_reset() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION 'test reset failure'; END $$; CREATE TRIGGER reject_reset BEFORE UPDATE ON users FOR EACH ROW EXECUTE FUNCTION reject_reset();");
+      await assert.rejects(store.resetPasswordWithProof(input),/test reset failure/);
+      assert.equal((await store.latestOtp(email,true)).otpCode,proof);
+      assert.ok(await store.findValidRefreshToken('session-before-reset'));
+      assert.equal(await store.getPasswordHash('u1'),'hash-old');
+      await client.query('DROP TRIGGER reject_reset ON users; DROP FUNCTION reject_reset();');
+      const outcomes = await Promise.all([store.resetPasswordWithProof(input),other.resetPasswordWithProof({...input,passwordHash:'new-b'})]);
+      assert.equal(outcomes.filter(Boolean).length,1);
+      assert.equal(await store.getPasswordHash('u1'),outcomes[0]?'new-a':'new-b');
+      assert.equal(await store.latestOtp(email,true),null);
+      assert.equal(await store.findValidRefreshToken('session-before-reset'),null);
+      assert.equal(await store.resetPasswordWithProof(input),false);
+    } finally { await second.end(); }
+  });
+});

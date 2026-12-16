@@ -122,14 +122,17 @@ export function createAuthRoutes(ctx: RouteContext): Router {
       }
 
       if (!verifyOtpCode({ email, presented: otpCode, stored: otpRecord.otpCode })) {
-        await credentials.setOtpAttempts(otpRecord.id, otpRecord.attempts + 1);
+        const attempts = await credentials.recordOtpFailure(otpRecord.id, otpRecord.otpCode);
+        if (attempts === null) return res.status(400).json({ error: "Verification code is no longer available. Please request a new code." });
 
         return res.status(400).json({ 
-          error: `Invalid verification code. ${3 - (otpRecord.attempts + 1)} attempts remaining.` 
+          error: `Invalid verification code. ${3 - attempts} attempts remaining.` 
         });
       }
 
-      await credentials.markOtpVerified(otpRecord.id);
+      if (!await credentials.markOtpVerified(otpRecord.id, otpRecord.otpCode)) {
+        return res.status(400).json({ error: "Verification code is no longer available. Please request a new code." });
+      }
 
       logger.info(`Email verified: ${email}`, undefined, 'Auth');
       
@@ -213,15 +216,18 @@ export function createAuthRoutes(ctx: RouteContext): Router {
       }
 
       if (!verifyOtpCode({ email, presented: otpCode, stored: otpRecord.otpCode })) {
-        await credentials.setOtpAttempts(otpRecord.id, otpRecord.attempts + 1);
+        const attempts = await credentials.recordOtpFailure(otpRecord.id, otpRecord.otpCode);
+        if (attempts === null) return res.status(400).json({ error: "Verification code is no longer available. Please request a new code." });
 
         return res.status(400).json({ 
-          error: `Invalid verification code. ${3 - (otpRecord.attempts + 1)} attempts remaining.` 
+          error: `Invalid verification code. ${3 - attempts} attempts remaining.` 
         });
       }
 
       const { token: resetToken, hash: resetTokenHash } = issueResetToken();
-      await credentials.markOtpVerified(otpRecord.id, resetTokenHash);
+      if (!await credentials.markOtpVerified(otpRecord.id, otpRecord.otpCode, resetTokenHash)) {
+        return res.status(400).json({ error: "Verification code is no longer available. Please request a new code." });
+      }
 
       logger.info(`Password reset: OTP verified for ${email}`, undefined, 'Auth');
 
@@ -262,12 +268,12 @@ export function createAuthRoutes(ctx: RouteContext): Router {
 
       const hashedPassword = await bcrypt.hash(newPassword, 10);
       
-      await credentials.setPasswordHash(existingUser.id, hashedPassword);
-
-      await credentials.deleteOtpsForEmail(email);
-
-      // #471 phase 6: a reset signs the account out on every device, since the old password may be known.
-      await credentials.invalidateAllRefreshTokensForUser(existingUser.id);
+      if (!await credentials.resetPasswordWithProof({
+        otpId: verifiedOTP.id, email, userId: existingUser.id,
+        proofHash: verifiedOTP.otpCode, passwordHash: hashedPassword,
+      })) {
+        return res.status(400).json({ error: "Password reset session expired. Please start over." });
+      }
       clearRefreshTokenCookie(res);
 
       logger.info(`Password reset: Password updated for ${email}`, undefined, 'Auth');
