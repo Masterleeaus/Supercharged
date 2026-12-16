@@ -68,6 +68,9 @@ export function planPayment(companyId, invoice, payment, existingPayment, now) {
     currency: payment.currency, method: payment.method, idempotencyKey: payment.idempotencyKey };
   if (existingPayment !== null) {
     if (!existingPayment || !id(existingPayment.id) || Object.entries(ledger).some(([k, v]) => existingPayment[k] !== v)) throw Error('Payment idempotency conflict');
+    // An exact key proves identity, not that the locked invoice reflects the receipt.
+    // Never acknowledge a replay against inconsistent canonical paid evidence.
+    if (invoice.paidCents < existingPayment.amountCents) throw Error('Receipt balance mismatch');
     return Object.freeze({ action: 'existing', paymentId: existingPayment.id });
   }
   if (!payable.has(invoice.status)) throw Error('Invoice is not payable');

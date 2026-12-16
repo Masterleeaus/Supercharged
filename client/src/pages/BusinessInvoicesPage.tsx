@@ -55,7 +55,7 @@ function InvoiceEditor({invoice:i,refresh,busy,actorId}:{invoice:Invoice;refresh
           return paymentPayload(requireFreshPaymentInvoice(i,fresh.data),op.amount,op.method,crypto.randomUUID());
         },async p=>{
           const response=await(await apiRequest("POST",invoicePath(i.id,"payments"),p,{expectedCompanyId:i.companyId,expectedActorId:actorId})).json() as {data:unknown};
-          return paymentReceipt(response.data,i);
+          return paymentReceipt(response.data,i,p);
         });
       });
     },
