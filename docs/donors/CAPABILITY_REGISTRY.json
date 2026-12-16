@@ -900,24 +900,12 @@
       },
       "selected_canonical_implementation": "Pure native eligibility reference, no scheduling or sends; canonical event/consent and dedup mapping.",
       "assigned_agent": "IMP-595186eb-0073-4d3f-be15-d24b725f5126",
-      "exclusive_claim": {
-        "agent": "IMP-595186eb-0073-4d3f-be15-d24b725f5126",
-        "issue": 868,
-        "branch": "imp-595186eb/868-rebooking",
-        "paths": [
-          "tests/donors/rebooking-eligibility.test.mjs",
-          "tests/donors/support/rebooking-eligibility.mjs"
-        ],
-        "claimed_at_utc": "2026-12-15T22:22:00Z",
-        "expires_at_utc": "2026-12-16T01:22:00Z",
-        "pr": 874,
-        "head": "a6ab779f4ffdfb726865d562ed463b6e5eacf1a1"
-      },
+      "exclusive_claim": null,
       "issue": 868,
       "related_issues": [
         720
       ],
-      "status": "REVIEW",
+      "status": "MERGED",
       "selection": {
         "stage": "PROVISIONAL_A1",
         "priority": "high",
@@ -932,6 +920,24 @@
         "licence": "No donor copying until verified licence; independent behavioural implementation and synthetic fixtures allowed",
         "fabric": "Native exception; catalogue bootstrap, no verified applicable tooling",
         "date": "2026-12-16"
+      },
+      "lifecycle": {
+        "state": "PREPARED",
+        "evidence": {
+          "pr": 874,
+          "head": "a6ab779f4ffdfb726865d562ed463b6e5eacf1a1",
+          "merge_commit": "adeb6e355e40651a620d9804248b416fe14fa42f"
+        },
+        "production_destination": "server/workforce/smart-tasks/ (existing conditions, triggers, canonical business reads and durable runner); server/modules/comms/ consent/presend gate",
+        "connected": false,
+        "verified_end_to_end": false,
+        "activated": false,
+        "activation_gate": "#473 GO; #720 V05/V14, #801; #706 intervals; #336 consent; durable #613 effect dedupe",
+        "gaps": [
+          "configured lapse/maintenance interval and last completed service",
+          "verified customer/service/job/invoice binding and future booking check",
+          "canonical consent/suppression/frequency, shared effect key per eligibility cycle, permission and transactional recheck"
+        ]
       }
     },
     {
@@ -969,7 +975,7 @@
         "claimed_at_utc": "2026-12-15T23:13:05.114Z",
         "expires_at_utc": "2026-12-16T02:13:05.118Z",
         "pr": 884,
-        "head": "cf6501938d3132ac39c39d12af042c53981a64e8"
+        "head": "52d12607be274b6a665be304b4bae37f4778be23"
       },
       "issue": 869,
       "related_issues": [
@@ -990,6 +996,24 @@
         "licence": "No donor copying until verified licence; independent behavioural implementation and synthetic fixtures allowed",
         "fabric": "Native exception; catalogue bootstrap, no verified applicable tooling",
         "date": "2026-12-16"
+      },
+      "lifecycle": {
+        "state": "PREPARED",
+        "evidence": {
+          "pr": 884,
+          "head": "52d12607be274b6a665be304b4bae37f4778be23",
+          "local_tests": "42/42 Node 22.16.0, exact blobs verified"
+        },
+        "production_destination": "server/modules/campaigns/campaign-service.ts and existing types.ts/ports.ts/drizzle-adapter.ts; server/modules/inbox verified response path",
+        "connected": false,
+        "verified_end_to_end": false,
+        "activated": false,
+        "activation_gate": "#473 GO; #779/#781 canonical prospect lifecycle, #196 durable event/receipt, #336 send gate",
+        "gaps": [
+          "CampaignStore currently has campaign/send-job status, no canonical prospect transition contract",
+          "owner-approved state/transition and terminal mapping",
+          "event/actor/tenant provenance, transactional CAS and durable receipt; no process-local Map authority"
+        ]
       }
     },
     {
