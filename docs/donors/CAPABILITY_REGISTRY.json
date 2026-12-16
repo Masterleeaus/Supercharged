@@ -1162,12 +1162,14 @@
         "claimed_at_utc": "2026-12-16T02:30:39.792Z",
         "expires_at_utc": "2026-12-16T07:32:01.111Z",
         "pr": 941,
-        "head": "ca0f409807e12e49380214e5594cd03deca95fe0",
+        "head": "d1088fa3b4ea7b8b33c70b0ea9d0b4cb5a63d112",
         "dependency": {
           "pr": 940,
           "head": "696a8c97dac0efe1160afafcf1bbeb8b71584fc3",
-          "mode": "stacked successor only; merge after independently merged prerequisite"
-        }
+          "merge": "21281f88d1686735e7c87c6745e4c59c678c6526",
+          "mode": "merged, reconciled current main; independent acceptance required"
+        },
+        "writer_released": true
       },
       "issue": 869,
       "related_issues": [
@@ -1210,16 +1212,16 @@
         ],
         "connected_candidate": {
           "pr": 941,
-          "head": "ca0f409807e12e49380214e5594cd03deca95fe0",
+          "head": "d1088fa3b4ea7b8b33c70b0ea9d0b4cb5a63d112",
           "source": "server/connectors/leads/lead-progression.mjs",
           "store": "server/connectors/leads/intake-lead-pg.ts",
           "api": "POST /api/connectors/lead-inbox/:leadId/transition",
           "consumer": "client/src/pages/LeadInboxPage.tsx",
           "tests": "12/12 Node 22.16.0 production module with DB double, exact source/test hashes matched",
           "scope": "native human triage, existing intake_leads, transactional revision/receipt; no campaign or consent state writer",
-          "remaining": "Independent merge #940, fresh CI, actual PostgreSQL/browser, campaign evidence path",
+          "remaining": "Fresh exact-head CI, independent merge, mounted browser, canonical campaign response path; default-off deployment",
           "release_control": "CUSTOMER_LIFECYCLE_ENABLED default off; existing pre-migration reads preserve prior columns; transition refused when disabled",
-          "pg_acceptance": "tests/postgres/tenant-postgres-intake-lead-progression.test.mjs committed; actual PG not run locally",
+          "pg_acceptance": "Passed actual disposable PostgreSQL subtest 71, job 153158104486, prior exact head ca0f409807e12e49380214e5594cd03deca95fe0; production/test blobs unchanged on reconciliation",
           "migration_registration": {
             "journal_idx": 67,
             "prerequisite_pr": 940,
