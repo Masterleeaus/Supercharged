@@ -130,8 +130,9 @@ TZFD_FEATURE_ENDPOINT=https://superchargedat.work/api/tzfd/v1/ai
 TZFD_PAIRING_ENDPOINT=https://superchargedat.work/api/tzfd/pair
 ```
 
-The plugin accepts a feature endpoint only on `superchargedat.work` unless the site adds the host with
-the `tzfd_ai_feature_hosts` filter.
+The plugin checks the feature endpoint host before saving the pairing. If the configured host is not
+already trusted by the installed plugin, add the exact host with the `tzsem_ai_feature_hosts` filter before pairing.
+Keep existing trusted entries and do not use wildcards. See [Front Desk connection](FRONT_DESK_CONNECTION.md).
 
 ### Database
 

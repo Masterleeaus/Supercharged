@@ -134,6 +134,11 @@ export function FrontDeskConnections() {
               <CopyBlock text={shown.wpConfig} testId="text-front-desk-wpconfig" />
             </div>
           )}
+          {featureEndpoint && (
+            <p className="text-sm text-muted-foreground">
+              {t("settings.frontDesk.featureHostBeforePairing", "Before entering the pairing code, check that the plugin trusts the exact host {{host}}. If it is not already allowed, add that host with the tzsem_ai_feature_hosts filter. Do not use a wildcard.", { host: new URL(featureEndpoint, window.location.origin).hostname })}
+            </p>
+          )}
           <div className="space-y-2">
             <p className="text-sm">
               {shown.wpConfig
@@ -142,11 +147,6 @@ export function FrontDeskConnections() {
             </p>
             <CopyBlock text={shown.pairingCode} testId="text-front-desk-code" />
           </div>
-          {featureEndpoint && shown.wpConfig && (
-            <p className="text-sm text-muted-foreground">
-              {t("settings.frontDesk.step3", "3. Optional: to use hosted answers in the site's answer box, allow {{host}} with the tzfd_ai_feature_hosts filter (see the setup guide).", { host: new URL(featureEndpoint, window.location.origin).host })}
-            </p>
-          )}
           <Button variant="outline" onClick={() => setShown(null)} data-testid="button-front-desk-done">
             {t("settings.frontDesk.done", "Done")}
           </Button>
