@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { assertInvoiceEditable, planInvoiceAction, planPayment } from '../../server/modules/business/invoice-lifecycle.mjs';
+import { assertInvoiceEditable, planInvoiceAction, planPayment, PaymentOverBalanceError } from '../../server/modules/business/invoice-lifecycle.mjs';
 const uuid = n => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
 const A = uuid(1), B = uuid(2), I = uuid(3), P = uuid(4);
 const now = new Date('2026-12-14T07:26:47Z');
@@ -41,9 +41,10 @@ test('void requires no recorded money and never reopens settled invoices', () =>
 });
 test('invalid amounts, overpayment, currencies and nonpayable states are rejected', () => {
   for (const amountCents of [0, -1, 0.5, NaN, 2147483648]) assert.throws(() => planPayment(A, invoice('sent'), payment({ amountCents }), null, now), /Invalid payment/);
-  assert.throws(() => planPayment(A, invoice('partial', { paidCents: 10000 }), payment(), null, now), /remaining balance/);
+  assert.throws(() => planPayment(A, invoice('partial', { paidCents: 10000 }), payment(), null, now), PaymentOverBalanceError);
   for (const more of [{ currency: 'USD' }, { method: 'unknown' }, { idempotencyKey: '' }]) assert.throws(() => planPayment(A, invoice('sent'), payment(more), null, now), /Invalid payment/);
-  for (const row of [invoice(), invoice('void'), invoice('paid', { paidCents: 11000 })]) assert.throws(() => planPayment(A, row, payment(), null, now), /not payable/);
+  for (const row of [invoice(), invoice('void')]) assert.throws(() => planPayment(A, row, payment(), null, now), error => !(error instanceof PaymentOverBalanceError) && /not payable/.test(error.message));
+  for (const row of [invoice('paid', { paidCents: 11000 }), invoice('paid', { subtotalCents: 0, taxCents: 0, totalCents: 0 })]) assert.throws(() => planPayment(A, row, payment(), null, now), PaymentOverBalanceError);
 });
 test('identical replay returns existing receipt even after settlement; changed payload conflicts', () => {
   const row = invoice('paid', { paidCents: 11000 });
