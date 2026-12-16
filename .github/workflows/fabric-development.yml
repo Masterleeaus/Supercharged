@@ -8,6 +8,7 @@ on:
       - 'server/integration-fabric/**'
       - 'tests/integration-fabric/**'
       - 'scripts/fabric-*.mjs'
+      - 'scripts/fabric-*.py'
       - 'docs/donors/CAPABILITY_REGISTRY.json'
       - 'docs/FABRIC_DEVELOPMENT.md'
       - '.github/workflows/fabric-development.yml'
@@ -33,6 +34,8 @@ jobs:
           node-version: 22
       - name: Run focused Fabric tests without installing dependencies
         run: node --test --experimental-transform-types tests/integration-fabric/*.test.*
+      - name: Run bounded ZIP inventory regression tests
+        run: python3 tests/integration-fabric/test_fabric_inventory.py
       - name: Summarise canonical registry preparation gaps
         shell: bash
         run: |
