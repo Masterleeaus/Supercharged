@@ -11,6 +11,7 @@
  *    for a booking when the caller cancels it.
  *  - Bookings are read through the bookings service's public functions. This module never touches its tables.
  *
+ * Changed booking evidence is never sent from a stale snapshot. Uncertain delivery is retained for reconciliation.
  * Known limit: a cancel that lands while the sender is already sending cannot be undone. See DECISIONS.md.
  */
 import { requireCompanyId } from "../chatbot-scope.ts";
@@ -108,13 +109,15 @@ export function createReminderDispatcher(deps: ReminderDispatcherDeps): Reminder
   const now = deps.now ?? (() => new Date());
   const leadMs = config.leadMinutes * MINUTE_MS;
 
-  /** Reads the booking again. Returns null when it is gone or belongs to another calendar. */
-  const freshAppointment = async (companyId: string, calendarId: string, appointment: AppointmentRecord) => {
+  /** Re-read the canonical due window, not only the original start minute. */
+  const freshAppointment = async (companyId: string, calendarId: string, appointment: AppointmentRecord, at: Date) => {
     const rows = await deps.bookings.listAppointments(companyId, calendarId, {
-      from: appointment.startsAt.toISOString(),
-      to: new Date(appointment.startsAt.getTime() + MINUTE_MS).toISOString(),
+      from: at.toISOString(),
+      to: new Date(at.getTime() + leadMs).toISOString(),
     });
-    return rows.find((row) => row.id === appointment.id) ?? null;
+    const matches=rows.filter(row=>row.id===appointment.id);
+    if(matches.length>1||matches.some(row=>row.companyId!==companyId||row.calendarId!==calendarId))throw Error("reminder_scope_mismatch");
+    return matches[0]??null;
   };
 
   return {
@@ -126,11 +129,13 @@ export function createReminderDispatcher(deps: ReminderDispatcherDeps): Reminder
 
       const calendars = await deps.bookings.listCalendars(scope);
       for (const calendar of calendars) {
+        if(calendar.companyId!==scope)throw Error("reminder_scope_mismatch");
         const rows = await deps.bookings.listAppointments(scope, calendar.id, {
           from: current.toISOString(),
           to: horizon.toISOString(),
         });
         for (const appointment of rows) {
+          if(appointment.companyId!==scope||appointment.calendarId!==calendar.id)throw Error("reminder_scope_mismatch");
           if (appointment.status !== "confirmed") continue;
           if (appointment.startsAt.getTime() <= current.getTime()) continue;
           const sendAt = new Date(appointment.startsAt.getTime() - leadMs);
@@ -152,11 +157,27 @@ export function createReminderDispatcher(deps: ReminderDispatcherDeps): Reminder
               continue;
             }
 
-            // The booking may have been cancelled since the list was read. Check again after the claim.
-            const fresh = await freshAppointment(scope, calendar.id, appointment);
-            if (!fresh || fresh.status !== "confirmed") {
-              await deps.ledger.complete(scope, appointment.id, channel, { status: "cancelled" }, now());
-              summary.skipped += 1;
+            // Re-read all send evidence after claiming, including current clock and timezone.
+            // No transport has been invoked, so a changed/moved/missing record may safely release
+            // this claim for a future scan (a known cancellation stays terminal).
+            const at=now();
+            const fresh=await freshAppointment(scope,calendar.id,appointment,at);
+            if(fresh?.status==="cancelled"){
+              await deps.ledger.complete(scope,appointment.id,channel,{status:"cancelled"},at);
+              summary.skipped++;
+              continue;
+            }
+            const freshCalendars=(await deps.bookings.listCalendars(scope)).filter(c=>c.id===calendar.id);
+            if(freshCalendars.length>1||freshCalendars.some(c=>c.companyId!==scope))throw Error("reminder_scope_mismatch");
+            const freshCalendar=freshCalendars[0];
+            if(!fresh||fresh.status!=="confirmed"||!freshCalendar||
+               fresh.version!==appointment.version||fresh.startsAt.getTime()!==appointment.startsAt.getTime()||
+               fresh.endsAt.getTime()!==appointment.endsAt.getTime()||fresh.customerName!==appointment.customerName||
+               recipientFor(channel,fresh)!==recipient||freshCalendar.timezone!==calendar.timezone||
+               !Number.isFinite(at.getTime())||fresh.startsAt.getTime()<=at.getTime()||
+               fresh.startsAt.getTime()-leadMs>at.getTime()){
+              await deps.ledger.release(scope,appointment.id,channel);
+              summary.skipped++;
               continue;
             }
 
@@ -167,16 +188,16 @@ export function createReminderDispatcher(deps: ReminderDispatcherDeps): Reminder
                   companyId: scope,
                   appointmentId: appointment.id,
                   channel,
-                  recipient,
-                  body: reminderBody(appointment, calendar.timezone, config.locale),
+                  recipient: recipientFor(channel,fresh) as string,
+                  body: reminderBody(fresh, freshCalendar.timezone, config.locale),
                   idempotencyKey,
                 },
                 deps.http,
               );
             } catch {
-              // The sender threw, so we do not know whether it sent. Treat it as retryable. The idempotency key
-              // lets a sender that honours it refuse the second attempt.
-              result = { status: "failed", retryable: true, reason: "sender_error" };
+              // A provider may have accepted before the exception. Retain the durable
+              // receipt; a header is not proof that the transport deduplicates.
+              result = { status: "failed", retryable: false, reason: "delivery_uncertain" };
             }
 
             if (result.status === "sent") {
