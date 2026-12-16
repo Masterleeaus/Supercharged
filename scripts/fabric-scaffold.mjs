@@ -28,6 +28,10 @@ function generate(archive, capabilityId, output) {
     status: 'prepared-draft', activationAllowed: false, adapters,
     pendingEvidence: ['license-and-dependencies', 'reviewed-contract-and-canonical-caller', 'original-test-execution', 'candidate-artifact-binding', 'mounted-workflow-and-owner-review'] };
   const files = new Map();
+  // Preserve the existing scan and classification; do not rescan or trust cached caller data.
+  files.set('inventory-report.json', JSON.stringify(report, null, 2) + '\n');
+  files.set('inventory.json', JSON.stringify(report.inventory, null, 2) + '\n');
+  files.set('language-report.json', JSON.stringify(language, null, 2) + '\n');
   files.set('package-plan.json', JSON.stringify(plan, null, 2) + '\n');
   for (const adapter of adapters) {
     const identity = JSON.stringify({ capabilityId, archiveSha256: report.archiveSha256, language: adapter.language, framework: adapter.framework });

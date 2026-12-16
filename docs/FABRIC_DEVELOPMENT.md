@@ -47,6 +47,8 @@ node --experimental-transform-types scripts/fabric-scaffold.mjs source.zip finan
 node --test --experimental-transform-types /tmp/finance-draft/adapter.draft.test.mjs
 ```
 
+Prefer this single preparation command when both inventory and adapter drafts are needed: the generator preserves `inventory-report.json`, `inventory.json` and `language-report.json` in the same new local workspace, eliminating repeated scanning and classification. The full inventory retains the exact inspected archive digest; the inventory-only file remains compatible with the existing CLI. These are private development evidence, not approvals or reusable trusted caches. Revalidate artifact bytes before relying on previously generated reports.
+
 The generator reuses the ZIP preflight and language classifier, producing a package plan with archive/member hashes and original test paths, one unconnected TypeScript adapter draft per detected language, an empty parity fixture draft and a test harness. It never overwrites an existing directory. Keep the drafts outside the repository until reviewed. The generated test deliberately fails until parity observations are supplied; a later match verifies comparison only, not execution or provenance. The refusal tests verify the **draft**, not a working adapter. Replace the draft with the reviewed typed contract and actual canonical caller, bind the exact candidate artifact, run original tests and real mounted workflow acceptance before claiming integration. No automatic extraction, installation, donor execution, registration or activation. Generated host adapter drafts do not implement PHP/Python/Rust transports.
 
 ## Validate artifact-bound parity evidence
