@@ -13,6 +13,7 @@
 import { createHash, randomUUID } from 'node:crypto';
 import { requireCompanyId } from '../chatbot/chatbot-scope.ts';
 import { isUniqueConflict } from '../comms/inbound-dedupe.ts';
+import { classifyCustomerEnquiry, classifyEscalation } from '../comms/receptionist-rules.ts';
 import type { PreSendBlockReason, PreSendGate } from '../comms/presend-gate.ts';
 import type { SuppressionList } from '../comms/suppression.ts';
 import type { ApprovalPort, InboxStore, InboxTransactionRunner, ThreadFilter } from './ports.ts';
@@ -355,8 +356,24 @@ export function createInboxService(deps: InboxServiceDeps): InboxService {
 
     async listMessages(companyId, threadId) {
       const co = requireCompanyId(companyId);
-      await loadThread(co, assertId(threadId, 'threadId'));
-      return store.listMessages(co, threadId);
+      const thread = await loadThread(co, assertId(threadId, 'threadId'));
+      const messages = await store.listMessages(co, threadId);
+      return messages.map(message => {
+        if (message.companyId !== co || message.threadId !== thread.id) throw new InboxError('Message scope mismatch', 'forbidden');
+        if (message.direction !== 'inbound' || message.authorKind !== 'contact' || message.status !== 'received') return message;
+        const intent = classifyCustomerEnquiry(message.body);
+        const escalation = classifyEscalation(message.body);
+        const text = message.body;
+        // These are reported-content routing hints, never established incidents or authorization.
+        const routes: NonNullable<Message['customerCare']>['routes'] = [];
+        if (/\b(?:injur(?:y|ed|ies)|unsafe|safety|emergency|fire|gas leak|electric shock)\b/i.test(text) || escalation === 'urgent') routes.push('safety');
+        if (/\b(?:privacy|data breach|personal information|unauthorized access|unauthorised access)\b/i.test(text)) routes.push('privacy');
+        if (/\b(?:property damage|damaged|broken|damage to)\b/i.test(text)) routes.push('property-damage');
+        if (/\b(?:refund|overcharged|wrong charge|payment dispute|incorrect invoice|double charge)\b/i.test(text)) routes.push('payment');
+        if (intent === 'complaint' || escalation === 'complaint') routes.push('service');
+        if (!intent && !escalation && routes.length === 0) return message;
+        return { ...message, customerCare: { source: 'reported' as const, intent, escalation, routes, requiresHumanReview: routes.length > 0 || escalation !== null } };
+      });
     },
 
     async assignThread(companyId, actor, threadId, assignee) {
