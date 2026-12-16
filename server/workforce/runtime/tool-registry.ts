@@ -181,6 +181,10 @@ export interface ApprovalRecord {
   paramsSha256: string | null;
   /** True once a call has claimed this approval. An approval covers one execution. */
   executed: boolean;
+  /** The team that asked (context.teamId, set only by this registry), or null for a non-team request. */
+  teamId?: string | null;
+  /** True only when the team decision route recorded the approval (context.teamDecision). */
+  teamApproved?: boolean;
 }
 
 /**
@@ -619,6 +623,7 @@ export function createToolRegistry(options: ToolRegistryOptions): ToolRegistry {
     approvalId: string,
     toolId: string,
     paramsSha256: string,
+    teamId: string | null,
   ): Promise<{ state: 'approved' } | { state: 'pending' } | { state: 'refused'; reason: RefusalReason }> {
     let record: ApprovalRecord | null;
     try {
@@ -628,6 +633,9 @@ export function createToolRegistry(options: ToolRegistryOptions): ToolRegistry {
     }
     if (!record || record.companyId !== companyId) return { state: 'refused', reason: 'approval_unknown' };
     if (record.action !== toolId || record.paramsSha256 !== paramsSha256) return { state: 'refused', reason: 'approval_mismatch' };
+    // Issue 489: an approval is bound to the team that asked. A team call needs its own team's request, and a non-team
+    // call cannot use a team's request.
+    if ((typeof record.teamId === 'string' ? record.teamId : null) !== teamId) return { state: 'refused', reason: 'approval_mismatch' };
     if (record.executed === true) return { state: 'refused', reason: 'approval_consumed' };
     switch (record.status) {
       case 'pending':
@@ -639,7 +647,10 @@ export function createToolRegistry(options: ToolRegistryOptions): ToolRegistry {
       case 'revoked':
         return { state: 'refused', reason: 'approval_revoked' };
       case 'approved':
-        return isHumanDecision(record.decidedBy) ? { state: 'approved' } : { state: 'refused', reason: 'approval_not_human' };
+        if (!isHumanDecision(record.decidedBy)) return { state: 'refused', reason: 'approval_not_human' };
+        // A team request counts only when the team decision route (owner or admin, with the amount check) approved it.
+        if (teamId !== null && record.teamApproved !== true) return { state: 'refused', reason: 'approval_mismatch' };
+        return { state: 'approved' };
       default:
         return { state: 'refused', reason: 'gate_error' };
     }
@@ -978,6 +989,14 @@ export function createToolRegistry(options: ToolRegistryOptions): ToolRegistry {
       if (first.decision === 'deny') return refuse(companyId, base, 'authority_denied', first.reason);
 
       // Issue 489: a team's money change asks even when the policy allows it. The team rule only adds approvals.
+      // A team id that is given but malformed is refused, so a bad id can never drop the team gate.
+      if (
+        invocation.teamId !== undefined &&
+        invocation.teamId !== null &&
+        (typeof invocation.teamId !== 'string' || invocation.teamId === '' || invocation.teamId.length > MAX_TEAM_ID_LENGTH)
+      ) {
+        return refuse(companyId, base, 'input_invalid', 'Team id is invalid. Nothing ran.');
+      }
       const teamId =
         typeof invocation.teamId === 'string' && invocation.teamId !== '' && invocation.teamId.length <= MAX_TEAM_ID_LENGTH
           ? invocation.teamId
@@ -1031,7 +1050,7 @@ export function createToolRegistry(options: ToolRegistryOptions): ToolRegistry {
           }
         }
 
-        const check = await verifyApproval(companyId, approvalId, toolId, paramsSha256);
+        const check = await verifyApproval(companyId, approvalId, toolId, paramsSha256, teamId);
         if (check.state === 'refused') return refuse(companyId, base, check.reason, `Approval refused: ${check.reason}.`);
         if (check.state === 'pending') {
           const logged = await auditSafely({

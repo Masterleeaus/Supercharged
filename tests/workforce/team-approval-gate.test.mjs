@@ -22,6 +22,7 @@ function fakeGate() {
       approvals.set(id, {
         id, companyId: req.companyId, action: req.action, status: 'pending', decidedBy: null,
         paramsSha256: req.context.paramsSha256, executed: false,
+        teamId: typeof req.context.teamId === 'string' ? req.context.teamId : null, teamApproved: false,
       });
       return { status: 'pending', approval: { id } };
     },
@@ -35,10 +36,17 @@ function fakeGate() {
       a.executed = true;
       return true;
     },
-    decide(id, status, decidedBy = 'dashboard:owner') {
+    // viaTeamRoute: decided through the team decision route, which records context.teamDecision. A team request is
+    // decided there by default; pass false to model the plain approve path.
+    decide(id, status, decidedBy = 'dashboard:owner', viaTeamRoute = true) {
       const a = approvals.get(id);
       a.status = status;
       a.decidedBy = decidedBy;
+      a.teamApproved = status === 'approved' && a.teamId !== null && viaTeamRoute;
+    },
+    // A stored row that the tool registry did not ask for, as another path could leave it.
+    seed(id, fields) {
+      approvals.set(id, { id, companyId: CO, status: 'approved', decidedBy: 'dashboard:owner', executed: false, teamId: null, teamApproved: false, ...fields });
     },
   };
 }
@@ -161,13 +169,59 @@ test('the team rule never loosens a policy gate: a money-category tool still ask
   assert.equal(calls['payments.refund'], 0);
 });
 
-test('a malformed team id is ignored rather than trusted', async () => {
-  const { registry, gate } = setup();
+test('a malformed team id is refused, so it can never drop the team gate', async () => {
+  const { registry, gate, calls } = setup();
   for (const teamId of ['', 'x'.repeat(65), 42, { id: 'sales' }]) {
-    const result = await registry.invoke(call('staff_tasks.create', { title: 'A' }, teamId));
-    assert.equal(result.outcome, 'executed');
+    const result = await registry.invoke(call('invoices.mark_sent', { amountCents: 100 }, teamId));
+    assert.equal(result.outcome, 'refused');
+    assert.equal(result.reason, 'input_invalid');
   }
   assert.equal(gate.requests.length, 0);
+  assert.equal(calls['invoices.mark_sent'], 0);
+  // No team at all is still the plain policy path.
+  assert.equal((await registry.invoke(call('staff_tasks.create', { title: 'A' }, null))).outcome, 'executed');
+});
+
+test('a team call cannot use an approved non-team row, even for the exact params', async () => {
+  const { registry, gate, calls } = setup();
+  const asked = await registry.invoke(call('invoices.mark_sent', { amountCents: 100 }, 'sales'));
+  const sha = gate.approvals.get(asked.approvalId).paramsSha256;
+  gate.seed('plain-row', { action: 'invoices.mark_sent', paramsSha256: sha });
+  const result = await registry.invoke({ ...call('invoices.mark_sent', { amountCents: 100 }, 'sales'), approvalId: 'plain-row' });
+  assert.equal(result.outcome, 'refused');
+  assert.equal(result.reason, 'approval_mismatch');
+  assert.equal(calls['invoices.mark_sent'], 0);
+});
+
+test("a team call cannot use another team's approved request", async () => {
+  const { registry, gate, calls } = setup();
+  const finance = await registry.invoke(call('invoices.mark_sent', { amountCents: 100 }, 'finance-admin'));
+  gate.decide(finance.approvalId, 'approved');
+  const result = await registry.invoke({ ...call('invoices.mark_sent', { amountCents: 100 }, 'sales'), approvalId: finance.approvalId });
+  assert.equal(result.outcome, 'refused');
+  assert.equal(result.reason, 'approval_mismatch');
+  assert.equal(calls['invoices.mark_sent'], 0);
+});
+
+test("a non-team call cannot use a team's approved request", async () => {
+  const { registry, gate, calls } = setup();
+  const asked = await registry.invoke(call('payments.refund', {}, 'operations'));
+  gate.decide(asked.approvalId, 'approved');
+  const result = await registry.invoke({ ...call('payments.refund', {}, undefined), approvalId: asked.approvalId });
+  assert.equal(result.outcome, 'refused');
+  assert.equal(result.reason, 'approval_mismatch');
+  assert.equal(calls['payments.refund'], 0);
+});
+
+test('a team request approved outside the team decision route does not count', async () => {
+  const { registry, gate, calls } = setup();
+  const asked = await registry.invoke(call('invoices.mark_sent', { amountCents: 100 }, 'sales'));
+  gate.decide(asked.approvalId, 'approved', 'dashboard:owner', false);
+  const result = await registry.invoke({ ...call('invoices.mark_sent', { amountCents: 100 }, 'sales'), approvalId: asked.approvalId });
+  assert.equal(result.outcome, 'refused');
+  assert.equal(result.reason, 'approval_mismatch');
+  assert.equal(calls['invoices.mark_sent'], 0);
+  assert.equal(gate.approvals.get(asked.approvalId).executed, false);
 });
 
 // The run engine passes its team's id to the registry, so a team run gets the team rule.
