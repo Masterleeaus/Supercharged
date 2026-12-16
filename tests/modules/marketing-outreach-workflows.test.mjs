@@ -3,6 +3,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createPreSendGate } from '../../server/modules/comms/presend-gate.ts';
+import { gatedSend } from '../../server/modules/marketing/workflows/gated-send.ts';
 import { createSuppressionList } from '../../server/modules/comms/suppression.ts';
 import {
   reviewRequestDue,
@@ -77,14 +78,14 @@ function consentedContact(address, extra = {}) {
   };
 }
 
-function reviewCandidate(address, subjectId = 'job-1') {
+function reminderCandidate(address, subjectId = 'job-1') {
   return {
-    workflow: 'review_request',
+    workflow: 'visit_reminder',
     subjectId,
     channel: 'email',
     address,
     cycleKey: 'v1',
-    vars: { clientName: 'Sam', companyName: 'Sparkle Co', reviewUrl: 'https://example.com/review' },
+    vars: { clientName: 'Sam', companyName: 'Sparkle Co', visitTime: 'Tuesday 9am' },
   };
 }
 
@@ -127,14 +128,14 @@ test('a template with a missing value fails to render instead of sending a blank
   assert.equal(renderTemplate('Hi {{clientName}}', { clientName: 'Sam' }), 'Hi Sam');
 });
 
-test('a consented client is sent the review request once, and a second run skips it', async () => {
+test('a consented client is sent the visit reminder once, and a second run skips it', async () => {
   const address = 'sam@example.com';
   const w = makeWorld({ contacts: { [address]: consentedContact(address) } });
-  const first = await runOutreach(w.deps, CO, [reviewCandidate(address)]);
+  const first = await runOutreach(w.deps, CO, [reminderCandidate(address)]);
   assert.equal(first.sent, 1);
   assert.equal(w.sent.length, 1);
-  assert.match(w.sent[0].body, /review/);
-  const second = await runOutreach(w.deps, CO, [reviewCandidate(address)]);
+  assert.match(w.sent[0].body, /reminder/);
+  const second = await runOutreach(w.deps, CO, [reminderCandidate(address)]);
   assert.equal(second.sent, 0);
   assert.equal(second.skippedAlreadySent, 1);
   assert.equal(w.sent.length, 1);
@@ -142,7 +143,7 @@ test('a consented client is sent the review request once, and a second run skips
 
 test('consent denied: no contact record means no send, and the block is written', async () => {
   const w = makeWorld({ contacts: {} });
-  const r = await runOutreach(w.deps, CO, [reviewCandidate('nobody@example.com')]);
+  const r = await runOutreach(w.deps, CO, [reminderCandidate('nobody@example.com')]);
   assert.equal(r.sent, 0);
   assert.equal(r.blocked.no_consent, 1);
   assert.equal(w.sent.length, 0);
@@ -160,7 +161,7 @@ test('opt-out: a recorded opt-out stops the send', async () => {
     ],
   });
   const w = makeWorld({ contacts: { [address]: contact } });
-  const r = await runOutreach(w.deps, CO, [reviewCandidate(address)]);
+  const r = await runOutreach(w.deps, CO, [reminderCandidate(address)]);
   assert.equal(r.sent, 0);
   assert.equal(r.blocked.opted_out, 1);
   assert.equal(w.blocked[0].reason, 'opted_out');
@@ -173,21 +174,21 @@ test('quiet hours in the recipient timezone defer the send and do not record it 
     contacts: { [address]: consentedContact(address) },
     quiet: { startHour: 21, endHour: 7 },
   });
-  const r = await runOutreach(w.deps, CO, [reviewCandidate(address)]);
+  const r = await runOutreach(w.deps, CO, [reminderCandidate(address)]);
   assert.equal(r.deferred, 1);
   assert.equal(r.sent, 0);
   assert.equal(w.sent.length, 0);
   assert.equal(w.blocked[0].reason, 'quiet_hours');
   // Not stored as sent, so the next run can pick it up.
   const later = makeWorld({ contacts: { [address]: consentedContact(address) } });
-  const again = await runOutreach(later.deps, CO, [reviewCandidate(address)]);
+  const again = await runOutreach(later.deps, CO, [reminderCandidate(address)]);
   assert.equal(again.sent, 1);
 });
 
 test('a suppressed address is never sent to, even with consent', async () => {
   const address = 'bounced@example.com';
   const w = makeWorld({ contacts: { [address]: consentedContact(address) }, suppress: address });
-  const r = await runOutreach(w.deps, CO, [reviewCandidate(address)]);
+  const r = await runOutreach(w.deps, CO, [reminderCandidate(address)]);
   assert.equal(r.blocked.suppressed, 1);
   assert.equal(w.sent.length, 0);
 });
@@ -195,7 +196,7 @@ test('a suppressed address is never sent to, even with consent', async () => {
 test('a transport failure is counted as failed, is not recorded as sent, and leaks no address', async () => {
   const address = 'fail@example.com';
   const w = makeWorld({ contacts: { [address]: consentedContact(address) }, sendFails: true });
-  const r = await runOutreach(w.deps, CO, [reviewCandidate(address)]);
+  const r = await runOutreach(w.deps, CO, [reminderCandidate(address)]);
   assert.equal(r.failed, 1);
   assert.equal(r.sent, 0);
   const stored = await w.store.listSends(CO, 'job-1');
@@ -205,8 +206,8 @@ test('a transport failure is counted as failed, is not recorded as sent, and lea
 test('a candidate with missing template data is skipped without stopping the run', async () => {
   const address = 'ok@example.com';
   const w = makeWorld({ contacts: { [address]: consentedContact(address) } });
-  const broken = { ...reviewCandidate('x@example.com', 'job-x'), vars: { clientName: 'Sam' } };
-  const r = await runOutreach(w.deps, CO, [broken, reviewCandidate(address)]);
+  const broken = { ...reminderCandidate('x@example.com', 'job-x'), vars: { clientName: 'Sam' } };
+  const r = await runOutreach(w.deps, CO, [broken, reminderCandidate(address)]);
   assert.equal(r.renderFailed, 1);
   assert.equal(r.sent, 1);
 });
@@ -247,14 +248,14 @@ function candidateFor(workflow, address, cycleKey = 'cycle-1') {
   return { workflow, subjectId: `subject-${workflow}`, channel: 'email', address, cycleKey, vars };
 }
 
-test('all five outreach workflows run in a test tenant, each sent once per cycle', async () => {
+test('four legacy outreach workflows run once per cycle; review requests are governed separately', async () => {
   const address = 'all@example.com';
   const w = makeWorld({ contacts: { [address]: consentedContact(address) } });
   const deps = { ...w.deps, isApproved: async () => true };
-  const workflows = ['review_request', 'client_reactivation', 'seasonal_reminder', 'visit_reminder', 'stale_job_nudge'];
+  const workflows = ['client_reactivation', 'seasonal_reminder', 'visit_reminder', 'stale_job_nudge'];
   const cands = workflows.map((wf) => candidateFor(wf, address));
   const first = await runOutreach(deps, CO, cands);
-  assert.equal(first.sent, 5);
+  assert.equal(first.sent, 4);
   assert.deepEqual(
     w.sent.map((m) => m.workflow).sort(),
     [...workflows].sort(),
@@ -263,7 +264,7 @@ test('all five outreach workflows run in a test tenant, each sent once per cycle
   for (const s of w.sent) assert.equal(s.companyId, CO);
   const second = await runOutreach(deps, CO, cands);
   assert.equal(second.sent, 0);
-  assert.equal(second.skippedAlreadySent, 5);
+  assert.equal(second.skippedAlreadySent, 4);
 });
 
 test('bulk workflows need an approved cycle: no approval means no send and a recorded reason', async () => {
@@ -281,11 +282,12 @@ test('bulk workflows need an approved cycle: no approval means no send and a rec
   assert.equal(approved.sent, 1);
 });
 
-test('per-event workflows are not held for approval', async () => {
+test('visit reminder remains per-event; legacy review request is refused', async () => {
   const address = 'event@example.com';
   const w = makeWorld({ contacts: { [address]: consentedContact(address) } });
   const r = await runOutreach(w.deps, CO, [candidateFor('review_request', address), candidateFor('visit_reminder', address)]);
-  assert.equal(r.sent, 2);
+  assert.equal(r.sent, 1);
+  assert.equal(r.blocked.review_governance_required, 1);
   assert.equal(r.blocked.approval_required, undefined);
 });
 
@@ -317,7 +319,7 @@ test('tenant isolation: a send or consent in one company does not reach another 
     now: () => new Date(NOW),
     campaignIdFor: (wf) => `campaign-${wf}`,
   };
-  const cand = [reviewCandidate(address)];
+  const cand = [reminderCandidate(address)];
   const a = await runOutreach(deps, CO, cand);
   assert.equal(a.sent, 1);
   // Company B has no consent for this address, so nothing is sent, and A's send does not mark B's key.
@@ -327,4 +329,15 @@ test('tenant isolation: a send or consent in one company does not reach another 
   assert.equal(b.skippedAlreadySent, 0);
   assert.equal(sent.length, 1);
   assert.equal(sent[0].companyId, CO);
+});
+
+test('review_request cannot bypass governed approval or per-job receipt through direct generic transport', async () => {
+  const address='review@example.com';
+  const w=makeWorld({contacts:{[address]:consentedContact(address)}});
+  const candidate=candidateFor('review_request',address);
+  const run=await runOutreach({...w.deps,isApproved:async()=>true},CO,[candidate,{...candidate,cycleKey:'new-cycle'}]);
+  assert.equal(run.blocked.review_governance_required,2);
+  const direct=await gatedSend(w.deps,{companyId:CO,channel:'email',address,subject:'Review',body:'Review',workflow:'review_request',subjectId:'job-1',surface:'marketing',requiresApproval:false,approved:true});
+  assert.deepEqual(direct,{status:'blocked',reason:'review_governance_required'});
+  assert.equal(w.sent.length,0);
 });
