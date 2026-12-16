@@ -5,6 +5,7 @@
  *   GET  /api/approvals?status=&limit=&cursor=  -> { approvals }   (no cursor today)
  *   POST /api/approvals/:id/approve  { reason? } -> { approval }
  *   POST /api/approvals/:id/reject   { reason }  -> { approval }
+ *   Agent Team requests (teamId set) use the team routes in team-approvals.ts instead.
  *
  * The list helper maps `approvals` to `items` for the page, and a missing
  * nextCursor is treated as end of list. Decision helpers unwrap `approval`.
@@ -13,6 +14,13 @@
  * ApiError handling (status + server message) follow the existing Desk pattern.
  */
 import { apiRequest } from "@/lib/queryClient";
+import { TEAM_LIMIT_PATH, parseTeamLimit, teamDecisionPath, type TeamLimit } from "@/lib/team-approvals";
+
+/** The company and user a team-limit request must still belong to when it is sent (checked on the bearer). */
+export interface TeamLimitScope {
+  expectedCompanyId: string;
+  expectedActorId: string;
+}
 
 export type ApprovalStatus = "pending" | "approved" | "rejected" | "expired";
 
@@ -27,6 +35,8 @@ export interface ApprovalItem {
   createdAt: string;
   expiresAt: string | null;
   policyReason: string | null;
+  /** The Agent Team that asked, or null. Team requests are decided by the owner or an admin. */
+  teamId: string | null;
 }
 
 /**
@@ -47,6 +57,8 @@ export interface ApprovalWire {
   decidedBy: string | null;
   decisionReason: string | null;
   paramsSha256: string | null;
+  /** Absent on servers older than issue 489. */
+  teamId?: string | null;
   createdAt: string;
   decidedAt: string | null;
   executedAt: string | null;
@@ -84,6 +96,7 @@ export function mapApprovalWire(wire: ApprovalWire): ApprovalItem {
     createdAt: wire.createdAt,
     expiresAt: wire.expiresAt,
     policyReason: wire.decisionReason,
+    teamId: typeof wire.teamId === "string" && wire.teamId !== "" ? wire.teamId : null,
   };
 }
 
@@ -146,4 +159,30 @@ export async function rejectApproval(
   );
   const data = (await res.json()) as ApprovalDecisionWireResponse;
   return mapApprovalWire(data.approval);
+}
+
+/** Decides an Agent Team request. The server checks the person's live role and the owner-only amount. */
+export async function decideTeamApproval(
+  id: string,
+  decision: "approve" | "reject",
+  reason?: string,
+): Promise<ApprovalItem> {
+  const body = reason && reason.trim() ? { reason: reason.trim() } : {};
+  const res = await apiRequest("POST", teamDecisionPath(id, decision), body);
+  const data = (await res.json()) as ApprovalDecisionWireResponse;
+  return mapApprovalWire(data.approval);
+}
+
+export async function readTeamLimit(scope: TeamLimitScope): Promise<TeamLimit> {
+  const res = await apiRequest("GET", TEAM_LIMIT_PATH, undefined, scope);
+  return parseTeamLimit(await res.json());
+}
+
+export async function saveTeamLimit(
+  ownerOnlyAboveCents: number,
+  expectedRevision: number | null,
+  scope: TeamLimitScope,
+): Promise<TeamLimit> {
+  const res = await apiRequest("PUT", TEAM_LIMIT_PATH, { ownerOnlyAboveCents, expectedRevision }, scope);
+  return parseTeamLimit(await res.json());
 }

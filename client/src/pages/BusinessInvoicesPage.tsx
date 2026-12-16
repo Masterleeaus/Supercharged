@@ -35,6 +35,9 @@ type CareEvidence = {
   sendAuthorized: false;
 };
 function CustomerCareEvidence({ invoice:i, actorId, busy }: { invoice:Invoice; actorId:string; busy:boolean }) {
+  const [email,setEmail]=useState("");
+  const [contactConfirmed,setContactConfirmed]=useState(false);
+  const [holdConfirmed,setHoldConfirmed]=useState(false);
   const evidence=useQuery({
     queryKey:["customer-care-evidence",i.companyId,actorId,i.clientId,i.workOrderId,i.id,i.status,i.paidCents],
     enabled:false,retry:false,gcTime:0,
@@ -66,18 +69,46 @@ function CustomerCareEvidence({ invoice:i, actorId, busy }: { invoice:Invoice; a
       return {data,entry};
     },
   });
+  const proposal=useMutation({
+    retry:false,
+    mutationFn:async()=>{
+      checkedWorkspaceAuthorization(AuthStorage.getAuthHeader(),i.companyId,actorId);
+      if(!contactConfirmed||!holdConfirmed||!email.trim()||!evidence.isSuccess||evidence.isFetching||
+        evidence.data.data.review.completionEligibility!=="eligible_for_review_assessment")throw new Error("Refresh evidence and confirm the customer contact.");
+      if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(i.workOrderId))throw new Error("Invalid job reference.");
+      const response=await apiRequest("POST",customerPath(i.clientId)+"/jobs/"+encodeURIComponent(i.workOrderId)+"/review-invitation",
+        {email:email.trim(),confirmedContact:true,confirmedNoContactHold:true},
+        {expectedCompanyId:i.companyId,expectedActorId:actorId});
+      const {data}=await response.json() as {data:{companyId:string;clientId:string;jobId:string;approvalId:string;approvalStatus:string;replayed:boolean;sendAuthorized:false}};
+      checkedWorkspaceAuthorization(AuthStorage.getAuthHeader(),i.companyId,actorId);
+      if(!data||data.companyId!==i.companyId||data.clientId!==i.clientId||data.jobId!==i.workOrderId||
+        typeof data.approvalId!=="string"||!data.approvalId||!["pending","approved","rejected","expired","revoked"].includes(data.approvalStatus)||
+        typeof data.replayed!=="boolean"||data.sendAuthorized!==false)throw new Error("Approval response changed.");
+      return data;
+    },
+  });
   const result=evidence.isSuccess&&!evidence.isFetching&&!busy?evidence.data:null;
   return <section className="space-y-2 rounded border p-3" aria-label="Customer care evidence">
     <h3 className="font-semibold">Customer care evidence</h3>
     <p className="text-sm text-muted-foreground">Check recorded completion and payment receipts before responding to a customer.</p>
-    <Button type="button" variant="outline" disabled={busy||evidence.isFetching} onClick={()=>void evidence.refetch()}>{evidence.isFetching?"Checking…":"Check customer evidence"}</Button>
+    <Button type="button" variant="outline" disabled={busy||evidence.isFetching||proposal.isPending} onClick={()=>{setContactConfirmed(false);setHoldConfirmed(false);proposal.reset();void evidence.refetch();}}>{evidence.isFetching?"Checking…":"Check customer evidence"}</Button>
     <ErrorNotice error={evidence.error}/>
     {result&&<>
       <p className="text-xs text-muted-foreground">Assessed {localTime(result.data.assessedAt)}. Refresh before using this evidence.</p>
       <p className="text-sm">{result.data.completionSummary?.body??(result.data.completion==="unverified"?"Completion requires evidence reconciliation.":"Parent job is not completed.")}</p>
       {result.entry.financialFacts?<p className="text-sm">Recorded receipts: {result.entry.financialFacts.recordedReceiptCount} · Recorded paid: {quoteMoney(result.entry.financialFacts.recordedPaidCents,i.currency)} · Balance: {quoteMoney(result.entry.financialFacts.balanceCents,i.currency)}</p>:<p className="text-sm">{result.entry.evidence==="not_payable"?"Invoice is not payable.":"Payment evidence requires reconciliation; do not quote a balance."}</p>}
       <p className="text-sm">{result.data.review.completionEligibility==="eligible_for_review_assessment"?"Completion meets the objective review-assessment prerequisite.":"Completion does not establish review eligibility."}</p>
-      <p className="text-xs text-muted-foreground">Internal evidence only. No customer message or review invitation has been approved or sent.</p>
+      {result.data.review.completionEligibility==="eligible_for_review_assessment"&&<div className="space-y-2 border-t pt-3">
+        <p className="text-sm font-medium">Review invitation proposal</p>
+        <p className="text-xs text-muted-foreground">Confirm the current customer email and any documented contact restrictions. The system checks consent and suppression again and records a single proposal in Approvals. This does not send a message.</p>
+        <Label className="grid gap-2">Verified customer email<Input type="email" value={email} onChange={e=>{setEmail(e.target.value);setContactConfirmed(false);setHoldConfirmed(false);proposal.reset();}} disabled={proposal.isPending}/></Label>
+        <label className="flex items-start gap-2 text-sm"><input type="checkbox" checked={contactConfirmed} disabled={proposal.isPending} onChange={e=>setContactConfirmed(e.target.checked)}/>I have verified this address belongs to this customer.</label>
+        <label className="flex items-start gap-2 text-sm"><input type="checkbox" checked={holdConfirmed} disabled={proposal.isPending} onChange={e=>setHoldConfirmed(e.target.checked)}/>I have checked there is no documented contact restriction or active human takeover preventing outreach.</label>
+        <Button type="button" variant="outline" disabled={busy||proposal.isPending||!contactConfirmed||!holdConfirmed||!email.trim()} onClick={()=>proposal.mutate()}> {proposal.isPending?"Recording…":"Request review approval"}</Button>
+        <ErrorNotice error={proposal.error}/>
+        {proposal.isSuccess&&<p role="status" className="text-sm break-all">{proposal.data.replayed?"Existing proposal recovered":"Proposal recorded"} · {proposal.data.approvalStatus} · Approval {proposal.data.approvalId}. Not sent.</p>}
+      </div>}
+      <p className="text-xs text-muted-foreground">Internal evidence and approval proposals only. No customer message has been sent.</p>
     </>}
   </section>;
 }
@@ -171,7 +202,7 @@ function InvoiceEditor({invoice:i,refresh,busy,actorId}:{invoice:Invoice;refresh
       <dt>Outstanding</dt><dd className="font-semibold">{i.status==="void"?"Not payable":quoteMoney(invoiceBalance(i),i.currency)}</dd>
       <dt>Due</dt><dd>{localTime(i.dueAt)}</dd><dt>Issued</dt><dd>{localTime(i.issuedAt)}</dd><dt>Settled</dt><dd>{localTime(i.paidAt)}</dd>
     </dl>
-    <CustomerCareEvidence invoice={i} actorId={actorId} busy={locked}/>
+    <CustomerCareEvidence key={`${i.companyId}:${actorId}:${i.clientId}:${i.workOrderId}`} invoice={i} actorId={actorId} busy={locked}/>
     {i.status==="draft"&&i.dueAt&&!actions.includes("issue")&&<p role="alert" className="text-sm">The due date has passed or is invalid. Issuance is unavailable; reconcile with the business owner.</p>}
     {!retry.payment&&!retry.error&&(confirm?<div className="space-y-2 rounded border p-3"><p>Confirm: {labels[confirm]}. This records the invoice status only; no message or refund is sent.</p><div className="flex gap-2"><Button disabled={locked||!actions.includes(confirm)} onClick={()=>status.mutate(confirm)}>Confirm</Button><Button variant="outline" disabled={locked} onClick={()=>setConfirm(null)}>Back</Button></div></div>:<div className="flex flex-wrap gap-2">{actions.map(a=><Button key={a} variant="outline" disabled={locked} onClick={()=>setConfirm(a)}>{labels[a]}</Button>)}</div>)}
     <ErrorNotice error={status.error}/><ErrorNotice error={error}/><ErrorNotice error={retry.error}/><ErrorNotice error={payment.error}/>

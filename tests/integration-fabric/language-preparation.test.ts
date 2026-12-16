@@ -29,3 +29,14 @@ test("rejects unsupported, malformed and hostile inputs without invoking caller"
   assert.equal(prepareLanguages(hostile).status,"blocked");assert.equal(calls,0);
   assert.equal(prepareLanguages({...inventory("package.json","src/a.ts"),execute:true}).status,"blocked");
 });
+test("host extension manifest admits PHP inventory without claiming framework or runtime verification",()=>{
+  const x=prepareLanguages(inventory("extension.json","src/Engine.php","tests/EngineTest.php"));
+  assert.equal(x.status,"candidate");assert.equal(x.activationAllowed,false);
+  assert.equal(x.candidates[0].language,"php");assert.equal(x.candidates[0].framework,"none");
+  assert.deepEqual(x.candidates[0].manifests,["extension.json"]);
+  assert.deepEqual(x.candidates[0].tests,["tests/EngineTest.php"]);
+  assert.ok(x.candidates[0].review.includes("confirm-extension-manifest"));
+  assert.ok(x.candidates[0].review.includes("review-host-framework-dependencies"));
+  assert.ok(x.candidates[0].review.includes("lockfile-not-observed"));
+  assert.equal(prepareLanguages(inventory("extension.json","README.md")).status,"blocked");
+});

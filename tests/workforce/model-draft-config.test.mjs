@@ -1,0 +1,69 @@
+// Issue 710: the model draft settings server start hands to the runtime. Paid plan only (owner, 16 December 2026).
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { buildModelDraft, describeModelDraftProblem } from '../../server/workforce/runtime/model-draft-config.ts';
+
+const CO = '11111111-1111-4111-8111-111111111111';
+const ENV = {
+  WORKFORCE_MODEL_ENABLED: 'true',
+  WORKFORCE_OPENAI_MODEL: 'gpt-test',
+  WORKFORCE_OPENAI_API_KEY: 'sk_test_value_never_logged',
+  WORKFORCE_MODEL_INPUT_MICROS_PER_MILLION: '150000',
+  WORKFORCE_MODEL_OUTPUT_MICROS_PER_MILLION: '600000',
+  WORKFORCE_MODEL_MAX_RUN_TOKENS: '4000',
+  WORKFORCE_MODEL_MAX_RUN_MICROS: '50000',
+  WORKFORCE_MODEL_MAX_COMPANY_DAY_TOKENS: '200000',
+  WORKFORCE_MODEL_MAX_COMPANY_DAY_MICROS: '2000000',
+};
+const pool = {};
+const redact = (_co, text) => text;
+
+function entitlementOf(answer) {
+  const asked = [];
+  return {
+    asked,
+    async hasPaidPlan(companyId) {
+      asked.push(companyId);
+      if (answer instanceof Error) throw answer;
+      return answer;
+    },
+  };
+}
+
+test('complete settings build a draft whose authorize step is the paid-plan check, asked every time', async () => {
+  const entitlement = entitlementOf(true);
+  const built = buildModelDraft(ENV, { pool, entitlement, redact });
+  assert.equal(built.ok, true);
+  assert.equal(built.draft.env, ENV);
+  assert.equal(built.draft.pool, pool);
+  assert.equal(built.draft.policy.model, 'gpt-test');
+  assert.equal(built.draft.policy.maxCompanyDayMicros, 2_000_000);
+  assert.equal(await built.draft.authorize(CO, 'run', 'run'), true);
+  assert.equal(await built.draft.authorize(CO, 'run', 'run'), true);
+  assert.deepEqual(entitlement.asked, [CO, CO]);
+});
+
+test('a business without a paid plan, or a failing check, is refused', async () => {
+  for (const answer of [false, undefined, 'yes', new Error('down')]) {
+    const built = buildModelDraft(ENV, { pool, entitlement: entitlementOf(answer), redact });
+    assert.equal(await built.draft.authorize(CO, 'run', 'run'), false);
+  }
+});
+
+test('the model stays off when it is switched off, a setting is missing or there is no key', () => {
+  assert.deepEqual(buildModelDraft({ ...ENV, WORKFORCE_MODEL_ENABLED: 'false' }, { pool, entitlement: entitlementOf(true), redact }), { ok: false, problem: 'model_disabled' });
+  const missing = { ...ENV };
+  delete missing.WORKFORCE_MODEL_MAX_RUN_TOKENS;
+  assert.equal(buildModelDraft(missing, { pool, entitlement: entitlementOf(true), redact }).ok, false);
+  for (const key of [undefined, '', '   ']) {
+    const built = buildModelDraft({ ...ENV, WORKFORCE_OPENAI_API_KEY: key }, { pool, entitlement: entitlementOf(true), redact });
+    assert.deepEqual(built, { ok: false, problem: 'key_missing' });
+  }
+});
+
+test('problem lines name the setting and never echo a value', () => {
+  const line = describeModelDraftProblem('key_missing');
+  assert.match(line, /WORKFORCE_OPENAI_API_KEY/);
+  assert.ok(!line.includes('sk_test'));
+  assert.match(describeModelDraftProblem('model_disabled'), /switched off/);
+});

@@ -1059,12 +1059,32 @@
       },
       "selected_canonical_implementation": "Pure native eligibility reference, no scheduling or sends; canonical event/consent and dedup mapping.",
       "assigned_agent": "IMP-595186eb-0073-4d3f-be15-d24b725f5126",
-      "exclusive_claim": null,
+      "exclusive_claim": {
+        "agent": "IMP-595186eb-0073-4d3f-be15-d24b725f5126",
+        "issue": 868,
+        "branch": "imp-595186eb/868-retention-proposal",
+        "paths": [
+          "server/modules/business/customer-outreach-proposal.mjs",
+          "server/modules/business/customer-review-invitation.mjs",
+          "server/modules/business/rebooking-opportunity.mjs",
+          "server/routes/core/customer-care-routes.ts",
+          "client/src/pages/CustomersPage.tsx",
+          "tests/business/customer-review-invitation.test.mjs",
+          "tests/business/customer-rebooking-proposal.test.mjs",
+          "migrations/0069_customer_outreach_holds.sql",
+          "migrations/0069_customer_outreach_holds.down.sql",
+          "tests/postgres/tenant-postgres-customer-outreach-holds.test.mjs"
+        ],
+        "claimed_at_utc": "2026-12-16T06:13:26.100Z",
+        "expires_at_utc": "2026-12-16T09:13:26.102Z",
+        "pr": 962,
+        "head": "2a9689a5b9c956401274193d762281a68f6235ff"
+      },
       "issue": 868,
       "related_issues": [
         720
       ],
-      "status": "MERGED",
+      "status": "REVIEW",
       "selection": {
         "stage": "PROVISIONAL_A1",
         "priority": "high",
@@ -1111,6 +1131,18 @@
           "release_control": "CUSTOMER_LIFECYCLE_ENABLED=true explicitly enabled after release approval; read-only UI capability from server detail",
           "merged": true,
           "merge_commit": "ff4c7f53551b5d863557425d301a2dda9d2d0a6f"
+        },
+        "governed_proposal": {
+          "pr": 962,
+          "head": "2a9689a5b9c956401274193d762281a68f6235ff",
+          "parent": 801,
+          "source": "server/modules/business/customer-outreach-proposal.mjs",
+          "api": "POST /api/desk/clients/:clientId/jobs/:jobId/rebooking-proposal",
+          "consumer": "client/src/pages/CustomersPage.tsx",
+          "shared_review": true,
+          "complaint_read": "0069_customer_outreach_holds",
+          "tests": "13 retrieved-source V8 groups passed; one native loader group and real PG not run locally",
+          "remaining": "Register 0069 after #953 0068, full CI, independent review and merged acceptance; governed delivery and campaign evidence outstanding"
         }
       },
       "lifecycle_state": "CONNECTED",
@@ -1141,41 +1173,12 @@
       },
       "selected_canonical_implementation": "Native transition evidence fixture and mapping to #779 authoritative lifecycle; no CRM writer.",
       "assigned_agent": "IMP-595186eb-0073-4d3f-be15-d24b725f5126",
-      "exclusive_claim": {
-        "agent": "IMP-595186eb-0073-4d3f-be15-d24b725f5126",
-        "issue": 869,
-        "branch": "imp-595186eb/869-lead-progression",
-        "paths": [
-          "server/connectors/leads/lead-progression.mjs",
-          "server/connectors/leads/intake-lead-pg.ts",
-          "server/connectors/leads/intake-lead-store.ts",
-          "server/connectors/bridge/routes.ts",
-          "client/src/lib/lead-inbox-api.ts",
-          "client/src/pages/LeadInboxPage.tsx",
-          "migrations/0066_intake_lead_progression.sql",
-          "migrations/0066_intake_lead_progression.down.sql",
-          "tests/modules/intake-lead-progression.test.mjs",
-          "tests/postgres/tenant-postgres-intake-lead-progression.test.mjs",
-          "migrations/meta/_journal.json",
-          "scripts/run-safe-migration.mjs"
-        ],
-        "claimed_at_utc": "2026-12-16T02:30:39.792Z",
-        "expires_at_utc": "2026-12-16T07:32:01.111Z",
-        "pr": 941,
-        "head": "d1088fa3b4ea7b8b33c70b0ea9d0b4cb5a63d112",
-        "dependency": {
-          "pr": 940,
-          "head": "696a8c97dac0efe1160afafcf1bbeb8b71584fc3",
-          "merge": "21281f88d1686735e7c87c6745e4c59c678c6526",
-          "mode": "merged, reconciled current main; independent acceptance required"
-        },
-        "writer_released": true
-      },
+      "exclusive_claim": null,
       "issue": 869,
       "related_issues": [
         772
       ],
-      "status": "REVIEW",
+      "status": "MERGED",
       "selection": {
         "stage": "PROVISIONAL_A1",
         "priority": "high",
@@ -1193,7 +1196,7 @@
         "date": "2026-12-16"
       },
       "lifecycle": {
-        "state": "PREPARED",
+        "state": "VERIFIED",
         "evidence": {
           "pr": 884,
           "head": "52d12607be274b6a665be304b4bae37f4778be23",
@@ -1229,10 +1232,13 @@
             "registered_on_branch": true,
             "release_control": "default off"
           },
-          "actor_scope": "Existing workspace bearer helper binds company and actor before send/retry and after response; actor scoped query key and component key"
+          "actor_scope": "Existing workspace bearer helper binds company and actor before send/retry and after response; actor scoped query key and component key",
+          "merged": true,
+          "merge_commit": "32b03c383894d27771e2fc44549e8d996106f88a",
+          "final_ci": "all three passed 49721391337/363/313"
         }
       },
-      "lifecycle_state": "PREPARED",
+      "lifecycle_state": "VERIFIED",
       "integration_package_id": "integration.customer-growth",
       "integration_package_issue": 801
     },
@@ -2071,7 +2077,7 @@
         "claimed_at_utc": "2026-12-16T04:32:28.074Z",
         "expires_at_utc": "2026-12-16T07:32:28.074Z",
         "pr": 953,
-        "head_sha": "c25b80c9c62074e1add169e181d1d804f6becee8",
+        "head_sha": "058b5025d5fcd6d40183cb127998f67e97434a1d",
         "dependency": {
           "pr": 941,
           "head": "d1088fa3b4ea7b8b33c70b0ea9d0b4cb5a63d112",
@@ -2085,7 +2091,7 @@
         883,
         706
       ],
-      "status": "CLAIMED",
+      "status": "REVIEW",
       "selection": {
         "stage": "PROVISIONAL_A1",
         "priority": "medium",
@@ -2115,7 +2121,7 @@
       },
       "lifecycle_state": "PREPARED",
       "lifecycle_evidence": {
-        "as_of_utc": "2026-12-16T04:40:06.763Z",
+        "as_of_utc": "2026-12-16T04:53:19.250Z",
         "main_checked": "5f2fb5d7e770c74a79b145566aabeba3b8224cf0",
         "pr": 888,
         "merge_commit": "8044567e95b51b3b69911259ff30f230ecdfebc0",
@@ -2131,12 +2137,12 @@
         "remaining": "Credential evidence persistence and authorized competency lifecycle, actual assignment eligibility. No standalone skill engine.",
         "production_candidate": {
           "pr": 953,
-          "head": "c25b80c9c62074e1add169e181d1d804f6becee8",
-          "lifecycle": "IMPLEMENTED",
-          "consumer_wiring": "Jobs panel, authenticated user-service route registration, canonical visit trigger implemented on branch; migration not registered yet.",
+          "head": "058b5025d5fcd6d40183cb127998f67e97434a1d",
+          "lifecycle": "CONNECTED",
+          "consumer_wiring": "Native Jobs panel and authenticated routes; migration 0068 registered after released #941 predecessor, Drizzle declarations and explicit RLS inventory updated.",
           "scope": "Human-reviewed credentials, immutable evidence, expiry and revocation, job-specific requirements and canonical assignment/arrival/start enforcement.",
-          "verification": "7/7 exact fetched test bodies passed using V8 import/export adaptation and assertion/DB doubles; disposable PG test committed not executed. Native Node/full CI/browser unverified.",
-          "blocker": "#941 active journal/runner claim; register 0068 and Drizzle/RLS inventory after handoff. #473 gates activation.",
+          "verification": "Prior exact head c25b80c9c62074e1add169e181d1d804f6becee8: native 7/7 focused tests passed in CI; named PostgreSQL acceptance passed, 162/162, zero skipped, full build/typecheck/lint passed. Sole failure was migration runner registration. New head fixes registration and adds direct restricted SQL tests; new CI queued, not yet verified.",
+          "blocker": "#941 independent merge (released pinned head d1088fa3b4ea7b8b33c70b0ea9d0b4cb5a63d112), fresh exact-head CI, browser acceptance, independent #953 review; activation gated.",
           "remaining": "Service-level requirement mapping, actual dispatch ranking and renewal integration #724, full package acceptance."
         }
       },
@@ -2716,12 +2722,13 @@
       "existing_supercharged": {
         "evidence": "Related owner issue #797 and current tree reviewed; exact equivalent A2 to establish."
       },
-      "selected_canonical_implementation": null,
+      "selected_canonical_implementation": "Curated service resource suggestions only; approved catalogue/UOM and own-key validation; no authority from defaults.",
       "assigned_agent": null,
       "exclusive_claim": null,
-      "issue": null,
+      "issue": 928,
       "related_issues": [
-        797
+        797,
+        928
       ],
       "status": "DISCOVERED",
       "selection": {
@@ -2734,7 +2741,14 @@
         "delivery_unit": "product_package"
       },
       "integration_package_id": "integration.inventory-assets",
-      "integration_package_issue": 928
+      "integration_package_issue": 928,
+      "assessment": {
+        "stage": "A2_PRODUCT_ASSESSED_PARTIAL",
+        "date": "2026-12-16",
+        "readiness": "Whole-package delivery under #928; source rights, dependency closure and real canonical production wiring outstanding",
+        "evidence": "Original archive inventories, 16/18 test files passed, numeric and supply-reference probes, native comparison and package feature disposition recorded on #928. No new helper ticket.",
+        "licence": "Unverified"
+      }
     },
     {
       "id": "commercial.job.supply-reference",
@@ -2758,12 +2772,13 @@
       "existing_supercharged": {
         "evidence": "Related owner issue #724 and current tree reviewed; exact equivalent A2 to establish."
       },
-      "selected_canonical_implementation": null,
+      "selected_canonical_implementation": "Canonical unique tenant-scoped job/PO reference; reject ambiguous matches and legacy short-reference collisions.",
       "assigned_agent": null,
       "exclusive_claim": null,
-      "issue": null,
+      "issue": 928,
       "related_issues": [
-        724
+        724,
+        928
       ],
       "status": "DISCOVERED",
       "selection": {
@@ -2776,7 +2791,14 @@
         "delivery_unit": "product_package"
       },
       "integration_package_id": "integration.inventory-assets",
-      "integration_package_issue": 928
+      "integration_package_issue": 928,
+      "assessment": {
+        "stage": "A2_PRODUCT_ASSESSED_PARTIAL",
+        "date": "2026-12-16",
+        "readiness": "Whole-package delivery under #928; source rights, dependency closure and real canonical production wiring outstanding",
+        "evidence": "Original archive inventories, 16/18 test files passed, numeric and supply-reference probes, native comparison and package feature disposition recorded on #928. No new helper ticket.",
+        "licence": "Unverified"
+      }
     },
     {
       "id": "commercial.lead.service-fit",
@@ -4333,13 +4355,14 @@
       "existing_supercharged": {
         "evidence": "Related canonical issues #631, #724; current repository tree checked, exact missing functionality must be established by A2."
       },
-      "selected_canonical_implementation": null,
+      "selected_canonical_implementation": "Native People effective-dated employment lifecycle, reuse canonical staff identity and membership/role authority; atomic history, receipt and event, explicit human approval.",
       "assigned_agent": null,
       "exclusive_claim": null,
-      "issue": null,
+      "issue": 929,
       "related_issues": [
         631,
-        724
+        724,
+        929
       ],
       "status": "DISCOVERED",
       "lifecycle_state": "DISCOVERED",
@@ -4353,7 +4376,14 @@
         "delivery_unit": "product_package"
       },
       "integration_package_id": "integration.people",
-      "integration_package_issue": 929
+      "integration_package_issue": 929,
+      "assessment": {
+        "stage": "A2_PRODUCT_ASSESSED_PARTIAL",
+        "date": "2026-12-16",
+        "readiness": "Whole-package delivery under #929, identity contract coordination, rights and dependency clearance outstanding",
+        "evidence": "202 files, 201/201 declared hashes verified, 35/36 original test files pass, eight adverse pure-service probes, host comparison and implementation disposition recorded in #929",
+        "licence": "Unverified"
+      }
     },
     {
       "id": "workforce.people.leave-ledger",
@@ -4381,13 +4411,14 @@
       "existing_supercharged": {
         "evidence": "Related canonical issues #631, #724; current repository tree checked, exact missing functionality must be established by A2."
       },
-      "selected_canonical_implementation": null,
+      "selected_canonical_implementation": "Native People exact-unit leave ledger and authorized request/approval; project approved leave to existing canonical staff time-off authority, versioned jurisdiction/policy, no second availability owner.",
       "assigned_agent": null,
       "exclusive_claim": null,
-      "issue": null,
+      "issue": 929,
       "related_issues": [
         631,
-        724
+        724,
+        929
       ],
       "status": "DISCOVERED",
       "lifecycle_state": "DISCOVERED",
@@ -4401,7 +4432,14 @@
         "delivery_unit": "product_package"
       },
       "integration_package_id": "integration.people",
-      "integration_package_issue": 929
+      "integration_package_issue": 929,
+      "assessment": {
+        "stage": "A2_PRODUCT_ASSESSED_PARTIAL",
+        "date": "2026-12-16",
+        "readiness": "Whole-package delivery under #929, identity contract coordination, rights and dependency clearance outstanding",
+        "evidence": "202 files, 201/201 declared hashes verified, 35/36 original test files pass, eight adverse pure-service probes, host comparison and implementation disposition recorded in #929",
+        "licence": "Unverified"
+      }
     },
     {
       "id": "operations.assets.maintenance",
@@ -4426,12 +4464,13 @@
       "existing_supercharged": {
         "evidence": "Related canonical issues #724; current repository tree checked, exact missing functionality must be established by A2."
       },
-      "selected_canonical_implementation": null,
+      "selected_canonical_implementation": "Assets canonical maintenance/fleet/repair/warranty lifecycle; native events and #613/#724, no independent scheduler.",
       "assigned_agent": null,
       "exclusive_claim": null,
-      "issue": null,
+      "issue": 928,
       "related_issues": [
-        724
+        724,
+        928
       ],
       "status": "DISCOVERED",
       "lifecycle_state": "DISCOVERED",
@@ -4445,7 +4484,14 @@
         "delivery_unit": "product_package"
       },
       "integration_package_id": "integration.inventory-assets",
-      "integration_package_issue": 928
+      "integration_package_issue": 928,
+      "assessment": {
+        "stage": "A2_PRODUCT_ASSESSED_PARTIAL",
+        "date": "2026-12-16",
+        "readiness": "Whole-package delivery under #928; source rights, dependency closure and real canonical production wiring outstanding",
+        "evidence": "Original archive inventories, 16/18 test files passed, numeric and supply-reference probes, native comparison and package feature disposition recorded on #928. No new helper ticket.",
+        "licence": "Unverified"
+      }
     },
     {
       "id": "operations.assets.tool-custody",
@@ -4470,12 +4516,13 @@
       "existing_supercharged": {
         "evidence": "Related canonical issues #724; current repository tree checked, exact missing functionality must be established by A2."
       },
-      "selected_canonical_implementation": null,
+      "selected_canonical_implementation": "Assets canonical serialized custody/history/condition, atomic matching return and scope verification.",
       "assigned_agent": null,
       "exclusive_claim": null,
-      "issue": null,
+      "issue": 928,
       "related_issues": [
-        724
+        724,
+        928
       ],
       "status": "DISCOVERED",
       "lifecycle_state": "DISCOVERED",
@@ -4489,7 +4536,14 @@
         "delivery_unit": "product_package"
       },
       "integration_package_id": "integration.inventory-assets",
-      "integration_package_issue": 928
+      "integration_package_issue": 928,
+      "assessment": {
+        "stage": "A2_PRODUCT_ASSESSED_PARTIAL",
+        "date": "2026-12-16",
+        "readiness": "Whole-package delivery under #928; source rights, dependency closure and real canonical production wiring outstanding",
+        "evidence": "Original archive inventories, 16/18 test files passed, numeric and supply-reference probes, native comparison and package feature disposition recorded on #928. No new helper ticket.",
+        "licence": "Unverified"
+      }
     },
     {
       "id": "operations.inventory.job-consumption",
@@ -4516,13 +4570,14 @@
       "existing_supercharged": {
         "evidence": "Related canonical issues #797, #878; current repository tree checked, exact missing functionality must be established by A2."
       },
-      "selected_canonical_implementation": null,
+      "selected_canonical_implementation": "Locker canonical movements/reservation/job attribution with #629/#927; fixed-point UOM, immutable effect receipts.",
       "assigned_agent": null,
       "exclusive_claim": null,
-      "issue": null,
+      "issue": 928,
       "related_issues": [
         797,
-        878
+        878,
+        928
       ],
       "status": "DISCOVERED",
       "lifecycle_state": "DISCOVERED",
@@ -4536,7 +4591,14 @@
         "delivery_unit": "product_package"
       },
       "integration_package_id": "integration.inventory-assets",
-      "integration_package_issue": 928
+      "integration_package_issue": 928,
+      "assessment": {
+        "stage": "A2_PRODUCT_ASSESSED_PARTIAL",
+        "date": "2026-12-16",
+        "readiness": "Whole-package delivery under #928; source rights, dependency closure and real canonical production wiring outstanding",
+        "evidence": "Original archive inventories, 16/18 test files passed, numeric and supply-reference probes, native comparison and package feature disposition recorded on #928. No new helper ticket.",
+        "licence": "Unverified"
+      }
     },
     {
       "id": "operations.inventory.reorder",
@@ -4561,13 +4623,14 @@
       "existing_supercharged": {
         "evidence": "Related canonical issues #724, #797; current repository tree checked, exact missing functionality must be established by A2."
       },
-      "selected_canonical_implementation": null,
+      "selected_canonical_implementation": "Locker procurement and reorder proposal, canonical stock read + #724; human-approved PO, no automatic spend.",
       "assigned_agent": null,
       "exclusive_claim": null,
-      "issue": null,
+      "issue": 928,
       "related_issues": [
         724,
-        797
+        797,
+        928
       ],
       "status": "DISCOVERED",
       "lifecycle_state": "DISCOVERED",
@@ -4581,7 +4644,14 @@
         "delivery_unit": "product_package"
       },
       "integration_package_id": "integration.inventory-assets",
-      "integration_package_issue": 928
+      "integration_package_issue": 928,
+      "assessment": {
+        "stage": "A2_PRODUCT_ASSESSED_PARTIAL",
+        "date": "2026-12-16",
+        "readiness": "Whole-package delivery under #928; source rights, dependency closure and real canonical production wiring outstanding",
+        "evidence": "Original archive inventories, 16/18 test files passed, numeric and supply-reference probes, native comparison and package feature disposition recorded on #928. No new helper ticket.",
+        "licence": "Unverified"
+      }
     },
     {
       "id": "intelligence.risk.multidimensional-assessment",
@@ -5391,7 +5461,8 @@
         "TZ-INTERFACE-RUNTIME-CUMULATIVE-SUBGOAL-FINAL.zip",
         "Titan-Business-Ops-Pass20-TITAN-ZERO-MIGRATION-STAGED-CUMULATIVE.zip",
         "titan-zero-agent3-hatchet-pass20-v0.20.0-CUMULATIVE.zip",
-        "titan-zero-workforce-data-machine-pass99-v0.3.97-source.zip"
+        "titan-zero-workforce-data-machine-pass99-v0.3.97-source.zip",
+        "Titan Field Master v1.0.12.zip"
       ],
       "existing_issue_refs": [
         871,
@@ -5432,20 +5503,33 @@
           "remaining": "Complete native scheduling/dispatch/recurrence using canonical staff/booking/visit/scheduler; A2 full donor inventory, competencies and capacity, durable occurrence lifecycle."
         },
         "imp_ee825b4c": {
-          "utc": "2026-12-16T04:40:06.763Z",
+          "utc": "2026-12-16T04:53:19.250Z",
           "owned_slices": [
             {
               "id": "workforce.skill.evidence",
               "main_lifecycle": "PREPARED",
               "candidate_pr": 953,
-              "candidate_head": "c25b80c9c62074e1add169e181d1d804f6becee8",
-              "candidate_lifecycle": "IMPLEMENTED"
+              "candidate_head": "058b5025d5fcd6d40183cb127998f67e97434a1d",
+              "candidate_lifecycle": "CONNECTED"
             }
           ],
           "package_operational": false,
-          "remaining": "Finish shared migration registration and native PG/browser acceptance; map service requirements, dispatch ranking, renewal Smart Task; release gate remains."
+          "remaining": "Independent #941 prerequisite, exact-head CI and independent #953 merge, mounted browser acceptance, service requirement mapping, dispatch ranking and renewal Smart Task."
         }
-      }
+      },
+      "source_product_inventory": [
+        {
+          "product": "Titan Field",
+          "archive": "Titan Field Master v1.0.12.zip",
+          "sha256": "64ad7c55e5a6de854058c341b6dc0cbeceb97f87937dcbf6b81f6bce6455e1f2",
+          "files": 176,
+          "test_directory_files": 32,
+          "views": 20,
+          "migrations": 13,
+          "file_id": "file_00000000e2e481faa8bf9aa44d7c99f3",
+          "location": "/MASTER Software/Masters/Operations/Titan Field"
+        }
+      ]
     },
     {
       "id": "integration.customer-growth",
@@ -5464,7 +5548,8 @@
       "source_archives": [
         "Titan-Zero-CANONICAL-MERGE84-OWNER-DIRECTED-2026-09-21.zip",
         "TZ-INTERFACE-RUNTIME-CUMULATIVE-SUBGOAL-FINAL.zip",
-        "Titan-Business-Ops-Pass20-TITAN-ZERO-MIGRATION-STAGED-CUMULATIVE.zip"
+        "Titan-Business-Ops-Pass20-TITAN-ZERO-MIGRATION-STAGED-CUMULATIVE.zip",
+        "Titan CRM Master Step 41.zip"
       ],
       "existing_issue_refs": [
         868,
@@ -5491,7 +5576,16 @@
         "care_head": "e37a656719f61be822819ffb97dc512b663247f5",
         "review_pr": 952,
         "review_head": "c4e6c3b407dba9ee4decdb2317fcc5c4e3284a96"
-      }
+      },
+      "source_product_inventory": [
+        {
+          "product": "Titan CRM",
+          "archive": "Titan CRM Master Step 41.zip",
+          "sha256": "f71afd3fabfc2af8d72aca9000932b1913cf785895adcc51d853188e2a751c7e",
+          "files": 32,
+          "disposition": "Architecture and contracts reference; not full deployable CRM."
+        }
+      ]
     },
     {
       "id": "integration.financial-operations",
@@ -5611,11 +5705,37 @@
         "Titan Assets Master v0.2.0-alpha.8.zip",
         "Titan Locker Master v1.1.0-alpha.7.zip"
       ],
-      "existing_issue_refs": [],
+      "existing_issue_refs": [
+        797,
+        724,
+        629,
+        927,
+        706,
+        929
+      ],
       "status": "PRODUCT_ASSESSMENT_REQUIRED",
       "acceptance": "Inventory complete donor product, map all modules/routes/UI/jobs/tests and dependencies; preserve original functionality via native module or governed adapter; compare existing implementation, document exclusions, connect real canonical workflow and verify end-to-end. Prepared reference is not completed integration.",
       "release_gate": 473,
-      "fabric_dependency": 864
+      "fabric_dependency": 864,
+      "reconciliation": {
+        "a2_full_product": {
+          "date": "2026-12-16",
+          "issue": 928,
+          "assessment": "Complete filename inventory and cohesive module disposition; Locker quantity-tracked stock and Assets serialized custody/lifecycle retain distinct owners",
+          "source_files": {
+            "assets": 79,
+            "locker": 84
+          },
+          "declared_capabilities": {
+            "assets": 45,
+            "locker": 12
+          },
+          "original_tests": "16/18 executed historical files passed; two stale hard-coded version checks failed; two unexecuted; primarily structural/contracts",
+          "production_evidence": "Existing retail inventory/order-ops primitives and stock-reorder role inspected; service inventory authority and mounted integration not verified; #927 job-cost module present, no stock writer",
+          "remaining": "Detailed source, licence and dependency closure; one canonical service resource authority with #797; transactional stock/procurement and asset custody/maintenance, mounted APIs/UI/tools, tenant/permission/rollback acceptance",
+          "package_operational": false
+        }
+      }
     },
     {
       "id": "integration.people",
@@ -5629,11 +5749,35 @@
       "source_archives": [
         "Titan People Master v1.0.0-rc.3.zip"
       ],
-      "existing_issue_refs": [],
+      "existing_issue_refs": [
+        471,
+        630,
+        706,
+        631,
+        724,
+        927
+      ],
       "status": "PRODUCT_ASSESSMENT_REQUIRED",
       "acceptance": "Inventory complete donor product, map all modules/routes/UI/jobs/tests and dependencies; preserve original functionality via native module or governed adapter; compare existing implementation, document exclusions, connect real canonical workflow and verify end-to-end. Prepared reference is not completed integration.",
       "release_gate": 473,
-      "fabric_dependency": 864
+      "fabric_dependency": 864,
+      "reconciliation": {
+        "a2_full_product": {
+          "date": "2026-12-16",
+          "issue": 929,
+          "assessment": "Whole archive filename inventory and module disposition, source integrity verified; detailed dependency and rights review outstanding",
+          "source_files": 202,
+          "integrity": {
+            "verified": 201,
+            "mismatched": 0
+          },
+          "declared_capabilities": 14,
+          "original_tests": "35/36 original Test.php files pass; ProductionHardeningTest fails on missing UPGRADE/UNINSTALL/OPERATIONS docs",
+          "production_evidence": "Native membership and staff availability owners inspected; #953 candidate for competency authority; no People employment/leave production path identified in inspected tree",
+          "remaining": "Canonical identity binding, employment lifecycle, leave ledger/calendar, private records, governed integration, missing runbooks, original and host verification, rights clearance",
+          "package_operational": false
+        }
+      }
     },
     {
       "id": "integration.signal",
@@ -5671,7 +5815,9 @@
       "scope": "Complete notification pipeline, role preferences, provider adapters, receipts and replay protection; assess Titan Connect and canonical messaging infrastructure.",
       "source_archives": [
         "titan-business-ops-monica-historical-preservation.zip",
-        "titan-zero-mobile-apps-1.8.99-install-ready-pass94.zip"
+        "titan-zero-mobile-apps-1.8.99-install-ready-pass94.zip",
+        "Titan Connect Master v0.10.7.zip",
+        "Titan Omnichannel Master v4.0.0-rc.4.zip"
       ],
       "existing_issue_refs": [
         911,
@@ -5680,7 +5826,30 @@
       "status": "PRODUCT_ASSESSMENT_REQUIRED",
       "acceptance": "Inventory complete donor product, map all modules/routes/UI/jobs/tests and dependencies; preserve original functionality via native module or governed adapter; compare existing implementation, document exclusions, connect real canonical workflow and verify end-to-end. Prepared reference is not completed integration.",
       "release_gate": 473,
-      "fabric_dependency": 864
+      "fabric_dependency": 864,
+      "source_product_inventory": [
+        {
+          "product": "Titan Connect",
+          "archive": "Titan Connect Master v0.10.7.zip",
+          "sha256": "c88c46822d6f8371101e626b9f6772b013b7b1a440b4ddeabc1e1033cf3cd238",
+          "files": 288,
+          "test_files": 24,
+          "migrations": 8,
+          "views": 28
+        },
+        {
+          "product": "Titan Omnichannel",
+          "archive": "Titan Omnichannel Master v4.0.0-rc.4.zip",
+          "sha256": "37a7e38f2672fcf3d8733036a4064fa06b7a1f35fecc561db462c1a3aea98cf4",
+          "files": 391,
+          "test_directory_files": 27,
+          "views": 40,
+          "migrations": 47,
+          "file_id": "file_00000000174c81fa8388d06b7eb7ca89",
+          "location": "/MASTER Software/Masters/Operations/Titan Omnichannel"
+        }
+      ],
+      "selection_evidence": "A1 complete package archive inventory and manifest inspection; compare v0.10.8 lineage and existing native inbox/comms. No licence or execution verification."
     },
     {
       "id": "integration.decision-risk",
@@ -5820,6 +5989,225 @@
       ],
       "status": "PRODUCT_ASSESSMENT_REQUIRED",
       "acceptance": "Complete source/host assessment of pinned Decision and Interaction Engines and their current native integration. Reconcile existing consumers, contracts, tests, authority and production wiring; retain MVP release acceptance and independent verification. No duplicate engines.",
+      "release_gate": 473,
+      "fabric_dependency": 864
+    },
+    {
+      "id": "integration.field-assurance",
+      "name": "Titan AI Vision + Shield + Trust — field assurance suite",
+      "owning_issue": 800,
+      "capability_ids": [],
+      "scope": "Complete visual intelligence, inspection/compliance, work evidence and signoff subsystem. Three complementary original products; canonical workflow capture to inspection to findings, remediation/reinspection, review, signoff and completion. Full source inventory and feature mapping required, not selected helpers.",
+      "source_archives": [
+        "Titan AI Vision Master v1.12.6.zip",
+        "Titan Shield Master v1.0.0-rc.3.zip",
+        "Titan Trust Master v2.1.0.zip"
+      ],
+      "source_product_inventory": [
+        {
+          "product": "Titan AI Vision",
+          "archive": "Titan AI Vision Master v1.12.6.zip",
+          "sha256": "5b56e80f4b25a8450848b9a2e9b73d34264a45daeb24cc0156f6569e14a3127f",
+          "files": 134,
+          "test_files": 31,
+          "migrations": 9,
+          "views": 5
+        },
+        {
+          "product": "Titan Shield",
+          "archive": "Titan Shield Master v1.0.0-rc.3.zip",
+          "sha256": "630a139ee00751df858047993fd2f9b82bdae5436c2e29420302df59232d9bd8",
+          "files": 229,
+          "test_files": 51,
+          "migrations": 11,
+          "views": 2
+        },
+        {
+          "product": "Titan Trust",
+          "archive": "Titan Trust Master v2.1.0.zip",
+          "sha256": "7eb70047ec8874f0756c3c8883a415b01fc3e1aa1cf3e7c0d7d5c8bf317aeb74",
+          "files": 93,
+          "test_files": 3,
+          "migrations": 16,
+          "views": 30
+        }
+      ],
+      "existing_issue_refs": [
+        800,
+        788,
+        722
+      ],
+      "status": "PRODUCT_ASSESSMENT_REQUIRED",
+      "selection_evidence": "A1 archive inventory, independently computed hashes and manifest/readme inspection; no test execution, licence clearance or integration claim.",
+      "dependencies": "Existing Signal #921, Assurance #920, Risk #859, broker #855, native jobs #629/#722 and UI #788. Donor Signal >=1.0 and Command Bus >=1.0 requirements not met by observed historical versions; qualify adapters.",
+      "acceptance": "Complete original module inventory and dispositions; native/governed integration, canonical data, actual mounted field workflow and original/adapted tests, tenant isolation and independent review.",
+      "release_gate": 473,
+      "fabric_dependency": 864
+    },
+    {
+      "id": "integration.forge",
+      "name": "Titan Forge — workforce configuration and team builder",
+      "owning_issue": 958,
+      "capability_ids": [],
+      "scope": "Whole workforce build specification, role catalogue, composition, entitlements, provider selection, template generation, validation and governed release lifecycle. Explicitly disposition developer-oriented features to Nexus/Code.",
+      "source_archives": [
+        "Titan Forge Master v0.9.0-alpha.9.zip"
+      ],
+      "source_product_inventory": [
+        {
+          "product": "Titan Forge",
+          "archive": "Titan Forge Master v0.9.0-alpha.9.zip",
+          "sha256": "ec9371fbdc10f0eb6683101d34e11376259cc082e2fe32b0a84c8325e569609f",
+          "files": 187,
+          "test_directory_files": 41,
+          "disposition": "Whole product assessment; developer-specific generation may belong in Nexus/Code."
+        }
+      ],
+      "existing_issue_refs": [
+        958,
+        489,
+        733,
+        735,
+        864
+      ],
+      "status": "PRODUCT_ASSESSMENT_REQUIRED",
+      "selection_evidence": "A1 archive SHA256, complete path inventory, manifest/readme inspection and current host tree comparison; original test execution and rights unverified.",
+      "acceptance": "Whole source feature disposition, reuse original functional code and tests where feasible, actual production consumers and mounted workflows, canonical authority, tenant isolation, rollback, exact-head CI and independent review.",
+      "release_gate": 473,
+      "fabric_dependency": 864
+    },
+    {
+      "id": "integration.maps",
+      "name": "Titan Maps Intelligence — geographic and field intelligence",
+      "owning_issue": 959,
+      "capability_ids": [],
+      "scope": "Whole geographic intelligence product: territories, travel matrices, routes, geocoding, dispatch, fallback, consent-scoped tracking, offline spatial, provider quotas/health and controlled geographic discovery.",
+      "source_archives": [
+        "Titan Maps Intelligence Master v2.0.9.zip"
+      ],
+      "source_product_inventory": [
+        {
+          "product": "Titan Maps Intelligence",
+          "archive": "Titan Maps Intelligence Master v2.0.9.zip",
+          "sha256": "2f9ecdc86e1c6aee335c452da8ecaffdf38b6ce5d147e02c699a268e7bfebe6d",
+          "files": 584,
+          "php_files": 566,
+          "disposition": "Whole product assessment; canonical assignment, CRM, provider authority and privacy."
+        }
+      ],
+      "existing_issue_refs": [
+        959,
+        706,
+        772,
+        794,
+        928,
+        476
+      ],
+      "status": "PRODUCT_ASSESSMENT_REQUIRED",
+      "selection_evidence": "A1 archive SHA256, complete path inventory, manifest/readme inspection and current host tree comparison; original test execution and rights unverified.",
+      "acceptance": "Whole source feature disposition, reuse original functional code and tests where feasible, actual production consumers and mounted workflows, canonical authority, tenant isolation, rollback, exact-head CI and independent review.",
+      "release_gate": 473,
+      "fabric_dependency": 864
+    },
+    {
+      "id": "integration.service-commerce",
+      "name": "Conversational Service Commerce — complete native module",
+      "owning_issue": 795,
+      "capability_ids": [],
+      "scope": "Extend existing native service-commerce selection, quote, booking, deposits, payments, resources and fulfilment. Architecture donor only; recover full functional sources where needed; isolate retail.",
+      "source_archives": [
+        "Titan Commerce Master Step 37.zip",
+        "Titan Bookings Quotes Master v1.1.1.zip"
+      ],
+      "source_product_inventory": [
+        {
+          "product": "Titan Commerce",
+          "archive": "Titan Commerce Master Step 37.zip",
+          "sha256": "c4eb0e0a8eddc4659e8136fd1b0ad5d7826427fa3e4612ad0d4fffba3266f499",
+          "files": 32,
+          "disposition": "Architecture and contracts reference; service-commerce scope only; retail isolated."
+        },
+        {
+          "product": "Titan Bookings Quotes",
+          "archive": "Titan Bookings Quotes Master v1.1.1.zip",
+          "sha256": "ba3251684967132c1eb11e9ce1bffab4baa9440f16b148d1cf1f9c6b2ab43588",
+          "files": 252,
+          "test_directory_files": 94,
+          "views": 9,
+          "migrations": 22,
+          "file_id": "file_000000004d5881faa2df3db959a70bc5",
+          "location": "/MASTER Software/Masters/Operations/Titan Bookings Quotes"
+        }
+      ],
+      "existing_issue_refs": [
+        795,
+        797,
+        356,
+        684,
+        927,
+        928
+      ],
+      "status": "PRODUCT_ASSESSMENT_REQUIRED",
+      "selection_evidence": "A1 archive SHA256, complete path inventory, manifest/readme inspection and current host tree comparison; original test execution and rights unverified.",
+      "acceptance": "Whole source feature disposition, reuse original functional code and tests where feasible, actual production consumers and mounted workflows, canonical authority, tenant isolation, rollback, exact-head CI and independent review.",
+      "release_gate": 473,
+      "fabric_dependency": 864
+    },
+    {
+      "id": "integration.reach",
+      "name": "Titan Reach — complete acquisition and marketing suite",
+      "owning_issue": 772,
+      "capability_ids": [],
+      "scope": "Campaigns, Flow and Pro whole-product assessment, preserve playbooks, automation execution, local presence, publishing, paid growth controls and service acquisition journeys. Canonical CRM, messaging, workforce and map owners; compare Reach Agent and Architect lineage before implementation.",
+      "source_archives": [
+        "Titan Reach Campaigns Master v4.55.5.zip",
+        "Titan Reach Flow Master v1.43.5.zip",
+        "Titan Reach Pro Master v5.59.8.zip"
+      ],
+      "source_product_inventory": [
+        {
+          "product": "Titan Reach Campaigns",
+          "archive": "Titan Reach Campaigns Master v4.55.5.zip",
+          "sha256": "7c3648696472cf6e45a518d9769b26b4a8f82b2ff6a93a407582fd2c34a07b0d",
+          "files": 141,
+          "test_directory_files": 45,
+          "views": 3,
+          "migrations": 1,
+          "file_id": "file_00000000972481faae46767afe8bdd1b",
+          "location": "/MASTER Software/Masters/Operations/Titan Reach Campaigns"
+        },
+        {
+          "product": "Titan Reach Flow",
+          "archive": "Titan Reach Flow Master v1.43.5.zip",
+          "sha256": "014c127fd6c3a5b93ac6160451674baefd1696d9f922d2c047c0cb9ec1cf2878",
+          "files": 192,
+          "test_directory_files": 43,
+          "views": 7,
+          "migrations": 12,
+          "file_id": "file_00000000a58c8230b7c42ad0246e22d4",
+          "location": "/MASTER Software/Masters/Operations/Titan Reach Flow"
+        },
+        {
+          "product": "Titan Reach Pro",
+          "archive": "Titan Reach Pro Master v5.59.8.zip",
+          "sha256": "1628f81f05ff6c356026ca40ded341a952bdc977fd5c212e49e741d6d1a2b2d3",
+          "files": 326,
+          "test_directory_files": 47,
+          "views": 41,
+          "migrations": 22,
+          "file_id": "file_000000007ee481fa9b50600b020437f0",
+          "location": "/MASTER Software/Masters/Operations/Titan Reach Pro"
+        }
+      ],
+      "existing_issue_refs": [
+        772,
+        801,
+        318,
+        959,
+        489
+      ],
+      "status": "PRODUCT_ASSESSMENT_REQUIRED",
+      "acceptance": "Inventory entire donor products and original tests; connect complete approved prospect-to-booking workflow, tenant scoped provider/consent/budget controls, UI, rollback and exact-head CI; no second scheduler, CRM or outreach authority.",
       "release_gate": 473,
       "fabric_dependency": 864
     }

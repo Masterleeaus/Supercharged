@@ -3,22 +3,25 @@
 // through withTenant, so the session carries the company and the row-level policy applies. The
 // company id is also filtered on explicitly.
 
-import { withTenant, type TenantPool } from '../../infrastructure/database/tenant-context.ts';
+import { withTenant, type TenantPool, type TenantQueryClient } from '../../infrastructure/database/tenant-context.ts';
 import type { SuppressionPersistence, SuppressionRows, SuppressionWrite, StoredSuppressionReason } from './suppression.ts';
 import type { Channel } from './consent.ts';
 
 export interface PostgresSuppressionOptions {
   /** The app pool. Each call takes its own connection through withTenant. */
   pool: TenantPool;
+  /** Internal composition only: use an already-pinned tenant transaction. */
+  run?: <T>(companyId: string, work: (client: TenantQueryClient) => Promise<T>) => Promise<T>;
 }
 
 export function createPostgresSuppressionPersistence(options: PostgresSuppressionOptions): SuppressionPersistence {
   const pool = options?.pool;
   if (!pool || typeof pool.connect !== 'function') throw new TypeError('pool_required');
 
+  const run = options.run ?? (<T>(companyId: string, work: (client: TenantQueryClient) => Promise<T>) => withTenant(pool, companyId, work));
   return {
     async load(companyId: string): Promise<SuppressionRows> {
-      return withTenant(pool, companyId, async (client) => {
+      return run(companyId, async (client) => {
         const suppressions = await client.query<{ channel: Channel; address: string; reason: StoredSuppressionReason }>(
           `SELECT channel, address, reason FROM comms_suppressions WHERE company_id = $1`,
           [companyId],
@@ -43,7 +46,7 @@ export function createPostgresSuppressionPersistence(options: PostgresSuppressio
     },
 
     async write(change: SuppressionWrite): Promise<void> {
-      await withTenant(pool, change.companyId, async (client) => {
+      await run(change.companyId, async (client) => {
         const { companyId, channel, address } = change;
         if (change.op === 'suppressed') {
           await client.query(

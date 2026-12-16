@@ -93,7 +93,7 @@ test('application startup, authenticated endpoint and invoice workspace use the 
  assert.match(handler,/withTenant\(pool,companyId,work\)/);
  assert.match(handler,/app\.get\('\/api\/desk\/clients\/:clientId\/jobs\/:jobId\/care-assessment',\s*authenticateToken/);
  assert.match(handler,/Cache-Control','no-store/);
- assert.match(ui,/<CustomerCareEvidence invoice=\{i\} actorId=\{actorId\}/);
+ assert.match(ui,/<CustomerCareEvidence key=\{`\$\{i\.companyId\}:\$\{actorId\}:\$\{i\.clientId\}:\$\{i\.workOrderId\}`\} invoice=\{i\} actorId=\{actorId\}/);
  assert.match(ui,/expectedCompanyId:i\.companyId,expectedActorId:actorId/);
  assert.match(ui,/data\.jobId!==i\.workOrderId/);
  assert.match(ui,/data\.review\?\.sendAuthorized!==false/);

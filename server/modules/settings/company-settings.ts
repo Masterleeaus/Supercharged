@@ -56,6 +56,8 @@ export interface CreateCompanySettingsStoreOptions {
   now?: () => Date;
   /** Postgres adapter: the app pool. Queries run through withTenant. */
   pool?: TenantPool;
+  /** Internal composition only: use an already-pinned tenant transaction. */
+  run?: <T>(companyId: string, work: (client: TenantQueryClient) => Promise<T>) => Promise<T>;
   /** Explicit in-memory test adapter. Never for production code. */
   memoryForTests?: boolean;
 }
@@ -148,7 +150,7 @@ function buildPostgresStore(options: CreateCompanySettingsStoreOptions & { pool:
 
   // withTenant validates the UUID before it takes a connection, so an invalid id never reaches Postgres.
   const inTenant = <T>(companyId: string, fn: (client: TenantQueryClient) => Promise<T>): Promise<T> =>
-    withTenant(pool, assertCompanyId(companyId), fn);
+    options.run ? options.run(assertCompanyId(companyId), fn) : withTenant(pool, assertCompanyId(companyId), fn);
 
   return {
     async setQuietHours(companyId, input) {

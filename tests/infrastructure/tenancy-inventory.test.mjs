@@ -122,14 +122,14 @@ function tablesMatching(pattern) {
   return [...liveSql.matchAll(pattern)].map((m) => m[1]);
 }
 
-test('schema.ts declares 136 tables, all unique', () => {
-  assert.equal(schemaTables.length, 136);
-  assert.equal(new Set(schemaTables).size, 136);
+test('schema.ts declares 138 tables, all unique', () => {
+  assert.equal(schemaTables.length, 138);
+  assert.equal(new Set(schemaTables).size, 138);
 });
 
 test('inventory has exactly one row per schema table, with a valid class', () => {
   const names = rows.map((r) => r.table);
-  assert.equal(rows.length, 136, `expected 136 rows, got ${rows.length}`);
+  assert.equal(rows.length, 138, `expected 138 rows, got ${rows.length}`);
   assert.equal(new Set(names).size, names.length, 'duplicate table row');
   assert.deepEqual([...names].sort(), [...schemaTables].sort(), 'inventory and schema.ts differ');
   for (const r of rows) {
@@ -137,10 +137,10 @@ test('inventory has exactly one row per schema table, with a valid class', () =>
   }
 });
 
-test('row numbers run 1..136 in schema order', () => {
+test('row numbers run 1..138 in schema order', () => {
   assert.deepEqual(
     rows.map((r) => r.n),
-    Array.from({ length: 136 }, (_, i) => i + 1),
+    Array.from({ length: 138 }, (_, i) => i + 1),
   );
   assert.deepEqual(rows.map((r) => r.table), schemaTables);
 });
@@ -161,8 +161,8 @@ test('the counts section matches the rows', () => {
   assert.match(inventory, new RegExp(`- global: ${count('global')}\\n`));
   assert.match(inventory, new RegExp(`- ambiguous: ${count('ambiguous')}\\n`));
   assert.match(inventory, new RegExp(`- root: ${count('root')} \\(companies\\)\\n`));
-  assert.equal(count('tenant') + count('global') + count('ambiguous') + count('root'), 136);
-  assert.match(inventory, /- total: 136\n/);
+  assert.equal(count('tenant') + count('global') + count('ambiguous') + count('root'), 138);
+  assert.match(inventory, /- total: 138\n/);
 });
 
 test('draft adds company_id to exactly the tenant tables, all in STEP A', () => {

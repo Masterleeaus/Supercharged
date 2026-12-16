@@ -69,6 +69,32 @@ test('PostgreSQL approvals: company B cannot read, list, decide or claim company
   }
 });
 
+test('PostgreSQL approvals: the view shows the asking Agent Team only from the stored context', { skip: !enabled }, async () => {
+  const f = await fixture();
+  try {
+    const team = await f.service.gateAction({
+      companyId: A, requestedBy: 'user-a', agentId: 'agent-a', action: 'invoices.send',
+      params: { amountCents: 50000 }, context: { teamId: 'finance-admin' }, ttlMs: TTL,
+    });
+    assert.equal(team.approval.teamId, 'finance-admin');
+    assert.equal((await f.service.getApproval(A, team.approval.id)).teamId, 'finance-admin');
+
+    const plain = await f.service.gateAction({
+      companyId: A, requestedBy: 'user-a', agentId: 'agent-a', action: 'send_invoice',
+      params: { teamId: 'finance-admin' }, ttlMs: TTL,
+    });
+    assert.equal((await f.service.getApproval(A, plain.approval.id)).teamId, null, 'a teamId in params is not a team request');
+
+    const odd = await f.service.gateAction({
+      companyId: A, requestedBy: 'user-a', agentId: 'agent-a', action: 'send_invoice',
+      params: {}, context: { teamId: 'x'.repeat(65) }, ttlMs: TTL,
+    });
+    assert.equal((await f.service.getApproval(A, odd.approval.id)).teamId, null);
+  } finally {
+    await f.close();
+  }
+});
+
 test('PostgreSQL approvals: company B cannot read, edit or delete company A rules', { skip: !enabled }, async () => {
   const f = await fixture();
   try {
