@@ -19,13 +19,16 @@ export function registerAssistantReadRoutes(app: Express, deps: { authenticate: 
     if (answer.kind === 'unavailable') return res.status(503).json({ error: 'Assistant read unavailable' });
     // Keep verified business reads deterministic. Only explicitly requested text drafting may
     // use a model, and no business records or tool outputs are sent to that provider.
-    if (answer.kind === 'unsupported' && /^(draft|rewrite|summari[sz]e)\s+\S/i.test(text.trim())) {
+    const teamRequest = /^(sales|operations|finance administration) team:\s*((?:draft|rewrite|summari[sz]e)\s+\S.*)$/i.exec(text.trim());
+    if (answer.kind === 'unsupported' && (teamRequest || /^(draft|rewrite|summari[sz]e)\s+\S/i.test(text.trim()))) {
       const runtime = getActiveWorkforceRuntime();
       if (!runtime) return res.status(503).json({ error: 'Assistant drafting unavailable' });
-      const result = await runtime.draftForActor(companyId,req.userId,{
-        system:'You are a service-business writing assistant. Produce a draft from the supplied text only. Do not claim access to business records, invent facts, or imply any action was performed. Return plain text; ask for missing details where necessary.',
-        prompt:text.trim(),maxOutputTokens:256,
-      });
+      const teamId = teamRequest?.[1].toLowerCase().replace('finance administration','finance-admin');
+      const input = {
+        system:'You are a service-business writing assistant. Produce a draft from the supplied text only. Do not claim access to business records, invent facts, or imply any action was performed. Return plain text; ask for missing details where necessary.' + (teamId ? ' Write for the '+teamId+' team. Do not authorize commitments, financial transactions or customer contact.' : ''),
+        prompt:teamRequest ? teamRequest[2] : text.trim(),maxOutputTokens:256,
+      };
+      const result = teamId ? await runtime.draftForTeam(companyId,req.userId,teamId,input) : await runtime.draftForActor(companyId,req.userId,input);
       if (result.ok === false) return res.status(result.reason === 'model_authorization_denied' ? 403 : 503).json({ error:'Assistant drafting unavailable' });
       const draft = result.detail?.draft;
       if (typeof draft !== 'string' || !draft.trim()) return res.status(503).json({ error:'Assistant drafting unavailable' });

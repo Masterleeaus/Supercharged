@@ -57,6 +57,7 @@ function fixture(overrides={}){
   pool,policy:{model:'approved',inputMicrosPerMillion:1000000,outputMicrosPerMillion:1000000,maxRunTokens:500,maxRunMicros:500,maxCompanyDayTokens:10000,maxCompanyDayMicros:10000},
   authorize:async(co,id,call)=>co===A&&id===call&&allowed,
   authorizeActor:async(co,actor)=>co===A&&actor==='member-a'&&allowed,
+  resolveTeamAgent:async(co,actor,team,role)=>co===A&&actor==='member-a'&&allowed&&team==='sales'&&role==='sales-team-lead'?'agent-sales':null,
   redact:(co,value)=>{assert.equal(co,A);return value.replaceAll('secret','[redacted]');},
   async fetch(url,options){
    calls++;
@@ -176,4 +177,26 @@ test('reactive actor revocation after dispatch suppresses the draft and keeps it
  const next=await f.runtime.draftForActor(A,'member-a',draft);
  assert.equal(next.reason,'model_authorization_denied');
  assert.equal(f.calls(),1);
+});
+
+test('team draft binds current coordinator and refuses unstaffed, foreign and post-MVP teams',async()=>{
+ const f=fixture({companyScope:undefined,actorMode:true,controls:{state:()=>createControlState()},catalogue:new Map([['sales-team-lead',{id:'sales-team-lead'}],['operations-team-lead',{id:'operations-team-lead'}]])});
+ for (const [co,actor,team] of [[B,'member-a','sales'],[A,'wrong-member','sales'],[A,'member-a','operations'],[A,'member-a','growth'],[A,'member-a',undefined]]) assert.equal((await f.runtime.draftForTeam(co,actor,team,draft)).ok,false);
+ assert.equal(f.calls(),0);
+ const answer=await f.runtime.draftForTeam(A,'member-a','sales',draft);
+ assert.equal(answer.ok,true);
+ assert.equal(answer.run.team.id,'sales');
+ assert.equal(answer.run.budget.maxToolCalls,0);
+ const created=(await f.store.listAudit(A,answer.run.id)).find(e=>e.kind==='run.created');
+ assert.equal(created.data.modelRequestedAgent,'agent-sales');
+ assert.equal(f.calls(),1);
+});
+test('team authorization revoked during model dispatch suppresses delivery but retains priced receipt',async()=>{
+ const f=fixture({companyScope:undefined,actorMode:true,controls:{state:()=>createControlState()},catalogue:new Map([['sales-team-lead',{id:'sales-team-lead'}]])});
+ f.revoke();
+ const result=await f.runtime.draftForTeam(A,'member-a','sales',draft);
+ assert.equal(result.ok,false);
+ assert.equal(result.detail,undefined);
+ assert.equal(f.calls(),1);
+ assert.equal([...f.rows.values()][0].outcome,'success');
 });

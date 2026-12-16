@@ -73,6 +73,7 @@ function ReadComposer({ companyId, actorId, administrator }: { companyId: string
     <div>
       <h2 className="text-lg font-semibold">Assistant</h2>
       <p className="text-sm text-muted-foreground">Ask for verified business counts or explicitly request a draft, rewrite or summary of text you supply. Paid-plan drafting uses an AI provider; do not include private customer details. No changes are made to your records.</p>
+      {administrator && <p className="text-sm text-muted-foreground">With an active team coordinator, request a text draft using “Sales team: draft …”, “Operations team: draft …” or “Finance Administration team: draft …”. No team actions are performed.</p>}
     </div>
     <div className="flex flex-wrap gap-2">
       {examples.map(question => <Button key={question} type="button" size="sm" variant="outline" disabled={busy || !valid} onClick={() => { setText(question); setResult(null); setError(""); }}>{question}</Button>)}
