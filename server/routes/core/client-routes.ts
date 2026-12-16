@@ -7,6 +7,7 @@ import { withTenant } from "../../infrastructure/database/tenant-context";
 import { recordCustomerMutation } from "./customer-audit";
 import { logger } from "../../utils/logger";
 import { customerAccess } from "./customer-access";
+import { readRebookingOpportunities } from "../../modules/business/rebooking-opportunity.mjs";
 
 const clientInput = z.object({
   name: z.string().trim().min(1).max(200),
@@ -152,6 +153,31 @@ export function registerClientRoutes(app: Express): void {
     }
   });
 
+  // Customer retention is a read-only manager workflow on the native CRM directory.
+  app.get("/api/desk/clients/:clientId/rebooking-opportunities", authenticateToken, requireManager, async (req: AuthRequest, res: Response) => {
+    res.setHeader("Cache-Control", "no-store");
+    if (process.env.CUSTOMER_LIFECYCLE_ENABLED !== "true") return res.status(404).json({ error: "Rebooking is not enabled" });
+    const companyId = companyIdFor(req, res);
+    if (!companyId) return;
+    const clientId = idParam(req.params.clientId, "client id", res);
+    if (!clientId) return;
+    const query = z.object({ inactiveDays: z.string().regex(/^[1-9][0-9]{0,3}$/).transform(Number).refine(v => v <= 3650) }).strict().safeParse(req.query);
+    if (!query.success) return res.status(400).json({ error: "Choose a service interval of 1 to 3650 days" });
+    try {
+      const result = await withTenant(pool, companyId, async (db) => {
+        const role = (await db.query<{ role: string }>("SELECT public.business_actor_role($1,$2) AS role", [companyId, req.userId])).rows[0]?.role;
+        if (role !== "owner" && role !== "admin") return { denied: true as const };
+        return { denied: false as const, data: await readRebookingOpportunities(db, companyId, clientId, query.data.inactiveDays) };
+      });
+      if (result.denied) return res.status(403).json({ error: "Business administrator required" });
+      if (!result.data) return res.status(404).json({ error: "Client not found" });
+      return res.json({ data: result.data });
+    } catch (error) {
+      logger.error("[Desk Clients] Rebooking assessment failed", { name: error instanceof Error ? error.name : "Error" });
+      return res.status(503).json({ error: "Rebooking assessment unavailable" });
+    }
+  });
+
   app.post("/api/desk/clients", authenticateToken, requireMember, async (req: AuthRequest, res: Response) => {
     const companyId = companyIdFor(req, res);
     if (!companyId) return;
@@ -197,7 +223,7 @@ export function registerClientRoutes(app: Express): void {
              ORDER BY updated_at DESC, id DESC`,
           [clientId, companyId],
         );
-        return { ...found.rows[0], properties: properties.rows };
+        return { ...found.rows[0], properties: properties.rows, ...(process.env.CUSTOMER_LIFECYCLE_ENABLED === "true" ? { rebookingEnabled: true } : {}) };
       });
       if (!data) return res.status(404).json({ error: "Client not found" });
       res.json({ data });

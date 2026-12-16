@@ -2,6 +2,7 @@
 // child read/write, and let errors roll back the entire transaction.
 import {planVisitAssignment,planVisitTransition,planJobTransition} from './job-lifecycle.mjs';
 import {unchangedBusinessRow} from './business-mutation-result.mjs';
+import {draftCustomerCompletionSummary} from './job-completion-summary.mjs';
 const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 function ids(...v){if(v.some(x=>typeof x!=='string'||!UUID.test(x)))throw TypeError('Invalid identity');}
 const vc='id,company_id AS "companyId",work_order_id AS "workOrderId",assigned_user_id AS "assignedUserId",status,scheduled_start AS "scheduledStart",scheduled_end AS "scheduledEnd",arrived_at AS "arrivedAt",completed_at AS "completedAt",tech_notes AS "techNotes"';
@@ -42,7 +43,11 @@ export async function changeJobVisit(c,co,j,v,next,completionNote=null){
  const job=await lockJob(c,co,j);if(!job)return null;
  const visit=await lockVisit(c,co,j,v);if(!visit)return null;
  const plan=planVisitTransition(co,job,visit,next,job.transactionTime);
- if(!plan)return unchangedBusinessRow(visit);
+ if(!plan){
+  // A same-state replay is a no-op only if explicitly submitted evidence agrees.
+  if(completionNote!==null&&completionNote.trim()!==visit.techNotes)throw Error('Completion evidence replay conflict');
+  return unchangedBusinessRow(visit);
+ }
  return returned(await c.query('UPDATE visits SET status=$4,arrived_at=$5,completed_at=$6,tech_notes=$7,updated_at=now() WHERE company_id=$1 AND work_order_id=$2 AND id=$3 RETURNING '+vc,[co,j,v,plan.status,plan.arrivedAt??visit.arrivedAt,plan.completedAt??visit.completedAt,completionNote?.trim()??visit.techNotes]));
 }
 async function jobSnapshot(c,co,j,needsEvidence,pageOrder=false){
@@ -81,4 +86,26 @@ export async function changeWorkOrder(c,co,j,next){
  const plan=planJobTransition(co,job,next,job.transactionTime,snapshot);
  if(!plan){const {transactionTime,...row}=job;return unchangedBusinessRow(row);}
  return returned(await c.query('UPDATE work_orders SET status=$3,completed_at=$4,updated_at=now() WHERE company_id=$1 AND id=$2 RETURNING id,company_id AS "companyId",status,completed_at AS "completedAt"',[co,j,plan.status,plan.completedAt??job.completedAt]));
+}
+
+// Customer Management #801: same job/visit/evidence owner as the completion mutation.
+// No caller-provided completion flags, staff notes or signoff identities leave this read.
+export async function readCustomerJobCompletion(c,co,customer,j){
+ ids(co,customer,j);
+ const rows=(await c.query('SELECT id,company_id AS "companyId",client_id AS "clientId",status,completed_at AS "completedAt",now() AS "transactionTime" FROM work_orders WHERE company_id=$1 AND client_id=$2 AND id=$3 FOR UPDATE',[co,customer,j])).rows;
+ if(!rows.length)return null;
+ const job=rows[0];
+ if(rows.length!==1||job.companyId!==co||job.clientId!==customer||job.id!==j||!['draft','scheduled','in_progress','completed','cancelled'].includes(job.status)||!(job.transactionTime instanceof Date)||!Number.isFinite(job.transactionTime.getTime()))throw Error('Invalid customer job snapshot');
+ const base={companyId:co,clientId:customer,jobId:j,jobStatus:job.status,assessedAt:job.transactionTime.toISOString()};
+ if(job.status!=='completed')return Object.freeze({...base,completion:'not_completed',summary:null});
+ if(!(job.completedAt instanceof Date)||!Number.isFinite(job.completedAt.getTime())||job.completedAt>job.transactionTime)return Object.freeze({...base,completion:'unverified',summary:null});
+ const snapshot=await jobSnapshot(c,co,j,true);
+ try{
+  const draft=draftCustomerCompletionSummary(co,job,snapshot);
+  return Object.freeze({...base,completion:'verified',summary:draft});
+ }catch(error){
+  // Historical completion rows can lack required evidence. Never manufacture a customer claim.
+  if(!['Finish all visits and complete at least one','Completion evidence required','Required completion criteria outstanding','Invalid visit completion time'].includes(error?.message))throw error;
+  return Object.freeze({...base,completion:'unverified',summary:null});
+ }
 }

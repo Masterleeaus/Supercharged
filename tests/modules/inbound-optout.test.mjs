@@ -107,7 +107,7 @@ const LATER = '2026-11-03T13:00:00Z';
 const JAN = '2026-01-01T00:00:00Z';
 
 const withConsents = (consents) => ({ handles: { phone: '+61400000000', email: 'ada@example.com' }, consents });
-const allowed = (contact, channel) => checkConsent({ channel, contact, now: NOON }).allowed;
+const allowed = (contact, channel, now = NOON) => checkConsent({ channel, contact, now }).allowed;
 
 test('inbound STOP on SMS gives an sms opt_out from the contact, and only SMS is refused', () => {
   const contact = withConsents([
@@ -134,7 +134,8 @@ test('inbound START after an SMS STOP reinstates SMS only when it is later and f
 
   const start = consentEventForInboundKeyword({ channel: 'sms', body: ' Yes ', contact, at: LATER });
   assert.deepEqual(start, { channel: 'sms', action: 'opt_in', at: LATER, source: 'contact' });
-  assert.equal(allowed(withConsents([...contact.consents, start]), 'sms'), true);
+  assert.equal(allowed(withConsents([...contact.consents, start]), 'sms'), false, 'START is still future evidence at noon');
+  assert.equal(allowed(withConsents([...contact.consents, start]), 'sms', LATER), true);
 
   const sameTime = consentEventForInboundKeyword({ channel: 'sms', body: 'START', contact, at: NOON });
   assert.equal(allowed(withConsents([...contact.consents, sameTime]), 'sms'), false);

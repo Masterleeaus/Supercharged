@@ -6,7 +6,7 @@ const MAX=2147483647;
 const FIELDS=new Set(['clientId','propertyId','serviceId','durationMinutes','taxRateBps','creationKey','notes','expiresAt']);
 const id=v=>typeof v==='string'&&UUID.test(v);
 const whole=(v,min,max)=>Number.isSafeInteger(v)&&v>=min&&v<=max;
-export const quoteProjection='id,company_id AS "companyId",client_id AS "clientId",property_id AS "propertyId",work_order_id AS "workOrderId",status,currency,subtotal_cents AS "subtotalCents",tax_cents AS "taxCents",total_cents AS "totalCents",sent_at AS "sentAt",expires_at AS "expiresAt",notes,service_id AS "serviceId",service_version AS "serviceVersion",service_name AS "serviceName",pricing_mode AS "pricingMode",rate_cents AS "rateCents",duration_minutes AS "durationMinutes",tax_rate_bps AS "taxRateBps"';
+export const quoteProjection='id,company_id AS "companyId",client_id AS "clientId",property_id AS "propertyId",work_order_id AS "workOrderId",status,currency,subtotal_cents AS "subtotalCents",tax_cents AS "taxCents",total_cents AS "totalCents",sent_at AS "sentAt",expires_at AS "expiresAt",notes,service_id AS "serviceId",service_version AS "serviceVersion",service_name AS "serviceName",pricing_mode AS "pricingMode",rate_cents AS "rateCents",duration_minutes AS "durationMinutes",tax_rate_bps AS "taxRateBps",to_jsonb(estimates)->\'multiline_snapshot\' AS "multilineSnapshot"';
 function normalized(input){
  if(!input||typeof input!=='object'||Array.isArray(input)||Object.keys(input).some(k=>!FIELDS.has(k)))throw TypeError('Invalid quote request');
  const {clientId,propertyId=null,serviceId,durationMinutes,taxRateBps,creationKey,notes=null,expiresAt=null}=input;

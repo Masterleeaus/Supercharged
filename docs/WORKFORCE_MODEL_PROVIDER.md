@@ -9,6 +9,20 @@ This is a transport foundation, not a mounted AI feature. Assistant, Smart Tasks
 - WORKFORCE_OPENAI_MODEL: explicit approved Chat Completions model identifier; no default.
 - WORKFORCE_MODEL_TIMEOUT_MS: 100–30000, default 10000.
 
+### Approved price and spend caps
+
+Read by `server/workforce/runtime/model-policy-env.ts` for the priced budget (`model-budget.mjs`). All six are required when the model is enabled. Each must be a plain positive whole number with no default; anything missing or malformed keeps the model off. Prices and spend are in millionths of a dollar (micros).
+
+- WORKFORCE_MODEL_INPUT_MICROS_PER_MILLION: price of one million input tokens for the configured model.
+- WORKFORCE_MODEL_OUTPUT_MICROS_PER_MILLION: price of one million output tokens.
+- WORKFORCE_MODEL_MAX_RUN_TOKENS and WORKFORCE_MODEL_MAX_RUN_MICROS: the most one run may use and spend.
+- WORKFORCE_MODEL_MAX_COMPANY_DAY_TOKENS and WORKFORCE_MODEL_MAX_COMPANY_DAY_MICROS: the most one business may use and spend in a day. A run cap above the daily cap is refused.
+
+Example: a model priced at $0.15 per million input tokens and $0.60 per million output tokens uses 150000 and 600000. A $2 daily cap per business is 2000000.
+
+Reading these settings grants no entitlement and starts nothing. Which businesses may use AI is an owner decision wired at startup separately.
+
+
 Fixed HTTPS endpoint, no redirects, no tool definitions, no raw provider error returned. The adapter sets store=false, which does not itself guarantee zero provider retention. Review provider data terms and tenant consent before staging.
 
 ## Integration contract
