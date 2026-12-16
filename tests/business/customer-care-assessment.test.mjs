@@ -1,5 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {businessHandler} from '../../server/modules/business/business-http.mjs';
 import {readCustomerCareAssessment} from '../../server/modules/business/customer-care-assessment.mjs';
 
 const co='11111111-1111-4111-8111-111111111111', customer='22222222-2222-4222-8222-222222222222', jobId='33333333-3333-4333-8333-333333333333', visitId='44444444-4444-4444-8444-444444444444', invoiceId='55555555-5555-4555-8555-555555555555';
@@ -79,4 +81,37 @@ test('foreign, duplicate and over-limit records fail closed; absent scoped job r
  for(const jobs of [[{...job,companyId:customer}],[{...job,clientId:co}],[job,job]])await assert.rejects(world({jobs}).run(),/Invalid customer job snapshot/);
  for(const invoices of [[{...invoice,clientId:co}],[{...invoice,companyId:customer}],[invoice,invoice]])await assert.rejects(world({invoices}).run(),/Invalid customer invoice snapshot/);
  await assert.rejects(world({invoices:Array(101).fill(invoice)}).run(),/Customer invoice evidence unavailable/);
+});
+
+test('application startup, authenticated endpoint and invoice workspace use the same care contract',()=>{
+ const root=new URL('../../',import.meta.url);
+ const routes=readFileSync(new URL('server/routes.ts',root),'utf8');
+ const handler=readFileSync(new URL('server/routes/core/customer-care-routes.ts',root),'utf8');
+ const ui=readFileSync(new URL('client/src/pages/BusinessInvoicesPage.tsx',root),'utf8');
+ assert.match(routes,/registerCustomerCareRoutes\(app\)/);
+ assert.match(handler,/businessHandler\(/);
+ assert.match(handler,/withTenant\(pool,companyId,work\)/);
+ assert.match(handler,/app\.get\('\/api\/desk\/clients\/:clientId\/jobs\/:jobId\/care-assessment',\s*authenticateToken/);
+ assert.match(handler,/Cache-Control','no-store/);
+ assert.match(ui,/<CustomerCareEvidence invoice=\{i\} actorId=\{actorId\}/);
+ assert.match(ui,/expectedCompanyId:i\.companyId,expectedActorId:actorId/);
+ assert.match(ui,/data\.jobId!==i\.workOrderId/);
+ assert.match(ui,/data\.review\?\.sendAuthorized!==false/);
+});
+test('existing business authorization boundary denies absent/foreign roles before assessment',async()=>{
+ let runs=0,tx=0;
+ const invoke=async(user,role)=>{
+  const handler=businessHandler({transact:async(scope,work)=>{tx++;assert.equal(scope,co);return work({query:async()=>({rows:[{role}]})});},parse:()=>({}),run:async()=>{runs++;return {sendAuthorized:false};}});
+  const response={code:0,body:null,status(code){this.code=code;return this;},json(body){this.body=body;return this;}};
+  await handler({user},response);
+  return response;
+ };
+ assert.equal((await invoke(undefined,'owner')).code,401);
+ assert.equal((await invoke({id:'actor',companyId:'bad'},'owner')).code,403);
+ assert.equal(tx,0);
+ assert.equal((await invoke({id:'actor',companyId:co},'member')).code,403);
+ assert.equal((await invoke({id:'actor',companyId:co},null)).code,403);
+ assert.equal(runs,0);
+ assert.equal((await invoke({id:'actor',companyId:co},'owner')).code,200);
+ assert.equal(runs,1);
 });
