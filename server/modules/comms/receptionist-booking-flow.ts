@@ -15,7 +15,7 @@
  *   outbox can retry it with the same idempotency key, subject to fresh consent and handoff checks.
  */
 import { decideCallFlow, type ReceptionistRuleDeps } from './telephony-call-flow.ts';
-import { automatedReplyAllowed } from './receptionist-rules.ts';
+import { automatedReplyAllowed, classifyCustomerEnquiry } from './receptionist-rules.ts';
 import type { PreSendBlockReason, PreSendDecision, PreSendGate } from './presend-gate.ts';
 import { processTelephonyEvent, type TelephonyAdapterDeps, type TelephonyRefusal } from './telephony-event-adapter.ts';
 import type { BookingAgent } from '../booking-agent/dispatcher.ts';
@@ -58,6 +58,7 @@ export type StopReason =
   | 'wrong_tenant'
   | 'disconnected'
   | 'not_qualified'
+  | 'intent_not_qualified'
   | 'slot_unavailable'
   | 'not_confirmed'
   | 'handed_off'
@@ -75,6 +76,8 @@ interface CallBody {
   serviceId: string;
   slotStartIso: string;
   customerConfirmed: boolean;
+  /** The provider's signed, explicit customer utterance; required for the v2 intent path. */
+  intentExcerpt: string | null;
   caller: { name: string; email: string; phone: string; timezone: string };
 }
 
@@ -90,6 +93,7 @@ function parseBody(raw: string): CallBody | null {
   const c = v.caller as Record<string, unknown> | undefined;
   const str = (x: unknown) => typeof x === 'string' && x.length > 0 && x.length <= 255;
   if (v.event !== 'booking_requested') return null;
+  if (Object.hasOwn(v, 'intentExcerpt') && (typeof v.intentExcerpt !== 'string' || v.intentExcerpt.length > 256 || !v.intentExcerpt.trim())) return null;
   if (![v.tenantId, v.callId, v.serviceId, v.slotStartIso].every(str)) return null;
   if (!c || typeof c !== 'object' || ![c.name, c.email, c.phone, c.timezone].every(str)) return null;
   return {
@@ -98,6 +102,7 @@ function parseBody(raw: string): CallBody | null {
     serviceId: v.serviceId as string,
     slotStartIso: v.slotStartIso as string,
     customerConfirmed: v.customerConfirmed === true,
+    intentExcerpt: typeof v.intentExcerpt === 'string' ? v.intentExcerpt : null,
     caller: { name: c.name as string, email: c.email as string, phone: c.phone as string, timezone: c.timezone as string },
   };
 }
@@ -130,6 +135,10 @@ export async function runReceptionistBooking(
     const body = parseBody(request.rawBody);
     if (!body) return stop('invalid_body');
     if (body.tenantId !== tenantId) return stop('wrong_tenant');
+    // Signed intent evidence cannot contradict the structured booking request. A v2 provider
+    // must supply that evidence; legacy confirmed structured calls remain compatible.
+    if ((deps.telephony.signatureVersion === 'v2' || body.intentExcerpt !== null) &&
+        classifyCustomerEnquiry(body.intentExcerpt) !== 'book') return stop('intent_not_qualified');
 
     let mode: DeskMode;
     try {
