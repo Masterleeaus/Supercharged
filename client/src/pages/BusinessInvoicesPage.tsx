@@ -39,8 +39,8 @@ function CustomerCareEvidence({ invoice:i, actorId, busy }: { invoice:Invoice; a
     queryKey:["customer-care-evidence",i.companyId,actorId,i.clientId,i.workOrderId,i.id,i.status,i.paidCents],
     enabled:false,retry:false,gcTime:0,
     queryFn:async()=>{
-      const job=customerPath(i.workOrderId).split("/").pop();
-      const url=customerPath(i.clientId)+"/jobs/"+job+"/care-assessment";
+      if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(i.workOrderId))throw new Error("Invalid job reference.");
+      const url=customerPath(i.clientId)+"/jobs/"+encodeURIComponent(i.workOrderId)+"/care-assessment";
       const response=await apiRequest("GET",url,undefined,{expectedCompanyId:i.companyId,expectedActorId:actorId});
       const {data}=await response.json() as {data:CareEvidence};
       checkedWorkspaceAuthorization(AuthStorage.getAuthHeader(),i.companyId,actorId);
