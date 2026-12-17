@@ -22,3 +22,8 @@ test('model drafts remain clearly distinct from verified counts and reject malfo
   assert.deepEqual(parseAssistantRead({data:{kind:'draft',text:'Please confirm your booking.'}}),{kind:'draft',text:'Please confirm your booking.'});
   for(const data of [{kind:'draft',text:''},{kind:'draft',text:' '},{kind:'draft',text:42},{kind:'draft',text:'x'.repeat(16385)},{kind:'draft',text:'x',source:'clients'}]) assert.throws(()=>parseAssistantRead({data}),/unavailable/);
 });
+
+test('pasted multiline drafting text keeps its internal newlines',()=>{
+  const text = 'Sales team: draft a short follow-up.\nMention Friday.';
+  assert.deepEqual(assistantQuestion(' ' + text + ' '), { text });
+});

@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { answerCustomerRead, customerCountDefinition, readCustomerCount, CUSTOMER_COUNT_TOOL } from '../../server/intelligence/assistant-customer-read.ts';
 import { createToolRegistry } from '../../server/workforce/runtime/tool-registry.ts';
 import express from 'express';
+import { setActiveWorkforceRuntime } from '../../server/workforce/runtime/compose.ts';
 import { registerAssistantReadRoutes } from '../../server/routes/core/assistant-read-routes.ts';
 
 const A = '00000000-0000-4000-8000-000000000001', B = '00000000-0000-4000-8000-000000000002';
@@ -88,4 +89,46 @@ test('mounted route checks authentication, membership and strict body before rea
     assert.equal((await ok.json()).data.count, 3);
     assert.deepEqual(reads, [A]);
   } finally { await new Promise((resolve, reject) => server.close(err => err ? reject(err) : resolve())); }
+});
+
+test('mounted Assistant preserves multiline text for explicit team drafts only', async () => {
+  const { registry, reads } = setup();
+  const requests = [];
+  setActiveWorkforceRuntime({
+    draftForActor() { assert.fail('Team text must never use reactive fallback'); },
+    async draftForTeam(company, actor, team, input) {
+      requests.push({ company, actor, team, prompt: input.prompt, maxTokens: input.maxOutputTokens });
+      if (team !== 'sales') return { ok: false, reason: 'model_authorization_denied' };
+      return { ok: true, detail: { draft: 'Thanks. Friday works.' } };
+    },
+  });
+  const app = express(); app.use(express.json());
+  registerAssistantReadRoutes(app, {
+    registry,
+    authenticate(req, _res, next) {
+      req.userId = context.actorId; req.user = { id: context.actorId, companyId: A }; next();
+    },
+    requireMember(_req, _res, next) { next(); },
+  });
+  const server = app.listen(0, '127.0.0.1');
+  await new Promise(resolve => server.once('listening', resolve));
+  try {
+    const url = 'http://127.0.0.1:' + server.address().port + '/api/desk/assistant/read';
+    const send = text => fetch(url, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ text }) });
+    const prompt = 'draft a short follow-up.\nMention Friday.';
+    const draft = await send('Sales team: ' + prompt);
+    assert.equal(draft.status, 200);
+    assert.deepEqual((await draft.json()).data, { kind: 'draft', text: 'Thanks. Friday works.' });
+    assert.deepEqual(requests, [{ company: A, actor: context.actorId, team: 'sales', prompt, maxTokens: 256 }]);
+    assert.equal((await send('Operations team: ' + prompt)).status, 403);
+    assert.equal(requests[1]?.team, 'operations');
+    assert.equal((await send('Sales team: ' + 'a'.repeat(257))).status, 400);
+    assert.equal((await (await send('Sales team: draft')).json()).data.kind, 'unsupported');
+    assert.equal((await (await send('customer count')).json()).data.count, 3);
+    assert.equal(requests.length, 2);
+    assert.deepEqual(reads, [A]);
+  } finally {
+    setActiveWorkforceRuntime(null);
+    await new Promise((resolve, reject) => server.close(err => err ? reject(err) : resolve()));
+  }
 });

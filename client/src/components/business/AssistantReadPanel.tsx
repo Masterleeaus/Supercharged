@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { apiRequest } from "@/lib/queryClient";
 import { AuthStorage } from "@/lib/auth-storage";
@@ -81,7 +81,7 @@ function ReadComposer({ companyId, actorId, administrator }: { companyId: string
     <form onSubmit={submit} className="space-y-2">
       <Label htmlFor="assistant-read-question">Ask your business</Label>
       <div className="flex flex-col gap-2 sm:flex-row">
-        <Input id="assistant-read-question" value={text} onChange={event => { setText(event.target.value); setResult(null); setError(""); }} maxLength={256} required disabled={busy || !valid} placeholder="How many customers do I have?" />
+        <Textarea id="assistant-read-question" rows={2} value={text} onChange={event => { setText(event.target.value); setResult(null); setError(""); }} maxLength={256} required disabled={busy || !valid} placeholder="How many customers do I have?" />
         <Button type="submit" disabled={busy || !valid || !text.trim()}>{busy ? "Checking…" : "Ask"}</Button>
       </div>
     </form>
