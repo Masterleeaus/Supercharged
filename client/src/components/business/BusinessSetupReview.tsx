@@ -7,10 +7,11 @@ import { checkedWorkspaceAuthorization } from "@/lib/workspace-company-request";
 import { staffSearchPath, eligibleStaff } from "@/lib/business-job-form";
 import { OVERDUE_TASK_PATH, checkedOverdueTask } from "@/lib/overdue-task-settings";
 import { setupStaffState, setupAutomationStatus, setupBookingsPath, setupAutomationPath, setupTeamPath } from "@/lib/business-setup-review";
+import { BusinessSetupProgress } from "./BusinessSetupProgress";
 
 export function BusinessSetupReview({companyId,actorId}:{companyId:string;actorId:string}){
  const scope={expectedCompanyId:companyId,expectedActorId:actorId};
- function verify(){checkedWorkspaceAuthorization(AuthStorage.getAuthHeader(),companyId,actorId);}
+ function verify(){checkedWorkspaceAuthorization(AuthStorage.getAuthHeader(),companyId,actorId);if(AuthStorage.isSessionTimedOut())throw Error("Session expired.");}
  async function read(path:string):Promise<unknown>{
    verify();const data:unknown=await (await apiRequest("GET",path,undefined,scope)).json();verify();return data;
  }
@@ -19,10 +20,11 @@ export function BusinessSetupReview({companyId,actorId}:{companyId:string;actorI
  },retry:false,staleTime:0,refetchOnMount:"always",refetchOnWindowFocus:true});
  const automation=useQuery({queryKey:["overdue-task-settings",companyId,actorId],queryFn:async()=>checkedOverdueTask(await read(OVERDUE_TASK_PATH),companyId),retry:false,staleTime:0,refetchOnMount:"always",refetchOnWindowFocus:true});
  try{verify();}catch{return <p role="alert">Your company or user session changed. Reload before continuing.</p>;}
- const staffing=staff.isSuccess&&staff.isFetchedAfterMount?setupStaffState(staff.data,companyId,actorId):null;
- const task=automation.isSuccess&&automation.isFetchedAfterMount?setupAutomationStatus(automation.data):null;
+ const staffing=staff.isSuccess&&staff.isFetchedAfterMount&&!staff.isFetching?setupStaffState(staff.data,companyId,actorId):null;
+ const task=automation.isSuccess&&automation.isFetchedAfterMount&&!automation.isFetching?setupAutomationStatus(automation.data):null;
  return <Card className="space-y-4 p-4 md:p-6" data-testid="business-setup-review">
-   <div><h2 className="font-semibold">First business setup · 3 of 3</h2><p className="text-sm text-muted-foreground">Your services and calendar are saved. Review staffing and the available internal automation, or continue to bookings. Neither invitations nor automations are enabled here.</p></div>
+   <div><h2 className="text-lg font-semibold">Review your setup · 3 of 3 (optional)</h2><p className="text-sm text-muted-foreground">Your services and calendar are saved. Check staffing and the recommended internal automation, or skip this review and continue to bookings. No invitations or automations are enabled here.</p></div>
+   <BusinessSetupProgress serviceReady={true} calendarReady={true}/>
    <div className="grid gap-3 md:grid-cols-2">
      <div className="space-y-2 rounded border p-3">
        <h3 className="font-medium">Staffing</h3>
@@ -38,7 +40,7 @@ export function BusinessSetupReview({companyId,actorId}:{companyId:string;actorI
        <a className="block text-sm font-medium underline" href={setupAutomationPath}>Review Smart Task settings (optional)</a>
      </div>
    </div>
-   <div className="flex flex-wrap items-center gap-3"><Button asChild><a href={setupBookingsPath}>Continue to bookings</a></Button><a className="text-sm underline" href="/app">Return to dashboard</a></div>
+   <div className="flex flex-wrap items-center gap-3"><Button asChild><a href={setupBookingsPath}>Open bookings</a></Button><a className="text-sm underline" href="/app">Return to dashboard</a></div>
    <p className="text-xs text-muted-foreground">Booking availability and prices must still be verified. No customer, booking, external consent or AI team has been created by this review.</p>
  </Card>;
 }
