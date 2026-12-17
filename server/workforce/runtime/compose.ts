@@ -31,6 +31,8 @@ import { createRunEngine, type RunEngine, type RunRecord, type RunResult } from 
 import { createTenantModelProvider } from './tenant-model-provider.ts';
 import type { ModelDraftConfig } from './model-draft-config.ts';
 import { readModelPolicy } from './model-policy-env.ts';
+import { FUNCTIONAL_TEAMS } from '../capabilities/teams/index.ts';
+import { MVP_TEAM_IDS } from '../capabilities/mvp-teams.ts';
 import type { ModelFailure, ModelProvider, ModelResult } from './model-provider.ts';
 import { createTelemetry, withRunTelemetry, type Telemetry } from '../../infrastructure/telemetry/index.ts';
 import { createToolRegistry, type ApprovalGate, type Redactor, type ToolRegistry } from './tool-registry.ts';
@@ -133,6 +135,8 @@ export interface WorkforceRuntime {
   model: Readonly<Pick<ModelProvider, 'version' | 'model'>> | null;
   /** Trusted server caller only: creates its own persisted run, never accepts a client run id or team. */
   draftForActor(companyId: unknown, actorId: string, input: ModelDraftInput): Promise<ModelRunResult>;
+  /** Explicit text-only request; current native owner/admin and persisted active coordinator required. */
+  draftForTeam(companyId: unknown, actorId: string, teamId: string, input: ModelDraftInput): Promise<ModelRunResult>;
 }
 
 const REQUIRED_STORE_METHODS = ['insertRun', 'updateRun', 'getRun', 'listRuns', 'appendAudit', 'listAudit'] as const;
@@ -274,7 +278,7 @@ export function composeWorkforceRuntime(deps: WorkforceRuntimeDeps): WorkforceRu
       return result;
     };
 
-  async function startDraft(companyId: unknown, runId: string, input?: ModelDraftInput, actorId?: string): Promise<ModelRunResult> {
+  async function startDraft(companyId: unknown, runId: string, input?: ModelDraftInput, actorId?: string, agentId?: string): Promise<ModelRunResult> {
     if (!modelConfig || (actorId === undefined ? !configuredModel || scoped === null : !actorDraftConfigured)) return { ok: false, reason: 'model_not_configured', run: null };
     const company = tryCompanyId(companyId);
     if (company === null || (scoped !== null && company !== scoped) || typeof runId !== 'string' ||
@@ -302,6 +306,11 @@ export function composeWorkforceRuntime(deps: WorkforceRuntimeDeps): WorkforceRu
           if (creation.length !== 1 || creation[0].companyId !== company || creation[0].runId !== runId ||
               creation[0].data.modelRequestedBy !== actorId ||
               !(await modelConfig.authorizeActor?.(company, actorId))) return false;
+          if (agentId !== undefined) {
+            if (!controls || creation[0].data.modelRequestedAgent !== agentId ||
+                (await modelConfig.resolveTeamAgent?.(company, actorId, run.team.id, run.team.coordinator)) !== agentId ||
+                !canStartWork(controls.state(),company,agentId).allowed) return false;
+          } else if (creation[0].data.modelRequestedAgent !== undefined) return false;
         }
         if (controls) {
           const state = controls.state();
@@ -363,23 +372,29 @@ export function composeWorkforceRuntime(deps: WorkforceRuntimeDeps): WorkforceRu
     }
   }
 
-  async function draftForActor(companyId: unknown, actorId: string, input: ModelDraftInput): Promise<ModelRunResult> {
+  async function draftForActor(companyId: unknown, actorId: string, input: ModelDraftInput, teamId?: string): Promise<ModelRunResult> {
     if (!actorDraftConfigured || !modelConfig) return { ok:false, reason:'model_not_configured', run:null };
     const company = tryCompanyId(companyId);
     if (!company || (scoped !== null && company !== scoped) || typeof actorId !== 'string' || !actorId.trim() || actorId.length > 128)
       return { ok:false, reason:'model_authorization_denied', run:null };
     try {
       if (!(await modelConfig.authorizeActor?.(company, actorId))) return { ok:false, reason:'model_authorization_denied', run:null };
+      const team = teamId === undefined ? undefined : FUNCTIONAL_TEAMS.find(t => t.id === teamId && MVP_TEAM_IDS.some(id => id === t.id));
+      if (teamId !== undefined && (!team || !controls || !deps.catalogue.has(team.coordinator))) return {ok:false,reason:'model_authorization_denied',run:null};
+      const agentId = team ? await modelConfig.resolveTeamAgent?.(company,actorId,team.id,team.coordinator) : undefined;
+      if (team && (!agentId || !controls || !canStartWork(controls.state(),company,agentId).allowed)) return {ok:false,reason:'model_authorization_denied',run:null};
+      const coordinator = team?.coordinator ?? 'assistant-draft';
       await ready(company);
       const created = await engineCore.createRun({
         companyId:company,
-        team:{ id:'reactive-assistant', name:'Reactive Assistant', coordinator:'assistant-draft', members:['assistant-draft'],
-          roles:{'assistant-draft':{id:'assistant-draft',handoffTo:[],tools:[]}} },
+        team:{ id:team?.id ?? 'reactive-assistant', name:team?.name ?? 'Reactive Assistant', coordinator, members:[coordinator],
+          roles:{[coordinator]:{id:coordinator,handoffTo:[],tools:[]}} },
         budget:{maxTokens:modelConfig.policy.maxRunTokens,maxToolCalls:0},
         modelRequestedBy:actorId,
+        ...(agentId ? {modelRequestedAgent:agentId} : {}),
       });
       if (!created.ok) return created;
-      const result = await startDraft(company,created.run.id,input,actorId);
+      const result = await startDraft(company,created.run.id,input,actorId,agentId ?? undefined);
       // An authorization/config/input refusal before start must not leave an orphan queued run.
       if (!result.ok) {
         const saved = await engineCore.getRun(company,created.run.id);
@@ -424,7 +439,8 @@ export function composeWorkforceRuntime(deps: WorkforceRuntimeDeps): WorkforceRu
     engine,
     controls,
     model: configuredModel ? Object.freeze({model:configuredModel.model,version:configuredModel.version}) : actorDraftConfigured && modelConfig ? Object.freeze({model:modelConfig.policy.model,version:'workforce-model-v1' as const}) : null,
-    draftForActor,
+    draftForActor: (companyId,actorId,input) => draftForActor(companyId,actorId,input),
+    draftForTeam: (companyId,actorId,teamId,input) => typeof teamId === 'string' && teamId.length > 0 ? draftForActor(companyId,actorId,input,teamId) : Promise.resolve({ok:false,reason:'model_authorization_denied',run:null}),
   };
 }
 

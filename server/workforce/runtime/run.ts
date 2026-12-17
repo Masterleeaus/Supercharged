@@ -185,6 +185,8 @@ export interface CreateRunInput {
   roleVersion?: string;
   /** Server-owned actor identity for a reactive, text-only model run; persisted in run.created. */
   modelRequestedBy?: string;
+  /** Persisted coordinator identity for an explicitly requested team model draft. */
+  modelRequestedAgent?: string;
 }
 
 /** The actor as the caller states it. For agents, autonomy and toolRisk come from the team snapshot, never from here. */
@@ -632,6 +634,7 @@ export function createRunEngine(options: RunEngineOptions): RunEngine {
         teamId: stored.team.id,
         coordinator: stored.team.coordinator,
         ...(isNonEmptyString(input.modelRequestedBy) ? { modelRequestedBy: input.modelRequestedBy } : {}),
+        ...(isNonEmptyString(input.modelRequestedAgent) ? { modelRequestedAgent: input.modelRequestedAgent } : {}),
         budget: { maxTokens: budget.maxTokens, maxToolCalls: budget.maxToolCalls },
         retry,
         limits,

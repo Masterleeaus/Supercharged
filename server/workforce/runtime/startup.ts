@@ -191,9 +191,11 @@ async function availabilityReadsDefault(): Promise<AvailabilityBinding | undefin
  * the app pool (subscriptions are kept per user, so the check reads through the business's owner). Null when the
  * database module cannot load.
  */
-async function modelDraftDefault(env: Record<string, string | undefined>): Promise<ModelDraftResult | null> {
+async function modelDraftDefault(env: Record<string, string | undefined>, catalogue: RoleCatalogue): Promise<ModelDraftResult | null> {
   try {
     const { pool } = await import('../../db.ts');
+    const { createPgRoster } = await import('../pg-roster.ts');
+    const roster = createPgRoster({ catalogue, db: { query: async (text, values) => (await pool.query(text,[...values])) as unknown as SqlResult } });
     const entitlement = createPaidPlanEntitlement({
       db: { query: async (text, values) => (await pool.query(text, [...values])) as unknown as { rows: Array<Record<string, unknown>> } },
     });
@@ -201,6 +203,12 @@ async function modelDraftDefault(env: Record<string, string | undefined>): Promi
       authorizeActor: async (companyId, actorId) => {
         const result = await pool.query(CUSTOMER_MEMBERSHIP_SQL, [actorId, companyId]);
         return result.rows.length === 1 && isCompanyRole(result.rows[0].role);
+      },
+      resolveTeamAgent: async (companyId, actorId, teamId, roleId) => {
+        const result = await pool.query(CUSTOMER_MEMBERSHIP_SQL, [actorId, companyId]);
+        if (result.rows.length !== 1 || !['owner','admin'].includes(result.rows[0].role)) return null;
+        const agents = (await roster.listAgents(companyId)).filter(agent => agent.companyId === companyId && agent.teamId === teamId && agent.roleId === roleId && agent.status === 'active');
+        return agents.length === 1 ? agents[0].agentId : null;
       },
     });
   } catch {
@@ -290,7 +298,7 @@ export async function startWorkforceRuntime(deps: WorkforceStartupDeps = {}): Pr
         modelDraft = deps.modelDraft ?? undefined;
         if (modelDraft !== undefined) modelLine = 'AI model settings found: Assistant and Agent Teams AI is for paid-plan businesses only';
       } else if (deps.store === undefined) {
-        const built = await modelDraftDefault(deps.env ?? process.env);
+        const built = await modelDraftDefault(deps.env ?? process.env, catalogue);
         if (built === null) modelLine = 'AI model NOT CONFIGURED (model_settings_unavailable)';
         else if (built.ok === false) modelLine = `AI model NOT CONFIGURED: ${describeModelDraftProblem(built.problem)}`;
         else {
