@@ -15,7 +15,7 @@ import { scopedRows, canRemoveCustomer } from "@/lib/customer-directory";
 import { servicesPath, type Service } from "@/lib/business-service-form";
 import { staffSearchPath, eligibleStaff, type Staff } from "@/lib/business-job-form";
 import { quoteMoney } from "@/lib/business-quote-form";
-import { bookingBase, bookingsPath, bookingRows, calendarRows, range, listPath, availabilityPath, checkedAvailability, createOperation, moveOperation, cancelOperation, slotLabel, canDiscardBookingRetry, type Calendar, type Booking, type Availability, type Selection, type Operation } from "@/lib/business-booking-form";
+import { bookingBase, bookingRows, calendarRows, range, listPath, availabilityPath, checkedAvailability, createOperation, moveOperation, cancelOperation, slotLabel, canDiscardBookingRetry, verifyBookingReceipt, type Calendar, type Booking, type Availability, type Selection, type Operation } from "@/lib/business-booking-form";
 
 type Companies = {activeCompanyId: string|null; companies: Array<{id:string;role:string|null}>};
 const selectClass = "h-11 rounded border bg-background px-3";
@@ -72,10 +72,7 @@ function Workspace({companyId,actorId}:{companyId:string;actorId:string}) {
     const response=await apiRequest(op.method,op.path,op.body,{expectedCompanyId:companyId,expectedActorId:actorId,idempotencyKey:op.key});
     const row=await response.json() as Booking;
     checkedWorkspaceAuthorization(AuthStorage.getAuthHeader(),companyId,actorId);
-    bookingRows([row],calendarId);
-    if(op.path!==bookingsPath&&op.path!==bookingsPath+"/"+row.id&&op.path!==bookingsPath+"/"+row.id+"/cancel")throw new Error("Booking response could not be verified.");
-    if(row.status!==(op.path.endsWith("/cancel")?"cancelled":"confirmed"))throw new Error("Booking confirmation could not be verified.");
-    return row;
+    return verifyBookingReceipt(row,op,calendarId);
   },onSuccess:async(row)=>{pendingRef.current=null;setPending(null);setReviewed(null);setMove(null);setCancel(null);setReason("");setNotice("Booking "+row.id+" — "+row.status+".");setName("");setEmail("");setPhone("");await refresh();},onError:async()=>{clearSlots();await client.invalidateQueries({queryKey:["booking-list",companyId]});},onSettled:()=>{sending.current=false;},retry:false});
   const locked=!scopeValid||!!pending||mutation.isPending;
   useEffect(()=>{
@@ -161,7 +158,7 @@ function Workspace({companyId,actorId}:{companyId:string;actorId:string}) {
       </div>
       <p className="text-sm text-muted-foreground">Search ranges use midnight UTC; times below display in {calendar?.timezone??"the selected calendar timezone"}. Maximum 31 days.</p>
     </Card>
-    {selectedStaff&&!staff.isFetching&&<StaffBookingSettings key={companyId+":"+actorId+":"+selectedStaff.id} companyId={companyId} actorId={actorId} staff={selectedStaff} timezone={calendar?.timezone??"UTC"} disabled={locked} onChanged={()=>{clearSlots();void client.invalidateQueries({queryKey:["booking-availability",companyId]});void client.invalidateQueries({queryKey:["booking-list",companyId]});}}/>}
+    {selectedStaff&&calendar&&!staff.isFetching&&<StaffBookingSettings key={companyId+":"+actorId+":"+selectedStaff.id} companyId={companyId} actorId={actorId} staff={selectedStaff} timezone={calendar.timezone} disabled={locked} onChanged={()=>{clearSlots();void client.invalidateQueries({queryKey:["booking-availability",companyId]});void client.invalidateQueries({queryKey:["booking-list",companyId]});}}/>}
     <div className="grid gap-5 lg:grid-cols-2">
       <Card className="space-y-4 p-4 md:p-6">
         <h2 className="text-lg font-semibold">{move?"Move booking "+move.id:"Find and confirm a booking"}</h2>
