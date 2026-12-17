@@ -260,8 +260,8 @@ function Workspace({companyId,actorId}:{companyId:string;actorId:string}){
     const rows=scopedRows((await read<{data:Invoice[]}>(invoiceListPath(offset),scope)).data,companyId);
     rows.forEach(invoiceBalance);return rows;
   },...queryOptions});
-  const quotes=useQuery({queryKey:["invoice-quote-candidates",companyId,actorId],queryFn:async()=>scopedRows((await read<{data:Quote[]}>(quotesPath,scope)).data,companyId),...queryOptions});
-  const jobs=useQuery({queryKey:["invoice-job-candidates",companyId,actorId],queryFn:async()=>scopedRows((await read<{data:Job[]}>(jobsPath,scope)).data,companyId),...queryOptions});
+  const quotes=useQuery({queryKey:["business-quotes",companyId,actorId,"invoice-candidates"],queryFn:async()=>scopedRows((await read<{data:Quote[]}>(quotesPath,scope)).data,companyId),...queryOptions});
+  const jobs=useQuery({queryKey:["business-jobs",companyId,actorId,"invoice-candidates"],queryFn:async()=>scopedRows((await read<{data:Job[]}>(jobsPath,scope)).data,companyId),...queryOptions});
   const detail=useQuery({queryKey:["business-invoice-detail",companyId,actorId,selected],queryFn:async()=>{
     if(!selected)throw new Error("Select an invoice.");
     return verifiedInvoice((await read<{data:Invoice}>(invoiceDetailPath(selected),scope)).data,companyId,selected);

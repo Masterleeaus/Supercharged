@@ -154,7 +154,7 @@ test("silent journal deletion failure keeps confirmed receipt and warns instead 
 
 test("mounted invoice workspace isolates actor caches and validates response scope before clearing a payment",()=>{
  const page=readFileSync(new URL("../../client/src/pages/BusinessInvoicesPage.tsx",import.meta.url),"utf8");
- for(const key of ["business-invoices","business-invoice-detail","invoice-quote-candidates","invoice-job-candidates"])assert.ok(page.includes('queryKey:["'+key+'",companyId,actorId'));
+ for(const key of ["business-invoices","business-invoice-detail","business-quotes","business-jobs"])assert.ok(page.includes('queryKey:["'+key+'",companyId,actorId'));
  assert.ok(page.includes('queryKey:["invoice-customer",i.companyId,actorId,i.clientId]'));
  assert.match(page,/const response=await\(await apiRequest\("POST",invoicePath\(i.id,"payments"\),p,[^\n]+\n\s*verifyScope\(\{companyId:i.companyId,actorId\}\);\n\s*return paymentReceipt/);
  assert.match(page,/if\(scopeLost\)return <p role="alert">/);
