@@ -77,7 +77,16 @@ export function makeBookingQuoteStore({createQuote=createCatalogueQuote,createJo
  async function createJobWithBookingVisit(c,co,quoteId,title){
   if(!validId(co)||!validId(quoteId))throw TypeError('Invalid quote identity');co=co.toLowerCase();
   const hint=(await c.query('SELECT booking_id AS "bookingId" FROM estimates WHERE company_id=$1 AND id=$2',[co,quoteId])).rows[0];
-  if(!hint)return null;if(hint.bookingId==null)return createJob(c,co,quoteId,title);
+  if(!hint)return null;
+  if(hint.bookingId==null){
+   // An ordinary quote can gain its first booking link between the hint and
+   // the conversion. Pin the quote before delegating; never lock a booking
+   // after a quote lock (the booked path always locks booking first).
+   const current=(await c.query('SELECT booking_id AS "bookingId" FROM estimates WHERE company_id=$1 AND id=$2 FOR UPDATE',[co,quoteId])).rows[0];
+   if(!current)return null;
+   if(current.bookingId!=null)throw Error('Booking quote requires reconciliation');
+   return createJob(c,co,quoteId,title);
+  }
   // Same lock order as booking-to-quote creation: booking, quote, job, visit.
   const raw=await lockBooking(c,co,hint.bookingId);if(!raw)throw Error('Booking quote requires reconciliation');
   const q=(await c.query('SELECT '+quoteFields+' FROM estimates WHERE company_id=$1 AND id=$2 FOR UPDATE',[co,quoteId])).rows[0];
@@ -88,7 +97,9 @@ export function makeBookingQuoteStore({createQuote=createCatalogueQuote,createJo
    if(!job||job.created!==false||job.id!==q.workOrderId)throw Error('Booking job handoff requires reconciliation');
    return {...job,visitId:q.bookingVisitId};
   }
-  const b=snapshot(raw);if(!sameBooking(q,b)||q.workOrderId||q.bookingVisitId)throw Error('Booking quote requires reconciliation');
+  const b=snapshot(raw);
+  if(!sameBooking(q,b)||q.workOrderId||q.bookingVisitId)throw Error('Booking quote requires reconciliation');
+  if(!b.clientId||q.clientId!==b.clientId||(q.propertyId??null)!==(b.propertyId??null))throw Error('Booking customer requires reconciliation');
   const job=await createJob(c,co,quoteId,title);if(!job?.created)throw Error('Booking job handoff requires reconciliation');
   const visit=await createVisit(c,co,job.id,b.startsAt,b.endsAt);if(!visit?.id)throw Error('Booking visit creation failed');
   if(b.staffUserId){const assigned=await assignVisit(c,co,job.id,visit.id,b.staffUserId);if(!assigned)throw Error('Booking staff assignment failed');}

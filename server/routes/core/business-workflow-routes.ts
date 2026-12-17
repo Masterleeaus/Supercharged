@@ -116,7 +116,14 @@ export function registerBusinessWorkflowRoutes(app: Express): void {
     taxRateBps:z.number().int().min(0).max(10000),
     notes:z.string().max(4000).nullable().optional(),expiresAt:date.nullable().optional(),
   }).strict()),(c,co,{bookingId,...i})=>createQuoteForBooking(c,co,bookingId,i),"business.quote.create",data=>data.quote.id,data=>data.created !== false);
-  register("get","/quotes",input(empty),async(c,co)=>(await c.query('SELECT '+quoteColumns+' FROM estimates WHERE company_id=$1 ORDER BY updated_at DESC,id DESC LIMIT 100',[co])).rows);
+  const quoteListQuery=z.object({
+    limit:z.string().regex(/^(?:[1-9]|[1-9][0-9]|100)$/).transform(Number).optional(),
+    offset:z.string().regex(/^(?:0|[1-9][0-9]{0,4}|100000)$/).transform(Number).optional(),
+  }).strict();
+  register("get","/quotes",req=>checked(quoteListQuery,req.query),
+    async(c,co,i)=>(await c.query('SELECT '+quoteColumns+' FROM estimates WHERE company_id=$1 ORDER BY updated_at DESC,id DESC LIMIT $2 OFFSET $3',[co,i.limit??100,i.offset??0])).rows);
+  register("get","/quotes/:quoteId",req=>({...checked(quoteId,req.params),...checked(empty,req.query)}),
+    async(c,co,i)=>(await c.query('SELECT '+quoteColumns+' FROM estimates WHERE company_id=$1 AND id=$2',[co,i.quoteId])).rows[0]??null);
   register("patch","/quotes/:quoteId/status",input(quoteId,z.object({status:quoteStatus}).strict()),async(c,co,i)=>{
     const q=await lockQuoteForTransition(c,co,i.quoteId,i.status);
     if(!q)return null;
