@@ -19,7 +19,7 @@ function currentScope(companyId: string, actorId: string): boolean {
 }
 
 function Overview({ facts }: { facts: AssistantOverview }) {
-  return <div className="space-y-2"><p className="font-medium">Verified business counts</p><dl className="grid grid-cols-1 gap-2 sm:grid-cols-3"><div><dt>Customers</dt><dd className="font-semibold">{facts.customers}</dd></div><div><dt>Total jobs</dt><dd className="font-semibold">{facts.jobs}</dd></div><div><dt>Overdue invoices</dt><dd className="font-semibold">{facts.overdueInvoices}</dd></div></dl><p className="text-xs text-muted-foreground">Fresh separate reads, not a simultaneous snapshot.</p>{facts.overdueInvoices > 0 && <p>Review overdue invoices in your invoice workspace before contacting customers.</p>}</div>;
+  return <div className="space-y-2"><p className="font-medium">Verified business counts</p><dl className="grid grid-cols-1 gap-2 sm:grid-cols-3"><div><dt>Customers</dt><dd className="font-semibold">{facts.customers}</dd></div><div><dt>Total jobs</dt><dd className="font-semibold">{facts.jobs}</dd></div><div><dt>Overdue invoices</dt><dd className="font-semibold">{facts.overdueInvoices}</dd></div></dl><p className="text-xs text-muted-foreground">Fresh separate reads, not a simultaneous snapshot.</p>{facts.recommendation === 'review_overdue' && <p>Review overdue invoices in your invoice workspace before contacting customers.</p>}</div>;
 }
 function ReadComposer({ companyId, actorId, administrator }: { companyId: string; actorId: string; administrator: boolean }) {
   const [text, setText] = useState("");

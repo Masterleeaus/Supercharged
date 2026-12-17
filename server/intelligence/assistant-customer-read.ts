@@ -1,4 +1,7 @@
+import { randomUUID } from 'node:crypto';
 import { prepareLocalRequest } from './prepare-request.ts';
+import { resolveFact } from './resolve-fact.ts';
+import { chooseBestAction } from './best-action.ts';
 import { matchExactIntent } from './exact-intent-match.ts';
 import { projectReadCatalogue } from './read-catalogue.ts';
 import { businessCountBindings, JOB_COUNT_TOOL, OVERDUE_COUNT_TOOL } from './assistant-business-read.ts';
@@ -79,13 +82,38 @@ export async function answerCustomerRead(registry: ToolRegistry | null, context:
 /** Fixed, server-owned aggregate context. Each read uses the existing deterministic
  * preparation, registry, current native membership, tenant SQL and audit. No partial
  * context is returned on denial, missing capability or failure; no model call here. */
-export interface AssistantOverview { kind: 'overview'; customers: number; jobs: number; overdueInvoices: number }
+export interface AssistantOverview { kind: 'overview'; customers: number; jobs: number; overdueInvoices: number; recommendation: 'review_overdue' | 'none' }
+/** Advisory policy: a known positive overdue count supports internal review.
+ * No evidence about urgency of jobs, revenue or contact permission is present.
+ * Scores are binary policy eligibility, not inferred probabilities. The revision
+ * identifies this ephemeral observation, NOT a canonical database revision.
+ * Never cache this projection or dispatch from a recommendation. */
+function recommendOverview(context: TrustedContext, count: number, observedAt: number): AssistantOverview['recommendation'] {
+  const now = Date.now(), expiresAt = context.nowMs + 30_000;
+  if (!validCount(count) || now < observedAt || observedAt < context.nowMs || expiresAt <= now) return 'none';
+  const revision = randomUUID();
+  const fact = resolveFact({companyId:context.companyId,actorId:context.actorId,field:'overdue_count',nowMs:now,verifiedOnly:true}, [{
+    companyId:context.companyId,actorId:context.actorId,field:'overdue_count',evidenceId:'overdue_count',revision,
+    source:'canonical',value:count,verified:true,observedAt,expiresAt,
+  }]);
+  if (fact.kind !== 'known' || typeof fact.value !== 'number') return 'none';
+  const scope = {companyId:context.companyId,subjectId:context.actorId,revision};
+  const result = chooseBestAction(scope,{...scope,observedAt,expiresAt,candidates:[{
+    optionId:'review_overdue',eligibility:fact.value>0?'eligible':'blocked',
+    score:fact.value>0?1:0,confidence:1,coverage:1,
+  }]},{confidence:1,coverage:1,margin:1},now);
+  return result.status === 'recommend' && result.optionId === 'review_overdue' && result.authorityEffect === 'none' ? 'review_overdue' : 'none';
+}
 export async function readAssistantOverview(registry: ToolRegistry | null, context: TrustedContext): Promise<AssistantOverview | null> {
   const jobs = await answerCustomerRead(registry, context, 'job count');
   if (jobs.kind !== 'answer' || jobs.source !== 'work_orders') return null;
-  const overdue = await answerCustomerRead(registry, context, 'overdue invoice count');
-  if (overdue.kind !== 'answer' || overdue.source !== 'service_invoices') return null;
   const customers = await answerCustomerRead(registry, context, 'customer count');
   if (customers.kind !== 'answer' || customers.source !== 'clients') return null;
-  return {kind:'overview', customers:customers.count, jobs:jobs.count, overdueInvoices:overdue.count};
+  // Finish with a fresh owner/admin-only read, not the member-readable count.
+  // This also makes the advisory evidence the last observation.
+  const overdue = await answerCustomerRead(registry, context, 'overdue invoice count');
+  if (overdue.kind !== 'answer' || overdue.source !== 'service_invoices') return null;
+  const observedAt = Date.now();
+  return {kind:'overview', customers:customers.count, jobs:jobs.count, overdueInvoices:overdue.count,
+    recommendation:recommendOverview(context,overdue.count,observedAt)};
 }
