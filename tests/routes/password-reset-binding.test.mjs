@@ -7,7 +7,7 @@
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { hashResetToken, issueResetToken, canResetWithToken, RESET_WINDOW_MS } from '../../server/routes/password-reset-binding.ts';
+import { hashResetToken, issueResetToken, canResetWithToken, RESET_WINDOW_MS, issueSignupProof, canRegisterWithProof } from '../../server/routes/password-reset-binding.ts';
 
 const now = new Date('2026-11-18T10:00:00Z');
 const justVerified = new Date(now.getTime() - 60 * 1000);
@@ -64,4 +64,17 @@ test('the stored value is a hash, not the token, and tokens are unique', () => {
   assert.equal(a.hash, hashResetToken(a.token));
   assert.equal(a.token.length, 64);
   assert.notEqual(a.token, b.token);
+});
+
+
+test('signup proof is distinct from a password reset or old verified code and expires', () => {
+  const signup = issueSignupProof(), reset = issueResetToken();
+  const input = { presentedToken: signup.token, storedHash: signup.hash, expiresAt: new Date(now.getTime()+1000), now };
+  assert.equal(canRegisterWithProof(input),true);
+  assert.equal(canRegisterWithProof({...input,storedHash:reset.hash,presentedToken:reset.token}),false);
+  assert.equal(canRegisterWithProof({...input,storedHash:'123456'}),false);
+  assert.equal(canRegisterWithProof({...input,presentedToken:undefined}),false);
+  assert.equal(canRegisterWithProof({...input,expiresAt:now}),false);
+  assert.equal(canRegisterWithProof({...input,presentedToken:issueSignupProof().token}),false);
+  assert.equal(canResetWithToken({presentedToken:signup.token,storedHash:signup.hash,verifiedAt:justVerified,now}),false);
 });

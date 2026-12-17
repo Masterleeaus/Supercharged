@@ -305,6 +305,9 @@ export default function LoginPage() {
         throw new Error(verifyResult.error || t("loginPage.errors.invalidCode"));
       }
 
+      if (typeof verifyResult.signupProof !== "string" || !/^[0-9a-f]{64}$/.test(verifyResult.signupProof)) {
+        throw new Error(t("loginPage.errors.invalidCode"));
+      }
       // OTP verified successfully, now complete registration
       const registerData = registerForm.getValues();
       const registerResponse = await fetch("/api/auth/register", {
@@ -314,6 +317,7 @@ export default function LoginPage() {
           email: registerData.email,
           password: registerData.password,
           name: registerData.name,
+          signupProof: verifyResult.signupProof,
           ...(registerData.companyName.trim() ? { companyName: registerData.companyName.trim() } : {}),
         }),
       });
