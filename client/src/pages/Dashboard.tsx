@@ -48,7 +48,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } f
 import { useDemoMode } from "@/components/DemoModeBanner";
 import { CreateCampaignDialog } from "@/components/CreateCampaignDialog";
 import { useQuery } from "@tanstack/react-query";
-import { useLocation } from "wouter";
+import { Link, useLocation } from "wouter";
 import { formatDistanceToNow } from "date-fns";
 import { useTranslation } from 'react-i18next';
 import { AuthStorage } from "@/lib/auth-storage";
@@ -56,6 +56,9 @@ import { DeskCockpit } from "@/components/cockpit/DeskCockpit";
 import { AssistantReadPanel } from "@/components/business/AssistantReadPanel";
 import { BusinessSetupEntry } from "@/components/business/BusinessSetupEntry";
 import { ActivityStreamPanel } from "@/components/activity/ActivityStreamPanel";
+import { useRosterScope } from "@/pages/workforce/Roster";
+import { TeamAuth } from "@/lib/team-auth";
+import { setupAutomationPath, setupTeamPath } from "@/lib/business-setup-review";
 import {
   AreaChart,
   Area,
@@ -144,10 +147,13 @@ export default function Dashboard() {
   const { isDemoMode } = useDemoMode();
   const [createDialogOpen, setCreateDialogOpen] = useState(false);
   const [isVideoOpen, setIsVideoOpen] = useState(false);
+  const [showLegacyStats, setShowLegacyStats] = useState(false);
+  const workspace = useRosterScope();
+  const businessHome = workspace.valid && !isDemoMode && !TeamAuth.isAuthenticated();
   const [chartView, setChartView] = useState<'all' | 'incoming' | 'outgoing'>('all');
   const [, setLocation] = useLocation();
 
-  const { data: dashboard, isLoading } = useQuery<DashboardData>({
+  const { data: dashboard, isLoading, isError: dashboardError } = useQuery<DashboardData>({
     queryKey: ["/api/dashboard"],
     queryFn: async () => {
       const headers: Record<string, string> = {};
@@ -216,7 +222,7 @@ export default function Dashboard() {
 
   const totalSentiment = sentimentData.reduce((sum, d) => sum + d.value, 0);
 
-  if (isLoading) {
+  if (isLoading && !businessHome) {
     return (
       <div className="space-y-4">
         {!isDemoMode && <BusinessSetupEntry />}
@@ -247,9 +253,9 @@ export default function Dashboard() {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
           <h1 className="text-xl md:text-2xl font-semibold tracking-tight text-foreground" data-testid="text-dashboard-title">
-            {greeting}, {userName}
+            {businessHome ? t('dashboard.businessTitle', { defaultValue: 'Your business today' }) : `${greeting}, ${userName}`}
           </h1>
-          <p className="text-xs md:text-sm text-muted-foreground mt-0.5">{t('dashboard.subtitle')}</p>
+          <p className="text-xs md:text-sm text-muted-foreground mt-0.5">{businessHome ? t('dashboard.businessSubtitle', { defaultValue: 'Manage your bookings, customers and work in one place.' }) : t('dashboard.subtitle')}</p>
         </div>
         <div className="flex items-center gap-2">
           {isDemoMode && (
@@ -263,7 +269,7 @@ export default function Dashboard() {
               <span>Watch Demo Video</span>
             </Button>
           )}
-          <DropdownMenu>
+          {!businessHome && <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button className="bg-primary hover:bg-primary/90" data-testid="button-quick-actions">
                 <Plus className="h-4 w-4 mr-2" />
@@ -284,11 +290,27 @@ export default function Dashboard() {
                 {t('dashboard.flowBuilder')}
               </DropdownMenuItem>
             </DropdownMenuContent>
-          </DropdownMenu>
+          </DropdownMenu>}
         </div>
       </div>
 
       {!isDemoMode && <BusinessSetupEntry />}
+
+      {businessHome && <section aria-labelledby="business-shortcuts-title" className="space-y-3" data-testid="business-home-shortcuts">
+        <h2 id="business-shortcuts-title" className="text-lg font-semibold">{t("dashboard.businessShortcuts", { defaultValue: "What would you like to do?" })}</h2>
+        <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+          {[
+            { href: "/app/bookings", icon: Calendar, label: t("nav.businessBookings", { defaultValue: "Bookings" }) },
+            { href: "/app/customers", icon: Users, label: t("nav.customers", { defaultValue: "Customers" }) },
+            { href: "/app/quotes", icon: FileText, label: t("nav.businessQuotes", { defaultValue: "Quotes" }) },
+            { href: "/app/jobs", icon: BookOpen, label: t("nav.businessJobs", { defaultValue: "Jobs" }) },
+            { href: "/app/invoices", icon: FileText, label: t("nav.businessInvoices", { defaultValue: "Invoices" }) },
+            { href: "/app/services", icon: BookOpen, label: t("nav.businessServices", { defaultValue: "Services" }) },
+            { href: setupAutomationPath, icon: Workflow, label: t("nav.smartTasks", { defaultValue: "Smart Tasks" }) },
+            { href: setupTeamPath, icon: Users, label: t("nav.team", { defaultValue: "Team settings" }) },
+          ].map(({ href, icon: Icon, label }) => <Button key={href} asChild variant="outline" className="h-auto min-h-12 justify-start gap-2 whitespace-normal p-3 text-left"><Link href={href}><Icon className="h-4 w-4 shrink-0" aria-hidden="true" />{label}</Link></Button>)}
+        </div>
+      </section>}
 
       {/* Cockpit: control panels for the desk mode read from /api/desk-mode */}
       <DeskCockpit />
@@ -298,6 +320,9 @@ export default function Dashboard() {
       {/* Activity stream: completed and waiting work. Swipe left archives, swipe right runs the suggested action. */}
       <ActivityStreamPanel />
 
+      {businessHome && <Button type="button" variant="outline" aria-expanded={showLegacyStats} aria-controls="dashboard-communications-details" onClick={() => setShowLegacyStats(value => !value)}>{showLegacyStats ? t("dashboard.hideCommunicationStats", { defaultValue: "Hide communications overview" }) : t("dashboard.showCommunicationStats", { defaultValue: "Show communications overview" })}</Button>}
+      {(!businessHome || showLegacyStats) && <section id="dashboard-communications-details" aria-label={t("dashboard.communicationsOverview", { defaultValue: "Communications overview" })} className="space-y-4 md:space-y-6">
+      {businessHome && (isLoading || dashboardError) ? <p role={dashboardError ? "alert" : "status"} className="text-sm text-muted-foreground">{dashboardError ? t("dashboard.communicationsError", { defaultValue: "Communications overview is unavailable. Your business tools are still accessible." }) : t("dashboard.communicationsLoading", { defaultValue: "Loading communications overview…" })}</p> : <>
       {/* Stats Cards Row - with colored backgrounds like the image */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4">
         {/* Total Calls - Tinted cyan/blue like "Views" in image */}
@@ -971,6 +996,9 @@ export default function Dashboard() {
           </CardContent>
         </Card>
       </div>
+
+      </>}
+      </section>}
 
       <CreateCampaignDialog open={createDialogOpen} onOpenChange={setCreateDialogOpen} />
 
