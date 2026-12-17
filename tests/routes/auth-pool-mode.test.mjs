@@ -25,8 +25,18 @@ test("isolated mode refuses the main database URL as the auth URL", () => {
   assert.throws(() => resolveAuthPoolMode({ DATABASE_URL: MAIN, AUTH_SECRETS_ISOLATED: "true", AUTH_DATABASE_URL: MAIN }), /its own restricted role/);
 });
 
-test("isolated mode with its own URL is accepted", () => {
-  assert.deepEqual(resolveAuthPoolMode({ DATABASE_URL: MAIN, AUTH_SECRETS_ISOLATED: "true", AUTH_DATABASE_URL: AUTH }), { kind: "separate", url: AUTH, isolated: true });
+test("a separate URL cannot assert isolation while the credential store is in legacy layout", () => {
+  for (const authUrl of [AUTH, MAIN + "?application_name=auth", MAIN.replace("postgres:", "postgresql:")]) {
+    assert.throws(() => resolveAuthPoolMode({ DATABASE_URL: MAIN, AUTH_SECRETS_ISOLATED: "true", AUTH_DATABASE_URL: authUrl }), /legacy tables/);
+  }
+});
+
+test("explicit false keeps existing separate or shared mode; malformed flags fail closed", () => {
+  assert.deepEqual(resolveAuthPoolMode({ DATABASE_URL: MAIN, AUTH_SECRETS_ISOLATED: " FALSE " }), { kind: "shared" });
+  assert.deepEqual(resolveAuthPoolMode({ DATABASE_URL: MAIN, AUTH_SECRETS_ISOLATED: "false", AUTH_DATABASE_URL: AUTH }), { kind: "separate", url: AUTH, isolated: false });
+  for (const flag of ["1", "yes", "ture", "enabled"]) {
+    assert.throws(() => resolveAuthPoolMode({ DATABASE_URL: MAIN, AUTH_SECRETS_ISOLATED: flag }), /must be true or false/);
+  }
 });
 
 test("server/db.ts builds authPool through resolveAuthPoolMode", () => {

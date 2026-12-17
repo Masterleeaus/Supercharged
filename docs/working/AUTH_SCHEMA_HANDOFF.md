@@ -6,6 +6,15 @@ database side (schema, role, tables, copy, drop) is for the migration owner (Cha
 docs/AI_EXECUTION/README.md), with Claude account 1 reviewing. Nothing here has been applied to any
 database.
 
+## Current startup safety gate
+
+The credential store still uses the legacy layout. A different connection URL does not demonstrate
+a separate restricted role or a protected schema. Until the cutover and privilege verification
+land, startup refuses `AUTH_SECRETS_ISOLATED=true`, including when a different auth URL is supplied.
+Malformed values also fail closed. Shared and separate-connection legacy modes remain available
+with the flag unset or explicitly false. This is a configuration safety guard, not completed
+credential isolation. Do not enable isolated mode until its actual layout and role checks exist.
+
 ## Before any cutover (required)
 
 None of these are done by this PR. All must be in place before production reads secrets from `auth`:
@@ -26,6 +35,7 @@ None of these are done by this PR. All must be in place before production reads 
 - The store runs on `authPool` from `server/db.ts`. When `AUTH_DATABASE_URL` is set, that is a separate
   connection (max 5). When it is not set, it is the main pool, so production behaves exactly as before,
   unless `AUTH_SECRETS_ISOLATED=true`, which refuses that fallback.
+- Isolated mode is deliberately blocked until the restricted schema and privilege tests are ready.
 - The store is in "legacy" layout: it reads and writes the tables the secrets live in today. The table and
   column names are in one block, `LEGACY_LAYOUT`.
 - Times are written and read as UTC regardless of the connection's time zone (tested in three zones).

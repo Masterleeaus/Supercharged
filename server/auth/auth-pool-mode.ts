@@ -2,9 +2,9 @@
 //
 // Shared mode (default): with no AUTH_DATABASE_URL the store falls back to the main pool, exactly as
 // before this refactor.
-// Isolated mode (AUTH_SECRETS_ISOLATED=true): the store must have its own restricted connection. A
-// missing AUTH_DATABASE_URL, or one equal to DATABASE_URL, stops start-up instead of falling back,
-// so a production cutover can never quietly read secrets through the main app role.
+// A separate connection is not proof of secret isolation. The credential store still targets the
+// legacy public tables. Until the schema cutover and restricted-role verification are implemented,
+// reject AUTH_SECRETS_ISOLATED=true rather than claiming protection that does not exist.
 
 export type AuthPoolMode =
   | { kind: "shared" }
@@ -12,7 +12,11 @@ export type AuthPoolMode =
 
 export function resolveAuthPoolMode(env: Record<string, string | undefined>): AuthPoolMode {
   const authUrl = env.AUTH_DATABASE_URL?.trim() || "";
-  const isolated = (env.AUTH_SECRETS_ISOLATED ?? "").trim().toLowerCase() === "true";
+  const flag = (env.AUTH_SECRETS_ISOLATED ?? "").trim().toLowerCase();
+  if (flag !== "" && flag !== "false" && flag !== "true") {
+    throw new Error("AUTH_SECRETS_ISOLATED must be true or false; refusing an ambiguous security configuration");
+  }
+  const isolated = flag === "true";
   if (isolated) {
     if (!authUrl) {
       throw new Error("AUTH_SECRETS_ISOLATED=true needs AUTH_DATABASE_URL; refusing to use the main pool for login secrets");
@@ -20,6 +24,7 @@ export function resolveAuthPoolMode(env: Record<string, string | undefined>): Au
     if (authUrl === (env.DATABASE_URL ?? "").trim()) {
       throw new Error("AUTH_SECRETS_ISOLATED=true needs AUTH_DATABASE_URL to use its own restricted role, not DATABASE_URL");
     }
+    throw new Error("AUTH_SECRETS_ISOLATED=true is unavailable: the credential store still uses legacy tables. Complete and verify the restricted schema cutover first");
   }
   if (!authUrl) return { kind: "shared" };
   return { kind: "separate", url: authUrl, isolated };
