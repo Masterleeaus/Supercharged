@@ -32,7 +32,8 @@
  * and the registry (./tool-registry.ts). The status machine and budget-cap rules are new.
  */
 import { tryCompanyId } from '../../services/ai-runtime/company.ts';
-import { siteModelRunId, SITE_DRAFT_ROLE, type SiteModelIdentity } from './site-model-identity.ts';
+import { siteModelRunId, siteReviewRunId, SITE_DRAFT_ROLE, type SiteModelIdentity } from './site-model-identity.ts';
+import { SITE_REVIEWS, isSiteReview, type SiteReviewId } from '../../infrastructure/front-desk/site-team-review.ts';
 import { AiRuntimeError, type CompanyId } from '../../services/ai-runtime/types.ts';
 import { RunVersionConflictError, type AuditKind, type AuditSink, type RunStore } from './store.ts';
 import { canStartWork, isRunStopped, type ControlState, type StartDecision } from './controls.ts';
@@ -188,6 +189,8 @@ export interface CreateRunInput {
   modelRequestedBy?: string;
   /** Internal site principal, never a human actor; stable run id for one logical request. */
   modelSiteRequest?: SiteModelIdentity;
+  /** Internal, fixed, read-only site Team review. Never a client-selected run id. */
+  siteReviewRequest?: SiteModelIdentity & {review:SiteReviewId;agentId:string};
   /** Persisted coordinator identity for an explicitly requested team model draft. */
   modelRequestedAgent?: string;
   /** Server-owned scope for model requests containing authorized business aggregates. */
@@ -617,7 +620,21 @@ export function createRunEngine(options: RunEngineOptions): RunEngine {
       }
 
       const siteIdentity = input.modelSiteRequest;
-      const siteRunId = siteIdentity ? siteModelRunId(company.companyId, siteIdentity) : null;
+      const reviewIdentity = input.siteReviewRequest;
+      const siteRunId = siteIdentity ? siteModelRunId(company.companyId, siteIdentity) : reviewIdentity ? siteReviewRunId(company.companyId, reviewIdentity) : null;
+      if (reviewIdentity) {
+        if (siteIdentity || !siteRunId || !isSiteReview(reviewIdentity.review) || !isNonEmptyString(reviewIdentity.agentId) ||
+            input.modelRequestedBy !== undefined || input.modelRequestedAgent !== undefined || input.modelBusinessContext === true) {
+          return {ok:false,reason:'invalid_team',run:null};
+        }
+        const review=SITE_REVIEWS[reviewIdentity.review];
+        const role=input.team.roles[review.role];
+        if(input.team.id!==review.team || input.team.coordinator!==review.role || input.team.members.length!==1 ||
+           role?.tools?.length!==1 || role.tools[0]!==review.tool || role.toolAccess?.[review.tool]!=='read' ||
+           role.handoffTo.length!==0 || budget.maxTokens!==0 || budget.maxToolCalls!==1 || retry.maxAttempts!==1) {
+          return {ok:false,reason:'invalid_team',run:null};
+        }
+      }
       if (siteIdentity && (!siteRunId || input.modelRequestedBy !== undefined || input.modelRequestedAgent !== undefined ||
           input.modelBusinessContext === true || input.team.coordinator !== SITE_DRAFT_ROLE ||
           input.team.members.length !== 1 || budget.maxToolCalls !== 0)) {
@@ -648,6 +665,7 @@ export function createRunEngine(options: RunEngineOptions): RunEngine {
         coordinator: stored.team.coordinator,
         ...(isNonEmptyString(input.modelRequestedBy) ? { modelRequestedBy: input.modelRequestedBy } : {}),
         ...(siteIdentity ? {modelSiteConnectionId:siteIdentity.connectionId,modelSiteRequestId:siteIdentity.requestId} : {}),
+        ...(reviewIdentity ? {siteReviewConnectionId:reviewIdentity.connectionId,siteReviewRequestId:reviewIdentity.requestId,siteReviewId:reviewIdentity.review,siteReviewAgentId:reviewIdentity.agentId} : {}),
         ...(isNonEmptyString(input.modelRequestedAgent) ? { modelRequestedAgent: input.modelRequestedAgent } : {}),
         ...(input.modelBusinessContext === true ? { modelBusinessContext: true } : {}),
         budget: { maxTokens: budget.maxTokens, maxToolCalls: budget.maxToolCalls },
