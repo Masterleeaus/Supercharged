@@ -27,7 +27,8 @@ function fixture({q=quote,j=job,existing=null}={}) {
 test("eligible preview requires approval and never writes",async()=>{
  const {client,calls}=fixture();
  const result=await inspectServiceInvoicePreparation(client,company,quoteId);
- assert.deepEqual(result,{status:"approval_required"});
+ assert.deepEqual(result,{status:"approval_required",evidence:{quoteId,jobId,clientId,currency:"AUD",subtotalCents:1000,taxCents:100,totalCents:1100}});
+ assert.ok(Object.isFrozen(result.evidence));
  assert.ok(Object.isFrozen(result));
  assert.equal(calls.length,3);
  assert.ok(calls.every(c=>c.sql.startsWith("SELECT")));

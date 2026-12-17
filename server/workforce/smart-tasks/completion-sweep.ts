@@ -30,7 +30,7 @@ export function scheduleCompletionSweep(options:{schedule(spec:JobSpec):void;poo
     if(!UUID.test(companyId)||!allowed(companyId))return;
     try{
       const page=await withTenant(options.pool,companyId,async db=>{
-        const heads=await db.query<{owner_user_id:string}>("SELECT owner_user_id FROM public.smart_task_heads WHERE company_id=$1 AND task_id='job-completion' AND state='active'",[companyId]);
+        const heads=await db.query<{owner_user_id:string}>("SELECT h.owner_user_id FROM public.smart_task_heads h JOIN public.smart_task_definitions d ON d.company_id=h.company_id AND d.task_id=h.task_id AND d.version=h.current_version WHERE h.company_id=$1 AND h.task_id='job-completion' AND h.state='active' AND d.definition->'trigger' = '{\"type\":\"schedule\",\"every\":\"15m\"}'::jsonb",[companyId]);
         if(heads.rows.length!==1)return null;
         const actorUserId=heads.rows[0].owner_user_id;
         const role=await db.query<{role:string}>('SELECT public.business_actor_role($1,$2) AS role',[companyId,actorUserId]);
@@ -60,5 +60,5 @@ export function scheduleCompletionSweep(options:{schedule(spec:JobSpec):void;poo
     }catch{counts.failed++;}
     finally{options.report(counts);}
   }
-  options.schedule({id:COMPLETION_SWEEP_JOB_ID,companyId:'workforce-system',agentId:'smart-tasks',kind:'recurring',intervalMs:60_000,runAt:options.now(),workKind:'scheduled',work:tick});
+  options.schedule({id:COMPLETION_SWEEP_JOB_ID,companyId:'workforce-system',agentId:'smart-tasks',kind:'recurring',intervalMs:15*60_000,runAt:options.now(),workKind:'scheduled',work:tick});
 }

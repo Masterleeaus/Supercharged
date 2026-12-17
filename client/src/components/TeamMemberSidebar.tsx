@@ -4,7 +4,7 @@
  * Supports both user team members and admin sub-admins
  */
 import type { LucideIcon } from "lucide-react";
-import { Users, BookOpen, Mic, Link as LinkIcon, Phone, Settings, ChevronsUpDown, Plus, BarChart3, Home, Target, LogOut, Coins, Shield, CreditCard, TrendingUp, UserCheck, Workflow, Webhook, ClipboardList, Calendar, Layout, FileText, Wrench, Globe, Building2, Key, Puzzle, MessageSquare, Headphones, ListOrdered, ContactRound, Package, DollarSign, Brain, Bot } from "lucide-react";
+import { Users, BookOpen, Mic, Link as LinkIcon, Phone, Settings, ChevronsUpDown, Plus, BarChart3, Home, Target, LogOut, Coins, Shield, CreditCard, TrendingUp, UserCheck, Workflow, Webhook, ClipboardList, Calendar, Layout, FileText, Wrench, Globe, Building2, Puzzle, MessageSquare, Headphones, ListOrdered, ContactRound, Package, DollarSign, Brain, Bot } from "lucide-react";
 import {
   Sidebar,
   SidebarContent,
@@ -120,17 +120,13 @@ const USER_SECTION_ROUTES: Record<string, { url: string; icon: LucideIcon; label
   billing: [
     { url: "/app/billing", icon: CreditCard, label: "Billing & Credits", group: "billing", iconColor: "text-amber-500" },
   ],
-  api_keys: [
-    { url: "/app/api-keys", icon: Key, label: "API Keys", group: "settings", iconColor: "text-slate-500" },
-  ],
   settings: [
     { url: "/app/settings", icon: Settings, label: "Settings", group: "settings" },
   ],
-  team: [
-    { url: "/app/team", icon: Users, label: "Team Management", group: "settings" },
-  ],
 };
 
+// API keys and team management have no mounted legacy team routes. Do not map these
+// grants to general Settings without a dedicated permission-aware contract.
 // Admin section mappings to tab values
 const ADMIN_SECTION_TABS: Record<string, { tabValue: string; icon: LucideIcon; label: string }[]> = {
   user_management: [
