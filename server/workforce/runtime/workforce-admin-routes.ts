@@ -216,8 +216,8 @@ export function createWorkforceAdminRouter(deps: WorkforceAdminDeps, guards: Wor
           return;
         }
         // Restore persisted restrictions into a fresh process before evaluating a resume.
-        deps.controls.state = seedControls(deps.controls.state, companyId, [agent]);
-        const result = transitionControl(deps.controls.state, companyId, agentId, actor);
+        const staged = seedControls(deps.controls.state, companyId, [agent]);
+        const result = transitionControl(staged, companyId, agentId, actor);
         if (result.ok === false) {
           res.status(409).json({ error: result.reason });
           return;
@@ -234,7 +234,8 @@ export function createWorkforceAdminRouter(deps: WorkforceAdminDeps, guards: Wor
         }
         // Reapply against the live holder, not the pre-await snapshot: another company's
         // updates and a concurrent retirement must not be overwritten.
-        const current = transitionControl(deps.controls.state, companyId, agentId, actor);
+        const live = seedControls(deps.controls.state, companyId, [agent]);
+        const current = transitionControl(live, companyId, agentId, actor);
         if (current.ok === false) {
           res.status(409).json({ error: current.reason });
           return;
