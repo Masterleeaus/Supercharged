@@ -93,9 +93,9 @@ function createFakeDb() {
       }
 
       if (sql.startsWith('UPDATE workforce_agents SET status')) {
-        const [company, id, status, updatedAt] = values;
+        const [company, id, status, updatedAt, expectedStatus] = values;
         const row = rows.get(key(company, id));
-        if (!row || row.status === 'retired') return { rows: [], rowCount: 0 };
+        if (!row || row.status === 'retired' || (sql.includes('AND status = $5') && row.status !== expectedStatus)) return { rows: [], rowCount: 0 };
         Object.assign(row, { status, updated_at: updatedAt });
         return { rows: [structuredClone(row)], rowCount: 1 };
       }
@@ -368,4 +368,19 @@ test('getAgent is scoped to the company: another company or an unknown id finds 
   assert.equal(await r.getAgent(UNKNOWN_CO, 'agent-1'), undefined);
   assert.equal(await r.getAgent(CO_A, ''), undefined);
   assert.equal(db.calls.filter((c) => c.text.startsWith('INSERT') || c.text.startsWith('UPDATE')).length, 1);
+});
+
+
+test('status compare-and-set refuses a stale operator write and never changes another company', async () => {
+  const db = createFakeDb();
+  const r = makeRoster(db);
+  await r.createAgent(base());
+  await r.createAgent(base({ companyId: CO_B }));
+  const results = await Promise.all([r.setAgentStatus(CO_A, 'agent-1', 'paused', 'active'), r.setAgentStatus(CO_A, 'agent-1', 'paused', 'active')]);
+  assert.equal(results.filter(x => x.ok).length, 1);
+  assert.equal(results.find(x => !x.ok).reason, 'invalid_transition');
+  assert.equal((await r.getAgent(CO_B, 'agent-1')).status, 'active');
+  assert.equal((await r.setAgentStatus(CO_A, 'agent-1', 'active', 'paused')).ok, true);
+  assert.equal((await r.setAgentStatus(CO_A, 'agent-1', 'retired', 'active')).ok, true);
+  assert.equal((await r.setAgentStatus(CO_A, 'agent-1', 'active', 'paused')).reason, 'agent_retired');
 });
