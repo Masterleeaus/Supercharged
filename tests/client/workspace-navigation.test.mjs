@@ -5,13 +5,13 @@ import { WORKSPACE_FEATURES, workspaceRole, workspaceFeatures, workspaceFeatureA
 
 const ids = (role, offline = false) => workspaceFeatures(role, offline).map(feature => feature.id);
 test("registry: owner and administrator share the complete core navigation", () => {
-  const expected = ["home", "customers", "bookings", "quotes", "jobs", "invoices", "services", "my-visits", "smart-tasks", "team", "workforce"];
+  const expected = ["home", "customers", "bookings", "quotes", "jobs", "invoices", "services", "my-visits", "intelligence", "smart-tasks", "team", "workforce"];
   assert.deepEqual(ids("owner"), expected);
   assert.deepEqual(ids("admin"), expected);
 });
 test("registry: members retain only mounted business membership features", () => {
-  assert.deepEqual(ids("member"), ["home", "customers", "my-visits"]);
-  assert.deepEqual(ids("member", true), ["home", "customers", "my-visits", "offline-visits"]);
+  assert.deepEqual(ids("member"), ["home", "customers", "my-visits", "intelligence"]);
+  assert.deepEqual(ids("member", true), ["home", "customers", "my-visits", "offline-visits", "intelligence"]);
 });
 test("registry: unknown or stale role exposes no company-specific feature", () => {
   for (const role of [null, undefined, "super_admin", "OWNER", {}, 1]) {
@@ -46,7 +46,7 @@ test("registry: dashboard shortcuts are a subset of visible sidebar features", (
     const visible = workspaceFeatures(role, false);
     const shortcuts = visible.filter(feature => feature.shortcut).map(feature => feature.id);
     assert.ok(shortcuts.every(id => visible.some(feature => feature.id === id)));
-    if (role === "member") assert.deepEqual(shortcuts, ["customers", "my-visits"]);
+    if (role === "member") assert.deepEqual(shortcuts, ["customers", "my-visits", "intelligence"]);
   }
 });
 test("mounted source: registry destinations resolve in native router and settings", () => {
