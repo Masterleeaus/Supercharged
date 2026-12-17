@@ -384,6 +384,9 @@ export function composeWorkforceRuntime(deps: WorkforceRuntimeDeps): WorkforceRu
     try {
       if (!(await modelConfig.authorizeActor?.(company, actorId)) ||
           (businessContext && (await modelConfig.authorizeBusinessActor?.(company,actorId)) !== true)) return { ok:false, reason:'model_authorization_denied', run:null };
+      // Deny known unpaid requests before allocating a durable run. All live run checks remain.
+      if (modelConfig.authorizeBeforeRun && (await modelConfig.authorizeBeforeRun(company)) !== true)
+        return {ok:false,reason:'model_authorization_denied',run:null};
       const team = teamId === undefined ? undefined : FUNCTIONAL_TEAMS.find(t => t.id === teamId && MVP_TEAM_IDS.some(id => id === t.id));
       if (teamId !== undefined && (!team || !controls || !deps.catalogue.has(team.coordinator))) return {ok:false,reason:'model_authorization_denied',run:null};
       const agentId = team ? await modelConfig.resolveTeamAgent?.(company,actorId,team.id,team.coordinator) : undefined;
