@@ -7,7 +7,7 @@ import { getTenantJobCompletionReview, changeTenantJobCompletionReview, JobCompl
 import { logger } from "../../utils/logger";
 import { businessHandler, BusinessHttpError } from "../../modules/business/business-http.mjs";
 import { unchangedBusinessRow } from "../../modules/business/business-mutation-result.mjs";
-import { listServices, createService, replaceService } from "../../modules/business/service-catalogue.mjs";
+import { listServices, createService, createServiceOnce, readService, replaceService } from "../../modules/business/service-catalogue.mjs";
 import { suggestStarter } from "../../modules/business/onboarding-starter.mjs";
 import { planQuoteTransition } from "../../modules/business/quote-lifecycle.mjs";
 import { createCatalogueQuote, quoteProjection } from "../../modules/business/quote-create-store.mjs";
@@ -77,7 +77,13 @@ export function registerBusinessWorkflowRoutes(app: Express): void {
   }).strict(),req.query),(c,co,i)=>suggestStarter(i));
   register("get","/services",req=>checked(z.object({includeInactive:z.enum(["true","false"]).optional()}).strict(),req.query),
     (c,co,i)=>listServices(c,co,{includeInactive:i.includeInactive==="true"}));
-  register("post","/services",input(empty,service),(c,co,i)=>createService(c,co,i),"business.service.create");
+  register("get","/services/:serviceId",req=>({...checked(serviceId,req.params),...checked(empty,req.query)}),(c,co,i)=>readService(c,co,i.serviceId));
+  register("post","/services",input(empty,service.extend({creationId:uuid.optional()})),async(c,co,{creationId,...fields})=>{
+    if(!creationId)return createService(c,co,fields);
+    const result=await createServiceOnce(c,co,creationId,fields);
+    if(!result)throw new BusinessHttpError(409,"Service creation requires reconciliation");
+    return result;
+  },"business.service.create");
   register("put","/services/:serviceId",input(serviceId,service.extend({expectedVersion:z.number().int().min(1).max(2147483646)})),
     async(c,co,{serviceId,expectedVersion,...fields})=>{
       const updated=await replaceService(c,co,serviceId,expectedVersion,fields);

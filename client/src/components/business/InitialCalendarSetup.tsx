@@ -47,7 +47,8 @@ export function InitialCalendarSetup({companyId,actorId,onReady}:{companyId:stri
       return result;
     },
     onSuccess:result=>{
-      try{checkScope();clearCalendarDraft(window.sessionStorage,companyId,actorId);}catch{/* storage or scope changed */}
+      try{checkScope();}catch{setScopeLost(true);setConfirmed(false);return;}
+      try{clearCalendarDraft(window.sessionStorage,companyId,actorId);}catch{/* storage unavailable */}
       setDraftSaved(false);setConfirmed(false);onReady(result.calendar?.id??null);
     },
     onError:()=>setError("Calendar setup could not be confirmed. You can safely retry without overwriting an existing calendar."),
