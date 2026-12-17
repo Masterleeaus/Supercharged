@@ -366,6 +366,7 @@ test('replacement binding during model call suppresses old response, but retains
  const q=aiRequest(s.secret);const result=await s.service.handleAi(q.body,q.headers);
  assert.equal(result.status,401);assert.deepEqual(JSON.parse(result.body),{error:'unauthorised'});assert.equal(calls,1);
  assert.equal((await s.service.handleAi(q.body,q.headers)).status,401);
+ assert.equal(s.budget.receipts().length,1);assert.equal(s.budget.receipts()[0].status,'settled');assert.equal(s.budget.receipts()[0].companyId,COMPANY);
 });
 test('service refuses invalid injected provider vectors instead of silently replacing entries',async()=>{
  for(const embedding of [[1,NaN],[1,'2'],[Infinity],[Number.MAX_VALUE]]){
@@ -381,4 +382,11 @@ test('binding lookup failure after initial authentication is unavailable, not a 
  s.store.findActiveBySite=async site=>{if(++calls>1)throw Error('temporary store failure');return original(site);};
  const q=aiRequest(s.secret);const result=await s.service.handleAi(q.body,q.headers);
  assert.equal(result.status,503);assert.deepEqual(JSON.parse(result.body),{error:'unavailable'});
+});
+
+test('revocation during an entitlement lookup suppresses the signed plan reply',async()=>{
+ let s;
+ s=await paired({plans:{async planLevel(){await s.service.revokeConnection(COMPANY,s.conn.id);return 'assistant';}}});
+ const result=await s.service.entitlements({'X-TZFD-Contract':'tzfd-entitlements/1','X-TZFD-Site':SITE,'Authorization':'Bearer '+s.secret,'X-TZFD-Timestamp':String(Math.floor(Date.now()/1000)),'X-TZFD-Nonce':hex(16)});
+ assert.equal(result.status,401);assert.deepEqual(JSON.parse(result.body),{error:'unauthorised'});
 });

@@ -279,6 +279,8 @@ export function createFrontDeskService({store, plans = null, crypto, model, mete
     try { level = plans ? await plans.planLevel(bound.companyId) : null; }
     catch { return answer('service_error', {reason: 'plan_unavailable'}); }
     if (!plans) return answer('service_error', {reason: 'plan_unavailable'});
+    const invalidPlanBinding = await liveBinding(site, bound);
+    if (invalidPlanBinding) return invalidPlanBinding;
     if (level !== 'agent_team' && !(feature === 'assistant.turn' && level === 'assistant')) {
      return answer('service_error', {reason: 'plan_required'});
     }
