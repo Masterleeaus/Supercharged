@@ -115,7 +115,7 @@ export function AssistantReadPanel({ workspace = false }: { workspace?: boolean 
     refetchOnMount: "always",
   });
   if (workspace && (!AuthStorage.getToken() || TeamAuth.isAuthenticated() || AuthStorage.isSessionTimedOut())) return <p role="alert">A verified native company session is required.</p>;
-  if (companies.isPending || (workspace && companies.isFetching)) return workspace ? <p role="status">Checking company access…</p> : null;
+  if (companies.isPending || (workspace && (companies.isFetching || !companies.isFetchedAfterMount) && !companies.isError)) return workspace ? <p role="status">Checking company access…</p> : null;
   if (companies.isError) return workspace ? <div className="space-y-2"><p role="alert">Company access could not be verified.</p><Button onClick={() => void companies.refetch()}>Try again</Button></div> : null;
   const company = companies.data?.companies.find(item => item.id === companies.data.activeCompanyId);
   if (!company || !["owner", "admin", "member"].includes(company.role ?? "")) return workspace ? <p role="alert">Select a company with active membership.</p> : null;
