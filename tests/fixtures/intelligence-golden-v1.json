@@ -922,7 +922,8 @@
         "facts": {
           "customers": 2,
           "jobs": 3,
-          "overdueInvoices": 1
+          "overdueInvoices": 1,
+          "recommendation": "review_overdue"
         },
         "allowedEffects": [],
         "forbiddenEffects": [

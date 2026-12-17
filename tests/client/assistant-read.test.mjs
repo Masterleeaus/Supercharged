@@ -29,10 +29,10 @@ test('pasted multiline drafting text keeps its internal newlines',()=>{
 });
 
 test('business overview and AI suggestions remain distinct and reject invalid aggregates',()=>{
- const overview={kind:'overview',customers:3,jobs:2,overdueInvoices:1};
+ const overview={kind:'overview',customers:3,jobs:2,overdueInvoices:1,recommendation:'review_overdue'};
  assert.deepEqual(parseAssistantRead({data:overview}),overview);
  assert.deepEqual(parseAssistantRead({data:{kind:'review',overview,text:'Review unpaid invoices.'}}),{kind:'review',overview,text:'Review unpaid invoices.'});
- for(const data of [{...overview,jobs:-1},{...overview,customers:'3'},{...overview,actorId:'x'},{kind:'review',overview:{...overview,jobs:1.5},text:'x'},{kind:'review',overview,text:' '}])assert.throws(()=>parseAssistantRead({data}),/unavailable/);
+ for(const data of [{...overview,jobs:-1},{...overview,recommendation:'send'},{...overview,overdueInvoices:0},{...overview,customers:'3'},{...overview,actorId:'x'},{kind:'review',overview:{...overview,jobs:1.5},text:'x'},{kind:'review',overview,text:' '}])assert.throws(()=>parseAssistantRead({data}),/unavailable/);
 });
 
 test('one-turn refinement preserves team context and never attaches prior text to ordinary requests',async()=>{
@@ -44,7 +44,7 @@ test('one-turn refinement preserves team context and never attaches prior text t
  assert.throws(()=>assistantQuestion('revise previous draft: shorter',prior),/matching/);
  assert.throws(()=>assistantQuestion('Sales team: revise previous draft: shorter'),/matching/);
  assert.equal(draftContext('draft x',{kind:'draft',text:'x'.repeat(1501)}),null);
- assert.equal(draftContext('business overview',{kind:'overview',customers:1,jobs:2,overdueInvoices:0}),null);
+ assert.equal(draftContext('business overview',{kind:'overview',customers:1,jobs:2,overdueInvoices:0,recommendation:'none'}),null);
 });
 
 test('clarification is a narrow typed response, never arbitrary instructions',()=>{

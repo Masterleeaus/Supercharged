@@ -1,7 +1,7 @@
 export const assistantReadPath = "/api/desk/assistant/read";
 const nouns = { clients: "customer", work_orders: "job", service_invoices: "overdue invoice" } as const;
 type Source = keyof typeof nouns;
-export type AssistantOverview = {kind:'overview'; customers:number; jobs:number; overdueInvoices:number};
+export type AssistantOverview = {kind:'overview'; customers:number; jobs:number; overdueInvoices:number; recommendation:'review_overdue'|'none'};
 export type AssistantReadResult = AssistantOverview | {kind:'review'; overview:AssistantOverview; text:string} | { kind: "answer"; text: string; source: Source } | { kind: "unsupported" } | {kind:"clarify"; reason:"choose_count"} | { kind: "draft"; text: string };
 function record(value: unknown): value is Record<string, unknown> {
   return value !== null && typeof value === "object" && Object.getPrototypeOf(value) === Object.prototype;
@@ -25,10 +25,12 @@ export function assistantQuestion(text: string, prior?:DraftContext|null): { tex
   return { text: clean };
 }
 function parseOverview(value: unknown): AssistantOverview | null {
-  if (!record(value) || value.kind !== 'overview' || Object.keys(value).length !== 4) return null;
+  if (!record(value) || value.kind !== 'overview' || Object.keys(value).length !== 5) return null;
   const {customers,jobs,overdueInvoices} = value;
   if (typeof customers !== 'number' || typeof jobs !== 'number' || typeof overdueInvoices !== 'number' || ![customers,jobs,overdueInvoices].every(n=>Number.isSafeInteger(n)&&n>=0)) return null;
-  return {kind:'overview',customers,jobs,overdueInvoices};
+  const recommendation=value.recommendation;
+  if ((recommendation!=='review_overdue'&&recommendation!=='none')||(recommendation==='review_overdue'&&overdueInvoices===0)) return null;
+  return {kind:'overview',customers,jobs,overdueInvoices,recommendation};
 }
 export function parseAssistantRead(body: unknown): AssistantReadResult {
   if (!record(body) || !record(body.data)) throw new Error("Assistant response unavailable.");
