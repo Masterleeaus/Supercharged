@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {emptyQuote,quotePayload,multilineQuotePayload,taxBasisPoints,quoteActions,quotePath,jobTitle,quoteMoney,quoteRetryKey,readQuoteRetry,clearQuoteRetry,executeQuoteAttempt} from '../../client/src/lib/business-quote-form.ts';
+import {emptyQuote,quotePayload,multilineQuotePayload,taxBasisPoints,quoteActions,quotePath,jobTitle,quoteMoney,quoteRetryKey,readQuoteRetry,clearQuoteRetry,executeQuoteAttempt,quoteDetailPath,checkedReissuePreview} from '../../client/src/lib/business-quote-form.ts';
 const A='11111111-1111-4111-8111-111111111111',B='22222222-2222-4222-8222-222222222222';
 const fields={...emptyQuote(),clientId:A,serviceId:B,duration:'90',taxPercent:'10.01',notes:' Clean '};
 test('explicit tax uses integer basis points and rejects missing or invalid rates',()=>{
@@ -91,4 +91,13 @@ test('multiline retry restores exact line order, discounts and key',async()=>{
  const result=await executeQuoteAttempt(A,'actor-a',request,true,storage,async p=>{assert.deepEqual(p,request);return receipt(p);});
  assert.deepEqual(result,{id:B,warning:null});
  assert.equal(readQuoteRetry(A,'actor-a',storage),null);
+});
+
+test('replacement preview binds the exact quote and booking version',()=>{
+ const q={id:A,companyId:B,bookingId:'booking-1',bookingVersion:1};
+ const p={quoteId:A,companyId:B,bookingId:'booking-1',bookingVersion:2,bookingStatus:'confirmed',startsAt:'2027-01-01T00:00:00Z',endsAt:'2027-01-01T01:00:00Z',priceCents:100,currency:'AUD',latestQuoteId:A,eligible:true};
+ assert.equal(checkedReissuePreview(p,q),p);
+ for(const change of [{companyId:A},{bookingVersion:1},{latestQuoteId:B},{priceCents:null},{bookingStatus:'cancelled'}])assert.throws(()=>checkedReissuePreview({...p,...change},q));
+ assert.equal(quoteDetailPath(A),'/api/desk/business/quotes/'+A);
+ assert.throws(()=>quoteDetailPath('../x'));
 });

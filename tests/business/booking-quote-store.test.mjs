@@ -93,3 +93,17 @@ test('approved booked quote requires current verified customer/property before f
  }
  assert.equal(calls.length,0);
 });
+
+test('reissue preview refuses foreign/missing and previously converted booking',async()=>{
+ const {store}=setup();
+ assert.equal(await store.inspectBookingQuoteReissue(db([[]]),A,Q),null);
+ const old=quote({bookingVersion:1});
+ const x=await store.inspectBookingQuoteReissue(db([[{bookingId:B}],[booking()],[old],[old],[{id:Q}]]),A,Q);
+ assert.equal(x.eligible,false);
+});
+test('reissue refuses stale expected booking version before any quote writer',async()=>{
+ const {store,calls}=setup();
+ const old=quote({bookingVersion:1});
+ await assert.rejects(store.reissueBookingQuote(db([[{bookingId:B}],[booking()],[old],[old],[],[]]),A,Q,3),/reconciliation/);
+ assert.equal(calls.length,0);
+});

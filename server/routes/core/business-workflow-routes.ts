@@ -12,7 +12,7 @@ import { suggestStarter } from "../../modules/business/onboarding-starter.mjs";
 import { planQuoteTransition } from "../../modules/business/quote-lifecycle.mjs";
 import { createCatalogueQuote, quoteProjection } from "../../modules/business/quote-create-store.mjs";
 import { createMultilineQuote } from "../../modules/business/multiline-quote-store.mjs";
-import { bindBookingCustomer, createQuoteForBooking, createJobWithBookingVisit, lockQuoteForTransition } from "../../modules/business/booking-quote-store.mjs";
+import { bindBookingCustomer, createQuoteForBooking, createJobWithBookingVisit, lockQuoteForTransition, inspectBookingQuoteReissue, reissueBookingQuote } from "../../modules/business/booking-quote-store.mjs";
 import { createJobVisit, assignJobVisit, changeJobVisit, changeWorkOrder, getJobVisitPage } from "../../modules/business/job-visit-store.mjs";
 import { createServiceInvoice, changeServiceInvoice, recordServicePayment } from "../../modules/business/service-invoice-store.mjs";
 import { getJobFinancialSummary, saveJobCosts } from "../../modules/business/job-financial-summary.mjs";
@@ -49,7 +49,7 @@ const quoteId = z.object({quoteId:uuid}).strict();
 const jobId = z.object({jobId:uuid}).strict();
 const visitId = z.object({jobId:uuid,visitId:uuid}).strict();
 const invoiceId = z.object({invoiceId:uuid}).strict();
-const quoteColumns = quoteProjection + ',booking_id AS "bookingId",booking_version AS "bookingVersion",booking_starts_at AS "bookingStartsAt",booking_ends_at AS "bookingEndsAt",booking_staff_user_id AS "bookingStaffUserId",booking_visit_id AS "bookingVisitId"';
+const quoteColumns = quoteProjection + ',booking_id AS "bookingId",booking_version AS "bookingVersion",booking_starts_at AS "bookingStartsAt",booking_ends_at AS "bookingEndsAt",booking_staff_user_id AS "bookingStaffUserId",booking_visit_id AS "bookingVisitId",to_jsonb(estimates)->>\'supersedes_quote_id\' AS "supersedesQuoteId"';
 const jobColumns = 'id,company_id AS "companyId",client_id AS "clientId",property_id AS "propertyId",title,status,total_cents AS "totalCents",currency,completed_at AS "completedAt"';
 const visitColumns = 'id,company_id AS "companyId",work_order_id AS "workOrderId",assigned_user_id AS "assignedUserId",status,scheduled_start AS "scheduledStart",scheduled_end AS "scheduledEnd",arrived_at AS "arrivedAt",completed_at AS "completedAt",tech_notes AS "techNotes"';
 const invoiceColumns = 'id,company_id AS "companyId",quote_id AS "quoteId",work_order_id AS "workOrderId",client_id AS "clientId",status,currency,subtotal_cents AS "subtotalCents",tax_cents AS "taxCents",total_cents AS "totalCents",paid_cents AS "paidCents",due_at AS "dueAt",issued_at AS "issuedAt",paid_at AS "paidAt"';
@@ -124,6 +124,10 @@ export function registerBusinessWorkflowRoutes(app: Express): void {
     async(c,co,i)=>(await c.query('SELECT '+quoteColumns+' FROM estimates WHERE company_id=$1 ORDER BY updated_at DESC,id DESC LIMIT $2 OFFSET $3',[co,i.limit??100,i.offset??0])).rows);
   register("get","/quotes/:quoteId",req=>({...checked(quoteId,req.params),...checked(empty,req.query)}),
     async(c,co,i)=>(await c.query('SELECT '+quoteColumns+' FROM estimates WHERE company_id=$1 AND id=$2',[co,i.quoteId])).rows[0]??null);
+  register("get","/quotes/:quoteId/reissue",req=>({...checked(quoteId,req.params),...checked(empty,req.query)}),
+    (c,co,i)=>inspectBookingQuoteReissue(c,co,i.quoteId));
+  register("post","/quotes/:quoteId/reissue",input(quoteId,z.object({expectedVersion:z.number().int().min(1).max(2147483647),confirmed:z.literal(true)}).strict()),
+    (c,co,i)=>reissueBookingQuote(c,co,i.quoteId,i.expectedVersion),"business.quote.create",data=>data.quote.id,data=>data.created !== false);
   register("patch","/quotes/:quoteId/status",input(quoteId,z.object({status:quoteStatus}).strict()),async(c,co,i)=>{
     const q=await lockQuoteForTransition(c,co,i.quoteId,i.status);
     if(!q)return null;

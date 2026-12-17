@@ -10,10 +10,10 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { customerPath, customerSearchPath, propertiesPath, scopedRows, canRemoveCustomer, type Customer, type Property } from "@/lib/customer-directory";
 import { servicesPath, rateText, type Service } from "@/lib/business-service-form";
-import { quotesPath, multilineQuotesPath, quotePath, emptyQuote, quotePayload, multilineQuotePayload, quoteActions, jobTitle, quoteMoney, quoteRetryKey, readQuoteRetry, clearQuoteRetry, executeQuoteAttempt, type Quote, type QuoteFields, type QuoteLineFields, type QuoteRequest, type QuoteStatus } from "@/lib/business-quote-form";
+import { quotesPath, multilineQuotesPath, quotePath, emptyQuote, quotePayload, multilineQuotePayload, quoteActions, jobTitle, quoteMoney, quoteDetailPath, checkedReissuePreview, type ReissuePreview, quoteRetryKey, readQuoteRetry, clearQuoteRetry, executeQuoteAttempt, type Quote, type QuoteFields, type QuoteLineFields, type QuoteRequest, type QuoteStatus } from "@/lib/business-quote-form";
 
 type CompanyList = { activeCompanyId: string | null; companies: Array<{ id: string; name: string | null; role: string | null }> };
-type Operation = { kind: "create"; request: QuoteRequest; retry: boolean } | { kind: "status"; id: string; status: Exclude<QuoteStatus,"draft"> } | { kind: "job"; id: string; title: string };
+type Operation = { kind: "create"; request: QuoteRequest; retry: boolean } | { kind: "status"; id: string; status: Exclude<QuoteStatus,"draft"> } | { kind: "job"; id: string; title: string } | {kind:"reissue";id:string;version:number};
 type Scope={companyId:string;actorId:string};
 function authorize(s:Scope){checkedWorkspaceAuthorization(AuthStorage.getAuthHeader(),s.companyId,s.actorId);}
 async function read<T>(path: string,scope?:Scope): Promise<T> {
@@ -108,11 +108,14 @@ function QuoteForm({ companyId, actorId, submit, pending, busy, retry, discard }
       : <Button type="submit" disabled={busy||lookupPending||lookupFailed||!chosenCustomer||(multi?!multiReady:!selectedService)}>Create draft quote</Button>}
   </form>;
 }
-function QuoteDetails({ quote, actorId, busy, perform }: { quote: Quote; actorId:string; busy: boolean; perform: (op: Operation) => void }) {
+function QuoteDetails({ quote, actorId, busy, perform, select }: { quote: Quote; actorId:string; busy: boolean; perform: (op: Operation) => void; select:(id:string)=>void }) {
   const [title,setTitle]=useState(quote.serviceName??quote.multilineSnapshot?.lines.map(l=>l.serviceName).join(", ").slice(0,200)??"");
   const [confirm,setConfirm]=useState<Exclude<QuoteStatus,"draft">|null>(null);
   const [error,setError]=useState<Error|null>(null);
   const amount=(cents:number)=>quoteMoney(cents,quote.currency);
+  const preview=useQuery({...canonicalLookup,queryKey:["booking-quote-reissue",quote.companyId,actorId,quote.id],enabled:!!quote.bookingId&&!quote.workOrderId,
+    queryFn:async()=>checkedReissuePreview((await read<{data:ReissuePreview}>(quotePath(quote.id,"reissue"),{companyId:quote.companyId,actorId})).data,quote),retry:false});
+  const stale=!!quote.bookingId&&!quote.workOrderId&&(!preview.isSuccess||preview.isFetching||preview.data.bookingStatus!=="confirmed"||preview.data.bookingVersion!==quote.bookingVersion||preview.data.latestQuoteId!==quote.id);
   const customer=useQuery({...canonicalLookup,queryKey:["quote-customer-detail",quote.companyId,actorId,quote.clientId],queryFn:async()=>{const q=scopedRows([(await read<{data:Customer}>(customerPath(quote.clientId),{companyId:quote.companyId,actorId})).data],quote.companyId)[0];if(q.id!==quote.clientId)throw new Error("Customer changed unexpectedly.");return q;},retry:false});
   return <Card className="space-y-4 p-4 md:p-6">
     <div className="flex flex-wrap justify-between gap-2"><h2 className="text-lg font-semibold">{quote.serviceName??(quote.multilineSnapshot?"Multi-service quote":"Existing quote")}</h2><span className="capitalize">{quote.status}</span></div>
@@ -123,8 +126,10 @@ function QuoteDetails({ quote, actorId, busy, perform }: { quote: Quote; actorId
     {quote.serviceVersion!==null&&<p className="text-sm text-muted-foreground">Immutable catalogue version {quote.serviceVersion} · {quote.durationMinutes} minutes</p>}
     {quote.expiresAt&&<p className="text-sm">Expires: {new Date(quote.expiresAt).toLocaleString()}</p>}
     {quote.notes&&<p className="whitespace-pre-wrap break-words text-sm">{quote.notes}</p>}
-    {confirm ? <div className="space-y-3 rounded border p-3"><p className="text-sm">{confirm==="sent"?"Confirm you have shared this quote with the customer outside Supercharged.":confirm==="approved"?"Confirm the customer has actually approved this quote.":confirm==="declined"?"Confirm the customer declined this quote.":"Confirm this quote has expired."}</p><div className="flex gap-2"><Button disabled={busy} onClick={()=>{perform({kind:"status",id:quote.id,status:confirm});setConfirm(null);}}>Confirm</Button><Button variant="outline" disabled={busy} onClick={()=>setConfirm(null)}>Cancel</Button></div></div>:<div className="flex flex-wrap gap-2">{quoteActions(quote).map(status=><Button variant="outline" key={status} disabled={busy} onClick={()=>setConfirm(status)}>{actionLabels[status]}</Button>)}</div>}
-    {quote.status==="approved"&&(quote.workOrderId?<p className="text-sm break-all">Linked job: {quote.workOrderId}</p>:<form className="space-y-3 border-t pt-4" onSubmit={e=>{e.preventDefault();setError(null);try{if(!busy)perform({kind:"job",id:quote.id,title:jobTitle(title)});}catch(err){setError(err instanceof Error?err:new Error("Invalid title"));}}}><Label className="grid gap-2">Job title<Input required maxLength={200} value={title} onChange={e=>setTitle(e.target.value)}/></Label><ErrorNotice error={error}/><Button type="submit" disabled={busy||!quote.currency}>Create linked job</Button></form>)}
+    {quote.supersedesQuoteId&&<Button variant="outline" disabled={busy} onClick={()=>select(quote.supersedesQuoteId!)}>View previous quote</Button>}
+    {quote.bookingId&&!quote.workOrderId&&<div className="space-y-2 rounded border p-3"><ErrorNotice error={preview.error}/>{preview.isFetching&&<p>Checking current booking…</p>}{preview.isSuccess&&<><p>Booking version {quote.bookingVersion} · Current {preview.data.bookingVersion}</p>{preview.data.latestQuoteId!==quote.id?<Button variant="outline" disabled={busy} onClick={()=>select(preview.data.latestQuoteId)}>View latest quote</Button>:preview.data.eligible?<><p>Current slot: {new Date(preview.data.startsAt).toLocaleString()} – {new Date(preview.data.endsAt).toLocaleString()} · {quoteMoney(preview.data.priceCents??-1,preview.data.currency)} before tax.</p><Button disabled={busy||preview.isFetching} onClick={()=>{if(window.confirm("Create a new draft for this booking version, retaining previous notes and tax rate but no expiry? The previous quote remains in history. Obtain fresh customer approval before creating a job."))perform({kind:"reissue",id:quote.id,version:preview.data.bookingVersion});}}>Create replacement draft</Button></>:stale?<p>Booking changed or is unavailable. Reconcile before continuing.</p>:null}</>}<Button variant="outline" disabled={busy||preview.isFetching} onClick={()=>void preview.refetch()}>Refresh booking status</Button></div>}
+    {confirm ? <div className="space-y-3 rounded border p-3"><p className="text-sm">{confirm==="sent"?"Confirm you have shared this quote with the customer outside Supercharged.":confirm==="approved"?"Confirm the customer has actually approved this quote.":confirm==="declined"?"Confirm the customer declined this quote.":"Confirm this quote has expired."}</p><div className="flex gap-2"><Button disabled={busy||(stale&&(confirm==="sent"||confirm==="approved"))} onClick={()=>{perform({kind:"status",id:quote.id,status:confirm});setConfirm(null);}}>Confirm</Button><Button variant="outline" disabled={busy} onClick={()=>setConfirm(null)}>Cancel</Button></div></div>:<div className="flex flex-wrap gap-2">{quoteActions(quote).map(status=><Button variant="outline" key={status} disabled={busy||(stale&&(status==="sent"||status==="approved"))} onClick={()=>setConfirm(status)}>{actionLabels[status]}</Button>)}</div>}
+    {quote.status==="approved"&&(quote.workOrderId?<p className="text-sm break-all">Linked job: {quote.workOrderId}</p>:<form className="space-y-3 border-t pt-4" onSubmit={e=>{e.preventDefault();setError(null);try{if(!busy)perform({kind:"job",id:quote.id,title:jobTitle(title)});}catch(err){setError(err instanceof Error?err:new Error("Invalid title"));}}}><Label className="grid gap-2">Job title<Input required maxLength={200} value={title} onChange={e=>setTitle(e.target.value)}/></Label><ErrorNotice error={error}/><Button type="submit" disabled={busy||stale||!quote.currency}>Create linked job</Button></form>)}
   </Card>;
 }
 function Workspace({companyId,actorId}:Scope) {
@@ -132,6 +137,7 @@ function Workspace({companyId,actorId}:Scope) {
   const key=["business-quotes",companyId,actorId] as const;
   const scope={companyId,actorId};
   const [selected,setSelected]=useState<string|null>(null);
+  const [reference,setReference]=useState(""),[referenceError,setReferenceError]=useState<Error|null>(null);
   const [recovery,setRecovery]=useState(()=>loadQuoteRetry(scope));
   const pending=recovery.pending;
   const [notice,setNotice]=useState<string|null>(null),[discarding,setDiscarding]=useState(false);
@@ -160,6 +166,13 @@ function Workspace({companyId,actorId}:Scope) {
           });
         });
       }
+      if(op.kind==="reissue"){
+        const body=await(await apiRequest("POST",quotePath(op.id,"reissue"),{expectedVersion:op.version,confirmed:true},{expectedCompanyId:companyId,expectedActorId:actorId})).json() as {data:{created:boolean;quote:Quote}};
+        authorize(scope);
+        const q=scopedRows([body.data.quote],companyId)[0];
+        if(typeof body.data.created!=="boolean"||q.supersedesQuoteId!==op.id||q.bookingVersion!==op.version)throw Error("Replacement quote receipt unavailable. Refresh booking status.");
+        return {id:q.id,warning:null};
+      }
       if(op.kind==="status"){
         const body=await(await apiRequest("PATCH",quotePath(op.id,"status"),{status:op.status},{expectedCompanyId:companyId,expectedActorId:actorId})).json() as {data:Quote};
         const q=scopedRows([body.data],companyId)[0];if(q.id!==op.id)throw new Error("Quote changed unexpectedly.");
@@ -167,12 +180,14 @@ function Workspace({companyId,actorId}:Scope) {
       authorize(scope);
       return {id:op.id,warning:null};
     },
-    onSuccess:async(result,op)=>{setRecovery(loadQuoteRetry(scope));if(op.kind==="create"){setFormVersion(v=>v+1);setFilter("all");}setNotice(result.warning);setSelected(result.id);await client.invalidateQueries({queryKey:["business-quotes",companyId]});},
+    onSuccess:async(result,op)=>{setRecovery(loadQuoteRetry(scope));if(op.kind==="create"){setFormVersion(v=>v+1);setFilter("all");}setNotice(result.warning);setSelected(result.id);await Promise.all([client.invalidateQueries({queryKey:["business-quotes",companyId]}),client.invalidateQueries({queryKey:["booking-quote-reissue",companyId,actorId]})]);},
     onError:()=>{setRecovery(loadQuoteRetry(scope));void client.invalidateQueries({queryKey:["business-quotes",companyId]});},
     onSettled:()=>{working.current=false;},
     retry:false
   });
-  const current=list.isSuccess?list.data.find(q=>q.id===selected):undefined;
+  const detail=useQuery({...canonicalLookup,queryKey:["business-quotes",companyId,actorId,"detail",selected],enabled:!!selected,retry:false,
+    queryFn:async()=>{const q=scopedRows([(await read<{data:Quote}>(quoteDetailPath(selected!),scope)).data],companyId)[0];if(q.id!==selected)throw Error("Quote reference changed.");return q;}});
+  const current=detail.isSuccess&&!detail.isFetching?detail.data:undefined;
   const rows=list.isSuccess?list.data.filter(q=>filter==="all"||q.status===filter):[];
   const perform=(op:Operation)=>{
     if(working.current||discarding||recovery.error)return;
@@ -208,13 +223,15 @@ function Workspace({companyId,actorId}:Scope) {
       <Card className="space-y-4 p-4 md:p-6"><h2 className="text-lg font-semibold">New quote</h2><QuoteForm key={formVersion} companyId={companyId} actorId={actorId} pending={pending} busy={busy} submit={request=>perform({kind:"create",request,retry:false})} retry={()=>{if(pending)perform({kind:"create",request:pending,retry:true});}} discard={()=>void discard()}/></Card>
       <div className="space-y-5">
         <Card className="space-y-4 p-4 md:p-6"><h2 className="text-lg font-semibold">Saved quotes</h2>
+          <form className="flex flex-wrap gap-2" onSubmit={e=>{e.preventDefault();setReferenceError(null);try{quoteDetailPath(reference.trim());setSelected(reference.trim().toLowerCase());}catch(err){setReferenceError(err instanceof Error?err:new Error("Invalid reference"));}}}><Label className="grid flex-1 gap-2">Exact quote reference<Input value={reference} onChange={e=>setReference(e.target.value)} maxLength={36}/></Label><Button type="submit" disabled={busy} className="self-end">Find quote</Button></form><ErrorNotice error={referenceError}/>
           <Label className="grid gap-2">Status<select className={selectStyle} value={filter} onChange={e=>setFilter(e.target.value as typeof filter)}>{["all","draft","sent","approved","declined","expired"].map(s=><option key={s} value={s}>{s}</option>)}</select></Label>
           {list.isLoading&&<p role="status">Loading quotes…</p>}<ErrorNotice error={list.error}/>{list.isError&&<Button variant="outline" onClick={()=>void list.refetch()}>Try again</Button>}
           {list.isSuccess&&rows.length===0&&<p className="text-sm text-muted-foreground">No matching quotes.</p>}
           {rows.map(q=><button type="button" disabled={mutation.isPending} className="block w-full rounded border p-3 text-left hover:bg-muted" aria-pressed={selected===q.id} key={q.id} onClick={()=>setSelected(q.id)}><span className="block font-medium">{q.serviceName??(q.multilineSnapshot?"Multi-service quote":"Existing quote")} · {q.status}</span><span className="block text-sm">{quoteMoney(q.totalCents,q.currency)}</span><span className="block text-xs break-all text-muted-foreground">{q.id}</span></button>)}
           {list.isSuccess&&list.data.length===100&&<p className="text-xs text-muted-foreground">Showing the 100 most recently updated quotes.</p>}
         </Card>
-        {current&&<QuoteDetails key={current.id+":"+current.status} quote={current} actorId={actorId} busy={busy||pending!==null} perform={perform}/>}
+        <ErrorNotice error={detail.error}/>{detail.isFetching&&<p role="status">Checking quote…</p>}
+        {current&&<QuoteDetails key={current.id+":"+current.status} quote={current} actorId={actorId} busy={busy||pending!==null} perform={perform} select={setSelected}/>}
       </div>
     </div>
   </div>;

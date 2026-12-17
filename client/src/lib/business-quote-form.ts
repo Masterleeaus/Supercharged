@@ -5,6 +5,7 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 export type QuoteStatus = "draft" | "sent" | "approved" | "declined" | "expired";
 export type Quote = {
   id: string; companyId: string; clientId: string; propertyId: string | null;
+  bookingId?:string|null; bookingVersion?:number|null; supersedesQuoteId?:string|null;
   workOrderId: string | null; status: QuoteStatus; currency: string | null;
   subtotalCents: number; taxCents: number; totalCents: number;
   serviceId: string | null; serviceName: string | null; serviceVersion: number | null;
@@ -14,7 +15,7 @@ export type Quote = {
 };
 export type QuoteFields = { clientId: string; propertyId: string; serviceId: string; duration: string; taxPercent: string; notes: string; expiresAt: string };
 export const emptyQuote = (): QuoteFields => ({ clientId: "", propertyId: "", serviceId: "", duration: "", taxPercent: "", notes: "", expiresAt: "" });
-export function quotePath(id: string, action: "status" | "job") {
+export function quotePath(id: string, action: "status" | "job" | "reissue") {
   if (!UUID.test(id)) throw new Error("Invalid quote identifier");
   return quotesPath + "/" + id + "/" + action;
 }
@@ -125,4 +126,19 @@ export async function executeQuoteAttempt(companyId:string,actorId:string,reques
   try {clearQuoteRetry(companyId,actorId,exact,storage);}
   catch{return {id:row.id,warning:"Quote saved, but the retry could not be cleared. Reconcile before creating another."};}
   return {id:row.id,warning:null};
+}
+
+export function quoteDetailPath(id:string){
+ if(!UUID.test(id))throw Error("Enter a complete quote reference.");
+ return quotesPath+"/"+id.toLowerCase();
+}
+export type ReissuePreview={quoteId:string;companyId:string;bookingId:string;bookingVersion:number;bookingStatus:string;startsAt:string;endsAt:string;priceCents:number|null;currency:string|null;latestQuoteId:string;eligible:boolean};
+export function checkedReissuePreview(value:ReissuePreview,q:Quote):ReissuePreview{
+ if(!value||value.quoteId!==q.id||value.companyId!==q.companyId||value.bookingId!==q.bookingId||!UUID.test(value.latestQuoteId)||
+ !Number.isSafeInteger(value.bookingVersion)||value.bookingVersion<1||typeof value.eligible!=="boolean"||
+ !["confirmed","cancelled","waitlisted"].includes(value.bookingStatus)||!Number.isFinite(Date.parse(value.startsAt))||
+ !Number.isFinite(Date.parse(value.endsAt))||Date.parse(value.endsAt)<=Date.parse(value.startsAt)||
+ (value.eligible&&(value.latestQuoteId!==q.id||value.bookingStatus!=="confirmed"||value.bookingVersion<=Number(q.bookingVersion)||
+ !Number.isSafeInteger(value.priceCents)||Number(value.priceCents)<0||typeof value.currency!=="string"||!/^[A-Z]{3}$/.test(value.currency))))throw Error("Booking quote preview unavailable.");
+ return value;
 }
