@@ -23,6 +23,24 @@ export type JobStatus = "draft" | "scheduled" | "in_progress" | "completed" | "c
 export type VisitStatus = "scheduled" | "arrived" | "in_progress" | "completed" | "cancelled";
 export type Job = { id: string; companyId: string; clientId: string; propertyId: string | null; title: string; status: JobStatus; totalCents: number; currency: string | null; completedAt: string | null };
 export type Visit = { id: string; companyId: string; workOrderId: string; assignedUserId: string | null; status: VisitStatus; scheduledStart: string; scheduledEnd: string; arrivedAt: string | null; completedAt: string | null; techNotes: string | null };
+export function jobDetailPath(id: string) {
+  if (!UUID.test(id)) throw new Error("Invalid job identifier");
+  return jobsPath + "/" + id.toLowerCase();
+}
+export function verifiedJobDetail(value: unknown, companyId: string, id: string): Job {
+  if (!value || typeof value !== "object" || Array.isArray(value)) throw new Error("Job details unavailable.");
+  const row = value as Job;
+  if (!UUID.test(companyId) || !UUID.test(id) || row.companyId !== companyId || row.id !== id.toLowerCase() ||
+      typeof row.clientId !== "string" || !UUID.test(row.clientId) ||
+      (row.propertyId !== null && (typeof row.propertyId !== "string" || !UUID.test(row.propertyId))) ||
+      typeof row.title !== "string" || !["draft","scheduled","in_progress","completed","cancelled"].includes(row.status) ||
+      !Number.isSafeInteger(row.totalCents) || row.totalCents < 0 ||
+      (row.currency !== null && (typeof row.currency !== "string" || !/^[A-Z]{3}$/.test(row.currency))) ||
+      (row.completedAt !== null && (typeof row.completedAt !== "string" || !Number.isFinite(Date.parse(row.completedAt))))) {
+    throw new Error("Job details unavailable.");
+  }
+  return row;
+}
 export function jobPath(id: string, action: "status" | "visits") {
   if (!UUID.test(id)) throw new Error("Invalid job identifier");
   return jobsPath + "/" + id + "/" + action;
