@@ -1,7 +1,9 @@
-import { useState } from "react";
-import { useQuery, useMutation } from "@tanstack/react-query";
+import { useEffect, useState } from "react";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { z } from "zod";
 import { apiRequest } from "@/lib/queryClient";
+import { AuthStorage } from "@/lib/auth-storage";
+import { checkedWorkspaceAuthorization } from "@/lib/workspace-company-request";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 
@@ -23,16 +25,35 @@ const labels:Record<string,string>={job_not_in_progress:"Start the parent job fi
 export default function JobCompletionReviewPanel({companyId,jobId,actorId,busy}:{companyId:string;jobId:string;actorId:string;busy:boolean}){
   const path="/api/desk/business/jobs/"+jobId+"/completion-review";
   const scope={expectedCompanyId:companyId,expectedActorId:actorId};
+  const client=useQueryClient();
+  const [lost,setLost]=useState(false);
+  const [confirmation,setConfirmation]=useState<{action:"run"|"pause";revision:number|null;planKey:string}|null>(null);
+  function verify(){checkedWorkspaceAuthorization(AuthStorage.getAuthHeader(),companyId,actorId);}
   function checked(raw:unknown):Review{
+    verify();
     const data=schema.parse(raw);
     if(data.companyId!==companyId||data.jobId!==jobId||data.actorUserId!==actorId)throw Error("Completion review scope changed.");
     return data;
   }
-  const query=useQuery({queryKey:["business-job-completion-review",companyId,actorId,jobId],queryFn:async()=>checked((await (await apiRequest("GET",path,undefined,scope)).json()).data),retry:false,staleTime:0,refetchOnMount:"always"});
-  const change=useMutation({mutationFn:async(input:{action:"run"|"pause";expectedRevision:number|null;planKey:string;confirmed:true})=>checked((await (await apiRequest("POST",path,input,scope)).json()).data),retry:false,onSettled:()=>{void query.refetch();}});
-  const [confirmation,setConfirmation]=useState<{action:"run"|"pause";revision:number|null;planKey:string}|null>(null);
-  const data=query.isSuccess?query.data:null;
-  const locked=busy||query.isFetching||change.isPending;
+  const query=useQuery({queryKey:["business-job-completion-review",companyId,actorId,jobId],enabled:!lost,queryFn:async()=>{verify();return checked((await (await apiRequest("GET",path,undefined,scope)).json()).data);},retry:false,staleTime:0,refetchOnMount:"always",refetchOnWindowFocus:true});
+  const change=useMutation({mutationFn:async(input:{action:"run"|"pause";expectedRevision:number|null;planKey:string;confirmed:true})=>{verify();return checked((await (await apiRequest("POST",path,input,scope)).json()).data);},retry:false,onSettled:async()=>{
+    await Promise.all([
+      client.invalidateQueries({queryKey:["business-job-completion-review",companyId,actorId]}),
+      client.invalidateQueries({queryKey:["job-completion-settings",companyId,actorId]}),
+    ]);
+  }});
+  useEffect(()=>{
+    const check=()=>{try{checkedWorkspaceAuthorization(AuthStorage.getAuthHeader(),companyId,actorId);}catch{setLost(true);setConfirmation(null);}};
+    check();window.addEventListener("storage",check);window.addEventListener("focus",check);
+    return()=>{window.removeEventListener("storage",check);window.removeEventListener("focus",check);};
+  },[companyId,actorId]);
+  const data=!lost&&query.isSuccess&&query.isFetchedAfterMount?query.data:null;
+  const locked=busy||query.isFetching||change.isPending||lost;
+  useEffect(()=>{
+    if(confirmation&&(!data||confirmation.revision!==data.revision||confirmation.planKey!==data.planKey))setConfirmation(null);
+  },[confirmation,data]);
+  if(lost)return <p role="alert">Your company or user session changed. Reload Jobs.</p>;
+  try{verify();}catch{return <p role="alert">Your company or user session changed. Reload Jobs.</p>;}
   const invoke=(action:"run"|"pause")=>{
     if(!data||locked)return;
     setConfirmation({action,revision:data.revision,planKey:data.planKey});

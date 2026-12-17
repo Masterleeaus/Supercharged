@@ -12,6 +12,7 @@ export interface OverdueTaskView {
   scheduleRegistered:boolean;
   timezone:string|null;
   at:"09:00";
+  minimumCount:number;
   customerContact:false;
   rolloutEnabled:boolean;
 }
@@ -31,14 +32,16 @@ export function checkedOverdueTask(payload:unknown,companyId:string):OverdueTask
       v.at!=="09:00"||v.customerContact!==false)return fail();
   if(v.state==="not_configured"){
     if(v.revision!==null||v.version!==null)return fail();
-  }else if(!revision(v.revision)||v.version!=="1.0.0")return fail();
+  }else if(!revision(v.revision)||typeof v.version!=="string"||!/^1\.0\.(0|[1-9][0-9]{0,8})$/.test(v.version))return fail();
+  const minimumCount=v.minimumCount===undefined&&(v.version==='1.0.0'||v.state==='not_configured')?1:v.minimumCount;
+  if(typeof minimumCount!=="number"||!Number.isInteger(minimumCount)||minimumCount<1||minimumCount>1000||((v.version==="1.0.0"||v.state==="not_configured")&&minimumCount!==1))return fail();
   if(v.scheduleRegistered){
     if(v.state!=="active"||typeof v.timezone!=="string"||!v.timezone||v.timezone.length>64)return fail();
     try{new Intl.DateTimeFormat("en",{timeZone:v.timezone});}catch{return fail();}
   }else if(v.timezone!==null)return fail();
   return {companyId,taskId:"overdue-invoice-check",state:v.state as OverdueState,
     revision:v.revision as number|null,version:v.version as string|null,scheduleRegistered:v.scheduleRegistered,
-    timezone:v.timezone as string|null,at:"09:00",customerContact:false,rolloutEnabled:v.rolloutEnabled};
+    timezone:v.timezone as string|null,at:"09:00",minimumCount,customerContact:false,rolloutEnabled:v.rolloutEnabled};
 }
 export function nextOverdueAction(view:OverdueTaskView):"activate"|"pause"|null{
   if(view.state==="active")return "pause";
@@ -64,18 +67,24 @@ export function checkedOverdueChange(payload:unknown,previous:OverdueTaskView,ch
 }
 
 export const OVERDUE_PREVIEW_PATH=OVERDUE_TASK_PATH+"/preview";
-export type OverdueRequestPreview={kind:"unsupported"}|{kind:"matched";settings:OverdueTaskView;objective:string;steps:{description:string;approvalRequired:boolean}[]};
+export const OVERDUE_CONFIGURATION_PATH=OVERDUE_TASK_PATH+"/configuration";
+export type OverdueRequestPreview={kind:"unsupported"}|({kind:"matched"}|{kind:"custom";minimumCount:number;source:"model"|"deterministic"})&{settings:OverdueTaskView;objective:string;steps:{description:string;approvalRequired:boolean}[]};
 export function checkedOverduePreview(payload:unknown,companyId:string):OverdueRequestPreview{
   if(!uuid.test(companyId)||!object(payload)||!object(payload.data)||payload.data.companyId!==companyId)return fail();
   const v=payload.data;
   if(v.kind==="unsupported")return {kind:"unsupported"};
-  if(v.kind!=="matched"||v.requiresConfirmation!==true||typeof v.objective!=="string"||!v.objective||v.objective.length>500||
+  if((v.kind!=="matched"&&v.kind!=="custom")||v.requiresConfirmation!==true||typeof v.objective!=="string"||!v.objective||v.objective.length>500||
     !Array.isArray(v.steps)||!v.steps.length||v.steps.length>20)return fail();
   const steps=v.steps.map(step=>{
     if(!object(step)||typeof step.description!=="string"||!step.description||step.description.length>500||typeof step.approvalRequired!=="boolean")return fail();
     return {description:step.description,approvalRequired:step.approvalRequired};
   });
-  return {kind:"matched",settings:checkedOverdueTask({data:v.settings},companyId),objective:v.objective,steps};
+  const shared={settings:checkedOverdueTask({data:v.settings},companyId),objective:v.objective,steps};
+  if(v.kind==="custom"){
+    if(typeof v.minimumCount!=="number"||!Number.isInteger(v.minimumCount)||v.minimumCount<1||v.minimumCount>1000||!["model","deterministic"].includes(String(v.source)))return fail();
+    return {...shared,kind:"custom",minimumCount:v.minimumCount,source:v.source as "model"|"deterministic"};
+  }
+  return {...shared,kind:"matched"};
 }
 
 export const OVERDUE_HISTORY_PATH=OVERDUE_TASK_PATH+"/history";
@@ -103,3 +112,15 @@ export const overdueRunLabel:Record<OverdueRunPhase,string>={
   ready:"Waiting to continue",executing:"Step in progress",awaiting_approval:"Awaiting approval",completed:"Completed",
   failed:"Failed — review required",cancelled:"Cancelled",uncertain:"Uncertain — check recorded effects before retrying"
 };
+
+export function overdueConfigurationPayload(preview:Extract<OverdueRequestPreview,{kind:"custom"}>,fresh:OverdueTaskView){
+ if(JSON.stringify(preview.settings)!==JSON.stringify(fresh)||!["not_configured","draft","paused"].includes(fresh.state))return fail();
+ return {minimumCount:preview.minimumCount,expectedRevision:fresh.revision,confirmed:true};
+}
+export function checkedOverdueConfiguration(payload:unknown,previous:OverdueTaskView,minimumCount:number){
+ const current=checkedOverdueTask(payload,previous.companyId);
+ const revision=(previous.revision??1)+(previous.minimumCount===minimumCount?0:1);
+ if(current.revision!==revision||current.minimumCount!==minimumCount||current.scheduleRegistered||
+    current.state!==(previous.state==="not_configured"?"draft":previous.state))return fail();
+ return current;
+}
