@@ -15,6 +15,7 @@ import { scopedRows, canRemoveCustomer } from "@/lib/customer-directory";
 import { servicesPath, type Service } from "@/lib/business-service-form";
 import { staffSearchPath, eligibleStaff, type Staff } from "@/lib/business-job-form";
 import { quoteMoney } from "@/lib/business-quote-form";
+import { bookingQuotesHref } from "@/lib/business-record-links";
 import { bookingBase, bookingRows, calendarRows, range, listPath, availabilityPath, checkedAvailability, createOperation, moveOperation, cancelOperation, slotLabel, canDiscardBookingRetry, verifyBookingReceipt, type Calendar, type Booking, type Availability, type Selection, type Operation } from "@/lib/business-booking-form";
 
 type Companies = {activeCompanyId: string|null; companies: Array<{id:string;role:string|null}>};
@@ -191,6 +192,7 @@ function Workspace({companyId,actorId}:{companyId:string;actorId:string}) {
           <p className="font-medium">{showTime(row.startsAt)} – {showTime(row.endsAt)}</p>
           <p className="break-all text-xs text-muted-foreground">{row.id} · v{row.version}</p>
           <p>{row.status} · {row.priceCents===null?"Price unavailable":quoteMoney(row.priceCents,row.currency)}</p>
+          {!locked&&!list.isFetching&&bookingQuotesHref(row.id,companyId)&&<Button asChild variant="outline"><a href={bookingQuotesHref(row.id,companyId)!}>View linked quotes</a></Button>}
           {row.status==="confirmed"&&<div className="flex flex-wrap gap-2"><Button variant="outline" disabled={locked||list.isFetching||!row.serviceId||!row.staffUserId} onClick={()=>chooseMove(row)}>Move</Button><Button variant="outline" disabled={locked||list.isFetching} onClick={()=>{setCancel(row);setMove(null);clearSlots();setReason("");}}>Cancel booking</Button></div>}
         </article>)}
         <div className="flex gap-2">{offset>0&&<Button variant="outline" disabled={locked} onClick={()=>setOffset(offset-100)}>Previous</Button>}{list.isSuccess&&list.data.length===100&&offset<1000000&&<Button variant="outline" disabled={locked} onClick={()=>setOffset(offset+100)}>More bookings</Button>}</div>

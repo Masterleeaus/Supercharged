@@ -24,3 +24,20 @@ export function linkedInvoiceQuote(search: string, companyId: string): string {
   const quotes = params.getAll("quote"), workspaces = params.getAll("workspace");
   return UUID.test(companyId) && quotes.length === 1 && workspaces.length === 1 && UUID.test(quotes[0]) && workspaces[0].toLowerCase() === companyId.toLowerCase() && !params.has("record") ? quotes[0].toLowerCase() : "";
 }
+
+// Booking IDs are case-sensitive canonical references, not necessarily UUIDs.
+const BOOKING_ID = /^[A-Za-z0-9-]{1,64}$/;
+export function bookingQuotesHref(id: string, companyId: string): string | null {
+  if (!BOOKING_ID.test(id) || !UUID.test(companyId)) return null;
+  return "/app/quotes?" + new URLSearchParams({ booking: id, workspace: companyId.toLowerCase() });
+}
+export function linkedBookingQuote(search: string, companyId: string): string | null {
+  const params = new URLSearchParams(search);
+  const bookings = params.getAll("booking"), workspaces = params.getAll("workspace");
+  return UUID.test(companyId) && bookings.length === 1 && BOOKING_ID.test(bookings[0]) &&
+    workspaces.length === 1 && workspaces[0].toLowerCase() === companyId.toLowerCase() &&
+    !params.has("record") && !params.has("quote") ? bookings[0] : null;
+}
+export function quotesForBooking<T extends { companyId: string; bookingId?: string | null }>(rows: readonly T[], companyId: string, bookingId: string | null): T[] {
+  return rows.filter(row => row.companyId === companyId && (bookingId === null || row.bookingId === bookingId));
+}
