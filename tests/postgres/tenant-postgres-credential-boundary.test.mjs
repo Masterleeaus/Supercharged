@@ -63,7 +63,8 @@ test('business role cannot read or change legacy credentials; repeat and rollbac
   await assert.rejects(apply(client,readMigration(name)),/users.password privilege remains/);
   await client.query('REVOKE SELECT ON users FROM desk_app');
   await check();
-  await apply(client,readMigration(name,'down'));
+  // Down files own their transaction; do not wrap them in another BEGIN/COMMIT.
+  await client.query(readMigration(name,'down'));
   assert.equal((await client.query("SELECT has_table_privilege('desk_app','public.refresh_tokens','SELECT') AS ok")).rows[0].ok,true);
   await apply(client,readMigration(name)); await check();
  } finally { await client.end();await scratch.drop(); }
