@@ -111,10 +111,13 @@ function QuoteForm({ companyId, actorId, submit, pending, busy, retry, discard }
 function QuoteDetails({ quote, actorId, busy, perform, select }: { quote: Quote; actorId:string; busy: boolean; perform: (op: Operation) => void; select:(id:string)=>void }) {
   const [title,setTitle]=useState(quote.serviceName??quote.multilineSnapshot?.lines.map(l=>l.serviceName).join(", ").slice(0,200)??"");
   const [confirm,setConfirm]=useState<Exclude<QuoteStatus,"draft">|null>(null);
+  const [reissueReview,setReissueReview]=useState<ReissuePreview|null>(null);
   const [error,setError]=useState<Error|null>(null);
   const amount=(cents:number)=>quoteMoney(cents,quote.currency);
   const preview=useQuery({...canonicalLookup,queryKey:["booking-quote-reissue",quote.companyId,actorId,quote.id],enabled:!!quote.bookingId&&!quote.workOrderId,
     queryFn:async()=>checkedReissuePreview((await read<{data:ReissuePreview}>(quotePath(quote.id,"reissue"),{companyId:quote.companyId,actorId})).data,quote),retry:false});
+  const reissueCurrent=!!reissueReview&&preview.isSuccess&&!preview.isFetching&&preview.data.eligible&&
+    preview.data.latestQuoteId===quote.id&&JSON.stringify(preview.data)===JSON.stringify(reissueReview);
   const stale=!!quote.bookingId&&!quote.workOrderId&&(!preview.isSuccess||preview.isFetching||preview.data.bookingStatus!=="confirmed"||preview.data.bookingVersion!==quote.bookingVersion||preview.data.latestQuoteId!==quote.id);
   const customer=useQuery({...canonicalLookup,queryKey:["quote-customer-detail",quote.companyId,actorId,quote.clientId],queryFn:async()=>{const q=scopedRows([(await read<{data:Customer}>(customerPath(quote.clientId),{companyId:quote.companyId,actorId})).data],quote.companyId)[0];if(q.id!==quote.clientId)throw new Error("Customer changed unexpectedly.");return q;},retry:false});
   return <Card className="space-y-4 p-4 md:p-6">
@@ -127,7 +130,30 @@ function QuoteDetails({ quote, actorId, busy, perform, select }: { quote: Quote;
     {quote.expiresAt&&<p className="text-sm">Expires: {new Date(quote.expiresAt).toLocaleString()}</p>}
     {quote.notes&&<p className="whitespace-pre-wrap break-words text-sm">{quote.notes}</p>}
     {quote.supersedesQuoteId&&<Button variant="outline" disabled={busy} onClick={()=>select(quote.supersedesQuoteId!)}>View previous quote</Button>}
-    {quote.bookingId&&!quote.workOrderId&&<div className="space-y-2 rounded border p-3"><ErrorNotice error={preview.error}/>{preview.isFetching&&<p>Checking current booking…</p>}{preview.isSuccess&&<><p>Booking version {quote.bookingVersion} · Current {preview.data.bookingVersion}</p>{preview.data.latestQuoteId!==quote.id?<Button variant="outline" disabled={busy} onClick={()=>select(preview.data.latestQuoteId)}>View latest quote</Button>:preview.data.eligible?<><p>Current slot: {new Date(preview.data.startsAt).toLocaleString()} – {new Date(preview.data.endsAt).toLocaleString()} · {quoteMoney(preview.data.priceCents??-1,preview.data.currency)} before tax.</p><Button disabled={busy||preview.isFetching} onClick={()=>{if(window.confirm("Create a new draft for this booking version, retaining previous notes and tax rate but no expiry? The previous quote remains in history. Obtain fresh customer approval before creating a job."))perform({kind:"reissue",id:quote.id,version:preview.data.bookingVersion});}}>Create replacement draft</Button></>:stale?<p>Booking changed or is unavailable. Reconcile before continuing.</p>:null}</>}<Button variant="outline" disabled={busy||preview.isFetching} onClick={()=>void preview.refetch()}>Refresh booking status</Button></div>}
+    {quote.bookingId&&!quote.workOrderId&&<div className="space-y-2 rounded border p-3">
+      <ErrorNotice error={preview.error}/>
+      {preview.isFetching&&<p>Checking current booking…</p>}
+      {preview.isSuccess&&<>
+        <p>Booking version {quote.bookingVersion} · Current {preview.data.bookingVersion}</p>
+        {preview.data.latestQuoteId!==quote.id?<Button variant="outline" disabled={busy} onClick={()=>select(preview.data.latestQuoteId)}>View latest quote</Button>:
+          preview.data.eligible?<><p>Current slot: {new Date(preview.data.startsAt).toLocaleString()} – {new Date(preview.data.endsAt).toLocaleString()} · {quoteMoney(preview.data.priceCents??-1,preview.data.currency)} before tax.</p>
+            {!reissueReview&&<Button disabled={busy||preview.isFetching} onClick={()=>setReissueReview(preview.data)}>Review replacement draft</Button>}</>:
+          stale?<p>Booking changed or is unavailable. Reconcile before continuing.</p>:null}
+      </>}
+      {reissueReview&&<div role="group" aria-label="Confirm replacement draft" className="space-y-2 rounded border p-3">
+        <p className="text-sm">Create a new draft for this booking version, retaining the previous notes and tax rate but no expiry? The previous quote stays in history. Fresh customer approval is required before creating a job.</p>
+        {!reissueCurrent&&!preview.isFetching&&<p role="alert">The booking preview changed. Cancel and review it again.</p>}
+        <div className="flex flex-wrap gap-2">
+          <Button disabled={busy||!reissueCurrent} onClick={()=>{
+            if(busy||!reissueCurrent)return;
+            perform({kind:"reissue",id:quote.id,version:reissueReview.bookingVersion});
+            setReissueReview(null);
+          }}>Confirm replacement draft</Button>
+          <Button variant="outline" disabled={busy} onClick={()=>setReissueReview(null)}>Cancel</Button>
+        </div>
+      </div>}
+      <Button variant="outline" disabled={busy||preview.isFetching} onClick={()=>void preview.refetch()}>Refresh booking status</Button>
+    </div>}
     {confirm ? <div className="space-y-3 rounded border p-3"><p className="text-sm">{confirm==="sent"?"Confirm you have shared this quote with the customer outside Supercharged.":confirm==="approved"?"Confirm the customer has actually approved this quote.":confirm==="declined"?"Confirm the customer declined this quote.":"Confirm this quote has expired."}</p><div className="flex gap-2"><Button disabled={busy||(stale&&(confirm==="sent"||confirm==="approved"))} onClick={()=>{perform({kind:"status",id:quote.id,status:confirm});setConfirm(null);}}>Confirm</Button><Button variant="outline" disabled={busy} onClick={()=>setConfirm(null)}>Cancel</Button></div></div>:<div className="flex flex-wrap gap-2">{quoteActions(quote).map(status=><Button variant="outline" key={status} disabled={busy||(stale&&(status==="sent"||status==="approved"))} onClick={()=>setConfirm(status)}>{actionLabels[status]}</Button>)}</div>}
     {quote.status==="approved"&&(quote.workOrderId?<p className="text-sm break-all">Linked job: {quote.workOrderId}</p>:<form className="space-y-3 border-t pt-4" onSubmit={e=>{e.preventDefault();setError(null);try{if(!busy)perform({kind:"job",id:quote.id,title:jobTitle(title)});}catch(err){setError(err instanceof Error?err:new Error("Invalid title"));}}}><Label className="grid gap-2">Job title<Input required maxLength={200} value={title} onChange={e=>setTitle(e.target.value)}/></Label><ErrorNotice error={error}/><Button type="submit" disabled={busy||stale||!quote.currency}>Create linked job</Button></form>)}
   </Card>;

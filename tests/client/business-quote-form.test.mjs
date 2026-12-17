@@ -101,3 +101,13 @@ test('replacement preview binds the exact quote and booking version',()=>{
  assert.equal(quoteDetailPath(A),'/api/desk/business/quotes/'+A);
  assert.throws(()=>quoteDetailPath('../x'));
 });
+
+test('replacement UI requires a fresh reviewed snapshot and has an in-app cancel path', async () => {
+  const {readFile} = await import('node:fs/promises');
+  const page = await readFile(new URL('../../client/src/pages/BusinessQuotesPage.tsx', import.meta.url), 'utf8');
+  assert.doesNotMatch(page, /window\.confirm\("Create a new draft/);
+  assert.match(page, /onClick=\{\(\)=>setReissueReview\(preview\.data\)\}/);
+  assert.match(page, /JSON\.stringify\(preview\.data\)===JSON\.stringify\(reissueReview\)/);
+  assert.match(page, /if\(busy\|\|!reissueCurrent\)return;\s*perform\(\{kind:"reissue",id:quote\.id,version:reissueReview\.bookingVersion\}\)/);
+  assert.match(page, /setReissueReview\(null\)\}>Cancel<\/Button>/);
+});
