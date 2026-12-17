@@ -320,7 +320,7 @@ export default function Dashboard() {
       {/* Activity stream: completed and waiting work. Swipe left archives, swipe right runs the suggested action. */}
       <ActivityStreamPanel />
 
-      {businessHome && <Button type="button" variant="outline" aria-expanded={showLegacyStats} aria-controls="dashboard-communications-details" onClick={() => setShowLegacyStats(value => !value)}>{showLegacyStats ? t("dashboard.hideCommunicationStats", { defaultValue: "Hide communications overview" }) : t("dashboard.showCommunicationStats", { defaultValue: "Show communications overview" })}</Button>}
+      {businessHome && <Button type="button" variant="outline" aria-expanded={showLegacyStats} aria-controls={showLegacyStats ? "dashboard-communications-details" : undefined} onClick={() => setShowLegacyStats(value => !value)}>{showLegacyStats ? t("dashboard.hideCommunicationStats", { defaultValue: "Hide communications overview" }) : t("dashboard.showCommunicationStats", { defaultValue: "Show communications overview" })}</Button>}
       {(!businessHome || showLegacyStats) && <section id="dashboard-communications-details" aria-label={t("dashboard.communicationsOverview", { defaultValue: "Communications overview" })} className="space-y-4 md:space-y-6">
       {businessHome && (isLoading || dashboardError) ? <p role={dashboardError ? "alert" : "status"} className="text-sm text-muted-foreground">{dashboardError ? t("dashboard.communicationsError", { defaultValue: "Communications overview is unavailable. Your business tools are still accessible." }) : t("dashboard.communicationsLoading", { defaultValue: "Loading communications overview…" })}</p> : <>
       {/* Stats Cards Row - with colored backgrounds like the image */}
