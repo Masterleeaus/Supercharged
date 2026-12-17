@@ -19,10 +19,10 @@ function receipt(row, companyId, reviewDay) {
   return Object.freeze({ staffTaskId: row.staffTaskId, reviewDay });
 }
 
-export async function ensureOverdueReviewTask(client, companyId, actorId, runKey) {
+export async function ensureOverdueReviewTask(client, companyId, actorId, runKey, minimumCount = 1) {
   if (typeof companyId !== 'string' || !UUID.test(companyId) ||
       typeof actorId !== 'string' || actorId.length < 1 || actorId.length > 255 ||
-      typeof runKey !== 'string' || !HASH.test(runKey)) throw TypeError('Invalid overdue review identity');
+      typeof runKey !== 'string' || !HASH.test(runKey) || !Number.isInteger(minimumCount) || minimumCount < 1 || minimumCount > 1000) throw TypeError('Invalid overdue review identity');
   // Recheck and lock live membership/user in the same transaction as the write.
   const auth = one((await client.query(`SELECT nullif(current_setting('app.company_id',true),'')::uuid AS "companyId",
     public.business_actor_role($1,$2) AS role,
@@ -42,7 +42,7 @@ export async function ensureOverdueReviewTask(client, companyId, actorId, runKey
 
   // Never trust a count from the trigger, a previous step, or a stale invoice.
   const summary = await inspectOverdueServiceInvoices(client,companyId);
-  if (summary.count === 0) return Object.freeze({ status: 'no_overdue', reviewDay });
+  if (summary.count < minimumCount) return Object.freeze({ status: summary.count === 0 ? 'no_overdue' : 'below_threshold', reviewDay });
 
   const created = one((await client.query(`INSERT INTO public.staff_tasks
     (company_id,kind,title,description,priority)

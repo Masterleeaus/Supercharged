@@ -5,6 +5,7 @@ import { withTenant } from '../../server/infrastructure/database/tenant-context.
 import { createServiceInvoice } from '../../server/modules/business/service-invoice-store.mjs';
 import { createDefinitionStore } from '../../server/workforce/smart-tasks/definition-store.ts';
 import { runTenantOverdueReview } from '../../server/workforce/smart-tasks/tenant-overdue-runner.ts';
+import { overdueDefinition } from '../../server/workforce/smart-tasks/overdue-configuration.ts';
 import { getTemplate } from '../../server/workforce/smart-tasks/templates.ts';
 import { createScratchDatabase, enabled, ensureRestrictedRole, readMigration } from './support/tenancy-migration-chain.mjs';
 
@@ -97,7 +98,22 @@ test('native durable overdue runner commits one staff task with no model and den
   await assert.rejects(execute(B,slot(1000),{},old),/activation_mismatch/);
   assert.equal((await admin.query('SELECT count(*)::int AS n FROM smart_task_run_claims WHERE company_id=$1',[B])).rows[0].n,before);
   assert.equal((await execute(B,slot(1000))).receipt.outcome,'completed');
-  assert.equal((await admin.query('SELECT count(*)::int AS n FROM staff_tasks')).rows[0].n,1);
-  assert.equal((await admin.query('SELECT count(*)::int AS n FROM smart_task_effect_receipts')).rows[0].n,1);
+  await invoice(B);
+  await scope(B,async db=>{
+   const store=createDefinitionStore(db), current=await store.current(B,template.id);
+   const paused=await store.move(B,template.id,current.head.revision,'paused');
+   const configured=await store.replace(B,'b-owner',paused,overdueDefinition('1.0.1',2));
+   const resumed=await store.move(B,template.id,configured.revision,'active');
+   activations.set(B,{version:resumed.currentVersion,headRevision:resumed.revision});
+  });
+  const below=(await execute(B,slot(2000))).receipt;
+  assert.equal(below.reason,'stopped_at_stop-none');
+  assert.equal((await scope(B,db=>db.query('SELECT id FROM staff_tasks'))).rows.length,0);
+  await invoice(B);
+  const above=(await execute(B,slot(3000))).receipt;
+  assert.equal(above.outcome,'completed');assert.equal(above.aiCalls,0);
+  assert.equal((await scope(B,db=>db.query('SELECT id FROM staff_tasks'))).rows.length,1);
+  assert.equal((await admin.query('SELECT count(*)::int AS n FROM staff_tasks')).rows[0].n,2);
+  assert.equal((await admin.query('SELECT count(*)::int AS n FROM smart_task_effect_receipts')).rows[0].n,2);
  }finally{await pool.end();await admin.end();await scratch.drop();}
 });

@@ -7,14 +7,13 @@
  */
 import { withTenant } from '../../infrastructure/database/tenant-context.ts';
 import type { SqlExecutor } from '../runtime/pg-store.ts';
-import { canonicalJson } from '../runtime/idempotency.ts';
+import { overdueMinimum } from './overdue-configuration.ts';
 import { createCalendarCursorStore, type CalendarCursor } from './calendar-cursor-store.ts';
 import { recoverCalendarTask, type CalendarRecoveryResult } from './calendar-recovery.ts';
 import { createDefinitionStore } from './definition-store.ts';
 import { createDurableClaims } from './durable-claims.ts';
 import { dueWallClockSlots } from './schedule-slots.ts';
 import { runTenantOverdueReview, type OverdueActivation, type TenantOverdueRunnerDeps } from './tenant-overdue-runner.ts';
-import { getTemplate } from './templates.ts';
 
 const TASK = 'overdue-invoice-check';
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
@@ -33,8 +32,7 @@ function boundary(companyId: string, deps: TenantOverdueRunnerDeps) {
     if (!current || current.head.state !== 'active' || current.head.revision !== expected.headRevision ||
         current.head.currentVersion !== expected.version) return null;
     const {head,definition} = current;
-    const template = getTemplate(TASK);
-    if (!template || canonicalJson(definition) !== canonicalJson(template)) throw Error('overdue_schedule_definition_not_supported');
+    if (overdueMinimum(definition)===null) throw Error('overdue_schedule_definition_not_supported');
     if (await deps.authorize({companyId,ownerUserId:head.ownerUserId}) !== true) throw Error('overdue_schedule_authorization_denied');
     return transaction(async db=>{
       const rows = (await db.query('SELECT revision,current_version,owner_user_id,state FROM public.smart_task_heads WHERE company_id=$1 AND task_id=$2 FOR SHARE',[companyId,TASK])).rows;
