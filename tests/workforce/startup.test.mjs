@@ -13,6 +13,7 @@ import { createMemoryRunStore, createTeam } from '../../server/workforce/runtime
 import { NIGHTLY_JOB_ID } from '../../server/workforce/runtime/reconcile-schedule.ts';
 import { RETENTION_JOB_ID } from '../../server/workforce/runtime/retention.ts';
 import { OVERDUE_SWEEP_JOB_ID, OVERDUE_SWEEP_OWNER, OVERDUE_SWEEP_INTERVAL_MS } from '../../server/workforce/smart-tasks/overdue-sweep.ts';
+import { COMPLETION_SWEEP_JOB_ID } from '../../server/workforce/smart-tasks/completion-sweep.ts';
 import { StoreUnavailableError } from '../../server/workforce/runtime/store.ts';
 
 const CO = 'co-1';
@@ -274,4 +275,30 @@ test('failed runtime composition never registers overdue sweep',async()=>{
   assert.equal(result.runtime,null);
   assert.equal(result.jobs.includes(OVERDUE_SWEEP_JOB_ID),false);
   result.stop();
+});
+
+test('actual startup registers completion sweep only with explicit valid rollout and usable pool; stopped scheduler cannot acquire tenant work',async()=>{
+ resetCompanySweepsForTests();
+ const A='11111111-1111-4111-8111-111111111111';
+ const env={SMART_TASK_COMPLETION_ENABLED:'true',SMART_TASK_COMPLETION_COMPANY_IDS:A};
+ let opened=0,clock=NOW;
+ const overdueSweep={companyDb:{async query(){assert.fail('overdue sweep disabled');}},pool:{async connect(){opened++;throw Error('synthetic unavailable pool');}},enabled:()=>false,authorize:async()=>false};
+ for(const [overrides,expected] of [
+  [{env:{},overdueSweep},false],
+  [{env:{...env,SMART_TASK_COMPLETION_COMPANY_IDS:'invalid'},overdueSweep},false],
+  [{env,overdueSweep:{...overdueSweep,pool:{}}},false],
+  [{env},false],
+  [{env,overdueSweep,store:{}},false],
+  [{env,overdueSweep},true],
+ ]){
+  const result=await startWorkforceRuntime(baseDeps({...overrides,now:()=>clock}));
+  assert.equal(result.jobs.includes(COMPLETION_SWEEP_JOB_ID),expected);
+  assert.equal(result.scheduler.list('workforce-system').filter(j=>j.id===COMPLETION_SWEEP_JOB_ID).length,expected?1:0);
+  if(expected){
+   await result.scheduler.tick();assert.equal(opened,1);
+   result.stop();clock=new Date(clock.getTime()+15*60_000);
+   await result.scheduler.tick();assert.equal(opened,1);
+  }
+  result.stop();
+ }
 });

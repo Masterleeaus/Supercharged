@@ -33,8 +33,9 @@ import { createFreeAiMeter, formatAud, monthPeriod, readFreeAiConfig } from "../
 import { createPostgresFreeAiBudgetStore } from "../../infrastructure/front-desk/budget-store-pg.ts";
 import { logger } from "../../utils/logger";
 import { customerAccess } from "./customer-access.ts";
-import { dispatchPaidFrontDesk } from "../../infrastructure/front-desk/paid-dispatch.ts";
 import { createPaidPlanEntitlement } from "../../workforce/runtime/paid-plan-entitlement.ts";
+import { createPaidSiteGrantStore, readGrantInput } from "../../infrastructure/front-desk/paid-grant-store.ts";
+import { dispatchPaidFrontDesk } from "../../infrastructure/front-desk/paid-dispatch.ts";
 
 export const TZFD_PAIR_PATH = "/api/tzfd/pair";
 export const TZFD_AI_PATH = "/api/tzfd/v1/ai";
@@ -99,6 +100,7 @@ export function registerFrontDeskRoutes(app: Express): void {
     config: freeAiConfig,
     onWarning: (message, detail) => logger.warn(`Front Desk Free AI: ${message}`, detail, "FrontDesk"),
   });
+  const paidGrants = createPaidSiteGrantStore((companyId, fn) => withTenant(pool as unknown as TenantPool, companyId, fn));
   const service = createFrontDeskService({
     // Admin queries run in the company's tenant (row-level security); pairing and AI lookups use the owner pool.
     store: createPostgresFrontDeskStore({
@@ -113,11 +115,12 @@ export function registerFrontDeskRoutes(app: Express): void {
     paidAccess: createPaidPlanEntitlement({
       db: { query: async (sql, values) => ({ rows: (await pool.query(sql, [...values])).rows }) },
     }).hasPaidPlan,
+    paidGrant: paidGrants.allows,
+    paidDispatch: dispatchPaidFrontDesk,
     model: createOpenAiFrontDeskModel(),
     meter,
     featureEndpoint,
     allowRequest: createSiteBudget(),
-    paidDispatch: dispatchPaidFrontDesk,
   });
 
   const pairLimiter = createRateLimiter({ windowMs: 15 * 60 * 1000, maxRequests: 20, keyGenerator: (req) => `tzfd-pair:${req.ip}` });
@@ -247,6 +250,31 @@ export function registerFrontDeskRoutes(app: Express): void {
       logger.error("Front Desk: AI usage read failed", error, "FrontDesk");
       res.status(503).json({ error: "unavailable" });
     }
+  });
+
+  // Grant control belongs to the current native company owner/admin, not the WordPress credential.
+  app.get(`${FRONT_DESK_CONNECTIONS_PATH}/:id/paid-grant`, authenticateToken, companyScope, requireAdmin, apiRateLimiter, async (req: Request, res: Response) => {
+    try {
+      if (!ID.test(req.params.id)) return res.status(404).json({ error: "not_found" });
+      const grant = await paidGrants.get(getCompanyScope(req), req.params.id);
+      if (!grant) return res.status(404).json({ error: "not_found" });
+      res.setHeader("Cache-Control", "no-store");
+      res.json({ grant });
+    } catch { res.status(503).json({ error: "unavailable" }); }
+  });
+
+  app.put(`${FRONT_DESK_CONNECTIONS_PATH}/:id/paid-grant`, authenticateToken, companyScope, requireAdmin, apiRateLimiter, async (req: Request, res: Response) => {
+    try {
+      if (!ID.test(req.params.id)) return res.status(404).json({ error: "not_found" });
+      const grant = readGrantInput(req.body);
+      if (!grant) return res.status(400).json({ error: "invalid_grant" });
+      const actor = (req as AuthRequest).userId;
+      if (typeof actor !== "string" || !actor) return res.status(403).json({ error: "forbidden" });
+      const saved = await paidGrants.set(getCompanyScope(req), req.params.id, actor, grant);
+      if (!saved) return res.status(409).json({ error: "grant_changed" });
+      res.setHeader("Cache-Control", "no-store");
+      res.json({ grant: saved });
+    } catch { res.status(503).json({ error: "unavailable" }); }
   });
 
   app.post(`${FRONT_DESK_CONNECTIONS_PATH}/:id/pairing-code`, authenticateToken, companyScope, requireAdmin, apiRateLimiter, async (req: Request, res: Response) => {
