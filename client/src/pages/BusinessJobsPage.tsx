@@ -14,7 +14,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { customerPath, scopedRows, canRemoveCustomer, type CustomerDetail } from "@/lib/customer-directory";
 import { quoteMoney } from "@/lib/business-quote-form";
-import { jobsPath, jobMutationRequest, verifyJobMutationReceipt, staffSearchPath, eligibleStaff, selectedStaffAssignment, visitInterval, visitStatusPayload, jobVisitPagePath, validatedJobVisitPage, visitActions, jobClosed, type Job, type Visit, type JobStatus, type VisitStatus, type Staff, type JobMutation, jobCostBuckets, jobCostInputs, jobFinancialPath, validatedJobFinancialSummary, costAssessmentPayload, verifiedCostAssessmentReceipt, jobFinancialMoney, type JobFinancialSummary } from "@/lib/business-job-form";
+import { jobsPath, jobDetailPath, verifiedJobDetail, jobMutationRequest, verifyJobMutationReceipt, staffSearchPath, eligibleStaff, selectedStaffAssignment, visitInterval, visitStatusPayload, jobVisitPagePath, validatedJobVisitPage, visitActions, jobClosed, type Job, type Visit, type JobStatus, type VisitStatus, type Staff, type JobMutation, jobCostBuckets, jobCostInputs, jobFinancialPath, validatedJobFinancialSummary, costAssessmentPayload, verifiedCostAssessmentReceipt, jobFinancialMoney, type JobFinancialSummary } from "@/lib/business-job-form";
 
 type CompanyList = { activeCompanyId: string | null; companies: Array<{ id: string; name: string | null; role: string | null }> };
 type Operation = JobMutation;
@@ -211,8 +211,13 @@ function Workspace({companyId,actorId}:{companyId:string;actorId:string}){
   },[companyId,actorId]);
   const [selected,setSelected]=useState<string|null>(()=>linkedRecord(window.location.search,companyId));
   const [filter,setFilter]=useState("all");
+  const [reference,setReference]=useState(selected??"");
+  const [referenceError,setReferenceError]=useState<Error|null>(null);
   const [uncertain,setUncertain]=useState(false);
   const list=useQuery({queryKey:key,queryFn:async()=>scopedRows((await read<{data:Job[]}>(jobsPath,scope)).data,companyId),enabled:!scopeLost,retry:false,staleTime:0,refetchOnMount:"always",refetchOnWindowFocus:true});
+  const detail=useQuery({queryKey:[...key,"detail",selected],enabled:!scopeLost&&!!selected,retry:false,staleTime:0,refetchOnMount:"always",refetchOnWindowFocus:true,
+    queryFn:async()=>verifiedJobDetail((await read<{data:unknown}>(jobDetailPath(selected!),scope)).data,companyId,selected!)});
+  const job=detail.isSuccess&&detail.isFetchedAfterMount&&!detail.isFetching?detail.data:undefined;
   const refresh=()=>Promise.all([client.invalidateQueries({queryKey:["business-jobs",companyId]}),client.invalidateQueries({queryKey:["business-visits",companyId]}),client.invalidateQueries({queryKey:["business-quotes",companyId]}),client.invalidateQueries({queryKey:["business-job-completion-review",companyId,actorId]}),client.invalidateQueries({queryKey:["business-job-financial",companyId,actorId]})]);
   const mutation=useMutation({mutationFn:async(op:Operation)=>{
     verifyScope(scope);
@@ -222,24 +227,24 @@ function Workspace({companyId,actorId}:{companyId:string;actorId:string}){
     verifyJobMutationReceipt(body.data,companyId,op);
   },onSuccess:async()=>{await refresh();},onError:async(_error,op)=>{if(op.kind==="visit-create")setUncertain(true);await refresh();},onSettled:()=>{writing.current=false;},retry:false});
   const perform=(op:Operation)=>{
-    if(writing.current||mutation.isPending||uncertain||scopeLost||list.isFetching||!list.isFetchedAfterMount)return;
+    if(writing.current||mutation.isPending||uncertain||scopeLost||!job||job.id!==op.jobId||detail.isFetching||list.isFetching)return;
     try{verifyScope(scope);}catch{setScopeLost(true);return;}
     writing.current=true;mutation.mutate(op);
   };
   const rows=list.isSuccess&&list.isFetchedAfterMount?list.data.filter(j=>filter==="all"||j.status===filter):[];
-  const job=list.isSuccess&&list.isFetchedAfterMount?list.data.find(j=>j.id===selected):undefined;
   if(scopeLost)return <p role="alert">Your company or user session changed. Reload Jobs before continuing.</p>;
   try{verifyScope(scope);}catch{return <p role="alert">Your company or user session changed. Reload Jobs before continuing.</p>;}
   return <div className="space-y-5"><header><h1 className="text-2xl font-semibold">Jobs</h1><p className="text-muted-foreground">Manage approved quote jobs, field visits, staff and completion evidence.</p></header><ErrorNotice error={mutation.error}/>
     <div className="grid items-start gap-5 xl:grid-cols-[minmax(16rem,1fr)_minmax(0,2fr)]">
       <Card className="space-y-3 p-4 md:p-6"><h2 className="text-lg font-semibold">Work orders</h2>
+        <form className="space-y-2" onSubmit={e=>{e.preventDefault();if(writing.current||mutation.isPending||uncertain)return;setReferenceError(null);try{jobDetailPath(reference.trim());mutation.reset();setSelected(reference.trim().toLowerCase());}catch(err){setReferenceError(err instanceof Error?err:new Error("Invalid job reference"));}}}><Label className="grid gap-2">Exact job reference<Input value={reference} onChange={e=>setReference(e.target.value)} maxLength={36}/></Label><Button type="submit" variant="outline" disabled={mutation.isPending||uncertain}>Find job</Button></form><ErrorNotice error={referenceError}/>
         <Label className="grid gap-2">Status<select className="h-11 rounded border bg-background px-3" value={filter} onChange={e=>setFilter(e.target.value)}>{["all","draft","scheduled","in_progress","completed","cancelled"].map(s=><option key={s} value={s}>{s.replaceAll("_"," ")}</option>)}</select></Label>
         {list.isLoading&&<p role="status">Loading jobs…</p>}<ErrorNotice error={list.error}/>{list.isError&&<Button variant="outline" onClick={()=>void list.refetch()}>Try again</Button>}
         {list.isSuccess&&rows.length===0&&<p className="text-sm text-muted-foreground">No matching jobs. Convert an approved quote to create a work order.</p>}
         {rows.map(j=><button type="button" key={j.id} disabled={mutation.isPending||uncertain} aria-pressed={selected===j.id} onClick={()=>{mutation.reset();setSelected(j.id);}} className="block w-full rounded border p-3 text-left hover:bg-muted"><span className="block font-medium break-words">{j.title}</span><span className="text-sm">{j.status.replaceAll("_"," ")} · {quoteMoney(j.totalCents,j.currency)}</span></button>)}
         {list.isSuccess&&list.data.length===100&&<p className="text-xs text-muted-foreground">Showing the 100 most recently updated jobs.</p>}
       </Card>
-      {job?<JobDetails key={job.id} job={job} actorId={actorId} busy={mutation.isPending||list.isFetching} uncertain={uncertain} acknowledge={()=>{setUncertain(false);mutation.reset();}} perform={perform}/>:<Card className="space-y-2 p-6">{selected&&list.isSuccess&&list.isFetchedAfterMount&&!list.isFetching?<p role="status">The linked job is not in the current job list. This list contains up to 100 recent jobs; absence does not prove deletion.</p>:<p>Select a job to manage visits and completion.</p>}</Card>}
+      {job?<JobDetails key={job.id} job={job} actorId={actorId} busy={mutation.isPending||list.isFetching||detail.isFetching} uncertain={uncertain} acknowledge={()=>{setUncertain(false);mutation.reset();}} perform={perform}/>:<Card className="space-y-2 p-6"><ErrorNotice error={detail.error}/>{detail.isError&&<Button variant="outline" onClick={()=>void detail.refetch()}>Try again</Button>}{selected&&detail.isFetching?<p role="status">Checking job…</p>:!selected?<p>Select a job or find an exact reference to manage visits and completion.</p>:null}</Card>}
     </div></div>;
 }
 export default function BusinessJobsPage(){
