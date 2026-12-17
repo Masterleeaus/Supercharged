@@ -104,6 +104,7 @@ test('native manual completion review: actual durable runner, semantic receipts,
   const completed=await read();
   assert.equal(completed.summaryState,'verified');assert.equal(completed.summary.status,'draft');
   assert.equal(completed.invoice.status,'approval_required');assert.ok(completed.missingInvoice);
+  assert.deepEqual(completed.invoice.evidence,{quoteId:quote,jobId:job,clientId:c,currency:'AUD',subtotalCents:1000,taxCents:0,totalCents:1000});
   // Old manual activation never authorizes automatic dispatch or the real callback.
   let clock=Date.now(),allowlist=[A],reports=[];
   const scheduler=createScheduler({now:()=>clock,retry:{baseMs:1000,maxMs:1000,maxAttempts:1}});
