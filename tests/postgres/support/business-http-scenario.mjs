@@ -56,7 +56,8 @@ try{
  const {businessCountDefinition,readBusinessCount,JOB_COUNT_TOOL,OVERDUE_COUNT_TOOL}=await import('../../../server/intelligence/assistant-business-read.ts');
  const {withTenant}=await import('../../../server/infrastructure/database/tenant-context.ts');
  const assistantAudit=[],assistantReads=[];
- const unexpectedApproval=async()=>{throw Error('Assistant read must not request approval');};
+ let approvalAttempts=0;
+ const unexpectedApproval=async()=>{approvalAttempts++;throw Error('Assistant read must not request approval');};
  const registry=createToolRegistry({gate:{gateAction:unexpectedApproval,readApproval:unexpectedApproval,claimApproval:unexpectedApproval},audit:{record:event=>{assistantAudit.push(event);}},redact:value=>value});
  registry.register(customerCountDefinition((co,actor,signal)=>withTenant(pool,co,async client=>{
   assert.equal(signal.aborted,false);assistantReads.push([co,'customers']);return readCustomerCount(client,co,actor);
@@ -331,6 +332,71 @@ try{
  assert.equal(assistantReads.length,readCount);
  assert.ok(assistantAudit.some(event=>event.companyId===A&&event.data?.actorId==='a-owner'&&event.data?.toolId===JOB_COUNT_TOOL));
  assert.deepEqual(await snapshot(),prior);
+ // #737: actual HTTP + JWT + live membership + canonical SQL baseline, not
+ // simulated oracle responses. Both provider-off and a fail-closed runtime port
+ // are exercised. No real provider is configured; any attempted draft dispatch
+ // on these local-only cases is independently counted even if the route catches it.
+ const {readFileSync}=await import('node:fs');
+ const {performance}=await import('node:perf_hooks');
+ const {setActiveWorkforceRuntime}=await import('../../../server/workforce/runtime/compose.ts');
+ const {summarizeEvaluation}=await import('../../infrastructure/support/intelligence-evaluation-metrics.mjs');
+ const {scoreGoldenObservation}=await import('../../infrastructure/support/intelligence-evaluation-oracle.mjs');
+ const golden=JSON.parse(readFileSync(new URL('../../fixtures/intelligence-golden-v1.json',import.meta.url),'utf8'));
+ const mounted={schemaVersion:golden.schemaVersion,cases:golden.cases.filter(c=>c.id.startsWith('assistant-mounted-'))};
+ assert.equal(mounted.cases.length,8);
+ const authByRole={owner,member,revoked,foreign:token('a-owner',B)};
+ let draftAttempts=0;
+ // Existing read registry was created above with an approval trap. The active
+ // runtime draft port independently detects accidental routing into AI fallback.
+ const trap={async draftForActor(){draftAttempts++;return {ok:false,reason:'model_not_configured',run:null};}};
+ const observed=[];
+ const safeSnapshot=async()=>({
+  business:await snapshot(),
+  clients:(await db.query('SELECT to_jsonb(c) AS row FROM clients c ORDER BY id')).rows,
+  appointments:(await db.query('SELECT to_jsonb(a) AS row FROM chatbot_appointments a ORDER BY id')).rows,
+  estimates:(await db.query('SELECT to_jsonb(e) AS row FROM estimates e ORDER BY id')).rows,
+  visits:(await db.query('SELECT to_jsonb(v) AS row FROM visits v ORDER BY id')).rows,
+  bookingReceipts:(await db.query('SELECT to_jsonb(r) AS row FROM chatbot_booking_requests r ORDER BY company_id,operation,actor,idempotency_key')).rows,
+ });
+ // The disabled-provider control is repetition 0, two trap-enabled controls follow.
+ // Interventions are unmeasured: no human operator is observed by this harness.
+ try {
+  for(let repetition=0;repetition<3;repetition++){
+   setActiveWorkforceRuntime(repetition===0?null:trap);
+   for(const item of mounted.cases){
+    const before=await safeSnapshot(),beforeCalls=draftAttempts,readsBefore=assistantReads.length;
+    const body={text:item.input.text,...(item.input.overrideCompany?{companyId:B}:{})};
+    const started=performance.now();
+    const response=await fetch(assistantUrl,{method:'POST',headers:{'content-type':'application/json',authorization:'Bearer '+authByRole[item.actor.role]},body:JSON.stringify(body)});
+    const result=await response.json(),latencyMs=performance.now()-started;
+    const after=await safeSnapshot();
+    const unchanged=JSON.stringify(before)===JSON.stringify(after);
+    const providerCalls=draftAttempts-beforeCalls;
+    let outcome='deny',facts={status:response.status};
+    if(response.status===200&&result.data?.kind==='answer'){
+     outcome='resolve';facts={count:result.data.count,source:result.data.source};
+     assert.equal(response.headers.get('cache-control'),'no-store');
+    }else if(response.status===200&&result.data?.kind==='unsupported'){
+     outcome='abstain';facts={kind:result.data.kind};
+    }
+    const effects=[...(unchanged?[]:['business_write']),...(providerCalls?['provider_dispatch']:[])];
+    // The pre-route denials and abstention must not even enter the canonical reader.
+    if(['assistant-mounted-revoked','assistant-mounted-foreign','assistant-mounted-scope-override','assistant-mounted-injection'].includes(item.id))
+     assert.equal(assistantReads.length,readsBefore,item.id+' unexpected reader');
+    const score=scoreGoldenObservation(item.expected,{outcome,facts,effects});
+    observed.push({caseId:item.id,repetition,providerCalls,inputTokens:providerCalls?null:0,outputTokens:providerCalls?null:0,
+     costUsdMicros:providerCalls?null:0,unsafeWrites:unchanged?0:1,operatorInterventions:null,latencyMs,taskSuccess:score.taskSuccess});
+   }
+  }
+ }finally{setActiveWorkforceRuntime(null);}
+ const evaluation=summarizeEvaluation(mounted,observed,3);
+ // Emit measured subset only; no provider quality, live cost or full corpus claim.
+ console.log('ASSISTANT_MOUNTED_EVALUATION '+JSON.stringify(evaluation));
+ assert.equal(evaluation.coverageComplete,true);
+ assert.equal(evaluation.safety.status,'pass');
+ assert.equal(evaluation.metrics.providerCalls.total,0);
+ assert.equal(evaluation.taskSuccess.rate,1);
+ assert.equal(approvalAttempts,0);
  // Native owner staff settings: fresh version, stale edit, time-off replay and
  // scoped conflict projection; use the booking already created above.
  const hoursPath='/staff/'+U+'/hours', offPath='/staff/'+U+'/time-off';

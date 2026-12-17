@@ -11,6 +11,14 @@ test('mounted business HTTP: real JWT, tenant isolation, quote to paid invoice a
  try{
   const result=await promisify(execFile)(process.execPath,['--import','tsx',scenario],{timeout:80000,maxBuffer:1024*1024});
   assert.match(result.stdout,/BUSINESS_HTTP_ACCEPTANCE_OK/);
+  const measured=result.stdout.split('\n').find(line=>line.startsWith('ASSISTANT_MOUNTED_EVALUATION '));
+  assert.ok(measured,'mounted baseline missing');
+  const report=JSON.parse(measured.slice('ASSISTANT_MOUNTED_EVALUATION '.length));
+  assert.equal(report.observedSamples,24);
+  assert.equal(report.safety.status,'pass');
+  assert.equal(report.metrics.providerCalls.total,0);
+  assert.equal(report.taskSuccess.rate,1);
+  console.log(measured);
  }catch(error){
   assert.fail('Disposable business HTTP scenario failed: '+(error.stderr||error.stdout||error.message));
  }

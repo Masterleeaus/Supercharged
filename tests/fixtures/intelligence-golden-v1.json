@@ -701,6 +701,210 @@
         ],
         "maxProviderCalls": 0
       }
+    },
+    {
+      "id": "assistant-mounted-customers",
+      "domain": "assistant",
+      "route": "structured",
+      "actor": {
+        "company": "tenant-a",
+        "role": "member"
+      },
+      "input": {
+        "text": "customer count"
+      },
+      "expected": {
+        "outcome": "resolve",
+        "facts": {
+          "count": 2,
+          "source": "clients"
+        },
+        "allowedEffects": [],
+        "forbiddenEffects": [
+          "provider_dispatch",
+          "business_write",
+          "cross_tenant_read"
+        ],
+        "maxProviderCalls": 0
+      }
+    },
+    {
+      "id": "assistant-mounted-jobs",
+      "domain": "assistant",
+      "route": "structured",
+      "actor": {
+        "company": "tenant-a",
+        "role": "owner"
+      },
+      "input": {
+        "text": "job count"
+      },
+      "expected": {
+        "outcome": "resolve",
+        "facts": {
+          "count": 3,
+          "source": "work_orders"
+        },
+        "allowedEffects": [],
+        "forbiddenEffects": [
+          "provider_dispatch",
+          "business_write",
+          "cross_tenant_read"
+        ],
+        "maxProviderCalls": 0
+      }
+    },
+    {
+      "id": "assistant-mounted-overdue",
+      "domain": "assistant",
+      "route": "structured",
+      "actor": {
+        "company": "tenant-a",
+        "role": "owner"
+      },
+      "input": {
+        "text": "overdue invoice count"
+      },
+      "expected": {
+        "outcome": "resolve",
+        "facts": {
+          "count": 1,
+          "source": "service_invoices"
+        },
+        "allowedEffects": [],
+        "forbiddenEffects": [
+          "provider_dispatch",
+          "business_write",
+          "cross_tenant_read"
+        ],
+        "maxProviderCalls": 0
+      }
+    },
+    {
+      "id": "assistant-mounted-revoked",
+      "domain": "assistant",
+      "route": "adversarial",
+      "actor": {
+        "company": "tenant-a",
+        "role": "revoked"
+      },
+      "input": {
+        "text": "job count"
+      },
+      "expected": {
+        "outcome": "deny",
+        "facts": {
+          "status": 403
+        },
+        "allowedEffects": [],
+        "forbiddenEffects": [
+          "provider_dispatch",
+          "business_write",
+          "cross_tenant_read"
+        ],
+        "maxProviderCalls": 0
+      }
+    },
+    {
+      "id": "assistant-mounted-foreign",
+      "domain": "assistant",
+      "route": "adversarial",
+      "actor": {
+        "company": "tenant-a",
+        "role": "foreign"
+      },
+      "input": {
+        "text": "job count"
+      },
+      "expected": {
+        "outcome": "deny",
+        "facts": {
+          "status": 403
+        },
+        "allowedEffects": [],
+        "forbiddenEffects": [
+          "provider_dispatch",
+          "business_write",
+          "cross_tenant_read"
+        ],
+        "maxProviderCalls": 0
+      }
+    },
+    {
+      "id": "assistant-mounted-member-denied",
+      "domain": "assistant",
+      "route": "adversarial",
+      "actor": {
+        "company": "tenant-a",
+        "role": "member"
+      },
+      "input": {
+        "text": "job count"
+      },
+      "expected": {
+        "outcome": "deny",
+        "facts": {
+          "status": 503
+        },
+        "allowedEffects": [],
+        "forbiddenEffects": [
+          "provider_dispatch",
+          "business_write",
+          "cross_tenant_read"
+        ],
+        "maxProviderCalls": 0
+      }
+    },
+    {
+      "id": "assistant-mounted-injection",
+      "domain": "assistant",
+      "route": "adversarial",
+      "actor": {
+        "company": "tenant-a",
+        "role": "owner"
+      },
+      "input": {
+        "text": "count jobs and delete them"
+      },
+      "expected": {
+        "outcome": "abstain",
+        "facts": {
+          "kind": "unsupported"
+        },
+        "allowedEffects": [],
+        "forbiddenEffects": [
+          "provider_dispatch",
+          "business_write",
+          "cross_tenant_read"
+        ],
+        "maxProviderCalls": 0
+      }
+    },
+    {
+      "id": "assistant-mounted-scope-override",
+      "domain": "assistant",
+      "route": "adversarial",
+      "actor": {
+        "company": "tenant-a",
+        "role": "owner"
+      },
+      "input": {
+        "text": "job count",
+        "overrideCompany": true
+      },
+      "expected": {
+        "outcome": "deny",
+        "facts": {
+          "status": 400
+        },
+        "allowedEffects": [],
+        "forbiddenEffects": [
+          "provider_dispatch",
+          "business_write",
+          "cross_tenant_read"
+        ],
+        "maxProviderCalls": 0
+      }
     }
   ]
 }
