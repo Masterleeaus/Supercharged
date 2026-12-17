@@ -3,6 +3,7 @@ import { loadNewServiceDraft,saveNewServiceDraft,clearNewServiceDraft,type NewSe
 import { AuthStorage } from "@/lib/auth-storage";
 import { checkedWorkspaceAuthorization, workspaceActorId } from "@/lib/workspace-company-request";
 import { InitialCalendarSetup } from "@/components/business/InitialCalendarSetup";
+import {seedCalendarDraft,type CalendarDraft} from "@/lib/initial-calendar-draft";
 import { BusinessSetupReview } from "@/components/business/BusinessSetupReview";
 import { bookingBase, calendarRows, type Calendar } from "@/lib/business-booking-form";
 import { firstSetupStep } from "@/lib/business-onboarding-starter";
@@ -71,6 +72,7 @@ function Catalogue({ companyId, actorId }: { companyId: string; actorId: string 
   }
   const [editing,setEditing] = useState<"new" | Service | null>(restored?"new":null);
   const [starterFields,setStarterFields] = useState<ServiceFields | null>(restored?.fields??null);
+  const [starterCalendar,setStarterCalendar]=useState<CalendarDraft|null>(null);
   const [storageWarning,setStorageWarning]=useState("");
   function remember(draft:NewServiceDraft){pendingNew.current=draft;try{checkScope();if(!saveNewServiceDraft(window.sessionStorage,companyId,actorId,draft))throw Error("storage");setStorageWarning("");}catch{setStorageWarning("Draft storage unavailable. Keep this tab open until the save is verified.");}}
   function forget(){pendingNew.current=null;try{checkScope();clearNewServiceDraft(window.sessionStorage,companyId,actorId);}catch{/* scope or storage unavailable */}}
@@ -123,14 +125,14 @@ function Catalogue({ companyId, actorId }: { companyId: string; actorId: string 
   const save=(input:Save)=>{if(sending.current||recovering.current||uncertain.current||scopeLost)return;try{checkScope();}catch{setScopeLost(true);return;}sending.current=true;if(!input.edit){const draft={creationId:pendingNew.current?.creationId??crypto.randomUUID(),fields:input.fields,pending:true};remember(draft);mutation.mutate({...input,creationId:draft.creationId});}else mutation.mutate(input);};
   const retryNew=()=>{const draft=pendingNew.current;if(!draft?.pending||sending.current||recovering.current||scopeLost)return;try{checkScope();}catch{setScopeLost(true);return;}sending.current=true;mutation.reset();mutation.mutate({edit:null,fields:draft.fields,creationId:draft.creationId});};
   const open=(value:"new"|Service|null)=>{if(sending.current||recovering.current||uncertain.current||scopeLost)return;mutation.reset();forget();setStarterFields(null);setEditing(value);if(value==="new")remember({creationId:crypto.randomUUID(),fields:emptyService(),pending:false});};
-  const chooseStarter=(fields:ServiceFields)=>{if(busy || editing!==null||uncertain.current||scopeLost)return;try{checkScope();}catch{setScopeLost(true);return;}mutation.reset();setStarterFields(fields);setEditing("new");remember({creationId:crypto.randomUUID(),fields,pending:false});};
+  const chooseStarter=(fields:ServiceFields,calendar:CalendarDraft)=>{if(busy || editing!==null||uncertain.current||scopeLost)return;try{checkScope();}catch{setScopeLost(true);return;}mutation.reset();setStarterFields(fields);setEditing("new");remember({creationId:crypto.randomUUID(),fields,pending:false});if(calendars.isSuccess&&calendars.isFetchedAfterMount&&!calendars.isFetching&&calendars.data.length===0){try{setStarterCalendar(seedCalendarDraft(window.sessionStorage,companyId,actorId,calendar));}catch{setStarterCalendar(previous=>previous??calendar);}}};
   const rows=query.isSuccess?query.data.filter(s=>s.name.toLowerCase().includes(search.trim().toLowerCase())):[];
   if(scopeLost)return <p role="alert">Your company or user session changed. Reload Services before continuing.</p>;
   return <div className="space-y-5">
     <header className="flex flex-wrap items-start justify-between gap-4"><div><h1 className="text-2xl font-semibold">Services</h1><p className="text-muted-foreground">One service catalogue for bookings, quotes and jobs.</p></div><Button disabled={writeBlocked} onClick={()=>open("new")}>Add service</Button></header>
     {step==="checking"&&<Card className="space-y-2 p-4"><p role="status">Checking saved business setup…</p>{(activeServices.isError||calendars.isError)&&<><p role="alert">Setup status could not be verified. No new calendar will be created until your records are checked.</p><Button variant="outline" onClick={()=>{void activeServices.refetch();void calendars.refetch();}}>Retry setup check</Button></>}</Card>}
     {step==="service"&&<Card className="space-y-2 p-4"><h2 className="font-semibold">First business setup · 1 of 3</h2><p className="text-sm">Choose a suggested service or add your own. Review the price and save it before setting up your booking calendar. No AI or external connection is required.</p></Card>}
-    {step==="calendar"&&!writeBlocked&&<div className="space-y-3"><Card className="space-y-2 p-4"><h2 className="font-semibold">First business setup · 2 of 3</h2><p className="text-sm">Your service is saved. Confirm your business hours to create your first booking calendar. Existing calendars are preserved.</p></Card><InitialCalendarSetup companyId={companyId} actorId={actorId} onReady={()=>{void calendars.refetch();}}/></div>}
+    {step==="calendar"&&!writeBlocked&&<div className="space-y-3"><Card className="space-y-2 p-4"><h2 className="font-semibold">First business setup · 2 of 3</h2><p className="text-sm">Your service is saved. Confirm your business hours to create your first booking calendar. Existing calendars are preserved.</p></Card><InitialCalendarSetup companyId={companyId} actorId={actorId} suggestedDraft={starterCalendar??undefined} onReady={()=>{void calendars.refetch();}}/></div>}
     {step==="ready"&&!writeBlocked&&<BusinessSetupReview companyId={companyId} actorId={actorId}/> }
     <StarterServiceSuggestions companyId={companyId} actorId={actorId} disabled={writeBlocked || editing!==null || step==="checking"} onChoose={chooseStarter}/>
     <ErrorNotice error={mutation.error}/>{storageWarning&&<p role="alert">{storageWarning}</p>}

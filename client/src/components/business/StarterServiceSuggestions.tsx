@@ -7,11 +7,12 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { starterIndustries, starterPath, starterServiceFields, type StarterIndustry, type StarterSelection } from "@/lib/business-onboarding-starter";
+import { starterIndustries, starterPath, starterServiceFields, starterCalendarDraft, type StarterIndustry, type StarterSelection } from "@/lib/business-onboarding-starter";
 import type { ServiceFields } from "@/lib/business-service-form";
+import type { CalendarDraft } from "@/lib/initial-calendar-draft";
 
 export function StarterServiceSuggestions({ companyId, actorId, disabled, onChoose }: {
-  companyId: string; actorId: string; disabled: boolean; onChoose: (fields: ServiceFields) => void;
+  companyId: string; actorId: string; disabled: boolean; onChoose: (fields: ServiceFields, calendar:CalendarDraft) => void;
 }) {
   const [selection, setSelection] = useState<StarterSelection>({
     industry: "general", currency: "", timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || "",
@@ -22,7 +23,7 @@ export function StarterServiceSuggestions({ companyId, actorId, disabled, onChoo
       const response = await apiRequest("GET", starterPath(requested), undefined, { expectedCompanyId: companyId, expectedActorId: actorId });
       const data = await response.json();
       checkedWorkspaceAuthorization(AuthStorage.getAuthHeader(), companyId, actorId);
-      return starterServiceFields(data, requested);
+      return {services:starterServiceFields(data, requested),calendar:starterCalendarDraft(data,requested)};
     },
     retry: false,
   });
@@ -47,9 +48,9 @@ export function StarterServiceSuggestions({ companyId, actorId, disabled, onChoo
       <div><Button type="submit" variant="outline" disabled={locked}>{preview.isPending ? "Loading…" : "Show suggestions"}</Button></div>
     </form>
     {preview.isError && <p role="alert" className="text-sm text-destructive">{preview.error instanceof Error ? preview.error.message : "Could not load suggestions."}</p>}
-    {preview.data?.map((fields, index)=><div className="flex flex-wrap items-center justify-between gap-3 rounded border p-3" key={index}>
+    {preview.data?.services.map((fields, index)=><div className="flex flex-wrap items-center justify-between gap-3 rounded border p-3" key={index}>
       <div><p className="font-medium">{fields.name}</p><p className="text-sm text-muted-foreground">{fields.duration} min · Price not set</p></div>
-      <Button type="button" variant="outline" disabled={locked} onClick={()=>onChoose(fields)}>Review service</Button>
+      <Button type="button" variant="outline" disabled={locked} onClick={()=>{if(preview.data)onChoose(fields,preview.data.calendar);}}>Review service</Button>
     </div>)}
   </Card>;
 }

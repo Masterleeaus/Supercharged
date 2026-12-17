@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { starterPath, starterServiceFields, firstSetupStep } from '../../client/src/lib/business-onboarding-starter.ts';
+import { starterPath, starterServiceFields, starterCalendarDraft, firstSetupStep } from '../../client/src/lib/business-onboarding-starter.ts';
 import { servicePayload } from '../../client/src/lib/business-service-form.ts';
 
 const selection = { industry: 'cleaning', currency: 'AUD', timezone: 'Australia/Melbourne' };
@@ -52,4 +52,12 @@ test('uncertain save is independently latched and cleared only after successful 
  assert.match(source,/await Promise.all\(\[listServices\(true\),listServices\(false\)\]\);\s*checkScope\(\);[\s\S]*?uncertain.current=false;setUncertainSave\(false\)/);
  assert.match(source,/const result=await scopedRead<\{data:Service\}>\(servicePath\(draft.creationId\)\)/);
  assert.match(source,/catch\{setRecoveryError\("Catalogue reload could not be verified. Saving remains blocked."\)/);
+});
+
+test('verified starter timezone and hours reach the editable calendar without consent',()=>{
+ const response=proposal();Object.assign(response.data,{staffing:'solo',hours:[{day:1,start:'07:30',end:'15:30'},{day:6,start:'09:00',end:'12:00'}]});
+ const draft=starterCalendarDraft(response,selection);
+ assert.equal(draft.timezone,selection.timezone);assert.deepEqual(draft.hours.filter(row=>row.enabled),[{day:1,enabled:true,start:'07:30',end:'15:30'},{day:6,enabled:true,start:'09:00',end:'12:00'}]);
+ assert.equal(Object.hasOwn(draft,'confirmed'),false);
+ for(const hours of [[{day:1,start:'17:00',end:'09:00'}],[{day:8,start:'09:00',end:'17:00'}],[{day:1,start:'09:00',end:'17:00'},{day:1,start:'08:00',end:'17:00'}]]){response.data.hours=hours;assert.throws(()=>starterCalendarDraft(response,selection));}
 });

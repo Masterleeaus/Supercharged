@@ -19,13 +19,13 @@ function parseResult(body:unknown,companyId:string):Result {
   return data;
 }
 
-export function InitialCalendarSetup({companyId,actorId,onReady}:{companyId:string;actorId:string;onReady:(id:number|null)=>void}) {
+export function InitialCalendarSetup({companyId,actorId,onReady,suggestedDraft}:{companyId:string;actorId:string;onReady:(id:number|null)=>void;suggestedDraft?:CalendarDraft}) {
   const defaults=()=>initialCalendarDefaults(Intl.DateTimeFormat().resolvedOptions().timeZone||"UTC");
   const [restored]=useState(()=>{
     try{checkedWorkspaceAuthorization(AuthStorage.getAuthHeader(),companyId,actorId);return loadCalendarDraft(window.sessionStorage,companyId,actorId);}
     catch{return null;}
   });
-  const [draft,setDraft]=useState<CalendarDraft>(()=>restored??defaults());
+  const [draft,setDraft]=useState<CalendarDraft>(()=>restored??suggestedDraft??defaults());
   const {name,timezone,hours,buffer}=draft;
   const [scopeLost,setScopeLost]=useState(false);
   const [draftSaved,setDraftSaved]=useState(restored!==null);

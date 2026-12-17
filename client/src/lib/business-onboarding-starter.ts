@@ -1,4 +1,5 @@
 import { emptyService, type ServiceFields } from "./business-service-form.ts";
+import { initialCalendarDefaults, type CalendarDraft } from "./initial-calendar-draft.ts";
 
 export const starterIndustries = ["cleaning", "gardening", "trades", "general"] as const;
 export type StarterIndustry = typeof starterIndustries[number];
@@ -36,4 +37,19 @@ export function firstSetupStep(activeServiceCount: number | null, calendarCount:
   if (!activeServiceCount) return "service";
   if (!calendarCount) return "calendar";
   return "ready";
+}
+
+// Carry verified starter working hours forward as editable suggestions, never consent.
+export function starterCalendarDraft(response:unknown,selection:StarterSelection):CalendarDraft {
+  starterServiceFields(response,selection);starterPath(selection);
+  const plan=(response as {data:Record<string,unknown>}).data;
+  if(plan.staffing!=="solo"||!Array.isArray(plan.hours)||plan.hours.length>7||selection.timezone.length>64)throw Error("Invalid starter calendar.");
+  const draft=initialCalendarDefaults(selection.timezone);
+  draft.hours.forEach(row=>{row.enabled=false;});
+  const seen=new Set<number>(),clock=/^(?:[01][0-9]|2[0-3]):[0-5][0-9]$/;
+  for(const row of plan.hours){
+    if(!row||typeof row!=="object"||Object.keys(row).length!==3||!Number.isInteger(row.day)||row.day<1||row.day>7||seen.has(row.day)||typeof row.start!=="string"||typeof row.end!=="string"||!clock.test(row.start)||!clock.test(row.end)||row.start>=row.end)throw Error("Invalid starter working hours.");
+    seen.add(row.day);draft.hours[row.day-1]={day:row.day,enabled:true,start:row.start,end:row.end};
+  }
+  return draft;
 }
