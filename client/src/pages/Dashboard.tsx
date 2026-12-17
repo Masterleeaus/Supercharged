@@ -56,9 +56,7 @@ import { DeskCockpit } from "@/components/cockpit/DeskCockpit";
 import { AssistantReadPanel } from "@/components/business/AssistantReadPanel";
 import { BusinessSetupEntry } from "@/components/business/BusinessSetupEntry";
 import { ActivityStreamPanel } from "@/components/activity/ActivityStreamPanel";
-import { useRosterScope } from "@/pages/workforce/Roster";
-import { TeamAuth } from "@/lib/team-auth";
-import { setupAutomationPath, setupTeamPath } from "@/lib/business-setup-review";
+import { useWorkspaceNavigation } from "@/hooks/useWorkspaceNavigation";
 import {
   AreaChart,
   Area,
@@ -148,8 +146,8 @@ export default function Dashboard() {
   const [createDialogOpen, setCreateDialogOpen] = useState(false);
   const [isVideoOpen, setIsVideoOpen] = useState(false);
   const [showLegacyStats, setShowLegacyStats] = useState(false);
-  const workspace = useRosterScope();
-  const businessHome = workspace.valid && !isDemoMode && !TeamAuth.isAuthenticated();
+  const workspace = useWorkspaceNavigation();
+  const businessHome = workspace.role !== null && !isDemoMode;
   const [chartView, setChartView] = useState<'all' | 'incoming' | 'outgoing'>('all');
   const [, setLocation] = useLocation();
 
@@ -299,16 +297,7 @@ export default function Dashboard() {
       {businessHome && <section aria-labelledby="business-shortcuts-title" className="space-y-3" data-testid="business-home-shortcuts">
         <h2 id="business-shortcuts-title" className="text-lg font-semibold">{t("dashboard.businessShortcuts", { defaultValue: "What would you like to do?" })}</h2>
         <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-          {[
-            { href: "/app/bookings", icon: Calendar, label: t("nav.businessBookings", { defaultValue: "Bookings" }) },
-            { href: "/app/customers", icon: Users, label: t("nav.customers", { defaultValue: "Customers" }) },
-            { href: "/app/quotes", icon: FileText, label: t("nav.businessQuotes", { defaultValue: "Quotes" }) },
-            { href: "/app/jobs", icon: BookOpen, label: t("nav.businessJobs", { defaultValue: "Jobs" }) },
-            { href: "/app/invoices", icon: FileText, label: t("nav.businessInvoices", { defaultValue: "Invoices" }) },
-            { href: "/app/services", icon: BookOpen, label: t("nav.businessServices", { defaultValue: "Services" }) },
-            { href: setupAutomationPath, icon: Workflow, label: t("nav.smartTasks", { defaultValue: "Smart Tasks" }) },
-            { href: setupTeamPath, icon: Users, label: t("nav.team", { defaultValue: "Team settings" }) },
-          ].map(({ href, icon: Icon, label }) => <Button key={href} asChild variant="outline" className="h-auto min-h-12 justify-start gap-2 whitespace-normal p-3 text-left"><Link href={href}><Icon className="h-4 w-4 shrink-0" aria-hidden="true" />{label}</Link></Button>)}
+          {workspace.features.filter(feature => feature.shortcut).map(feature => ({ href: feature.href, icon: feature.icon, label: t(feature.labelKey, { defaultValue: feature.label }) })).map(({ href, icon: Icon, label }) => <Button key={href} asChild variant="outline" className="h-auto min-h-12 justify-start gap-2 whitespace-normal p-3 text-left"><Link href={href}><Icon className="h-4 w-4 shrink-0" aria-hidden="true" />{label}</Link></Button>)}
         </div>
       </section>}
 
