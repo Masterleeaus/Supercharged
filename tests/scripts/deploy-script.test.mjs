@@ -44,6 +44,7 @@ exit 0`);
     stub(bin, 'pm2', `case "$1" in
   jlist)
     ${fail.pm2Registry ? 'exit 1' : ''}
+    ${fail.pm2PostRegistry ? `if [ "$(grep -c '^pm2 jlist$' "$DEPLOY_TEST_LOG")" -gt 1 ]; then exit 1; fi` : ''}
     ${fail.pm2Malformed ? "echo invalid-json; exit 0" : ''}
     echo '${JSON.stringify(Array.from({length:pm2Count},()=>({name:"agentlabs"})))}' ;;
   restart) ${failIf('restart')} ;;
@@ -187,4 +188,14 @@ test('deploy.sh: a confirmed absent app starts once; initial start failure remai
   assert.notEqual(failed.status,0);
   assert.match(failed.stderr,/initial start failed/);
   assert.equal(failed.files.length,1);
+});
+
+
+test('deploy.sh: post-migration PM2 inspection failure retains backup and refuses restart or start', { skip }, () => {
+  const r = run({fail:{pm2PostRegistry:true}});
+  assert.notEqual(r.status,0);
+  assert.match(r.stderr,/cannot verify PM2 registration after migration/);
+  assert.equal(r.files.length,1);
+  assert.ok(r.calls.includes('npm run db:migrate'));
+  assert.ok(!r.calls.some(c => /^pm2 (start|restart)/.test(c)));
 });
