@@ -249,7 +249,7 @@ test('paid admission uses the bound company and current plan; unsupported featur
  assert.deepEqual((await ask('assistant.turn', assistant)).data, {reason: 'plan_required'});
  assert.deepEqual(lookups, Array(6).fill(COMPANY));
  assert.deepEqual((await ask('faq.suggest_batch', ['faq.read'])).data, {reason: 'feature_unavailable'});
- assert.deepEqual((await ask('insight.monthly', ['reports.read'])).data, {reason: 'feature_unavailable'});
+ assert.deepEqual((await ask('insight.monthly', ['reports.read'])).data, {reason: 'invalid_payload'});
  for (const name of ['constructor', 'toString', '__proto__']) assert.equal((await ask(name, [])).status, 'service_error');
  assert.equal(providerCalls, 0);
  const unavailable = await paired({plans: {async planLevel() { throw new Error('down'); }}});
@@ -258,6 +258,35 @@ test('paid admission uses the bound company and current plan; unsupported featur
  const noStore = await paired({plans: null});
  const q2 = aiRequest(noStore.secret, {feature: 'assistant.turn', scopes: assistant});
  assert.deepEqual(JSON.parse((await noStore.service.handleAi(q2.body, q2.headers)).body).data, {reason: 'plan_unavailable'});
+});
+
+test('monthly insight uses fixed aggregate categories, no model and no meter', async () => {
+ const {service, secret} = await paired({model: null, meter: null});
+ const row = {section:'Enquiries by source', label:'web', count:5, base:12};
+ const payload = {month:'2026-11',base:12,rows:[row,{section:'Call outcomes',label:'missed',count:6,base:15}]};
+ const ask = async (value, scopes = ['reports.read']) => {
+  const q = aiRequest(secret,{feature:'insight.monthly',payload:value,scopes});
+  const r = await service.handleAi(q.body,q.headers);
+  assert.equal(r.status,200);
+  assert.equal(r.headers['X-TZFD-Signature'],phpSign(secret,r.headers['X-TZFD-Timestamp'],q.nonce,r.body));
+  return JSON.parse(r.body);
+ };
+ const ok = await ask(payload);
+ assert.equal(ok.status,'ok');
+ assert.equal(ok.data.summary,'Call outcomes — missed: 6 of 15. Enquiries by source — web: 5 of 12.');
+ assert.equal(ok.usage.tokens_in,0);
+ assert.equal(ok.usage.tokens_out,0);
+ for (const bad of [
+  {...payload,base:9}, {...payload,month:'2026-13'}, {...payload,companyId:OTHER},
+  {...payload,rows:[{...row,count:4}]}, {...payload,rows:[{...row,count:13}]},
+  {...payload,rows:[{...row,label:'name@example.test'}]}, {...payload,rows:[{...row,extra:'private'}]},
+  {...payload,rows:[row,row]}, {...payload,rows:[row,{...row,label:'phone',count:8}]},
+  {...payload,rows:[{...row,base:13}]}, {...payload,rows:[{...row,section:'constructor'}]},
+ ]) assert.deepEqual((await ask(bad)).data,{reason:'invalid_payload'});
+ assert.equal((await ask(payload,['faq.read'])).status,'service_error');
+ const replay = aiRequest(secret,{feature:'insight.monthly',payload,scopes:['reports.read']});
+ assert.equal((await service.handleAi(replay.body,replay.headers)).status,200);
+ assert.equal((await service.handleAi(replay.body,replay.headers)).status,401);
 });
 
 test('oversized and empty requests are refused before any lookup', async () => {
