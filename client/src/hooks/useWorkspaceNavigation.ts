@@ -27,14 +27,15 @@ export function useWorkspaceNavigation() {
     return () => { window.removeEventListener("storage", check); window.removeEventListener("focus", check); };
   }, []);
   let role: WorkspaceRole = null;
+  let companyId = "", actorId = "";
   if (native && companies.isSuccess && companies.isFetchedAfterMount && !companies.isFetching && !AuthStorage.isSessionTimedOut()) {
     const active = companies.data.companies.find(company => company.id === companies.data.activeCompanyId);
     if (active) {
-      try { workspaceActorId(AuthStorage.getAuthHeader(), active.id); role = workspaceRole(active.role); }
+      try { const actor = workspaceActorId(AuthStorage.getAuthHeader(), active.id); role = workspaceRole(active.role); if (role) { companyId = active.id; actorId = actor; } }
       catch { /* do not display stale company-specific features */ }
     }
   }
   const features = workspaceFeatures(role, import.meta.env.VITE_OFFLINE_FIELD_OPERATIONS_ENABLED === "true")
     .map(feature => ({ ...feature, icon: icons[feature.icon] }));
-  return { role, manager: role === "owner" || role === "admin", features };
+  return { role, companyId, actorId, manager: role === "owner" || role === "admin", features };
 }
