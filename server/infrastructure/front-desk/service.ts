@@ -15,6 +15,7 @@
  *   allowance_exhausted, so the plugin carries on with local answers.
  */
 import {randomUUID} from 'node:crypto';
+import {summarizeMonthlyInsight} from './monthly-insight.ts';
 import {
  AI_CONTRACT, AI_CONTRACTS, CONSENT_VERSIONS, CODE_PATTERN, ENTITLEMENTS_CONTRACT, FEATURE_SCOPES, MAX_AI_REQUEST_BYTES, MAX_PAIRING_REQUEST_BYTES,
  NONCE_PATTERN, PAIRING_CODE_TTL_MS, PAIRING_CONTRACT, SIGNATURE_WINDOW_S, SITE_PATTERN, NO_USAGE,
@@ -267,7 +268,12 @@ export function createFrontDeskService({store, plans = null, crypto, model, mete
     }
     return answer('service_error', {reason: 'feature_unavailable'});
    }
-   // Never send an unsupported batch/insight request to the Free model provider.
+   // Bounded aggregate reports are deterministic, even without a model or spend meter.
+   if (feature === 'insight.monthly') {
+    const summary = summarizeMonthlyInsight(payload);
+    return summary === null ? answer('service_error', {reason: 'invalid_payload'}) : answer('ok', {summary}, NO_USAGE);
+   }
+   // Never send an unsupported batch request to the Free model provider.
    if (feature !== 'faq.answer' && feature !== 'faq.embed_query') return answer('service_error', {reason: 'feature_unavailable'});
    if (!model || !meter) return answer('service_error');
    const m = model;
