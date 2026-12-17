@@ -226,7 +226,24 @@ jobs:
       - run: npm ci
       - name: Build disposable tenant schema (promoted migrations 0010c, 0014, 0015, 0016 and 0017)
         run: node scripts/tenant-postgres-prepare.mjs
+      # Public source, immutable pin; never pass credentials to the PHP connector.
+      - uses: actions/checkout@v4
+        with:
+          repository: Masterleeaus/Titan-Zero-Trades-Front-Desk
+          ref: dc1c0ca38deed10b6c17c0d75e590d07fae2ad17
+          path: .ci-front-desk
+          persist-credentials: false
+      - name: Verify pinned PHP connector is available
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git -C .ci-front-desk rev-parse HEAD)" = "dc1c0ca38deed10b6c17c0d75e590d07fae2ad17"
+          command -v php
+          php -l tests/postgres/support/front-desk-php-wire.php
       - name: Verify tenant isolation (Settings, memberships, chatbot tables, stores and workforce) on real PostgreSQL
+        env:
+          TZFD_BOOKING_PHP_SOURCE: ${{ github.workspace }}/.ci-front-desk/titan-zero-scheduling-enquiries-manager
+          TZFD_BOOKING_PHP_REQUIRED: 'true'
         run: node --test --experimental-transform-types tests/postgres/tenant-postgres-*.test.mjs tests/postgres/chatbot-tenant-transaction.test.mjs
 
   tenant-rls-postgres:

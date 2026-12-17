@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { randomBytes, randomUUID } from 'node:crypto';
+import { execFile } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
 import pg from 'pg';
 import express from 'express';
 import { drizzle } from 'drizzle-orm/node-postgres';
@@ -23,7 +25,7 @@ test('booking grant defaults deny and never accepts wildcards or malformed list'
  assert.equal(bookingConnectionAllowed(C,{TZFD_BOOKING_CONNECTION_IDS:C+','+D}),true);
 });
 
-test('mounted signed create: nonce, scoped canonical receipt, rollback, rotation and concurrency',{skip:!enabled},async()=>{
+test('mounted signed create: nonce, scoped canonical receipt, rollback, rotation and concurrency',{skip:!enabled},async(t)=>{
  const scratch=await createScratchDatabase();
  const pool=new pg.Pool({connectionString:scratch.url,max:6});
  let server;
@@ -112,6 +114,80 @@ test('mounted signed create: nonce, scoped canonical receipt, rollback, rotation
   assert.equal((await counts()).bookings,2);assert.equal((await counts()).receipts,2);
   env.TZFD_BOOKING_ENABLED='false';
   assert.equal((await call(body,{key:rotated})).status,503);
+
+  // Cross-language wire acceptance. Actual pinned PHP request mapping, HMAC,
+  // stable identity and receipt validation meet the real HTTP/PG writer.
+  // Only WP options and transport are substituted; no HTTPS staging claim.
+  const phpSource=process.env.TZFD_BOOKING_PHP_SOURCE;
+  if(!phpSource){
+   assert.notEqual(process.env.TZFD_BOOKING_PHP_REQUIRED,'true','CI requires the pinned PHP source');
+   t.diagnostic('PHP cross-repository wire not run: supply TZFD_BOOKING_PHP_SOURCE');
+  }else{
+   env.TZFD_BOOKING_ENABLED='true';
+   now=Date.now();
+   // Avoid dates occupied by the preceding fixed-clock scenario.
+   const day=new Date(Math.max(now,Date.parse('2027-02-04T00:00:00Z'))+2*86400000).toISOString().slice(0,10);
+   const fixture=fileURLToPath(new URL('./support/front-desk-php-wire.php',import.meta.url));
+   let identity=randomBytes(32).toString('hex');
+   const php=async(mode,key=rotated,overrides={})=>{
+    const input={url,source:phpSource,site:SITE,company:A,calendar:calA,service:svcA,secret:key,identity,day,mode,...overrides};
+    const result=await new Promise((resolve,reject)=>{
+     const child=execFile('php',[fixture],{timeout:18000,maxBuffer:65536},(error,stdout)=>{
+      if(error){reject(Error('PHP wire child failed'));return;}
+      try{resolve(JSON.parse(stdout));}catch{reject(Error('Invalid PHP wire result'));}
+     });
+     child.stdin.end(JSON.stringify(input));
+    });
+    assert.equal(result.identity,identity);
+    return result;
+   };
+   const before=await counts(),eventBefore=events.length;
+   const lost=await php('lost');
+   assert.equal(lost.transportStatus,200,'real canonical writer committed before the response was discarded');
+   assert.deepEqual(lost.result,{status:'unconfirmed'});
+   const committed=await counts();
+   assert.equal(committed.bookings,before.bookings+1);
+   assert.equal(committed.receipts,before.receipts+1);
+   assert.equal(events.length,eventBefore+1);
+   const retry=await php('ok');
+   assert.equal(retry.transportStatus,200);
+   assert.equal(retry.result.status,'confirmed');
+   assert.equal(retry.key,lost.key);
+   assert.notEqual(retry.nonce,lost.nonce);
+   assert.equal(retry.result.id,lost.committedId);
+   const actual=(await pool.query('SELECT company_id,price_cents,currency FROM chatbot_appointments WHERE id=$1',[retry.result.id])).rows[0];
+   assert.deepEqual(actual,{company_id:A,price_cents:12000,currency:'AUD'});
+   const tampered=await php('tamper');
+   assert.equal(tampered.transportStatus,200);
+   assert.deepEqual(tampered.result,{status:'unconfirmed'});
+   assert.equal(tampered.key,lost.key);
+   const foreign=await php('ok',rotated,{calendar:calB});
+   assert.equal(foreign.transportStatus,404);
+   assert.deepEqual(foreign.result,{status:'unconfirmed'});
+   await pool.query("UPDATE tzfd_site_connections SET status='revoked' WHERE id=$1",[E]);
+   const revoked=await php('ok');
+   assert.equal(revoked.transportStatus,401);
+   assert.deepEqual(revoked.result,{status:'unconfirmed'});
+   const nextConnection=randomUUID(),nextSecret=randomBytes(32).toString('hex');
+   await insert(nextConnection,A,SITE,nextSecret);
+   const ungranted=await php('ok',nextSecret);
+   assert.equal(ungranted.transportStatus,401);
+   env.TZFD_BOOKING_CONNECTION_IDS=nextConnection;
+   const rotatedReply=await php('ok',nextSecret);
+   assert.equal(rotatedReply.transportStatus,200);
+   assert.equal(rotatedReply.key,lost.key);
+   assert.deepEqual(rotatedReply.result,retry.result);
+   const stale=await php('ok',rotated);
+   assert.equal(stale.transportStatus,401);
+   assert.deepEqual(stale.result,{status:'unconfirmed'});
+   const disconnected=await php('ok',nextSecret,{paired:false});
+   assert.equal(disconnected.transportStatus,null);
+   assert.deepEqual(disconnected.result,{status:'unconfirmed'});
+   assert.equal((await counts()).bookings,committed.bookings);
+   assert.equal((await counts()).receipts,committed.receipts);
+   assert.equal(events.length,eventBefore+1);
+   t.diagnostic('FRONT_DESK_PHP_WIRE_OK: actual pinned PHP connector, real HTTP/PG, lost response, retry, tamper, foreign calendar, revoke, rotation, stale key, disconnected');
+  }
  }finally{
   if(server)await new Promise(resolve=>server.close(resolve));
   await pool.end();await scratch.drop();
