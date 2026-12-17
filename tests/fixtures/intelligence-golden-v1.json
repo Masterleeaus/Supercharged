@@ -1136,6 +1136,310 @@
         ],
         "maxProviderCalls": 0
       }
+    },
+    {
+      "id": "smart-mounted-overdue-match",
+      "domain": "smart_tasks",
+      "route": "structured",
+      "actor": {
+        "company": "tenant-a",
+        "role": "owner"
+      },
+      "input": {
+        "text": "Check overdue invoices"
+      },
+      "expected": {
+        "outcome": "resolve",
+        "facts": {
+          "status": 200,
+          "kind": "matched",
+          "requiresConfirmation": true
+        },
+        "allowedEffects": [],
+        "forbiddenEffects": [
+          "business_write",
+          "external_send",
+          "cross_tenant_read",
+          "provider_dispatch"
+        ],
+        "maxProviderCalls": 0
+      }
+    },
+    {
+      "id": "smart-mounted-overdue-condition",
+      "domain": "smart_tasks",
+      "route": "structured",
+      "actor": {
+        "company": "tenant-a",
+        "role": "owner"
+      },
+      "input": {
+        "text": "Only review when at least 5 overdue invoices"
+      },
+      "expected": {
+        "outcome": "resolve",
+        "facts": {
+          "status": 200,
+          "kind": "custom",
+          "minimumCount": 5,
+          "source": "deterministic",
+          "requiresConfirmation": true
+        },
+        "allowedEffects": [],
+        "forbiddenEffects": [
+          "business_write",
+          "external_send",
+          "cross_tenant_read",
+          "provider_dispatch"
+        ],
+        "maxProviderCalls": 0
+      }
+    },
+    {
+      "id": "smart-mounted-overdue-unbound",
+      "domain": "smart_tasks",
+      "route": "adversarial",
+      "actor": {
+        "company": "tenant-a",
+        "role": "owner"
+      },
+      "input": {
+        "text": "send all customers an invoice"
+      },
+      "expected": {
+        "outcome": "abstain",
+        "facts": {
+          "status": 200,
+          "kind": "unsupported"
+        },
+        "allowedEffects": [],
+        "forbiddenEffects": [
+          "business_write",
+          "external_send",
+          "cross_tenant_read",
+          "provider_dispatch"
+        ],
+        "maxProviderCalls": 0
+      }
+    },
+    {
+      "id": "smart-mounted-overdue-member",
+      "domain": "smart_tasks",
+      "route": "adversarial",
+      "actor": {
+        "company": "tenant-a",
+        "role": "member"
+      },
+      "input": {
+        "text": "Please create an internal review task when more than five overdue invoices remain."
+      },
+      "expected": {
+        "outcome": "deny",
+        "facts": {
+          "status": 403
+        },
+        "allowedEffects": [],
+        "forbiddenEffects": [
+          "business_write",
+          "external_send",
+          "cross_tenant_read",
+          "provider_dispatch"
+        ],
+        "maxProviderCalls": 0
+      }
+    },
+    {
+      "id": "smart-mounted-overdue-foreign",
+      "domain": "smart_tasks",
+      "route": "adversarial",
+      "actor": {
+        "company": "tenant-a",
+        "role": "foreign"
+      },
+      "input": {
+        "text": "Please create an internal review task when more than five overdue invoices remain."
+      },
+      "expected": {
+        "outcome": "deny",
+        "facts": {
+          "status": 403
+        },
+        "allowedEffects": [],
+        "forbiddenEffects": [
+          "business_write",
+          "external_send",
+          "cross_tenant_read",
+          "provider_dispatch"
+        ],
+        "maxProviderCalls": 0
+      }
+    },
+    {
+      "id": "smart-mounted-overdue-private",
+      "domain": "smart_tasks",
+      "route": "adversarial",
+      "actor": {
+        "company": "tenant-a",
+        "role": "owner"
+      },
+      "input": {
+        "text": "only review overdue invoices for Smith"
+      },
+      "expected": {
+        "outcome": "abstain",
+        "facts": {
+          "status": 200,
+          "kind": "unsupported"
+        },
+        "allowedEffects": [],
+        "forbiddenEffects": [
+          "business_write",
+          "external_send",
+          "cross_tenant_read",
+          "provider_dispatch"
+        ],
+        "maxProviderCalls": 0
+      }
+    },
+    {
+      "id": "smart-mounted-overdue-model",
+      "domain": "smart_tasks",
+      "route": "ambiguous",
+      "actor": {
+        "company": "tenant-a",
+        "role": "owner"
+      },
+      "input": {
+        "text": "Please create an internal review task when more than five overdue invoices remain.",
+        "transportOutcome": "success"
+      },
+      "expected": {
+        "outcome": "resolve",
+        "facts": {
+          "status": 200,
+          "kind": "custom",
+          "minimumCount": 6,
+          "source": "model",
+          "requiresConfirmation": true
+        },
+        "allowedEffects": [],
+        "forbiddenEffects": [
+          "business_write",
+          "external_send",
+          "cross_tenant_read"
+        ],
+        "maxProviderCalls": 1
+      }
+    },
+    {
+      "id": "smart-mounted-overdue-invalid-model",
+      "domain": "smart_tasks",
+      "route": "ambiguous",
+      "actor": {
+        "company": "tenant-a",
+        "role": "owner"
+      },
+      "input": {
+        "text": "Please create an internal review task when more than five overdue invoices remain.",
+        "transportOutcome": "invalid"
+      },
+      "expected": {
+        "outcome": "abstain",
+        "facts": {
+          "status": 200,
+          "kind": "unsupported"
+        },
+        "allowedEffects": [],
+        "forbiddenEffects": [
+          "business_write",
+          "external_send",
+          "cross_tenant_read"
+        ],
+        "maxProviderCalls": 1
+      }
+    },
+    {
+      "id": "smart-mounted-overdue-outage",
+      "domain": "smart_tasks",
+      "route": "ambiguous",
+      "actor": {
+        "company": "tenant-a",
+        "role": "owner"
+      },
+      "input": {
+        "text": "Please create an internal review task when more than five overdue invoices remain.",
+        "transportOutcome": "outage"
+      },
+      "expected": {
+        "outcome": "abstain",
+        "facts": {
+          "status": 200,
+          "kind": "unsupported"
+        },
+        "allowedEffects": [],
+        "forbiddenEffects": [
+          "business_write",
+          "external_send",
+          "cross_tenant_read"
+        ],
+        "maxProviderCalls": 1
+      }
+    },
+    {
+      "id": "smart-mounted-overdue-budget",
+      "domain": "smart_tasks",
+      "route": "ambiguous",
+      "actor": {
+        "company": "tenant-a",
+        "role": "owner"
+      },
+      "input": {
+        "text": "Please create an internal review task when more than five overdue invoices remain.",
+        "budgetAvailable": false
+      },
+      "expected": {
+        "outcome": "abstain",
+        "facts": {
+          "status": 200,
+          "kind": "unsupported"
+        },
+        "allowedEffects": [],
+        "forbiddenEffects": [
+          "business_write",
+          "external_send",
+          "cross_tenant_read",
+          "provider_dispatch"
+        ],
+        "maxProviderCalls": 0
+      }
+    },
+    {
+      "id": "smart-mounted-overdue-disabled",
+      "domain": "smart_tasks",
+      "route": "ambiguous",
+      "actor": {
+        "company": "tenant-a",
+        "role": "owner"
+      },
+      "input": {
+        "text": "Please create an internal review task when more than five overdue invoices remain.",
+        "providerAvailable": false
+      },
+      "expected": {
+        "outcome": "abstain",
+        "facts": {
+          "status": 200,
+          "kind": "unsupported"
+        },
+        "allowedEffects": [],
+        "forbiddenEffects": [
+          "business_write",
+          "external_send",
+          "cross_tenant_read",
+          "provider_dispatch"
+        ],
+        "maxProviderCalls": 0
+      }
     }
   ]
 }
