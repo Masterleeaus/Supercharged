@@ -420,13 +420,15 @@ test('paid site dispatch uses only verified binding, live subscription and expli
  assert.deepEqual(observed,{kind:'front_desk_site',companyId:COMPANY,connectionId:s.conn.id,siteId:SITE});
  r=await call('agent.run',team,start);assert.equal(r.status,'ok');assert.equal(r.data.state,'queued');
  r=await call('agent.run',team,{operation:'status',run_id:run});assert.equal(r.status,'ok');
+ r=await call('agent.run',team,{operation:'status',request_id:rid});assert.equal(r.status,'ok');
+ assert.equal((await call('agent.run',team,{operation:'status',request_id:rid,run_id:run})).data.reason,'invalid_payload');
  assert.equal((await call('assistant.turn',assistant,{...draft,companyId:OTHER})).data.reason,'invalid_payload');
  assert.equal((await call('agent.run',team,{...start,role:'admin'})).data.reason,'invalid_payload');
  assert.equal((await call('assistant.turn',assistant,{...draft,text:'Contact a@example.test'})).data.reason,'invalid_payload');
  level='assistant';assert.equal((await call('agent.run',team,start)).data.reason,'plan_required');
  grant=false;assert.equal((await call('assistant.turn',assistant,draft)).data.reason,'permission_denied');
  grant=true;paid=false;assert.equal((await call('assistant.turn',assistant,draft)).data.reason,'plan_required');
- assert.equal(dispatches,3);
+ assert.equal(dispatches,4);
 });
 
 test('paid dispatch discards output after live grant is withdrawn', async () => {
