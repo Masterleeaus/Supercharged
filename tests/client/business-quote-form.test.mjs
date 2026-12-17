@@ -83,3 +83,12 @@ test('expired original request remains exact on retry; successful write with cle
  assert.equal(result.id,B);assert.match(result.warning,/Quote saved/);
  assert.deepEqual(readQuoteRetry(A,'actor-a',storage),request);
 });
+
+test('multiline retry restores exact line order, discounts and key',async()=>{
+ const storage=memoryStorage(),request=multilineQuotePayload(fields,[{id:A,serviceId:B,duration:'60',quantity:'2',discountPercent:'10',taxPercent:'10.01'}],'5.25','multi_retry',0);
+ await assert.rejects(executeQuoteAttempt(A,'actor-a',request,false,storage,async()=>{throw Error('offline');}),/offline/);
+ assert.deepEqual(readQuoteRetry(A,'actor-a',storage),request);
+ const result=await executeQuoteAttempt(A,'actor-a',request,true,storage,async p=>{assert.deepEqual(p,request);return receipt(p);});
+ assert.deepEqual(result,{id:B,warning:null});
+ assert.equal(readQuoteRetry(A,'actor-a',storage),null);
+});
