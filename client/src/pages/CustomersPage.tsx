@@ -1,4 +1,5 @@
 import { useState, type FormEvent, type ReactNode } from "react";
+import { linkedRecord } from "@/lib/business-record-links";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -151,7 +152,7 @@ function RebookingSection({ companyId, clientId, actorId }: { companyId: string;
 function Directory({ companyId, role, actorId }: { companyId: string; role: string | null; actorId: string }) {
   const queryClient = useQueryClient();
   const [search, setSearch] = useState("");
-  const [selected, setSelected] = useState<string | null>(null);
+  const [selected, setSelected] = useState<string | null>(() => linkedRecord(window.location.search, companyId));
   const [customerEditor, setCustomerEditor] = useState<"new" | "edit" | null>(null);
   const [propertyEditor, setPropertyEditor] = useState<"new" | Property | null>(null);
   const [confirm, setConfirm] = useState<{ label: string; change: Change } | null>(null);
