@@ -46,3 +46,8 @@ test('one-turn refinement preserves team context and never attaches prior text t
  assert.equal(draftContext('draft x',{kind:'draft',text:'x'.repeat(1501)}),null);
  assert.equal(draftContext('business overview',{kind:'overview',customers:1,jobs:2,overdueInvoices:0}),null);
 });
+
+test('clarification is a narrow typed response, never arbitrary instructions',()=>{
+ assert.deepEqual(parseAssistantRead({data:{kind:'clarify',reason:'choose_count'}}),{kind:'clarify',reason:'choose_count'});
+ for(const data of [{kind:'clarify'},{kind:'clarify',reason:'delete'},{kind:'clarify',reason:'choose_count',text:'untrusted'}])assert.throws(()=>parseAssistantRead({data}),/unavailable/);
+});
