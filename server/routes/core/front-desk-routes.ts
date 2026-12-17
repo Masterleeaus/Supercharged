@@ -33,7 +33,8 @@ import { createFreeAiMeter, formatAud, monthPeriod, readFreeAiConfig } from "../
 import { createPostgresFreeAiBudgetStore } from "../../infrastructure/front-desk/budget-store-pg.ts";
 import { logger } from "../../utils/logger";
 import { customerAccess } from "./customer-access.ts";
-import { dispatchPaidFrontDesk } from "../../infrastructure/front-desk/paid-dispatch.ts";
+import { createPaidFrontDeskDispatch } from "../../infrastructure/front-desk/paid-dispatch.ts";
+import { createPgRoster } from "../../workforce/pg-roster.ts";
 import { createPaidPlanEntitlement } from "../../workforce/runtime/paid-plan-entitlement.ts";
 
 export const TZFD_PAIR_PATH = "/api/tzfd/pair";
@@ -117,7 +118,13 @@ export function registerFrontDeskRoutes(app: Express): void {
     meter,
     featureEndpoint,
     allowRequest: createSiteBudget(),
-    paidDispatch: dispatchPaidFrontDesk,
+    paidDispatch: createPaidFrontDeskDispatch((companyId, runtime) =>
+      withTenant(pool as unknown as TenantPool, companyId, async (client) =>
+        createPgRoster({catalogue:runtime.catalogue,db:{query:async (sql,values)=>{
+          const result=await client.query<Record<string,unknown>>(sql,[...values]);
+          return {rows:result.rows,rowCount:result.rows.length};
+        }}}).listAgents(companyId)
+      )),
   });
 
   const pairLimiter = createRateLimiter({ windowMs: 15 * 60 * 1000, maxRequests: 20, keyGenerator: (req) => `tzfd-pair:${req.ip}` });
