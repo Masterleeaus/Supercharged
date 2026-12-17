@@ -37,6 +37,7 @@ import { createScheduler, type Scheduler } from './scheduler.ts';
 import { StoreUnavailableError, type RunStore } from './store.ts';
 import { createPgRunStore, type SqlExecutor, type SqlResult } from './pg-store.ts';
 import { runtimeHealth } from './health.ts';
+import { COMPLETION_SWEEP_JOB_ID, completionRollout, scheduleCompletionSweep } from '../smart-tasks/completion-sweep.ts';
 import { OVERDUE_SWEEP_JOB_ID, scheduleTenantOverdueSweep } from '../smart-tasks/overdue-sweep.ts';
 import { buildModelDraft, describeModelDraftProblem, type ModelDraftConfig, type ModelDraftResult } from './model-draft-config.ts';
 import { createPaidPlanEntitlement } from './paid-plan-entitlement.ts';
@@ -356,6 +357,20 @@ export async function startWorkforceRuntime(deps: WorkforceStartupDeps = {}): Pr
     } catch {
       // Optional automation failure cannot disable unrelated reactive work.
       logger.error('[workforce] overdue_sweep_not_configured');
+    }
+  }
+
+  if (runtime !== null && scheduler !== null && deps.overdueSweep !== undefined && completionRollout(deps.env ?? process.env).length > 0) {
+    const env = deps.env ?? process.env;
+    try {
+      scheduleCompletionSweep({
+        schedule: scheduler.schedule, pool: deps.overdueSweep.pool, now: () => now().getTime(),
+        companies: () => stopped ? [] : completionRollout(env),
+        report: counts => logger.log(`[workforce] completion sweep ${JSON.stringify(counts)}`),
+      });
+      jobs.push(COMPLETION_SWEEP_JOB_ID);
+    } catch {
+      logger.error('[workforce] completion_sweep_not_configured');
     }
   }
 
