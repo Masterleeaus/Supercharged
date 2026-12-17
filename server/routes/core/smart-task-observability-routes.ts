@@ -3,8 +3,7 @@ import type { AuthRequest } from '../../middleware/auth';
 import { getCompanyScope, CompanyScopeError } from '../../middleware/company-scope.ts';
 import { withTenant } from '../../infrastructure/database/tenant-context.ts';
 import { inspectOverdueServiceInvoices } from '../../modules/business/service-invoice-overdue.mjs';
-import { createOverdueSettings, OverdueSettingsError, type OverdueSettingsDeps } from '../../workforce/smart-tasks/overdue-settings.ts';
-import type { OverdueRunHistoryRow } from '../../workforce/smart-tasks/overdue-settings.ts';
+import { createOverdueSettings, OverdueSettingsError, type OverdueSettingsDeps, type OverdueRunHistoryRow } from '../../workforce/smart-tasks/overdue-settings.ts';
 
 const phases=new Set(['ready','executing','awaiting_approval','completed','failed','cancelled','uncertain']);
 function history(row:Record<string,unknown>):OverdueRunHistoryRow{
