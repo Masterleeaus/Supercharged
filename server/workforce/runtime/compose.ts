@@ -462,7 +462,8 @@ export function composeWorkforceRuntime(deps: WorkforceRuntimeDeps): WorkforceRu
 
   async function runSiteReview(companyId:unknown,identity:SiteModelIdentity,reviewId:SiteReviewId,authorize:()=>Promise<boolean>,resolve:()=>Promise<SiteReviewAssignment|null>):Promise<RunRecord|null> {
     const company=tryCompanyId(companyId);
-    if(!company || (scoped!==null && scoped!==company) || !isSiteReview(reviewId) || !controls) return null;
+    const reviewControls=controls;
+    if(!company || (scoped!==null && scoped!==company) || !isSiteReview(reviewId) || !reviewControls) return null;
     const runId=siteReviewRunId(company,identity);
     if(!runId) return null;
     const review=SITE_REVIEWS[reviewId];
@@ -476,9 +477,9 @@ export function composeWorkforceRuntime(deps: WorkforceRuntimeDeps): WorkforceRu
         if((await authorize())!==true) return false;
         const current=await resolve();
         return !!current && current.agentId===assignment.agentId && current.leadId===assignment.leadId &&
-          canStartWork(controls.state(),company,assignment.agentId).allowed &&
-          canStartWork(controls.state(),company,assignment.leadId).allowed &&
-          !isRunStopped(controls.state(),runId,company);
+          canStartWork(reviewControls.state(),company,assignment.agentId).allowed &&
+          canStartWork(reviewControls.state(),company,assignment.leadId).allowed &&
+          !isRunStopped(reviewControls.state(),runId,company);
       };
       if(!(await allowed())) return null;
       await ready(company);
