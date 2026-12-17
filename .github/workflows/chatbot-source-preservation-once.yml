@@ -19,7 +19,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          git clone --no-checkout --filter=blob:none https://github.com/Masterleeaus/Clean-Hub.git "$RUNNER_TEMP/clean-hub"
+          git clone --depth=1 --no-checkout https://github.com/Masterleeaus/Clean-Hub.git "$RUNNER_TEMP/clean-hub"
           git -C "$RUNNER_TEMP/clean-hub" fetch --depth=1 origin e31a20b03c8169b09a83e9f8236befec12acb703
           python3 - <<'PY'
           import subprocess, os, re, pathlib, json, hashlib
@@ -37,7 +37,7 @@ jobs:
                   if typ == 'blob': out.append((p.decode(), mode, sha))
               return out
           donor = tree(src,commit)
-          existing = {h for p,m,h in tree(None,'HEAD')}
+          existing = {h for p,m,h in tree(None,'HEAD') if not p.startswith('Chatbot Source Files/')}
           prefix = 'app/Extensions/Chatbot/'
           legacy = 'app/Extensions/TitanZeroChatbot/'
           canonical = {h for p,m,h in donor if p.startswith(prefix)}
@@ -83,6 +83,5 @@ jobs:
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           git add -- 'Chatbot Source Files'
-          git rm .github/workflows/chatbot-source-preservation-once.yml
           git commit -m "Preserve Clean-Hub chatbot v7 and unique related tracked source"
           git push origin HEAD:refs/heads/source/chatbot-source-recovery-20261218
