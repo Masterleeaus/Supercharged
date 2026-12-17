@@ -1,10 +1,10 @@
-import { useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import JobCompletionReviewPanel from "@/components/business/JobCompletionReviewPanel";
 import JobCompetencyPanel from "@/components/workforce/JobCompetencyPanel";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
 import { AuthStorage } from "@/lib/auth-storage";
-import { workspaceActorId } from "@/lib/workspace-company-request";
+import { checkedWorkspaceAuthorization, workspaceActorId } from "@/lib/workspace-company-request";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -17,19 +17,26 @@ import { jobsPath, jobMutationRequest, verifyJobMutationReceipt, staffSearchPath
 type CompanyList = { activeCompanyId: string | null; companies: Array<{ id: string; name: string | null; role: string | null }> };
 type Operation = JobMutation;
 const labels: Record<string,string> = { scheduled:"Mark scheduled", arrived:"Record arrival", in_progress:"Start work", completed:"Complete", cancelled:"Cancel", draft:"Draft" };
-async function read<T>(path:string):Promise<T>{return (await apiRequest("GET",path)).json() as Promise<T>;}
+type JobScope={companyId:string;actorId:string};
+function verifyScope(scope:JobScope){checkedWorkspaceAuthorization(AuthStorage.getAuthHeader(),scope.companyId,scope.actorId);}
+async function read<T>(path:string,scope?:JobScope):Promise<T>{
+  if(scope)verifyScope(scope);
+  const data=await(await apiRequest("GET",path,undefined,scope?{expectedCompanyId:scope.companyId,expectedActorId:scope.actorId}:undefined)).json() as T;
+  if(scope)verifyScope(scope);
+  return data;
+}
 function ErrorNotice({error}:{error:unknown}){return error?<p role="alert" className="rounded border border-destructive p-3 text-sm text-destructive">{error instanceof Error?error.message:"Request failed."}</p>:null;}
 const localTime=(value:string|null)=>value?new Date(value).toLocaleString():"—";
-function VisitEditor({job,visit,busy,perform}:{job:Job;visit:Visit;busy:boolean;perform:(op:Operation)=>void}){
+function VisitEditor({job,visit,actorId,busy,perform}:{job:Job;visit:Visit;actorId:string;busy:boolean;perform:(op:Operation)=>void}){
   const [userId,setUserId]=useState(visit.assignedUserId??"");
   const [search,setSearch]=useState("");
   const [offset,setOffset]=useState(0);
   const staff=useQuery({
-    queryKey:["business-staff",job.companyId,search.trim(),offset],
-    queryFn:async()=>eligibleStaff((await read<{data:Staff[]}>(staffSearchPath(search,offset))).data,job.companyId),
+    queryKey:["business-staff",job.companyId,actorId,search.trim(),offset],
+    queryFn:async()=>eligibleStaff((await read<{data:Staff[]}>(staffSearchPath(search,offset),{companyId:job.companyId,actorId})).data,job.companyId),
     staleTime:0,refetchOnMount:"always",refetchOnWindowFocus:true,retry:false
   });
-  const staffRows=staff.isSuccess?staff.data:[];
+  const staffRows=staff.isSuccess&&staff.isFetchedAfterMount?staff.data:[];
   const selected=staffRows.find(s=>s.id===userId);
   const assigned=staffRows.find(s=>s.id===visit.assignedUserId);
   const changeSearch=(value:string)=>{setSearch(value);setOffset(0);setUserId("");};
@@ -44,7 +51,7 @@ function VisitEditor({job,visit,busy,perform}:{job:Job;visit:Visit;busy:boolean;
     {visit.arrivedAt&&<p className="text-sm">Arrival: {localTime(visit.arrivedAt)}</p>}
     {visit.completedAt&&<p className="text-sm">Completed: {localTime(visit.completedAt)}</p>}
     {visit.techNotes&&<p className="whitespace-pre-wrap break-words rounded bg-muted p-3 text-sm">{visit.techNotes}</p>}
-    {!jobClosed(job.status)&&visit.status==="scheduled"&&<form className="space-y-2" onSubmit={e=>{e.preventDefault();if(!staff.isSuccess||staff.isFetching)return;run(()=>({kind:"visit-assignment",jobId:job.id,visitId:visit.id,body:selectedStaffAssignment(staffRows,userId)}));}}>
+    {!jobClosed(job.status)&&visit.status==="scheduled"&&<form className="space-y-2" onSubmit={e=>{e.preventDefault();if(!staff.isSuccess||!staff.isFetchedAfterMount||staff.isFetching)return;run(()=>({kind:"visit-assignment",jobId:job.id,visitId:visit.id,body:selectedStaffAssignment(staffRows,userId)}));}}>
       <Label className="grid gap-2">Find staff<Input value={search} onChange={e=>changeSearch(e.target.value)} className="h-11" maxLength={100} placeholder="Search by name" disabled={busy}/></Label>
       {staff.isFetching&&<p role="status" className="text-sm">Checking eligible staff…</p>}
       <ErrorNotice error={staff.error}/>
@@ -77,8 +84,12 @@ function JobCostEditor({summary,actorId,busy,reload,onSaved}:{summary:JobFinanci
   const [error,setError]=useState<unknown>(null);
   const [confirmReload,setConfirmReload]=useState(false);
   const save=useMutation({mutationFn:async(payload:ReturnType<typeof costAssessmentPayload>)=>{
+    const scope={companyId:summary.companyId,actorId};
+    verifyScope(scope);
     const response=await apiRequest("PUT",jobFinancialPath(summary.jobId),payload,{expectedCompanyId:summary.companyId,expectedActorId:actorId});
-    return verifiedCostAssessmentReceipt((await response.json()).data,summary,payload);
+    const body=await response.json();
+    verifyScope(scope);
+    return verifiedCostAssessmentReceipt(body.data,summary,payload);
   },onSuccess:onSaved,retry:false});
   const locked=busy||save.isPending;
   const submit=(e:FormEvent)=>{e.preventDefault();setError(null);try{
@@ -106,10 +117,10 @@ function JobFinancialPanel({job,actorId,busy}:{job:Job;actorId:string;busy:boole
   const client=useQueryClient();
   const key=["business-job-financial",job.companyId,actorId,job.id] as const;
   const query=useQuery({queryKey:key,queryFn:async()=>{
-    const response=await apiRequest("GET",jobFinancialPath(job.id),undefined,{expectedCompanyId:job.companyId,expectedActorId:actorId});
-    return validatedJobFinancialSummary((await response.json()).data,job.companyId,job.id);
+    const body=await read<{data:unknown}>(jobFinancialPath(job.id),{companyId:job.companyId,actorId});
+    return validatedJobFinancialSummary(body.data,job.companyId,job.id);
   },staleTime:0,refetchOnMount:"always",refetchOnWindowFocus:false,retry:false});
-  const s=query.isSuccess?query.data:null;
+  const s=query.isSuccess&&query.isFetchedAfterMount?query.data:null;
   const [editorEpoch,setEditorEpoch]=useState(0);
   const [saved,setSaved]=useState(false);
   const reload=()=>{setSaved(false);void query.refetch().then(result=>{if(result.isSuccess)setEditorEpoch(v=>v+1);});};
@@ -136,24 +147,25 @@ function JobDetails({job,actorId,busy,perform,uncertain,acknowledge}:{job:Job;ac
   const [error,setError]=useState<Error|null>(null);
   const [confirm,setConfirm]=useState<Exclude<JobStatus,"draft">|null>(null);
   const [offset,setOffset]=useState(0);
-  const visits=useQuery({queryKey:["business-visits",job.companyId,job.id,offset],queryFn:async()=>{
-    const response=await apiRequest("GET",jobVisitPagePath(job.id,offset),undefined,{expectedCompanyId:job.companyId});
-    return validatedJobVisitPage((await response.json()).data,job.companyId,job.id,offset);
+  const visits=useQuery({queryKey:["business-visits",job.companyId,actorId,job.id,offset],queryFn:async()=>{
+    const body=await read<{data:unknown}>(jobVisitPagePath(job.id,offset),{companyId:job.companyId,actorId});
+    return validatedJobVisitPage(body.data,job.companyId,job.id,offset);
   },staleTime:0,refetchOnMount:"always",refetchOnWindowFocus:true,retry:false});
-  const customer=useQuery({queryKey:["job-customer",job.companyId,job.clientId],queryFn:async()=>{
-    const row=scopedRows([(await read<{data:CustomerDetail}>(customerPath(job.clientId))).data],job.companyId)[0];
+  const customer=useQuery({queryKey:["job-customer",job.companyId,actorId,job.clientId],queryFn:async()=>{
+    const row=scopedRows([(await read<{data:CustomerDetail}>(customerPath(job.clientId),{companyId:job.companyId,actorId})).data],job.companyId)[0];
     if(row.id!==job.clientId||scopedRows(row.properties,job.companyId).some(p=>p.clientId!==job.clientId))throw new Error("Customer changed.");
     return row;
-  },retry:false});
-  const page=visits.isSuccess?visits.data:null;
+  },retry:false,staleTime:0,refetchOnMount:"always",refetchOnWindowFocus:true});
+  const page=visits.isSuccess&&visits.isFetchedAfterMount?visits.data:null;
   const rows=page?.rows??[];
   const actions=page&&page.jobStatus===job.status&&!visits.isFetching?page.actions:[];
-  const property=customer.data?.properties.find(p=>p.id===job.propertyId);
+  const verifiedCustomer=customer.isSuccess&&customer.isFetchedAfterMount?customer.data:null;
+  const property=verifiedCustomer?.properties.find(p=>p.id===job.propertyId);
   const schedule=(e:FormEvent)=>{e.preventDefault();setError(null);try{if(!busy&&!uncertain)perform({kind:"visit-create",jobId:job.id,body:visitInterval(start,end)});}catch(e){setError(e instanceof Error?e:new Error("Invalid schedule"));}};
   return <div className="space-y-5">
     <Card className="space-y-3 p-4 md:p-6">
       <h2 className="text-lg font-semibold break-words">{job.title}</h2><p className="capitalize">{job.status.replaceAll("_"," ")}</p>
-      <p className="text-sm">{customer.data?.name??"Customer "+job.clientId}</p>{property&&<p className="text-sm">{property.address}</p>}<ErrorNotice error={customer.error}/>
+      <p className="text-sm">{verifiedCustomer?.name??"Customer "+job.clientId}</p>{property&&<p className="text-sm">{property.address}</p>}<ErrorNotice error={customer.error}/>
       <p>{quoteMoney(job.totalCents,job.currency)}</p>
       {job.completedAt&&<p className="text-sm">Completed: {localTime(job.completedAt)}</p>}
       {visits.isSuccess && (job.status==="draft"||job.status==="scheduled") && rows.some(v=>["arrived","in_progress","completed"].includes(v.status)&&v.assignedUserId) && <p role="status" className="text-sm text-muted-foreground">Recorded visit activity exists. Advance the job through its available status actions to reconcile it without changing visit history.</p>}
@@ -166,7 +178,7 @@ function JobDetails({job,actorId,busy,perform,uncertain,acknowledge}:{job:Job;ac
       <h2 className="text-lg font-semibold">Scheduled visits and evidence</h2>
       {visits.isLoading&&<p role="status">Loading visits…</p>}<ErrorNotice error={visits.error}/>{visits.isError&&<Button variant="outline" onClick={()=>void visits.refetch()}>Try again</Button>}
       {visits.isSuccess&&rows.length===0&&<p className="text-sm text-muted-foreground">No visits recorded.</p>}
-      {rows.map(v=><VisitEditor key={v.id+":"+v.status+":"+v.assignedUserId} job={job} visit={v} busy={busy||uncertain||visits.isFetching||page?.jobStatus!==job.status} perform={perform}/>)}
+      {rows.map(v=><VisitEditor key={v.id+":"+v.status+":"+v.assignedUserId} job={job} visit={v} actorId={actorId} busy={busy||uncertain||visits.isFetching||page?.jobStatus!==job.status} perform={perform}/>)}
       {page&&<div className="flex flex-wrap items-center gap-2">
         <p className="text-sm text-muted-foreground">{page.total===0?"0 visits":rows.length===0?"No visits on this page":(offset+1)+"–"+(offset+rows.length)+" of "+page.total+" visits"}.</p>
         {offset>0&&<Button variant="outline" disabled={busy||visits.isFetching} onClick={()=>{setConfirm(null);setOffset(Math.max(0,offset-100));}}>Previous visits</Button>}
@@ -178,22 +190,43 @@ function JobDetails({job,actorId,busy,perform,uncertain,acknowledge}:{job:Job;ac
         <Label className="grid gap-2">Start<Input type="datetime-local" value={start} onChange={e=>setStart(e.target.value)} required className="h-11"/></Label>
         <Label className="grid gap-2">End<Input type="datetime-local" value={end} onChange={e=>setEnd(e.target.value)} required className="h-11"/></Label>
         <ErrorNotice error={error}/>
-        {uncertain?<div className="space-y-2"><p role="alert">Visit creation could not be confirmed. Check the refreshed visit list before attempting another creation.</p><Button type="button" variant="outline" disabled={busy} onClick={async()=>{const result=await visits.refetch();if(result.isSuccess&&window.confirm("I checked the visit list and am ready to continue."))acknowledge();}}>Refresh and reconcile</Button></div>:<Button type="submit" disabled={busy||!page||page.jobStatus!==job.status||visits.isFetching}>Add visit</Button>}
+        {uncertain?<div className="space-y-2"><p role="alert">Visit creation could not be confirmed. Check the refreshed visit list before attempting another creation.</p><Button type="button" variant="outline" disabled={busy} onClick={async()=>{const result=await visits.refetch();if(result.isSuccess){try{verifyScope({companyId:job.companyId,actorId});if(window.confirm("I checked the visit list and am ready to continue."))acknowledge();}catch(e){setError(e instanceof Error?e:new Error("Session changed."));}}}}>Refresh and reconcile</Button></div>:<Button type="submit" disabled={busy||!page||page.jobStatus!==job.status||visits.isFetching}>Add visit</Button>}
       </form>}
     </Card>
   </div>;
 }
 function Workspace({companyId,actorId}:{companyId:string;actorId:string}){
   const client=useQueryClient();
-  const key=["business-jobs",companyId] as const;
+  const key=["business-jobs",companyId,actorId] as const;
+  const scope={companyId,actorId};
+  const [scopeLost,setScopeLost]=useState(false);
+  const writing=useRef(false);
+  useEffect(()=>{
+    const check=()=>{try{verifyScope({companyId,actorId});}catch{setScopeLost(true);}};
+    check();window.addEventListener("storage",check);window.addEventListener("focus",check);
+    return()=>{window.removeEventListener("storage",check);window.removeEventListener("focus",check);};
+  },[companyId,actorId]);
   const [selected,setSelected]=useState<string|null>(null);
   const [filter,setFilter]=useState("all");
   const [uncertain,setUncertain]=useState(false);
-  const list=useQuery({queryKey:key,queryFn:async()=>scopedRows((await read<{data:Job[]}>(jobsPath)).data,companyId),retry:false});
-  const refresh=()=>Promise.all([client.invalidateQueries({queryKey:key}),client.invalidateQueries({queryKey:["business-visits",companyId]}),client.invalidateQueries({queryKey:["business-quotes",companyId]}),client.invalidateQueries({queryKey:["business-job-completion-review",companyId,actorId]})]);
-  const mutation=useMutation({mutationFn:async(op:Operation)=>{const request=jobMutationRequest(op);const body=await(await apiRequest(request.method,request.path,request.body,{expectedCompanyId:companyId})).json() as {data:unknown};verifyJobMutationReceipt(body.data,companyId,op);},onSuccess:async()=>{await refresh();},onError:async(_error,op)=>{if(op.kind==="visit-create")setUncertain(true);await refresh();},retry:false});
-  const rows=list.isSuccess?list.data.filter(j=>filter==="all"||j.status===filter):[];
-  const job=list.isSuccess?list.data.find(j=>j.id===selected):undefined;
+  const list=useQuery({queryKey:key,queryFn:async()=>scopedRows((await read<{data:Job[]}>(jobsPath,scope)).data,companyId),enabled:!scopeLost,retry:false,staleTime:0,refetchOnMount:"always",refetchOnWindowFocus:true});
+  const refresh=()=>Promise.all([client.invalidateQueries({queryKey:["business-jobs",companyId]}),client.invalidateQueries({queryKey:["business-visits",companyId]}),client.invalidateQueries({queryKey:["business-quotes",companyId]}),client.invalidateQueries({queryKey:["business-job-completion-review",companyId,actorId]}),client.invalidateQueries({queryKey:["business-job-financial",companyId,actorId]})]);
+  const mutation=useMutation({mutationFn:async(op:Operation)=>{
+    verifyScope(scope);
+    const request=jobMutationRequest(op);
+    const body=await(await apiRequest(request.method,request.path,request.body,{expectedCompanyId:companyId,expectedActorId:actorId})).json() as {data:unknown};
+    verifyScope(scope);
+    verifyJobMutationReceipt(body.data,companyId,op);
+  },onSuccess:async()=>{await refresh();},onError:async(_error,op)=>{if(op.kind==="visit-create")setUncertain(true);await refresh();},onSettled:()=>{writing.current=false;},retry:false});
+  const perform=(op:Operation)=>{
+    if(writing.current||mutation.isPending||uncertain||scopeLost||list.isFetching||!list.isFetchedAfterMount)return;
+    try{verifyScope(scope);}catch{setScopeLost(true);return;}
+    writing.current=true;mutation.mutate(op);
+  };
+  const rows=list.isSuccess&&list.isFetchedAfterMount?list.data.filter(j=>filter==="all"||j.status===filter):[];
+  const job=list.isSuccess&&list.isFetchedAfterMount?list.data.find(j=>j.id===selected):undefined;
+  if(scopeLost)return <p role="alert">Your company or user session changed. Reload Jobs before continuing.</p>;
+  try{verifyScope(scope);}catch{return <p role="alert">Your company or user session changed. Reload Jobs before continuing.</p>;}
   return <div className="space-y-5"><header><h1 className="text-2xl font-semibold">Jobs</h1><p className="text-muted-foreground">Manage approved quote jobs, field visits, staff and completion evidence.</p></header><ErrorNotice error={mutation.error}/>
     <div className="grid items-start gap-5 xl:grid-cols-[minmax(16rem,1fr)_minmax(0,2fr)]">
       <Card className="space-y-3 p-4 md:p-6"><h2 className="text-lg font-semibold">Work orders</h2>
@@ -203,7 +236,7 @@ function Workspace({companyId,actorId}:{companyId:string;actorId:string}){
         {rows.map(j=><button type="button" key={j.id} disabled={mutation.isPending||uncertain} aria-pressed={selected===j.id} onClick={()=>{mutation.reset();setSelected(j.id);}} className="block w-full rounded border p-3 text-left hover:bg-muted"><span className="block font-medium break-words">{j.title}</span><span className="text-sm">{j.status.replaceAll("_"," ")} · {quoteMoney(j.totalCents,j.currency)}</span></button>)}
         {list.isSuccess&&list.data.length===100&&<p className="text-xs text-muted-foreground">Showing the 100 most recently updated jobs.</p>}
       </Card>
-      {job?<JobDetails key={job.id} job={job} actorId={actorId} busy={mutation.isPending} uncertain={uncertain} acknowledge={()=>{setUncertain(false);mutation.reset();}} perform={op=>mutation.mutate(op)}/>:<Card className="p-6"><p>Select a job to manage visits and completion.</p></Card>}
+      {job?<JobDetails key={job.id} job={job} actorId={actorId} busy={mutation.isPending||list.isFetching} uncertain={uncertain} acknowledge={()=>{setUncertain(false);mutation.reset();}} perform={perform}/>:<Card className="p-6"><p>Select a job to manage visits and completion.</p></Card>}
     </div></div>;
 }
 export default function BusinessJobsPage(){
