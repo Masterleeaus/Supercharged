@@ -33,6 +33,7 @@ import { createFreeAiMeter, formatAud, monthPeriod, readFreeAiConfig } from "../
 import { createPostgresFreeAiBudgetStore } from "../../infrastructure/front-desk/budget-store-pg.ts";
 import { logger } from "../../utils/logger";
 import { customerAccess } from "./customer-access.ts";
+import { createPaidPlanEntitlement } from "../../workforce/runtime/paid-plan-entitlement.ts";
 
 export const TZFD_PAIR_PATH = "/api/tzfd/pair";
 export const TZFD_AI_PATH = "/api/tzfd/v1/ai";
@@ -107,6 +108,10 @@ export function registerFrontDeskRoutes(app: Express): void {
     plans: createPostgresFrontDeskPlanStore({ pool: pool as unknown as PgQuery }),
     // Site secrets use the same key as other stored credentials (CREDENTIAL_ENCRYPTION_KEY). Missing key: 503.
     crypto: { encrypt: (plain) => encryptCredentialValue(plain), decrypt: (stored) => decryptCredentialValue(stored) },
+    // Paid plugin commands must also hold a current native subscription. A projection alone cannot spend.
+    paidAccess: createPaidPlanEntitlement({
+      db: { query: async (sql, values) => ({ rows: (await pool.query(sql, [...values])).rows }) },
+    }).hasPaidPlan,
     model: createOpenAiFrontDeskModel(),
     meter,
     featureEndpoint,
