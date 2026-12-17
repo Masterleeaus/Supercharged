@@ -7,7 +7,7 @@ import {createJobVisit,assignJobVisit,changeWorkOrder} from './job-visit-store.m
 const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const bookingKey=/^[A-Za-z0-9._:-]{1,128}$/;
 const fields=new Set(['clientId','propertyId','serviceId','taxRateBps','notes','expiresAt']);
-const links='booking_id AS "bookingId",booking_version AS "bookingVersion",booking_starts_at AS "bookingStartsAt",booking_ends_at AS "bookingEndsAt",booking_staff_user_id AS "bookingStaffUserId",booking_visit_id AS "bookingVisitId"';
+const links='booking_id AS "bookingId",booking_version AS "bookingVersion",booking_starts_at AS "bookingStartsAt",booking_ends_at AS "bookingEndsAt",booking_staff_user_id AS "bookingStaffUserId",booking_visit_id AS "bookingVisitId",to_jsonb(estimates)->>\'supersedes_quote_id\' AS "supersedesQuoteId"';
 const quoteFields=quoteProjection+','+links;
 const validId=v=>typeof v==='string'&&UUID.test(v);
 const time=v=>v instanceof Date&&Number.isFinite(v.getTime())?v.getTime():NaN;
@@ -65,7 +65,7 @@ export function makeBookingQuoteStore({createQuote=createCatalogueQuote,createJo
   const raw=await lockBooking(c,co,bookingId);if(!raw)return null;const b=snapshot(raw);
   if(i.serviceId!==b.serviceId)throw Error('Booking quote requires reconciliation');
   if(!b.clientId||i.clientId!==b.clientId||i.propertyId!==(b.propertyId??null))throw Error('Booking customer requires reconciliation');
-  const existing=(await c.query('SELECT '+quoteFields+' FROM estimates WHERE company_id=$1 AND booking_id=$2 FOR UPDATE',[co,bookingId])).rows[0];
+  const existing=(await c.query('SELECT '+quoteFields+' FROM estimates WHERE company_id=$1 AND booking_id=$2 ORDER BY booking_version DESC LIMIT 1 FOR UPDATE',[co,bookingId])).rows[0];
   if(existing){if(!sameBooking(existing,b)||!sameRequest(existing,i))throw Error('Booking quote requires reconciliation');return {created:false,quote:existing};}
   const key='booking_'+createHash('sha256').update(bookingId).digest('hex');
   const result=await createQuote(c,co,{...i,durationMinutes:b.durationMinutes,creationKey:key});
@@ -73,6 +73,46 @@ export function makeBookingQuoteStore({createQuote=createCatalogueQuote,createJo
   if(!result.created||result.quote.serviceId!==b.serviceId||result.quote.serviceVersion!==b.serviceVersion||result.quote.subtotalCents!==b.priceCents||result.quote.currency!==b.currency)throw Error('Booking price or quote link requires reconciliation');
   const linked=(await c.query('UPDATE estimates SET booking_id=$3,booking_version=$4,booking_starts_at=$5,booking_ends_at=$6,booking_staff_user_id=$7,updated_at=now() WHERE company_id=$1 AND id=$2 AND booking_id IS NULL RETURNING '+quoteFields,[co,result.quote.id,bookingId,b.version,b.startsAt,b.endsAt,b.staffUserId??null])).rows[0];
   if(!linked)throw Error('Booking quote link failed');return {created:true,quote:linked};
+ }
+ // Read the live booking and latest immutable quote in one locked scope.
+ async function reissueContext(c,co,quoteId){
+  if(!validId(co)||!validId(quoteId))throw TypeError('Invalid quote identity');
+  const hint=(await c.query('SELECT booking_id AS "bookingId" FROM estimates WHERE company_id=$1 AND id=$2',[co,quoteId])).rows[0];
+  if(!hint?.bookingId)return null;
+  const raw=await lockBooking(c,co,hint.bookingId);if(!raw)return null;
+  const old=(await c.query('SELECT '+quoteFields+' FROM estimates WHERE company_id=$1 AND id=$2 FOR UPDATE',[co,quoteId])).rows[0];
+  if(!old||old.bookingId!==hint.bookingId)throw Error('Booking quote requires reconciliation');
+  const latest=(await c.query('SELECT '+quoteFields+' FROM estimates WHERE company_id=$1 AND booking_id=$2 ORDER BY booking_version DESC LIMIT 1 FOR UPDATE',[co,hint.bookingId])).rows[0];
+  const job=(await c.query('SELECT id FROM estimates WHERE company_id=$1 AND booking_id=$2 AND work_order_id IS NOT NULL LIMIT 1',[co,hint.bookingId])).rows[0];
+  if(!latest)throw Error('Booking quote requires reconciliation');
+  return {raw,old,latest,job};
+ }
+ async function inspectBookingQuoteReissue(c,co,quoteId){
+  const x=await reissueContext(c,co,quoteId);if(!x)return null;
+  const {raw,old,latest,job}=x;
+  let eligible=false;
+  try{const b=snapshot(raw);eligible=!job&&latest.id===old.id&&b.version>old.bookingVersion&&b.clientId===old.clientId&&(b.propertyId??null)===(old.propertyId??null)&&b.serviceId===old.serviceId&&Number.isInteger(old.taxRateBps);}catch{}
+  return {quoteId:old.id,companyId:co,bookingId:raw.id,bookingVersion:raw.version,bookingStatus:raw.status,startsAt:raw.startsAt,endsAt:raw.endsAt,priceCents:raw.priceCents,currency:raw.currency,latestQuoteId:latest.id,eligible};
+ }
+ async function reissueBookingQuote(c,co,quoteId,expectedVersion){
+  if(!Number.isSafeInteger(expectedVersion)||expectedVersion<1)throw TypeError('Invalid booking version');
+  const x=await reissueContext(c,co,quoteId);if(!x)return null;
+  const {raw,old,latest,job}=x;
+  // Exact successor replay is safe even after a subsequent change. No repricing.
+  const replay=(await c.query('SELECT '+quoteFields+' FROM estimates WHERE company_id=$1 AND booking_id=$2 AND booking_version=$3 AND supersedes_quote_id=$4',[co,old.bookingId,expectedVersion,old.id])).rows[0];
+  if(replay)return {created:false,quote:replay};
+  const b=snapshot(raw);
+  if(job||latest.id!==old.id||b.version!==expectedVersion||b.version<=old.bookingVersion||b.serviceId!==old.serviceId||
+     !b.clientId||b.clientId!==old.clientId||(b.propertyId??null)!==(old.propertyId??null))throw Error('Booking quote requires reconciliation');
+  // New draft deliberately has no expiry; the operator reviews it and must
+  // obtain a fresh customer approval. Preserve the predecessor unchanged.
+  const i=request({clientId:old.clientId,propertyId:old.propertyId,serviceId:b.serviceId,taxRateBps:old.taxRateBps,notes:old.notes,expiresAt:null});
+  const key='booking_'+createHash('sha256').update(JSON.stringify([old.bookingId,b.version])).digest('hex');
+  const result=await createQuote(c,co,{...i,durationMinutes:b.durationMinutes,creationKey:key});
+  if(!result?.created||result.quote.serviceId!==b.serviceId||result.quote.serviceVersion!==b.serviceVersion||result.quote.subtotalCents!==b.priceCents||result.quote.currency!==b.currency)throw Error('Booking price or quote link requires reconciliation');
+  const linked=(await c.query('UPDATE estimates SET booking_id=$3,booking_version=$4,booking_starts_at=$5,booking_ends_at=$6,booking_staff_user_id=$7,supersedes_quote_id=$8,updated_at=now() WHERE company_id=$1 AND id=$2 AND booking_id IS NULL RETURNING '+quoteFields,[co,result.quote.id,b.id,b.version,b.startsAt,b.endsAt,b.staffUserId??null,old.id])).rows[0];
+  if(!linked)throw Error('Booking quote link failed');
+  return {created:true,quote:linked};
  }
  async function createJobWithBookingVisit(c,co,quoteId,title){
   if(!validId(co)||!validId(quoteId))throw TypeError('Invalid quote identity');co=co.toLowerCase();
@@ -108,6 +148,6 @@ export function makeBookingQuoteStore({createQuote=createCatalogueQuote,createJo
   if(updated.rows.length!==1)throw Error('Booking visit link failed');
   return {...job,visitId:visit.id};
  }
- return {bindBookingCustomer,createQuoteForBooking,createJobWithBookingVisit};
+ return {bindBookingCustomer,createQuoteForBooking,createJobWithBookingVisit,inspectBookingQuoteReissue,reissueBookingQuote};
 }
-export const {bindBookingCustomer,createQuoteForBooking,createJobWithBookingVisit}=makeBookingQuoteStore();
+export const {bindBookingCustomer,createQuoteForBooking,createJobWithBookingVisit,inspectBookingQuoteReissue,reissueBookingQuote}=makeBookingQuoteStore();

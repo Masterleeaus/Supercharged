@@ -154,6 +154,7 @@ const MIGRATIONS = [
   { file: '0069_customer_outreach_holds.sql', required: true },
   { file: '0070_smart_task_record_effects.sql', required: true },
   { file: '0071_restrict_business_credentials.sql', required: true },
+  { file: '0072_booking_quote_reissue.sql', required: true },
 ];
 
 const migrationPath = (file) => resolve(rootDir, 'migrations', file);

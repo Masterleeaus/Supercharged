@@ -505,6 +505,13 @@
       "when": 1797250018000,
       "tag": "0071_restrict_business_credentials",
       "breakpoints": true
+    },
+    {
+      "idx": 72,
+      "version": "7",
+      "when": 1797250019000,
+      "tag": "0072_booking_quote_reissue",
+      "breakpoints": true
     }
   ]
 }

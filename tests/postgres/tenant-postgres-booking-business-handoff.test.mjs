@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import pg from 'pg';
 import {withTenant} from '../../server/infrastructure/database/tenant-context.ts';
 import {createScratchDatabase,enabled,ensureRestrictedRole,readMigration} from './support/tenancy-migration-chain.mjs';
-import {bindBookingCustomer,createQuoteForBooking,createJobWithBookingVisit,lockQuoteForTransition} from '../../server/modules/business/booking-quote-store.mjs';
+import {bindBookingCustomer,createQuoteForBooking,createJobWithBookingVisit,lockQuoteForTransition,inspectBookingQuoteReissue,reissueBookingQuote} from '../../server/modules/business/booking-quote-store.mjs';
 import {createJobFromApprovedQuote} from '../../server/modules/business/quote-job-store.mjs';
 const A='11111111-1111-4111-8111-111111111111',B='22222222-2222-4222-8222-222222222222',U='33333333-3333-4333-8333-333333333333';
 test('canonical booking to quote to one scheduled job/visit, with tenant and rollback guards',{skip:enabled?false:'requires disposable PostgreSQL'},async()=>{
@@ -25,6 +25,9 @@ test('canonical booking to quote to one scheduled job/visit, with tenant and rol
   await db.query(readMigration('0054_booking_quote_link'));
   await db.query(readMigration('0054_booking_quote_link','down'));
   await db.query(readMigration('0054_booking_quote_link'));
+  await db.query(readMigration('0072_booking_quote_reissue'));
+  await db.query(readMigration('0072_booking_quote_reissue','down'));
+  await db.query(readMigration('0072_booking_quote_reissue'));
   const customer=(await db.query("INSERT INTO clients(company_id,name) VALUES($1,'Customer') RETURNING id",[A])).rows[0].id;
   const service=(await db.query("INSERT INTO business_services(company_id,name,pricing_mode,rate_cents,currency,duration_minutes) VALUES($1,'Cleaning','hourly',10000,'AUD',90) RETURNING id",[A])).rows[0].id;
   const calendar=(await db.query("INSERT INTO chatbot_booking_calendars(company_id,name,timezone) VALUES($1,'Main','Australia/Melbourne') RETURNING id",[A])).rows[0].id;
@@ -112,6 +115,34 @@ test('canonical booking to quote to one scheduled job/visit, with tenant and rol
   await assert.rejects(scope(A,c=>lockQuoteForTransition(c,A,second.quote.id,'sent')),/reconciliation/);
   assert.equal((await scope(A,c=>lockQuoteForTransition(c,A,second.quote.id,'approved'))).status,'approved');
   assert.equal(await scope(B,c=>lockQuoteForTransition(c,B,second.quote.id,'approved')),null);
+  const preview=await scope(A,c=>inspectBookingQuoteReissue(c,A,second.quote.id));
+  assert.equal(preview.eligible,true);assert.equal(preview.bookingVersion,2);
+  assert.equal(await scope(B,c=>inspectBookingQuoteReissue(c,B,second.quote.id)),null);
+  assert.equal(await scope(B,c=>reissueBookingQuote(c,B,second.quote.id,2)),null);
+  await assert.rejects(scope(A,c=>reissueBookingQuote(c,A,second.quote.id,3)),/reconciliation/);
+  await assert.rejects(scope(A,async c=>{await reissueBookingQuote(c,A,second.quote.id,2);throw Error('rollback successor');}),/rollback successor/);
+  const [successor,same]=await Promise.all([scope(A,c=>reissueBookingQuote(c,A,second.quote.id,2)),scope(A,c=>reissueBookingQuote(c,A,second.quote.id,2))]);
+  assert.equal(successor.quote.id,same.quote.id);assert.equal(Number(successor.created)+Number(same.created),1);
+  assert.equal(successor.quote.supersedesQuoteId,second.quote.id);assert.equal(successor.quote.status,'draft');
+  assert.equal((await db.query('SELECT status FROM estimates WHERE id=$1',[second.quote.id])).rows[0].status,'approved');
+  await assert.rejects(scope(A,c=>createJobWithBookingVisit(c,A,second.quote.id,'Stale')),/reconciliation/);
+  await db.query("UPDATE estimates SET status='sent' WHERE id=$1",[successor.quote.id]);
+  await db.query("UPDATE estimates SET status='approved' WHERE id=$1",[successor.quote.id]);
+  // Non-HTTP writers cannot create a new job for the stale predecessor.
+  await assert.rejects(scope(A,c=>createJobFromApprovedQuote(c,A,second.quote.id,'Bypass stale predecessor')),{code:'23514'});
+  const successorJob=await scope(A,c=>createJobWithBookingVisit(c,A,successor.quote.id,'New approval'));
+  assert.ok(successorJob.created);
+  // Replaying 0054 and 0072 with actual successor history must preserve data.
+  await db.query(readMigration('0054_booking_quote_link'));await db.query(readMigration('0072_booking_quote_reissue'));
+  await assert.rejects(db.query(readMigration('0072_booking_quote_reissue','down')),/preserve business history/);await db.query('ROLLBACK');
+  assert.equal((await scope(A,c=>reissueBookingQuote(c,A,second.quote.id,2))).quote.id,successor.quote.id);
+  // The reinstalled sync trigger finds the successor's linked job, not the earlier quote.
+  const sStart=new Date('2027-01-03T02:00:00Z'),sEnd=new Date('2027-01-03T03:30:00Z');
+  await scope(A,c=>c.query("UPDATE chatbot_appointments SET starts_at=$3,ends_at=$4,blocked_range=tstzrange($3,$4,'[)'),version=version+1 WHERE company_id=$1 AND id=$2",[A,stale,sStart,sEnd]));
+  const successorVisit=(await db.query('SELECT scheduled_start,scheduled_end FROM visits WHERE id=$1',[successorJob.visitId])).rows[0];
+  assert.deepEqual(successorVisit,{scheduled_start:sStart,scheduled_end:sEnd});
+  assert.equal((await scope(A,c=>inspectBookingQuoteReissue(c,A,successor.quote.id))).eligible,false);
+  await assert.rejects(scope(A,c=>reissueBookingQuote(c,A,successor.quote.id,3)),/reconciliation/);
   const pendingBooking=await createBooking(new Date('2027-01-05T00:00:00Z'),new Date('2027-01-05T01:30:00Z'));
   await scope(A,c=>bindBookingCustomer(c,A,pendingBooking,match,U));
   const pending=await scope(A,c=>createQuoteForBooking(c,A,pendingBooking,input));
@@ -123,7 +154,7 @@ test('canonical booking to quote to one scheduled job/visit, with tenant and rol
   const wrongPrice=await createBooking(new Date('2027-01-04T00:00:00Z'),new Date('2027-01-04T01:30:00Z'),16000);
   await scope(A,c=>bindBookingCustomer(c,A,wrongPrice,match,U));
   await assert.rejects(scope(A,c=>createQuoteForBooking(c,A,wrongPrice,input)),/reconciliation/);
-  assert.equal((await db.query('SELECT count(*)::int AS n FROM estimates WHERE company_id=$1',[A])).rows[0].n,3);
+  assert.equal((await db.query('SELECT count(*)::int AS n FROM estimates WHERE company_id=$1',[A])).rows[0].n,4);
   await assert.rejects(db.query(readMigration('0054_booking_quote_link','down')),/preserve business history/);
   await db.query('ROLLBACK'); // failed down migration opened its own transaction
   assert.equal((await db.query('SELECT booking_visit_id FROM estimates WHERE id=$1',[quote])).rows[0].booking_visit_id,job.visitId);
