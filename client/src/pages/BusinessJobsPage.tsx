@@ -217,7 +217,9 @@ function Workspace({companyId,actorId}:{companyId:string;actorId:string}){
   const list=useQuery({queryKey:key,queryFn:async()=>scopedRows((await read<{data:Job[]}>(jobsPath,scope)).data,companyId),enabled:!scopeLost,retry:false,staleTime:0,refetchOnMount:"always",refetchOnWindowFocus:true});
   const detail=useQuery({queryKey:[...key,"detail",selected],enabled:!scopeLost&&!!selected,retry:false,staleTime:0,refetchOnMount:"always",refetchOnWindowFocus:true,
     queryFn:async()=>verifiedJobDetail((await read<{data:unknown}>(jobDetailPath(selected!),scope)).data,companyId,selected!)});
-  const job=detail.isSuccess&&detail.isFetchedAfterMount&&!detail.isFetching?detail.data:undefined;
+  // Keep verified same-record detail mounted on background refresh so unsaved form inputs survive.
+  // The render and mutation gates below still block writes until the refresh settles.
+  const job=detail.isSuccess&&detail.isFetchedAfterMount?detail.data:undefined;
   const refresh=()=>Promise.all([client.invalidateQueries({queryKey:["business-jobs",companyId]}),client.invalidateQueries({queryKey:["business-visits",companyId]}),client.invalidateQueries({queryKey:["business-quotes",companyId]}),client.invalidateQueries({queryKey:["business-job-completion-review",companyId,actorId]}),client.invalidateQueries({queryKey:["business-job-financial",companyId,actorId]})]);
   const mutation=useMutation({mutationFn:async(op:Operation)=>{
     verifyScope(scope);
