@@ -61,17 +61,27 @@ if ! command -v pg_dump >/dev/null 2>&1 || ! command -v pg_restore >/dev/null 2>
 fi
 mkdir -p "$BACKUP_DIR"
 chmod 700 "$BACKUP_DIR"
-BACKUP_FILE="$(umask 077; mktemp "$BACKUP_DIR/pre-deploy-$(date -u +%Y%m%dT%H%M%SZ)-XXXXXX.dump")"
-echo "Backing up the database to $BACKUP_FILE..."
-( umask 077; pg_dump --format=custom --no-owner --file="$BACKUP_FILE" --dbname="$DATABASE_URL" )
-# A dump that can't be listed can't be restored, so check it before touching the schema.
-pg_restore --list "$BACKUP_FILE" >/dev/null
-echo "Backup written and readable."
+BACKUP_TMP="$(umask 077; mktemp "$BACKUP_DIR/pre-deploy-$(date -u +%Y%m%dT%H%M%SZ)-XXXXXX.partial")"
+BACKUP_FILE="${BACKUP_TMP%.partial}.dump"
+# An interrupted or failed backup must never appear as a completed recovery point.
+trap 'rm -f -- "$BACKUP_TMP"' EXIT
+trap 'exit 130' INT
+trap 'exit 143' TERM
+echo "Backing up the database..."
+( umask 077; pg_dump --format=custom --no-owner --file="$BACKUP_TMP" --dbname="$DATABASE_URL" )
+pg_restore --list "$BACKUP_TMP" >/dev/null
+# Listing only reads the catalogue. Decode the archive data as well, without connecting to a DB.
+pg_restore --file=/dev/null "$BACKUP_TMP"
+# Same-directory hard link publishes atomically and refuses to overwrite a prior backup.
+ln -- "$BACKUP_TMP" "$BACKUP_FILE"
+rm -- "$BACKUP_TMP"
+trap - EXIT INT TERM
+echo "Backup archive decoded successfully: $BACKUP_FILE (restore rehearsal still required)."
 
 echo "Applying database migrations (npm run db:migrate)..."
 if ! npm run db:migrate; then
-  echo "Stopped: a migration failed. The app was not restarted and is still running the old code." >&2
-  echo "Every migration is idempotent; fix the cause and run this script again. The pre-migration backup is $BACKUP_FILE" >&2
+  echo "Stopped: a migration failed. The app was not restarted; verify the database and old app before retrying." >&2
+  echo "Earlier migrations may have committed. Investigate and follow the approved recovery procedure. The pre-migration backup is $BACKUP_FILE" >&2
   exit 1
 fi
 
