@@ -1,4 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
+import type { ReactNode } from "react";
 import { Link } from "wouter";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -24,11 +25,11 @@ async function read<T>(path: string, scope: Scope): Promise<T> {
   if (!body || typeof body !== "object" || !Array.isArray(body.data)) throw Error("Business records unavailable.");
   return body.data as T;
 }
-const options = { staleTime: 0, retry: false, refetchOnMount: "always", refetchOnWindowFocus: true } as const;
+const options = { staleTime: 0, gcTime: 0, retry: false, refetchOnMount: "always", refetchOnWindowFocus: true } as const;
 function Coverage({ reviewed, limited, noun }: { reviewed: number; limited: boolean; noun: string }) {
   return <p className="text-xs text-muted-foreground">{reviewed} {noun} reviewed.{limited ? " More records may exist." : ""}</p>;
 }
-function MetricCard({ title, href, loading, failed, children }: { title: string; href: string; loading: boolean; failed: boolean; children: React.ReactNode }) {
+function MetricCard({ title, href, loading, failed, children }: { title: string; href: string; loading: boolean; failed: boolean; children: ReactNode }) {
   return <Card className="min-w-0 space-y-2 p-4">
     <h3 className="text-sm font-semibold">{title}</h3>
     {loading ? <p role="status" className="text-sm text-muted-foreground">Checking records…</p> : failed ? <p role="alert" className="text-sm text-muted-foreground">Unavailable. Refresh or open the workspace.</p> : children}
