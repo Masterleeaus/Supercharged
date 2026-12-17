@@ -983,6 +983,36 @@
       },
       "reason": "Authenticated company-scoped manual definition settings; native live owner/admin and CAS inside job-completion runner; no job run.",
       "approvedBy": "n/a: guarded in code"
+    },
+    {
+      "file": "server/routes/core/smart-task-observability-routes.ts",
+      "receiver": "app",
+      "method": "GET",
+      "path": "/api/desk/business/smart-tasks/overdue-invoice-check/simulation",
+      "guardedBy": {
+        "file": "server/routes/core/workforce-comms-routes.ts",
+        "needles": [
+          "registerSmartTaskObservabilityRoutes(app, {",
+          "pool, authenticate: authenticateToken as RequestHandler,"
+        ]
+      },
+      "reason": "Native auth plus current owner/admin role inside tenant-pinned read-only evidence query.",
+      "approvedBy": "n/a: guarded in code"
+    },
+    {
+      "file": "server/routes/core/smart-task-observability-routes.ts",
+      "receiver": "app",
+      "method": "GET",
+      "path": "/api/desk/business/smart-tasks/job-completion/history",
+      "guardedBy": {
+        "file": "server/routes/core/workforce-comms-routes.ts",
+        "needles": [
+          "registerSmartTaskObservabilityRoutes(app, {",
+          "pool, authenticate: authenticateToken as RequestHandler,"
+        ]
+      },
+      "reason": "Native auth plus current owner/admin role inside tenant-pinned read-only evidence query.",
+      "approvedBy": "n/a: guarded in code"
     }
   ]
 }
