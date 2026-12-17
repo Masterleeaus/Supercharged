@@ -4,7 +4,7 @@ import pg from 'pg';
 import {withTenant} from '../../server/infrastructure/database/tenant-context.ts';
 import {createScratchDatabase,enabled,ensureRestrictedRole,readMigration} from './support/tenancy-migration-chain.mjs';
 import {createJobVisit,assignJobVisit,changeJobVisit,changeWorkOrder} from '../../server/modules/business/job-visit-store.mjs';
-import {getTenantJobCompletionReview,changeTenantJobCompletionReview,getTenantJobCompletionSettings,changeTenantJobCompletionSettings} from '../../server/workforce/smart-tasks/job-completion-runner.ts';
+import {getTenantJobCompletionReview,changeTenantJobCompletionReview,getTenantJobCompletionSettings,changeTenantJobCompletionSettings,dispatchTenantJobCompletionReview} from '../../server/workforce/smart-tasks/job-completion-runner.ts';
 const A='11111111-1111-4111-8111-111111111111',B='22222222-2222-4222-8222-222222222222',U='33333333-3333-4333-8333-333333333333';
 test('native manual completion review: actual durable runner, semantic receipts, pause and tenant denial',{skip:!enabled},async()=>{
  const scratch=await createScratchDatabase(),db=new pg.Client({connectionString:scratch.url}),pool=new pg.Pool({connectionString:scratch.url,max:4});
@@ -38,6 +38,9 @@ test('native manual completion review: actual durable runner, semantic receipts,
   ]) await assert.rejects(changeTenantJobCompletionReview(noPool,s,bad),/invalid/);
   await assert.rejects(changeTenantJobCompletionReview(noPool,{...s,jobId:[job]},valid),/invalid/);
   await assert.rejects(getTenantJobCompletionSettings(noPool,{...settings,companyId:[A]}),/invalid/);
+  const dispatch=(allow=async()=>true)=>dispatchTenantJobCompletionReview(pool,s,allow);
+  await assert.rejects(dispatch(async()=>false),/forbidden/);
+  assert.equal(await dispatch(),null);
   const initial=await readSettings();
   assert.equal(initial.state,'not_configured');
   assert.equal(initial.manualOnly,true);
@@ -67,6 +70,7 @@ test('native manual completion review: actual durable runner, semantic receipts,
   const review=await read();
   assert.equal(review.readiness.state,'ready');assert.equal(review.summary,null);
   assert.equal(review.invoice.status,'blocked');assert.equal(review.notices.length,1);
+  assert.equal(await dispatch(),null); // visit completion alone cannot trigger job completion
   const first=await change(review);
   assert.equal(first.run.outcome,'completed');assert.equal(first.run.aiCalls,0);
   assert.equal(first.runPhase,'completed');assert.ok(first.notices[0].staffTaskId);
@@ -77,7 +81,10 @@ test('native manual completion review: actual durable runner, semantic receipts,
   const completed=await read();
   assert.equal(completed.summaryState,'verified');assert.equal(completed.summary.status,'draft');
   assert.equal(completed.invoice.status,'approval_required');assert.ok(completed.missingInvoice);
-  const second=await change(completed);
+  const second=await dispatch();
+  assert.ok(second);
+  assert.equal(await dispatch(),null);
+  assert.equal((await change(completed)).run.outcome,'duplicate');
   assert.equal(second.run.outcome,'completed');assert.equal(second.run.aiCalls,0);
   assert.equal(second.notices[0].staffTaskId,first.notices[0].staffTaskId);
   assert.ok(second.missingInvoice.staffTaskId);
@@ -89,6 +96,7 @@ test('native manual completion review: actual durable runner, semantic receipts,
   await db.query(readMigration('0070_smart_task_record_effects'));
   assert.equal((await read()).missingInvoice.staffTaskId,second.missingInvoice.staffTaskId);
   const paused=await changeTenantJobCompletionSettings(pool,settings,{action:'pause',expectedRevision:second.revision,confirmed:true});
+  assert.equal(await dispatch(),null);
   assert.equal(paused.state,'paused');assert.equal((await read()).state,'paused');
   assert.equal((await db.query('SELECT count(*)::int AS n FROM staff_tasks')).rows[0].n,2);
   await assert.rejects(changeTenantJobCompletionSettings(pool,settings,{action:'pause',expectedRevision:second.revision,confirmed:true}),/conflict/);
