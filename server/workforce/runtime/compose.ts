@@ -468,7 +468,7 @@ export function composeWorkforceRuntime(deps: WorkforceRuntimeDeps): WorkforceRu
     const review=SITE_REVIEWS[reviewId];
     const role=deps.catalogue.get(review.role);
     if(!role || !role.tools.includes(review.tool) || role.toolAccess?.[review.tool]!=='read' ||
-       role.toolRisk?.[review.tool]!=='low' || !registry.describeRead?.(review.tool)) return null;
+       role.toolRisk?.[review.tool]!=='low' || !registry.has(review.tool)) return null;
     try {
       const assignment=await resolve();
       if(!assignment) return null;
