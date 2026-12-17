@@ -52,8 +52,8 @@ BEGIN
 EXCEPTION WHEN lock_not_available THEN
  RAISE EXCEPTION 'Booking quote requires reconciliation' USING ERRCODE='40001';
 END $fn$;
-DROP TRIGGER IF EXISTS estimate_booking_reissue_guard ON public.estimates;
-CREATE TRIGGER estimate_booking_reissue_guard BEFORE INSERT OR UPDATE ON public.estimates FOR EACH ROW EXECUTE FUNCTION public.guard_booking_quote_reissue();
+DROP TRIGGER IF EXISTS estimate_booking_00_reissue_guard ON public.estimates;
+CREATE TRIGGER estimate_booking_00_reissue_guard BEFORE INSERT OR UPDATE ON public.estimates FOR EACH ROW EXECUTE FUNCTION public.guard_booking_quote_reissue();
 CREATE OR REPLACE FUNCTION public.sync_booking_job_visit() RETURNS trigger LANGUAGE plpgsql AS $fn$
 DECLARE linked_job uuid; linked_visit uuid; job_status text; v public.visits%ROWTYPE;
 BEGIN

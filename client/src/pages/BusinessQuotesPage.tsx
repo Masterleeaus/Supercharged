@@ -181,7 +181,7 @@ function Workspace({companyId,actorId}:Scope) {
       return {id:op.id,warning:null};
     },
     onSuccess:async(result,op)=>{setRecovery(loadQuoteRetry(scope));if(op.kind==="create"){setFormVersion(v=>v+1);setFilter("all");}setNotice(result.warning);setSelected(result.id);await Promise.all([client.invalidateQueries({queryKey:["business-quotes",companyId]}),client.invalidateQueries({queryKey:["booking-quote-reissue",companyId,actorId]})]);},
-    onError:()=>{setRecovery(loadQuoteRetry(scope));void client.invalidateQueries({queryKey:["business-quotes",companyId]});},
+    onError:()=>{setRecovery(loadQuoteRetry(scope));void Promise.all([client.invalidateQueries({queryKey:["business-quotes",companyId]}),client.invalidateQueries({queryKey:["booking-quote-reissue",companyId,actorId]})]);},
     onSettled:()=>{working.current=false;},
     retry:false
   });

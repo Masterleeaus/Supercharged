@@ -128,12 +128,21 @@ test('canonical booking to quote to one scheduled job/visit, with tenant and rol
   await assert.rejects(scope(A,c=>createJobWithBookingVisit(c,A,second.quote.id,'Stale')),/reconciliation/);
   await db.query("UPDATE estimates SET status='sent' WHERE id=$1",[successor.quote.id]);
   await db.query("UPDATE estimates SET status='approved' WHERE id=$1",[successor.quote.id]);
+  // Non-HTTP writers cannot create a new job for the stale predecessor.
+  await assert.rejects(scope(A,c=>createJobFromApprovedQuote(c,A,second.quote.id,'Bypass stale predecessor')),{code:'23514'});
   const successorJob=await scope(A,c=>createJobWithBookingVisit(c,A,successor.quote.id,'New approval'));
   assert.ok(successorJob.created);
   // Replaying 0054 and 0072 with actual successor history must preserve data.
   await db.query(readMigration('0054_booking_quote_link'));await db.query(readMigration('0072_booking_quote_reissue'));
   await assert.rejects(db.query(readMigration('0072_booking_quote_reissue','down')),/preserve business history/);await db.query('ROLLBACK');
   assert.equal((await scope(A,c=>reissueBookingQuote(c,A,second.quote.id,2))).quote.id,successor.quote.id);
+  // The reinstalled sync trigger finds the successor's linked job, not the earlier quote.
+  const sStart=new Date('2027-01-03T02:00:00Z'),sEnd=new Date('2027-01-03T03:30:00Z');
+  await scope(A,c=>c.query("UPDATE chatbot_appointments SET starts_at=$3,ends_at=$4,blocked_range=tstzrange($3,$4,'[)'),version=version+1 WHERE company_id=$1 AND id=$2",[A,stale,sStart,sEnd]));
+  const successorVisit=(await db.query('SELECT scheduled_start,scheduled_end FROM visits WHERE id=$1',[successorJob.visitId])).rows[0];
+  assert.deepEqual(successorVisit,{scheduled_start:sStart,scheduled_end:sEnd});
+  assert.equal((await scope(A,c=>inspectBookingQuoteReissue(c,A,successor.quote.id))).eligible,false);
+  await assert.rejects(scope(A,c=>reissueBookingQuote(c,A,successor.quote.id,3)),/reconciliation/);
   const pendingBooking=await createBooking(new Date('2027-01-05T00:00:00Z'),new Date('2027-01-05T01:30:00Z'));
   await scope(A,c=>bindBookingCustomer(c,A,pendingBooking,match,U));
   const pending=await scope(A,c=>createQuoteForBooking(c,A,pendingBooking,input));

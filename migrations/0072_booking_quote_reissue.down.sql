@@ -5,7 +5,7 @@ DO $guard$ BEGIN
  OR EXISTS(SELECT 1 FROM public.estimates WHERE booking_id IS NOT NULL GROUP BY company_id,booking_id HAVING count(*)>1)
  THEN RAISE EXCEPTION 'Booking successors exist: preserve business history and roll forward'; END IF;
 END $guard$;
-DROP TRIGGER IF EXISTS estimate_booking_reissue_guard ON public.estimates;
+DROP TRIGGER IF EXISTS estimate_booking_00_reissue_guard ON public.estimates;
 DROP FUNCTION IF EXISTS public.guard_booking_quote_reissue();
 DROP INDEX IF EXISTS public.estimates_booking_single_job_uidx;
 DROP INDEX IF EXISTS public.estimates_single_successor_uidx;
