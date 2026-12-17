@@ -49,12 +49,12 @@ function memoryStore(clock = Date.now) {
  };
 }
 
-function setup({model, allowRequest, now = () => Date.now(), meter, plans} = {}) {
+function setup({model, allowRequest, now = () => Date.now(), meter, plans, paidAccess, paidGrant, paidDispatch} = {}) {
  const store = memoryStore(now);
  const budget = createMemoryFreeAiBudgetStore({clock: now});
  const service = createFrontDeskService({
   meter: meter === undefined ? createFreeAiMeter({store: budget, config: readFreeAiConfig({}), clock: now}) : meter,
-  store, plans,
+  store, plans, paidAccess, paidGrant, paidDispatch,
   crypto: {encrypt: (x) => `enc:${x}`, decrypt: (x) => x.slice(4)},
   model: model === undefined ? {
    answer: async ({question}) => ({text: `Answer: ${question}`, tokensIn: 5, tokensOut: 3}),
@@ -389,4 +389,56 @@ test('revocation during an entitlement lookup suppresses the signed plan reply',
  s=await paired({plans:{async planLevel(){await s.service.revokeConnection(COMPANY,s.conn.id);return 'assistant';}}});
  const result=await s.service.entitlements({'X-TZFD-Contract':'tzfd-entitlements/1','X-TZFD-Site':SITE,'Authorization':'Bearer '+s.secret,'X-TZFD-Timestamp':String(Math.floor(Date.now()/1000)),'X-TZFD-Nonce':hex(16)});
  assert.equal(result.status,401);assert.deepEqual(JSON.parse(result.body),{error:'unauthorised'});
+});
+
+test('paid site dispatch uses only verified binding, live subscription and explicit grant; no Free model calls', async () => {
+ const rid='00000000-0000-4000-8000-000000000011';
+ const run='00000000-0000-4000-8000-000000000012';
+ const usage={tokens_in:3,tokens_out:4,embedding_tokens:0,cache_hit:false};
+ let level='agent_team', paid=true, grant=true, dispatches=0, observed;
+ const s=await paired({plans:{async planLevel(c){assert.equal(c,COMPANY);return level;}},
+  paidAccess:async c=>{assert.equal(c,COMPANY);return paid;},
+  paidGrant:async p=>{assert.equal(p.companyId,COMPANY);return grant;},
+  paidDispatch:async ({principal,command,authorize})=>{
+   dispatches++; observed=principal; assert.equal(await authorize(),true);
+   if(command.kind==='assistant.draft') return {kind:'draft',text:'Draft only',runId:run,usage};
+   return {kind:'run',runId:run,state:'queued',usage};
+  },
+  model:{async answer(){throw Error('Free model must not be called');},async embed(){throw Error('Free model must not be called');}}
+ });
+ const assistant=['faq.read','customer.read'], team=['booking.read','booking.write','customer.read'];
+ const draft={operation:'draft',request_id:rid,text:'Draft a general service policy'};
+ const start={operation:'start',request_id:rid,role:'front-desk-enquiry-reception',text:'Prepare an internal review'};
+ const call=async (feature,scopes,payload)=>{
+  const q=aiRequest(s.secret,{feature,scopes,payload});
+  const r=await s.service.handleAi(q.body,q.headers);
+  assert.equal(r.headers['X-TZFD-Signature'],phpSign(s.secret,r.headers['X-TZFD-Timestamp'],q.nonce,r.body));
+  return JSON.parse(r.body);
+ };
+ let r=await call('assistant.turn',assistant,draft);
+ assert.equal(r.status,'ok');assert.deepEqual(r.data,{kind:'draft',text:'Draft only',run_id:run});assert.deepEqual(r.usage,usage);
+ assert.deepEqual(observed,{kind:'front_desk_site',companyId:COMPANY,connectionId:s.conn.id,siteId:SITE});
+ r=await call('agent.run',team,start);assert.equal(r.status,'ok');assert.equal(r.data.state,'queued');
+ r=await call('agent.run',team,{operation:'status',run_id:run});assert.equal(r.status,'ok');
+ assert.equal((await call('assistant.turn',assistant,{...draft,companyId:OTHER})).data.reason,'invalid_payload');
+ assert.equal((await call('agent.run',team,{...start,role:'admin'})).data.reason,'invalid_payload');
+ assert.equal((await call('assistant.turn',assistant,{...draft,text:'Contact a@example.test'})).data.reason,'invalid_payload');
+ level='assistant';assert.equal((await call('agent.run',team,start)).data.reason,'plan_required');
+ grant=false;assert.equal((await call('assistant.turn',assistant,draft)).data.reason,'permission_denied');
+ grant=true;paid=false;assert.equal((await call('assistant.turn',assistant,draft)).data.reason,'plan_required');
+ assert.equal(dispatches,3);
+});
+
+test('paid dispatch discards output after live grant is withdrawn', async () => {
+ let grant=true;
+ const s=await paired({plans:{async planLevel(){return 'assistant';}},
+ paidAccess:async()=>true,paidGrant:async()=>grant,
+ paidDispatch:async ({authorize})=>{
+  assert.equal(await authorize(),true);grant=false;assert.equal(await authorize(),false);
+  return {kind:'draft',text:'must not be delivered',runId:'00000000-0000-4000-8000-000000000012',usage:{tokens_in:1,tokens_out:1,embedding_tokens:0,cache_hit:false}};
+ }});
+ const q=aiRequest(s.secret,{feature:'assistant.turn',scopes:['faq.read','customer.read'],payload:{operation:'draft',request_id:'00000000-0000-4000-8000-000000000011',text:'Draft a policy'}});
+ const r=JSON.parse((await s.service.handleAi(q.body,q.headers)).body);
+ assert.equal(r.status,'service_error');assert.equal(r.data.reason,'permission_denied');
+ assert.ok(!JSON.stringify(r).includes('must not be delivered'));
 });
