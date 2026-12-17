@@ -18,7 +18,8 @@ export function selectSiteReview(role:string,text:string):SiteReviewId|null {
 export function isSiteReview(value:unknown):value is SiteReviewId {
  return typeof value==='string' && Object.hasOwn(SITE_REVIEWS,value);
 }
-export function reviewAgent(companyId:string,rows:readonly RosterAgent[],id:SiteReviewId):string|null {
+export type SiteReviewAssignment={agentId:string;leadId:string};
+export function reviewAgent(companyId:string,rows:readonly RosterAgent[],id:SiteReviewId):SiteReviewAssignment|null {
  const review=SITE_REVIEWS[id];
  const inTeam=rows.filter(a=>a.companyId===companyId && (a.teamId===review.team || a.teamId==='team-'+review.team));
  const leads=inTeam.filter(a=>a.roleId===review.lead);
@@ -26,7 +27,7 @@ export function reviewAgent(companyId:string,rows:readonly RosterAgent[],id:Site
  if(leads.length!==1 || specialists.length!==1 || leads[0].status!=='active' || specialists[0].status!=='active')return null;
  const specialist=specialists[0];
  if(!['suggest','auto','predictive'].includes(specialist.autonomy)||!specialist.permissions.includes(review.tool))return null;
- return specialist.agentId;
+ return {agentId:specialist.agentId,leadId:leads[0].agentId};
 }
 export function reviewSummary(id:SiteReviewId,output:Record<string,unknown>):SiteReviewSummary|null {
  const n=output.count;
