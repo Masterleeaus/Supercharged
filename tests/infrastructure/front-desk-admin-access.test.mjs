@@ -20,3 +20,16 @@ test('all Front Desk company admin routes require current native owner/admin mem
     assert.ok(source.includes('app.' + method + '(' + expression + ', authenticateToken, companyScope, requireAdmin, apiRateLimiter,'), method + ' ' + path);
   }
 });
+
+test('paid grant writes use observed revision and scoped fresh client evidence',()=>{
+ const store=readFileSync(new URL('../../server/infrastructure/front-desk/paid-grant-store.ts',import.meta.url),'utf8');
+ const routes=readFileSync(new URL('../../server/routes/core/front-desk-routes.ts',import.meta.url),'utf8');
+ const ui=readFileSync(new URL('../../client/src/components/settings/FrontDeskConnections.tsx',import.meta.url),'utf8');
+ assert.ok(store.includes('AND ${revision}=$6'));
+ assert.ok(store.includes('paid_grant_updated_at+interval'));
+ assert.ok(routes.includes('res.status(409).json({ error: "grant_changed" })'));
+ assert.ok(ui.includes('expectedCompanyId:scope.companyId,expectedActorId:scope.actorId'));
+ assert.ok(ui.includes('value.pairedAt!==connection.pairedAt'));
+ assert.ok(ui.includes('grant.isFetchedAfterMount'));
+ assert.ok(ui.includes('revision:value.revision'));
+});

@@ -1,4 +1,7 @@
 import { useState } from "react";
+import { AuthStorage } from "@/lib/auth-storage";
+import { checkedWorkspaceAuthorization } from "@/lib/workspace-company-request";
+import { useRosterScope } from "@/pages/workforce/Roster";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { Card } from "@/components/ui/card";
@@ -30,9 +33,14 @@ type Connection = {
 type ListAnswer = { connections: Connection[]; pairingEndpoint: string; featureEndpoint: string };
 type Shown = { id: string; label?: string; pairingCode: string; pairingExpiresAt: string; wpConfig?: string; featureEndpoint?: string };
 
-async function readJson<T>(method: string, url: string, body?: unknown): Promise<T> {
-  const res = await apiRequest(method, url, body);
-  return (await res.json()) as T;
+type Scope = {companyId:string;actorId:string};
+function verifyScope(scope:Scope) { checkedWorkspaceAuthorization(AuthStorage.getAuthHeader(),scope.companyId,scope.actorId); }
+async function readJson<T>(method: string, url: string, scope:Scope, body?: unknown): Promise<T> {
+  verifyScope(scope);
+  const res = await apiRequest(method, url, body, {expectedCompanyId:scope.companyId,expectedActorId:scope.actorId});
+  const data = (await res.json()) as T;
+  verifyScope(scope);
+  return data;
 }
 
 function when(iso: string | null): string {
@@ -62,28 +70,35 @@ function CopyBlock({ text, testId }: { text: string; testId: string }) {
   );
 }
 
-type PaidGrant = { assistant: boolean; team: boolean };
-
-function PaidSitePermissions({ connection }: { connection: Connection }) {
+type PaidGrant = { assistant: boolean; team: boolean; revision:string;pairedAt:string };
+type GrantChange = Omit<PaidGrant,"pairedAt">;
+function verifyGrant(value:PaidGrant,connection:Connection):PaidGrant {
+  if(!value || typeof value.assistant!=="boolean" || typeof value.team!=="boolean" ||
+    typeof value.revision!=="string" || !/^-?\d{1,16}(?:\.\d{1,6})?:(?:none|-?\d{1,16}(?:\.\d{1,6})?)$/.test(value.revision) ||
+    !connection.pairedAt || value.pairedAt!==connection.pairedAt) throw new Error("Site pairing changed. Refresh the connected sites.");
+  return value;
+}
+function PaidSitePermissions({ connection,scope }: { connection: Connection;scope:Scope }) {
   const { t } = useTranslation();
   const { toast } = useToast();
   const url = `${PATH}/${connection.id}/paid-grant`;
-  const grant = useQuery<{ grant: PaidGrant }>({
-    queryKey: [url], queryFn: () => readJson<{ grant: PaidGrant }>("GET", url),
+  const key=[PATH,scope.companyId,scope.actorId,connection.id,"paid-grant",connection.pairedAt];
+  const grant = useQuery<PaidGrant>({
+    queryKey: key, queryFn: async () => verifyGrant((await readJson<{ grant: PaidGrant }>("GET", url,scope)).grant,connection),
+    staleTime:0,gcTime:0,retry:false,refetchOnMount:"always",refetchOnWindowFocus:true,
   });
   const save = useMutation({
-    mutationFn: (value: PaidGrant) => readJson<{ grant: PaidGrant }>("PUT", url, value),
-    onSuccess: async (data) => {
-      queryClient.setQueryData([url], data);
-      await queryClient.invalidateQueries({ queryKey: [url] });
+    mutationFn: async (value: GrantChange) => verifyGrant((await readJson<{grant:PaidGrant}>("PUT",url,scope,value)).grant,connection),
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: [PATH,scope.companyId,scope.actorId] });
       toast({ title: t("settings.frontDesk.grantSaved", "Site permissions saved") });
     },
     onError: () => {
-      queryClient.invalidateQueries({ queryKey: [url] });
+      void queryClient.invalidateQueries({ queryKey: [PATH,scope.companyId,scope.actorId] });
       toast({ title: t("settings.frontDesk.grantFailed", "Could not save site permissions"), variant: "destructive" });
     },
   });
-  const value = grant.data?.grant;
+  const value = grant.isFetchedAfterMount && !grant.isError ? grant.data : undefined;
   return (
     <div className="basis-full rounded-md bg-muted/40 p-3 space-y-2" data-testid={`front-desk-paid-grant-${connection.id}`}>
       <div className="text-sm font-medium">{t("settings.frontDesk.paidGrant", "Hosted AI permissions")}</div>
@@ -94,12 +109,12 @@ function PaidSitePermissions({ connection }: { connection: Connection }) {
         <div className="flex flex-wrap gap-4">
           <label className="flex items-center gap-2 text-sm">
             <input type="checkbox" checked={value.assistant} disabled={save.isPending || grant.isFetching}
-              onChange={(e) => save.mutate({ ...value, assistant: e.target.checked })} />
+              onChange={(e) => save.mutate({ revision:value.revision,team:value.team,assistant:e.target.checked })} />
             {t("settings.frontDesk.assistantGrant", "Assistant")}
           </label>
           <label className="flex items-center gap-2 text-sm">
             <input type="checkbox" checked={value.team} disabled={save.isPending || grant.isFetching}
-              onChange={(e) => save.mutate({ ...value, team: e.target.checked })} />
+              onChange={(e) => save.mutate({ revision:value.revision,assistant:value.assistant,team:e.target.checked })} />
             {t("settings.frontDesk.teamGrant", "Agent Teams")}
           </label>
         </div>
@@ -109,29 +124,36 @@ function PaidSitePermissions({ connection }: { connection: Connection }) {
 }
 
 export function FrontDeskConnections() {
+  const scope=useRosterScope();
+  if(scope.loading)return <p role="status">Checking company access…</p>;
+  if(!scope.valid)return <p role="alert">Select a verified owner or administrator company session.</p>;
+  return <ScopedFrontDeskConnections key={`${scope.companyId}:${scope.actorId}`} scope={scope}/>;
+}
+function ScopedFrontDeskConnections({scope}:{scope:Scope}) {
   const { t } = useTranslation();
   const { toast } = useToast();
   const [label, setLabel] = useState("");
   const [shown, setShown] = useState<Shown | null>(null);
 
-  const list = useQuery<ListAnswer>({ queryKey: [PATH], queryFn: () => readJson<ListAnswer>("GET", PATH) });
-  const refresh = () => queryClient.invalidateQueries({ queryKey: [PATH] });
+  const key=[PATH,scope.companyId,scope.actorId];
+  const list = useQuery<ListAnswer>({ queryKey:key, queryFn: () => readJson<ListAnswer>("GET", PATH,scope),staleTime:0,gcTime:0,retry:false,refetchOnMount:"always",refetchOnWindowFocus:true });
+  const refresh = () => queryClient.invalidateQueries({ queryKey:key });
   const failed = () =>
     toast({ title: t("settings.frontDesk.failed", "That didn't work"), description: t("settings.frontDesk.failedBody", "Please try again in a moment."), variant: "destructive" });
 
   const create = useMutation({
-    mutationFn: () => readJson<Shown>("POST", PATH, { label: label.trim() }),
+    mutationFn: () => readJson<Shown>("POST", PATH,scope, { label: label.trim() }),
     onSuccess: (answer) => { setShown(answer); setLabel(""); refresh(); },
     onError: failed,
   });
   const newCode = useMutation({
     mutationFn: (c: Connection) =>
-      readJson<{ pairingCode: string; pairingExpiresAt: string }>("POST", `${PATH}/${c.id}/pairing-code`).then((a) => ({ ...a, id: c.id, label: c.label })),
+      readJson<{ pairingCode: string; pairingExpiresAt: string }>("POST", `${PATH}/${c.id}/pairing-code`,scope).then((a) => ({ ...a, id: c.id, label: c.label })),
     onSuccess: (answer) => { setShown(answer); refresh(); },
     onError: failed,
   });
   const revoke = useMutation({
-    mutationFn: (c: Connection) => readJson<{ revoked: boolean }>("DELETE", `${PATH}/${c.id}`),
+    mutationFn: (c: Connection) => readJson<{ revoked: boolean }>("DELETE", `${PATH}/${c.id}`,scope),
     onSuccess: () => { setShown(null); refresh(); },
     onError: failed,
   });
@@ -141,7 +163,7 @@ export function FrontDeskConnections() {
     if (window.confirm(t("settings.frontDesk.confirmDisconnect", "Disconnect {{name}}? Its Front Desk AI requests will be refused straight away.", { name }))) revoke.mutate(c);
   };
 
-  const connections = (list.data?.connections ?? []).filter((c) => c.status !== "revoked");
+  const connections = (list.isFetchedAfterMount&&!list.isError?list.data?.connections??[]:[]).filter((c) => c.status !== "revoked");
   const featureEndpoint = shown?.featureEndpoint ?? list.data?.featureEndpoint;
 
   return (
@@ -236,7 +258,7 @@ export function FrontDeskConnections() {
                 <Unplug className="h-4 w-4 mr-1" />
                 {t("settings.frontDesk.disconnect", "Disconnect")}
               </Button>
-              {c.status === "active" && <PaidSitePermissions connection={c} />}
+              {c.status === "active" && <PaidSitePermissions key={`${c.id}:${c.pairedAt}`} connection={c} scope={scope} />}
             </li>
           ))}
         </ul>

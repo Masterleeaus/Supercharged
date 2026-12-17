@@ -14,9 +14,10 @@ const draft={kind:'assistant.draft',requestId:E,text:'Draft a note'};
 const start={kind:'team.start',requestId:E,role:'front-desk-booking-coordinator',text:'Review requests'};
 const status={kind:'team.status',runId:E};
 
-test('paid grant input accepts exactly two booleans, never roles or company overrides',()=>{
- assert.deepEqual(readGrantInput(empty),empty);
- for(const value of [null,[],{}, {assistant:true,team:1},{assistant:true,team:false,companyId:B},{assistant:true,team:false,role:'admin'}]) assert.equal(readGrantInput(value),null);
+test('paid grant input requires exact booleans and observed revision, never roles or company overrides',()=>{
+ const revision='1767225600.000000:none',input={...empty,revision};
+ assert.deepEqual(readGrantInput(input),input);
+ for(const value of [null,[],{},empty,{...input,team:1},{...input,revision:'bad'},{...input,companyId:B},{...input,role:'admin'}]) assert.equal(readGrantInput(value),null);
 });
 
 test('persisted grant defaults deny, survives store restart, isolates tenants and expires on re-pair',{skip:!enabled},async()=>{
@@ -31,37 +32,48 @@ test('persisted grant defaults deny, survives store restart, isolates tenants an
   await pool.query("INSERT INTO public.tzfd_site_connections(id,company_id,site_id,secret_ciphertext,status,paired_at) VALUES($1,$2,'site-a','test','active','2026-01-01'),($3,$4,'site-b','test','active','2026-01-01')",[C,A,D,B]);
   const make=()=>createPaidSiteGrantStore((company,fn)=>withTenant(pool,company,fn,{appRole:'desk_app'}));
   let store=make();
-  assert.deepEqual(await store.get(A,C),empty);
+  const flags=v=>v&&({assistant:v.assistant,team:v.team});
+  const initial=await store.get(A,C);
+  assert.deepEqual(flags(initial),empty);
+  const change=async(grant,view)=>store.set(A,C,'owner-a',{...grant,revision:(view??await store.get(A,C)).revision});
   assert.equal(await store.allows(principal,draft),false);
   assert.equal(await store.get(B,C),null);
-  assert.equal(await store.set(B,C,'foreign-owner',{assistant:true,team:true}),null);
-  assert.deepEqual(await store.set(A,C,'owner-a',{assistant:true,team:false}),{assistant:true,team:false});
+  assert.equal(await store.set(B,C,'foreign-owner',{assistant:true,team:true,revision:initial.revision}),null);
+  assert.deepEqual(flags(await change({assistant:true,team:false},initial)),{assistant:true,team:false});
+  assert.equal(await change({assistant:true,team:true},initial),null);
   assert.equal(await store.allows(principal,draft),true);
   assert.equal(await store.allows(principal,start),false);
   assert.equal(await store.allows({...principal,siteId:'site-b'},draft),false);
   assert.equal(await store.allows({...principal,companyId:B},draft),false);
   assert.equal(await store.allows({...principal,connectionId:D},draft),false);
-  assert.deepEqual(await store.set(A,C,'owner-a',{assistant:true,team:true}),{assistant:true,team:true});
+  assert.deepEqual(flags(await change({assistant:true,team:true})),{assistant:true,team:true});
   store=make();
   assert.equal(await store.allows(principal,start),true);
   assert.equal(await store.allows(principal,status),true);
   assert.deepEqual((await pool.query('SELECT paid_grant_updated_by AS actor FROM public.tzfd_site_connections WHERE id=$1',[C])).rows,[{actor:'owner-a'}]);
+  const beforeRepair=await store.get(A,C);
   await pool.query("UPDATE public.tzfd_site_connections SET paired_at='2026-02-01' WHERE id=$1",[C]);
-  assert.deepEqual(await store.get(A,C),empty);
+  assert.deepEqual(flags(await store.get(A,C)),empty);
+  assert.equal(await change({assistant:true,team:true},beforeRepair),null);
   assert.equal(await store.allows(principal,draft),false);
   assert.equal(await store.allows(principal,start),false);
-  await store.set(A,C,'owner-a',{assistant:false,team:true});
+  await change({assistant:false,team:true});
   assert.equal(await store.allows(principal,start),true);
-  await store.set(A,C,'owner-a',empty);
+  const stale=await store.get(A,C);
+  const revoked=await change(empty,stale);
+  assert.deepEqual(flags(revoked),empty);
+  assert.equal(await change({assistant:true,team:true},stale),null);
   assert.equal(await store.allows(principal,status),false);
-  await store.set(A,C,'owner-a',{assistant:true,team:true});
+  const attempts=await Promise.all([change({assistant:true,team:true},revoked),change(empty,revoked)]);
+  assert.equal(attempts.filter(Boolean).length,1);
+  const beforeRevoke=await store.get(A,C);
   await pool.query("UPDATE public.tzfd_site_connections SET status='revoked' WHERE id=$1",[C]);
   assert.equal(await store.get(A,C),null);
   assert.equal(await store.allows(principal,draft),false);
-  assert.equal(await store.set(A,C,'owner-a',{assistant:true,team:true}),null);
+  assert.equal(await change({assistant:true,team:true},beforeRevoke),null);
   await pool.query(readMigration('0073_tzfd_paid_site_grants','down'));
   assert.equal(await store.allows(principal,draft),false);
   await pool.query(readMigration('0073_tzfd_paid_site_grants'));
-  assert.deepEqual(await store.get(B,D),empty);
+  assert.deepEqual(flags(await store.get(B,D)),empty);
  } finally {await pool.end();await scratch.drop();}
 });

@@ -269,7 +269,7 @@ export function registerFrontDeskRoutes(app: Express): void {
       const actor = (req as AuthRequest).userId;
       if (typeof actor !== "string" || !actor) return res.status(403).json({ error: "forbidden" });
       const saved = await paidGrants.set(getCompanyScope(req), req.params.id, actor, grant);
-      if (!saved) return res.status(404).json({ error: "not_found" });
+      if (!saved) return res.status(409).json({ error: "grant_changed" });
       res.setHeader("Cache-Control", "no-store");
       res.json({ grant: saved });
     } catch { res.status(503).json({ error: "unavailable" }); }
