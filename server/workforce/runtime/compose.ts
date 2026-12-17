@@ -490,7 +490,7 @@ export function composeWorkforceRuntime(deps: WorkforceRuntimeDeps): WorkforceRu
           roles:{[review.role]:{id:review.role,autonomy:'suggest',handoffTo:[],tools:[review.tool],
             toolAccess:{[review.tool]:'read'},toolRisk:{[review.tool]:'low'}}}},
         budget:{maxTokens:0,maxToolCalls:1},retry:{maxAttempts:1},
-        siteReviewRequest:{connectionId:identity.connectionId,requestId:identity.requestId,review:reviewId,agentId:assignment.agentId},
+        siteReviewRequest:{connectionId:identity.connectionId,requestId:identity.requestId,review:reviewId,agentId:assignment.agentId,leadId:assignment.leadId},
       });
       if(!created.ok) return null;
       if(!(await allowed())) {
