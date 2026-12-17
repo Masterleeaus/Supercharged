@@ -15,6 +15,19 @@ Malformed values also fail closed. Shared and separate-connection legacy modes r
 with the flag unset or explicitly false. This is a configuration safety guard, not completed
 credential isolation. Do not enable isolated mode until its actual layout and role checks exist.
 
+## Restricted business-role boundary (0071)
+
+The forward migration removes direct table and column privileges on legacy OTP,
+refresh, two-step and invitation credential tables from PUBLIC and desk_app, and
+checks effective privileges including inherited grants and users.password. The
+legacy auth connection and data remain unchanged. A broader inherited grant
+fails the migration rather than silently weakening the boundary. Earlier
+migrations regrant legacy permissions during a full runner replay, so apply
+with business traffic quiesced until the final boundary is restored. Rollback
+restores only the known earlier OTP/refresh table grants, and requires explicit
+operator review. This does not isolate the privileged main pool or complete
+the auth schema cutover.
+
 ## Before any cutover (required)
 
 None of these are done by this PR. All must be in place before production reads secrets from `auth`:
