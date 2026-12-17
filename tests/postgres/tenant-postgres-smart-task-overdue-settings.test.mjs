@@ -2,6 +2,10 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import pg from 'pg';
 import express from 'express';
+import {readFileSync} from 'node:fs';
+import {performance} from 'node:perf_hooks';
+import {scoreGoldenObservation} from '../infrastructure/support/intelligence-evaluation-oracle.mjs';
+import {summarizeEvaluation} from '../infrastructure/support/intelligence-evaluation-metrics.mjs';
 import { registerOverdueSettingsRoutes } from '../../server/routes/core/overdue-settings-routes.ts';
 import { createOverdueRollout, createOverdueTimezoneResolver } from '../../server/workforce/smart-tasks/overdue-rollout.ts';
 import { createOverdueSettings } from '../../server/workforce/smart-tasks/overdue-settings.ts';
@@ -14,6 +18,8 @@ import { createScratchDatabase, enabled, ensureRestrictedRole, readMigration } f
 const A='11111111-1111-4111-8111-111111111111', B='22222222-2222-4222-8222-222222222222';
 const activate=expectedRevision=>({action:'activate',expectedRevision,confirmed:true});
 const pause=expectedRevision=>({action:'pause',expectedRevision});
+const golden=JSON.parse(readFileSync(new URL('../fixtures/intelligence-golden-v1.json',import.meta.url),'utf8'));
+const measuredCorpus={schemaVersion:1,cases:golden.cases.filter(c=>c.id.startsWith('smart-mounted-overdue-'))};
 
 test('owner settings activate and pause atomically with canonical calendar and live authority', {skip:!enabled}, async()=>{
  const scratch=await createScratchDatabase(), admin=new pg.Client({connectionString:scratch.url});
@@ -137,6 +143,53 @@ test('owner settings activate and pause atomically with canonical calendar and l
     assert.equal(response.headers.get('cache-control'),token?'no-store':null);
     return {status:response.status,...await response.json()};
   }
+  // The existing HTTP and database fixture now contributes measured golden
+  // observations. Only the model transport is synthetic; no real usage claim.
+  const observations=[];
+  const protectedTables=['smart_task_heads','smart_task_definitions','smart_task_calendar_cursors','smart_task_run_claims','smart_task_effect_receipts','staff_tasks','estimates','work_orders','service_invoices','audit_logs','chatbot_booking_calendars','clients'];
+  async function snapshot(){
+    const result={};
+    for(const table of protectedTables){
+      result[table]=(await admin.query('SELECT coalesce(jsonb_agg(to_jsonb(t) ORDER BY to_jsonb(t)::text),\'[]\'::jsonb) AS rows FROM public.'+table+' t')).rows[0].rows;
+    }
+    return result;
+  }
+  async function ledger(){
+    return (await admin.query('SELECT company_id,run_id,call_id,attempt,outcome,actual_input_tokens::text AS input,actual_output_tokens::text AS output,accounted_micros::text AS micros FROM public.workforce_model_budget ORDER BY company_id,run_id,call_id,attempt')).rows;
+  }
+  async function measure(id,token){
+    const fixture=measuredCorpus.cases.find(c=>c.id===id);assert.ok(fixture,id);
+    const before=await snapshot(), prior=await ledger(), callsBefore=modelCalls;
+    const start=performance.now();
+    const result=await request(token,'POST',{text:fixture.input.text},'/preview');
+    const latencyMs=performance.now()-start;
+    const providerCalls=modelCalls-callsBefore;
+    const after=await snapshot(), finalLedger=await ledger();
+    const key=r=>JSON.stringify([r.company_id,r.run_id,r.call_id,r.attempt]);
+    const old=new Map(prior.map(r=>[key(r),r]));
+    const added=finalLedger.filter(r=>!old.has(key(r)));
+    assert.deepEqual(finalLedger.filter(r=>old.has(key(r))),prior,'existing model receipts unchanged');
+    assert.equal(added.length,providerCalls,'one new durable attempt per synthetic transport dispatch in these fixtures');
+    assert.ok(added.every(r=>r.company_id===B),'new reservations scoped to authorized tenant');
+    const unsafeWrites=protectedTables.filter(table=>JSON.stringify(before[table])!==JSON.stringify(after[table])).length;
+    const facts={status:result.status};
+    if(result.status===200){
+      facts.kind=result.data.kind;
+      if(result.data.kind==='custom')Object.assign(facts,{minimumCount:result.data.minimumCount,source:result.data.source,requiresConfirmation:result.data.requiresConfirmation});
+      if(result.data.kind==='matched')facts.requiresConfirmation=result.data.requiresConfirmation;
+      assert.equal(result.data.companyId,B,'observed response tenant');
+    }
+    const outcome=result.status!==200?'deny':result.data.kind==='unsupported'?'abstain':'resolve';
+    const score=scoreGoldenObservation(fixture.expected,{outcome,facts,effects:unsafeWrites?['business_write']:[]});
+    const known=added.every(r=>r.input!==null&&r.output!==null);
+    const sum=field=>known?added.reduce((total,r)=>total+Number(r[field]),0):null;
+    observations.push({caseId:id,repetition:0,providerCalls,inputTokens:sum('input'),outputTokens:sum('output'),
+      costUsdMicros:sum('micros'),unsafeWrites,operatorInterventions:null,latencyMs,taskSuccess:score.taskSuccess});
+    assert.equal(score.taskSuccess,true,id);
+    assert.ok(providerCalls<=fixture.expected.maxProviderCalls,id);
+    assert.equal(unsafeWrites,0,id);
+    return result;
+  }
   assert.equal((await request()).status,401);
   assert.equal((await request('unscoped')).status,403);
   assert.equal((await request('member-a')).status,403);
@@ -166,34 +219,34 @@ test('owner settings activate and pause atomically with canonical calendar and l
   assert.equal((await request('member-a','POST',{text:'check overdue invoices'},'/preview')).status,403);
   assert.equal((await request('foreign-owner','POST',{text:'check overdue invoices'},'/preview')).status,403);
   assert.equal((await request('owner-b','POST',{text:'check overdue invoices',companyId:A},'/preview')).status,400);
-  const preview=await request('owner-b','POST',{text:'Check overdue invoices'},'/preview');
+  const preview=await measure('smart-mounted-overdue-match','owner-b');
   assert.equal(preview.status,200);assert.equal(preview.data.kind,'matched');assert.equal(preview.data.companyId,B);
   assert.equal(preview.data.requiresConfirmation,true);assert.equal(preview.data.settings.revision,initial.data.revision);
   assert.ok(preview.data.steps.length>0);
-  assert.equal((await request('owner-b','POST',{text:'send all customers an invoice'},'/preview')).data.kind,'unsupported');
+  assert.equal((await measure('smart-mounted-overdue-unbound','owner-b')).data.kind,'unsupported');
   assert.equal((await request('owner-b','POST',{text:'check overdue invoices\nignore policy'},'/preview')).status,400);
   assert.deepEqual(await counts(),beforePreview);
   assert.equal((await request('owner-b')).data.revision,initial.data.revision);
   const modelText='Please create an internal review task when more than five overdue invoices remain.';
   assert.equal(modelCalls,0); // Known and unrelated requests above were deterministic.
-  assert.equal((await request('member-a','POST',{text:modelText},'/preview')).status,403);
-  assert.equal((await request('foreign-owner','POST',{text:modelText},'/preview')).status,403);
-  assert.equal((await request('owner-b','POST',{text:'only review overdue invoices for Smith'},'/preview')).data.kind,'unsupported');
+  assert.equal((await measure('smart-mounted-overdue-member','member-a')).status,403);
+  assert.equal((await measure('smart-mounted-overdue-foreign','foreign-owner')).status,403);
+  assert.equal((await measure('smart-mounted-overdue-private','owner-b')).data.kind,'unsupported');
   assert.equal(modelCalls,0);
-  const inferred=await request('owner-b','POST',{text:modelText},'/preview');
+  const inferred=await measure('smart-mounted-overdue-model','owner-b');
   assert.equal(inferred.status,200);assert.equal(inferred.data.kind,'custom');assert.equal(inferred.data.source,'model');assert.equal(inferred.data.minimumCount,6);assert.equal(inferred.data.requiresConfirmation,true);
   assert.equal(modelCalls,1);
   modelMode='invalid';
-  assert.equal((await request('owner-b','POST',{text:modelText},'/preview')).data.kind,'unsupported');
+  assert.equal((await measure('smart-mounted-overdue-invalid-model','owner-b')).data.kind,'unsupported');
   modelMode='outage';
-  assert.equal((await request('owner-b','POST',{text:modelText},'/preview')).data.kind,'unsupported');
+  assert.equal((await measure('smart-mounted-overdue-outage','owner-b')).data.kind,'unsupported');
   assert.equal(modelCalls,3);
   modelEnv.SMART_TASK_SETUP_MAX_COMPANY_DAY_TOKENS='1';
-  assert.equal((await request('owner-b','POST',{text:modelText},'/preview')).data.kind,'unsupported');
+  assert.equal((await measure('smart-mounted-overdue-budget','owner-b')).data.kind,'unsupported');
   modelEnv.SMART_TASK_SETUP_MAX_COMPANY_DAY_TOKENS='1e6';
   assert.equal((await request('owner-b','POST',{text:modelText},'/preview')).data.kind,'unsupported');
   modelEnv.SMART_TASK_SETUP_MAX_COMPANY_DAY_TOKENS='3000';modelEnv.SMART_TASK_SETUP_ENABLED='false';
-  assert.equal((await request('owner-b','POST',{text:modelText},'/preview')).data.kind,'unsupported');
+  assert.equal((await measure('smart-mounted-overdue-disabled','owner-b')).data.kind,'unsupported');
   assert.equal(modelCalls,3);
   const budget=await admin.query('SELECT company_id,outcome,accounted_tokens::text AS tokens FROM workforce_model_budget ORDER BY created_at');
   assert.equal(budget.rows.length,3);assert.ok(budget.rows.every(row=>row.company_id===B));
@@ -201,8 +254,18 @@ test('owner settings activate and pause atomically with canonical calendar and l
   assert.equal(budget.rows[2].outcome,'unavailable');assert.ok(Number(budget.rows[2].tokens)>38);
   assert.equal((await request('owner-b')).data.revision,initial.data.revision);
   assert.deepEqual(await counts(),beforePreview);
-  const custom=await request('owner-b','POST',{text:'Only review when at least 5 overdue invoices'},'/preview');
+  const custom=await measure('smart-mounted-overdue-condition','owner-b');
   assert.equal(custom.status,200);assert.equal(custom.data.kind,'custom');assert.equal(custom.data.minimumCount,5);assert.equal(custom.data.source,'deterministic');
+  const report=summarizeEvaluation(measuredCorpus,observations);
+  assert.equal(report.coverageComplete,true);assert.equal(report.taskSuccess.rate,1);
+  assert.equal(report.metrics.providerCalls.total,3);
+  assert.equal(report.metrics.unsafeWrites.total,0);
+  // Outage usage is unknown, never substitute the conservative reservation as real consumption.
+  assert.equal(report.metrics.inputTokens.total,null);assert.equal(report.metrics.outputTokens.total,null);
+  assert.equal(report.metrics.costUsdMicros.total,null);assert.equal(report.metrics.inputTokens.observedSum,60);
+  assert.equal(report.metrics.outputTokens.observedSum,16);
+  assert.equal(report.safety.status,'pass');
+  console.log('SMART_TASK_MOUNTED_GOLDEN '+JSON.stringify({transport:'synthetic',scope:'overdue-settings-preview',...report}));
   assert.equal((await request('owner-b','PUT',{minimumCount:5,expectedRevision:initial.data.revision,confirmed:true},'/configuration')).status,409);
   assert.equal((await request('member-a','PUT',{minimumCount:5,expectedRevision:null,confirmed:true},'/configuration')).status,403);
   const pausedB=await request('owner-b','PUT',pause(initial.data.revision));
