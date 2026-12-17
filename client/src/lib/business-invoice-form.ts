@@ -31,6 +31,22 @@ export function invoiceCandidates(quotes: Quote[], jobs: Job[], invoices: Invoic
       j.currency === q.currency && j.totalCents === q.totalCents) &&
     !invoices.some(i => i.quoteId === q.id));
 }
+/** Confirm the canonical invoice belongs to the selected immutable approved quote.
+ * A replay can legitimately return a later status or the original due date. */
+export function verifyInvoiceCreation(value:unknown,companyId:string,quote:Pick<Quote,"id"|"companyId"|"clientId"|"workOrderId"|"status"|"currency"|"subtotalCents"|"taxCents"|"totalCents">,dueAt:string|null) {
+  const fail=()=>{throw new Error("Invoice creation receipt could not be verified. Refresh recorded invoices before retrying.");};
+  if(!value||typeof value!=="object"||quote.companyId!==companyId||quote.status!=="approved"||
+    !UUID.test(quote.id)||!quote.workOrderId||!UUID.test(quote.workOrderId)||!UUID.test(quote.clientId))return fail();
+  const result=value as {created?:unknown;invoice?:Invoice};
+  const i=result.invoice;
+  if(typeof result.created!=="boolean"||!i||typeof i.id!=="string"||!UUID.test(i.id)||
+    i.companyId!==companyId||i.quoteId!==quote.id||i.clientId!==quote.clientId||i.workOrderId!==quote.workOrderId||
+    i.currency!==quote.currency||i.subtotalCents!==quote.subtotalCents||i.taxCents!==quote.taxCents||i.totalCents!==quote.totalCents)return fail();
+  invoiceBalance(i);
+  if(result.created&&(i.status!=="draft"||i.paidCents!==0||i.issuedAt!==null||i.paidAt!==null||
+    (dueAt===null?i.dueAt!==null:typeof i.dueAt!=="string"||!Number.isFinite(Date.parse(dueAt))||Date.parse(i.dueAt)!==Date.parse(dueAt))))return fail();
+  return {created:result.created,invoice:i};
+}
 export function duePayload(value: string, now = Date.now()) {
   if (!value) return { dueAt: null };
   const due = new Date(value);
