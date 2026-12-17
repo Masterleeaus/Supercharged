@@ -47,7 +47,9 @@ export async function createService(client, companyId, input) {
 export async function createServiceOnce(client, companyId, creationId, input) {
   const v=validateService(input);
   id(companyId);id(creationId);
-  const inserted=await client.query('INSERT INTO business_services (company_id,id,name,description,pricing_mode,rate_cents,currency,duration_minutes,active) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9) ON CONFLICT(id) DO NOTHING RETURNING '+SELECT,[companyId,creationId,...values(v)]);
+  // Both the primary key and (company_id,id) unique index can win a concurrent
+  // insert. Handle either conflict, then prove exact replay with the scoped read.
+  const inserted=await client.query('INSERT INTO business_services (company_id,id,name,description,pricing_mode,rate_cents,currency,duration_minutes,active) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9) ON CONFLICT DO NOTHING RETURNING '+SELECT,[companyId,creationId,...values(v)]);
   if(inserted.rows.length===1)return inserted.rows[0];
   const row=await readService(client,companyId,creationId,true);
   if(!row||row.version!==1||FIELDS.some(k=>row[k]!==v[k]))return null;
