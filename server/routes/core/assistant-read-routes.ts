@@ -19,7 +19,7 @@ export function registerAssistantReadRoutes(app: Express, deps: { authenticate: 
     if (answer.kind === 'unavailable') return res.status(503).json({ error: 'Assistant read unavailable' });
     // Keep verified business reads deterministic. Only explicitly requested text drafting may
     // use a model, and no business records or tool outputs are sent to that provider.
-    const teamRequest = /^(sales|operations|finance administration) team:\s*((?:draft|rewrite|summari[sz]e)\s+\S.*)$/i.exec(text.trim());
+    const teamRequest = /^(sales|operations|finance administration) team:\s*((?:draft|rewrite|summari[sz]e)\s+\S.*)$/is.exec(text.trim());
     if (answer.kind === 'unsupported' && (teamRequest || /^(draft|rewrite|summari[sz]e)\s+\S/i.test(text.trim()))) {
       const runtime = getActiveWorkforceRuntime();
       if (!runtime) return res.status(503).json({ error: 'Assistant drafting unavailable' });
