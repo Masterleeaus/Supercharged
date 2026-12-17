@@ -6,12 +6,11 @@
  */
 import { withTenant, type TenantPool } from '../../infrastructure/database/tenant-context.ts';
 import type { SqlExecutor } from '../runtime/pg-store.ts';
-import { canonicalJson } from '../runtime/idempotency.ts';
+import { overdueMinimum } from './overdue-configuration.ts';
 import { createBusinessActionPort } from './business-actions.ts';
 import { durableRunKey } from './durable-claims.ts';
 import { runDurableSmartTask } from './durable-runner.ts';
 import { createTenantRunnerPorts } from './tenant-runner-ports.ts';
-import { getTemplate } from './templates.ts';
 import type { ActionRequest, RunResult } from './runner.ts';
 
 const TASK = 'overdue-invoice-check';
@@ -43,9 +42,10 @@ export async function runTenantOverdueReview(companyId: string, slotRef: string,
   }
   const ports = createTenantRunnerPorts(deps.pool, companyId);
   const current = await ports.definitions.current(companyId, TASK);
-  const template = getTemplate(TASK);
-  if (!current || !template || current.head.state !== 'active' ||
-      canonicalJson(current.definition) !== canonicalJson(template)) throw Error('overdue_runner_definition_not_supported');
+  if (!current || current.head.state !== 'active' ||
+      overdueMinimum(current.definition)===null) throw Error('overdue_runner_definition_not_supported');
+  const minimumOverdueCount=overdueMinimum(current.definition);
+  if(minimumOverdueCount===null)throw Error('overdue_runner_definition_not_supported');
   const head = current.head;
   if (head.currentVersion !== expected.version || head.revision !== expected.headRevision) throw Error('overdue_runner_activation_mismatch');
   const runKey = durableRunKey({companyId, taskId:TASK, taskVersion:head.currentVersion, kind:'schedule', ref:slotRef});
@@ -85,6 +85,7 @@ export async function runTenantOverdueReview(companyId: string, slotRef: string,
     },{appRole:'desk_app'});
   }
   const actions = createBusinessActionPort({
+    minimumOverdueCount,
     withAuthorizedRead: (request,read) => authorized(request.action,request,db=>read(db)),
     withAuthorizedWrite: (request,write) => authorized(request.action,request,write),
   });

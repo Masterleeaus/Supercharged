@@ -187,6 +187,8 @@ export interface CreateRunInput {
   modelRequestedBy?: string;
   /** Persisted coordinator identity for an explicitly requested team model draft. */
   modelRequestedAgent?: string;
+  /** Server-owned scope for model requests containing authorized business aggregates. */
+  modelBusinessContext?: boolean;
 }
 
 /** The actor as the caller states it. For agents, autonomy and toolRisk come from the team snapshot, never from here. */
@@ -635,6 +637,7 @@ export function createRunEngine(options: RunEngineOptions): RunEngine {
         coordinator: stored.team.coordinator,
         ...(isNonEmptyString(input.modelRequestedBy) ? { modelRequestedBy: input.modelRequestedBy } : {}),
         ...(isNonEmptyString(input.modelRequestedAgent) ? { modelRequestedAgent: input.modelRequestedAgent } : {}),
+        ...(input.modelBusinessContext === true ? { modelBusinessContext: true } : {}),
         budget: { maxTokens: budget.maxTokens, maxToolCalls: budget.maxToolCalls },
         retry,
         limits,

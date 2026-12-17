@@ -81,6 +81,7 @@ export interface CredentialStore {
   markOtpVerified(id: string, expectedHash: string, replacementHash?: string): Promise<boolean>;
   /** Consumes the reset proof, changes the password and revokes existing refresh rows atomically. */
   resetPasswordWithProof(input: { otpId: string; email: string; userId: string; proofHash: string; passwordHash: string }): Promise<boolean>;
+  consumeSignupProof(id: string, email: string, proofHash: string): Promise<boolean>;
   deleteOtpsForEmail(email: string): Promise<void>;
 
   createRefreshToken(input: NewRefreshToken): Promise<void>;
@@ -263,6 +264,16 @@ export function createCredentialStore(client: QueryClient): CredentialStore {
              AND EXISTS (SELECT 1 FROM changed) RETURNING id
          ) SELECT id FROM changed`,
         [otpId, email, userId, proofHash, passwordHash],
+      );
+      return r.rowCount === 1;
+    },
+
+    async consumeSignupProof(id, email, proofHash) {
+      // A password-reset hash or historical verified OTP is never a signup proof.
+      if (!/^signup1\$[0-9a-f]{64}$/.test(proofHash)) return false;
+      const r = await client.query(
+        `DELETE FROM ${OTP} WHERE id = $1 AND email = $2 AND otp_code = $3
+         AND verified = true AND expires_at > ${UTC_NOW} RETURNING id`, [id, email, proofHash],
       );
       return r.rowCount === 1;
     },

@@ -57,6 +57,7 @@ function fixture(overrides={}){
   pool,policy:{model:'approved',inputMicrosPerMillion:1000000,outputMicrosPerMillion:1000000,maxRunTokens:500,maxRunMicros:500,maxCompanyDayTokens:10000,maxCompanyDayMicros:10000},
   authorize:async(co,id,call)=>co===A&&id===call&&allowed,
   authorizeActor:async(co,actor)=>co===A&&actor==='member-a'&&allowed,
+  authorizeBusinessActor:async(co,actor)=>co===A&&actor==='member-a'&&allowed&&!overrides.denyBusiness,
   resolveTeamAgent:async(co,actor,team,role)=>co===A&&actor==='member-a'&&allowed&&team==='sales'&&role==='sales-team-lead'?'agent-sales':null,
   redact:(co,value)=>{assert.equal(co,A);return value.replaceAll('secret','[redacted]');},
   async fetch(url,options){
@@ -77,6 +78,7 @@ function fixture(overrides={}){
   delete deps.actorMode;
   Object.assign(modelDraft.env,{WORKFORCE_MODEL_INPUT_MICROS_PER_MILLION:'1000000',WORKFORCE_MODEL_OUTPUT_MICROS_PER_MILLION:'1000000',WORKFORCE_MODEL_MAX_RUN_TOKENS:'500',WORKFORCE_MODEL_MAX_RUN_MICROS:'500',WORKFORCE_MODEL_MAX_COMPANY_DAY_TOKENS:'10000',WORKFORCE_MODEL_MAX_COMPANY_DAY_MICROS:'10000'});
  }
+ delete deps.denyBusiness;
  const runtime=composeWorkforceRuntime(deps);
  async function queued(maxTokens=500,maxToolCalls=0){
   const result=await runtime.engine.createRun({companyId:A,team,budget:{maxTokens,maxToolCalls}});
@@ -199,4 +201,19 @@ test('team authorization revoked during model dispatch suppresses delivery but r
  assert.equal(result.detail,undefined);
  assert.equal(f.calls(),1);
  assert.equal([...f.rows.values()][0].outcome,'success');
+});
+
+test('business context draft reuses priced runtime, denies missing admin scope, and suppresses revoked delivery',async()=>{
+ const denied=fixture({companyScope:undefined,actorMode:true,denyBusiness:true});
+ assert.equal((await denied.runtime.draftForBusiness(A,'member-a',draft)).reason,'model_authorization_denied');
+ assert.equal(denied.calls(),0);
+ const f=fixture({companyScope:undefined,actorMode:true});
+ const answer=await f.runtime.draftForBusiness(A,'member-a',draft);
+ assert.equal(answer.ok,true);assert.equal(f.calls(),1);
+ const event=(await f.store.listAudit(A,answer.run.id)).find(e=>e.kind==='run.created');
+ assert.equal(event.data.modelBusinessContext,true);assert.equal(answer.run.budget.maxToolCalls,0);
+ const revoked=fixture({companyScope:undefined,actorMode:true});revoked.revoke();
+ const result=await revoked.runtime.draftForBusiness(A,'member-a',draft);
+ assert.equal(result.ok,false);assert.equal(result.detail,undefined);assert.equal(revoked.calls(),1);
+ assert.equal([...revoked.rows.values()][0].outcome,'success');
 });

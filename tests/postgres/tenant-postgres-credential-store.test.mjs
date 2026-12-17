@@ -154,3 +154,29 @@ test('concurrent credential claims and password recovery are atomic', { skip: SK
     } finally { await second.end(); }
   });
 });
+
+
+test('signup proof is purpose-bound, expires, and can be consumed once across connections', { skip: SKIP }, async () => {
+  await withStore('UTC', async (store, client, url) => {
+    const second = new pg.Client({ connectionString: url });
+    await second.connect();
+    try {
+      const other = createCredentialStore(second);
+      const email = 'fresh@example.test', proof = 'signup1$' + 'a'.repeat(64);
+      await store.createOtp({email, otpCode:'signup-code', expiresAt:new Date(Date.now()+300000)});
+      const otp = await store.latestOtp(email,false);
+      assert.equal(await store.consumeSignupProof(otp.id,email,proof),false);
+      assert.equal(await store.markOtpVerified(otp.id,otp.otpCode,proof),true);
+      assert.equal(await store.consumeSignupProof(otp.id,'other@example.test',proof),false);
+      assert.equal(await store.consumeSignupProof(otp.id,email,'a'.repeat(64)),false);
+      const results = await Promise.all([store.consumeSignupProof(otp.id,email,proof),other.consumeSignupProof(otp.id,email,proof)]);
+      assert.equal(results.filter(Boolean).length,1);
+      assert.equal(await store.latestOtp(email,true),null);
+      await store.createOtp({email,otpCode:'signup-code',expiresAt:new Date(Date.now()+300000)});
+      const expired = await store.latestOtp(email,false);
+      assert.equal(await store.markOtpVerified(expired.id,expired.otpCode,proof),true);
+      await client.query("UPDATE otp_verifications SET expires_at = (now() AT TIME ZONE 'UTC') - interval '1 minute' WHERE id = $1",[expired.id]);
+      assert.equal(await store.consumeSignupProof(expired.id,email,proof),false);
+    } finally { await second.end(); }
+  });
+});

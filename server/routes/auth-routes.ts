@@ -20,7 +20,7 @@ import {
   campaigns, contacts, calls, agents, paymentTransactions, creditTransactions
 } from "@shared/schema";
 import { NotificationService } from "../services/notification-service";
-import { issueResetToken, canResetWithToken } from "./password-reset-binding";
+import { issueResetToken, canResetWithToken, issueSignupProof, canRegisterWithProof } from "./password-reset-binding";
 import { generateOtpCode, hashOtpCode, verifyOtpCode } from "./otp-codes";
 import { logger } from '../utils/logger';
 import { 
@@ -130,13 +130,18 @@ export function createAuthRoutes(ctx: RouteContext): Router {
         });
       }
 
-      if (!await credentials.markOtpVerified(otpRecord.id, otpRecord.otpCode)) {
+      if (await storage.getUserByEmail(email)) {
+        return res.status(400).json({ error: "Email already registered" });
+      }
+      const signupProof = issueSignupProof();
+      if (!await credentials.markOtpVerified(otpRecord.id, otpRecord.otpCode, signupProof.hash)) {
         return res.status(400).json({ error: "Verification code is no longer available. Please request a new code." });
       }
 
       logger.info(`Email verified: ${email}`, undefined, 'Auth');
       
-      res.json({ success: true, message: "Email verified successfully" });
+      res.setHeader("Cache-Control", "no-store");
+      res.json({ success: true, message: "Email verified successfully", signupProof: signupProof.token });
     } catch (error: any) {
       logger.error('Verify OTP error', error, 'Auth');
       res.status(500).json({ error: "Failed to verify code" });
@@ -291,7 +296,7 @@ export function createAuthRoutes(ctx: RouteContext): Router {
 
   router.post("/api/auth/register", authRateLimiter, async (req: Request, res: Response) => {
     try {
-      const { email, password, name } = req.body;
+      const { email, password, name, signupProof } = req.body;
 
       if (!email || !password || !name) {
         return res.status(400).json({ error: "Email, password, and name are required" });
@@ -313,11 +318,19 @@ export function createAuthRoutes(ctx: RouteContext): Router {
 
       const verifiedOTP = await credentials.latestOtp(email, true);
 
-      if (!verifiedOTP) {
-        return res.status(400).json({ error: "Email not verified. Please complete OTP verification first." });
+      if (!verifiedOTP || !canRegisterWithProof({
+        presentedToken: signupProof, storedHash: verifiedOTP.otpCode,
+        expiresAt: verifiedOTP.expiresAt, now: new Date(),
+      })) {
+        return res.status(400).json({ error: "Email verification proof missing or expired. Please request a new code." });
       }
 
       const hashedPassword = await bcrypt.hash(password, 10);
+      // Consume under the database guard before calling the existing user writer.
+      // On failure before account creation, the user must request a fresh code.
+      if (!await credentials.consumeSignupProof(verifiedOTP.id, email, verifiedOTP.otpCode)) {
+        return res.status(400).json({ error: "Email verification proof missing or expired. Please request a new code." });
+      }
       const user = await storage.createUser({
         email,
         password: hashedPassword,

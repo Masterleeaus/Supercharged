@@ -94,6 +94,31 @@ export function cancelOperation(b:Booking,reason:string,key:string) {
   if (b.status!=="confirmed" || reason.trim().length>500) throw new Error("Choose a confirmed booking and a valid reason.");
   return stableOperation("POST",bookingPath(b.id,true),{expectedVersion:b.version,...(reason.trim()?{reason:reason.trim()}:{})},key);
 }
+/** The ledger may return the current booking on a replay, not the original
+ * snapshot. A changed record is an uncertain outcome, never a fresh success.
+ * Keep the immutable retry until the operator reconciles the canonical list. */
+export function verifyBookingReceipt(row: Booking, op: Operation, calendarId: number): Booking {
+  bookingRows([row],calendarId);
+  const body=op.body;
+  const fail=()=>{throw new Error("Booking response does not match the requested change. Reconcile the current booking before continuing.");};
+  const sameTime=()=>typeof body.startsAt==="string"&&typeof body.endsAt==="string"&&
+    epoch(row.startsAt)===epoch(body.startsAt)&&epoch(row.endsAt)===epoch(body.endsAt);
+  if(op.method==="POST"&&op.path===bookingsPath){
+    if(body.calendarId!==calendarId||row.status!=="confirmed"||row.version!==1||
+      row.serviceId!==body.serviceId||row.staffUserId!==body.staffUserId||!sameTime()||
+      !Number.isSafeInteger(row.serviceVersion)||Number(row.serviceVersion)<1||
+      !Number.isSafeInteger(row.priceCents)||Number(row.priceCents)<0||
+      typeof row.currency!=="string"||!/^[A-Z]{3}$/.test(row.currency))fail();
+    return row;
+  }
+  if(typeof body.expectedVersion!=="number"||!Number.isSafeInteger(body.expectedVersion)||body.expectedVersion<1||row.version!==body.expectedVersion+1)fail();
+  if(op.method==="PATCH"&&op.path===bookingPath(row.id)){
+    if(row.status!=="confirmed"||!sameTime())fail();
+  }else if(op.method==="POST"&&op.path===bookingPath(row.id,true)){
+    if(row.status!=="cancelled")fail();
+  }else fail();
+  return row;
+}
 export function slotLabel(value:string,zone:string) {
   return new Intl.DateTimeFormat(undefined,{timeZone:zone,dateStyle:"medium",timeStyle:"short"}).format(new Date(epoch(value)));
 }

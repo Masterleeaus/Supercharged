@@ -983,6 +983,51 @@
       },
       "reason": "Authenticated company-scoped manual definition settings; native live owner/admin and CAS inside job-completion runner; no job run.",
       "approvedBy": "n/a: guarded in code"
+    },
+    {
+      "file": "server/routes/core/smart-task-observability-routes.ts",
+      "receiver": "app",
+      "method": "GET",
+      "path": "/api/desk/business/smart-tasks/overdue-invoice-check/simulation",
+      "guardedBy": {
+        "file": "server/routes/core/workforce-comms-routes.ts",
+        "needles": [
+          "registerSmartTaskObservabilityRoutes(app, {",
+          "pool, authenticate: authenticateToken as RequestHandler,"
+        ]
+      },
+      "reason": "Native auth plus current owner/admin role inside tenant-pinned read-only evidence query.",
+      "approvedBy": "n/a: guarded in code"
+    },
+    {
+      "file": "server/routes/core/smart-task-observability-routes.ts",
+      "receiver": "app",
+      "method": "GET",
+      "path": "/api/desk/business/smart-tasks/job-completion/history",
+      "guardedBy": {
+        "file": "server/routes/core/workforce-comms-routes.ts",
+        "needles": [
+          "registerSmartTaskObservabilityRoutes(app, {",
+          "pool, authenticate: authenticateToken as RequestHandler,"
+        ]
+      },
+      "reason": "Native auth plus current owner/admin role inside tenant-pinned read-only evidence query.",
+      "approvedBy": "n/a: guarded in code"
+    },
+    {
+      "file": "server/routes/core/overdue-settings-routes.ts",
+      "receiver": "app",
+      "method": "PUT",
+      "path": "/api/desk/business/smart-tasks/overdue-invoice-check/configuration",
+      "guardedBy": {
+        "file": "server/routes/core/workforce-comms-routes.ts",
+        "needles": [
+          "registerOverdueSettingsRoutes(app, {",
+          "pool, authenticate: authenticateToken as RequestHandler,"
+        ]
+      },
+      "reason": "Authenticated tenant-scoped owner/admin CAS configuration of paused or draft native overdue task; no activation.",
+      "approvedBy": "n/a: guarded in code"
     }
   ]
 }

@@ -9,6 +9,8 @@ import type { SqlExecutor } from '../runtime/pg-store.ts';
 import type { ActionPort, ActionRequest } from './runner.ts';
 
 export interface BusinessActionDeps {
+  /** Trusted validated current definition, never supplied by action input. */
+  minimumOverdueCount?: number;
   /** Establish live, authorized tenant transaction, and commit/close it before returning. */
   withAuthorizedRead<T>(request: ActionRequest, read: (db: SqlExecutor) => Promise<T>): Promise<T>;
   /** Supply the trusted actor separately from the task input and commit atomically. */
@@ -36,7 +38,7 @@ export function createBusinessActionPort(deps: BusinessActionDeps): ActionPort {
         if (!isOverdueReview(request)) return { ok: false, error: 'invalid_overdue_review_request', retryable: false };
         const { companyId, runKey } = request;
         const output = await deps.withAuthorizedWrite<Readonly<Record<string, unknown>>>(request,
-          (db, actorId) => ensureOverdueReviewTask(db, companyId, actorId, runKey));
+          (db, actorId) => ensureOverdueReviewTask(db, companyId, actorId, runKey, deps.minimumOverdueCount));
         return { ok: true, output };
       }
       if (request.action !== 'invoices.overdue_summary') return { ok: false, error: 'action_unbound', retryable: false };

@@ -13,16 +13,18 @@ test("rejected signup email reports a retryable error; accepted retry can verify
   const email = "signup@example.test";
   const otps = [];
   const deliveries = [];
+  let createCalls = 0;
   const forward = (_req, _res, next) => next();
   const app = express();
   app.use(express.json());
   app.use(createAuthRoutes({
-    storage: { getUserByEmail: async () => null, getGlobalSetting: async () => null },
+    storage: { getUserByEmail: async () => null, getGlobalSetting: async () => null, createUser: async () => { createCalls++; throw new Error("test stop before downstream provisioning"); } },
     credentials: {
       countOtpsSince: async () => otps.length,
       createOtp: async (row) => { otps.push({ ...row, id: otps.length + 1, attempts: 0 }); },
-      latestOtp: async () => otps.at(-1),
-      markOtpVerified: async (id, expectedHash) => { const row = otps[id - 1]; if (row.verified || row.otpCode !== expectedHash) return false; row.verified = true; return true; },
+      latestOtp: async (_email, verified) => otps.filter(row => Boolean(row.verified) === verified).at(-1),
+      markOtpVerified: async (id, expectedHash, replacementHash) => { const row = otps[id - 1]; if (row.verified || row.otpCode !== expectedHash) return false; row.verified = true; row.otpCode = replacementHash; return true; },
+      consumeSignupProof: async (id, _email, hash) => { const row = otps[id - 1]; if (!row.verified || row.otpCode !== hash || row.consumed) return false; row.consumed = true; return true; },
     },
     authenticateToken: forward,
     checkUserActive: () => forward,
@@ -52,8 +54,19 @@ test("rejected signup email reports a retryable error; accepted retry can verify
   assert.equal((await accepted.json()).success, true);
   const verified = await post("verify-otp", { otpCode: deliveries[1] });
   assert.equal(verified.status, 200);
-  assert.equal((await verified.json()).success, true);
+  const proof = await verified.json();
+  assert.equal(proof.success, true);
+  assert.match(proof.signupProof, /^[0-9a-f]{64}$/);
+  assert.notEqual(otps[1].otpCode, proof.signupProof);
   assert.equal(otps[1].verified, true);
+  const signup = { name: "Test", password: "test-password" };
+  assert.equal((await post("register", signup)).status, 400);
+  assert.equal((await post("register", {...signup, signupProof: "0".repeat(64)})).status, 400);
+  assert.equal(createCalls, 0);
+  assert.equal((await post("register", {...signup, signupProof: proof.signupProof})).status, 500);
+  assert.equal(createCalls, 1);
+  assert.equal((await post("register", {...signup, signupProof: proof.signupProof})).status, 400);
+  assert.equal(createCalls, 1);
 
   assert.equal((await post("send-otp", {})).status, 200);
   assert.equal((await post("send-otp", {})).status, 429);

@@ -7,7 +7,7 @@
  */
 import { withTenant, type TenantPool } from '../../infrastructure/database/tenant-context.ts';
 import type { SqlExecutor } from '../runtime/pg-store.ts';
-import { canonicalJson } from '../runtime/idempotency.ts';
+import { overdueDefinition, overdueMinimum, nextOverdueVersion, validOverdueMinimum } from './overdue-configuration.ts';
 import { createDefinitionStore, type DefinitionHead } from './definition-store.ts';
 import { createCalendarCursorStore, type CalendarCursor } from './calendar-cursor-store.ts';
 import { getTemplate } from './templates.ts';
@@ -33,6 +33,7 @@ export interface OverdueSettingsView {
   scheduleRegistered: boolean;
   timezone: string | null;
   at: '09:00';
+  minimumCount:number;
   customerContact: false;
 }
 export interface OverdueRunHistoryRow {
@@ -65,10 +66,10 @@ export class OverdueSettingsError extends Error {
   constructor(code: OverdueSettingsErrorCode) {super(code);this.name='OverdueSettingsError';this.code=code;}
 }
 function invalid(code: OverdueSettingsErrorCode): never {throw new OverdueSettingsError(code);}
-function view(head: DefinitionHead | null, cursor: CalendarCursor | null): OverdueSettingsView {
+function view(head: DefinitionHead | null, cursor: CalendarCursor | null, minimumCount=1): OverdueSettingsView {
   return {taskId:TASK,state:head?.state ?? 'not_configured',revision:head?.revision ?? null,
     version:head?.currentVersion ?? null,scheduleRegistered:cursor !== null,
-    timezone:cursor?.schedule.timezone ?? null,at:'09:00',customerContact:false};
+    timezone:cursor?.schedule.timezone ?? null,at:'09:00',minimumCount,customerContact:false};
 }
 function validateChange(input: OverdueSettingsChange): OverdueSettingsChange {
   if (!input || typeof input !== 'object' || Object.getPrototypeOf(input) !== Object.prototype) return invalid('invalid_change');
@@ -91,7 +92,7 @@ export function createOverdueSettings(scope: OverdueSettingsScope, deps: Overdue
       typeof actorUserId!=='string' || !ACTOR.test(actorUserId)) invalid('invalid_scope');
   const template = getTemplate(TASK);
   if (!template) return invalid('unavailable');
-  const canonical = canonicalJson(template);
+
   function transaction<T>(work:(db:SqlExecutor)=>Promise<T>):Promise<T> {
     return withTenant(deps.pool,companyId,client=>work({
       async query(sql,values){return {rows:(await client.query<Record<string,unknown>>(sql,[...values])).rows,rowCount:null};},
@@ -106,7 +107,7 @@ export function createOverdueSettings(scope: OverdueSettingsScope, deps: Overdue
     return createDefinitionStore(db).current(companyId,TASK);
   }
   function supported(current: Awaited<ReturnType<ReturnType<typeof createDefinitionStore>['current']>>): void {
-    if (current && canonicalJson(current.definition)!==canonical) invalid('unsupported_definition');
+    if (current && overdueMinimum(current.definition)===null) invalid('unsupported_definition');
   }
   return {
     async history():Promise<OverdueRunHistoryRow[]> {
@@ -121,7 +122,30 @@ export function createOverdueSettings(scope: OverdueSettingsScope, deps: Overdue
         const current=await read(db);
         supported(current);
         const cursor=current?.head.state==='active' ? await createCalendarCursorStore(db).current(companyId,TASK) : null;
-        return view(current?.head??null,cursor);
+        return view(current?.head??null,cursor,current?overdueMinimum(current.definition)??1:1);
+      });
+    },
+    async configure(input:unknown):Promise<OverdueSettingsView>{
+      if(!input||typeof input!=='object'||Object.getPrototypeOf(input)!==Object.prototype||Reflect.ownKeys(input).length!==3||
+        !Object.hasOwn(input,'minimumCount')||!Object.hasOwn(input,'expectedRevision')||!Object.hasOwn(input,'confirmed')||
+        Object.values(Object.getOwnPropertyDescriptors(input)).some(d=>!d.enumerable||!Object.hasOwn(d,'value')))return invalid('invalid_change');
+      const v=input as {minimumCount:unknown;expectedRevision:unknown;confirmed:unknown};
+      if(v.confirmed!==true||!validOverdueMinimum(v.minimumCount)||
+        !(v.expectedRevision===null||(typeof v.expectedRevision==='number'&&Number.isInteger(v.expectedRevision)&&v.expectedRevision>0&&v.expectedRevision<2147483647)))return invalid('invalid_change');
+      const minimumCount=v.minimumCount;
+      return transaction(async db=>{
+        await db.query('SELECT task_id FROM public.smart_task_heads WHERE company_id=$1 AND task_id=$2 FOR UPDATE',[companyId,TASK]);
+        const current=await read(db);supported(current);
+        if((current?.head.revision??null)!==v.expectedRevision)return invalid('conflict');
+        if(current&&current.head.state!=='draft'&&current.head.state!=='paused')return invalid('activation_requires_pause');
+        const store=createDefinitionStore(db);
+        let head=current?.head??await store.create(companyId,actorUserId,template);
+        if(!head)return invalid('conflict');
+        if((current?overdueMinimum(current.definition):1)!==minimumCount){
+          head=await store.replace(companyId,actorUserId,head,overdueDefinition(nextOverdueVersion(head.currentVersion),minimumCount));
+          if(!head)return invalid('conflict');
+        }
+        return view(head,null,minimumCount);
       });
     },
     async change(input:OverdueSettingsChange):Promise<OverdueSettingsView> {
@@ -133,7 +157,7 @@ export function createOverdueSettings(scope: OverdueSettingsScope, deps: Overdue
         if (!current || current.head.revision!==change.expectedRevision || current.head.state!=='active') return invalid('conflict');
         const paused=await createDefinitionStore(db).move(companyId,TASK,change.expectedRevision,'paused');
         if (!paused) return invalid('conflict');
-        return view(paused,null);
+        return view(paused,null,overdueMinimum(current.definition)??1);
       });
       // Resolve policy/timezone outside the pinned write transaction, then
       // recheck the exact head and live membership in the transaction.
@@ -163,7 +187,7 @@ export function createOverdueSettings(scope: OverdueSettingsScope, deps: Overdue
           // Never repair a partial historical activation by retroactively
           // initializing an old watermark. Explicit pause/resume is required.
           if (!existing || existing.headRevision!==head.revision || existing.schedule.timezone!==timezone) return invalid('activation_requires_pause');
-          return view(head,existing);
+          return view(head,existing,current?overdueMinimum(current.definition)??1:1);
         }
         if (!head) {
           head=await definitions.create(companyId,owner,template);
@@ -174,7 +198,7 @@ export function createOverdueSettings(scope: OverdueSettingsScope, deps: Overdue
         if (!active) return invalid('conflict');
         const cursor=await cursors.initialize(companyId,TASK,active.revision,timezone);
         if (!cursor || cursor.headRevision!==active.revision || cursor.version!==active.currentVersion) return invalid('unavailable');
-        return view(active,cursor);
+        return view(active,cursor,current?overdueMinimum(current.definition)??1:1);
       });
     },
   };

@@ -1,9 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import pg from 'pg';
+import { isUnchangedBusinessRow } from '../../server/modules/business/business-mutation-result.mjs';
 import { withTenant } from '../../server/infrastructure/database/tenant-context.ts';
 import { createScratchDatabase, enabled, ensureRestrictedRole, readMigration } from './support/tenancy-migration-chain.mjs';
-import { listServices, findActiveService, createService, replaceService } from '../../server/modules/business/service-catalogue.mjs';
+import { listServices, findActiveService, createService, createServiceOnce, readService, replaceService } from '../../server/modules/business/service-catalogue.mjs';
 const A='11111111-1111-4111-8111-111111111111', B='22222222-2222-4222-8222-222222222222';
 const input={name:'Clean',pricingMode:'fixed',rateCents:8500,currency:'AUD',durationMinutes:60};
 test('catalogue isolation, write guards, versioning, archival and rollback', {skip:enabled?false:'requires disposable PostgreSQL'}, async()=>{
@@ -17,7 +18,15 @@ test('catalogue isolation, write guards, versioning, archival and rollback', {sk
   await client.query(readMigration('0046_business_services'));
   await client.query(readMigration('0046_business_services'));
   const scoped=(company,fn)=>withTenant(pool,company,fn,{appRole:'desk_app'});
-  const a=await scoped(A,c=>createService(c,A,input));
+  const creationId="33333333-3333-4333-8333-333333333333";
+  const attempts=await Promise.all(Array.from({length:8},()=>scoped(A,c=>createServiceOnce(c,A,creationId,input))));
+  const a=attempts[0];
+  assert.ok(attempts.every(row=>row?.id===creationId));
+  assert.equal(attempts.filter(row=>!isUnchangedBusinessRow(row)).length,1);
+  assert.equal(attempts.filter(isUnchangedBusinessRow).length,7);
+  assert.equal(await scoped(A,c=>createServiceOnce(c,A,creationId,{...input,rateCents:10})),null);
+  assert.equal(await scoped(B,c=>createServiceOnce(c,B,creationId,input)),null);
+  assert.equal(await scoped(B,c=>readService(c,B,creationId)),null);
   const b=await scoped(B,c=>createService(c,B,{...input,name:'Other'}));
   assert.deepEqual((await scoped(A,c=>listServices(c,A))).map(x=>x.id),[a.id]);
   assert.equal(await scoped(A,c=>findActiveService(c,A,b.id)),null);
@@ -28,6 +37,8 @@ test('catalogue isolation, write guards, versioning, archival and rollback', {sk
   await assert.rejects(scoped(A,c=>c.query('DELETE FROM business_services WHERE id=$1',[a.id])),{code:'42501'});
   const updated=await scoped(A,c=>replaceService(c,A,a.id,1,{...input,active:false}));
   assert.equal(updated.version,2); assert.equal(updated.active,false);
+  assert.equal(await scoped(A,c=>createServiceOnce(c,A,creationId,input)),null);
+  assert.equal((await scoped(A,c=>readService(c,A,creationId))).version,2);
   assert.equal(await scoped(A,c=>replaceService(c,A,a.id,1,input)),null);
   assert.equal(await scoped(A,c=>findActiveService(c,A,a.id)),null);
   assert.equal((await scoped(A,c=>listServices(c,A,{includeInactive:true}))).length,1);

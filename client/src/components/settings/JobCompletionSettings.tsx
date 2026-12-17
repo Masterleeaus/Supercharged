@@ -1,4 +1,5 @@
 import {useEffect,useRef,useState} from "react";
+import { JobCompletionHistory } from "./SmartTaskSimulation";
 import {useQuery} from "@tanstack/react-query";
 import {Button} from "@/components/ui/button";
 import {Card} from "@/components/ui/card";
@@ -50,6 +51,7 @@ export function JobCompletionSettings({companyId,actorId}:{companyId:string;acto
    <p>{jobCompletionAction(confirmation)==="pause"?"Pause future manual reviews? Existing staff tasks remain.":"Enable manual reviews? A separate confirmed job review is required to record any tasks."}</p>
    <div className="flex gap-2"><Button disabled={locked||!current||JSON.stringify(current)!==JSON.stringify(confirmation)} onClick={()=>void confirm()}>Confirm</Button><Button variant="outline" disabled={busy} onClick={()=>setConfirmation(null)}>Cancel</Button></div>
   </div>}
+  <JobCompletionHistory companyId={companyId} actorId={actorId}/>
   <p className="text-xs text-muted-foreground">Open a job to inspect its actual completion evidence, review tasks and recorded run. Automatic job triggers and customer delivery are not enabled by this setting.</p>
  </Card>;
 }

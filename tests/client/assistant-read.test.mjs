@@ -27,3 +27,22 @@ test('pasted multiline drafting text keeps its internal newlines',()=>{
   const text = 'Sales team: draft a short follow-up.\nMention Friday.';
   assert.deepEqual(assistantQuestion(' ' + text + ' '), { text });
 });
+
+test('business overview and AI suggestions remain distinct and reject invalid aggregates',()=>{
+ const overview={kind:'overview',customers:3,jobs:2,overdueInvoices:1};
+ assert.deepEqual(parseAssistantRead({data:overview}),overview);
+ assert.deepEqual(parseAssistantRead({data:{kind:'review',overview,text:'Review unpaid invoices.'}}),{kind:'review',overview,text:'Review unpaid invoices.'});
+ for(const data of [{...overview,jobs:-1},{...overview,customers:'3'},{...overview,actorId:'x'},{kind:'review',overview:{...overview,jobs:1.5},text:'x'},{kind:'review',overview,text:' '}])assert.throws(()=>parseAssistantRead({data}),/unavailable/);
+});
+
+test('one-turn refinement preserves team context and never attaches prior text to ordinary requests',async()=>{
+ const {draftContext}=await import('../../client/src/lib/assistant-read.ts');
+ const prior=draftContext('Sales team: draft a reply',{kind:'draft',text:'Thanks. Friday works.'});
+ assert.deepEqual(prior,{text:'Thanks. Friday works.',teamPrefix:'sales team: '});
+ assert.deepEqual(assistantQuestion('Sales team: revise previous draft: make it shorter',prior),{text:'Sales team: revise previous draft: make it shorter',previousDraft:prior.text});
+ assert.deepEqual(assistantQuestion('customer count',prior),{text:'customer count'});
+ assert.throws(()=>assistantQuestion('revise previous draft: shorter',prior),/matching/);
+ assert.throws(()=>assistantQuestion('Sales team: revise previous draft: shorter'),/matching/);
+ assert.equal(draftContext('draft x',{kind:'draft',text:'x'.repeat(1501)}),null);
+ assert.equal(draftContext('business overview',{kind:'overview',customers:1,jobs:2,overdueInvoices:0}),null);
+});

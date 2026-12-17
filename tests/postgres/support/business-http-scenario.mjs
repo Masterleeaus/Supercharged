@@ -121,7 +121,13 @@ try{
  assert.equal((await db.query('SELECT count(*)::int AS n FROM business_services')).rows[0].n,0);
  assert.equal((await db.query('SELECT count(*)::int AS n FROM audit_logs')).rows[0].n,0);
  const serviceInput={name:'Cleaning',pricingMode:'hourly',rateCents:10000,currency:'AUD',durationMinutes:90};
- const s=await call('POST','/services',owner,serviceInput);
+ const creationId='44444444-4444-4444-8444-444444444444';
+ const s=await call('POST','/services',owner,{...serviceInput,creationId});
+ assert.equal(s.id,creationId);
+ assert.deepEqual(await call('POST','/services',owner,{...serviceInput,creationId}),s);
+ assert.deepEqual(await call('GET','/services/'+creationId,owner),s);
+ await call('POST','/services',owner,{...serviceInput,creationId,rateCents:1},409);
+ await call('GET','/services/'+creationId,other,undefined,404);
  assert.equal(s.companyId,A);
  assert.deepEqual(await call('GET','/services',other),[]);
  const quoteInput={clientId:customer,propertyId:property,serviceId:s.id,durationMinutes:90,taxRateBps:1000,creationKey:'full-journey'};
@@ -145,6 +151,21 @@ try{
  await call('POST','/quotes',owner,{...quoteInput,durationMinutes:60},409);
  assert.deepEqual(await call('GET','/quotes',other),[]);
  const qp='/quotes/'+q.id;
+ // Read the exact historical record and page through canonical quote rows.
+ const beforeQuoteReads=(await db.query('SELECT count(*)::int AS n FROM audit_logs')).rows[0].n;
+ const exactQuote=await call('GET',qp,owner);
+ assert.equal(exactQuote.id,q.id);assert.equal(exactQuote.totalCents,16500);assert.equal(exactQuote.companyId,A);
+ assert.deepEqual(await call('GET','/quotes?limit=1&offset=0',owner),[exactQuote]);
+ assert.deepEqual(await call('GET','/quotes?limit=1&offset=1',owner),[]);
+ await call('GET',qp,other,undefined,404);
+ await call('GET',qp,member,undefined,403);
+ await call('GET',qp,revoked,undefined,403);
+ await call('GET',qp,null,undefined,401);
+ await call('GET',qp+'?companyId='+B,owner,undefined,400);
+ await call('GET','/quotes?limit=101',owner,undefined,400);
+ await call('GET','/quotes?offset=-1',owner,undefined,400);
+ await call('GET','/quotes?limit=1&limit=2',owner,undefined,400);
+ assert.equal((await db.query('SELECT count(*)::int AS n FROM audit_logs')).rows[0].n,beforeQuoteReads);
  await call('POST',qp+'/job',owner,{title:'Clean'},409);
  await call('PATCH',qp+'/status',other,{status:'sent'},404);
  await call('PATCH',qp+'/status',owner,{status:'sent'});
@@ -320,6 +341,11 @@ try{
  assert.deepEqual(await ask(question('overdue invoice count'),owner),{kind:'answer',text:'Your company has 1 overdue invoice.',count:1,source:'service_invoices'});
  assert.equal((await ask(question('job count'),other)).count,0);
  assert.equal((await ask(question('overdue invoice count'),other)).count,0);
+ assert.deepEqual(await ask(question('business overview'),owner),{kind:'overview',customers:2,jobs:3,overdueInvoices:1});
+ const otherOverview=await ask(question('business overview'),other);assert.equal(otherOverview.jobs,0);assert.equal(otherOverview.overdueInvoices,0);
+ await ask(question('business overview'),member,503);
+ await ask(question('ai business review'),member,503);
+ await ask(question('business overview'),revoked,403);
  await ask(question('job count'),member,503);
  await ask(question('overdue invoice count'),member,503);
  // Promote/demote in the canonical membership table without changing the token.

@@ -17,6 +17,7 @@ import { customerCountDefinition, readCustomerCount } from "../../intelligence/a
 import { businessCountDefinition, readBusinessCount, JOB_COUNT_TOOL, OVERDUE_COUNT_TOOL } from "../../intelligence/assistant-business-read.ts";
 import { registerAssistantReadRoutes } from "./assistant-read-routes.ts";
 import { registerOverdueSettingsRoutes } from "./overdue-settings-routes.ts";
+import { registerSmartTaskObservabilityRoutes } from "./smart-task-observability-routes.ts";
 import { createOverdueRollout, createOverdueTimezoneResolver } from "../../workforce/smart-tasks/overdue-rollout.ts";
 import { OVERDUE_SWEEP_JOB_ID } from "../../workforce/smart-tasks/overdue-sweep.ts";
 import { createDurableSuppressionList } from "../../modules/comms/suppression.ts";
@@ -48,6 +49,11 @@ export async function registerWorkforceCommsRoutes(app: Express, deps: { commsAu
   registerOverdueSettingsRoutes(app, {
     pool, authenticate: authenticateToken as RequestHandler,
     enabled: () => workforce.jobs.includes(OVERDUE_SWEEP_JOB_ID) && overdueRollout.enabled(),
+    authorize: async input => workforce.jobs.includes(OVERDUE_SWEEP_JOB_ID) && await overdueRollout.authorize(input),
+    timezone: createOverdueTimezoneResolver(pool),
+  });
+  registerSmartTaskObservabilityRoutes(app, {
+    pool, authenticate: authenticateToken as RequestHandler,
     authorize: async input => workforce.jobs.includes(OVERDUE_SWEEP_JOB_ID) && await overdueRollout.authorize(input),
     timezone: createOverdueTimezoneResolver(pool),
   });
@@ -107,7 +113,9 @@ export async function registerWorkforceCommsRoutes(app: Express, deps: { commsAu
     }, { authenticate: authenticateToken as unknown as RequestHandler, requireAdmin: customerAccess(pool, true) as RequestHandler, requireCompanyScope: requireCompanyScope() });
     if (mounted) logger.info("internal MCP route mounted", undefined, "VoltAgent");
   }
-  app.use(createTaskBoardRouter({ store: createPgRunStore((await import("../../db")).pool as unknown as SqlExecutor) }, { authenticate: authenticateToken as unknown as import('express').RequestHandler, requireCompanyScope: requireCompanyScope(), requireAdminOrManager: requireRole("admin", "manager") as unknown as import('express').RequestHandler }));
+  // Task board and run history: native owner or admin membership, rechecked on every read (#489).
+  // Business owners carry the default JWT role, so a JWT role check alone would refuse them.
+  app.use(createTaskBoardRouter({ store: createPgRunStore((await import("../../db")).pool as unknown as SqlExecutor) }, { authenticate: authenticateToken as unknown as import('express').RequestHandler, requireCompanyScope: requireCompanyScope(), requireAdminOrManager: customerAccess(pool, true) as RequestHandler }));
   app.use(createCompanyControlsRouter({}, { authenticate: authenticateToken as unknown as import('express').RequestHandler, requireAdmin: requireRole("admin") as unknown as import('express').RequestHandler, requireCompanyScope: requireCompanyScope() }));
   app.use(createCockpitRouter({}, { authenticate: authenticateToken as unknown as import('express').RequestHandler, requireCompanyScope: requireCompanyScope(), requireApprover: requireRole("admin", "manager") as unknown as import('express').RequestHandler }));
 

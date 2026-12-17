@@ -7,7 +7,7 @@ import { Label } from "@/components/ui/label";
 import { apiRequest } from "@/lib/queryClient";
 import { AuthStorage } from "@/lib/auth-storage";
 import { checkedWorkspaceAuthorization, workspaceActorId } from "@/lib/workspace-company-request";
-import { assistantReadPath, assistantQuestion, parseAssistantRead, type AssistantReadResult } from "@/lib/assistant-read";
+import { assistantReadPath, assistantQuestion, parseAssistantRead, draftContext, type DraftContext, type AssistantReadResult, type AssistantOverview } from "@/lib/assistant-read";
 
 type CompanyList = { activeCompanyId: string | null; companies: Array<{ id: string; role: string | null }> };
 
@@ -18,9 +18,14 @@ function currentScope(companyId: string, actorId: string): boolean {
   } catch { return false; }
 }
 
+function Overview({ facts }: { facts: AssistantOverview }) {
+  return <div className="space-y-2"><p className="font-medium">Verified business counts</p><dl className="grid grid-cols-1 gap-2 sm:grid-cols-3"><div><dt>Customers</dt><dd className="font-semibold">{facts.customers}</dd></div><div><dt>Total jobs</dt><dd className="font-semibold">{facts.jobs}</dd></div><div><dt>Overdue invoices</dt><dd className="font-semibold">{facts.overdueInvoices}</dd></div></dl><p className="text-xs text-muted-foreground">Fresh separate reads, not a simultaneous snapshot.</p>{facts.overdueInvoices > 0 && <p>Review overdue invoices in your invoice workspace before contacting customers.</p>}</div>;
+}
 function ReadComposer({ companyId, actorId, administrator }: { companyId: string; actorId: string; administrator: boolean }) {
   const [text, setText] = useState("");
   const [result, setResult] = useState<AssistantReadResult | null>(null);
+  const [prior, setPrior] = useState<DraftContext|null>(null);
+  const scopeEpoch = useRef(0);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const pending = useRef(false);
@@ -29,7 +34,9 @@ function ReadComposer({ companyId, actorId, administrator }: { companyId: string
     active.current = true;
     const checkScope = () => {
       if (!currentScope(companyId, actorId)) {
+        scopeEpoch.current++;
         setResult(null);
+        setPrior(null);
         setText("");
         setError("Your company session changed. Reload the workspace.");
       }
@@ -52,15 +59,16 @@ function ReadComposer({ companyId, actorId, administrator }: { companyId: string
       setError("Your company session changed. Reload the workspace.");
       return;
     }
+    const epoch = scopeEpoch.current;
     pending.current = true;
     setBusy(true);
     try {
-      const response = await apiRequest("POST", assistantReadPath, assistantQuestion(text), { expectedCompanyId: companyId, expectedActorId: actorId });
+      const response = await apiRequest("POST", assistantReadPath, assistantQuestion(text,prior), { expectedCompanyId: companyId, expectedActorId: actorId });
       const answer = parseAssistantRead(await response.json());
-      if (active.current && currentScope(companyId, actorId)) setResult(answer);
+      if (active.current && epoch === scopeEpoch.current && currentScope(companyId, actorId)) { setResult(answer); setPrior(draftContext(text,answer)); }
       else if (active.current) setError("Your company session changed. Reload the workspace.");
     } catch {
-      if (active.current) setError("Assistant could not verify an answer. Check your access and try again.");
+      if (active.current) { setPrior(null); setError("Assistant could not verify an answer. Check your access and try again."); }
     } finally {
       pending.current = false;
       if (active.current) setBusy(false);
@@ -68,16 +76,18 @@ function ReadComposer({ companyId, actorId, administrator }: { companyId: string
   }
 
   const valid = currentScope(companyId, actorId);
-  const examples = administrator ? ["Customer count", "Job count", "Overdue invoice count"] : ["Customer count"];
+  const examples = administrator ? ["Business overview", "Customer count", "Job count", "Overdue invoice count"] : ["Customer count"];
   return <Card className="space-y-3 p-4 md:p-6" data-testid="workspace-assistant-read">
     <div>
       <h2 className="text-lg font-semibold">Assistant</h2>
       <p className="text-sm text-muted-foreground">Ask for verified business counts or explicitly request a draft, rewrite or summary of text you supply. Paid-plan drafting uses an AI provider; do not include private customer details. No changes are made to your records.</p>
+      {administrator && <p className="text-sm text-muted-foreground">Business overview uses live records without AI. The optional paid AI business review shares only these three aggregate counts with the provider.</p>}
       {administrator && <p className="text-sm text-muted-foreground">With an active team coordinator, request a text draft using “Sales team: draft …”, “Operations team: draft …” or “Finance Administration team: draft …”. No team actions are performed.</p>}
     </div>
     <div className="flex flex-wrap gap-2">
       {examples.map(question => <Button key={question} type="button" size="sm" variant="outline" disabled={busy || !valid} onClick={() => { setText(question); setResult(null); setError(""); }}>{question}</Button>)}
     </div>
+    {valid && prior && <div className="flex flex-wrap gap-2 items-center"><Button type="button" variant="outline" size="sm" disabled={busy} onClick={()=>{setText(prior.teamPrefix+'revise previous draft: ');setError('');}}>Refine previous draft</Button><Button type="button" variant="ghost" size="sm" disabled={busy} onClick={()=>{setPrior(null);setResult(null);setText('');}}>Clear context</Button><span className="text-xs text-muted-foreground">Only the last draft is retained on this screen. Refinement sends it to the paid AI provider.</span></div>}
     <form onSubmit={submit} className="space-y-2">
       <Label htmlFor="assistant-read-question">Ask your business</Label>
       <div className="flex flex-col gap-2 sm:flex-row">
@@ -86,6 +96,7 @@ function ReadComposer({ companyId, actorId, administrator }: { companyId: string
       </div>
     </form>
     {valid && result?.kind === "answer" && <p role="status" className="rounded-md border p-3 text-sm">{result.text}</p>}
+    {valid && (result?.kind === "overview" || result?.kind === "review") && <div role="status" className="rounded-md border p-3 text-sm space-y-3"><Overview facts={result.kind === "overview" ? result : result.overview} />{result.kind === "review" ? <div><p className="font-medium">AI suggestions — review before use</p><p className="whitespace-pre-wrap">{result.text}</p></div> : administrator && <Button type="button" variant="outline" size="sm" disabled={busy} onClick={() => { setText("AI business review"); setResult(null); setError(""); }}>Prepare AI review request</Button>}</div>}
     {valid && result?.kind === "draft" && <div role="status" className="rounded-md border p-3 text-sm"><p className="font-medium">AI draft — review before use</p><p className="whitespace-pre-wrap">{result.text}</p></div>}
     {valid && result?.kind === "unsupported" && <p role="status" className="text-sm text-muted-foreground">This question is not supported by the verified read tools. Try one of the suggested questions.</p>}
     {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
@@ -106,5 +117,5 @@ export function AssistantReadPanel() {
   let actor: string;
   try { actor = workspaceActorId(AuthStorage.getAuthHeader(), company.id); }
   catch { return null; }
-  return <ReadComposer key={company.id + ":" + actor} companyId={company.id} actorId={actor} administrator={company.role === "owner" || company.role === "admin"} />;
+  return <ReadComposer key={company.id + ":" + actor + ":" + company.role} companyId={company.id} actorId={actor} administrator={company.role === "owner" || company.role === "admin"} />;
 }

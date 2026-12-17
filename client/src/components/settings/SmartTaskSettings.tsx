@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { JobCompletionSettings } from "./JobCompletionSettings";
+import { SmartTaskSimulation } from "./SmartTaskSimulation";
 import { useQuery } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -8,7 +9,7 @@ import { Label } from "@/components/ui/label";
 import { apiRequest, ApiError } from "@/lib/queryClient";
 import { AuthStorage } from "@/lib/auth-storage";
 import { checkedWorkspaceAuthorization, workspaceActorId } from "@/lib/workspace-company-request";
-import { OVERDUE_TASK_PATH, checkedOverdueTask, checkedOverdueChange, nextOverdueAction, overdueChangePayload, type OverdueTaskView, OVERDUE_PREVIEW_PATH, checkedOverduePreview, type OverdueRequestPreview, OVERDUE_HISTORY_PATH, checkedOverdueHistory, overdueRunLabel } from "@/lib/overdue-task-settings";
+import { OVERDUE_TASK_PATH, checkedOverdueTask, checkedOverdueChange, nextOverdueAction, overdueChangePayload, type OverdueTaskView, OVERDUE_PREVIEW_PATH, checkedOverduePreview, type OverdueRequestPreview, OVERDUE_HISTORY_PATH, checkedOverdueHistory, overdueRunLabel, OVERDUE_CONFIGURATION_PATH, overdueConfigurationPayload, checkedOverdueConfiguration } from "@/lib/overdue-task-settings";
 
 type CompanyList={activeCompanyId:string|null;companies:Array<{id:string;role:string|null}>};
 
@@ -67,6 +68,19 @@ function OverdueOutcome({companyId,actorId}:{companyId:string;actorId:string}){
       const payload:unknown=await response.json();verifySession();setPreview(checkedOverduePreview(payload,companyId));
     }catch(e){setError(message(e));}finally{previewRunning.current=false;setPreviewBusy(false);}
   }
+  async function saveConfiguration(){
+    if(locked||running.current||preview?.kind!=="custom")return;
+    running.current=true;setBusy(true);setError("");setNotice("");
+    try{
+      const fresh=await read(),body=overdueConfigurationPayload(preview,fresh);
+      verifySession();
+      const response=await apiRequest("PUT",OVERDUE_CONFIGURATION_PATH,body,scope);
+      const payload:unknown=await response.json();verifySession();
+      checkedOverdueConfiguration(payload,fresh,preview.minimumCount);
+      setNotice("Configuration saved. Enable the check separately when ready.");setPreview(null);setRequest("");
+    }catch(e){setError(message(e));setPreview(null);}
+    finally{try{await query.refetch();}finally{running.current=false;setBusy(false);}}
+  }
   async function confirm(){
     if(!confirmation||locked||running.current)return;
     running.current=true;setBusy(true);setNotice("");setError("");
@@ -98,6 +112,7 @@ function OverdueOutcome({companyId,actorId}:{companyId:string;actorId:string}){
     {current&&<div className="space-y-2">
       <p className="font-medium">{current.state==="active"?(current.scheduleRegistered?(current.rolloutEnabled?"Scheduled":"Configured — execution disabled"):"Not scheduled — pause before restarting"):current.state==="paused"?"Paused":current.state==="cancelled"?"Cancelled":"Not enabled"}</p>
       {current.scheduleRegistered&&<p className="text-sm">Daily at 9 am · {current.timezone}</p>}
+      <p className="text-sm">Create an internal review task when at least {current.minimumCount} overdue {current.minimumCount===1?"invoice is":"invoices are"} found.</p>
       {!current.rolloutEnabled&&<p className="text-sm text-muted-foreground">This automation is not enabled for your business yet. You can still pause a saved schedule.</p>}
     </div>}
     <div className="flex flex-wrap gap-2">
@@ -126,13 +141,21 @@ function OverdueOutcome({companyId,actorId}:{companyId:string;actorId:string}){
         {run.phase==="uncertain"&&<p>Check existing internal staff tasks before taking further action. No automatic replay is offered.</p>}
       </div>)}
     </div>}
+    <SmartTaskSimulation companyId={companyId} actorId={actorId} revision={current?.revision??null} disabled={locked||!current}/>
     <div className="space-y-3 border-t pt-4">
       <form className="space-y-2" onSubmit={e=>{e.preventDefault();void previewRequest();}}>
         <Label htmlFor="smart-task-request">Anything else you want to happen?</Label>
-        <Input id="smart-task-request" maxLength={256} value={request} disabled={locked} placeholder="Check overdue invoices" onChange={e=>{setRequest(e.target.value);setPreview(null);setConfirmation(null);}}/>
+        <Input id="smart-task-request" maxLength={256} value={request} disabled={locked} placeholder="Only review when at least 5 overdue invoices" onChange={e=>{setRequest(e.target.value);setPreview(null);setConfirmation(null);}}/>
         <Button type="submit" variant="outline" disabled={locked||!request.trim()}>{previewBusy?"Checking…":"Preview request"}</Button>
       </form>
-      {preview?.kind==="unsupported"&&<p role="status" className="text-sm">This request is not supported by the connected settings yet. Nothing has changed; custom actions and AI-assisted additions are not available here.</p>}
+      {preview?.kind==="unsupported"&&<p role="status" className="text-sm">This request is not supported by the connected settings yet. Nothing has changed. Try asking for a minimum number of overdue invoices; other custom actions are not connected.</p>}
+      {preview?.kind==="custom"&&sessionValid&&<div className="space-y-2 rounded-md border p-3">
+        <p className="font-medium">Proposed condition</p>
+        <p className="text-sm">Only create an internal review task if at least {preview.minimumCount} overdue {preview.minimumCount===1?"invoice is":"invoices are"} found. The daily schedule and existing actions do not change.</p>
+        <p className="text-xs text-muted-foreground">{preview.source==="model"?"AI interpreted your request. Verify the number before saving.":"Matched without AI."} Saving never activates the task or contacts customers.</p>
+        {preview.settings.state==="active"?<p role="alert">Pause the check first, then preview your request again.</p>:preview.settings.state==="cancelled"?<p role="alert">This task is cancelled.</p>:<Button disabled={locked||!current||JSON.stringify(current)!==JSON.stringify(preview.settings)} onClick={()=>void saveConfiguration()}>Confirm and save condition</Button>}
+        <Button variant="outline" disabled={locked} onClick={()=>setPreview(null)}>Discard preview</Button>
+      </div>}
       {preview?.kind==="matched"&&sessionValid&&<div className="space-y-2 rounded-md border p-3" data-testid="smart-task-request-preview">
         <p className="font-medium">Overdue invoice check · preview only</p>
         <p className="text-sm">{preview.objective}</p>

@@ -1,3 +1,4 @@
+import { unchangedBusinessRow } from './business-mutation-result.mjs';
 // Original target implementation. All calls require a pinned withTenant transaction
 // plus upstream current membership/action authorization. No public route or auth bypass.
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -40,6 +41,23 @@ export async function createService(client, companyId, input) {
   const result = await client.query('INSERT INTO business_services (company_id,name,description,pricing_mode,rate_cents,currency,duration_minutes,active) VALUES ($1,$2,$3,$4,$5,$6,$7,$8) RETURNING '+SELECT,
     [id(companyId),...values(v)]);
   return result.rows[0];
+}
+// Optional client-generated creation identity is a canonical row ID, not a
+// second ledger. Exact replay is a no-op; a different or edited row conflicts.
+export async function createServiceOnce(client, companyId, creationId, input) {
+  const v=validateService(input);
+  id(companyId);id(creationId);
+  // Both the primary key and (company_id,id) unique index can win a concurrent
+  // insert. Handle either conflict, then prove exact replay with the scoped read.
+  const inserted=await client.query('INSERT INTO business_services (company_id,id,name,description,pricing_mode,rate_cents,currency,duration_minutes,active) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9) ON CONFLICT DO NOTHING RETURNING '+SELECT,[companyId,creationId,...values(v)]);
+  if(inserted.rows.length===1)return inserted.rows[0];
+  const row=await readService(client,companyId,creationId,true);
+  if(!row||row.version!==1||FIELDS.some(k=>row[k]!==v[k]))return null;
+  return unchangedBusinessRow(row);
+}
+export async function readService(client,companyId,serviceId,lock=false){
+  const result=await client.query('SELECT '+SELECT+' FROM business_services WHERE company_id=$1 AND id=$2'+(lock?' FOR SHARE':''),[id(companyId),id(serviceId)]);
+  return result.rows[0]??null;
 }
 // Full replacement with optimistic version; archive via active:false. No hard delete.
 export async function replaceService(client, companyId, serviceId, expectedVersion, input) {
