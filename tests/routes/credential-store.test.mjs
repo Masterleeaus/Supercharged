@@ -81,13 +81,12 @@ test('emailed codes: count, insert, latest, attempts, verify, delete', async () 
 
   assert.equal(await store.latestOtp('b@example.com', true), null);
 
-  await store.setOtpAttempts('o1', 2);
-  assert.match(c.calls[4].text, /^UPDATE otp_verifications SET attempts = \$2 WHERE id = \$1$/);
-  await store.markOtpVerified('o1');
-  assert.match(c.calls[5].text, /^UPDATE otp_verifications SET verified = true WHERE id = \$1$/);
-  await store.markOtpVerified('o1', 'resethash');
-  assert.match(c.calls[6].text, /^UPDATE otp_verifications SET verified = true, otp_code = \$2 WHERE id = \$1$/);
-  assert.deepEqual(c.calls[6].params, ['o1', 'resethash']);
+  assert.equal(await store.recordOtpFailure('o1', 'otp1$x'), null);
+  assert.match(c.calls[4].text, /SET attempts = attempts \+ 1 WHERE id = \$1 AND otp_code = \$2 AND verified = false AND attempts < 3/);
+  assert.equal(await store.markOtpVerified('o1', 'otp1$x'), false);
+  assert.match(c.calls[5].text, /verified = true, otp_code = COALESCE\(\$3::text, otp_code\).*verified = false AND attempts < 3/);
+  assert.equal(await store.markOtpVerified('o1', 'otp1$x', 'resethash'), false);
+  assert.deepEqual(c.calls[6].params, ['o1', 'otp1$x', 'resethash']);
   await store.deleteOtpsForEmail('a@example.com');
   assert.match(c.calls[7].text, /^DELETE FROM otp_verifications WHERE email = \$1$/);
 });
@@ -186,7 +185,7 @@ test('the auth routes reach login secrets only through the store', () => {
   }
   const routes = read('server/routes/auth-routes.ts');
   assert.match(routes, /const passwordHash = await credentials\.getPasswordHash\(user\.id\);/);
-  assert.match(routes, /await credentials\.setPasswordHash\(existingUser\.id, hashedPassword\);/);
+  assert.match(routes, /await credentials\.resetPasswordWithProof\(/);
   assert.equal((routes.match(/await credentials\.afterUserCreated\(user\.id, hashedPassword\);/g) || []).length, 2);
   assert.match(routes, /const tokenRecord = await credentials\.findRefreshTokenByHash\(hashedToken\);/);
   assert.match(routes, /await credentials\.invalidateRefreshTokenByHash\(hashedToken\);/);
@@ -202,4 +201,20 @@ test('route context builds the store on the auth pool, which falls back to the m
   assert.match(db, /if \(mode\.kind === 'shared'\) \{\s*\r?\n[^\n]*\r?\n\s*return pool;/);
   // The connection string is masked before it is logged.
   assert.match(db, /authUrl\.replace\(\/:\[\^:\]\+@\/, ':\*\*\*\*@'\)/);
+});
+
+
+test('reset claims exact proof and account and revokes in one statement', async () => {
+  const c = fakeClient([{ rows: [{ id: 'u1' }], rowCount: 1 }, { rows: [], rowCount: 0 }]);
+  const store = createCredentialStore(c);
+  const input = { otpId: 'o1', email: 'a@example.com', userId: 'u1', proofHash: 'proof', passwordHash: 'new-hash' };
+  assert.equal(await store.resetPasswordWithProof(input), true);
+  assert.equal(await store.resetPasswordWithProof(input), false);
+  assert.equal(c.calls.length, 2);
+  assert.match(c.calls[0].text, /FOR UPDATE.*DELETE FROM otp_verifications o/);
+  assert.match(c.calls[0].text, /o.id = \$1 AND o.email = \$2 AND o.otp_code = \$4 AND o.verified = true/);
+  assert.match(c.calls[0].text, /interval '10 minutes'/);
+  assert.match(c.calls[0].text, /EXISTS \(SELECT 1 FROM consumed\)/);
+  assert.match(c.calls[0].text, /DELETE FROM refresh_tokens WHERE user_id IN \(SELECT id FROM changed\)/);
+  assert.deepEqual(c.calls[0].params, ['o1','a@example.com','u1','proof','new-hash']);
 });

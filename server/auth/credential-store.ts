@@ -75,9 +75,12 @@ export interface CredentialStore {
   countOtpsSince(email: string, since: Date): Promise<number>;
   createOtp(input: { email: string; otpCode: string; expiresAt: Date }): Promise<void>;
   latestOtp(email: string, verified: boolean): Promise<OtpRecord | null>;
-  setOtpAttempts(id: string, attempts: number): Promise<void>;
-  /** Marks the code used. A reset swaps the code hash for the reset token's hash at the same time. */
-  markOtpVerified(id: string, replacementHash?: string): Promise<void>;
+  /** Counts one failed attempt on a still-live unverified code. */
+  recordOtpFailure(id: string, expectedHash: string): Promise<number | null>;
+  /** Claims the current code once, optionally replacing its hash with the reset proof. */
+  markOtpVerified(id: string, expectedHash: string, replacementHash?: string): Promise<boolean>;
+  /** Consumes the reset proof, changes the password and revokes existing refresh rows atomically. */
+  resetPasswordWithProof(input: { otpId: string; email: string; userId: string; proofHash: string; passwordHash: string }): Promise<boolean>;
   deleteOtpsForEmail(email: string): Promise<void>;
 
   createRefreshToken(input: NewRefreshToken): Promise<void>;
@@ -220,16 +223,48 @@ export function createCredentialStore(client: QueryClient): CredentialStore {
       return r.rows[0] ? otpFromRow(r.rows[0]) : null;
     },
 
-    async setOtpAttempts(id, attempts) {
-      await client.query(`UPDATE ${OTP} SET attempts = $2 WHERE id = $1`, [id, attempts]);
+    async recordOtpFailure(id, expectedHash) {
+      const r = await client.query<{ attempts: number }>(
+        `UPDATE ${OTP} SET attempts = attempts + 1
+         WHERE id = $1 AND otp_code = $2 AND verified = false AND attempts < 3
+           AND expires_at > ${UTC_NOW} RETURNING attempts`, [id, expectedHash],
+      );
+      return r.rows.length === 1 ? Number(r.rows[0].attempts) : null;
     },
 
-    async markOtpVerified(id, replacementHash) {
-      if (replacementHash === undefined) {
-        await client.query(`UPDATE ${OTP} SET verified = true WHERE id = $1`, [id]);
-      } else {
-        await client.query(`UPDATE ${OTP} SET verified = true, otp_code = $2 WHERE id = $1`, [id, replacementHash]);
-      }
+    async markOtpVerified(id, expectedHash, replacementHash) {
+      const r = await client.query(
+        `UPDATE ${OTP} SET verified = true, otp_code = COALESCE($3::text, otp_code)
+         WHERE id = $1 AND otp_code = $2 AND verified = false AND attempts < 3
+           AND expires_at > ${UTC_NOW} RETURNING id`, [id, expectedHash, replacementHash ?? null],
+      );
+      return r.rowCount === 1;
+    },
+
+    async resetPasswordWithProof({ otpId, email, userId, proofHash, passwordHash }) {
+      // Claim the exact proof and account in one statement. Any failed write
+      // rolls back proof consumption, password update and refresh revocation.
+      const r = await client.query(
+        `WITH target AS (
+           SELECT ${P.userId} FROM ${P.table} WHERE ${P.userId} = $3 AND email = $2 FOR UPDATE
+         ), consumed AS (
+           DELETE FROM ${OTP} o USING target
+           WHERE o.id = $1 AND o.email = $2 AND o.otp_code = $4 AND o.verified = true
+             AND o.created_at BETWEEN ${UTC_NOW} - interval '10 minutes' AND ${UTC_NOW}
+           RETURNING o.id
+         ), changed AS (
+           UPDATE ${P.table} u SET ${P.hash} = $5, updated_at = ${UTC_NOW}
+           FROM target WHERE u.${P.userId} = target.${P.userId} AND EXISTS (SELECT 1 FROM consumed)
+           RETURNING u.${P.userId} AS id
+         ), revoked AS (
+           DELETE FROM ${RT} WHERE user_id IN (SELECT id FROM changed) RETURNING id
+         ), discarded AS (
+           DELETE FROM ${OTP} WHERE email = $2 AND id <> $1
+             AND EXISTS (SELECT 1 FROM changed) RETURNING id
+         ) SELECT id FROM changed`,
+        [otpId, email, userId, proofHash, passwordHash],
+      );
+      return r.rowCount === 1;
     },
 
     async deleteOtpsForEmail(email) {

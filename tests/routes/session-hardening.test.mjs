@@ -82,7 +82,9 @@ test("password reset signs the account out everywhere", () => {
   const src = read("server/routes/auth-routes.ts");
   const start = src.indexOf('router.post("/api/auth/forgot-password/reset"');
   const reset = src.slice(start, src.indexOf("router.post(", start + 10));
-  assert.match(reset, /credentials\.setPasswordHash\(existingUser\.id, hashedPassword\);[\s\S]*credentials\.invalidateAllRefreshTokensForUser\(existingUser\.id\);/);
+  assert.match(reset, /credentials\.resetPasswordWithProof\(\{[\s\S]*userId: existingUser\.id,[\s\S]*proofHash: verifiedOTP\.otpCode, passwordHash: hashedPassword/);
+  assert.doesNotMatch(reset, /credentials\.setPasswordHash|credentials\.invalidateAllRefreshTokensForUser/);
+  assert.match(reset, /clearRefreshTokenCookie\(res\)/);
 });
 
 test("change password signs out other devices and keeps this one", () => {

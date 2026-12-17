@@ -22,7 +22,7 @@ test("rejected signup email reports a retryable error; accepted retry can verify
       countOtpsSince: async () => otps.length,
       createOtp: async (row) => { otps.push({ ...row, id: otps.length + 1, attempts: 0 }); },
       latestOtp: async () => otps.at(-1),
-      markOtpVerified: async (id) => { otps[id - 1].verified = true; },
+      markOtpVerified: async (id, expectedHash) => { const row = otps[id - 1]; if (row.verified || row.otpCode !== expectedHash) return false; row.verified = true; return true; },
     },
     authenticateToken: forward,
     checkUserActive: () => forward,
