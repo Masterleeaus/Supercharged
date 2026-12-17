@@ -33,7 +33,7 @@ export function checkedOverdueTask(payload:unknown,companyId:string):OverdueTask
   if(v.state==="not_configured"){
     if(v.revision!==null||v.version!==null)return fail();
   }else if(!revision(v.revision)||typeof v.version!=="string"||!/^1\.0\.(0|[1-9][0-9]{0,8})$/.test(v.version))return fail();
-  const minimumCount=v.minimumCount??1;
+  const minimumCount=v.minimumCount===undefined&&(v.version==='1.0.0'||v.state==='not_configured')?1:v.minimumCount;
   if(typeof minimumCount!=="number"||!Number.isInteger(minimumCount)||minimumCount<1||minimumCount>1000||((v.version==="1.0.0"||v.state==="not_configured")&&minimumCount!==1))return fail();
   if(v.scheduleRegistered){
     if(v.state!=="active"||typeof v.timezone!=="string"||!v.timezone||v.timezone.length>64)return fail();

@@ -44,6 +44,8 @@ export async function runTenantOverdueReview(companyId: string, slotRef: string,
   const current = await ports.definitions.current(companyId, TASK);
   if (!current || current.head.state !== 'active' ||
       overdueMinimum(current.definition)===null) throw Error('overdue_runner_definition_not_supported');
+  const minimumOverdueCount=overdueMinimum(current.definition);
+  if(minimumOverdueCount===null)throw Error('overdue_runner_definition_not_supported');
   const head = current.head;
   if (head.currentVersion !== expected.version || head.revision !== expected.headRevision) throw Error('overdue_runner_activation_mismatch');
   const runKey = durableRunKey({companyId, taskId:TASK, taskVersion:head.currentVersion, kind:'schedule', ref:slotRef});
@@ -83,6 +85,7 @@ export async function runTenantOverdueReview(companyId: string, slotRef: string,
     },{appRole:'desk_app'});
   }
   const actions = createBusinessActionPort({
+    minimumOverdueCount,
     withAuthorizedRead: (request,read) => authorized(request.action,request,db=>read(db)),
     withAuthorizedWrite: (request,write) => authorized(request.action,request,write),
   });
