@@ -5,10 +5,17 @@ import { createHash } from 'node:crypto';
 export type SiteModelIdentity = Readonly<{connectionId:string;requestId:string}>;
 export const SITE_DRAFT_ROLE='front-desk-assistant-draft';
 const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-export function siteModelRunId(companyId:string, identity:SiteModelIdentity):string|null {
+function stableSiteRunId(companyId:string,identity:SiteModelIdentity,domain:string):string|null {
  if(typeof companyId!=='string'||!UUID.test(companyId)||!identity||typeof identity.connectionId!=='string'||!UUID.test(identity.connectionId)||typeof identity.requestId!=='string'||!UUID.test(identity.requestId))return null;
- const bytes=createHash('sha256').update(JSON.stringify(['front-desk-assistant/1',companyId.toLowerCase(),identity.connectionId.toLowerCase(),identity.requestId.toLowerCase()])).digest().subarray(0,16);
+ const bytes=createHash('sha256').update(JSON.stringify([domain,companyId.toLowerCase(),identity.connectionId.toLowerCase(),identity.requestId.toLowerCase()])).digest().subarray(0,16);
  bytes[6]=(bytes[6]&15)|80;bytes[8]=(bytes[8]&63)|128;
  const hex=bytes.toString('hex');
  return [hex.slice(0,8),hex.slice(8,12),hex.slice(12,16),hex.slice(16,20),hex.slice(20)].join('-');
+}
+
+export function siteModelRunId(companyId:string,identity:SiteModelIdentity):string|null {
+ return stableSiteRunId(companyId,identity,'front-desk-assistant/1');
+}
+export function siteReviewRunId(companyId:string,identity:SiteModelIdentity):string|null {
+ return stableSiteRunId(companyId,identity,'front-desk-team-review/1');
 }
