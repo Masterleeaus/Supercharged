@@ -343,3 +343,50 @@ test('future-skewed entitlement checks cannot reuse a nonce within the accepted 
  now = start + 601_000;
  assert.equal((await service.entitlements(headers)).status, 400);
 });
+
+test('revocation during signed request nonce/touch prevents provider dispatch and deterministic output', async () => {
+ let calls=0;
+ const s=await paired({model:{async answer(){calls++;return {text:'unexpected'};},async embed(){calls++;return {embedding:[1]};}}});
+ s.store.touch=async()=>{await s.service.revokeConnection(COMPANY,s.conn.id);};
+ const q=aiRequest(s.secret);
+ const result=await s.service.handleAi(q.body,q.headers);
+ assert.equal(result.status,401);assert.deepEqual(JSON.parse(result.body),{error:'unauthorised'});assert.equal(calls,0);
+ const d=await paired({model:null,meter:null});
+ d.store.touch=async()=>{await d.service.revokeConnection(COMPANY,d.conn.id);};
+ const monthly=aiRequest(d.secret,{feature:'insight.monthly',scopes:['reports.read'],payload:{month:'2026-11',base:12,rows:[{section:'Enquiries by source',label:'web',count:5,base:12}]}});
+ assert.equal((await d.service.handleAi(monthly.body,monthly.headers)).status,401);
+});
+test('replacement binding during model call suppresses old response, but retains provider settlement',async()=>{
+ let s,calls=0;
+ s=await paired({model:{async answer(){
+  calls++;const replacement=await s.service.createConnection(COMPANY,'u','replacement');
+  assert.equal((await s.service.pair(pairBody(replacement.pairingCode),{})).status,200);
+  return {text:'old response',tokensIn:5,tokensOut:3};
+ },async embed(){throw Error('unexpected');}}});
+ const q=aiRequest(s.secret);const result=await s.service.handleAi(q.body,q.headers);
+ assert.equal(result.status,401);assert.deepEqual(JSON.parse(result.body),{error:'unauthorised'});assert.equal(calls,1);
+ assert.equal((await s.service.handleAi(q.body,q.headers)).status,401);
+ assert.equal(s.budget.receipts().length,1);assert.equal(s.budget.receipts()[0].status,'settled');assert.equal(s.budget.receipts()[0].companyId,COMPANY);
+});
+test('service refuses invalid injected provider vectors instead of silently replacing entries',async()=>{
+ for(const embedding of [[1,NaN],[1,'2'],[Infinity],[Number.MAX_VALUE]]){
+  const s=await paired({model:{async answer(){throw Error('unexpected');},async embed(){return {embedding,tokens:2};}}});
+  const q=aiRequest(s.secret,{feature:'faq.embed_query',payload:{text:'hours'}});
+  const result=await s.service.handleAi(q.body,q.headers);
+  assert.equal(result.status,200);assert.equal(JSON.parse(result.body).status,'service_error');
+ }
+});
+test('binding lookup failure after initial authentication is unavailable, not a revocation',async()=>{
+ const s=await paired();
+ const original=s.store.findActiveBySite;let calls=0;
+ s.store.findActiveBySite=async site=>{if(++calls>1)throw Error('temporary store failure');return original(site);};
+ const q=aiRequest(s.secret);const result=await s.service.handleAi(q.body,q.headers);
+ assert.equal(result.status,503);assert.deepEqual(JSON.parse(result.body),{error:'unavailable'});
+});
+
+test('revocation during an entitlement lookup suppresses the signed plan reply',async()=>{
+ let s;
+ s=await paired({plans:{async planLevel(){await s.service.revokeConnection(COMPANY,s.conn.id);return 'assistant';}}});
+ const result=await s.service.entitlements({'X-TZFD-Contract':'tzfd-entitlements/1','X-TZFD-Site':SITE,'Authorization':'Bearer '+s.secret,'X-TZFD-Timestamp':String(Math.floor(Date.now()/1000)),'X-TZFD-Nonce':hex(16)});
+ assert.equal(result.status,401);assert.deepEqual(JSON.parse(result.body),{error:'unauthorised'});
+});

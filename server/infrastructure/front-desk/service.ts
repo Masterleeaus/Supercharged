@@ -93,6 +93,18 @@ export function createFrontDeskService({store, plans = null, crypto, model, mete
  allowRequest?: (siteId: string) => boolean;
 }) {
  const nowSeconds = () => Math.floor(clock() / 1000);
+ // A valid signature authenticates the original connection, not a replacement
+ // which may have been paired while a nonce, plan or provider call was pending.
+ async function liveBinding(site: string, original: ActiveConnection): Promise<HttpAnswer | null> {
+  try {
+   const current = await store.findActiveBySite(site);
+   return current && current.id === original.id && current.companyId === original.companyId &&
+    current.secretCiphertext === original.secretCiphertext ? null : json(401, {error: 'unauthorised'});
+  } catch {
+   // A temporary lookup failure is not proof that pairing was revoked.
+   return json(503, {error: 'unavailable'});
+  }
+ }
 
  return {
   /** Admin: a new WordPress site connection. The secret and code are returned once and never again. */
@@ -184,6 +196,8 @@ export function createFrontDeskService({store, plans = null, crypto, model, mete
    const stored = await plans.planLevel(connection.companyId);
    const level: PlanLevel = isPlanLevel(stored) ? stored : 'free';
    await store.touch(connection.id).catch(() => undefined);
+   const invalid = await liveBinding(site, connection);
+   if (invalid) return invalid;
    const body = entitlementsBody(site, level);
    return {status: 200, headers: signedHeaders(secret, nonce, body, nowSeconds(), ENTITLEMENTS_CONTRACT), body};
   },
@@ -254,6 +268,8 @@ export function createFrontDeskService({store, plans = null, crypto, model, mete
    const payload = req.payload && typeof req.payload === 'object' && !Array.isArray(req.payload) ? req.payload as Record<string, unknown> : {};
 
    await store.touch(connection.id).catch(() => undefined);
+   const invalid = await liveBinding(site, bound);
+   if (invalid) return invalid;
    if (!allowRequest(site)) return answer('allowance_exhausted', {reason: 'rate_limited'});
    // A paid caller's claimed company or cached plan is never authoritative. Check the
    // live stored plan for the authenticated site, independently of the WordPress UI.
@@ -263,6 +279,8 @@ export function createFrontDeskService({store, plans = null, crypto, model, mete
     try { level = plans ? await plans.planLevel(bound.companyId) : null; }
     catch { return answer('service_error', {reason: 'plan_unavailable'}); }
     if (!plans) return answer('service_error', {reason: 'plan_unavailable'});
+    const invalidPlanBinding = await liveBinding(site, bound);
+    if (invalidPlanBinding) return invalidPlanBinding;
     if (level !== 'agent_team' && !(feature === 'assistant.turn' && level === 'assistant')) {
      return answer('service_error', {reason: 'plan_required'});
     }
@@ -310,6 +328,10 @@ export function createFrontDeskService({store, plans = null, crypto, model, mete
       return {value: out, usage: {inputTokens: out.tokensIn, outputTokens: out.tokensOut, modelVersion: out.modelVersion, requestId: out.requestId}};
      });
      if (r.ok !== true) return refused(r);
+     // The meter has already settled the provider receipt. Do not release its
+     // content to a site whose original binding was revoked or replaced.
+     const invalidAfterCall = await liveBinding(site, bound);
+     if (invalidAfterCall) return invalidAfterCall;
      const text = typeof r.value.text === 'string' ? r.value.text.trim().slice(0, MAX_TEXT) : '';
      if (text === '') return answer('service_error');
      return answer('ok', {answer: text}, {...NO_USAGE, tokens_in: safeInt(r.value.tokensIn), tokens_out: safeInt(r.value.tokensOut)});
@@ -323,9 +345,12 @@ export function createFrontDeskService({store, plans = null, crypto, model, mete
       return {value: out, usage: {inputTokens: out.tokens, outputTokens: 0, modelVersion: out.modelVersion, requestId: out.requestId}};
      });
      if (r.ok !== true) return refused(r);
+     const invalidAfterCall = await liveBinding(site, bound);
+     if (invalidAfterCall) return invalidAfterCall;
      const out = r.value;
-     if (!Array.isArray(out.embedding) || out.embedding.length === 0 || out.embedding.length > 3072) return answer('service_error');
-     const embedding = out.embedding.map((n) => (Number.isFinite(n) ? Math.round(n * 1e6) / 1e6 : 0));
+     if (!Array.isArray(out.embedding) || out.embedding.length === 0 || out.embedding.length > 3072 ||
+      out.embedding.some(n => typeof n !== 'number' || !Number.isFinite(n) || !Number.isFinite(n * 1e6))) return answer('service_error');
+     const embedding = out.embedding.map(n => Math.round(n * 1e6) / 1e6);
      return answer('ok', {embedding}, {...NO_USAGE, embedding_tokens: safeInt(out.tokens)});
     }
    } catch {
