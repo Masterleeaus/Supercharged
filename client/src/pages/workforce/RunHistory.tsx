@@ -6,6 +6,8 @@
  */
 import { useQuery } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
+import { AuthStorage } from "@/lib/auth-storage";
+import { checkedWorkspaceAuthorization } from "@/lib/workspace-company-request";
 import {
   eventLabel,
   formatTime,
@@ -15,10 +17,11 @@ import {
 
 export const RUN_HISTORY_QUERY_KEY = ["workforce-run-history", "/api/workforce/run-history"] as const;
 
-async function fetchRunHistory(): Promise<{ runs: HistoryRun[]; truncated: boolean }> {
-  const res = await apiRequest("GET", "/api/workforce/run-history");
+async function fetchRunHistory(companyId: string, actorId: string): Promise<{ runs: HistoryRun[]; truncated: boolean }> {
+  const res = await apiRequest("GET", "/api/workforce/run-history", undefined, { expectedCompanyId: companyId, expectedActorId: actorId });
   if (!res.ok) throw new Error(`Run history unavailable (HTTP ${res.status}).`);
   const body: unknown = await res.json();
+  checkedWorkspaceAuthorization(AuthStorage.getAuthHeader(), companyId, actorId);
   const truncated = typeof body === "object" && body !== null && (body as { truncated?: unknown }).truncated === true;
   return { runs: parseRunHistory(body), truncated };
 }
@@ -48,14 +51,18 @@ function RunEntry({ run }: { run: HistoryRun }) {
   );
 }
 
-export function RunHistory() {
+export function RunHistory({ companyId, actorId }: { companyId: string; actorId: string }) {
   const query = useQuery({
-    queryKey: RUN_HISTORY_QUERY_KEY,
-    queryFn: fetchRunHistory,
+    queryKey: [...RUN_HISTORY_QUERY_KEY, companyId, actorId],
+    queryFn: () => fetchRunHistory(companyId, actorId),
+    staleTime: 0,
+    gcTime: 0,
+    refetchOnMount: "always",
+    refetchOnWindowFocus: true,
     retry: false,
   });
 
-  if (query.isLoading) {
+  if (query.isLoading || query.isFetching) {
     return (
       <p role="status" className="text-sm text-muted-foreground">
         Loading run history...

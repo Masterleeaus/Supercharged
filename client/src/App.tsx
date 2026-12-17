@@ -52,6 +52,7 @@ import BusinessBookingsPage from "@/pages/BusinessBookingsPage";
 import Settings from "@/pages/Settings";
 import WorkforceRoster from "@/pages/workforce/Roster";
 import WorkforceHierarchy from "@/pages/workforce/Hierarchy";
+import WorkforceTasks from "@/pages/workforce/Tasks";
 import Login from "@/pages/Login";
 import LandingPage from "@/pages/LandingPage";
 import AdminDashboard from "@/pages/AdminDashboard";
@@ -353,6 +354,7 @@ function UserRouter() {
                 <Route path="/app/my-visits" component={AssignedVisitsPage} />
                 <Route path="/app/workforce/roster" component={WorkforceRoster} />
                 <Route path="/app/workforce/hierarchy" component={WorkforceHierarchy} />
+                <Route path="/app/workforce/tasks" component={WorkforceTasks} />
                 {OfflineVisitsPage&&<Route path="/app/offline-visits" component={OfflineVisitsRoute} />}
                 <Route path="/app/bookings" component={BusinessBookingsPage} />
                 <Route path="/app/invoices" component={BusinessInvoicesPage} />

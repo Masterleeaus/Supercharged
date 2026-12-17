@@ -107,7 +107,9 @@ export async function registerWorkforceCommsRoutes(app: Express, deps: { commsAu
     }, { authenticate: authenticateToken as unknown as RequestHandler, requireAdmin: customerAccess(pool, true) as RequestHandler, requireCompanyScope: requireCompanyScope() });
     if (mounted) logger.info("internal MCP route mounted", undefined, "VoltAgent");
   }
-  app.use(createTaskBoardRouter({ store: createPgRunStore((await import("../../db")).pool as unknown as SqlExecutor) }, { authenticate: authenticateToken as unknown as import('express').RequestHandler, requireCompanyScope: requireCompanyScope(), requireAdminOrManager: requireRole("admin", "manager") as unknown as import('express').RequestHandler }));
+  // Task board and run history: native owner or admin membership, rechecked on every read (#489).
+  // Business owners carry the default JWT role, so a JWT role check alone would refuse them.
+  app.use(createTaskBoardRouter({ store: createPgRunStore((await import("../../db")).pool as unknown as SqlExecutor) }, { authenticate: authenticateToken as unknown as import('express').RequestHandler, requireCompanyScope: requireCompanyScope(), requireAdminOrManager: customerAccess(pool, true) as RequestHandler }));
   app.use(createCompanyControlsRouter({}, { authenticate: authenticateToken as unknown as import('express').RequestHandler, requireAdmin: requireRole("admin") as unknown as import('express').RequestHandler, requireCompanyScope: requireCompanyScope() }));
   app.use(createCockpitRouter({}, { authenticate: authenticateToken as unknown as import('express').RequestHandler, requireCompanyScope: requireCompanyScope(), requireApprover: requireRole("admin", "manager") as unknown as import('express').RequestHandler }));
 

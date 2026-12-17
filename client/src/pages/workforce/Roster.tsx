@@ -138,7 +138,7 @@ export default function Roster() {
       <header className="space-y-2">
         <h1 className="text-3xl font-bold">Roster</h1>
         <p className="text-lg text-muted-foreground">Every agent in your company, with its role and state.</p>
-        {valid && !loading && <Link href="/app/workforce/hierarchy" className="underline underline-offset-4">View hierarchy</Link>}
+        {valid && !loading && <p className="flex flex-wrap gap-4"><Link href="/app/workforce/hierarchy" className="underline underline-offset-4">View hierarchy</Link><Link href="/app/workforce/tasks" className="underline underline-offset-4">View tasks</Link></p>}
       </header>
 
       {(!valid && !loading) && <p role="alert">{scopeError ? 'Could not verify company access.' : 'Select an owner or administrator company session.'}</p>}
