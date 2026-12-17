@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { linkedRecord, linkedInvoiceQuote } from "@/lib/business-record-links";
 import { BusinessRecordLink } from "@/components/business/BusinessRecordLink";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
@@ -12,7 +12,7 @@ import { Label } from "@/components/ui/label";
 import { canRemoveCustomer, scopedRows, customerPath, type CustomerDetail } from "@/lib/customer-directory";
 import { quotesPath, quoteMoney, type Quote } from "@/lib/business-quote-form";
 import { jobsPath, type Job } from "@/lib/business-job-form";
-import { invoiceListPath, invoicePageSize, invoiceDetailPath, verifiedInvoice, invoiceExport, invoicePath, quoteInvoicePath, invoiceCandidates, invoiceBalance, invoiceActions, duePayload, canRecordPayment, paymentMethods, paymentPayload, paymentStorageKey, readPaymentJournal, executePaymentAttempt, requireFreshPaymentInvoice, paymentReceipt, type Invoice, type InvoiceAction, type Payment, type PaymentMethod } from "@/lib/business-invoice-form";
+import { invoiceListPath, invoicePageSize, invoiceDetailPath, verifiedInvoice, invoiceExport, invoicePath, quoteInvoicePath, invoiceCandidates, verifyInvoiceCreation, invoiceBalance, invoiceActions, duePayload, canRecordPayment, paymentMethods, paymentPayload, paymentStorageKey, readPaymentJournal, executePaymentAttempt, requireFreshPaymentInvoice, paymentReceipt, type Invoice, type InvoiceAction, type Payment, type PaymentMethod } from "@/lib/business-invoice-form";
 
 type CompanyList = { activeCompanyId: string | null; companies: Array<{ id: string; role: string | null }> };
 type PaymentRetry = { payment: Payment | null; error: string | null };
@@ -246,6 +246,7 @@ function Workspace({companyId,actorId}:{companyId:string;actorId:string}){
   const client=useQueryClient();
   const scope={companyId,actorId};
   const [scopeLost,setScopeLost]=useState(false);
+  const creating=useRef(false);
   useEffect(()=>{
     const check=()=>{try{verifyScope({companyId,actorId});}catch{setScopeLost(true);}};
     check();window.addEventListener("storage",check);window.addEventListener("focus",check);
@@ -274,19 +275,19 @@ function Workspace({companyId,actorId}:{companyId:string;actorId:string}){
     client.invalidateQueries({queryKey:["business-invoice-detail",companyId]}),
     client.invalidateQueries({queryKey:["customer-care-evidence",companyId,actorId]}),
     client.invalidateQueries({queryKey:["business-job-completion-review",companyId,actorId]}),
+    client.invalidateQueries({queryKey:["business-job-financial",companyId,actorId]}),
     client.invalidateQueries({queryKey:["overdue-task-settings",companyId,actorId]}),
   ]);
   const create=useMutation({
-    mutationFn:async(op:{id:string;body:ReturnType<typeof duePayload>})=>{
+    mutationFn:async(op:{quote:Quote;body:ReturnType<typeof duePayload>})=>{
       verifyScope(scope);
-      const result=await(await apiRequest("POST",quoteInvoicePath(op.id),op.body,{expectedCompanyId:companyId,expectedActorId:actorId})).json() as {data:{created:boolean;invoice:Invoice}};
+      const result=await(await apiRequest("POST",quoteInvoicePath(op.quote.id),op.body,{expectedCompanyId:companyId,expectedActorId:actorId})).json() as {data:unknown};
       verifyScope(scope);
-      const i=scopedRows([result.data.invoice],companyId)[0];
-      if(i.quoteId!==op.id||typeof result.data.created!=="boolean")throw new Error("Invoice response changed.");
-      invoiceBalance(i);return result.data;
+      return verifyInvoiceCreation(result.data,companyId,op.quote,op.body.dueAt);
     },
     onSuccess:async(result)=>{setSelected(result.invoice.id);setQuoteId("");setDue("");setNotice(result.created?"Draft invoice created.":"Existing invoice recovered; no duplicate created.");await refresh();},
     onError:async()=>{await refresh();},
+    onSettled:()=>{creating.current=false;},
     retry:false,
   });
   const ready=quotes.isSuccess&&quotes.isFetchedAfterMount&&jobs.isSuccess&&jobs.isFetchedAfterMount&&invoices.isSuccess&&invoices.isFetchedAfterMount;
@@ -295,9 +296,11 @@ function Workspace({companyId,actorId}:{companyId:string;actorId:string}){
   const chosen=detail.isSuccess&&detail.isFetchedAfterMount?detail.data:undefined;
   const submit=(e:FormEvent)=>{
     e.preventDefault();setError(null);setNotice(null);
-    try{verifyScope(scope);if(scopeLost||busy||quotes.isFetching||jobs.isFetching||!candidates.some(q=>q.id===quoteId))throw new Error("Refresh and select a completed matching job.");
-      create.mutate({id:quoteId,body:duePayload(due)});
-    }catch(e){setError(message(e));}
+    if(creating.current)return;
+    try{verifyScope(scope);const quote=candidates.find(q=>q.id===quoteId);
+      if(scopeLost||busy||quotes.isFetching||jobs.isFetching||!quote)throw new Error("Refresh and select a completed matching job.");
+      const body=duePayload(due);creating.current=true;create.mutate({quote,body});
+    }catch(e){creating.current=false;setError(message(e));}
   };
   if(scopeLost)return <p role="alert">Your company or user session changed. Reload the invoice workspace.</p>;
   try{verifyScope(scope);}catch{return <p role="alert">Your company or user session changed. Reload the invoice workspace.</p>;}

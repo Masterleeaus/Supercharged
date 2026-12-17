@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { readPaymentJournal, persistPaymentJournal, clearPaymentJournal, executePaymentAttempt, requireFreshPaymentInvoice, invoiceListPath, invoiceDetailPath, verifiedInvoice, invoiceExport, invoicePath, quoteInvoicePath, invoiceCandidates, duePayload, invoiceBalance, invoiceActions, canRecordPayment, paymentPayload, pendingPayment, paymentStorageKey, paymentReceipt } from "../../client/src/lib/business-invoice-form.ts";
+import { verifyInvoiceCreation, readPaymentJournal, persistPaymentJournal, clearPaymentJournal, executePaymentAttempt, requireFreshPaymentInvoice, invoiceListPath, invoiceDetailPath, verifiedInvoice, invoiceExport, invoicePath, quoteInvoicePath, invoiceCandidates, duePayload, invoiceBalance, invoiceActions, canRecordPayment, paymentPayload, pendingPayment, paymentStorageKey, paymentReceipt } from "../../client/src/lib/business-invoice-form.ts";
 const co="10000000-0000-4000-8000-000000000001", id="10000000-0000-4000-8000-000000000002", q="10000000-0000-4000-8000-000000000003", job="10000000-0000-4000-8000-000000000004", customer="10000000-0000-4000-8000-000000000005";
 const invoice={id,companyId:co,quoteId:q,workOrderId:job,clientId:customer,status:"sent",currency:"AUD",subtotalCents:10000,taxCents:1000,totalCents:11000,paidCents:0,dueAt:null,issuedAt:null,paidAt:null};
 test("invoice routes reject arbitrary path segments",()=>{assert.equal(invoicePath(id,"payments"),"/api/desk/business/invoices/"+id+"/payments");assert.equal(quoteInvoicePath(q),"/api/desk/business/quotes/"+q+"/invoice");assert.throws(()=>invoicePath("../x","status"));});
@@ -160,4 +160,26 @@ test("mounted invoice workspace isolates actor caches and validates response sco
  assert.match(page,/if\(scopeLost\)return <p role="alert">/);
  assert.match(page,/if\(scope\)verifyScope\(scope\);\n\s*return data/);
  assert.ok(page.includes('queryKey:["business-job-completion-review",companyId,actorId]'));
+});
+
+test("invoice creation verifies selected immutable quote and fresh receipt, while existing replay retains original state",()=>{
+ const selected={id:q,companyId:co,clientId:customer,workOrderId:job,status:"approved",currency:"AUD",subtotalCents:10000,taxCents:1000,totalCents:11000};
+ const due="2027-01-01T00:00:00.000Z",draft={...invoice,status:"draft",dueAt:due};
+ assert.deepEqual(verifyInvoiceCreation({created:true,invoice:draft},co,selected,due),{created:true,invoice:draft});
+ assert.equal(verifyInvoiceCreation({created:true,invoice:{...draft,dueAt:"2027-01-01T11:00:00+11:00"}},co,selected,due).invoice.id,id);
+ assert.equal(verifyInvoiceCreation({created:false,invoice},co,selected,due).created,false);
+ for(const patch of [{id:"bad"},{companyId:job},{clientId:job},{workOrderId:q},{quoteId:job},{currency:"USD"},{taxCents:0,subtotalCents:11000},{status:"sent"},{dueAt:null},{issuedAt:due}]){
+  assert.throws(()=>verifyInvoiceCreation({created:true,invoice:{...draft,...patch}},co,selected,due));
+ }
+ assert.throws(()=>verifyInvoiceCreation({created:false,invoice:{...invoice,clientId:job}},co,selected,due));
+ assert.throws(()=>verifyInvoiceCreation({created:true,invoice:draft},co,{...selected,status:"draft"},due));
+ assert.throws(()=>verifyInvoiceCreation({created:"yes",invoice:draft},co,selected,due));
+});
+test("mounted invoice creation pins selected quote, prevents duplicate clicks and refreshes job finances",()=>{
+ const page=readFileSync(new URL("../../client/src/pages/BusinessInvoicesPage.tsx",import.meta.url),"utf8");
+ assert.ok(page.includes("verifyInvoiceCreation(result.data,companyId,op.quote,op.body.dueAt)"));
+ assert.ok(page.includes("if(creating.current)return;"));
+ assert.ok(page.includes("creating.current=true;create.mutate({quote,body})"));
+ assert.ok(page.includes("onSettled:()=>{creating.current=false;}"));
+ assert.ok(page.includes('queryKey:["business-job-financial",companyId,actorId]'));
 });
