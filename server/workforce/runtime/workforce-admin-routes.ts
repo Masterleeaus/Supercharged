@@ -24,6 +24,8 @@
  *
  * The pause state lives in one module-level holder (workforceControls) so it persists for the process.
  */
+import { MVP_TEAM_IDS } from '../capabilities/mvp-teams.ts';
+import { FUNCTIONAL_TEAMS } from '../capabilities/teams/index.ts';
 import { Router, type Request, type RequestHandler, type Response, type NextFunction } from 'express';
 import { getCompanyScope } from '../../middleware/company-scope.ts';
 import { apiRateLimiter } from '../../middleware/rateLimiter.ts';
@@ -70,6 +72,7 @@ export interface WorkforceAdminGuards {
   authenticate: RequestHandler;
   requireAdmin: RequestHandler;
   requireManager?: RequestHandler;
+  requireCoordinatorOwner?: RequestHandler;
   requireCompanyScope: RequestHandler;
 }
 
@@ -78,6 +81,7 @@ export const workforceControls: ControlHolder = { state: createControlState() };
 
 export const REVIEW_INBOX_PATH = '/api/workforce/review-inbox';
 export const AGENTS_PATH = '/api/workforce/agents';
+export const COORDINATORS_PATH = '/api/workforce/coordinators';
 export const AGENT_PATH = '/api/workforce/agents/:agentId';
 export const AGENT_PAUSE_PATH = '/api/workforce/agents/:agentId/pause';
 export const AGENT_RESUME_PATH = '/api/workforce/agents/:agentId/resume';
@@ -223,7 +227,7 @@ export function createWorkforceAdminRouter(deps: WorkforceAdminDeps, guards: Wor
 
   // Create an agent from a catalogue role. The company comes from the session; any companyId in the body is ignored.
   // The autonomy tier defaults to assist, the most restrictive tier, when it is omitted.
-  router.post(AGENTS_PATH, ...managerChain, async (req: Request, res: Response, next: NextFunction) => {
+  const createAgent: RequestHandler = async (req, res, next) => {
     if (!deps.roster) {
       unavailable(res, 'roster');
       return;
@@ -256,7 +260,29 @@ export function createWorkforceAdminRouter(deps: WorkforceAdminDeps, guards: Wor
     } catch (error) {
       next(error);
     }
-  });
+  };
+  router.post(AGENTS_PATH, ...managerChain, createAgent);
+
+  // Native company owners/admins may create only the fixed, least-privileged coordinators.
+  // General workforce administration retains its prior guards.
+  if (guards.requireCoordinatorOwner) {
+    router.post(COORDINATORS_PATH, guards.authenticate, guards.requireCoordinatorOwner,
+      guards.requireCompanyScope, setScopedCompany, apiRateLimiter, (req, res, next) => {
+        const body = objectBody(req);
+        const teamId = body?.teamId;
+        const team = body && Object.keys(body).length === 1 && MVP_TEAM_IDS.some(id => id === teamId)
+          ? FUNCTIONAL_TEAMS.find(candidate => candidate.id === teamId) : undefined;
+        if (!team) {
+          res.status(400).json({ error: 'invalid_coordinator_team' });
+          return;
+        }
+        req.body = {
+          agentId: team.coordinator, roleId: team.coordinator, teamId: team.id,
+          autonomy: 'assist', channels: ['chat'], permissions: [],
+        };
+        next();
+      }, createAgent);
+  }
 
   // Configure an agent. Only teamId, channels, permissions and autonomy may change, and autonomy stays at or below the role's tier.
   router.patch(AGENT_PATH, ...managerChain, async (req: Request, res: Response, next: NextFunction) => {

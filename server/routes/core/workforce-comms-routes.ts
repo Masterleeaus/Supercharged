@@ -80,7 +80,7 @@ export async function registerWorkforceCommsRoutes(app: Express, deps: { commsAu
     roster: adminRoster,
     getRuns: async (companyId: string) => agentRunsFromRecords(await adminRunStore.listRuns(companyId)),
     isRosterAgent: async (companyId: string, agentId: string) => (await adminRoster?.getAgent(companyId, agentId)) !== undefined,
-  }, { authenticate: authenticateToken as unknown as import('express').RequestHandler, requireAdmin: customerAccess(pool, true) as RequestHandler, requireManager: customerAccess(pool, true) as RequestHandler, requireCompanyScope: requireCompanyScope() }));
+  }, { authenticate: authenticateToken as unknown as import('express').RequestHandler, requireAdmin: requireRole("admin") as unknown as import('express').RequestHandler, requireManager: requireRole("admin", "manager") as unknown as import('express').RequestHandler, requireCoordinatorOwner: customerAccess(pool, true) as RequestHandler, requireCompanyScope: requireCompanyScope() }));
   app.use((await import("../../workforce/runtime/shadow-routes.ts")).createShadowRouterForProduction((await import("../../db")).pool as unknown as import("../../workforce/runtime/shadow-routes.ts").ShadowPool, { authenticate: authenticateToken as unknown as import('express').RequestHandler, requireCompanyScope: requireCompanyScope(), requireApprover: requireRole("admin", "manager") as unknown as import('express').RequestHandler }));
   // Internal MCP route (#383): read tools for the signed-in company's admins, mounted only when
   // VOLTAGENT_MCP_ENABLED is exactly "true". Not public: every call runs authenticate, admin role and company scope.

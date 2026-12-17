@@ -218,16 +218,33 @@ test('review inbox returns only the session company items', async () => {
   }
 });
 
-test('native owner membership permits coordinator creation while revoked or member access cannot write', async()=>{
- const { customerAccess }=await import('../../server/routes/core/customer-access.ts');
- let role='owner',writes=0;
- const native=customerAccess({async query(sql,values){assert.deepEqual(values,['u-admin-a',CO_A]);return {rows:role?[{role}]:[]};}},true);
- const srv=await start({roster:{async createAgent(input){writes++;assert.equal(input.companyId,CO_A);assert.equal(input.teamId,'sales');assert.deepEqual(input.permissions,[]);return {ok:true,agent:{...input,status:'active'}};}}},{...guards,requireAdmin:native,requireManager:native});
- const body={agentId:'sales-team-lead',roleId:'sales-team-lead',teamId:'sales',channels:['chat'],autonomy:'assist',permissions:[],companyId:CO_B};
- try{
-  assert.equal((await srv.call('POST','/api/workforce/agents',{...ADMIN_A,role:'user'},body)).status,201);
-  role='member';assert.equal((await srv.call('POST','/api/workforce/agents',ADMIN_A,body)).status,403);
-  role=null;assert.equal((await srv.call('POST','/api/workforce/agents',ADMIN_A,body)).status,403);
-  assert.equal(writes,1);
- }finally{await srv.close();}
+test("native owners can set up a fixed coordinator without gaining general workforce administration", async () => {
+  const { customerAccess } = await import("../../server/routes/core/customer-access.ts");
+  let role = "owner";
+  const writes = [];
+  const native = customerAccess({ async query(_sql, values) {
+    assert.deepEqual(values, ["u-admin-a", CO_A]);
+    return { rows: role ? [{ role }] : [] };
+  } }, true);
+  const roster = { async createAgent(input) {
+    writes.push(input);
+    return { ok: true, agent: { ...input, status: "active" } };
+  } };
+  const srv = await start({ roster }, { ...guards, requireCoordinatorOwner: native });
+  const nativeOnly = { ...ADMIN_A, role: "user" };
+  try {
+    assert.equal((await srv.call("POST", "/api/workforce/agents", nativeOnly, { agentId: "custom" })).status, 403);
+    assert.equal((await srv.call("GET", REVIEW_INBOX_PATH, nativeOnly)).status, 403);
+    assert.equal((await srv.call("POST", "/api/workforce/coordinators", nativeOnly, { teamId: "sales", autonomy: "full" })).status, 400);
+    assert.equal((await srv.call("POST", "/api/workforce/coordinators", nativeOnly, { teamId: "growth" })).status, 400);
+    assert.equal((await srv.call("POST", "/api/workforce/coordinators", nativeOnly, { teamId: "sales" })).status, 201);
+    const fixed = { companyId: CO_A, agentId: "sales-team-lead", roleId: "sales-team-lead", teamId: "sales", channels: ["chat"], permissions: [], autonomy: "assist" };
+    assert.deepEqual(writes, [fixed]);
+    role = "member";
+    assert.equal((await srv.call("POST", "/api/workforce/coordinators", ADMIN_A, { teamId: "sales" })).status, 403);
+    role = null;
+    assert.equal((await srv.call("POST", "/api/workforce/coordinators", ADMIN_A, { teamId: "sales" })).status, 403);
+    assert.equal(writes.length, 1);
+    assert.equal((await srv.call("POST", "/api/workforce/agents", ADMIN_A, { agentId: "custom", roleId: "custom" })).status, 201);
+  } finally { await srv.close(); }
 });

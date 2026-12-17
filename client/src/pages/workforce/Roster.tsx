@@ -84,7 +84,7 @@ function CoordinatorSetup({ items, companyId, actorId, queryKey }: { items: Rost
     if (pending.current || !currentScope(companyId, actorId) || coordinatorState(items, team) !== "missing") return;
     pending.current = true; setBusy(true); setError("");
     try {
-      await apiRequest("POST", "/api/workforce/agents", coordinatorCreateInput(team), { expectedCompanyId: companyId, expectedActorId: actorId });
+      await apiRequest("POST", "/api/workforce/coordinators", coordinatorCreateInput(team), { expectedCompanyId: companyId, expectedActorId: actorId });
       if (active.current && currentScope(companyId, actorId)) await client.invalidateQueries({ queryKey });
     } catch {
       if (active.current && currentScope(companyId, actorId)) {

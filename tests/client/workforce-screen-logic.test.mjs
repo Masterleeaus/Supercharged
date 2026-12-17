@@ -200,7 +200,7 @@ test('MVP coordinator setup is fixed, minimal and refuses duplicate or paused as
   assert.equal(MVP_COORDINATORS.length,3);
   for(const team of MVP_COORDINATORS){
     assert.equal(coordinatorState([],team),'missing');
-    assert.deepEqual(coordinatorCreateInput(team),{agentId:team.roleId,roleId:team.roleId,teamId:team.teamId,channels:['chat'],autonomy:'assist',permissions:[]});
+    assert.deepEqual(coordinatorCreateInput(team),{teamId:team.teamId});
     const active=item(team.roleId,{roleId:team.roleId,teamId:team.teamId});
     assert.equal(coordinatorState([active],team),'ready');
     assert.equal(coordinatorState([{...active,status:'paused'}],team),'attention');

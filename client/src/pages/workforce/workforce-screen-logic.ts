@@ -327,5 +327,5 @@ export function coordinatorState(items: readonly RosterItem[], team: MvpCoordina
   return 'missing';
 }
 export function coordinatorCreateInput(team: MvpCoordinator) {
-  return { agentId: team.roleId, roleId: team.roleId, teamId: team.teamId, channels: ['chat'], autonomy: 'assist', permissions: [] };
+  return { teamId: team.teamId };
 }
