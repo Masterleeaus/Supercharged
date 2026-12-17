@@ -15,7 +15,14 @@ import { invoiceListPath, invoicePageSize, invoiceDetailPath, verifiedInvoice, i
 type CompanyList = { activeCompanyId: string | null; companies: Array<{ id: string; role: string | null }> };
 type PaymentRetry = { payment: Payment | null; error: string | null };
 const labels: Record<InvoiceAction,string> = { issue:"Record issue",mark_overdue:"Mark overdue",void:"Void invoice" };
-async function read<T>(path:string):Promise<T>{return (await apiRequest("GET",path)).json() as Promise<T>;}
+type InvoiceScope={companyId:string;actorId:string};
+function verifyScope(scope:InvoiceScope){checkedWorkspaceAuthorization(AuthStorage.getAuthHeader(),scope.companyId,scope.actorId);}
+async function read<T>(path:string,scope?:InvoiceScope):Promise<T>{
+  if(scope)verifyScope(scope);
+  const data=await (await apiRequest("GET",path,undefined,scope?{expectedCompanyId:scope.companyId,expectedActorId:scope.actorId}:undefined)).json() as T;
+  if(scope)verifyScope(scope);
+  return data;
+}
 const message = (e:unknown) => e instanceof Error ? e.message : typeof e === "string" ? e : "Request failed.";
 const localTime = (s:string|null) => s ? new Date(s).toLocaleString() : "—";
 function ErrorNotice({error}:{error:unknown}){return error?<p role="alert" className="rounded border border-destructive p-3 text-sm text-destructive">{message(error)}</p>:null;}
@@ -42,6 +49,7 @@ function CustomerCareEvidence({ invoice:i, actorId, busy }: { invoice:Invoice; a
     queryKey:["customer-care-evidence",i.companyId,actorId,i.clientId,i.workOrderId,i.id,i.status,i.paidCents],
     enabled:false,retry:false,gcTime:0,
     queryFn:async()=>{
+      verifyScope({companyId:i.companyId,actorId});
       if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(i.workOrderId))throw new Error("Invalid job reference.");
       const url=customerPath(i.clientId)+"/jobs/"+encodeURIComponent(i.workOrderId)+"/care-assessment";
       const response=await apiRequest("GET",url,undefined,{expectedCompanyId:i.companyId,expectedActorId:actorId});
@@ -137,11 +145,13 @@ function InvoiceEditor({invoice:i,refresh,busy,actorId}:{invoice:Invoice;refresh
       return navigator.locks.request(paymentStorageKey(i.companyId,i.id),{mode:"exclusive",ifAvailable:true},async lock=>{
         if(!lock)throw new Error("This invoice is being reconciled in another tab. Refresh before retrying.");
         return executePaymentAttempt(i,actorId,op.expected,localStorage,sessionStorage,async()=>{
-          const fresh=await(await apiRequest("GET",invoiceDetailPath(i.id),undefined,{expectedCompanyId:i.companyId,expectedActorId:actorId})).json() as {data:Invoice};
+          const fresh=await read<{data:Invoice}>(invoiceDetailPath(i.id),{companyId:i.companyId,actorId});
           return paymentPayload(requireFreshPaymentInvoice(i,fresh.data),op.amount,op.method,crypto.randomUUID());
         },async p=>{
           try {
+            verifyScope({companyId:i.companyId,actorId});
             const response=await(await apiRequest("POST",invoicePath(i.id,"payments"),p,{expectedCompanyId:i.companyId,expectedActorId:actorId})).json() as {data:unknown};
+            verifyScope({companyId:i.companyId,actorId});
             return paymentReceipt(response.data,i,p);
           } catch(e) {
             if (!(e instanceof ApiError) || e.status!==409 || !e.data || typeof e.data!=="object" ||
@@ -162,7 +172,9 @@ function InvoiceEditor({invoice:i,refresh,busy,actorId}:{invoice:Invoice;refresh
   });
   const status=useMutation({
     mutationFn:async(action:InvoiceAction)=>{
+      verifyScope({companyId:i.companyId,actorId});
       const response=await(await apiRequest("PATCH",invoicePath(i.id,"status"),{action},{expectedCompanyId:i.companyId,expectedActorId:actorId})).json() as {data:Invoice};
+      verifyScope({companyId:i.companyId,actorId});
       const row=scopedRows([response.data],i.companyId)[0];
       if(row.id!==i.id)throw new Error("Invoice response changed.");
       invoiceBalance(row);
@@ -181,15 +193,16 @@ function InvoiceEditor({invoice:i,refresh,busy,actorId}:{invoice:Invoice;refresh
       payment.mutate({expected:retry.payment,amount,method});
     }catch(e){setError(message(e));}
   };
-  const customer=useQuery({queryKey:["invoice-customer",i.companyId,i.clientId],queryFn:async()=>{
-    const row=scopedRows([(await read<{data:CustomerDetail}>(customerPath(i.clientId))).data],i.companyId)[0];
+  const customer=useQuery({queryKey:["invoice-customer",i.companyId,actorId,i.clientId],queryFn:async()=>{
+    const row=scopedRows([(await read<{data:CustomerDetail}>(customerPath(i.clientId),{companyId:i.companyId,actorId})).data],i.companyId)[0];
     if(row.id!==i.clientId)throw new Error("Invoice customer changed.");
     return row;
   },retry:false,staleTime:0,refetchOnMount:"always"});
   const exportCopy=()=>{
     setError(null);
     try{
-      if(!customer.isSuccess||customer.isFetching||locked)throw new Error("Refresh invoice and customer first.");
+      verifyScope({companyId:i.companyId,actorId});
+      if(!customer.isSuccess||!customer.isFetchedAfterMount||customer.isFetching||locked)throw new Error("Refresh invoice and customer first.");
       const copy=invoiceExport(i,customer.data);
       const url=URL.createObjectURL(new Blob([copy],{type:"text/plain;charset=utf-8"}));
       const link=document.createElement("a");link.href=url;link.download="service-invoice-"+i.id+".txt";
@@ -228,6 +241,13 @@ function InvoiceEditor({invoice:i,refresh,busy,actorId}:{invoice:Invoice;refresh
 }
 function Workspace({companyId,actorId}:{companyId:string;actorId:string}){
   const client=useQueryClient();
+  const scope={companyId,actorId};
+  const [scopeLost,setScopeLost]=useState(false);
+  useEffect(()=>{
+    const check=()=>{try{verifyScope({companyId,actorId});}catch{setScopeLost(true);}};
+    check();window.addEventListener("storage",check);window.addEventListener("focus",check);
+    return()=>{window.removeEventListener("storage",check);window.removeEventListener("focus",check);};
+  },[companyId,actorId]);
   const [selected,setSelected]=useState<string|null>(null);
   const [offset,setOffset]=useState(0);
   const [reference,setReference]=useState("");
@@ -235,21 +255,29 @@ function Workspace({companyId,actorId}:{companyId:string;actorId:string}){
   const [due,setDue]=useState("");
   const [error,setError]=useState<string|null>(null);
   const [notice,setNotice]=useState<string|null>(null);
-  const queryOptions={retry:false,staleTime:0,refetchOnMount:"always" as const,refetchOnWindowFocus:true};
-  const invoices=useQuery({queryKey:["business-invoices",companyId,offset],queryFn:async()=>{
-    const rows=scopedRows((await read<{data:Invoice[]}>(invoiceListPath(offset))).data,companyId);
+  const queryOptions={retry:false,staleTime:0,refetchOnMount:"always" as const,refetchOnWindowFocus:true,enabled:!scopeLost};
+  const invoices=useQuery({queryKey:["business-invoices",companyId,actorId,offset],queryFn:async()=>{
+    const rows=scopedRows((await read<{data:Invoice[]}>(invoiceListPath(offset),scope)).data,companyId);
     rows.forEach(invoiceBalance);return rows;
   },...queryOptions});
-  const quotes=useQuery({queryKey:["business-quotes",companyId],queryFn:async()=>scopedRows((await read<{data:Quote[]}>(quotesPath)).data,companyId),...queryOptions});
-  const jobs=useQuery({queryKey:["business-jobs",companyId],queryFn:async()=>scopedRows((await read<{data:Job[]}>(jobsPath)).data,companyId),...queryOptions});
-  const detail=useQuery({queryKey:["business-invoice-detail",companyId,selected],enabled:selected!==null,queryFn:async()=>{
+  const quotes=useQuery({queryKey:["business-quotes",companyId,actorId,"invoice-candidates"],queryFn:async()=>scopedRows((await read<{data:Quote[]}>(quotesPath,scope)).data,companyId),...queryOptions});
+  const jobs=useQuery({queryKey:["business-jobs",companyId,actorId,"invoice-candidates"],queryFn:async()=>scopedRows((await read<{data:Job[]}>(jobsPath,scope)).data,companyId),...queryOptions});
+  const detail=useQuery({queryKey:["business-invoice-detail",companyId,actorId,selected],queryFn:async()=>{
     if(!selected)throw new Error("Select an invoice.");
-    return verifiedInvoice((await read<{data:Invoice}>(invoiceDetailPath(selected))).data,companyId,selected);
-  },...queryOptions});
-  const refresh=()=>Promise.all([client.invalidateQueries({queryKey:["business-invoices",companyId]}),client.invalidateQueries({queryKey:["business-invoice-detail",companyId]})]);
+    return verifiedInvoice((await read<{data:Invoice}>(invoiceDetailPath(selected),scope)).data,companyId,selected);
+  },...queryOptions,enabled:!scopeLost&&selected!==null});
+  const refresh=()=>Promise.all([
+    client.invalidateQueries({queryKey:["business-invoices",companyId]}),
+    client.invalidateQueries({queryKey:["business-invoice-detail",companyId]}),
+    client.invalidateQueries({queryKey:["customer-care-evidence",companyId,actorId]}),
+    client.invalidateQueries({queryKey:["business-job-completion-review",companyId,actorId]}),
+    client.invalidateQueries({queryKey:["overdue-task-settings",companyId,actorId]}),
+  ]);
   const create=useMutation({
     mutationFn:async(op:{id:string;body:ReturnType<typeof duePayload>})=>{
+      verifyScope(scope);
       const result=await(await apiRequest("POST",quoteInvoicePath(op.id),op.body,{expectedCompanyId:companyId,expectedActorId:actorId})).json() as {data:{created:boolean;invoice:Invoice}};
+      verifyScope(scope);
       const i=scopedRows([result.data.invoice],companyId)[0];
       if(i.quoteId!==op.id||typeof result.data.created!=="boolean")throw new Error("Invoice response changed.");
       invoiceBalance(i);return result.data;
@@ -258,16 +286,18 @@ function Workspace({companyId,actorId}:{companyId:string;actorId:string}){
     onError:async()=>{await refresh();},
     retry:false,
   });
-  const ready=quotes.isSuccess&&jobs.isSuccess;
+  const ready=quotes.isSuccess&&quotes.isFetchedAfterMount&&jobs.isSuccess&&jobs.isFetchedAfterMount&&invoices.isSuccess&&invoices.isFetchedAfterMount;
   const busy=create.isPending||invoices.isFetching;
   const candidates=ready?invoiceCandidates(quotes.data,jobs.data,invoices.data??[],companyId):[];
-  const chosen=detail.isSuccess?detail.data:undefined;
+  const chosen=detail.isSuccess&&detail.isFetchedAfterMount?detail.data:undefined;
   const submit=(e:FormEvent)=>{
     e.preventDefault();setError(null);setNotice(null);
-    try{if(busy||quotes.isFetching||jobs.isFetching||!candidates.some(q=>q.id===quoteId))throw new Error("Refresh and select a completed matching job.");
+    try{verifyScope(scope);if(scopeLost||busy||quotes.isFetching||jobs.isFetching||!candidates.some(q=>q.id===quoteId))throw new Error("Refresh and select a completed matching job.");
       create.mutate({id:quoteId,body:duePayload(due)});
     }catch(e){setError(message(e));}
   };
+  if(scopeLost)return <p role="alert">Your company or user session changed. Reload the invoice workspace.</p>;
+  try{verifyScope(scope);}catch{return <p role="alert">Your company or user session changed. Reload the invoice workspace.</p>;}
   return <div className="space-y-5"><header><h1 className="text-2xl font-semibold">Service invoices</h1><p className="text-muted-foreground">Create invoices from completed jobs and track money received. Separate from platform subscription billing.</p></header>
     <ErrorNotice error={invoices.error}/><ErrorNotice error={quotes.error}/><ErrorNotice error={jobs.error}/><ErrorNotice error={create.error}/><ErrorNotice error={error}/>
     {notice&&<p role="status">{notice}</p>}

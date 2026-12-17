@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { readPaymentJournal, persistPaymentJournal, clearPaymentJournal, executePaymentAttempt, requireFreshPaymentInvoice, invoiceListPath, invoiceDetailPath, verifiedInvoice, invoiceExport, invoicePath, quoteInvoicePath, invoiceCandidates, duePayload, invoiceBalance, invoiceActions, canRecordPayment, paymentPayload, pendingPayment, paymentStorageKey, paymentReceipt } from "../../client/src/lib/business-invoice-form.ts";
 const co="10000000-0000-4000-8000-000000000001", id="10000000-0000-4000-8000-000000000002", q="10000000-0000-4000-8000-000000000003", job="10000000-0000-4000-8000-000000000004", customer="10000000-0000-4000-8000-000000000005";
 const invoice={id,companyId:co,quoteId:q,workOrderId:job,clientId:customer,status:"sent",currency:"AUD",subtotalCents:10000,taxCents:1000,totalCents:11000,paidCents:0,dueAt:null,issuedAt:null,paidAt:null};
@@ -139,4 +140,24 @@ test("confirmed over-balance refusal clears only the attempted journal and requi
  const partial={...invoice,paidCents:6000,status:"partial"};
  const remainder=paymentPayload(partial,"50","cash","corrected");
  assert.notEqual(remainder.idempotencyKey,p.idempotencyKey);
+});
+
+test("silent journal deletion failure keeps confirmed receipt and warns instead of allowing a new payment",async()=>{
+ const durable=memoryStore(),legacy=memoryStore(),p=paymentPayload(invoice,"10","cash","stable-key");
+ durable.removeItem=()=>{};
+ const result=await executePaymentAttempt(invoice,actor,null,durable,legacy,async()=>p,async()=>q);
+ assert.equal(result.receiptId,q);
+ assert.match(result.warning,/Payment recorded/);
+ assert.deepEqual(readPaymentJournal(invoice,actor,durable,legacy),p);
+ await assert.rejects(executePaymentAttempt(invoice,actor,null,durable,legacy,async()=>p,async()=>q),/Another payment/);
+});
+
+test("mounted invoice workspace isolates actor caches and validates response scope before clearing a payment",()=>{
+ const page=readFileSync(new URL("../../client/src/pages/BusinessInvoicesPage.tsx",import.meta.url),"utf8");
+ for(const key of ["business-invoices","business-invoice-detail","business-quotes","business-jobs"])assert.ok(page.includes('queryKey:["'+key+'",companyId,actorId'));
+ assert.ok(page.includes('queryKey:["invoice-customer",i.companyId,actorId,i.clientId]'));
+ assert.match(page,/const response=await\(await apiRequest\("POST",invoicePath\(i.id,"payments"\),p,[^\n]+\n\s*verifyScope\(\{companyId:i.companyId,actorId\}\);\n\s*return paymentReceipt/);
+ assert.match(page,/if\(scopeLost\)return <p role="alert">/);
+ assert.match(page,/if\(scope\)verifyScope\(scope\);\n\s*return data/);
+ assert.ok(page.includes('queryKey:["business-job-completion-review",companyId,actorId]'));
 });
