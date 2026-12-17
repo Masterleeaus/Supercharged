@@ -50,3 +50,11 @@ export function saveCalendarDraft(storage:DraftStorage,companyId:string,actorId:
 export function clearCalendarDraft(storage:DraftStorage,companyId:string,actorId:string):void{
   try{storage.removeItem(key(companyId,actorId));}catch{/* unavailable storage does not prevent setup */}
 }
+
+// The first reviewed suggestion seeds only an empty draft. Later service choices
+// cannot overwrite calendar edits, even if the user returns to step one.
+export function seedCalendarDraft(storage:DraftStorage,companyId:string,actorId:string,suggestion:CalendarDraft,now=Date.now()):CalendarDraft|null{
+  const existing=loadCalendarDraft(storage,companyId,actorId,now);if(existing)return existing;
+  const checked=valid(suggestion);if(!checked)return null;
+  saveCalendarDraft(storage,companyId,actorId,checked,now);return checked;
+}
