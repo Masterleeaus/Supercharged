@@ -11,7 +11,7 @@ try{
  await db.connect();await ensureRestrictedRole(db);
  await db.query(`CREATE TABLE users(id varchar PRIMARY KEY,name text NOT NULL DEFAULT '',is_active boolean NOT NULL DEFAULT true,is_deleted boolean NOT NULL DEFAULT false);
  CREATE TABLE audit_logs(id varchar PRIMARY KEY DEFAULT gen_random_uuid()::text,user_id varchar REFERENCES users(id),company_id uuid,action text NOT NULL,resource_type text,resource_id varchar,metadata jsonb,severity text NOT NULL DEFAULT 'info',created_at timestamp NOT NULL DEFAULT now());`);
- for(const m of ['0010c_chatbot','0014_workforce_tool_tables','0017_user_company_memberships','0041_company_invitations','0044_clients_properties','0046_business_services','0047_quote_job_foundation','0048_service_invoices','0049_job_visits','0050_business_api_authority'])await db.query(readMigration(m));
+ for(const m of ['0010c_chatbot','0014_workforce_tool_tables','0017_user_company_memberships','0041_company_invitations','0044_clients_properties','0044a_audit_company_scope','0046_business_services','0047_quote_job_foundation','0048_service_invoices','0049_job_visits','0050_business_api_authority'])await db.query(readMigration(m));
  await db.query("INSERT INTO companies(id,name) VALUES($1,'Alpha'),($2,'Beta')",[A,B]);
  await db.query("INSERT INTO users(id) VALUES($1),($2),($3),('legacy')",[U,X,Y]);
  await db.query("INSERT INTO user_company_memberships(user_id,company_id,role) VALUES ($1,$4,'member'),($2,$4,'member'),($3,$5,'member'),('legacy',$4,'member')",[U,X,Y,A,B]);
@@ -46,9 +46,47 @@ try{
  await call('/my-visits?staffUserId='+X,u,400);await call('/my-visits?companyId='+B,u,400);
  await call('/my-visits?offset=1',u,400);await call('/my-visits',null,401);
  await call('/my-visits',token(U,B),403);await call('/services',u,403);await call('/jobs',u,403);
+ const ownJob=(await db.query("SELECT work_order_id FROM visits WHERE id=$1",[own])).rows[0].work_order_id;
+ const otherJob=(await db.query("SELECT work_order_id FROM visits WHERE id=$1",[other])).rows[0].work_order_id;
+ const foreignJob=(await db.query("SELECT work_order_id FROM visits WHERE id=$1",[foreign])).rows[0].work_order_id;
+ async function change(job,visit,auth,body,expected=200){
+  const res=await fetch(base+'/my-visits/'+job+'/'+visit+'/status',{method:'PATCH',headers:{authorization:'Bearer '+auth,'content-type':'application/json'},body:JSON.stringify(body)});
+  const result=await res.json();assert.equal(res.status,expected,JSON.stringify(result));assert.equal(res.headers.get('cache-control'),'no-store');return result.data;
+ }
+ await change(ownJob,own,u,{status:'arrived'},409);
+ await change(otherJob,other,u,{status:'arrived'},404);
+ await change(foreignJob,foreign,u,{status:'arrived'},404);
+ await change(ownJob,own,u,{status:'cancelled'},400);
+ await change(ownJob,own,u,{status:'arrived',assignedUserId:X},400);
+ await db.query("UPDATE work_orders SET status='scheduled' WHERE id=$1",[ownJob]);
+ // A failed audit insert must roll back the canonical visit transition.
+ await db.query(`CREATE FUNCTION fail_assigned_audit() RETURNS trigger LANGUAGE plpgsql AS $fixture$ BEGIN RAISE EXCEPTION 'test audit failure'; END; $fixture$; CREATE TRIGGER fail_assigned_audit BEFORE INSERT ON audit_logs FOR EACH ROW EXECUTE FUNCTION fail_assigned_audit();`);
+ await change(ownJob,own,u,{status:'arrived'},500);
+ assert.equal((await db.query("SELECT status FROM visits WHERE id=$1",[own])).rows[0].status,'scheduled');
+ await db.query('DROP TRIGGER fail_assigned_audit ON audit_logs; DROP FUNCTION fail_assigned_audit();');
+ // Reassignment immediately denies stale staff before any change.
+ await db.query("UPDATE visits SET assigned_user_id=$1 WHERE id=$2",[X,own]);
+ await change(ownJob,own,u,{status:'arrived'},404);
+ await db.query("UPDATE visits SET assigned_user_id=$1 WHERE id=$2",[U,own]);
+ const [arrived,replayed]=await Promise.all([change(ownJob,own,u,{status:'arrived'}),change(ownJob,own,u,{status:'arrived'})]);
+ assert.ok(arrived.arrivedAt);assert.equal(arrived.arrivedAt,replayed.arrivedAt);
+ await change(ownJob,own,u,{status:'in_progress'});
+ await change(ownJob,own,u,{status:'completed',completionNote:'Done'},409);
+ await db.query("UPDATE work_orders SET status='in_progress' WHERE id=$1",[ownJob]);
+ await change(ownJob,own,u,{status:'completed'},400);
+ const completed=await change(ownJob,own,u,{status:'completed',completionNote:'Done'});
+ assert.ok(completed.completedAt);
+ assert.equal((await change(ownJob,own,u,{status:'completed',completionNote:'Done'})).completedAt,completed.completedAt);
+ await change(ownJob,own,u,{status:'completed',completionNote:'Different'},409);
+ assert.equal((await db.query("SELECT tech_notes FROM visits WHERE id=$1",[own])).rows[0].tech_notes,'Done');
+ assert.equal((await db.query("SELECT status FROM work_orders WHERE id=$1",[ownJob])).rows[0].status,'in_progress');
  await db.query("UPDATE users SET is_active=false WHERE id=$1",[X]);await call('/my-visits',x,403);
+ await change(otherJob,other,x,{status:'arrived'},403);
  await db.query("DELETE FROM user_company_memberships WHERE user_id=$1 AND company_id=$2",[U,A]);await call('/my-visits',u,403);
- assert.equal((await db.query('SELECT count(*)::int AS n FROM audit_logs')).rows[0].n,0);
+ await change(ownJob,own,u,{status:'completed',completionNote:'Done'},403);
+ const receipts=(await db.query('SELECT company_id,user_id,resource_id,metadata FROM audit_logs ORDER BY metadata->>\'status\'')).rows;
+ assert.equal(receipts.length,3);assert.ok(receipts.every(r=>r.company_id===A&&r.user_id===U&&r.resource_id===own));
+ assert.deepEqual(receipts.map(r=>r.metadata.status),['arrived','completed','in_progress']);
  console.log('ASSIGNED_VISITS_ACCEPTANCE_OK');
 }finally{
  if(server)await new Promise(resolve=>server.close(resolve));
