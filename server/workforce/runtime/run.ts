@@ -190,7 +190,7 @@ export interface CreateRunInput {
   /** Internal site principal, never a human actor; stable run id for one logical request. */
   modelSiteRequest?: SiteModelIdentity;
   /** Internal, fixed, read-only site Team review. Never a client-selected run id. */
-  siteReviewRequest?: SiteModelIdentity & {review:SiteReviewId;agentId:string};
+  siteReviewRequest?: SiteModelIdentity & {review:SiteReviewId;agentId:string;leadId:string};
   /** Persisted coordinator identity for an explicitly requested team model draft. */
   modelRequestedAgent?: string;
   /** Server-owned scope for model requests containing authorized business aggregates. */
@@ -623,7 +623,7 @@ export function createRunEngine(options: RunEngineOptions): RunEngine {
       const reviewIdentity = input.siteReviewRequest;
       const siteRunId = siteIdentity ? siteModelRunId(company.companyId, siteIdentity) : reviewIdentity ? siteReviewRunId(company.companyId, reviewIdentity) : null;
       if (reviewIdentity) {
-        if (siteIdentity || !siteRunId || !isSiteReview(reviewIdentity.review) || !isNonEmptyString(reviewIdentity.agentId) ||
+        if (siteIdentity || !siteRunId || !isSiteReview(reviewIdentity.review) || !isNonEmptyString(reviewIdentity.agentId) || !isNonEmptyString(reviewIdentity.leadId) ||
             input.modelRequestedBy !== undefined || input.modelRequestedAgent !== undefined || input.modelBusinessContext === true) {
           return {ok:false,reason:'invalid_team',run:null};
         }
@@ -665,7 +665,7 @@ export function createRunEngine(options: RunEngineOptions): RunEngine {
         coordinator: stored.team.coordinator,
         ...(isNonEmptyString(input.modelRequestedBy) ? { modelRequestedBy: input.modelRequestedBy } : {}),
         ...(siteIdentity ? {modelSiteConnectionId:siteIdentity.connectionId,modelSiteRequestId:siteIdentity.requestId} : {}),
-        ...(reviewIdentity ? {siteReviewConnectionId:reviewIdentity.connectionId,siteReviewRequestId:reviewIdentity.requestId,siteReviewId:reviewIdentity.review,siteReviewAgentId:reviewIdentity.agentId} : {}),
+        ...(reviewIdentity ? {siteReviewConnectionId:reviewIdentity.connectionId,siteReviewRequestId:reviewIdentity.requestId,siteReviewId:reviewIdentity.review,siteReviewAgentId:reviewIdentity.agentId,siteReviewLeadId:reviewIdentity.leadId} : {}),
         ...(isNonEmptyString(input.modelRequestedAgent) ? { modelRequestedAgent: input.modelRequestedAgent } : {}),
         ...(input.modelBusinessContext === true ? { modelBusinessContext: true } : {}),
         budget: { maxTokens: budget.maxTokens, maxToolCalls: budget.maxToolCalls },
