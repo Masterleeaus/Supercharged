@@ -5,6 +5,7 @@
  * by (companyId, connectionId, requestId); status must resolve that same site binding.
  */
 import type {Usage} from './contract.ts';
+import { isSiteReview, type SiteReviewSummary } from './site-team-review.ts';
 export const FRONT_DESK_TEAM_ROLES = ['front-desk-enquiry-reception','front-desk-booking-coordinator','front-desk-callback-follow-up','front-desk-quote-intake','front-desk-supervisor'] as const;
 type Role = typeof FRONT_DESK_TEAM_ROLES[number];
 export type PaidCommand =
@@ -15,7 +16,7 @@ export type PaidCommand =
 export type SitePrincipal = Readonly<{kind:'front_desk_site'; companyId:string; connectionId:string; siteId:string}>;
 export type PaidResult =
  | {kind:'draft'; text:string; runId:string; usage:Usage}
- | {kind:'run'; runId:string; state:'queued'|'running'|'awaiting_approval'|'completed'|'failed'|'cancelled'; usage:Usage};
+ | {kind:'run'; runId:string; state:'queued'|'running'|'awaiting_approval'|'completed'|'failed'|'cancelled'; usage:Usage; summary?:SiteReviewSummary};
 export type PaidDispatch = (input: Readonly<{principal:SitePrincipal; command:PaidCommand; authorize:()=>Promise<boolean>}>) => Promise<PaidResult|null>;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const id = (x:unknown): x is string => typeof x === 'string' && UUID.test(x);
@@ -46,6 +47,11 @@ export function validatePaidResult(command:PaidCommand,result:PaidResult|null):P
  if(command.kind!=='assistant.draft' && result.kind==='run' &&
   ['queued','running','awaiting_approval','completed','failed','cancelled'].includes(result.state) &&
   (command.kind!=='team.status' || result.runId===command.runId))
-  return {kind:'run',runId:result.runId,state:result.state,usage};
+  {
+   const summary=result.summary;
+   if(summary!==undefined && (result.state!=='completed' || !summary || !isSiteReview(summary.review) ||
+     !count(summary.count) || summary.count>20 || typeof summary.truncated!=='boolean'))return null;
+   return {kind:'run',runId:result.runId,state:result.state,usage,...(summary?{summary:{review:summary.review,count:summary.count,truncated:summary.truncated}}:{})};
+  }
  return null;
 }
