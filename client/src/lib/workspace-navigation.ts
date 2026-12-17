@@ -1,7 +1,7 @@
 // Presentation registry for mounted native workspace features.
 // The API and each page retain their existing authorization checks.
 export type WorkspaceRole = "owner" | "admin" | "member" | null;
-type IconKey = "home" | "customers" | "calendar" | "quote" | "job" | "invoice" | "service" | "team" | "automation" | "offline";
+type IconKey = "home" | "customers" | "calendar" | "quote" | "job" | "invoice" | "service" | "team" | "automation" | "intelligence" | "offline";
 type Access = "all" | "membership" | "manager";
 type Feature = { id: string; href: string; labelKey: string; label: string; icon: IconKey; access: Access; shortcut?: boolean; offline?: boolean };
 export const WORKSPACE_FEATURES: readonly Feature[] = [
@@ -14,6 +14,7 @@ export const WORKSPACE_FEATURES: readonly Feature[] = [
   { id: "services", href: "/app/services", labelKey: "nav.businessServices", label: "Services", icon: "service", access: "manager", shortcut: true },
   { id: "my-visits", href: "/app/my-visits", labelKey: "nav.myVisits", label: "My visits", icon: "calendar", access: "membership", shortcut: true },
   { id: "offline-visits", href: "/app/offline-visits", labelKey: "nav.offlineVisits", label: "Offline field operations", icon: "offline", access: "membership", offline: true },
+  { id: "intelligence", href: "/app/intelligence", labelKey: "nav.intelligence", label: "Intelligence", icon: "intelligence", access: "membership", shortcut: true },
   { id: "smart-tasks", href: "/app/settings?tab=smart-tasks", labelKey: "nav.smartTasks", label: "Smart Tasks", icon: "automation", access: "manager", shortcut: true },
   { id: "team", href: "/app/settings?tab=team", labelKey: "team.tab", label: "Team", icon: "team", access: "manager", shortcut: true },
   { id: "workforce", href: "/app/workforce/roster", labelKey: "nav.workforceRoster", label: "AI Workforce", icon: "team", access: "manager" },
