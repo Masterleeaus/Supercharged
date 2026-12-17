@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from "react";
-import { linkedRecord } from "@/lib/business-record-links";
+import { linkedRecord, linkedInvoiceQuote } from "@/lib/business-record-links";
 import { BusinessRecordLink } from "@/components/business/BusinessRecordLink";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { ApiError, apiRequest } from "@/lib/queryClient";
@@ -254,7 +254,7 @@ function Workspace({companyId,actorId}:{companyId:string;actorId:string}){
   const [selected,setSelected]=useState<string|null>(()=>linkedRecord(window.location.search,companyId));
   const [offset,setOffset]=useState(0);
   const [reference,setReference]=useState("");
-  const [quoteId,setQuoteId]=useState("");
+  const [quoteId,setQuoteId]=useState(()=>linkedInvoiceQuote(window.location.search,companyId));
   const [due,setDue]=useState("");
   const [error,setError]=useState<string|null>(null);
   const [notice,setNotice]=useState<string|null>(null);
