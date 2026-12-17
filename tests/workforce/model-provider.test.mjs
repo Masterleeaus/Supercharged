@@ -71,3 +71,19 @@ test('reservation keys distinguish turns and companies but deny duplicate attemp
  assert.equal((await s.provider.complete({...input,companyId:B})).ok,true);
  assert.equal(seen.size,3);assert.equal(s.events.filter(e=>e[0]==='fetch').length,3);
 });
+
+test('post-reservation authorization refusal never dispatches, including on retry, and settles conservatively',async()=>{
+ const s=setup();let checks=0;
+ const p=createOpenAIModelProvider(env,{...s.deps,beforeDispatch:async(co,run,call)=>{
+  checks++;assert.equal(co,A);assert.equal(run,input.runId);assert.equal(call,CALL);
+  assert.equal(s.events.at(-1)[0],'reserve');return false;
+ }});
+ assert.deepEqual(await p.complete(input),{ok:false,reason:'unavailable'});
+ assert.equal(checks,1);assert.equal(s.events.some(e=>e[0]==='fetch'),false);
+ assert.deepEqual(s.events.at(-1)[1],{outcome:'unavailable',usage:null});
+ const retry=setup({fetcher:async()=>new Response(null,{status:429})});let allowed=0;
+ const rp=createOpenAIModelProvider(env,{...retry.deps,beforeDispatch:async()=>++allowed===1});
+ assert.deepEqual(await rp.complete(input),{ok:false,reason:'unavailable'});
+ assert.equal(retry.events.filter(e=>e[0]==='fetch').length,1);
+ assert.deepEqual(retry.events.filter(e=>e[0]==='settle').map(e=>e[1].outcome),['rate_limited','unavailable']);
+});
