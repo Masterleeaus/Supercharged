@@ -39,7 +39,7 @@ export interface PgRoster {
   getAgent(companyId: string, agentId: string): Promise<RosterAgent | undefined>;
   createAgent(input: CreateAgentInput): Promise<RosterResult>;
   configureAgent(companyId: string, agentId: string, patch: AgentPatch): Promise<RosterResult>;
-  setAgentStatus(companyId: string, agentId: string, status: AgentStatus): Promise<RosterResult>;
+  setAgentStatus(companyId: string, agentId: string, status: AgentStatus, expectedStatus?: AgentStatus): Promise<RosterResult>;
   /** Guarded retirement: refuses while a task is running or when the running check fails. Same rules as roster.ts retireAgent. */
   retireAgent(companyId: string, agentId: string, options: RetireOptions): Promise<RosterResult>;
   listAgents(companyId: string): Promise<RosterAgent[]>;
@@ -71,6 +71,10 @@ RETURNING ${AGENT_COLUMNS}`;
 // $1 company, $2 id, $3 status, $4 updated_at.
 const UPDATE_STATUS = `UPDATE workforce_agents SET status = $3, updated_at = $4
 WHERE company_id = $1 AND id = $2 AND status <> 'retired'
+RETURNING ${AGENT_COLUMNS}`;
+
+const COMPARE_UPDATE_STATUS = `UPDATE workforce_agents SET status = $3, updated_at = $4
+WHERE company_id = $1 AND id = $2 AND status <> 'retired' AND status = $5
 RETURNING ${AGENT_COLUMNS}`;
 
 // $1 company, $2 id, $3 updated_at. Only moves an agent that is not already retired, so a retirement cannot repeat.
@@ -191,7 +195,7 @@ export function createPgRoster(options: PgRosterOptions): PgRoster {
       return missingOrRetired(await selectAgent(companyId, agentId));
     },
 
-    async setAgentStatus(companyId: string, agentId: string, status: AgentStatus): Promise<RosterResult> {
+    async setAgentStatus(companyId: string, agentId: string, status: AgentStatus, expectedStatus?: AgentStatus): Promise<RosterResult> {
       if (!(AGENT_STATUSES as readonly unknown[]).includes(status)) {
         return fail("invalid_status", `status must be one of ${AGENT_STATUSES.join(", ")}`);
       }
@@ -199,10 +203,15 @@ export function createPgRoster(options: PgRosterOptions): PgRoster {
       if (!row) return fail("agent_not_found", "no such agent in this company");
       if (row.status === "retired") return fail("agent_retired", "retired is terminal");
 
-      const result = await db.query(UPDATE_STATUS, [companyId, agentId, status, clock()]);
+      if (expectedStatus !== undefined && row.status !== expectedStatus) return fail("invalid_transition", "agent status changed");
+      const result = expectedStatus === undefined
+        ? await db.query(UPDATE_STATUS, [companyId, agentId, status, clock()])
+        : await db.query(COMPARE_UPDATE_STATUS, [companyId, agentId, status, clock(), expectedStatus]);
       const updated = firstRow(result);
       if (updated) return { ok: true, agent: toAgent(updated, companyId) };
-      return missingOrRetired(await selectAgent(companyId, agentId));
+      const current = await selectAgent(companyId, agentId);
+      if (expectedStatus !== undefined && current && current.status !== "retired") return fail("invalid_transition", "agent status changed");
+      return missingOrRetired(current);
     },
 
     async retireAgent(companyId: string, agentId: string, options: RetireOptions): Promise<RosterResult> {

@@ -19,10 +19,8 @@
  * Refusals return the reason from the controls or roster module. A dependency that was not configured
  * returns 503 instead of crashing.
  *
- * Retirement is written to controls.ts first, so work is refused at once, and then to the roster. A retired
- * agent cannot be resumed, configured or retired again.
- *
- * The pause state lives in one module-level holder (workforceControls) so it persists for the process.
+ * Production pause/resume and retirement persist in the existing roster, then update the process-local
+ * controls. A retired agent cannot be resumed, configured or retired again.
  */
 import { MVP_TEAM_IDS } from '../capabilities/mvp-teams.ts';
 import { FUNCTIONAL_TEAMS } from '../capabilities/teams/index.ts';
@@ -35,6 +33,7 @@ import {
   pauseAgent,
   resumeAgent,
   retireAgent,
+  reconcileRosterControl,
   type ControlActor,
   type ControlState,
 } from './controls.ts';
@@ -178,6 +177,9 @@ export function createWorkforceAdminRouter(deps: WorkforceAdminDeps, guards: Wor
     }
   });
 
+  // Serialize transitions for one scoped agent in this process; the roster compare-and-set
+  // separately rejects stale writes from other instances.
+  const pendingTransitions = new Set<string>();
   const transition = (action: 'pause' | 'resume'): RequestHandler => async (req, res, next) => {
     if (!deps.controls) {
       unavailable(res, 'controls');
@@ -194,23 +196,73 @@ export function createWorkforceAdminRouter(deps: WorkforceAdminDeps, guards: Wor
     }
     const companyId = scopedCompanyId(res);
     const agentId = req.params.agentId as string;
+    const key = JSON.stringify([companyId, agentId]);
+    if (pendingTransitions.has(key)) {
+      res.status(409).json({ error: 'invalid_transition' });
+      return;
+    }
+    pendingTransitions.add(key);
     try {
       // Only an agent on the caller's roster can be paused or resumed. Anything else is reported as not found.
       if ((await deps.isRosterAgent(companyId, agentId)) !== true) {
         res.status(404).json({ error: 'agent_not_found' });
         return;
       }
-      // Defence in depth: a resume never reopens an agent the roster records as retired.
-      if (action === 'resume' && deps.roster) {
+      const transitionControl = action === 'pause' ? pauseAgent : resumeAgent;
+      if (deps.roster) {
         const agent = await deps.roster.getAgent(companyId, agentId);
-        if (agent?.status === 'retired') {
+        if (!agent || agent.companyId !== companyId || agent.agentId !== agentId) {
+          res.status(404).json({ error: 'agent_not_found' });
+          return;
+        }
+        // A fresh durable status controls ordinary transitions. Independent local
+        // restrictions are not cleared by reconciliation or a database resume.
+        const staged = reconcileRosterControl(deps.controls.state, companyId, agent);
+        const local = staged.agents.get(companyId)?.get(agentId);
+        const expected = action === 'pause' ? 'active' : 'paused';
+        if (agent.status === 'retired' || local?.status === 'retired') {
           res.status(409).json({ error: 'agent_retired' });
           return;
         }
+        if (agent.status !== expected || local?.status === 'disabled' ||
+            (local?.status === 'paused' && !local.rosterBacked && local.changed.by !== 'roster:seed')) {
+          res.status(409).json({ error: 'invalid_transition' });
+          return;
+        }
+        const result = transitionControl(staged, companyId, agentId, actor);
+        if (result.ok === false) {
+          res.status(409).json({ error: result.reason });
+          return;
+        }
+        const status = action === 'pause' ? 'paused' : 'active';
+        const saved = await deps.roster.setAgentStatus(companyId, agentId, status, agent.status);
+        if (saved.ok === false) {
+          res.status(rosterRefusalStatus(saved.reason)).json({ error: saved.reason });
+          return;
+        }
+        if (saved.agent.companyId !== companyId || saved.agent.agentId !== agentId || saved.agent.status !== status) {
+          res.status(503).json({ error: 'agent_status_unconfirmed' });
+          return;
+        }
+        // Reapply against the live holder, not the pre-await snapshot: another company's
+        // updates and a concurrent retirement must not be overwritten.
+        const live = reconcileRosterControl(deps.controls.state, companyId, agent);
+        const latest = live.agents.get(companyId)?.get(agentId);
+        if (latest?.status === 'disabled' || (latest?.status === 'paused' && !latest.rosterBacked && latest.changed.by !== 'roster:seed')) {
+          res.status(409).json({ error: 'invalid_transition' });
+          return;
+        }
+        const current = transitionControl(live, companyId, agentId, actor, { rosterBacked: true });
+        if (current.ok === false) {
+          res.status(409).json({ error: current.reason });
+          return;
+        }
+        deps.controls.state = current.state;
+        res.json({ agentId: current.entry.agentId, status: current.entry.status, changed: current.entry.changed });
+        return;
       }
-      const result = action === 'pause'
-        ? pauseAgent(deps.controls.state, companyId, agentId, actor)
-        : resumeAgent(deps.controls.state, companyId, agentId, actor);
+      // Explicitly injected memory-only controls are retained for offline fixtures.
+      const result = transitionControl(deps.controls.state, companyId, agentId, actor);
       if (result.ok === false) {
         res.status(409).json({ error: result.reason });
         return;
@@ -219,6 +271,8 @@ export function createWorkforceAdminRouter(deps: WorkforceAdminDeps, guards: Wor
       res.json({ agentId: result.entry.agentId, status: result.entry.status, changed: result.entry.changed });
     } catch (error) {
       next(error);
+    } finally {
+      pendingTransitions.delete(key);
     }
   };
 

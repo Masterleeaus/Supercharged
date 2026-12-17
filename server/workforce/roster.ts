@@ -29,7 +29,8 @@ export type RosterReason =
   | "agent_running"
   | "run_check_unavailable"
   | "immutable_field"
-  | "invalid_status";
+  | "invalid_status"
+  | "invalid_transition";
 
 export interface RosterAgent {
   readonly companyId: string;
@@ -192,6 +193,7 @@ export function setAgentStatus(
   companyId: string,
   agentId: string,
   status: AgentStatus,
+  expectedStatus?: AgentStatus,
 ): RosterResult {
   if (!(AGENT_STATUSES as readonly unknown[]).includes(status)) {
     return fail("invalid_status", `status must be one of ${AGENT_STATUSES.join(", ")}`);
@@ -199,6 +201,7 @@ export function setAgentStatus(
   const record = findRecord(roster, companyId, agentId);
   if (!record) return fail("agent_not_found", "no such agent in this company");
   if (record.status === "retired") return fail("agent_retired", "retired is terminal");
+  if (expectedStatus !== undefined && record.status !== expectedStatus) return fail("invalid_transition", "agent status changed");
   record.status = status;
   return { ok: true, agent: snapshot(record) };
 }
@@ -281,7 +284,7 @@ export interface AgentRosterPort {
   getAgent(companyId: string, agentId: string): RosterAgent | undefined | Promise<RosterAgent | undefined>;
   createAgent(input: CreateAgentInput): RosterResult | Promise<RosterResult>;
   configureAgent(companyId: string, agentId: string, patch: AgentPatch): RosterResult | Promise<RosterResult>;
-  setAgentStatus(companyId: string, agentId: string, status: AgentStatus): RosterResult | Promise<RosterResult>;
+  setAgentStatus(companyId: string, agentId: string, status: AgentStatus, expectedStatus?: AgentStatus): RosterResult | Promise<RosterResult>;
   /** Optional so a port without the guarded retirement fails closed (the admin router answers 503). */
   retireAgent?(companyId: string, agentId: string, options: RetireOptions): RosterResult | Promise<RosterResult>;
   listAgents(companyId: string): RosterAgent[] | Promise<RosterAgent[]>;
@@ -293,7 +296,7 @@ export function createRosterPort(roster: Roster): AgentRosterPort {
     getAgent: (companyId, agentId) => getAgent(roster, companyId, agentId),
     createAgent: (input) => createAgent(roster, input),
     configureAgent: (companyId, agentId, patch) => configureAgent(roster, companyId, agentId, patch),
-    setAgentStatus: (companyId, agentId, status) => setAgentStatus(roster, companyId, agentId, status),
+    setAgentStatus: (companyId, agentId, status, expectedStatus) => setAgentStatus(roster, companyId, agentId, status, expectedStatus),
     retireAgent: (companyId, agentId, options) => retireAgent(roster, companyId, agentId, options),
     listAgents: (companyId) => listAgents(roster, companyId),
   };
