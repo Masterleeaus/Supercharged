@@ -16,6 +16,7 @@
  */
 import {randomUUID} from 'node:crypto';
 import {summarizeMonthlyInsight} from './monthly-insight.ts';
+import {parsePaidCommand, validatePaidResult, type PaidCommand, type PaidDispatch, type SitePrincipal} from './paid-command.ts';
 import {
  AI_CONTRACT, AI_CONTRACTS, CONSENT_VERSIONS, CODE_PATTERN, ENTITLEMENTS_CONTRACT, FEATURE_SCOPES, MAX_AI_REQUEST_BYTES, MAX_PAIRING_REQUEST_BYTES,
  NONCE_PATTERN, PAIRING_CODE_TTL_MS, PAIRING_CONTRACT, SIGNATURE_WINDOW_S, SITE_PATTERN, NO_USAGE,
@@ -78,7 +79,7 @@ const json = (status: number, value: unknown): HttpAnswer => ({
 const MAX_TEXT = 2000;
 const LANG = /^[a-z]{2,3}(?:[-_][A-Za-z0-9]{2,8})?$/;
 
-export function createFrontDeskService({store, plans = null, crypto, model, meter, featureEndpoint, clock = Date.now, allowRequest = () => true}: {
+export function createFrontDeskService({store, plans = null, crypto, model, meter, featureEndpoint, clock = Date.now, allowRequest = () => true, paidAccess, paidGrant, paidDispatch}: {
  store: FrontDeskStore;
  /** Plan levels for tzfd-entitlements/1. Null: the plan check answers 503 and the site keeps its cached level. */
  plans?: FrontDeskPlanStore | null;
@@ -91,6 +92,12 @@ export function createFrontDeskService({store, plans = null, crypto, model, mete
  clock?: () => number;
  /** Per-site request budget. False answers allowance_exhausted. */
  allowRequest?: (siteId: string) => boolean;
+ /** Current native subscription authority, independent of the legacy product-level projection. */
+ paidAccess?: (companyId: string) => Promise<boolean>;
+ /** Persisted, explicit site grant for this operation; never infer it from a human role or request body. */
+ paidGrant?: (principal: SitePrincipal, command: PaidCommand) => Promise<boolean>;
+ /** Trusted shared-workforce adapter; absent until real site-scoped execution is mounted. */
+ paidDispatch?: PaidDispatch;
 }) {
  const nowSeconds = () => Math.floor(clock() / 1000);
  // A valid signature authenticates the original connection, not a replacement
@@ -273,7 +280,7 @@ export function createFrontDeskService({store, plans = null, crypto, model, mete
    if (!allowRequest(site)) return answer('allowance_exhausted', {reason: 'rate_limited'});
    // A paid caller's claimed company or cached plan is never authoritative. Check the
    // live stored plan for the authenticated site, independently of the WordPress UI.
-   // No paid executor is mounted yet: even an entitled caller fails closed.
+   // Site admission is distinct from human actor authorization; neither a cached plan nor a signed scope alone grants execution.
    if (feature === 'assistant.turn' || feature === 'agent.run') {
     let level: string | null;
     try { level = plans ? await plans.planLevel(bound.companyId) : null; }
@@ -284,7 +291,34 @@ export function createFrontDeskService({store, plans = null, crypto, model, mete
     if (level !== 'agent_team' && !(feature === 'assistant.turn' && level === 'assistant')) {
      return answer('service_error', {reason: 'plan_required'});
     }
-    return answer('service_error', {reason: 'feature_unavailable'});
+    if (paidAccess) {
+     try { if ((await paidAccess(bound.companyId)) !== true) return answer('service_error', {reason: 'plan_required'}); }
+     catch { return answer('service_error', {reason: 'plan_unavailable'}); }
+     const invalidAfterSubscription = await liveBinding(site, bound);
+     if (invalidAfterSubscription) return invalidAfterSubscription;
+    }
+    if (!paidDispatch || !paidAccess || !paidGrant) return answer('service_error', {reason: 'feature_unavailable'});
+    const command = parsePaidCommand(feature, payload);
+    if (!command) return answer('service_error', {reason: 'invalid_payload'});
+    const principal: SitePrincipal = Object.freeze({kind:'front_desk_site', companyId:bound.companyId, connectionId:bound.id, siteId:site});
+    const authorize = async (): Promise<boolean> => {
+     try {
+      if (await liveBinding(site, bound)) return false;
+      const current = await plans.planLevel(bound.companyId);
+      if (current !== 'agent_team' && !(feature === 'assistant.turn' && current === 'assistant')) return false;
+      if ((await paidAccess(bound.companyId)) !== true || (await paidGrant(principal, command)) !== true) return false;
+      return !(await liveBinding(site, bound));
+     } catch { return false; }
+    };
+    if (!(await authorize())) return answer('service_error', {reason: 'permission_denied'});
+    try {
+     const result = validatePaidResult(command, await paidDispatch({principal, command, authorize}));
+     if (!(await authorize())) return answer('service_error', {reason: 'permission_denied'});
+     if (!result) return answer('service_error', {reason: 'service_unavailable'});
+     return result.kind === 'draft'
+      ? answer('ok', {kind:'draft', text:result.text, run_id:result.runId}, result.usage)
+      : answer('ok', {kind:'run', run_id:result.runId, state:result.state}, result.usage);
+    } catch { return answer('service_error', {reason: 'service_unavailable'}); }
    }
    // Bounded aggregate reports are deterministic, even without a model or spend meter.
    if (feature === 'insight.monthly') {
