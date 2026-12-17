@@ -176,3 +176,91 @@ test('mounted Assistant uses real persisted runs, native paid entitlement and te
   await pool.end();await db.end();await scratch.drop();
  }
 });
+
+test('signed Front Desk Assistant uses shared persisted run and priced ledger; duplicate, revoked and Team requests fail closed',{skip:!enabled},async()=>{
+ const scratch=await createScratchDatabase();
+ const db=new pg.Client({connectionString:scratch.url}),pool=new pg.Pool({connectionString:scratch.url,max:5});
+ const {randomBytes,randomUUID}=await import('node:crypto');
+ const {composeWorkforceRuntime,setActiveWorkforceRuntime,resetCompanySweepsForTests}=await import('../../server/workforce/runtime/compose.ts');
+ const {createPgRunStore}=await import('../../server/workforce/runtime/pg-store.ts');
+ const {buildModelDraft}=await import('../../server/workforce/runtime/model-draft-config.ts');
+ const {createFrontDeskService}=await import('../../server/infrastructure/front-desk/service.ts');
+ const {createPostgresFrontDeskStore,createPostgresFrontDeskPlanStore}=await import('../../server/infrastructure/front-desk/store-pg.ts');
+ const {dispatchPaidFrontDesk}=await import('../../server/infrastructure/front-desk/paid-dispatch.ts');
+ const {AI_CONTRACT,PAIRING_CONTRACT,CONSENT_VERSION,sign}=await import('../../server/infrastructure/front-desk/contract.ts');
+ const {siteModelRunId}=await import('../../server/workforce/runtime/site-model-identity.ts');
+ try{
+  await db.connect();await ensureRestrictedRole(db);
+  await db.query('CREATE TABLE public.companies(id uuid PRIMARY KEY); GRANT USAGE ON SCHEMA public TO desk_app;');
+  await db.query('INSERT INTO companies VALUES($1),($2)',[A,B]);
+  const parity=readMigration('0055_fresh_install_schema_parity');
+  const start=parity.indexOf('CREATE TABLE IF NOT EXISTS public.workforce_runs (');
+  const end=parity.indexOf('-- 3. Conversation store columns',start);
+  assert.ok(start>=0&&end>start);await db.query(parity.slice(start,end));
+  await db.query(readMigration('0057_workforce_model_budget'));
+  await db.query(readMigration('0030_tzfd_site_connections'));
+  await db.query(readMigration('0038_tzfd_company_plans'));
+  const inTenant=(co,fn)=>withTenant(pool,co,fn,{appRole:'desk_app'});
+  const connections=createPostgresFrontDeskStore({pool,inTenant});
+  const plans=createPostgresFrontDeskPlanStore({pool});
+  await plans.setPlanLevel(A,'agent_team','platform-admin');
+  let calls=0,grant=true,revokeDuringCall=false,paid=true;
+  const entitlement={hasPaidPlan:async co=>co===A&&paid};
+  const built=buildModelDraft({
+   WORKFORCE_MODEL_ENABLED:'true',WORKFORCE_OPENAI_MODEL:'approved',WORKFORCE_OPENAI_API_KEY:'synthetic-key',
+   WORKFORCE_MODEL_INPUT_MICROS_PER_MILLION:'1000000',WORKFORCE_MODEL_OUTPUT_MICROS_PER_MILLION:'1000000',
+   WORKFORCE_MODEL_MAX_RUN_TOKENS:'1500',WORKFORCE_MODEL_MAX_RUN_MICROS:'1500',
+   WORKFORCE_MODEL_MAX_COMPANY_DAY_TOKENS:'10000',WORKFORCE_MODEL_MAX_COMPANY_DAY_MICROS:'10000'
+  },{pool,entitlement,authorizeActor:async()=>{throw Error('site must not impersonate human');},
+   redact:(_co,text)=>text.replaceAll('secret','[redacted]'),
+   async fetch(url,options){
+    calls++;assert.equal(url,'https://api.openai.com/v1/chat/completions');
+    const body=JSON.parse(options.body);assert.equal(body.store,false);
+    assert.match(body.messages[0].content,/reactive Front Desk business assistant/);
+    assert.equal(body.messages[1].content,'Draft a [redacted] note');
+    const pending=(await db.query('SELECT company_id,run_id,call_id FROM workforce_model_budget WHERE outcome IS NULL')).rows;
+    assert.equal(pending.length,1);assert.equal(pending[0].company_id,A);assert.equal(pending[0].run_id,pending[0].call_id);
+    if(revokeDuringCall)grant=false;
+    return Response.json({usage:{prompt_tokens:10,completion_tokens:4,total_tokens:14},choices:[{finish_reason:'stop',message:{content:'Prepared note'}}]});
+   }});
+  assert.equal(built.ok,true);const store=createPgRunStore(pool);
+  const deps={store,catalogue:new Map(),approvalService:{async gateAction(){throw Error('unexpected approval');},async getApproval(){return null;},async markExecuted(){return null;}},
+   readStore:{async listBookings(){return [];},async getBooking(){return null;},async listInvoices(){return [];},async getInvoice(){return null;},async listPayments(){return [];}},
+   redact:value=>value,modelDraft:built.draft};
+  resetCompanySweepsForTests();setActiveWorkforceRuntime(composeWorkforceRuntime(deps));
+  const service=createFrontDeskService({store:connections,plans,crypto:{encrypt:v=>v,decrypt:v=>v},model:null,meter:null,
+   featureEndpoint:'https://titanzero.pro/api/tzfd/v1/ai',paidAccess:entitlement.hasPaidPlan,
+   paidGrant:async p=>p.companyId===A&&grant,paidDispatch:dispatchPaidFrontDesk});
+  const connection=await service.createConnection(A,'owner-a','Test site');
+  const site='site-runtime-a';
+  const paired=await service.pair(JSON.stringify({contract:PAIRING_CONTRACT,site,nonce:randomBytes(16).toString('hex'),code:connection.pairingCode}),{});
+  assert.equal(paired.status,200);
+  const requestId=randomUUID(),payload={operation:'draft',request_id:requestId,text:'Draft a secret note'};
+  const send=async (value=payload,feature='assistant.turn',scopes=['faq.read','customer.read'])=>{
+   const body=JSON.stringify({contract:AI_CONTRACT,site,feature,consent:{version:CONSENT_VERSION,scopes},payload:value});
+   const timestamp=String(Math.floor(Date.now()/1000)),nonce=randomBytes(16).toString('hex');
+   const reply=await service.handleAi(body,{'x-tzfd-contract':AI_CONTRACT,'x-tzfd-site':site,'x-tzfd-timestamp':timestamp,'x-tzfd-nonce':nonce,'x-tzfd-signature':sign(connection.siteSecret,timestamp,nonce,body)});
+   assert.equal(reply.status,200);assert.equal(reply.headers['X-TZFD-Signature'],sign(connection.siteSecret,reply.headers['X-TZFD-Timestamp'],nonce,reply.body));
+   return JSON.parse(reply.body);
+  };
+  grant=false;assert.equal((await send()).status,'service_error');assert.equal(calls,0);
+  grant=true;paid=false;assert.equal((await send()).status,'service_error');assert.equal(calls,0);
+  paid=true;const results=await Promise.all([send(),send()]);
+  const success=results.filter(x=>x.status==='ok');assert.equal(success.length,1);assert.equal(calls,1);
+  const runId=siteModelRunId(A,{connectionId:connection.id,requestId});
+  assert.deepEqual(success[0].data,{kind:'draft',text:'Prepared note',run_id:runId});
+  const created=(await store.listAudit(A,runId)).find(e=>e.kind==='run.created');
+  assert.equal(created.data.modelSiteConnectionId,connection.id);assert.equal(created.data.modelSiteRequestId,requestId);
+  assert.equal(created.data.modelRequestedBy,undefined);
+  assert.equal((await store.getRun(A,runId)).status,'completed');
+  assert.equal(await store.getRun(B,runId),null);
+  const receipt=await inTenant(A,client=>inspectModelCallReceipt(client,A,runId,runId));
+  assert.deepEqual(receipt.allRecordedUsage,{inputTokens:'10',outputTokens:'4',totalTokens:'14',pricedMicros:'14'});
+  setActiveWorkforceRuntime(composeWorkforceRuntime(deps));
+  assert.equal((await send()).status,'service_error');assert.equal(calls,1);
+  assert.equal((await send({operation:'start',request_id:randomUUID(),role:'front-desk-booking-coordinator',text:'Review requests'},'agent.run',['booking.read','booking.write','customer.read'])).status,'service_error');assert.equal(calls,1);
+  revokeDuringCall=true;assert.equal((await send({...payload,request_id:randomUUID()})).status,'service_error');assert.equal(calls,2);
+  assert.equal((await db.query('SELECT count(*)::int AS n FROM workforce_model_budget WHERE company_id=$1',[A])).rows[0].n,2);
+  assert.equal((await db.query('SELECT count(*)::int AS n FROM workforce_model_budget WHERE company_id=$1',[B])).rows[0].n,0);
+ }finally{setActiveWorkforceRuntime(null);await pool.end();await db.end();await scratch.drop();}
+});

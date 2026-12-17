@@ -32,6 +32,7 @@
  * and the registry (./tool-registry.ts). The status machine and budget-cap rules are new.
  */
 import { tryCompanyId } from '../../services/ai-runtime/company.ts';
+import { siteModelRunId, SITE_DRAFT_ROLE, type SiteModelIdentity } from './site-model-identity.ts';
 import { AiRuntimeError, type CompanyId } from '../../services/ai-runtime/types.ts';
 import { RunVersionConflictError, type AuditKind, type AuditSink, type RunStore } from './store.ts';
 import { canStartWork, isRunStopped, type ControlState, type StartDecision } from './controls.ts';
@@ -185,6 +186,8 @@ export interface CreateRunInput {
   roleVersion?: string;
   /** Server-owned actor identity for a reactive, text-only model run; persisted in run.created. */
   modelRequestedBy?: string;
+  /** Internal site principal, never a human actor; stable run id for one logical request. */
+  modelSiteRequest?: SiteModelIdentity;
   /** Persisted coordinator identity for an explicitly requested team model draft. */
   modelRequestedAgent?: string;
   /** Server-owned scope for model requests containing authorized business aggregates. */
@@ -613,9 +616,17 @@ export function createRunEngine(options: RunEngineOptions): RunEngine {
         return { ok: false, reason: 'invalid_limits', run: null };
       }
 
+      const siteIdentity = input.modelSiteRequest;
+      const siteRunId = siteIdentity ? siteModelRunId(company.companyId, siteIdentity) : null;
+      if (siteIdentity && (!siteRunId || input.modelRequestedBy !== undefined || input.modelRequestedAgent !== undefined ||
+          input.modelBusinessContext === true || input.team.coordinator !== SITE_DRAFT_ROLE ||
+          input.team.members.length !== 1 || budget.maxToolCalls !== 0)) {
+        return {ok:false,reason:'invalid_team',run:null};
+      }
+      if (!siteIdentity && input.team.coordinator === SITE_DRAFT_ROLE) return {ok:false,reason:'invalid_team',run:null};
       const at = now().toISOString();
       const draft: RunRecord = {
-        id: newId(),
+        id: siteRunId ?? newId(),
         companyId: company.companyId,
         status: 'queued',
         version: 0,
@@ -636,6 +647,7 @@ export function createRunEngine(options: RunEngineOptions): RunEngine {
         teamId: stored.team.id,
         coordinator: stored.team.coordinator,
         ...(isNonEmptyString(input.modelRequestedBy) ? { modelRequestedBy: input.modelRequestedBy } : {}),
+        ...(siteIdentity ? {modelSiteConnectionId:siteIdentity.connectionId,modelSiteRequestId:siteIdentity.requestId} : {}),
         ...(isNonEmptyString(input.modelRequestedAgent) ? { modelRequestedAgent: input.modelRequestedAgent } : {}),
         ...(input.modelBusinessContext === true ? { modelBusinessContext: true } : {}),
         budget: { maxTokens: budget.maxTokens, maxToolCalls: budget.maxToolCalls },

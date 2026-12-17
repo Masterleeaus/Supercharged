@@ -40,6 +40,7 @@ import type { AuditSink, RunStore } from './store.ts';
 import type { BudgetLedger } from './budgets.ts';
 import { canStartWork, createControlState, isRunStopped, seedControls, type ControlState, type RosterSeed } from './controls.ts';
 import { recoverInterruptedRuns } from './recovery.ts';
+import { siteModelRunId, SITE_DRAFT_ROLE, type SiteModelIdentity } from './site-model-identity.ts';
 
 export type PolicyEvaluator = typeof evaluatePolicy;
 
@@ -135,6 +136,8 @@ export interface WorkforceRuntime {
   model: Readonly<Pick<ModelProvider, 'version' | 'model'>> | null;
   /** Trusted server caller only: creates its own persisted run, never accepts a client run id or team. */
   draftForActor(companyId: unknown, actorId: string, input: ModelDraftInput): Promise<ModelRunResult>;
+  /** Trusted signed site adapter only. Recheck the live site grant before every protected model effect. */
+  draftForSite(companyId: unknown, identity: SiteModelIdentity, authorize: () => Promise<boolean>, input: ModelDraftInput): Promise<ModelRunResult>;
   /** Model receives only server-prepared business context; live owner/admin required. */
   draftForBusiness(companyId: unknown, actorId: string, input: ModelDraftInput): Promise<ModelRunResult>;
   /** Explicit text-only request; current native owner/admin and persisted active coordinator required. */
@@ -280,8 +283,8 @@ export function composeWorkforceRuntime(deps: WorkforceRuntimeDeps): WorkforceRu
       return result;
     };
 
-  async function startDraft(companyId: unknown, runId: string, input?: ModelDraftInput, actorId?: string, agentId?: string, businessContext = false): Promise<ModelRunResult> {
-    if (!modelConfig || (actorId === undefined ? !configuredModel || scoped === null : !actorDraftConfigured)) return { ok: false, reason: 'model_not_configured', run: null };
+  async function startDraft(companyId: unknown, runId: string, input?: ModelDraftInput, actorId?: string, agentId?: string, businessContext = false, site?: {identity:SiteModelIdentity;authorize:()=>Promise<boolean>}): Promise<ModelRunResult> {
+    if (!modelConfig || (actorId === undefined && !site ? !configuredModel || scoped === null : !actorDraftConfigured)) return { ok: false, reason: 'model_not_configured', run: null };
     const company = tryCompanyId(companyId);
     if (company === null || (scoped !== null && company !== scoped) || typeof runId !== 'string' ||
         !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(runId)) {
@@ -302,6 +305,14 @@ export function composeWorkforceRuntime(deps: WorkforceRuntimeDeps): WorkforceRu
     // random replay id or additional call record can grant another dispatch.
     const allowed = async (run: RunRecord): Promise<boolean> => {
       try {
+        if (site) {
+          const creation = (await deps.store.listAudit(company,runId)).filter(event=>event.kind==='run.created');
+          if (creation.length!==1 || creation[0].companyId!==company || creation[0].runId!==runId ||
+              creation[0].data.modelSiteConnectionId!==site.identity.connectionId ||
+              creation[0].data.modelSiteRequestId!==site.identity.requestId ||
+              creation[0].data.modelRequestedBy!==undefined || run.team.coordinator!==SITE_DRAFT_ROLE ||
+              siteModelRunId(company,site.identity)!==runId || (await site.authorize())!==true) return false;
+        } else if (run.team.coordinator===SITE_DRAFT_ROLE) return false;
         if (actorId !== undefined) {
           // The actor is bound to the immutable creation audit of this run, not to prompt/body metadata.
           const creation = (await deps.store.listAudit(company, runId)).filter(event => event.kind === 'run.created');
@@ -319,7 +330,7 @@ export function composeWorkforceRuntime(deps: WorkforceRuntimeDeps): WorkforceRu
         if (controls) {
           const state = controls.state();
           if (isRunStopped(state,runId,company)) return false;
-          if (actorId === undefined) {
+          if (actorId === undefined && !site) {
             const agents = rosterAgents(company,run.team.coordinator);
             if (agents.length !== 1 || !canStartWork(state,company,agents[0]).allowed) return false;
           }
@@ -367,7 +378,7 @@ export function composeWorkforceRuntime(deps: WorkforceRuntimeDeps): WorkforceRu
       if (!ended.ok) return ended;
       if (result.ok === false) return { ok:false,reason:result.reason,run:ended.run };
       // A membership or entitlement change during final settlement must not deliver the draft.
-      if (actorId !== undefined && !(await allowed(ended.run))) return { ok:false,reason:'model_authorization_denied',run:ended.run };
+      if ((actorId !== undefined || site) && !(await allowed(ended.run))) return { ok:false,reason:'model_authorization_denied',run:ended.run };
       return { ok:true,run:ended.run,detail:{draft:result.text,usage:result.usage} };
     } catch {
       // A lost commit response or a competing run change cannot authorize replay
@@ -415,6 +426,37 @@ export function composeWorkforceRuntime(deps: WorkforceRuntimeDeps): WorkforceRu
     }
   }
 
+  async function draftForSite(companyId:unknown,identity:SiteModelIdentity,authorize:()=>Promise<boolean>,input:ModelDraftInput):Promise<ModelRunResult> {
+    if (!actorDraftConfigured || !modelConfig) return {ok:false,reason:'model_not_configured',run:null};
+    const company=tryCompanyId(companyId);
+    if(!company || (scoped!==null && scoped!==company) || typeof authorize!=='function' || !siteModelRunId(company,identity))
+      return {ok:false,reason:'model_authorization_denied',run:null};
+    try {
+      if((await authorize())!==true || (modelConfig.authorizeBeforeRun && (await modelConfig.authorizeBeforeRun(company))!==true))
+        return {ok:false,reason:'model_authorization_denied',run:null};
+      const bound=Object.freeze({connectionId:identity.connectionId,requestId:identity.requestId});
+      await ready(company);
+      const runId=siteModelRunId(company,bound)!;
+      // The existing run store's unique insert is the durable idempotency claim. Never redispatch
+      // a repeated/uncertain request, even if its previous result could not be returned.
+      if(await engineCore.getRun(company,runId)) return {ok:false,reason:'run_not_queued',run:null};
+      const created=await engineCore.createRun({
+        companyId:company,
+        team:{id:'front-desk-assistant',name:'Front Desk Assistant',coordinator:SITE_DRAFT_ROLE,members:[SITE_DRAFT_ROLE],
+          roles:{[SITE_DRAFT_ROLE]:{id:SITE_DRAFT_ROLE,handoffTo:[],tools:[]}}},
+        budget:{maxTokens:modelConfig.policy.maxRunTokens,maxToolCalls:0},
+        modelSiteRequest:bound,
+      });
+      if(!created.ok) return created;
+      const result=await startDraft(company,created.run.id,input,undefined,undefined,false,{identity:bound,authorize});
+      if(!result.ok) {
+        const saved=await engineCore.getRun(company,created.run.id);
+        if(saved?.status==='queued') await engineCore.cancel(company,created.run.id,'site_draft_refused');
+      }
+      return result;
+    } catch { return {ok:false,reason:'outcome_uncertain',run:null}; }
+  }
+
   const engine: WorkforceEngine = {
     createRun: gated(engineCore.createRun),
     getRun: gated(engineCore.getRun),
@@ -449,6 +491,7 @@ export function composeWorkforceRuntime(deps: WorkforceRuntimeDeps): WorkforceRu
     controls,
     model: configuredModel ? Object.freeze({model:configuredModel.model,version:configuredModel.version}) : actorDraftConfigured && modelConfig ? Object.freeze({model:modelConfig.policy.model,version:'workforce-model-v1' as const}) : null,
     draftForActor: (companyId,actorId,input) => draftForActor(companyId,actorId,input),
+    draftForSite,
     draftForBusiness: (companyId,actorId,input) => draftForActor(companyId,actorId,input,undefined,true),
     draftForTeam: (companyId,actorId,teamId,input) => typeof teamId === 'string' && teamId.length > 0 ? draftForActor(companyId,actorId,input,teamId) : Promise.resolve({ok:false,reason:'model_authorization_denied',run:null}),
   };

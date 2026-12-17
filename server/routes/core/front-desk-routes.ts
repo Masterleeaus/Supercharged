@@ -35,6 +35,7 @@ import { logger } from "../../utils/logger";
 import { customerAccess } from "./customer-access.ts";
 import { createPaidPlanEntitlement } from "../../workforce/runtime/paid-plan-entitlement.ts";
 import { createPaidSiteGrantStore, readGrantInput } from "../../infrastructure/front-desk/paid-grant-store.ts";
+import { dispatchPaidFrontDesk } from "../../infrastructure/front-desk/paid-dispatch.ts";
 
 export const TZFD_PAIR_PATH = "/api/tzfd/pair";
 export const TZFD_AI_PATH = "/api/tzfd/v1/ai";
@@ -115,6 +116,7 @@ export function registerFrontDeskRoutes(app: Express): void {
       db: { query: async (sql, values) => ({ rows: (await pool.query(sql, [...values])).rows }) },
     }).hasPaidPlan,
     paidGrant: paidGrants.allows,
+    paidDispatch: dispatchPaidFrontDesk,
     model: createOpenAiFrontDeskModel(),
     meter,
     featureEndpoint,
