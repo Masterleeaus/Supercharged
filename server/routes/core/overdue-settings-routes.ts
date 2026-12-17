@@ -7,7 +7,7 @@ import type { AuthRequest } from '../../middleware/auth';
 import { getCompanyScope, CompanyScopeError } from '../../middleware/company-scope.ts';
 import { createOverdueSettings, OverdueSettingsError, type OverdueSettingsDeps, type OverdueSettingsChange } from '../../workforce/smart-tasks/overdue-settings.ts';
 
-export function registerOverdueSettingsRoutes(app:Express,deps:OverdueSettingsDeps & {authenticate:RequestHandler; enabled:()=>boolean}):void {
+export function registerOverdueSettingsRoutes(app:Express,deps:OverdueSettingsDeps & {authenticate:RequestHandler; enabled:()=>boolean; setupModelEnv?:Record<string,string|undefined>; setupModelFetch?:typeof fetch}):void {
   const handle=(mode:'read'|'write'|'preview'|'history'|'configure'|'versions'|'restore'):RequestHandler=>async(req:AuthRequest,res:Response)=>{
     res.setHeader('Cache-Control','no-store');
     const actor=req.userId;
@@ -40,7 +40,7 @@ export function registerOverdueSettingsRoutes(app:Express,deps:OverdueSettingsDe
         if(match.kind!=='matched'){
           const text=(input as {text:string}).text;
           const exact=exactOverdueMinimum(text);
-          const minimumCount=exact??await inferOverdueMinimum(deps.pool,companyId,actor,text);
+          const minimumCount=exact??await inferOverdueMinimum(deps.pool,companyId,actor,text,deps.setupModelEnv,deps.setupModelFetch);
           // Inference is not authority. Re-read live scope after provider work.
           const fresh=await settings.get();
           if(minimumCount===null){res.json({data:{companyId,kind:'unsupported'}});return;}

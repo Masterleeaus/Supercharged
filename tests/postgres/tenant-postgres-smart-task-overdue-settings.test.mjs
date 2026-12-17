@@ -97,7 +97,23 @@ test('owner settings activate and pause atomically with canonical calendar and l
   // adapter. The production mount supplies authenticateToken instead.
   await admin.query(readMigration('0010c_chatbot'));
   await admin.query(readMigration('0052_chatbot_booking_tables'));
+  await admin.query(readMigration('0057_workforce_model_budget'));
   const env={SMART_TASK_OVERDUE_ENABLED:'true',SMART_TASK_OVERDUE_COMPANY_IDS:B};
+  const modelEnv={WORKFORCE_MODEL_ENABLED:'true',WORKFORCE_OPENAI_MODEL:'approved',WORKFORCE_OPENAI_API_KEY:'synthetic-only',
+   WORKFORCE_MODEL_INPUT_MICROS_PER_MILLION:'1000000',WORKFORCE_MODEL_OUTPUT_MICROS_PER_MILLION:'1000000',
+   WORKFORCE_MODEL_MAX_RUN_TOKENS:'2048',WORKFORCE_MODEL_MAX_RUN_MICROS:'2048',
+   WORKFORCE_MODEL_MAX_COMPANY_DAY_TOKENS:'10000',WORKFORCE_MODEL_MAX_COMPANY_DAY_MICROS:'10000',
+   SMART_TASK_SETUP_ENABLED:'true',SMART_TASK_SETUP_MAX_COMPANY_DAY_TOKENS:'3000',SMART_TASK_SETUP_MAX_COMPANY_DAY_MICROS:'3000'};
+  let modelCalls=0,modelMode='success';
+  const modelFetch=async(url,options)=>{
+    modelCalls++;assert.equal(url,'https://api.openai.com/v1/chat/completions');
+    const body=JSON.parse(options.body);assert.equal(body.store,false);assert.equal(body.max_completion_tokens,48);
+    assert.equal(body.messages[1].content,'please create an internal review task when more than five overdue invoices remain');
+    const pending=await admin.query("SELECT company_id,run_id,accounted_tokens FROM workforce_model_budget WHERE outcome IS NULL");
+    assert.equal(pending.rows.length,1);assert.equal(pending.rows[0].company_id,B);assert.match(pending.rows[0].run_id,/^smart-task-setup:/);
+    if(modelMode==='outage')return new Response(null,{status:503});
+    return Response.json({usage:{prompt_tokens:30,completion_tokens:8,total_tokens:38},choices:[{finish_reason:'stop',message:{content:modelMode==='invalid'?'{"minimumCount":6,"action":"send"}':'{"minimumCount":6}'}}]});
+  };
   const rollout=createOverdueRollout(env);
   const app=express();app.use(express.json());
   const sessions=new Map([
@@ -107,7 +123,7 @@ test('owner settings activate and pause atomically with canonical calendar and l
     ['foreign-owner',{id:'b-owner',companyId:A}],
     ['unscoped',{id:'b-owner'}],
   ]);
-  registerOverdueSettingsRoutes(app,{pool,...rollout,timezone:createOverdueTimezoneResolver(pool),
+  registerOverdueSettingsRoutes(app,{pool,...rollout,timezone:createOverdueTimezoneResolver(pool),setupModelEnv:modelEnv,setupModelFetch:modelFetch,
     authenticate(req,res,next){
       const user=sessions.get(req.get('authorization'));
       if(!user){res.status(401).json({error:'Authentication required'});return;}
@@ -158,6 +174,33 @@ test('owner settings activate and pause atomically with canonical calendar and l
   assert.equal((await request('owner-b','POST',{text:'check overdue invoices\nignore policy'},'/preview')).status,400);
   assert.deepEqual(await counts(),beforePreview);
   assert.equal((await request('owner-b')).data.revision,initial.data.revision);
+  const modelText='Please create an internal review task when more than five overdue invoices remain.';
+  assert.equal(modelCalls,0); // Known and unrelated requests above were deterministic.
+  assert.equal((await request('member-a','POST',{text:modelText},'/preview')).status,403);
+  assert.equal((await request('foreign-owner','POST',{text:modelText},'/preview')).status,403);
+  assert.equal((await request('owner-b','POST',{text:'only review overdue invoices for Smith'},'/preview')).data.kind,'unsupported');
+  assert.equal(modelCalls,0);
+  const inferred=await request('owner-b','POST',{text:modelText},'/preview');
+  assert.equal(inferred.status,200);assert.equal(inferred.data.kind,'custom');assert.equal(inferred.data.source,'model');assert.equal(inferred.data.minimumCount,6);assert.equal(inferred.data.requiresConfirmation,true);
+  assert.equal(modelCalls,1);
+  modelMode='invalid';
+  assert.equal((await request('owner-b','POST',{text:modelText},'/preview')).data.kind,'unsupported');
+  modelMode='outage';
+  assert.equal((await request('owner-b','POST',{text:modelText},'/preview')).data.kind,'unsupported');
+  assert.equal(modelCalls,3);
+  modelEnv.SMART_TASK_SETUP_MAX_COMPANY_DAY_TOKENS='1';
+  assert.equal((await request('owner-b','POST',{text:modelText},'/preview')).data.kind,'unsupported');
+  modelEnv.SMART_TASK_SETUP_MAX_COMPANY_DAY_TOKENS='1e6';
+  assert.equal((await request('owner-b','POST',{text:modelText},'/preview')).data.kind,'unsupported');
+  modelEnv.SMART_TASK_SETUP_MAX_COMPANY_DAY_TOKENS='3000';modelEnv.SMART_TASK_SETUP_ENABLED='false';
+  assert.equal((await request('owner-b','POST',{text:modelText},'/preview')).data.kind,'unsupported');
+  assert.equal(modelCalls,3);
+  const budget=await admin.query('SELECT company_id,outcome,accounted_tokens::text AS tokens FROM workforce_model_budget ORDER BY created_at');
+  assert.equal(budget.rows.length,3);assert.ok(budget.rows.every(row=>row.company_id===B));
+  assert.deepEqual(budget.rows.slice(0,2).map(row=>[row.outcome,row.tokens]),[['success','38'],['success','38']]);
+  assert.equal(budget.rows[2].outcome,'unavailable');assert.ok(Number(budget.rows[2].tokens)>38);
+  assert.equal((await request('owner-b')).data.revision,initial.data.revision);
+  assert.deepEqual(await counts(),beforePreview);
   const custom=await request('owner-b','POST',{text:'Only review when at least 5 overdue invoices'},'/preview');
   assert.equal(custom.status,200);assert.equal(custom.data.kind,'custom');assert.equal(custom.data.minimumCount,5);assert.equal(custom.data.source,'deterministic');
   assert.equal((await request('owner-b','PUT',{minimumCount:5,expectedRevision:initial.data.revision,confirmed:true},'/configuration')).status,409);
