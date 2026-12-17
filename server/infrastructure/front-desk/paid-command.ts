@@ -10,7 +10,8 @@ type Role = typeof FRONT_DESK_TEAM_ROLES[number];
 export type PaidCommand =
  | {kind:'assistant.draft'; requestId:string; text:string}
  | {kind:'team.start'; requestId:string; role:Role; text:string}
- | {kind:'team.status'; runId:string};
+ | {kind:'team.status'; runId:string}
+ | {kind:'team.lookup'; requestId:string};
 export type SitePrincipal = Readonly<{kind:'front_desk_site'; companyId:string; connectionId:string; siteId:string}>;
 export type PaidResult =
  | {kind:'draft'; text:string; runId:string; usage:Usage}
@@ -19,7 +20,8 @@ export type PaidDispatch = (input: Readonly<{principal:SitePrincipal; command:Pa
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const id = (x:unknown): x is string => typeof x === 'string' && UUID.test(x);
 const plain = (x:unknown): x is string => typeof x === 'string' && x.trim().length>0 && x.length<=1000 &&
- !/[\u0000-\u001f\u007f<>@]|https?:\/\/|www\.|\+?\d(?:[\s().-]?\d){7,}/i.test(x);
+ !Array.from(x).some(ch=>ch.charCodeAt(0)<32 || ch.charCodeAt(0)===127) &&
+ !/[<>@]|https?:\/\/|www\.|\+?\d(?:[\s().-]?\d){7,}/i.test(x);
 const exact = (p:Record<string,unknown>, keys:string[]) => Object.getPrototypeOf(p)===Object.prototype &&
  Object.keys(p).length===keys.length && keys.every(k=>Object.hasOwn(p,k));
 export function parsePaidCommand(feature:string,p:Record<string,unknown>):PaidCommand|null {
@@ -30,6 +32,8 @@ export function parsePaidCommand(feature:string,p:Record<string,unknown>):PaidCo
   return {kind:'team.start',requestId:p.request_id,role:p.role as Role,text:p.text.trim()};
  if(feature==='agent.run' && p.operation==='status' && exact(p,['operation','run_id']) && id(p.run_id))
   return {kind:'team.status',runId:p.run_id};
+ if(feature==='agent.run' && p.operation==='status' && exact(p,['operation','request_id']) && id(p.request_id))
+  return {kind:'team.lookup',requestId:p.request_id};
  return null;
 }
 const count = (x:unknown):x is number => typeof x==='number' && Number.isSafeInteger(x) && x>=0;
