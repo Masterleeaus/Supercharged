@@ -91,8 +91,9 @@ test('mounted Assistant uses real persisted runs, native paid entitlement and te
  const {createControlState}=await import('../../server/workforce/runtime/controls.ts');
  try{
   await db.connect();await ensureRestrictedRole(db);
-  await db.query("CREATE TABLE users(id varchar PRIMARY KEY,is_active boolean NOT NULL DEFAULT true,is_deleted boolean NOT NULL DEFAULT false);CREATE TABLE companies(id uuid PRIMARY KEY,name text NOT NULL);CREATE TABLE audit_logs(id varchar PRIMARY KEY,company_id uuid,user_id varchar,action text,resource_type text,resource_id varchar,metadata jsonb,severity text);");
+  await db.query("CREATE TABLE users(id varchar PRIMARY KEY,name text NOT NULL DEFAULT '',is_active boolean NOT NULL DEFAULT true,is_deleted boolean NOT NULL DEFAULT false);CREATE TABLE companies(id uuid PRIMARY KEY,name text NOT NULL);CREATE TABLE audit_logs(id varchar PRIMARY KEY,company_id uuid,user_id varchar,action text,resource_type text,resource_id varchar,metadata jsonb,severity text);");
   await db.query(readMigration('0017_user_company_memberships'));
+  await db.query(readMigration('0041_company_invitations'));
   await db.query(readMigration('0044_clients_properties'));
   await db.query(readMigration('0050_business_api_authority'));
   // Use the registered migration's exact workforce section, not a parallel test-only run schema.
