@@ -53,13 +53,14 @@ export function parseOverdueModelOutput(text:string):number|null{
 // Only a small, task-specific vocabulary may leave the platform. Reject
 // rather than remove unknown words: removing them could change the intent.
 // No names, arbitrary references, free-form customer facts or URLs are needed.
+const numberWords=new Set('one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen twenty thirty forty fifty sixty seventy eighty ninety hundred thousand'.split(' '));
 const thresholdWords=new Set(("please i would like want to only create an a the internal review task tasks raise check when if there are is at least minimum of more than greater exceed exceeds or threshold overdue invoice invoices remain remaining count number reaches once has have as soon needs need set change require required before after and above " +
  "one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen twenty thirty forty fifty sixty seventy eighty ninety hundred thousand").split(" "));
 export function safeOverduePrompt(text:unknown):string|null{
  if(typeof text!=='string'||text.length>256||!/[A-Za-z]/.test(text)||!/^[A-Za-z0-9 ]+[.?]?$/.test(text))return null;
  const normalized=text.trim().toLowerCase().replace(/[.?]$/,'').replace(/ +/g,' ');
  const words=normalized.split(' ');
- if(!words.every(word=>thresholdWords.has(word)||/^[1-9][0-9]{0,3}$/.test(word)))return null;
+ if(!words.every(word=>thresholdWords.has(word)||/^[1-9][0-9]{0,3}$/.test(word))||!words.some(word=>numberWords.has(word)||/^[1-9][0-9]{0,3}$/.test(word)))return null;
  if(!/\boverdue invoices?\b/.test(normalized)||!/\b(?:at least|minimum|more than|or more|threshold|only|exceed|exceeds|greater than|above|reaches)\b/.test(normalized))return null;
  return normalized;
 }
