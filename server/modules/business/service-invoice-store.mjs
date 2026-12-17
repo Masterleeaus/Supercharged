@@ -30,6 +30,18 @@ export async function inspectServiceInvoicePreparation(client,companyId,quoteId)
  const result=await loadInvoicePreparation(client,companyId,quoteId);
  if(result.status==='existing') return Object.freeze({status:'existing',invoiceId:result.invoice.id});
  if(result.status==='blocked') return Object.freeze({status:'blocked',reason:result.reason});
+ if(result.status==='approval_required'){
+  const q=result.quote;
+  // Canonical, integer-valued financial evidence, not a permission grant.
+  const amounts=[q.subtotal_cents,q.tax_cents,q.total_cents];
+  if(!amounts.every(n=>Number.isSafeInteger(n)&&n>=0)||amounts[0]+amounts[1]!==amounts[2]||
+    typeof q.currency!=='string'||!/^[A-Z]{3}$/.test(q.currency))throw Error('Invalid invoice preparation amounts');
+  ids(q.id,q.work_order_id,q.client_id);
+  return Object.freeze({status:'approval_required',evidence:Object.freeze({
+   quoteId:q.id,jobId:q.work_order_id,clientId:q.client_id,currency:q.currency,
+   subtotalCents:amounts[0],taxCents:amounts[1],totalCents:amounts[2]
+  })});
+ }
  return Object.freeze({status:result.status});
 }
 

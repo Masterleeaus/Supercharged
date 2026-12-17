@@ -30,6 +30,7 @@ import { AuthStorage } from "./lib/auth-storage";
 import { TeamAuth } from "./lib/team-auth";
 import { useQuery } from "@tanstack/react-query";
 import Dashboard from "@/pages/Dashboard";
+import { IntelligenceWorkspace } from "@/components/business/AssistantReadPanel";
 import Campaigns from "@/pages/Campaigns";
 import CampaignDetail from "@/pages/CampaignDetail";
 import Calls from "@/pages/Calls";
@@ -342,6 +343,7 @@ function UserRouter() {
                 </Route>
                 <Route path="/app" component={Dashboard} />
                 <Route path="/app/dashboard" component={Dashboard} />
+                <Route path="/app/intelligence" component={IntelligenceWorkspace} />
                 <Route path="/app/campaigns/:id" component={CampaignDetail} />
                 <Route path="/app/campaigns" component={Campaigns} />
                 <Route path="/app/calls/:id" component={CallDetail} />

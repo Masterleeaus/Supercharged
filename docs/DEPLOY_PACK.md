@@ -19,7 +19,7 @@ This section says what actually happens today. It does not change the release ru
 4. Reads `DATABASE_URL` from the environment, or from `.env` the same way the migration runner does.
 5. Backs up the database with `pg_dump --format=custom` into `$DEPLOY_BACKUP_DIR` (default `~/supercharged-backups`, readable only by the deploy user), then checks the catalogue with `pg_restore --list` and decodes the archive data with `pg_restore --file=/dev/null` (no database connection). Each attempt reserves a private mode-0600 `.partial` file and publishes a distinct `.dump` atomically only after both checks pass. Failed attempts do not publish recovery points. A decoded archive is not a successful restore rehearsal; verify restoration separately. No decoded backup, no migration.
 6. `npm run db:migrate` (`scripts/run-safe-migration.mjs`). If a migration fails, the deploy stops and the app is **not** restarted. Earlier migration files may already have committed; verify database and old-app compatibility and follow the approved recovery procedure before retrying.
-7. Restarts the app with PM2 (`agentlabs`, port 5000).
+7. Inspects the PM2 registration before backup/migration and again before restart. If exactly one `agentlabs` process is registered, restart it; if none is registered, start it. Inspection errors, ambiguous duplicate registrations, and restart/start failures stop the script. A failed restart never triggers a second start. A successful PM2 command is not a substitute for the separate health and staging checks.
 
 Any step that fails stops the script with a message saying what to do next.
 
@@ -28,7 +28,7 @@ Any step that fails stops the script with a message saying what to do next.
 - It does not pull or choose the code. Check the commit SHA before running it.
 - It does not set up a new database. A brand-new database needs the base schema first (`migrations/0000_damp_spectrum.sql`), then `npm run db:migrate`; see INSTALLATION.md.
 - It does not copy backups off the server. The daily off-host backup in [BACKUP_PLAN.md](BACKUP_PLAN.md) still applies; the pre-deploy dump is a local restore point for this deploy only.
-- It does not roll back. To undo a deploy, check out the previous commit and run `./deploy.sh` again (migrations only add, so older code runs on the newer schema). To undo the database, restore the pre-deploy dump with `pg_restore --clean --if-exists --no-owner --dbname="$DATABASE_URL" <file>`, which replaces everything written since the dump. Rollback limits for individual migrations are tracked in #700.
+- It does not roll back. Do not blindly deploy an earlier revision: later migrations can change grants, indexes and invariants, and older code is not automatically compatible. Follow the reviewed recovery plan and rollback floor; restore or roll forward where required. To undo the database, restore the pre-deploy dump with `pg_restore --clean --if-exists --no-owner --dbname="$DATABASE_URL" <file>`, which replaces everything written since the dump. Rollback limits for individual migrations are tracked in #700.
 
 ### Before the first deploy with this script
 

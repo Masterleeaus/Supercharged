@@ -20,7 +20,7 @@ function stub(bin, name, body) {
   chmodSync(path, 0o755);
 }
 
-function run({ lockfile = true, databaseUrl = 'postgres://deploy-test/none', envFile = null, fail = {}, repeat = 1 } = {}) {
+function run({ lockfile = true, databaseUrl = 'postgres://deploy-test/none', envFile = null, fail = {}, repeat = 1, pm2Count = 1 } = {}) {
   const dir = mkdtempSync(join(tmpdir(), 'deploy-sh-'));
   try {
     const app = join(dir, 'app');
@@ -41,7 +41,16 @@ function run({ lockfile = true, databaseUrl = 'postgres://deploy-test/none', env
   "run db:migrate") echo "migrate-url $DATABASE_URL" >> "$DEPLOY_TEST_LOG"; ${failIf('migrate')} ;;
 esac
 exit 0`);
-    stub(bin, 'pm2', 'exit 0');
+    stub(bin, 'pm2', `case "$1" in
+  jlist)
+    ${fail.pm2Registry ? 'exit 1' : ''}
+    ${fail.pm2PostRegistry ? `if [ "$(grep -c '^pm2 jlist$' "$DEPLOY_TEST_LOG")" -gt 1 ]; then exit 1; fi` : ''}
+    ${fail.pm2Malformed ? "echo invalid-json; exit 0" : ''}
+    echo '${JSON.stringify(Array.from({length:pm2Count},()=>({name:"agentlabs"})))}' ;;
+  restart) ${failIf('restart')} ;;
+  start) ${failIf('start')} ;;
+  *) exit 2 ;;
+esac`);
     writeFileSync(join(bin, 'date'), '#!/bin/bash\necho 20261214T173800Z\n', { mode: 0o755 });
     stub(bin, 'pg_dump', `${fail.dump ? 'exit 1' : ''}
 for a in "$@"; do case "$a" in --file=*) f="\${a#--file=}"; echo dump > "$f" ;; esac; done
@@ -76,11 +85,13 @@ test('deploy.sh: npm ci, build, backup, migrate, then restart, in that order', {
     'npm ci',
     'npm run build',
     'plugin-backend',
+    'pm2 jlist',
     'pg_dump --format=custom --no-owner --file=<backup> --dbname=postgres://deploy-test/none',
     'pg_restore --list <backup>',
     'pg_restore --file=/dev/null <backup>',
     'npm run db:migrate',
     'migrate-url postgres://deploy-test/none',
+    'pm2 jlist',
     'pm2 restart agentlabs',
   ]);
 });
@@ -88,7 +99,7 @@ test('deploy.sh: npm ci, build, backup, migrate, then restart, in that order', {
 test('deploy.sh: a failed migration stops the deploy before the restart', { skip }, () => {
   const r = run({ fail: { migrate: true } });
   assert.notEqual(r.status, 0);
-  assert.ok(!r.calls.some((c) => c.startsWith('pm2')), r.calls.join('\n'));
+  assert.ok(!r.calls.some((c) => /^pm2 (restart|start)/.test(c)), r.calls.join('\n'));
   assert.match(r.stderr, /a migration failed/);
   assert.match(r.stderr, /Earlier migrations may have committed/);
   assert.equal(r.files.length, 1, 'retain the decoded pre-migration backup');
@@ -99,7 +110,7 @@ test('deploy.sh: a failed or unreadable backup stops the deploy before any migra
     const r = run({ fail });
     assert.notEqual(r.status, 0, JSON.stringify(fail));
     assert.deepEqual(r.files, [], 'failed archive must not be published');
-    assert.ok(!r.calls.some((c) => c.includes('db:migrate') || c.startsWith('pm2')), r.calls.join('\n'));
+    assert.ok(!r.calls.some((c) => c.includes('db:migrate') || /^pm2 (restart|start)/.test(c)), r.calls.join('\n'));
   }
 });
 
@@ -147,4 +158,44 @@ test('deploy.sh: same-second attempts keep distinct private backup files', { ski
     assert.equal(file.mode, 0o600);
   }
   assert.equal(r.calls.filter(c => c === 'pm2 restart agentlabs').length, 2);
+});
+
+
+test('deploy.sh: failed or ambiguous PM2 inspection stops before backup or migration', { skip }, () => {
+  for (const options of [{fail:{pm2Registry:true}}, {fail:{pm2Malformed:true}}, {pm2Count:2}]) {
+    const r = run(options);
+    assert.notEqual(r.status,0);
+    assert.match(r.stderr,/cannot verify a unique PM2/);
+    assert.ok(!r.calls.some(c => c.startsWith('pg_dump') || c.includes('db:migrate') || /^pm2 (start|restart)/.test(c)));
+  }
+});
+
+test('deploy.sh: a failed restart never attempts a second start and retains backup', { skip }, () => {
+  const r = run({fail:{restart:true}});
+  assert.notEqual(r.status,0);
+  assert.match(r.stderr,/No fallback start attempted/);
+  assert.equal(r.files.length,1);
+  assert.equal(r.calls.filter(c => c === 'pm2 restart agentlabs').length,1);
+  assert.ok(!r.calls.some(c => c.startsWith('pm2 start')));
+});
+
+test('deploy.sh: a confirmed absent app starts once; initial start failure remains failure', { skip }, () => {
+  const r = run({pm2Count:0});
+  assert.equal(r.status,0,r.stderr);
+  assert.equal(r.calls.filter(c => c === 'pm2 start npm --name agentlabs -- run start').length,1);
+  assert.ok(!r.calls.some(c => c.startsWith('pm2 restart')));
+  const failed = run({pm2Count:0,fail:{start:true}});
+  assert.notEqual(failed.status,0);
+  assert.match(failed.stderr,/initial start failed/);
+  assert.equal(failed.files.length,1);
+});
+
+
+test('deploy.sh: post-migration PM2 inspection failure retains backup and refuses restart or start', { skip }, () => {
+  const r = run({fail:{pm2PostRegistry:true}});
+  assert.notEqual(r.status,0);
+  assert.match(r.stderr,/cannot verify PM2 registration after migration/);
+  assert.equal(r.files.length,1);
+  assert.ok(r.calls.includes('npm run db:migrate'));
+  assert.ok(!r.calls.some(c => /^pm2 (start|restart)/.test(c)));
 });

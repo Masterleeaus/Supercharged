@@ -1,4 +1,6 @@
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
+import { linkedRecord, linkedInvoiceQuote } from "@/lib/business-record-links";
+import { BusinessRecordLink } from "@/components/business/BusinessRecordLink";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { ApiError, apiRequest } from "@/lib/queryClient";
 import { AuthStorage } from "@/lib/auth-storage";
@@ -10,7 +12,7 @@ import { Label } from "@/components/ui/label";
 import { canRemoveCustomer, scopedRows, customerPath, type CustomerDetail } from "@/lib/customer-directory";
 import { quotesPath, quoteMoney, type Quote } from "@/lib/business-quote-form";
 import { jobsPath, type Job } from "@/lib/business-job-form";
-import { invoiceListPath, invoicePageSize, invoiceDetailPath, verifiedInvoice, invoiceExport, invoicePath, quoteInvoicePath, invoiceCandidates, invoiceBalance, invoiceActions, duePayload, canRecordPayment, paymentMethods, paymentPayload, paymentStorageKey, readPaymentJournal, executePaymentAttempt, requireFreshPaymentInvoice, paymentReceipt, type Invoice, type InvoiceAction, type Payment, type PaymentMethod } from "@/lib/business-invoice-form";
+import { invoiceListPath, invoicePageSize, invoiceDetailPath, verifiedInvoice, invoiceExport, invoicePath, quoteInvoicePath, invoiceCandidates, verifyInvoiceCreation, invoiceBalance, invoiceActions, duePayload, canRecordPayment, paymentMethods, paymentPayload, paymentStorageKey, readPaymentJournal, executePaymentAttempt, requireFreshPaymentInvoice, paymentReceipt, type Invoice, type InvoiceAction, type Payment, type PaymentMethod } from "@/lib/business-invoice-form";
 
 type CompanyList = { activeCompanyId: string | null; companies: Array<{ id: string; role: string | null }> };
 type PaymentRetry = { payment: Payment | null; error: string | null };
@@ -214,6 +216,7 @@ function InvoiceEditor({invoice:i,refresh,busy,actorId}:{invoice:Invoice;refresh
     <h2 className="text-lg font-semibold">Invoice details</h2>
     <p className="break-all text-xs text-muted-foreground">Reference {i.id}</p>
     <p className="text-sm">Customer: {customer.data?.name??"Checking customer…"}</p><ErrorNotice error={customer.error}/>
+    <div className="flex flex-wrap gap-2">{customer.isSuccess&&!customer.isFetching&&<BusinessRecordLink kind="customer" id={i.clientId} companyId={i.companyId} disabled={locked}/>}<BusinessRecordLink kind="quote" id={i.quoteId} companyId={i.companyId} disabled={locked}/><BusinessRecordLink kind="job" id={i.workOrderId} companyId={i.companyId} disabled={locked}/></div>
     <Button type="button" variant="outline" disabled={locked||!customer.isSuccess||customer.isFetching} onClick={exportCopy}>Export printable invoice</Button>
     <p className="capitalize">{i.status==="sent"?"Issued":i.status}</p>
     <dl className="grid grid-cols-2 gap-2 text-sm">
@@ -243,15 +246,16 @@ function Workspace({companyId,actorId}:{companyId:string;actorId:string}){
   const client=useQueryClient();
   const scope={companyId,actorId};
   const [scopeLost,setScopeLost]=useState(false);
+  const creating=useRef(false);
   useEffect(()=>{
     const check=()=>{try{verifyScope({companyId,actorId});}catch{setScopeLost(true);}};
     check();window.addEventListener("storage",check);window.addEventListener("focus",check);
     return()=>{window.removeEventListener("storage",check);window.removeEventListener("focus",check);};
   },[companyId,actorId]);
-  const [selected,setSelected]=useState<string|null>(null);
+  const [selected,setSelected]=useState<string|null>(()=>linkedRecord(window.location.search,companyId));
   const [offset,setOffset]=useState(0);
   const [reference,setReference]=useState("");
-  const [quoteId,setQuoteId]=useState("");
+  const [quoteId,setQuoteId]=useState(()=>linkedInvoiceQuote(window.location.search,companyId));
   const [due,setDue]=useState("");
   const [error,setError]=useState<string|null>(null);
   const [notice,setNotice]=useState<string|null>(null);
@@ -271,19 +275,19 @@ function Workspace({companyId,actorId}:{companyId:string;actorId:string}){
     client.invalidateQueries({queryKey:["business-invoice-detail",companyId]}),
     client.invalidateQueries({queryKey:["customer-care-evidence",companyId,actorId]}),
     client.invalidateQueries({queryKey:["business-job-completion-review",companyId,actorId]}),
+    client.invalidateQueries({queryKey:["business-job-financial",companyId,actorId]}),
     client.invalidateQueries({queryKey:["overdue-task-settings",companyId,actorId]}),
   ]);
   const create=useMutation({
-    mutationFn:async(op:{id:string;body:ReturnType<typeof duePayload>})=>{
+    mutationFn:async(op:{quote:Quote;body:ReturnType<typeof duePayload>})=>{
       verifyScope(scope);
-      const result=await(await apiRequest("POST",quoteInvoicePath(op.id),op.body,{expectedCompanyId:companyId,expectedActorId:actorId})).json() as {data:{created:boolean;invoice:Invoice}};
+      const result=await(await apiRequest("POST",quoteInvoicePath(op.quote.id),op.body,{expectedCompanyId:companyId,expectedActorId:actorId})).json() as {data:unknown};
       verifyScope(scope);
-      const i=scopedRows([result.data.invoice],companyId)[0];
-      if(i.quoteId!==op.id||typeof result.data.created!=="boolean")throw new Error("Invoice response changed.");
-      invoiceBalance(i);return result.data;
+      return verifyInvoiceCreation(result.data,companyId,op.quote,op.body.dueAt);
     },
     onSuccess:async(result)=>{setSelected(result.invoice.id);setQuoteId("");setDue("");setNotice(result.created?"Draft invoice created.":"Existing invoice recovered; no duplicate created.");await refresh();},
     onError:async()=>{await refresh();},
+    onSettled:()=>{creating.current=false;},
     retry:false,
   });
   const ready=quotes.isSuccess&&quotes.isFetchedAfterMount&&jobs.isSuccess&&jobs.isFetchedAfterMount&&invoices.isSuccess&&invoices.isFetchedAfterMount;
@@ -292,9 +296,11 @@ function Workspace({companyId,actorId}:{companyId:string;actorId:string}){
   const chosen=detail.isSuccess&&detail.isFetchedAfterMount?detail.data:undefined;
   const submit=(e:FormEvent)=>{
     e.preventDefault();setError(null);setNotice(null);
-    try{verifyScope(scope);if(scopeLost||busy||quotes.isFetching||jobs.isFetching||!candidates.some(q=>q.id===quoteId))throw new Error("Refresh and select a completed matching job.");
-      create.mutate({id:quoteId,body:duePayload(due)});
-    }catch(e){setError(message(e));}
+    if(creating.current)return;
+    try{verifyScope(scope);const quote=candidates.find(q=>q.id===quoteId);
+      if(scopeLost||busy||quotes.isFetching||jobs.isFetching||!quote)throw new Error("Refresh and select a completed matching job.");
+      const body=duePayload(due);creating.current=true;create.mutate({quote,body});
+    }catch(e){creating.current=false;setError(message(e));}
   };
   if(scopeLost)return <p role="alert">Your company or user session changed. Reload the invoice workspace.</p>;
   try{verifyScope(scope);}catch{return <p role="alert">Your company or user session changed. Reload the invoice workspace.</p>;}
@@ -304,7 +310,8 @@ function Workspace({companyId,actorId}:{companyId:string;actorId:string}){
     <Button variant="outline" disabled={busy&&invoices.isFetching} onClick={()=>void Promise.all([invoices.refetch(),quotes.refetch(),jobs.refetch(),...(selected?[detail.refetch()]:[])])}>Refresh records</Button>
     <Card className="space-y-3 p-4 md:p-6"><h2 className="text-lg font-semibold">Create or reopen draft invoice</h2>
       <form onSubmit={submit} className="space-y-3">
-        <Label className="grid gap-2">Approved quote with completed job<select className="h-11 rounded border bg-background px-3" value={quoteId} onChange={e=>setQuoteId(e.target.value)} disabled={!ready||busy||quotes.isFetching||jobs.isFetching} required><option value="">Choose completed work</option>{candidates.map(q=><option key={q.id} value={q.id}>{jobs.data?.find(j=>j.id===q.workOrderId)?.title??q.serviceName??q.id} · {quoteMoney(q.totalCents,q.currency)}</option>)}</select></Label>
+        <Label className="grid gap-2">Approved quote with completed job<select className="h-11 rounded border bg-background px-3" value={candidates.some(q=>q.id===quoteId)?quoteId:""} onChange={e=>setQuoteId(e.target.value)} disabled={!ready||busy||quotes.isFetching||jobs.isFetching} required><option value="">Choose completed work</option>{candidates.map(q=><option key={q.id} value={q.id}>{jobs.data?.find(j=>j.id===q.workOrderId)?.title??q.serviceName??q.id} · {quoteMoney(q.totalCents,q.currency)}</option>)}</select></Label>
+        {ready&&!quotes.isFetching&&!jobs.isFetching&&!invoices.isFetching&&quoteId&&!candidates.some(q=>q.id===quoteId)&&<p role="status" className="text-sm">The linked quote is not an eligible invoice candidate in these records. It may already have an invoice, require job completion, or be outside the recent list. Choose eligible work or find an existing invoice below.</p>}
         {ready&&candidates.length===0&&<p className="text-sm text-muted-foreground">No eligible completed job in the current records.</p>}
         <Label className="grid gap-2">Optional due date (device local time)<Input type="datetime-local" value={due} onChange={e=>setDue(e.target.value)} disabled={busy}/></Label>
         <Button type="submit" disabled={busy||quotes.isFetching||jobs.isFetching||!candidates.some(q=>q.id===quoteId)}>Create or reopen invoice</Button>

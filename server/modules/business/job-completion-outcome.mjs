@@ -38,7 +38,7 @@ export async function readJobCompletionOutcome(db,companyId,jobId){
  if(invoices.length===1)invoice={status:'existing',invoiceId:invoices[0].id};
  else if(invoices.length>1)invoice={status:'blocked',reason:'multiple_invoices'};
  else if(quotes.length!==1)invoice={status:'blocked',reason:quotes.length?'multiple_approved_quotes':'approved_quote_required'};
- else if(prepared?.status==='approval_required'&&evidence.summaryState==='verified')invoice={status:'approval_required',quoteId};
+ else if(prepared?.status==='approval_required'&&evidence.summaryState==='verified')invoice={status:'approval_required',quoteId,evidence:prepared.evidence};
  else invoice={status:'blocked',reason:prepared?.status==='approval_required'?'completion_evidence_unverified':prepared?.status==='blocked'?prepared.reason:'invoice_reconciliation_required'};
  const notices=[];
  for(const visitId of evidence.completedVisitIds){

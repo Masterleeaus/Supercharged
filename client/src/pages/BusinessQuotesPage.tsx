@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
+import { linkedRecord, invoiceQuoteHref, linkedBookingQuote, quotesForBooking } from "@/lib/business-record-links";
+import { BusinessRecordLink } from "@/components/business/BusinessRecordLink";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
 import { AuthStorage } from "@/lib/auth-storage";
@@ -123,6 +125,7 @@ function QuoteDetails({ quote, actorId, busy, perform, select }: { quote: Quote;
   return <Card className="space-y-4 p-4 md:p-6">
     <div className="flex flex-wrap justify-between gap-2"><h2 className="text-lg font-semibold">{quote.serviceName??(quote.multilineSnapshot?"Multi-service quote":"Existing quote")}</h2><span className="capitalize">{quote.status}</span></div>
     <p className="text-sm">{customer.isSuccess ? customer.data.name : "Customer "+quote.clientId}</p><ErrorNotice error={customer.error}/>
+    {customer.isSuccess&&!customer.isFetching&&<BusinessRecordLink kind="customer" id={quote.clientId} companyId={quote.companyId} disabled={busy}/> }
     <p className="text-xs break-all text-muted-foreground">Quote {quote.id}</p>
     <dl className="grid grid-cols-2 gap-2 text-sm"><dt>Subtotal</dt><dd className="text-right">{amount(quote.subtotalCents)}</dd><dt>Tax</dt><dd className="text-right">{amount(quote.taxCents)}</dd><dt className="font-semibold">Total</dt><dd className="text-right font-semibold">{amount(quote.totalCents)}</dd></dl>
     {quote.multilineSnapshot&&<div className="space-y-2"><h3 className="font-medium">Saved service lines</h3>{quote.multilineSnapshot.lines.map(l=><div key={l.id} className="rounded border p-3 text-sm"><div className="flex justify-between gap-2"><span>{l.quantity} × {l.serviceName}</span><strong>{amount(l.totalMinor)}</strong></div><p>{l.durationMinutes} minutes per unit · Tax {amount(l.taxMinor)}</p><p>Discounts {amount(l.lineDiscountMinor+l.quoteDiscountMinor)}</p></div>)}</div>}
@@ -155,14 +158,15 @@ function QuoteDetails({ quote, actorId, busy, perform, select }: { quote: Quote;
       <Button variant="outline" disabled={busy||preview.isFetching} onClick={()=>void preview.refetch()}>Refresh booking status</Button>
     </div>}
     {confirm ? <div className="space-y-3 rounded border p-3"><p className="text-sm">{confirm==="sent"?"Confirm you have shared this quote with the customer outside Supercharged.":confirm==="approved"?"Confirm the customer has actually approved this quote.":confirm==="declined"?"Confirm the customer declined this quote.":"Confirm this quote has expired."}</p><div className="flex gap-2"><Button disabled={busy||(stale&&(confirm==="sent"||confirm==="approved"))} onClick={()=>{perform({kind:"status",id:quote.id,status:confirm});setConfirm(null);}}>Confirm</Button><Button variant="outline" disabled={busy} onClick={()=>setConfirm(null)}>Cancel</Button></div></div>:<div className="flex flex-wrap gap-2">{quoteActions(quote).map(status=><Button variant="outline" key={status} disabled={busy||(stale&&(status==="sent"||status==="approved"))} onClick={()=>setConfirm(status)}>{actionLabels[status]}</Button>)}</div>}
-    {quote.status==="approved"&&(quote.workOrderId?<p className="text-sm break-all">Linked job: {quote.workOrderId}</p>:<form className="space-y-3 border-t pt-4" onSubmit={e=>{e.preventDefault();setError(null);try{if(!busy)perform({kind:"job",id:quote.id,title:jobTitle(title)});}catch(err){setError(err instanceof Error?err:new Error("Invalid title"));}}}><Label className="grid gap-2">Job title<Input required maxLength={200} value={title} onChange={e=>setTitle(e.target.value)}/></Label><ErrorNotice error={error}/><Button type="submit" disabled={busy||stale||!quote.currency}>Create linked job</Button></form>)}
+    {quote.status==="approved"&&(quote.workOrderId?<div className="flex flex-wrap items-center gap-2"><p className="text-sm">Linked work order</p><BusinessRecordLink kind="job" id={quote.workOrderId} companyId={quote.companyId} disabled={busy}/>{!busy&&invoiceQuoteHref(quote.id,quote.companyId)&&<a className="text-sm underline" href={invoiceQuoteHref(quote.id,quote.companyId)!}>Review invoicing</a>}</div>:<form className="space-y-3 border-t pt-4" onSubmit={e=>{e.preventDefault();setError(null);try{if(!busy)perform({kind:"job",id:quote.id,title:jobTitle(title)});}catch(err){setError(err instanceof Error?err:new Error("Invalid title"));}}}><Label className="grid gap-2">Job title<Input required maxLength={200} value={title} onChange={e=>setTitle(e.target.value)}/></Label><ErrorNotice error={error}/><Button type="submit" disabled={busy||stale||!quote.currency}>Create linked job</Button></form>)}
   </Card>;
 }
 function Workspace({companyId,actorId}:Scope) {
   const client=useQueryClient();
   const key=["business-quotes",companyId,actorId] as const;
   const scope={companyId,actorId};
-  const [selected,setSelected]=useState<string|null>(null);
+  const [selected,setSelected]=useState<string|null>(()=>linkedRecord(window.location.search,companyId));
+  const [bookingFilter,setBookingFilter]=useState(()=>linkedBookingQuote(window.location.search,companyId));
   const [reference,setReference]=useState(""),[referenceError,setReferenceError]=useState<Error|null>(null);
   const [recovery,setRecovery]=useState(()=>loadQuoteRetry(scope));
   const pending=recovery.pending;
@@ -214,7 +218,7 @@ function Workspace({companyId,actorId}:Scope) {
   const detail=useQuery({...canonicalLookup,queryKey:["business-quotes",companyId,actorId,"detail",selected],enabled:!!selected,retry:false,
     queryFn:async()=>{const q=scopedRows([(await read<{data:Quote}>(quoteDetailPath(selected!),scope)).data],companyId)[0];if(q.id!==selected)throw Error("Quote reference changed.");return q;}});
   const current=detail.isSuccess&&!detail.isFetching?detail.data:undefined;
-  const rows=list.isSuccess?list.data.filter(q=>filter==="all"||q.status===filter):[];
+  const rows=list.isSuccess?quotesForBooking(list.data,companyId,bookingFilter).filter(q=>filter==="all"||q.status===filter):[];
   const perform=(op:Operation)=>{
     if(working.current||discarding||recovery.error)return;
     working.current=true;setNotice(null);mutation.mutate(op);
@@ -249,10 +253,11 @@ function Workspace({companyId,actorId}:Scope) {
       <Card className="space-y-4 p-4 md:p-6"><h2 className="text-lg font-semibold">New quote</h2><QuoteForm key={formVersion} companyId={companyId} actorId={actorId} pending={pending} busy={busy} submit={request=>perform({kind:"create",request,retry:false})} retry={()=>{if(pending)perform({kind:"create",request:pending,retry:true});}} discard={()=>void discard()}/></Card>
       <div className="space-y-5">
         <Card className="space-y-4 p-4 md:p-6"><h2 className="text-lg font-semibold">Saved quotes</h2>
+          {bookingFilter&&<div className="space-y-2 rounded-md border p-3 text-sm"><p>Showing quotes linked to booking <span className="break-all font-medium">{bookingFilter}</span> in the current records. Replacement versions are included. Creating an ordinary quote here does not automatically link it to this booking.</p><Button type="button" variant="outline" disabled={busy||pending!==null} onClick={()=>{setBookingFilter(null);setSelected(null);}}>Show all quotes</Button></div>}
           <form className="flex flex-wrap gap-2" onSubmit={e=>{e.preventDefault();setReferenceError(null);try{quoteDetailPath(reference.trim());setSelected(reference.trim().toLowerCase());}catch(err){setReferenceError(err instanceof Error?err:new Error("Invalid reference"));}}}><Label className="grid flex-1 gap-2">Exact quote reference<Input value={reference} onChange={e=>setReference(e.target.value)} maxLength={36}/></Label><Button type="submit" disabled={busy} className="self-end">Find quote</Button></form><ErrorNotice error={referenceError}/>
           <Label className="grid gap-2">Status<select className={selectStyle} value={filter} onChange={e=>setFilter(e.target.value as typeof filter)}>{["all","draft","sent","approved","declined","expired"].map(s=><option key={s} value={s}>{s}</option>)}</select></Label>
           {list.isLoading&&<p role="status">Loading quotes…</p>}<ErrorNotice error={list.error}/>{list.isError&&<Button variant="outline" onClick={()=>void list.refetch()}>Try again</Button>}
-          {list.isSuccess&&rows.length===0&&<p className="text-sm text-muted-foreground">No matching quotes.</p>}
+          {list.isSuccess&&rows.length===0&&<p className="text-sm text-muted-foreground">{bookingFilter?"No matching linked quotes in the current records. This does not prove that a quote has never been created.":"No matching quotes."}</p>}
           {rows.map(q=><button type="button" disabled={mutation.isPending} className="block w-full rounded border p-3 text-left hover:bg-muted" aria-pressed={selected===q.id} key={q.id} onClick={()=>setSelected(q.id)}><span className="block font-medium">{q.serviceName??(q.multilineSnapshot?"Multi-service quote":"Existing quote")} · {q.status}</span><span className="block text-sm">{quoteMoney(q.totalCents,q.currency)}</span><span className="block text-xs break-all text-muted-foreground">{q.id}</span></button>)}
           {list.isSuccess&&list.data.length===100&&<p className="text-xs text-muted-foreground">Showing the 100 most recently updated quotes.</p>}
         </Card>

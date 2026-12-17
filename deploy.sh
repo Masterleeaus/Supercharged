@@ -54,6 +54,24 @@ if [ -z "${DATABASE_URL:-}" ]; then
   exit 1
 fi
 
+# Never interpret a PM2 inspection failure as evidence that the application is absent.
+# jlist can contain environment variables: parse locally without logging its contents.
+pm2_presence() {
+  pm2 jlist | node -e '
+    try {
+      const rows = JSON.parse(require("fs").readFileSync(0, "utf8"));
+      if (!Array.isArray(rows) || rows.some(row => !row || typeof row.name !== "string")) process.exit(1);
+      const count = rows.filter(row => row.name === "agentlabs").length;
+      if (count > 1) process.exit(1);
+      process.stdout.write(count === 1 ? "present" : "absent");
+    } catch { process.exit(1); }'
+}
+
+if ! pm2_presence >/dev/null; then
+  echo "Stopped: cannot verify a unique PM2 application registration. Check PM2 before migrating." >&2
+  exit 1
+fi
+
 BACKUP_DIR="${DEPLOY_BACKUP_DIR:-$HOME/supercharged-backups}"
 if ! command -v pg_dump >/dev/null 2>&1 || ! command -v pg_restore >/dev/null 2>&1; then
   echo "Stopped: pg_dump and pg_restore are needed for the backup before migrations. Install the PostgreSQL client tools." >&2
@@ -86,6 +104,20 @@ if ! npm run db:migrate; then
 fi
 
 echo "Restarting PM2 (app listens on port 5000)..."
-pm2 restart agentlabs || pm2 start npm --name "agentlabs" -- run start
+if ! presence="$(pm2_presence)"; then
+  echo "Stopped: cannot verify PM2 registration after migration. Do not start a second process; inspect PM2 and the backup." >&2
+  exit 1
+fi
+if [ "$presence" = "present" ]; then
+  if ! pm2 restart agentlabs; then
+    echo "Stopped: PM2 restart failed. No fallback start attempted; inspect PM2 and the backup." >&2
+    exit 1
+  fi
+else
+  if ! pm2 start npm --name "agentlabs" -- run start; then
+    echo "Stopped: PM2 initial start failed. Inspect PM2 and the backup." >&2
+    exit 1
+  fi
+fi
 
 echo "Deployment finished. Pre-migration backup: $BACKUP_FILE"

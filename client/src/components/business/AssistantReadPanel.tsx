@@ -6,6 +6,8 @@ import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { apiRequest } from "@/lib/queryClient";
 import { AuthStorage } from "@/lib/auth-storage";
+import { TeamAuth } from "@/lib/team-auth";
+import { IntelligenceHomeLink, IntelligenceNavigation } from "./IntelligenceNavigation";
 import { checkedWorkspaceAuthorization, workspaceActorId } from "@/lib/workspace-company-request";
 import { assistantReadPath, assistantQuestion, parseAssistantRead, draftContext, type DraftContext, type AssistantReadResult, type AssistantOverview } from "@/lib/assistant-read";
 
@@ -105,18 +107,26 @@ function ReadComposer({ companyId, actorId, administrator }: { companyId: string
   </Card>;
 }
 
-export function AssistantReadPanel() {
+export function AssistantReadPanel({ workspace = false }: { workspace?: boolean } = {}) {
   const companies = useQuery({
     queryKey: ["/api/auth/companies"],
     queryFn: async () => (await apiRequest("GET", "/api/auth/companies")).json() as Promise<CompanyList>,
     retry: false,
     refetchOnMount: "always",
   });
-  if (companies.isPending || companies.isError) return null;
+  if (workspace && (!AuthStorage.getToken() || TeamAuth.isAuthenticated() || AuthStorage.isSessionTimedOut())) return <p role="alert">A verified native company session is required.</p>;
+  if (companies.isPending || (workspace && (companies.isFetching || !companies.isFetchedAfterMount) && !companies.isError)) return workspace ? <p role="status">Checking company access…</p> : null;
+  if (companies.isError) return workspace ? <div className="space-y-2"><p role="alert">Company access could not be verified.</p><Button onClick={() => void companies.refetch()}>Try again</Button></div> : null;
   const company = companies.data?.companies.find(item => item.id === companies.data.activeCompanyId);
-  if (!company || !["owner", "admin", "member"].includes(company.role ?? "")) return null;
+  if (!company || !["owner", "admin", "member"].includes(company.role ?? "")) return workspace ? <p role="alert">Select a company with active membership.</p> : null;
   let actor: string;
   try { actor = workspaceActorId(AuthStorage.getAuthHeader(), company.id); }
-  catch { return null; }
-  return <ReadComposer key={company.id + ":" + actor + ":" + company.role} companyId={company.id} actorId={actor} administrator={company.role === "owner" || company.role === "admin"} />;
+  catch { return workspace ? <p role="alert">Your company session changed. Reload the workspace.</p> : null; }
+  const composer = <ReadComposer key={company.id + ":" + actor + ":" + company.role} companyId={company.id} actorId={actor} administrator={company.role === "owner" || company.role === "admin"} />;
+  if (workspace) return <div className="space-y-5"><IntelligenceNavigation role={company.role ?? ""}/><section id="intelligence-assistant" aria-label="Ask Assistant">{composer}</section></div>;
+  return <div className="space-y-2">{AuthStorage.getToken() && !TeamAuth.isAuthenticated() && !AuthStorage.isSessionTimedOut() && <IntelligenceHomeLink/>}{composer}</div>;
+}
+
+export function IntelligenceWorkspace() {
+  return <AssistantReadPanel workspace />;
 }
