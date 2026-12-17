@@ -2,12 +2,12 @@ import type { Express, RequestHandler, Response } from 'express';
 import { exactOverdueMinimum, inferOverdueMinimum, overdueDefinition } from '../../workforce/smart-tasks/overdue-configuration.ts';
 import { matchExactIntent } from '../../intelligence/exact-intent-match.ts';
 import { previewOutcomeSettings } from '../../workforce/smart-tasks/outcome-preview.ts';
-import { getTenantJobCompletionSettings, changeTenantJobCompletionSettings, JobCompletionReviewError } from '../../workforce/smart-tasks/job-completion-runner.ts';
+import { getTenantJobCompletionSettings, changeTenantJobCompletionSettings, configureTenantJobCompletionMode, JobCompletionReviewError } from '../../workforce/smart-tasks/job-completion-runner.ts';
 import type { AuthRequest } from '../../middleware/auth';
 import { getCompanyScope, CompanyScopeError } from '../../middleware/company-scope.ts';
 import { createOverdueSettings, OverdueSettingsError, type OverdueSettingsDeps, type OverdueSettingsChange } from '../../workforce/smart-tasks/overdue-settings.ts';
 
-export function registerOverdueSettingsRoutes(app:Express,deps:OverdueSettingsDeps & {authenticate:RequestHandler; enabled:()=>boolean; setupModelEnv?:Record<string,string|undefined>; setupModelFetch?:typeof fetch}):void {
+export function registerOverdueSettingsRoutes(app:Express,deps:OverdueSettingsDeps & {authenticate:RequestHandler; enabled:()=>boolean; setupModelEnv?:Record<string,string|undefined>; setupModelFetch?:typeof fetch;completionAvailable?:(companyId:string)=>boolean}):void {
   const handle=(mode:'read'|'write'|'preview'|'history'|'configure'|'versions'|'restore'):RequestHandler=>async(req:AuthRequest,res:Response)=>{
     res.setHeader('Cache-Control','no-store');
     const actor=req.userId;
@@ -78,7 +78,7 @@ export function registerOverdueSettingsRoutes(app:Express,deps:OverdueSettingsDe
   app.put('/api/desk/business/smart-tasks/overdue-invoice-check/configuration',deps.authenticate,handle('configure'));
   app.get('/api/desk/business/smart-tasks/overdue-invoice-check/versions',deps.authenticate,handle('versions'));
   app.put('/api/desk/business/smart-tasks/overdue-invoice-check/versions',deps.authenticate,handle('restore'));
-  const completion=(write:boolean):RequestHandler=>async(req:AuthRequest,res:Response)=>{
+  const completion=(write:boolean,configure=false):RequestHandler=>async(req:AuthRequest,res:Response)=>{
     res.setHeader('Cache-Control','no-store');
     const actor=req.userId;
     if(typeof actor!=='string'||!actor||req.user?.id!==actor){res.status(401).json({error:'Authentication required'});return;}
@@ -88,8 +88,9 @@ export function registerOverdueSettingsRoutes(app:Express,deps:OverdueSettingsDe
         res.status(400).json({error:'invalid_change'});return;
       }
       const scope={companyId,actorUserId:actor};
-      const data=write?await changeTenantJobCompletionSettings(deps.pool,scope,req.body):await getTenantJobCompletionSettings(deps.pool,scope);
-      res.json({data});
+      const available=()=>deps.completionAvailable?.(companyId)===true;
+      const data=configure?await configureTenantJobCompletionMode(deps.pool,scope,req.body,available):write?await changeTenantJobCompletionSettings(deps.pool,scope,req.body,available):await getTenantJobCompletionSettings(deps.pool,scope);
+      res.json({data:{...data,automaticAvailable:available()}});
     }catch(error){
       if(error instanceof CompanyScopeError){res.status(403).json({error:'Company scope required'});return;}
       if(error instanceof JobCompletionReviewError){res.status(error.code==='forbidden'?403:error.code==='conflict'?409:400).json({error:error.code});return;}
@@ -98,4 +99,5 @@ export function registerOverdueSettingsRoutes(app:Express,deps:OverdueSettingsDe
   };
   app.get('/api/desk/business/smart-tasks/job-completion',deps.authenticate,completion(false));
   app.put('/api/desk/business/smart-tasks/job-completion',deps.authenticate,completion(true));
+  app.put('/api/desk/business/smart-tasks/job-completion/mode',deps.authenticate,completion(true,true));
 }

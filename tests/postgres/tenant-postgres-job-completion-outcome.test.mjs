@@ -1,13 +1,18 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import pg from 'pg';
+import express from 'express';
+import {registerOverdueSettingsRoutes} from '../../server/routes/core/overdue-settings-routes.ts';
+import {createScheduler} from '../../server/workforce/runtime/scheduler.ts';
 import {withTenant} from '../../server/infrastructure/database/tenant-context.ts';
 import {createScratchDatabase,enabled,ensureRestrictedRole,readMigration} from './support/tenancy-migration-chain.mjs';
 import {createJobVisit,assignJobVisit,changeJobVisit,changeWorkOrder} from '../../server/modules/business/job-visit-store.mjs';
-import {getTenantJobCompletionReview,changeTenantJobCompletionReview,getTenantJobCompletionSettings,changeTenantJobCompletionSettings,dispatchTenantJobCompletionReview} from '../../server/workforce/smart-tasks/job-completion-runner.ts';
+import {getTenantJobCompletionReview,changeTenantJobCompletionReview,getTenantJobCompletionSettings,changeTenantJobCompletionSettings,configureTenantJobCompletionMode,dispatchTenantJobCompletionReview} from '../../server/workforce/smart-tasks/job-completion-runner.ts';
+import {scheduleCompletionSweep} from '../../server/workforce/smart-tasks/completion-sweep.ts';
 const A='11111111-1111-4111-8111-111111111111',B='22222222-2222-4222-8222-222222222222',U='33333333-3333-4333-8333-333333333333';
 test('native manual completion review: actual durable runner, semantic receipts, pause and tenant denial',{skip:!enabled},async()=>{
  const scratch=await createScratchDatabase(),db=new pg.Client({connectionString:scratch.url}),pool=new pg.Pool({connectionString:scratch.url,max:4});
+ let server;
  try{
   await db.connect();await ensureRestrictedRole(db);
   await db.query(`CREATE TABLE users(id varchar PRIMARY KEY,name text NOT NULL DEFAULT '',is_active boolean NOT NULL DEFAULT true,is_deleted boolean NOT NULL DEFAULT false);
@@ -28,6 +33,24 @@ test('native manual completion review: actual durable runner, semantic receipts,
   const s={companyId:A,actorUserId:U,jobId:job};
   const settings={companyId:A,actorUserId:U};
   const readSettings=()=>getTenantJobCompletionSettings(pool,settings);
+  // Exercise the actual mounted configuration and activation handlers.
+  let automaticAvailable=false;
+  const app=express();app.use(express.json());
+  const sessions=new Map([['owner',{id:U,companyId:A}],['member',{id:'a-member',companyId:A}],['foreign',{id:'b-owner',companyId:A}],['other',{id:'b-owner',companyId:B}]]);
+  registerOverdueSettingsRoutes(app,{pool,enabled:()=>false,authorize:async()=>false,timezone:async()=>'UTC',completionAvailable:co=>co===A&&automaticAvailable,
+   authenticate(req,res,next){const user=sessions.get(req.get('authorization'));if(!user){res.status(401).json({error:'Authentication required'});return;}req.user=user;req.userId=user.id;next();}
+  });
+  server=await new Promise(resolve=>{const http=app.listen(0,'127.0.0.1',()=>resolve(http));});
+  const url='http://127.0.0.1:'+server.address().port+'/api/desk/business/smart-tasks/job-completion';
+  async function request(token,method='GET',body,suffix=''){
+   const response=await fetch(url+suffix,{method,headers:{authorization:token,...(body===undefined?{}:{'content-type':'application/json'})},...(body===undefined?{}:{body:JSON.stringify(body)})});
+   return {status:response.status,...await response.json()};
+  }
+  const initialHttp=await request('owner');assert.equal(initialHttp.status,200);assert.equal(initialHttp.data.manualOnly,true);assert.equal(initialHttp.data.automaticAvailable,false);
+  assert.equal((await request('member')).status,403);
+  assert.equal((await request('foreign')).status,403);
+  assert.equal((await request('other')).data.automaticAvailable,false);
+  assert.equal((await request('owner','PUT',{mode:'automatic',expectedRevision:null,confirmed:true},'/mode')).status,403);
   // Native boundary refuses malformed commands before acquiring a database connection.
   const noPool={connect(){throw Error('unexpected database access');}};
   const valid={action:'run',expectedRevision:null,planKey:'a'.repeat(64),confirmed:true};
@@ -81,11 +104,45 @@ test('native manual completion review: actual durable runner, semantic receipts,
   const completed=await read();
   assert.equal(completed.summaryState,'verified');assert.equal(completed.summary.status,'draft');
   assert.equal(completed.invoice.status,'approval_required');assert.ok(completed.missingInvoice);
-  const second=await dispatch();
-  assert.ok(second);
+  // Old manual activation never authorizes automatic dispatch or the real callback.
+  let clock=Date.now(),allowlist=[A],reports=[];
+  const scheduler=createScheduler({now:()=>clock,retry:{baseMs:1000,maxMs:1000,maxAttempts:1}});
+  scheduleCompletionSweep({schedule:scheduler.schedule,pool,now:()=>clock,companies:()=>allowlist,report:counts=>reports.push(counts)});
+  const tick=async()=>{await scheduler.tick();clock+=15*60_000;};
+  await tick();
   assert.equal(await dispatch(),null);
-  assert.equal((await change(completed)).run.outcome,'duplicate');
-  assert.equal(second.run.outcome,'completed');assert.equal(second.run.aiCalls,0);
+  assert.equal((await db.query("SELECT count(*)::int AS n FROM staff_tasks")).rows[0].n,1);
+  const manualPaused=await changeTenantJobCompletionSettings(pool,settings,{action:"pause",expectedRevision:completed.revision,confirmed:true});
+  const modeRequest={mode:"automatic",expectedRevision:manualPaused.revision,confirmed:true};
+  await assert.rejects(configureTenantJobCompletionMode(pool,settings,modeRequest),/forbidden/);
+  await assert.rejects(configureTenantJobCompletionMode(pool,{...settings,actorUserId:"a-member"},modeRequest,()=>true),/forbidden/);
+  automaticAvailable=true;
+  assert.equal((await request('owner','GET')).data.automaticAvailable,true);
+  assert.equal((await request('member','PUT',modeRequest,'/mode')).status,403);
+  assert.equal((await request('foreign','PUT',modeRequest,'/mode')).status,403);
+  assert.equal((await request('other','PUT',{...modeRequest,expectedRevision:null},'/mode')).status,403);
+  assert.equal((await request('owner','PUT',{...modeRequest,confirmed:false},'/mode')).status,400);
+  const saved=await request('owner','PUT',modeRequest,'/mode');assert.equal(saved.status,200);
+  const automatic=saved.data;
+  assert.equal((await request('owner','PUT',modeRequest,'/mode')).status,409);
+  assert.equal(automatic.manualOnly,false);assert.equal(automatic.version,"1.0.1");assert.equal(automatic.state,"paused");
+  assert.equal(await dispatch(),null);await assert.rejects(change(await read()),/conflict/);
+  await assert.rejects(changeTenantJobCompletionSettings(pool,settings,{action:"activate",expectedRevision:automatic.revision,confirmed:true}),/forbidden/);
+  automaticAvailable=false;
+  const activateBody={action:"activate",expectedRevision:automatic.revision,confirmed:true};
+  assert.equal((await request('owner','PUT',activateBody)).status,403);
+  automaticAvailable=true;
+  const enabledHttp=await request('owner','PUT',activateBody);assert.equal(enabledHttp.status,200);
+  const activeAuto=enabledHttp.data;assert.equal(activeAuto.state,"active");
+  assert.equal((await request('owner','PUT',{mode:'manual',expectedRevision:activeAuto.revision,confirmed:true},'/mode')).status,409);
+  allowlist=[B];await tick();
+  assert.equal((await db.query("SELECT count(*)::int AS n FROM staff_tasks")).rows[0].n,1);
+  allowlist=[A];await tick();
+  const second=await read();assert.equal(second.runPhase,"completed");assert.equal(second.manualOnly,false);
+  assert.equal(reports.at(-1).dispatched,1);
+  await tick();assert.equal(await dispatch(),null);
+  assert.equal((await change(second)).run.outcome,"duplicate");
+  assert.equal(second.runPhase,'completed');
   assert.equal(second.notices[0].staffTaskId,first.notices[0].staffTaskId);
   assert.ok(second.missingInvoice.staffTaskId);
   assert.equal((await db.query('SELECT count(*)::int AS n FROM staff_tasks')).rows[0].n,2);
@@ -105,5 +162,5 @@ test('native manual completion review: actual durable runner, semantic receipts,
   await assert.rejects(read(),/forbidden/);
   await assert.rejects(db.query(readMigration('0070_smart_task_record_effects','down')),/Record effects|record effect|nonempty/i);
   await db.query('ROLLBACK');
- }finally{await pool.end();await db.end();await scratch.drop();}
+ }finally{if(server)await new Promise(resolve=>server.close(resolve));await pool.end();await db.end();await scratch.drop();}
 });

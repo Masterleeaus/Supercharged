@@ -16,6 +16,7 @@ import { withTenant, type TenantPool } from "../../infrastructure/database/tenan
 import { customerCountDefinition, readCustomerCount } from "../../intelligence/assistant-customer-read.ts";
 import { businessCountDefinition, readBusinessCount, JOB_COUNT_TOOL, OVERDUE_COUNT_TOOL } from "../../intelligence/assistant-business-read.ts";
 import { registerAssistantReadRoutes } from "./assistant-read-routes.ts";
+import {COMPLETION_SWEEP_JOB_ID,completionRollout} from "../../workforce/smart-tasks/completion-sweep.ts";
 import { registerOverdueSettingsRoutes } from "./overdue-settings-routes.ts";
 import { registerSmartTaskObservabilityRoutes } from "./smart-task-observability-routes.ts";
 import { createOverdueRollout, createOverdueTimezoneResolver } from "../../workforce/smart-tasks/overdue-rollout.ts";
@@ -47,6 +48,7 @@ export async function registerWorkforceCommsRoutes(app: Express, deps: { commsAu
     overdueSweep: { pool, companyDb, ...overdueRollout },
   });
   registerOverdueSettingsRoutes(app, {
+    completionAvailable:companyId=>workforce.jobs.includes(COMPLETION_SWEEP_JOB_ID)&&completionRollout().includes(companyId),
     pool, authenticate: authenticateToken as RequestHandler,
     enabled: () => workforce.jobs.includes(OVERDUE_SWEEP_JOB_ID) && overdueRollout.enabled(),
     authorize: async input => workforce.jobs.includes(OVERDUE_SWEEP_JOB_ID) && await overdueRollout.authorize(input),
