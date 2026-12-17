@@ -498,6 +498,13 @@
       "when": 1797250017000,
       "tag": "0070_smart_task_record_effects",
       "breakpoints": true
+    },
+    {
+      "idx": 71,
+      "version": "7",
+      "when": 1797250018000,
+      "tag": "0071_restrict_business_credentials",
+      "breakpoints": true
     }
   ]
 }
