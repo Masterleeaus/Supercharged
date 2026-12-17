@@ -44,6 +44,21 @@ For timezone coverage, use an additional future Melbourne DST transition fixture
 - Business prefix /api/desk/business: POST /bookings/:bookingId/customer-binding (verified:true and explicit customer), POST /bookings/:bookingId/quote, PATCH /quotes/:quoteId/status, POST /quotes/:quoteId/job, PATCH /jobs/:jobId/visits/:visitId/status, PATCH /jobs/:jobId/status, POST /quotes/:quoteId/invoice, PATCH /invoices/:invoiceId/status and POST /invoices/:invoiceId/payments. Invoice payment takes amountCents, currency, method and idempotencyKey. See [business routes](../server/routes/core/business-workflow-routes.ts). Use authorized test actors; do not inject company IDs.
 - Compare audit and persisted resource counts in the disposable DB using an authorized operator. Business and booking retries must not duplicate receipts or mutation side effects. See [mounted handoff regression](../tests/postgres/tenant-postgres-booking-business-handoff.test.mjs) and [schema registry](MVP_SCHEMA_REGISTRY.md). No direct database edits to manufacture a pass.
 
+## Required AI acceptance (#710, #474, #489, #613)
+
+The reactive Assistant, three MVP teams and required Smart Task outcomes are in MVP. Run the following on isolated staging only, with synthetic records, owner-approved caps and secrets provisioned outside source. See [provider configuration](WORKFORCE_MODEL_PROVIDER.md).
+
+| ID | Action | Pass condition |
+| --- | --- | --- |
+| AI01 | Disable model; request Customer count, Job count, Overdue invoice count and Business overview as owners A/B and a member. | Authorized counts match canonical records; unauthorized reads fail closed; zero external attempts; core stays usable. |
+| AI02 | Configure approved staging model and paid synthetic owner A; B remains Free. Request a short draft and refine the previous draft. | One bounded logical turn per request, draft only, company A run/audit and settled provider receipts. No customer send or record mutation. Free B cannot start paid drafts or create a model run. |
+| AI03 | Request AI business review as A, then member, revoked owner and foreign actor. | Only authorized aggregate counts enter provider context; denied actors receive no review. |
+| AI04 | Configure each MVP coordinator; request explicit Sales, Operations and Finance Administration drafts. Pause/resume/retire a coordinator and test revoked and foreign access. | Persisted team identity and live restrictions govern dispatch/delivery. Separately verify actual authorized team duties and approvals; drafting alone does not pass that case. |
+| AI05 | With deliberately small approved caps, exercise exhaustion, missing key, bounded 429 retry and ambiguous timeout/outage via approved fault injection. | No dispatch above cap, uncontrolled retry or uncommitted delivery; unknown usage conservatively accounted; deterministic core remains usable. |
+| AI06 | Exercise required native Smart Task outcomes and bounded settings request; confirm explicitly, inspect actual run and history, verify denial and Free cap. | Supported deterministic runs use zero model calls; bounded interpretation is validated/capped; no unapproved external sends. |
+
+Record redacted run/call IDs, actual provider input/output usage, accounted micros, outcomes, actor/company labels and candidate SHA. Synthetic transport tests do not satisfy real configured-provider acceptance. Record missing duties or unavailable staging as BLOCKED, not passed.
+
 ## Domain and Front Desk acceptance
 
 On staging aliases with equivalent host routing, then the authorized target-host cutover preflight: verify titanzero.io is the public site and its login links target titanzero.pro; inspect redirect targets, HTTPS, cookie scope/secure attributes, recovery and logout. No legacy host or Central/Logto configuration is needed for login. Do not run destructive tests against public production domains.
@@ -72,4 +87,4 @@ Open defects / responsible issue / retest candidate:
 Operator / independent reviewer or recorded owner exception:
 Decision HOLD or GO / reason:
 
-HOLD if any mandatory case is not PASS, required CI is missing or fails, staging differs from the reviewed candidate, credentials or tenant data leak, recovery is unverified, or either Front Desk mode is not accepted. GO only after the responsible release owner verifies the complete evidence and records approval in #473. Optional Assistant and other deferred features are not blockers. See [MVP scope](MVP_SCOPE.md).
+HOLD if any mandatory case is not PASS, required CI is missing or fails, staging differs from the reviewed candidate, credentials or tenant data leak, recovery is unverified, or either Front Desk mode is not accepted. GO only after the responsible release owner verifies the complete evidence and records approval in #473. Reactive Assistant, MVP Agent Teams and required Smart Tasks are mandatory; only explicitly deferred features are not blockers. See [MVP scope](MVP_SCOPE.md).

@@ -18,7 +18,7 @@ import { createAiFeatureAccess } from './ai-feature-access.ts';
 import type { PaidPlanEntitlement } from './paid-plan-entitlement.ts';
 import type { TenantModelDeps } from './tenant-model-provider.ts';
 
-export type ModelDraftConfig = Omit<TenantModelDeps, 'companyId'> & { env: Record<string, string | undefined>; authorizeActor?: (companyId: string, actorId: string) => Promise<boolean>; resolveTeamAgent?: TeamAgentResolver; authorizeBusinessActor?: (companyId: string, actorId: string) => Promise<boolean> };
+export type ModelDraftConfig = Omit<TenantModelDeps, 'companyId'> & { env: Record<string, string | undefined>; authorizeBeforeRun?: (companyId: string) => Promise<boolean>; authorizeActor?: (companyId: string, actorId: string) => Promise<boolean>; resolveTeamAgent?: TeamAgentResolver; authorizeBusinessActor?: (companyId: string, actorId: string) => Promise<boolean> };
 
 /** Current native owner/admin and one active coordinator; returns its persisted roster identity. */
 export type TeamAgentResolver = (companyId: string, actorId: string, teamId: string, roleId: string) => Promise<string | null>;
@@ -44,6 +44,11 @@ export function buildModelDraft(env: Record<string, string | undefined>, deps: M
   const key = env.WORKFORCE_OPENAI_API_KEY;
   if (typeof key !== 'string' || key.trim() === '') return { ok: false, problem: 'key_missing' };
   const access = createAiFeatureAccess({ entitlement: deps.entitlement });
+  // Share the current paid entitlement predicate between admission and dispatch.
+  const authorizePaid = async (companyId: string): Promise<boolean> => {
+    try { return (await access.allowed(companyId, 'workforce_run')) === true; }
+    catch { return false; }
+  };
   const draft: ModelDraftConfig = {
     env,
     pool: deps.pool,
@@ -55,13 +60,8 @@ export function buildModelDraft(env: Record<string, string | undefined>, deps: M
     ...(deps.fetch !== undefined ? { fetch: deps.fetch } : {}),
     ...(deps.sleep !== undefined ? { sleep: deps.sleep } : {}),
     // Assistant and Agent Teams: paid plan only. Compose adds its own live run, scope and control checks around this.
-    authorize: async (companyId: string) => {
-      try {
-        return (await access.allowed(companyId, 'workforce_run')) === true;
-      } catch {
-        return false;
-      }
-    },
+    authorizeBeforeRun: authorizePaid,
+    authorize: authorizePaid,
   };
   return { ok: true, draft };
 }

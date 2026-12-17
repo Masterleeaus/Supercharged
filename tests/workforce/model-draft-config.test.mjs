@@ -40,12 +40,14 @@ test('complete settings build a draft whose authorize step is the paid-plan chec
   assert.equal(built.draft.policy.maxCompanyDayMicros, 2_000_000);
   assert.equal(await built.draft.authorize(CO, 'run', 'run'), true);
   assert.equal(await built.draft.authorize(CO, 'run', 'run'), true);
-  assert.deepEqual(entitlement.asked, [CO, CO]);
+  assert.equal(await built.draft.authorizeBeforeRun(CO), true);
+  assert.deepEqual(entitlement.asked, [CO, CO, CO]);
 });
 
 test('a business without a paid plan, or a failing check, is refused', async () => {
   for (const answer of [false, undefined, 'yes', new Error('down')]) {
     const built = buildModelDraft(ENV, { pool, entitlement: entitlementOf(answer), redact });
+    assert.equal(await built.draft.authorizeBeforeRun(CO), false);
     assert.equal(await built.draft.authorize(CO, 'run', 'run'), false);
   }
 });

@@ -147,7 +147,10 @@ test('mounted Assistant uses real persisted runs, native paid entitlement and te
   const ask=(text,token='a')=>fetch('http://127.0.0.1:'+server.address().port+'/api/desk/assistant/read',{method:'POST',headers:{authorization:token,'content-type':'application/json'},body:JSON.stringify({text})});
   assert.equal((await ask('customer count')).status,200);assert.equal(calls,0);
   assert.equal((await ask('draft a secret reply','foreign')).status,403);
-  assert.equal((await ask('draft a secret reply','b')).status,403);assert.equal(calls,0);
+  for (let i=0;i<3;i++) assert.equal((await ask('draft a secret reply','b')).status,403);
+  assert.equal(calls,0);
+  assert.deepEqual(await store.listRuns(B),[]);
+  assert.deepEqual(await store.listAudit(B),[]);
   const ok=await ask('draft a secret reply');assert.equal(ok.status,200);assert.deepEqual((await ok.json()).data,{kind:'draft',text:'a [redacted] reply'});
   const success=(await store.listRuns(A)).find(r=>r.status==='completed');assert.ok(success);assert.equal(success.budget.tokensUsed,14);
   assert.equal((await store.listAudit(A,success.id)).find(e=>e.kind==='run.created').data.modelRequestedBy,'owner-a');
