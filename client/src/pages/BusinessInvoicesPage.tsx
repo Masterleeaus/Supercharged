@@ -1,4 +1,6 @@
 import { useEffect, useState, type FormEvent } from "react";
+import { linkedRecord } from "@/lib/business-record-links";
+import { BusinessRecordLink } from "@/components/business/BusinessRecordLink";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { ApiError, apiRequest } from "@/lib/queryClient";
 import { AuthStorage } from "@/lib/auth-storage";
@@ -214,6 +216,7 @@ function InvoiceEditor({invoice:i,refresh,busy,actorId}:{invoice:Invoice;refresh
     <h2 className="text-lg font-semibold">Invoice details</h2>
     <p className="break-all text-xs text-muted-foreground">Reference {i.id}</p>
     <p className="text-sm">Customer: {customer.data?.name??"Checking customer…"}</p><ErrorNotice error={customer.error}/>
+    <div className="flex flex-wrap gap-2">{customer.isSuccess&&!customer.isFetching&&<BusinessRecordLink kind="customer" id={i.clientId} companyId={i.companyId} disabled={locked}/>}<BusinessRecordLink kind="quote" id={i.quoteId} companyId={i.companyId} disabled={locked}/><BusinessRecordLink kind="job" id={i.workOrderId} companyId={i.companyId} disabled={locked}/></div>
     <Button type="button" variant="outline" disabled={locked||!customer.isSuccess||customer.isFetching} onClick={exportCopy}>Export printable invoice</Button>
     <p className="capitalize">{i.status==="sent"?"Issued":i.status}</p>
     <dl className="grid grid-cols-2 gap-2 text-sm">
@@ -248,7 +251,7 @@ function Workspace({companyId,actorId}:{companyId:string;actorId:string}){
     check();window.addEventListener("storage",check);window.addEventListener("focus",check);
     return()=>{window.removeEventListener("storage",check);window.removeEventListener("focus",check);};
   },[companyId,actorId]);
-  const [selected,setSelected]=useState<string|null>(null);
+  const [selected,setSelected]=useState<string|null>(()=>linkedRecord(window.location.search,companyId));
   const [offset,setOffset]=useState(0);
   const [reference,setReference]=useState("");
   const [quoteId,setQuoteId]=useState("");
