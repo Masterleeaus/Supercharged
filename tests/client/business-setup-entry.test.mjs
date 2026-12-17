@@ -17,7 +17,13 @@ test('dashboard mounts native setup without provider or communications dependenc
  assert.match(entry,/expectedCompanyId:companyId,expectedActorId:actorId/);
  assert.match(entry,/apiRequest\("GET",servicesPath\+"\?includeInactive=false",undefined,scope\)/);
  assert.match(entry,/apiRequest\("GET",bookingBase\+"\/calendars",undefined,scope\)/);
- assert.match(entry,/if\(serviceReady&&calendarReady\)return null/);
+ assert.match(entry,/if\(!showSetupEntry\(serviceReady,calendarReady,reviewHidden\)\)return null/);
+ assert.match(entry,/const essentialSaved=serviceReady&&calendarReady/);
+ assert.match(entry,/essentialSaved\?<><Button asChild><Link href=\{setupBookingsPath\}>Open bookings/);
+ assert.match(entry,/onClick=\{hideReview\}>Hide setup reminder/);
+ assert.match(entry,/saveSetupReviewPreference\(window.localStorage,preferenceKey,true\)/);
+ assert.match(entry,/BusinessSetupProgress serviceReady=\{serviceReady\} calendarReady=\{calendarReady\}/);
+ assert.match(entry,/!query.isFetchedAfterMount/);
  assert.match(entry,/href="\/app\/services"/);
  assert.doesNotMatch(entry,/apiRequest\("(POST|PUT|PATCH|DELETE)"/);
 });
