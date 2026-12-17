@@ -1,4 +1,5 @@
 import { prepareLocalRequest } from './prepare-request.ts';
+import { matchExactIntent } from './exact-intent-match.ts';
 import { projectReadCatalogue } from './read-catalogue.ts';
 import { businessCountBindings, JOB_COUNT_TOOL, OVERDUE_COUNT_TOOL } from './assistant-business-read.ts';
 import type { TrustedContext } from './contracts.ts';
@@ -46,6 +47,7 @@ export function customerCountDefinition(read: (companyId: string, actorId: strin
 
 export type AssistantReadAnswer =
   | { kind: 'answer'; text: string; count: number; source: 'clients' | 'work_orders' | 'service_invoices' }
+  | { kind: 'clarify'; reason: 'choose_count' }
   | { kind: 'unsupported' | 'unavailable' };
 
 /** Called ONLY after native authentication and current customer-directory membership check.
@@ -56,6 +58,10 @@ export async function answerCustomerRead(registry: ToolRegistry | null, context:
     const definitions = projectReadCatalogue(registry, [{ name: CUSTOMER_COUNT_TOOL, aliases }, ...businessCountBindings]);
     if (!definitions.length) return { kind: 'unavailable' };
     const prepared = prepareLocalRequest(context, text, definitions, []);
+    // An underspecified count must not pick a record type, even if only one
+    // registry binding happens to be available. No data or permission claims.
+    const vague = matchExactIntent(text, [{name:'clarify.count',aliases:['count','count records','how many','how many?','how many records','how many records?','how many invoices','how many invoices?','invoice count','count invoices']}]);
+    if (prepared.kind === 'ambiguous' || (prepared.kind === 'unsupported' && vague.kind === 'matched')) return {kind:'clarify',reason:'choose_count'};
     if (prepared.kind !== 'prepared' || Object.keys(prepared.intent.slots).length !== 0) return { kind: 'unsupported' };
     const toolId = prepared.intent.name;
     if (toolId !== CUSTOMER_COUNT_TOOL && toolId !== JOB_COUNT_TOOL && toolId !== OVERDUE_COUNT_TOOL) return { kind: 'unsupported' };

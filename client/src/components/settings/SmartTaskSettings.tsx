@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { JobCompletionSettings } from "./JobCompletionSettings";
+import { SmartTaskSimulation } from "./SmartTaskSimulation";
 import { useQuery } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -176,6 +177,7 @@ function OverdueOutcome({companyId,actorId}:{companyId:string;actorId:string}){
         {run.phase==="uncertain"&&<p>Check existing internal staff tasks before taking further action. No automatic replay is offered.</p>}
       </div>)}
     </div>}
+    <SmartTaskSimulation companyId={companyId} actorId={actorId} revision={current?.revision??null} disabled={locked||!current}/>
     <div className="space-y-3 border-t pt-4">
       <form className="space-y-2" onSubmit={e=>{e.preventDefault();void previewRequest();}}>
         <Label htmlFor="smart-task-request">Anything else you want to happen?</Label>

@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import pg from 'pg';
+import { isUnchangedBusinessRow } from '../../server/modules/business/business-mutation-result.mjs';
 import { withTenant } from '../../server/infrastructure/database/tenant-context.ts';
 import { createScratchDatabase, enabled, ensureRestrictedRole, readMigration } from './support/tenancy-migration-chain.mjs';
 import { listServices, findActiveService, createService, createServiceOnce, readService, replaceService } from '../../server/modules/business/service-catalogue.mjs';
@@ -18,8 +19,11 @@ test('catalogue isolation, write guards, versioning, archival and rollback', {sk
   await client.query(readMigration('0046_business_services'));
   const scoped=(company,fn)=>withTenant(pool,company,fn,{appRole:'desk_app'});
   const creationId="33333333-3333-4333-8333-333333333333";
-  const [a,replay]=await Promise.all([scoped(A,c=>createServiceOnce(c,A,creationId,input)),scoped(A,c=>createServiceOnce(c,A,creationId,input))]);
-  assert.equal(a.id,creationId);assert.equal(replay.id,creationId);
+  const attempts=await Promise.all(Array.from({length:8},()=>scoped(A,c=>createServiceOnce(c,A,creationId,input))));
+  const a=attempts[0];
+  assert.ok(attempts.every(row=>row?.id===creationId));
+  assert.equal(attempts.filter(row=>!isUnchangedBusinessRow(row)).length,1);
+  assert.equal(attempts.filter(isUnchangedBusinessRow).length,7);
   assert.equal(await scoped(A,c=>createServiceOnce(c,A,creationId,{...input,rateCents:10})),null);
   assert.equal(await scoped(B,c=>createServiceOnce(c,B,creationId,input)),null);
   assert.equal(await scoped(B,c=>readService(c,B,creationId)),null);

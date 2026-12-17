@@ -443,6 +443,32 @@ test('the OpenAI model returns usage, model version and request id, and classifi
  await assert.rejects(model.embed('x'), (e) => e.billed === 'unknown');
 });
 
+test('Front Desk provider refuses redirects, disables chat storage and fails closed on malformed content', async () => {
+ const calls = [];
+ let body = {id: 'chat-1', model: 'gpt-4o-mini', choices: [{message: {content: {text: 'not a text answer'}}}], usage: {prompt_tokens: 20, completion_tokens: 3}};
+ const model = createOpenAiFrontDeskModel({env: {OPENAI_API_KEY: 'test-only'}, fetchImpl: async (url, init) => {
+  calls.push({url, redirect: init.redirect, body: JSON.parse(init.body)});
+  return new Response(JSON.stringify(body), {status: 200});
+ }});
+ const invalid = await model.answer({question: 'q', lang: 'en'});
+ assert.equal(invalid.text, '');
+ assert.equal(invalid.tokensIn, 20);
+ assert.equal(invalid.tokensOut, 3);
+ assert.equal(calls[0].url, 'https://api.openai.com/v1/chat/completions');
+ assert.equal(calls[0].redirect, 'error');
+ assert.equal(calls[0].body.store, false);
+ body = {data: [{embedding: [0.1, '0.2', null]}], usage: {total_tokens: 10}};
+ const badVector = await model.embed('q');
+ assert.deepEqual(badVector.embedding, []);
+ assert.equal(badVector.tokens, 10);
+ assert.equal(calls[1].url, 'https://api.openai.com/v1/embeddings');
+ assert.equal(calls[1].redirect, 'error');
+ body = {data: [{embedding: [0.1, -0.2]}], usage: {total_tokens: 10}};
+ assert.deepEqual((await model.embed('q')).embedding, [0.1, -0.2]);
+ const refused = createOpenAiFrontDeskModel({env: {OPENAI_API_KEY: 'test-only'}, fetchImpl: async () => { throw new TypeError('redirect refused'); }});
+ await assert.rejects(refused.answer({question: 'q', lang: 'en'}), e => e.billed === 'unknown');
+});
+
 // ---------------------------------------------------------------- cost report and the Postgres store's SQL
 
 test('all-in cost report: model and other costs apart, measured site count, sensitivity rows', () => {

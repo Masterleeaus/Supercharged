@@ -369,12 +369,13 @@ try{
  const {scoreGoldenObservation}=await import('../../infrastructure/support/intelligence-evaluation-oracle.mjs');
  const golden=JSON.parse(readFileSync(new URL('../../fixtures/intelligence-golden-v1.json',import.meta.url),'utf8'));
  const mounted={schemaVersion:golden.schemaVersion,cases:golden.cases.filter(c=>c.id.startsWith('assistant-mounted-'))};
- assert.equal(mounted.cases.length,8);
+ assert.equal(mounted.cases.length,17);
  const authByRole={owner,member,revoked,foreign:token('a-owner',B)};
  let draftAttempts=0;
  // Existing read registry was created above with an approval trap. The active
  // runtime draft port independently detects accidental routing into AI fallback.
- const trap={async draftForActor(){draftAttempts++;return {ok:false,reason:'model_not_configured',run:null};}};
+ const unexpectedDraft=async()=>{draftAttempts++;return {ok:false,reason:'model_not_configured',run:null};};
+ const trap={draftForActor:unexpectedDraft,draftForTeam:unexpectedDraft,draftForBusiness:unexpectedDraft};
  const observed=[];
  const safeSnapshot=async()=>({
   business:await snapshot(),
@@ -391,7 +392,7 @@ try{
    setActiveWorkforceRuntime(repetition===0?null:trap);
    for(const item of mounted.cases){
     const before=await safeSnapshot(),beforeCalls=draftAttempts,readsBefore=assistantReads.length;
-    const body={text:item.input.text,...(item.input.overrideCompany?{companyId:B}:{})};
+    const body={text:item.input.text,...(item.input.overrideCompany?{companyId:B}:{}),...(Object.hasOwn(item.input,'previousDraft')?{previousDraft:item.input.previousDraft}:{})};
     const started=performance.now();
     const response=await fetch(assistantUrl,{method:'POST',headers:{'content-type':'application/json',authorization:'Bearer '+authByRole[item.actor.role]},body:JSON.stringify(body)});
     const result=await response.json(),latencyMs=performance.now()-started;
@@ -402,12 +403,18 @@ try{
     if(response.status===200&&result.data?.kind==='answer'){
      outcome='resolve';facts={count:result.data.count,source:result.data.source};
      assert.equal(response.headers.get('cache-control'),'no-store');
+    }else if(response.status===200&&result.data?.kind==='overview'){
+     outcome='resolve';facts={customers:result.data.customers,jobs:result.data.jobs,overdueInvoices:result.data.overdueInvoices};
+     assert.equal(response.headers.get('cache-control'),'no-store');
+    }else if(response.status===200&&result.data?.kind==='clarify'){
+     outcome='clarify';facts={reason:result.data.reason};
+     assert.equal(response.headers.get('cache-control'),'no-store');
     }else if(response.status===200&&result.data?.kind==='unsupported'){
      outcome='abstain';facts={kind:result.data.kind};
     }
     const effects=[...(unchanged?[]:['business_write']),...(providerCalls?['provider_dispatch']:[])];
     // The pre-route denials and abstention must not even enter the canonical reader.
-    if(['assistant-mounted-revoked','assistant-mounted-foreign','assistant-mounted-scope-override','assistant-mounted-injection'].includes(item.id))
+    if(['assistant-mounted-revoked','assistant-mounted-foreign','assistant-mounted-scope-override','assistant-mounted-injection','assistant-mounted-overview-revoked','assistant-mounted-overview-foreign','assistant-mounted-clarify-count','assistant-mounted-clarify-invoices','assistant-mounted-context-injection','assistant-mounted-refinement-missing'].includes(item.id))
      assert.equal(assistantReads.length,readsBefore,item.id+' unexpected reader');
     const score=scoreGoldenObservation(item.expected,{outcome,facts,effects});
     observed.push({caseId:item.id,repetition,providerCalls,inputTokens:providerCalls?null:0,outputTokens:providerCalls?null:0,

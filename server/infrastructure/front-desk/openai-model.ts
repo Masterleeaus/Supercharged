@@ -10,7 +10,7 @@
 import type {FrontDeskModel} from './service.ts';
 import {ModelCallError} from './free-ai-budget.ts';
 
-type Fetch = (url: string, init: {method: string; headers: Record<string, string>; body: string; signal: AbortSignal}) =>
+type Fetch = (url: string, init: {method: string; headers: Record<string, string>; body: string; signal: AbortSignal; redirect: 'error'}) =>
  Promise<{ok: boolean; status: number; headers?: {get(name: string): string | null}; json(): Promise<unknown>}>;
 
 export const FRONT_DESK_SYSTEM_PROMPT = [
@@ -83,11 +83,13 @@ export function createOpenAiFrontDeskModel({env = process.env, fetchImpl = fetch
    const [system, user] = answerMessages(question, lang);
    const {body: out, requestId} = await send(fetchImpl, 'model request', 'https://api.openai.com/v1/chat/completions', {
     method: 'POST',
+    redirect: 'error',
     headers,
     // The plugin's own timeout is 8 seconds, so the model call must finish sooner.
     signal: AbortSignal.timeout(timeoutMs),
     body: JSON.stringify({
      model: chatModel,
+     store: false,
      temperature: 0.2,
      max_tokens: FRONT_DESK_MAX_OUTPUT_TOKENS,
      messages: [
@@ -97,7 +99,8 @@ export function createOpenAiFrontDeskModel({env = process.env, fetchImpl = fetch
     }),
    });
    return {
-    text: String(out?.choices?.[0]?.message?.content ?? ''),
+    // Never stringify structured or malformed provider content into a visitor answer.
+    text: typeof out?.choices?.[0]?.message?.content === 'string' ? out.choices[0].message.content : '',
     tokensIn: count(out?.usage?.prompt_tokens),
     tokensOut: count(out?.usage?.completion_tokens),
     modelVersion: typeof out?.model === 'string' ? out.model : null,
@@ -107,12 +110,15 @@ export function createOpenAiFrontDeskModel({env = process.env, fetchImpl = fetch
   async embed(text) {
    const {body: out, requestId} = await send(fetchImpl, 'embedding request', 'https://api.openai.com/v1/embeddings', {
     method: 'POST',
+    redirect: 'error',
     headers,
     signal: AbortSignal.timeout(timeoutMs),
     body: JSON.stringify({model: FRONT_DESK_EMBEDDING_MODEL, input: text}),
    });
    return {
-    embedding: Array.isArray(out?.data?.[0]?.embedding) ? (out?.data?.[0]?.embedding as number[]) : [],
+    // Reject invalid vectors rather than silently coercing entries to zero downstream.
+    embedding: Array.isArray(out?.data?.[0]?.embedding) && out.data[0].embedding.every((v: unknown) => typeof v === 'number' && Number.isFinite(v))
+     ? (out.data[0].embedding as number[]) : [],
     tokens: count(out?.usage?.total_tokens ?? out?.usage?.prompt_tokens),
     modelVersion: typeof out?.model === 'string' ? out.model : null,
     requestId,

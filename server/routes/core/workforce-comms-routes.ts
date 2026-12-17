@@ -17,6 +17,7 @@ import { customerCountDefinition, readCustomerCount } from "../../intelligence/a
 import { businessCountDefinition, readBusinessCount, JOB_COUNT_TOOL, OVERDUE_COUNT_TOOL } from "../../intelligence/assistant-business-read.ts";
 import { registerAssistantReadRoutes } from "./assistant-read-routes.ts";
 import { registerOverdueSettingsRoutes } from "./overdue-settings-routes.ts";
+import { registerSmartTaskObservabilityRoutes } from "./smart-task-observability-routes.ts";
 import { createOverdueRollout, createOverdueTimezoneResolver } from "../../workforce/smart-tasks/overdue-rollout.ts";
 import { OVERDUE_SWEEP_JOB_ID } from "../../workforce/smart-tasks/overdue-sweep.ts";
 import { createDurableSuppressionList } from "../../modules/comms/suppression.ts";
@@ -48,6 +49,11 @@ export async function registerWorkforceCommsRoutes(app: Express, deps: { commsAu
   registerOverdueSettingsRoutes(app, {
     pool, authenticate: authenticateToken as RequestHandler,
     enabled: () => workforce.jobs.includes(OVERDUE_SWEEP_JOB_ID) && overdueRollout.enabled(),
+    authorize: async input => workforce.jobs.includes(OVERDUE_SWEEP_JOB_ID) && await overdueRollout.authorize(input),
+    timezone: createOverdueTimezoneResolver(pool),
+  });
+  registerSmartTaskObservabilityRoutes(app, {
+    pool, authenticate: authenticateToken as RequestHandler,
     authorize: async input => workforce.jobs.includes(OVERDUE_SWEEP_JOB_ID) && await overdueRollout.authorize(input),
     timezone: createOverdueTimezoneResolver(pool),
   });

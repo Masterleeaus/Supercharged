@@ -47,7 +47,8 @@ export function createTenantModelProvider(env: Record<string, string | undefined
       },
     };
   } catch { return null; }
-  const provider = createOpenAIModelProvider(env, { budget, redact, fetch: deps.fetch, sleep: deps.sleep });
+  const provider = createOpenAIModelProvider(env, { budget, redact, fetch: deps.fetch, sleep: deps.sleep,
+    beforeDispatch: (co,run,call) => co === companyId ? allowed(run,call) : Promise.resolve(false) });
   if (!provider) return null;
   return Object.freeze({
     version: provider.version,

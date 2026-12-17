@@ -2,13 +2,26 @@ export const assistantReadPath = "/api/desk/assistant/read";
 const nouns = { clients: "customer", work_orders: "job", service_invoices: "overdue invoice" } as const;
 type Source = keyof typeof nouns;
 export type AssistantOverview = {kind:'overview'; customers:number; jobs:number; overdueInvoices:number};
-export type AssistantReadResult = AssistantOverview | {kind:'review'; overview:AssistantOverview; text:string} | { kind: "answer"; text: string; source: Source } | { kind: "unsupported" } | { kind: "draft"; text: string };
+export type AssistantReadResult = AssistantOverview | {kind:'review'; overview:AssistantOverview; text:string} | { kind: "answer"; text: string; source: Source } | { kind: "unsupported" } | {kind:"clarify"; reason:"choose_count"} | { kind: "draft"; text: string };
 function record(value: unknown): value is Record<string, unknown> {
   return value !== null && typeof value === "object" && Object.getPrototypeOf(value) === Object.prototype;
 }
-export function assistantQuestion(text: string): { text: string } {
+export type DraftContext = { text:string; teamPrefix:string };
+const refinementPattern = /^(?:(sales|operations|finance administration) team:\s*)?revise previous draft:\s*(\S.*)$/is;
+export function draftContext(question:string, result:AssistantReadResult): DraftContext | null {
+  if (result.kind !== 'draft' || !result.text.trim() || result.text.length > 1500) return null;
+  const prefix = /^(sales|operations|finance administration) team:/i.exec(question.trim());
+  return {text:result.text,teamPrefix:prefix ? prefix[1].toLowerCase()+' team: ' : ''};
+}
+export function assistantQuestion(text: string, prior?:DraftContext|null): { text: string; previousDraft?:string } {
   const clean = text.trim();
   if (!clean || clean.length > 256) throw new Error("Enter a question of up to 256 characters.");
+  const match = refinementPattern.exec(clean);
+  if (match) {
+    const prefix = match[1] ? match[1].toLowerCase()+' team: ' : '';
+    if (!prior || prior.teamPrefix !== prefix || !prior.text.trim() || prior.text.length > 1500) throw new Error('A matching previous draft is required.');
+    return {text:clean,previousDraft:prior.text};
+  }
   return { text: clean };
 }
 function parseOverview(value: unknown): AssistantOverview | null {
@@ -28,6 +41,7 @@ export function parseAssistantRead(body: unknown): AssistantReadResult {
   }
   if (result.kind === "draft" && Object.keys(result).length === 2 && typeof result.text === "string" && result.text.trim() && result.text.length <= 16384) return { kind: "draft", text: result.text };
   if (result.kind === "unsupported" && Object.keys(result).length === 1) return { kind: "unsupported" };
+  if (result.kind === "clarify" && result.reason === "choose_count" && Object.keys(result).length === 2) return {kind:"clarify",reason:"choose_count"};
   if (result.kind !== "answer" || typeof result.source !== "string" || !Object.hasOwn(nouns, result.source) ||
       typeof result.count !== "number" || !Number.isSafeInteger(result.count) || result.count < 0 || typeof result.text !== "string") {
     throw new Error("Assistant response unavailable.");
