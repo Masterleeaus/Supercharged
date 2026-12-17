@@ -364,6 +364,7 @@ export async function startWorkforceRuntime(deps: WorkforceStartupDeps = {}): Pr
   if(runtime!==null&&scheduler!==null&&deps.overdueSweep!==undefined&&completionRollout(deps.env??process.env).length>0){
     const env=deps.env??process.env;
     try{
+      if(typeof deps.overdueSweep.pool?.connect!=='function')throw Error('completion_sweep_pool_invalid');
       scheduleCompletionSweep({schedule:scheduler.schedule,pool:deps.overdueSweep.pool,now:()=>now().getTime(),
         companies:()=>stopped?[]:completionRollout(env),
         report:counts=>logger.log(`[workforce] completion sweep ${JSON.stringify(counts)}`)});
