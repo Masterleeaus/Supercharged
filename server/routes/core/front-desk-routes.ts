@@ -35,7 +35,8 @@ import { logger } from "../../utils/logger";
 import { customerAccess } from "./customer-access.ts";
 import { createPaidPlanEntitlement } from "../../workforce/runtime/paid-plan-entitlement.ts";
 import { createPaidSiteGrantStore, readGrantInput } from "../../infrastructure/front-desk/paid-grant-store.ts";
-import { dispatchPaidFrontDesk } from "../../infrastructure/front-desk/paid-dispatch.ts";
+import { createPaidFrontDeskDispatch } from "../../infrastructure/front-desk/paid-dispatch.ts";
+import { createPgRoster } from "../../workforce/pg-roster.ts";
 
 export const TZFD_PAIR_PATH = "/api/tzfd/pair";
 export const TZFD_AI_PATH = "/api/tzfd/v1/ai";
@@ -116,7 +117,13 @@ export function registerFrontDeskRoutes(app: Express): void {
       db: { query: async (sql, values) => ({ rows: (await pool.query(sql, [...values])).rows }) },
     }).hasPaidPlan,
     paidGrant: paidGrants.allows,
-    paidDispatch: dispatchPaidFrontDesk,
+    paidDispatch: createPaidFrontDeskDispatch((companyId, runtime) =>
+      withTenant(pool as unknown as TenantPool, companyId, async (client) =>
+        createPgRoster({catalogue:runtime.catalogue,db:{query:async (sql,values)=>{
+          const result=await client.query<Record<string,unknown>>(sql,[...values]);
+          return {rows:result.rows,rowCount:result.rows.length};
+        }}}).listAgents(companyId)
+      )),
     model: createOpenAiFrontDeskModel(),
     meter,
     featureEndpoint,
