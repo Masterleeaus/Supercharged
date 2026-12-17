@@ -62,6 +62,52 @@ function CopyBlock({ text, testId }: { text: string; testId: string }) {
   );
 }
 
+type PaidGrant = { assistant: boolean; team: boolean };
+
+function PaidSitePermissions({ connection }: { connection: Connection }) {
+  const { t } = useTranslation();
+  const { toast } = useToast();
+  const url = `${PATH}/${connection.id}/paid-grant`;
+  const grant = useQuery<{ grant: PaidGrant }>({
+    queryKey: [url], queryFn: () => readJson<{ grant: PaidGrant }>("GET", url),
+  });
+  const save = useMutation({
+    mutationFn: (value: PaidGrant) => readJson<{ grant: PaidGrant }>("PUT", url, value),
+    onSuccess: async (data) => {
+      queryClient.setQueryData([url], data);
+      await queryClient.invalidateQueries({ queryKey: [url] });
+      toast({ title: t("settings.frontDesk.grantSaved", "Site permissions saved") });
+    },
+    onError: () => {
+      queryClient.invalidateQueries({ queryKey: [url] });
+      toast({ title: t("settings.frontDesk.grantFailed", "Could not save site permissions"), variant: "destructive" });
+    },
+  });
+  const value = grant.data?.grant;
+  return (
+    <div className="basis-full rounded-md bg-muted/40 p-3 space-y-2" data-testid={`front-desk-paid-grant-${connection.id}`}>
+      <div className="text-sm font-medium">{t("settings.frontDesk.paidGrant", "Hosted AI permissions")}</div>
+      <p className="text-xs text-muted-foreground">{t("settings.frontDesk.paidGrantDescription", "Authorise this site separately for Assistant drafts and Team runs. A paid plan, site consent and available hosted runtime are still required. Re-pairing clears these permissions.")}</p>
+      {grant.isLoading && <p className="text-xs text-muted-foreground">{t("settings.frontDesk.grantLoading", "Checking permissions…")}</p>}
+      {grant.isError && <p className="text-xs text-destructive">{t("settings.frontDesk.grantUnavailable", "Permissions unavailable. No grant is assumed.")}</p>}
+      {value && !grant.isError && (
+        <div className="flex flex-wrap gap-4">
+          <label className="flex items-center gap-2 text-sm">
+            <input type="checkbox" checked={value.assistant} disabled={save.isPending || grant.isFetching}
+              onChange={(e) => save.mutate({ ...value, assistant: e.target.checked })} />
+            {t("settings.frontDesk.assistantGrant", "Assistant")}
+          </label>
+          <label className="flex items-center gap-2 text-sm">
+            <input type="checkbox" checked={value.team} disabled={save.isPending || grant.isFetching}
+              onChange={(e) => save.mutate({ ...value, team: e.target.checked })} />
+            {t("settings.frontDesk.teamGrant", "Agent Teams")}
+          </label>
+        </div>
+      )}
+    </div>
+  );
+}
+
 export function FrontDeskConnections() {
   const { t } = useTranslation();
   const { toast } = useToast();
@@ -190,6 +236,7 @@ export function FrontDeskConnections() {
                 <Unplug className="h-4 w-4 mr-1" />
                 {t("settings.frontDesk.disconnect", "Disconnect")}
               </Button>
+              {c.status === "active" && <PaidSitePermissions connection={c} />}
             </li>
           ))}
         </ul>
