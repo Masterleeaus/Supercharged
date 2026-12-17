@@ -125,7 +125,7 @@ function PaidSitePermissions({ connection,scope }: { connection: Connection;scop
 
 export function FrontDeskConnections() {
   const scope=useRosterScope();
-  if(scope.loading)return <p role="status">Checking company access…</p>;
+  if(scope.loading&&!scope.valid)return <p role="status">Checking company access…</p>;
   if(!scope.valid)return <p role="alert">Select a verified owner or administrator company session.</p>;
   return <ScopedFrontDeskConnections key={`${scope.companyId}:${scope.actorId}`} scope={scope}/>;
 }
