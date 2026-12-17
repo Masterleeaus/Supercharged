@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
+import { linkedRecord } from "@/lib/business-record-links";
+import { BusinessRecordLink } from "@/components/business/BusinessRecordLink";
 import JobCompletionReviewPanel from "@/components/business/JobCompletionReviewPanel";
 import JobCompetencyPanel from "@/components/workforce/JobCompetencyPanel";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
@@ -166,6 +168,7 @@ function JobDetails({job,actorId,busy,perform,uncertain,acknowledge}:{job:Job;ac
     <Card className="space-y-3 p-4 md:p-6">
       <h2 className="text-lg font-semibold break-words">{job.title}</h2><p className="capitalize">{job.status.replaceAll("_"," ")}</p>
       <p className="text-sm">{verifiedCustomer?.name??"Customer "+job.clientId}</p>{property&&<p className="text-sm">{property.address}</p>}<ErrorNotice error={customer.error}/>
+      {verifiedCustomer&&!customer.isFetching&&<BusinessRecordLink kind="customer" id={job.clientId} companyId={job.companyId} disabled={busy||uncertain}/> }
       <p>{quoteMoney(job.totalCents,job.currency)}</p>
       {job.completedAt&&<p className="text-sm">Completed: {localTime(job.completedAt)}</p>}
       {visits.isSuccess && (job.status==="draft"||job.status==="scheduled") && rows.some(v=>["arrived","in_progress","completed"].includes(v.status)&&v.assignedUserId) && <p role="status" className="text-sm text-muted-foreground">Recorded visit activity exists. Advance the job through its available status actions to reconcile it without changing visit history.</p>}
@@ -206,7 +209,7 @@ function Workspace({companyId,actorId}:{companyId:string;actorId:string}){
     check();window.addEventListener("storage",check);window.addEventListener("focus",check);
     return()=>{window.removeEventListener("storage",check);window.removeEventListener("focus",check);};
   },[companyId,actorId]);
-  const [selected,setSelected]=useState<string|null>(null);
+  const [selected,setSelected]=useState<string|null>(()=>linkedRecord(window.location.search,companyId));
   const [filter,setFilter]=useState("all");
   const [uncertain,setUncertain]=useState(false);
   const list=useQuery({queryKey:key,queryFn:async()=>scopedRows((await read<{data:Job[]}>(jobsPath,scope)).data,companyId),enabled:!scopeLost,retry:false,staleTime:0,refetchOnMount:"always",refetchOnWindowFocus:true});
@@ -236,7 +239,7 @@ function Workspace({companyId,actorId}:{companyId:string;actorId:string}){
         {rows.map(j=><button type="button" key={j.id} disabled={mutation.isPending||uncertain} aria-pressed={selected===j.id} onClick={()=>{mutation.reset();setSelected(j.id);}} className="block w-full rounded border p-3 text-left hover:bg-muted"><span className="block font-medium break-words">{j.title}</span><span className="text-sm">{j.status.replaceAll("_"," ")} · {quoteMoney(j.totalCents,j.currency)}</span></button>)}
         {list.isSuccess&&list.data.length===100&&<p className="text-xs text-muted-foreground">Showing the 100 most recently updated jobs.</p>}
       </Card>
-      {job?<JobDetails key={job.id} job={job} actorId={actorId} busy={mutation.isPending||list.isFetching} uncertain={uncertain} acknowledge={()=>{setUncertain(false);mutation.reset();}} perform={perform}/>:<Card className="p-6"><p>Select a job to manage visits and completion.</p></Card>}
+      {job?<JobDetails key={job.id} job={job} actorId={actorId} busy={mutation.isPending||list.isFetching} uncertain={uncertain} acknowledge={()=>{setUncertain(false);mutation.reset();}} perform={perform}/>:<Card className="space-y-2 p-6">{selected&&list.isSuccess&&list.isFetchedAfterMount&&!list.isFetching?<p role="status">The linked job is not in the current job list. This list contains up to 100 recent jobs; absence does not prove deletion.</p>:<p>Select a job to manage visits and completion.</p>}</Card>}
     </div></div>;
 }
 export default function BusinessJobsPage(){

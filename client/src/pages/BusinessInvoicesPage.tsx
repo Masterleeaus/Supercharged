@@ -1,4 +1,6 @@
 import { useEffect, useState, type FormEvent } from "react";
+import { linkedRecord, linkedInvoiceQuote } from "@/lib/business-record-links";
+import { BusinessRecordLink } from "@/components/business/BusinessRecordLink";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { ApiError, apiRequest } from "@/lib/queryClient";
 import { AuthStorage } from "@/lib/auth-storage";
@@ -214,6 +216,7 @@ function InvoiceEditor({invoice:i,refresh,busy,actorId}:{invoice:Invoice;refresh
     <h2 className="text-lg font-semibold">Invoice details</h2>
     <p className="break-all text-xs text-muted-foreground">Reference {i.id}</p>
     <p className="text-sm">Customer: {customer.data?.name??"Checking customer…"}</p><ErrorNotice error={customer.error}/>
+    <div className="flex flex-wrap gap-2">{customer.isSuccess&&!customer.isFetching&&<BusinessRecordLink kind="customer" id={i.clientId} companyId={i.companyId} disabled={locked}/>}<BusinessRecordLink kind="quote" id={i.quoteId} companyId={i.companyId} disabled={locked}/><BusinessRecordLink kind="job" id={i.workOrderId} companyId={i.companyId} disabled={locked}/></div>
     <Button type="button" variant="outline" disabled={locked||!customer.isSuccess||customer.isFetching} onClick={exportCopy}>Export printable invoice</Button>
     <p className="capitalize">{i.status==="sent"?"Issued":i.status}</p>
     <dl className="grid grid-cols-2 gap-2 text-sm">
@@ -248,10 +251,10 @@ function Workspace({companyId,actorId}:{companyId:string;actorId:string}){
     check();window.addEventListener("storage",check);window.addEventListener("focus",check);
     return()=>{window.removeEventListener("storage",check);window.removeEventListener("focus",check);};
   },[companyId,actorId]);
-  const [selected,setSelected]=useState<string|null>(null);
+  const [selected,setSelected]=useState<string|null>(()=>linkedRecord(window.location.search,companyId));
   const [offset,setOffset]=useState(0);
   const [reference,setReference]=useState("");
-  const [quoteId,setQuoteId]=useState("");
+  const [quoteId,setQuoteId]=useState(()=>linkedInvoiceQuote(window.location.search,companyId));
   const [due,setDue]=useState("");
   const [error,setError]=useState<string|null>(null);
   const [notice,setNotice]=useState<string|null>(null);
@@ -304,7 +307,8 @@ function Workspace({companyId,actorId}:{companyId:string;actorId:string}){
     <Button variant="outline" disabled={busy&&invoices.isFetching} onClick={()=>void Promise.all([invoices.refetch(),quotes.refetch(),jobs.refetch(),...(selected?[detail.refetch()]:[])])}>Refresh records</Button>
     <Card className="space-y-3 p-4 md:p-6"><h2 className="text-lg font-semibold">Create or reopen draft invoice</h2>
       <form onSubmit={submit} className="space-y-3">
-        <Label className="grid gap-2">Approved quote with completed job<select className="h-11 rounded border bg-background px-3" value={quoteId} onChange={e=>setQuoteId(e.target.value)} disabled={!ready||busy||quotes.isFetching||jobs.isFetching} required><option value="">Choose completed work</option>{candidates.map(q=><option key={q.id} value={q.id}>{jobs.data?.find(j=>j.id===q.workOrderId)?.title??q.serviceName??q.id} · {quoteMoney(q.totalCents,q.currency)}</option>)}</select></Label>
+        <Label className="grid gap-2">Approved quote with completed job<select className="h-11 rounded border bg-background px-3" value={candidates.some(q=>q.id===quoteId)?quoteId:""} onChange={e=>setQuoteId(e.target.value)} disabled={!ready||busy||quotes.isFetching||jobs.isFetching} required><option value="">Choose completed work</option>{candidates.map(q=><option key={q.id} value={q.id}>{jobs.data?.find(j=>j.id===q.workOrderId)?.title??q.serviceName??q.id} · {quoteMoney(q.totalCents,q.currency)}</option>)}</select></Label>
+        {ready&&!quotes.isFetching&&!jobs.isFetching&&!invoices.isFetching&&quoteId&&!candidates.some(q=>q.id===quoteId)&&<p role="status" className="text-sm">The linked quote is not an eligible invoice candidate in these records. It may already have an invoice, require job completion, or be outside the recent list. Choose eligible work or find an existing invoice below.</p>}
         {ready&&candidates.length===0&&<p className="text-sm text-muted-foreground">No eligible completed job in the current records.</p>}
         <Label className="grid gap-2">Optional due date (device local time)<Input type="datetime-local" value={due} onChange={e=>setDue(e.target.value)} disabled={busy}/></Label>
         <Button type="submit" disabled={busy||quotes.isFetching||jobs.isFetching||!candidates.some(q=>q.id===quoteId)}>Create or reopen invoice</Button>
