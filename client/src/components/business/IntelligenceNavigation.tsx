@@ -1,9 +1,12 @@
 import { Bot, Workflow, Users } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
+import { AuthStorage } from "@/lib/auth-storage";
+import { TeamAuth } from "@/lib/team-auth";
 import { intelligenceNavigation, intelligencePath } from "@/lib/intelligence-navigation";
 
 export function IntelligenceHomeLink() {
+  if (!AuthStorage.getToken() || TeamAuth.isAuthenticated() || AuthStorage.isSessionTimedOut()) return null;
   return <a className="inline-flex min-h-11 items-center text-sm font-medium text-primary underline underline-offset-4" href={intelligencePath}>Intelligence workspace</a>;
 }
 export function IntelligenceNavigation({ role }: { role: string }) {
