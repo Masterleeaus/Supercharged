@@ -151,6 +151,21 @@ try{
  await call('POST','/quotes',owner,{...quoteInput,durationMinutes:60},409);
  assert.deepEqual(await call('GET','/quotes',other),[]);
  const qp='/quotes/'+q.id;
+ // Read the exact historical record and page through canonical quote rows.
+ const beforeQuoteReads=(await db.query('SELECT count(*)::int AS n FROM audit_logs')).rows[0].n;
+ const exactQuote=await call('GET',qp,owner);
+ assert.equal(exactQuote.id,q.id);assert.equal(exactQuote.totalCents,16500);assert.equal(exactQuote.companyId,A);
+ assert.deepEqual(await call('GET','/quotes?limit=1&offset=0',owner),[exactQuote]);
+ assert.deepEqual(await call('GET','/quotes?limit=1&offset=1',owner),[]);
+ await call('GET',qp,other,undefined,404);
+ await call('GET',qp,member,undefined,403);
+ await call('GET',qp,revoked,undefined,403);
+ await call('GET',qp,null,undefined,401);
+ await call('GET',qp+'?companyId='+B,owner,undefined,400);
+ await call('GET','/quotes?limit=101',owner,undefined,400);
+ await call('GET','/quotes?offset=-1',owner,undefined,400);
+ await call('GET','/quotes?limit=1&limit=2',owner,undefined,400);
+ assert.equal((await db.query('SELECT count(*)::int AS n FROM audit_logs')).rows[0].n,beforeQuoteReads);
  await call('POST',qp+'/job',owner,{title:'Clean'},409);
  await call('PATCH',qp+'/status',other,{status:'sent'},404);
  await call('PATCH',qp+'/status',owner,{status:'sent'});

@@ -32,7 +32,7 @@ test('completed booking handoff refuses inconsistent job replay without creating
   assert.equal(calls.length,0);
  }
 });
-test('approval and freshness are required before converting; normal quote delegates',async()=>{const {store,calls}=setup();for(const q of [quote({status:'sent'}),quote({bookingVersion:1}),quote({workOrderId:J})])await assert.rejects(store.createJobWithBookingVisit(db([[{bookingId:B}],[booking()],[q]]),A,Q,'Clean'),/approved|reconciliation/);assert.equal(calls.length,0);assert.deepEqual(await store.createJobWithBookingVisit(db([[{bookingId:null}]]),A,Q,'Clean'),{id:J,created:true});assert.deepEqual(calls,[['job',A,Q,'Clean']]);});
+test('approval and freshness are required before converting; normal quote delegates',async()=>{const {store,calls}=setup();for(const q of [quote({status:'sent'}),quote({bookingVersion:1}),quote({workOrderId:J})])await assert.rejects(store.createJobWithBookingVisit(db([[{bookingId:B}],[booking()],[q]]),A,Q,'Clean'),/approved|reconciliation/);assert.equal(calls.length,0);assert.deepEqual(await store.createJobWithBookingVisit(db([[{bookingId:null}],[{bookingId:null}]]),A,Q,'Clean'),{id:J,created:true});assert.deepEqual(calls,[['job',A,Q,'Clean']]);});
 test('staff assignment failure prevents scheduling or writing the visit link',async()=>{const {store,calls}=setup({assignVisit:async()=>null});const c=db([[{bookingId:B}],[booking()],[quote()]]);await assert.rejects(store.createJobWithBookingVisit(c,A,Q,'Clean'),/assignment failed/);assert.deepEqual(calls.map(x=>x[0]),['job','visit']);assert.equal(c.calls.length,3);});
 
 test('unbound and wrong same-company customers cannot start a booking quote', async()=> {
@@ -75,4 +75,21 @@ test('quote transition preserves ordinary quotes and historical no-op or decline
   assert.deepEqual(await lockQuoteForTransition(db([[{bookingId:B}],[booking({status:'cancelled'})],[q]]),A,Q,next),q);
  }
  await assert.rejects(lockQuoteForTransition(db([[{bookingId:null}],[quote({status:'draft'})]]),A,Q,'sent'),/reconciliation/);
+});
+
+
+test('ordinary conversion locks quote and refuses newly linked booking without reversing lock order',async()=>{
+ const {store,calls}=setup();
+ const c=db([[{bookingId:null}],[{bookingId:B}]]);
+ await assert.rejects(store.createJobWithBookingVisit(c,A,Q,'Clean'),/reconciliation/);
+ assert.equal(calls.length,0);
+ assert.match(c.calls[1].sql,/FOR UPDATE/);
+ assert.equal(await store.createJobWithBookingVisit(db([[{bookingId:null}],[]]),A,Q,'Clean'),null);
+});
+test('approved booked quote requires current verified customer/property before first job conversion',async()=>{
+ const {store,calls}=setup();
+ for(const b of [booking({clientId:null}),booking({clientId:id(8)}),booking({propertyId:id(9)})]){
+  await assert.rejects(store.createJobWithBookingVisit(db([[{bookingId:B}],[b],[quote()]]),A,Q,'Clean'),/customer.*reconciliation/);
+ }
+ assert.equal(calls.length,0);
 });

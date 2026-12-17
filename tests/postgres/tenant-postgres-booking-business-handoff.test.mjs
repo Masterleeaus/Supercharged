@@ -52,6 +52,12 @@ test('canonical booking to quote to one scheduled job/visit, with tenant and rol
   await assert.rejects(scope(A,c=>createJobWithBookingVisit(c,A,quote,'Clean')),/approved/);
   await db.query("UPDATE estimates SET status='sent',sent_at=now() WHERE id=$1",[quote]);
   await db.query("UPDATE estimates SET status='approved' WHERE id=$1",[quote]);
+  // Privileged reconciliation/import may change the binding. Refuse an
+  // old approval if its customer identity no longer matches the live link.
+  await db.query('UPDATE chatbot_booking_customer_links SET client_id=$3 WHERE company_id=$1 AND booking_id=$2',[A,booking,wrongCustomer]);
+  await assert.rejects(scope(A,c=>createJobWithBookingVisit(c,A,quote,'Wrong customer')),/customer.*reconciliation/);
+  assert.equal((await db.query('SELECT count(*)::int AS n FROM work_orders WHERE company_id=$1',[A])).rows[0].n,0);
+  await db.query('UPDATE chatbot_booking_customer_links SET client_id=$3 WHERE company_id=$1 AND booking_id=$2',[A,booking,customer]);
   // Direct job conversion is prohibited from committing a booking without its visit.
   await assert.rejects(scope(A,c=>createJobFromApprovedQuote(c,A,quote,'Bypass')),{code:'23514'});
   assert.equal((await db.query('SELECT count(*)::int AS n FROM work_orders WHERE company_id=$1',[A])).rows[0].n,0);
