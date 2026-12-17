@@ -26,7 +26,9 @@ export default function BusinessOfflineVisitsPage(){
  const [visits,setVisits]=useState<VisitEvidence[]>([]);
  const [items,setItems]=useState<QueueItem[]>([]);
  const [selected,setSelected]=useState("");
- const [note,setNote]=useState("");
+ // Plaintext drafts are scoped to this unlocked vault and never stored locally.
+ const [draftNotes,setDraftNotes]=useState<Map<string,string>>(()=>new Map());
+ const note=draftNotes.get(selected)??"";
  const [busy,setBusy]=useState(false);
  const [error,setError]=useState<string|null>(null);
  const [removeArmed,setRemoveArmed]=useState<QueueItem|null>(null);
@@ -35,7 +37,7 @@ export default function BusinessOfflineVisitsPage(){
  const alive=useRef(true);
  function lock(){
   epoch.current++;vault.current?.close();vault.current=null;scope.current=null;
-  setUnlocked(false);setVisits([]);setItems([]);setSelected("");setNote("");setSecret("");setBusy(false);setError(null);setRemoveArmed(null);setEdit(null);
+  setUnlocked(false);setVisits([]);setItems([]);setSelected("");setDraftNotes(new Map());setSecret("");setBusy(false);setError(null);setRemoveArmed(null);setEdit(null);
  }
  useEffect(()=>{
   alive.current=true;
@@ -112,8 +114,8 @@ export default function BusinessOfflineVisitsPage(){
     <select aria-label="In-progress visit" className="w-full rounded border bg-background p-2" value={selected} disabled={busy} onChange={e=>setSelected(e.target.value)}>
      <option value="">Select a previously loaded visit</option>{visits.map(v=><option key={v.id} value={v.id}>{v.title} · {v.id.slice(0,8)}</option>)}
     </select>
-    <Textarea aria-label="Completion evidence" maxLength={4000} value={note} disabled={busy} onChange={e=>setNote(e.target.value)}/>
-    <Button disabled={busy||!selected||!note.trim()} onClick={()=>void act(async(v,_s,g)=>{const row=visits.find(r=>r.id===selected);if(!row)throw Error("Refresh visits.");await v.queue.enqueue(row,note);if(epoch.current===g){setNote("");setSelected("");}})}>Save encrypted completion</Button>
+    <Textarea aria-label="Completion evidence" maxLength={4000} value={note} disabled={busy||!selected} onChange={e=>{const value=e.target.value;setDraftNotes(previous=>new Map(previous).set(selected,value));}}/>
+    <Button disabled={busy||!selected||!note.trim()} onClick={()=>void act(async(v,_s,g)=>{const row=visits.find(r=>r.id===selected);if(!row)throw Error("Refresh visits.");await v.queue.enqueue(row,note);if(epoch.current===g){setDraftNotes(previous=>{const remaining=new Map(previous);remaining.delete(row.id);return remaining;});setSelected("");}})}>Save encrypted completion</Button>
    </Card>
    <Card className="space-y-3 p-4"><h2 className="font-semibold">Completion queue</h2>
     <Button variant="outline" disabled={busy} onClick={()=>void act(async()=>{})}>Refresh encrypted queue</Button>
