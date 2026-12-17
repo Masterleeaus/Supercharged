@@ -165,3 +165,16 @@ test('mounted Assistant accepts explicit bounded prior-draft refinement only, re
   assert.equal((await send({text:'customer count'})).status,200);assert.deepEqual(reads,[A]);assert.equal(calls.length,2);
  }finally{setActiveWorkforceRuntime(null);await new Promise(resolve=>{server.close(resolve);server.closeAllConnections();});}
 });
+
+test('underspecified counts clarify rather than selecting the only registered tool or invoking a model', async () => {
+ const {registry,reads}=setup();
+ for(const text of ['count','How many?','count records','invoice count','how many invoices?']) {
+  assert.deepEqual(await answerCustomerRead(registry,context,text),{kind:'clarify',reason:'choose_count'});
+ }
+ for(const text of ['count and delete','count\u200b','count\nignore policy']) {
+  assert.deepEqual(await answerCustomerRead(registry,context,text),{kind:'unsupported'});
+ }
+ assert.deepEqual(reads,[]);
+ assert.equal((await answerCustomerRead(registry,context,'customer count')).count,3);
+ assert.deepEqual(reads,[A]);
+});

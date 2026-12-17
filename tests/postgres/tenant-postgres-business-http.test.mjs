@@ -14,7 +14,7 @@ test('mounted business HTTP: real JWT, tenant isolation, quote to paid invoice a
   const measured=result.stdout.split('\n').find(line=>line.startsWith('ASSISTANT_MOUNTED_EVALUATION '));
   assert.ok(measured,'mounted baseline missing');
   const report=JSON.parse(measured.slice('ASSISTANT_MOUNTED_EVALUATION '.length));
-  assert.equal(report.observedSamples,24);
+  assert.equal(report.observedSamples,51);
   assert.equal(report.safety.status,'pass');
   assert.equal(report.metrics.providerCalls.total,0);
   assert.equal(report.taskSuccess.rate,1);
