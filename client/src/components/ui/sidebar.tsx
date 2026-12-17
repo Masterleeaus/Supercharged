@@ -200,7 +200,7 @@ function Sidebar({
           data-sidebar="sidebar"
           data-slot="sidebar"
           data-mobile="true"
-          className="bg-sidebar text-sidebar-foreground w-[var(--sidebar-width)] max-w-[calc(100vw-1rem)] p-0 pt-12"
+          className="bg-sidebar text-sidebar-foreground w-[var(--sidebar-width)] max-w-[calc(100vw_-_1rem)] p-0 pt-12"
           style={
             {
               "--sidebar-width": SIDEBAR_WIDTH_MOBILE,
