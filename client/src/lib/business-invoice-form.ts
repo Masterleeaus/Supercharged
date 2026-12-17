@@ -175,7 +175,9 @@ export function persistPaymentJournal(i:Invoice,actorId:string,p:Payment,durable
 export function clearPaymentJournal(i:Invoice,actorId:string,p:Payment,durable:RetryStore,legacy:RetryStore) {
   const existing=readPaymentJournal(i,actorId,durable,legacy);
   if(!existing||!samePayment(existing,p))throw new Error("Saved payment changed. Refresh before recording another.");
-  durable.removeItem(paymentStorageKey(i.companyId,i.id));
+  const key=paymentStorageKey(i.companyId,i.id);
+  durable.removeItem(key);
+  if(durable.getItem(key)!==null)throw new Error("Saved payment could not be cleared.");
 }
 // Caller holds the company/invoice-wide lock and pins the actor on each request.
 export async function executePaymentAttempt(i:Invoice,actorId:string,expected:Payment|null,durable:RetryStore,legacy:RetryStore,
