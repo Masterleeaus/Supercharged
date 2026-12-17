@@ -320,6 +320,11 @@ try{
  assert.deepEqual(await ask(question('overdue invoice count'),owner),{kind:'answer',text:'Your company has 1 overdue invoice.',count:1,source:'service_invoices'});
  assert.equal((await ask(question('job count'),other)).count,0);
  assert.equal((await ask(question('overdue invoice count'),other)).count,0);
+ assert.deepEqual(await ask(question('business overview'),owner),{kind:'overview',customers:2,jobs:3,overdueInvoices:1});
+ const otherOverview=await ask(question('business overview'),other);assert.equal(otherOverview.jobs,0);assert.equal(otherOverview.overdueInvoices,0);
+ await ask(question('business overview'),member,503);
+ await ask(question('ai business review'),member,503);
+ await ask(question('business overview'),revoked,403);
  await ask(question('job count'),member,503);
  await ask(question('overdue invoice count'),member,503);
  // Promote/demote in the canonical membership table without changing the token.

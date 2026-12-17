@@ -204,6 +204,10 @@ async function modelDraftDefault(env: Record<string, string | undefined>, catalo
         const result = await pool.query(CUSTOMER_MEMBERSHIP_SQL, [actorId, companyId]);
         return result.rows.length === 1 && isCompanyRole(result.rows[0].role);
       },
+      authorizeBusinessActor: async (companyId, actorId) => {
+        const result = await pool.query(CUSTOMER_MEMBERSHIP_SQL, [actorId, companyId]);
+        return result.rows.length === 1 && ['owner','admin'].includes(result.rows[0].role);
+      },
       resolveTeamAgent: async (companyId, actorId, teamId, roleId) => {
         const result = await pool.query(CUSTOMER_MEMBERSHIP_SQL, [actorId, companyId]);
         if (result.rows.length !== 1 || !['owner','admin'].includes(result.rows[0].role)) return null;

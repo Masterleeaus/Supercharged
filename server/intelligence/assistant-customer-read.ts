@@ -69,3 +69,17 @@ export async function answerCustomerRead(registry: ToolRegistry | null, context:
     return { kind: 'unavailable' };
   }
 }
+
+/** Fixed, server-owned aggregate context. Each read uses the existing deterministic
+ * preparation, registry, current native membership, tenant SQL and audit. No partial
+ * context is returned on denial, missing capability or failure; no model call here. */
+export interface AssistantOverview { kind: 'overview'; customers: number; jobs: number; overdueInvoices: number }
+export async function readAssistantOverview(registry: ToolRegistry | null, context: TrustedContext): Promise<AssistantOverview | null> {
+  const jobs = await answerCustomerRead(registry, context, 'job count');
+  if (jobs.kind !== 'answer' || jobs.source !== 'work_orders') return null;
+  const overdue = await answerCustomerRead(registry, context, 'overdue invoice count');
+  if (overdue.kind !== 'answer' || overdue.source !== 'service_invoices') return null;
+  const customers = await answerCustomerRead(registry, context, 'customer count');
+  if (customers.kind !== 'answer' || customers.source !== 'clients') return null;
+  return {kind:'overview', customers:customers.count, jobs:jobs.count, overdueInvoices:overdue.count};
+}

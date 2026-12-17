@@ -132,3 +132,19 @@ test('mounted Assistant preserves multiline text for explicit team drafts only',
     await new Promise((resolve, reject) => server.close(err => err ? reject(err) : resolve()));
   }
 });
+
+test('mounted business review uses only fresh registry aggregates and never calls AI for deterministic overview or denied reads',async()=>{
+ const {businessCountDefinition,JOB_COUNT_TOOL,OVERDUE_COUNT_TOOL}=await import('../../server/intelligence/assistant-business-read.ts');
+ const {registry}=setup();let allowed=true, jobs=2;const requests=[];
+ for(const tool of [JOB_COUNT_TOOL,OVERDUE_COUNT_TOOL])registry.register(businessCountDefinition(tool,async(_co,_actor,id)=>{if(!allowed)throw Error('denied');return id===JOB_COUNT_TOOL?jobs:1;}));
+ setActiveWorkforceRuntime({async draftForBusiness(co,actor,input){requests.push({co,actor,prompt:JSON.parse(input.prompt)});return {ok:true,detail:{draft:'Review overdue invoices.'}};}});
+ const app=express();app.use(express.json());registerAssistantReadRoutes(app,{registry,authenticate(req,_res,next){req.userId=context.actorId;req.user={id:context.actorId,companyId:A};next();},requireMember(_req,_res,next){next();}});
+ const server=app.listen(0,'127.0.0.1');await new Promise(resolve=>server.once('listening',resolve));
+ const send=text=>fetch('http://127.0.0.1:'+server.address().port+'/api/desk/assistant/read',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({text})});
+ try{
+  const overview={kind:'overview',customers:3,jobs:2,overdueInvoices:1};assert.deepEqual((await(await send('business overview')).json()).data,overview);assert.equal(requests.length,0);
+  jobs=4;const response=await send('ai business review');assert.equal(response.status,200);assert.deepEqual((await response.json()).data,{kind:'review',overview:{...overview,jobs:4},text:'Review overdue invoices.'});
+  assert.deepEqual(requests,[{co:A,actor:context.actorId,prompt:{customers:3,totalJobs:4,overdueInvoices:1}}]);
+  allowed=false;assert.equal((await send('ai business review')).status,503);assert.equal(requests.length,1);
+ }finally{setActiveWorkforceRuntime(null);await new Promise(resolve=>{server.close(resolve);server.closeAllConnections();});}
+});
