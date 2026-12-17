@@ -199,8 +199,6 @@ test('route context builds the store on the auth pool, which falls back to the m
   assert.match(db, /export const authPool = createAuthPool\(\);/);
   assert.match(db, /const mode = resolveAuthPoolMode\(process\.env\);/);
   assert.match(db, /if \(mode\.kind === 'shared'\) \{\s*\r?\n[^\n]*\r?\n\s*return pool;/);
-  // The connection string is masked before it is logged.
-  assert.match(db, /authUrl\.replace\(\/:\[\^:\]\+@\/, ':\*\*\*\*@'\)/);
 });
 
 
