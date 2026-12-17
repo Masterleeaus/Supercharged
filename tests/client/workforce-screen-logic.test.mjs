@@ -5,6 +5,7 @@
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import {
   agentStateLabel,
   buildHierarchy,
@@ -207,4 +208,18 @@ test('MVP coordinator setup is fixed, minimal and refuses duplicate or paused as
     assert.equal(coordinatorState([active,{...active,id:'duplicate'}],team),'attention');
     assert.equal(coordinatorState([{...active,teamId:'other'}],team),'attention');
   }
+});
+
+
+test('native workforce roster and hierarchy are reachable through the authenticated app, not dead detail links', () => {
+  const read = path => readFileSync(new URL('../../client/src/' + path, import.meta.url), 'utf8');
+  const userRouter = read('App.tsx').split('function UserRouter()')[1].split('function TeamMemberRouter()')[0];
+  assert.match(userRouter, /<Route path="\/app\/workforce\/roster" component=\{WorkforceRoster\}/);
+  assert.match(userRouter, /<Route path="\/app\/workforce\/hierarchy" component=\{WorkforceHierarchy\}/);
+  assert.match(read('components/app-sidebar.tsx'), /rosterScope\.valid && !rosterScope\.loading[^\n]*url: "\/app\/workforce\/roster"/);
+  const roster = read('pages/workforce/Roster.tsx');
+  const hierarchy = read('pages/workforce/Hierarchy.tsx');
+  assert.match(roster, /href="\/app\/workforce\/hierarchy"/);
+  assert.match(hierarchy, /href="\/app\/workforce\/roster"/);
+  for (const page of [roster, hierarchy]) assert.doesNotMatch(page, /href=\{.\/app\/workforce\/agents\//);
 });

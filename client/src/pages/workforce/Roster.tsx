@@ -1,8 +1,6 @@
 /**
- * Workforce roster. Read-only list of the company's agents with role, tier and state.
- *
- * Reads GET /api/workforce/agents through apiRequest. Each row links to the agent detail screen.
- * Large text and full-width rows so it reads on an iPad. No writes, no buttons other than links.
+ * Workforce roster: scoped agent list and fixed MVP coordinator setup.
+ * Detailed agent views remain unavailable until their server contract is mounted.
  */
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
@@ -111,11 +109,7 @@ function CoordinatorSetup({ items, companyId, actorId, queryKey }: { items: Rost
 export function RosterRow({ item }: { item: RosterItem }) {
   return (
     <li>
-      <Link
-        href={`/app/workforce/agents/${encodeURIComponent(item.id)}`}
-        className="block rounded-xl focus:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-      >
-        <Card className="p-5 text-lg hover:bg-muted/50">
+        <Card className="p-5 text-lg">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="min-w-0">
               <p className="font-semibold leading-snug break-words">{item.name}</p>
@@ -132,7 +126,6 @@ export function RosterRow({ item }: { item: RosterItem }) {
             </div>
           </div>
         </Card>
-      </Link>
     </li>
   );
 }
@@ -145,6 +138,7 @@ export default function Roster() {
       <header className="space-y-2">
         <h1 className="text-3xl font-bold">Roster</h1>
         <p className="text-lg text-muted-foreground">Every agent in your company, with its role and state.</p>
+        {valid && !loading && <Link href="/app/workforce/hierarchy" className="underline underline-offset-4">View hierarchy</Link>}
       </header>
 
       {(!valid && !loading) && <p role="alert">{scopeError ? 'Could not verify company access.' : 'Select an owner or administrator company session.'}</p>}
@@ -160,12 +154,12 @@ export default function Roster() {
         </p>
       )}
 
-      {valid && !query.isFetching && !query.error && query.data && <CoordinatorSetup key={companyId + ':' + actorId} items={query.data} companyId={companyId} actorId={actorId} queryKey={queryKey} />}
-      {valid && query.data && query.data.length === 0 && (
+      {valid && !loading && !query.isFetching && !query.error && query.data && <CoordinatorSetup key={companyId + ':' + actorId} items={query.data} companyId={companyId} actorId={actorId} queryKey={queryKey} />}
+      {valid && !loading && !query.error && query.data && query.data.length === 0 && (
         <p className="text-lg text-muted-foreground">No agents yet.</p>
       )}
 
-      {valid && query.data && query.data.length > 0 && (
+      {valid && !loading && !query.error && query.data && query.data.length > 0 && (
         <ul className="space-y-4" aria-label="Agents">
           {query.data.map((item) => (
             <RosterRow key={item.id} item={item} />
