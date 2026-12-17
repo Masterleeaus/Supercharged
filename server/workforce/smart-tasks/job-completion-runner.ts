@@ -20,7 +20,7 @@ export interface JobCompletionSettingsScope { companyId: string; actorUserId: st
 export interface JobCompletionScope extends JobCompletionSettingsScope { jobId: string }
 export type JobCompletionChange = { action: 'run' | 'pause'; expectedRevision: number | null; planKey: string; confirmed: true };
 function validateCompany(s: JobCompletionSettingsScope) {
-  if (!UUID.test(s.companyId) || typeof s.actorUserId !== 'string' ||
+  if (typeof s.companyId !== 'string' || !UUID.test(s.companyId) || typeof s.actorUserId !== 'string' ||
       !/^[A-Za-z0-9][A-Za-z0-9_.-]{0,127}$/.test(s.actorUserId)) throw new JobCompletionReviewError('invalid');
 }
 async function role(db: SqlExecutor, co: string, actor: string) {
@@ -92,7 +92,7 @@ export async function changeTenantJobCompletionSettings(pool:TenantPool,s:JobCom
   });
 }
 export async function getTenantJobCompletionReview(pool: TenantPool,s: JobCompletionScope) {
-  if(!UUID.test(s.jobId))throw new JobCompletionReviewError('invalid');
+  if(typeof s.jobId!=='string'||!UUID.test(s.jobId))throw new JobCompletionReviewError('invalid');
   return transaction(pool,s,async db=>{
     const {current}=await currentDefinition(db,s);
     const review=await readJobCompletionOutcome(db,s.companyId,s.jobId);
@@ -106,9 +106,13 @@ export async function getTenantJobCompletionReview(pool: TenantPool,s: JobComple
   });
 }
 export async function changeTenantJobCompletionReview(pool: TenantPool,s: JobCompletionScope,change: JobCompletionChange,now=Date.now) {
-  if(!UUID.test(s.jobId)||!change || change.confirmed!==true || !['run','pause'].includes(change.action) ||
-      !HASH.test(change.planKey) || (change.expectedRevision!==null &&
-      (!Number.isInteger(change.expectedRevision)||change.expectedRevision<1||change.expectedRevision>=2147483647))) {
+  if(typeof s.jobId!=='string'||!UUID.test(s.jobId)||!change || typeof change!=='object' ||
+      Object.getPrototypeOf(change)!==Object.prototype || Reflect.ownKeys(change).length!==4 ||
+      !['action','expectedRevision','planKey','confirmed'].every(key=>Object.hasOwn(change,key)) ||
+      change.confirmed!==true || !['run','pause'].includes(change.action) ||
+      typeof change.planKey!=='string'||!HASH.test(change.planKey) || (change.expectedRevision!==null &&
+      (!Number.isInteger(change.expectedRevision)||change.expectedRevision<1||change.expectedRevision>=2147483647)) ||
+      (change.action==='pause'&&change.expectedRevision===null)) {
     throw new JobCompletionReviewError('invalid');
   }
   const head=await transaction(pool,s,async db=>{

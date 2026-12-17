@@ -28,6 +28,16 @@ test('native manual completion review: actual durable runner, semantic receipts,
   const s={companyId:A,actorUserId:U,jobId:job};
   const settings={companyId:A,actorUserId:U};
   const readSettings=()=>getTenantJobCompletionSettings(pool,settings);
+  // Native boundary refuses malformed commands before acquiring a database connection.
+  const noPool={connect(){throw Error('unexpected database access');}};
+  const valid={action:'run',expectedRevision:null,planKey:'a'.repeat(64),confirmed:true};
+  for(const bad of [
+    {...valid,companyId:B}, {...valid,planKey:['a'.repeat(64)]},
+    {...valid,action:'pause'}, Object.assign(Object.create({inherited:true}),valid),
+    {...valid,expectedRevision:undefined}, {...valid,confirmed:false}
+  ]) await assert.rejects(changeTenantJobCompletionReview(noPool,s,bad),/invalid/);
+  await assert.rejects(changeTenantJobCompletionReview(noPool,{...s,jobId:[job]},valid),/invalid/);
+  await assert.rejects(getTenantJobCompletionSettings(noPool,{...settings,companyId:[A]}),/invalid/);
   const initial=await readSettings();
   assert.equal(initial.state,'not_configured');
   assert.equal(initial.manualOnly,true);
