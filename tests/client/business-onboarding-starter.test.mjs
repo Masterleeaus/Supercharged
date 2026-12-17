@@ -50,5 +50,6 @@ test('uncertain save is independently latched and cleared only after successful 
  assert.match(source,/onError:\(\)=>\{uncertain.current=true;setUncertainSave\(true\)/);
  assert.match(source,/const open=.*uncertain.current.*return;/);
  assert.match(source,/await Promise.all\(\[listServices\(true\),listServices\(false\)\]\);\s*checkScope\(\);[\s\S]*?uncertain.current=false;setUncertainSave\(false\)/);
+ assert.match(source,/const result=await scopedRead<\{data:Service\}>\(servicePath\(draft.creationId\)\)/);
  assert.match(source,/catch\{setRecoveryError\("Catalogue reload could not be verified. Saving remains blocked."\)/);
 });

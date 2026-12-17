@@ -121,7 +121,13 @@ try{
  assert.equal((await db.query('SELECT count(*)::int AS n FROM business_services')).rows[0].n,0);
  assert.equal((await db.query('SELECT count(*)::int AS n FROM audit_logs')).rows[0].n,0);
  const serviceInput={name:'Cleaning',pricingMode:'hourly',rateCents:10000,currency:'AUD',durationMinutes:90};
- const s=await call('POST','/services',owner,serviceInput);
+ const creationId='44444444-4444-4444-8444-444444444444';
+ const s=await call('POST','/services',owner,{...serviceInput,creationId});
+ assert.equal(s.id,creationId);
+ assert.deepEqual(await call('POST','/services',owner,{...serviceInput,creationId}),s);
+ assert.deepEqual(await call('GET','/services/'+creationId,owner),s);
+ await call('POST','/services',owner,{...serviceInput,creationId,rateCents:1},409);
+ await call('GET','/services/'+creationId,other,undefined,404);
  assert.equal(s.companyId,A);
  assert.deepEqual(await call('GET','/services',other),[]);
  const quoteInput={clientId:customer,propertyId:property,serviceId:s.id,durationMinutes:90,taxRateBps:1000,creationKey:'full-journey'};
