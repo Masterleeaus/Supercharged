@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {jobPath,visitPath,assignmentPayload,visitInterval,visitStatusPayload,jobActions,visitActions,staffSearchPath,eligibleStaff,selectedStaffAssignment,jobVisitPagePath,validatedJobVisitPage} from '../../client/src/lib/business-job-form.ts';
+import {jobDetailPath,verifiedJobDetail,jobPath,visitPath,assignmentPayload,visitInterval,visitStatusPayload,jobActions,visitActions,staffSearchPath,eligibleStaff,selectedStaffAssignment,jobVisitPagePath,validatedJobVisitPage} from '../../client/src/lib/business-job-form.ts';
 const A='11111111-1111-4111-8111-111111111111', B='22222222-2222-4222-8222-222222222222';
 test('paths and assignment validate canonical identifiers',()=>{
  assert.equal(jobPath(A,'visits'),'/api/desk/business/jobs/'+A+'/visits');
@@ -76,4 +76,12 @@ test('visit pages validate scope, complete-page length, and server eligibility i
  assert.deepEqual(validatedJobVisitPage(tail,A,B,100).rows,tail.rows);
  for(const patch of [{companyId:B},{jobId:A},{offset:100},{total:99},{rows:[...rows.slice(0,99),rows[0]]},{actions:['complete']},{actions:['completed','completed']}])assert.throws(()=>validatedJobVisitPage({...p,...patch},A,B,0),/unavailable/);
  assert.throws(()=>jobVisitPagePath(B,1),/page/);
+});
+
+test('exact job lookup validates identity, company and detail shape',()=>{
+ const row={id:B,companyId:A,clientId:A,propertyId:null,title:'Historical job',status:'completed',totalCents:1500,currency:'AUD',completedAt:'2026-12-01T00:00:00Z'};
+ assert.equal(jobDetailPath(B),'/api/desk/business/jobs/'+B);
+ assert.deepEqual(verifiedJobDetail(row,A,B),row);
+ assert.throws(()=>jobDetailPath('../status'));
+ for(const value of [null,{...row,id:A},{...row,companyId:B},{...row,clientId:'bad'},{...row,propertyId:'bad'},{...row,status:'unknown'},{...row,totalCents:-1},{...row,currency:'bad'},{...row,completedAt:'invalid'}])assert.throws(()=>verifiedJobDetail(value,A,B),/unavailable/);
 });
