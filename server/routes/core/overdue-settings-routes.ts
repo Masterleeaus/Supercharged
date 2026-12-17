@@ -1,7 +1,6 @@
 import type { Express, RequestHandler, Response } from 'express';
 import { exactOverdueMinimum, inferOverdueMinimum, overdueDefinition } from '../../workforce/smart-tasks/overdue-configuration.ts';
 import { matchExactIntent } from '../../intelligence/exact-intent-match.ts';
-import { getTemplate } from '../../workforce/smart-tasks/templates.ts';
 import { previewOutcomeSettings } from '../../workforce/smart-tasks/outcome-preview.ts';
 import { getTenantJobCompletionSettings, changeTenantJobCompletionSettings, JobCompletionReviewError } from '../../workforce/smart-tasks/job-completion-runner.ts';
 import type { AuthRequest } from '../../middleware/auth';
@@ -9,20 +8,21 @@ import { getCompanyScope, CompanyScopeError } from '../../middleware/company-sco
 import { createOverdueSettings, OverdueSettingsError, type OverdueSettingsDeps, type OverdueSettingsChange } from '../../workforce/smart-tasks/overdue-settings.ts';
 
 export function registerOverdueSettingsRoutes(app:Express,deps:OverdueSettingsDeps & {authenticate:RequestHandler; enabled:()=>boolean}):void {
-  const handle=(mode:'read'|'write'|'preview'|'history'|'configure'):RequestHandler=>async(req:AuthRequest,res:Response)=>{
+  const handle=(mode:'read'|'write'|'preview'|'history'|'configure'|'versions'|'restore'):RequestHandler=>async(req:AuthRequest,res:Response)=>{
     res.setHeader('Cache-Control','no-store');
     const actor=req.userId;
     if(typeof actor!=='string'||!actor||req.user?.id!==actor){res.status(401).json({error:'Authentication required'});return;}
     try {
       const companyId=getCompanyScope(req);
-      if(Object.keys(req.query).length||((mode==='read'||mode==='history')&&req.body!==undefined&&(req.body===null||typeof req.body!=='object'||Array.isArray(req.body)||Object.keys(req.body).length))){
+      if(Object.keys(req.query).length||((mode==='read'||mode==='history'||mode==='versions')&&req.body!==undefined&&(req.body===null||typeof req.body!=='object'||Array.isArray(req.body)||Object.keys(req.body).length))){
         res.status(400).json({error:'invalid_change'});return;
       }
       const settings=createOverdueSettings({companyId,actorUserId:actor},deps);
+      if(mode==='versions'){res.json({data:{companyId,taskId:'overdue-invoice-check',...await settings.versions()}});return;}
       if(mode==='history'){
         res.json({data:{companyId,taskId:'overdue-invoice-check',runs:await settings.history()}});return;
       }
-      const data=mode==='write'?await settings.change(req.body as OverdueSettingsChange):mode==='configure'?await settings.configure(req.body):await settings.get();
+      const data=mode==='write'?await settings.change(req.body as OverdueSettingsChange):mode==='configure'?await settings.configure(req.body):mode==='restore'?await settings.restore(req.body):await settings.get();
       // Report only this caller's rollout permission, not the allowlist.
       const rolloutEnabled=deps.enabled()===true&&await deps.authorize({companyId,ownerUserId:actor})===true;
       if(mode==='preview'){
@@ -50,7 +50,7 @@ export function registerOverdueSettingsRoutes(app:Express,deps:OverdueSettingsDe
             settings:{...fresh,companyId,rolloutEnabled},objective:preview.objective,
             steps:preview.steps.map(step=>({description:step.description,approvalRequired:step.approvalRequired})),requiresConfirmation:true}});return;
         }
-        const template=getTemplate(match.name);
+        const template=overdueDefinition(data.version??'1.0.0',data.minimumCount);
         if(!template){res.status(503).json({error:'Smart Task preview unavailable'});return;}
         // Descriptions come from the canonical definition. This preview makes no
         // readiness assertion, model invocation, persistence or activation.
@@ -76,6 +76,8 @@ export function registerOverdueSettingsRoutes(app:Express,deps:OverdueSettingsDe
   app.post('/api/desk/business/smart-tasks/overdue-invoice-check/preview',deps.authenticate,handle('preview'));
   app.get('/api/desk/business/smart-tasks/overdue-invoice-check/history',deps.authenticate,handle('history'));
   app.put('/api/desk/business/smart-tasks/overdue-invoice-check/configuration',deps.authenticate,handle('configure'));
+  app.get('/api/desk/business/smart-tasks/overdue-invoice-check/versions',deps.authenticate,handle('versions'));
+  app.put('/api/desk/business/smart-tasks/overdue-invoice-check/versions',deps.authenticate,handle('restore'));
   const completion=(write:boolean):RequestHandler=>async(req:AuthRequest,res:Response)=>{
     res.setHeader('Cache-Control','no-store');
     const actor=req.userId;

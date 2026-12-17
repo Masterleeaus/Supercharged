@@ -10,6 +10,8 @@ import { AuthStorage } from "@/lib/auth-storage";
 import { checkedWorkspaceAuthorization, workspaceActorId } from "@/lib/workspace-company-request";
 import { OVERDUE_TASK_PATH, checkedOverdueTask, checkedOverdueChange, nextOverdueAction, overdueChangePayload, type OverdueTaskView, OVERDUE_PREVIEW_PATH, checkedOverduePreview, type OverdueRequestPreview, OVERDUE_HISTORY_PATH, checkedOverdueHistory, overdueRunLabel, OVERDUE_CONFIGURATION_PATH, overdueConfigurationPayload, checkedOverdueConfiguration } from "@/lib/overdue-task-settings";
 
+import {overdueVersionsPath,checkedOverdueVersions,overdueRestorePayload,checkedOverdueRestore,type OverdueVersion} from "@/lib/overdue-version-history";
+
 type CompanyList={activeCompanyId:string|null;companies:Array<{id:string;role:string|null}>};
 
 function message(error:unknown):string{
@@ -24,6 +26,7 @@ function message(error:unknown):string{
 function OverdueOutcome({companyId,actorId}:{companyId:string;actorId:string}){
   const [confirmation,setConfirmation]=useState<OverdueTaskView|null>(null);
   const [busy,setBusy]=useState(false);
+  const [restore,setRestore]=useState<{selected:OverdueVersion;confirmed:OverdueTaskView}|null>(null);
   const [notice,setNotice]=useState("");
   const [error,setError]=useState("");
   const [sessionValid,setSessionValid]=useState(true);
@@ -45,7 +48,7 @@ function OverdueOutcome({companyId,actorId}:{companyId:string;actorId:string}){
   useEffect(()=>{
     const sync=()=>{
       try{checkedWorkspaceAuthorization(AuthStorage.getAuthHeader(),companyId,actorId);setSessionValid(true);}
-      catch{setSessionValid(false);setConfirmation(null);setNotice("");setPreview(null);setRequest("");}
+      catch{setSessionValid(false);setRestore(null);setConfirmation(null);setNotice("");setPreview(null);setRequest("");}
     };
     sync();
     window.addEventListener("storage",sync);window.addEventListener("focus",sync);
@@ -58,11 +61,28 @@ function OverdueOutcome({companyId,actorId}:{companyId:string;actorId:string}){
     return checkedOverdueHistory(payload,companyId);
   },retry:false,staleTime:0,refetchOnMount:"always",refetchOnWindowFocus:true});
   const current=sessionValid&&query.isSuccess?query.data:null;
+  const versions=useQuery({queryKey:["overdue-versions",companyId,actorId,current?.revision],enabled:!!current&&sessionValid,queryFn:async()=>{
+    if(!current)throw Error("No verified settings");verifySession();
+    const response=await apiRequest("GET",overdueVersionsPath,undefined,scope);
+    const payload:unknown=await response.json();verifySession();return checkedOverdueVersions(payload,current);
+  },retry:false,staleTime:0,refetchOnMount:"always",refetchOnWindowFocus:true});
   const action=current?nextOverdueAction(current):null;
   const locked=busy||previewBusy||query.isFetching||!sessionValid;
+  async function restoreVersion(){
+    if(locked||running.current||!restore)return;
+    running.current=true;setBusy(true);setError("");setNotice("");
+    try{
+      const fresh=await read(),body=overdueRestorePayload(restore.selected,restore.confirmed,fresh);
+      verifySession();
+      const payload:unknown=await(await apiRequest("PUT",overdueVersionsPath,body,scope)).json();verifySession();
+      checkedOverdueRestore(payload,fresh,restore.selected);
+      setNotice("Previous condition restored as a new saved version. Enable separately when ready.");
+    }catch(e){setError(message(e));}
+    finally{setRestore(null);try{await query.refetch();}finally{running.current=false;setBusy(false);}}
+  }
   async function previewRequest(){
     if(locked||previewRunning.current||!request.trim())return;
-    previewRunning.current=true;setPreviewBusy(true);setPreview(null);setConfirmation(null);setError("");setNotice("");
+    previewRunning.current=true;setPreviewBusy(true);setPreview(null);setRestore(null);setConfirmation(null);setError("");setNotice("");
     try{verifySession();const response=await apiRequest("POST",OVERDUE_PREVIEW_PATH,{text:request},scope);
       const payload:unknown=await response.json();verifySession();setPreview(checkedOverduePreview(payload,companyId));
     }catch(e){setError(message(e));}finally{previewRunning.current=false;setPreviewBusy(false);}
@@ -115,8 +135,8 @@ function OverdueOutcome({companyId,actorId}:{companyId:string;actorId:string}){
       {!current.rolloutEnabled&&<p className="text-sm text-muted-foreground">This automation is not enabled for your business yet. You can still pause a saved schedule.</p>}
     </div>}
     <div className="flex flex-wrap gap-2">
-      {action&&!confirmation&&<Button disabled={locked} onClick={()=>{if(current){setConfirmation(current);setError("");setNotice("");}}}>{action==="pause"?"Pause check":"Enable check"}</Button>}
-      <Button variant="outline" disabled={locked} onClick={()=>{setConfirmation(null);setNotice("");setError("");void query.refetch();}}>Reload settings</Button>
+      {action&&!confirmation&&<Button disabled={locked} onClick={()=>{if(current){setConfirmation(current);setRestore(null);setPreview(null);setError("");setNotice("");}}}>{action==="pause"?"Pause check":"Enable check"}</Button>}
+      <Button variant="outline" disabled={locked} onClick={()=>{setConfirmation(null);setRestore(null);setPreview(null);setNotice("");setError("");void query.refetch();}}>Reload settings</Button>
     </div>
     {confirmation&&sessionValid&&<div className="space-y-3 rounded-md border p-3">
       <p className="font-medium">{nextOverdueAction(confirmation)==="pause"?"Pause the daily check?":"Enable the daily check?"}</p>
@@ -126,6 +146,22 @@ function OverdueOutcome({companyId,actorId}:{companyId:string;actorId:string}){
         <Button variant="outline" disabled={busy} onClick={()=>setConfirmation(null)}>Cancel</Button>
       </div>
       {current&&JSON.stringify(current)!==JSON.stringify(confirmation)&&<p role="alert">Settings changed. Cancel and review the new settings.</p>}
+    </div>}
+    {sessionValid&&current&&<div className="space-y-2 border-t pt-4" data-testid="overdue-version-history">
+      <h3 className="font-medium">Saved conditions</h3>
+      <p className="text-xs text-muted-foreground">Last 20 saved configurations. Restoring a previous condition creates a new version without deleting history or enabling the task.</p>
+      {versions.isError&&<p role="alert">Saved condition history unavailable. You can still pause the check.</p>}
+      {versions.isFetching&&<p role="status">Checking saved conditions…</p>}
+      {!versions.isFetching&&versions.isSuccess&&versions.data.length===0&&<p className="text-sm">No saved versions yet.</p>}
+      {!versions.isFetching&&versions.isSuccess&&versions.data.map(v=><div key={v.version} className="flex flex-wrap items-center justify-between gap-2 rounded border p-3 text-sm">
+        <div><p>At least {v.minimumCount} overdue {v.minimumCount===1?"invoice":"invoices"}</p><p className="text-xs text-muted-foreground">Version {v.version}{v.version===current.version?" · Current":""} · {new Date(v.createdAt).toLocaleString()}</p></div>
+        {v.version!==current.version&&<Button variant="outline" size="sm" disabled={locked||!["draft","paused"].includes(current.state)} onClick={()=>{setRestore({selected:v,confirmed:current});setConfirmation(null);setPreview(null);setNotice("");setError("");}}>Restore condition</Button>}
+      </div>)}
+      {current.state==="active"&&<p className="text-xs text-muted-foreground">Pause before restoring a previous condition.</p>}
+      {restore&&<div className="space-y-2 rounded border p-3">
+        <p>Restore the minimum of {restore.selected.minimumCount} from version {restore.selected.version}? This remains disabled until separately enabled.</p>
+        <div className="flex flex-wrap gap-2"><Button disabled={locked||JSON.stringify(current)!==JSON.stringify(restore.confirmed)} onClick={()=>void restoreVersion()}>Confirm restore</Button><Button variant="outline" disabled={busy} onClick={()=>setRestore(null)}>Cancel</Button></div>
+      </div>}
     </div>}
     {sessionValid&&<div className="space-y-2 border-t pt-4" data-testid="overdue-task-history">
       <div className="flex flex-wrap items-center justify-between gap-2"><h3 className="font-medium">Recent runs</h3>

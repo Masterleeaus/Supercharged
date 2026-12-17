@@ -11,6 +11,7 @@ import { overdueDefinition, overdueMinimum, nextOverdueVersion, validOverdueMini
 import { createDefinitionStore, type DefinitionHead } from './definition-store.ts';
 import { createCalendarCursorStore, type CalendarCursor } from './calendar-cursor-store.ts';
 import { getTemplate } from './templates.ts';
+import type { SmartTaskDefinition } from './types.ts';
 import type { CheckpointPhase } from './durable-claims.ts';
 import type { TenantOverdueRunnerDeps } from './tenant-overdue-runner.ts';
 
@@ -110,6 +111,44 @@ export function createOverdueSettings(scope: OverdueSettingsScope, deps: Overdue
     if (current && overdueMinimum(current.definition)===null) invalid('unsupported_definition');
   }
   return {
+    async versions(){
+      return transaction(async db=>{
+        await role(db,actorUserId);
+        await db.query('SELECT task_id FROM public.smart_task_heads WHERE company_id=$1 AND task_id=$2 FOR SHARE',[companyId,TASK]);
+        const current=await createDefinitionStore(db).current(companyId,TASK);supported(current);
+        const rows=await db.query("SELECT version,definition,created_at FROM public.smart_task_definitions WHERE company_id=$1 AND task_id=$2 ORDER BY string_to_array(version,'.')::integer[] DESC LIMIT 20",[companyId,TASK]);
+        const versions=rows.rows.map(row=>{
+          const definition=row.definition as SmartTaskDefinition;
+          const minimumCount=overdueMinimum(definition);
+          if(minimumCount===null||definition.version!==row.version||typeof row.version!=='string'||
+            (!(row.created_at instanceof Date)&&typeof row.created_at!=='string'))return invalid('unsupported_definition');
+          return {version:row.version,minimumCount,createdAt:new Date(row.created_at instanceof Date?row.created_at.getTime():row.created_at).toISOString()};
+        });
+        if((versions[0]?.version??null)!==(current?.head.currentVersion??null))return invalid('conflict');
+        return {revision:current?.head.revision??null,currentVersion:current?.head.currentVersion??null,versions};
+      });
+    },
+    async restore(input:unknown):Promise<OverdueSettingsView>{
+      if(!input||typeof input!=='object'||Object.getPrototypeOf(input)!==Object.prototype||Reflect.ownKeys(input).length!==3||
+        !Object.hasOwn(input,'version')||!Object.hasOwn(input,'expectedRevision')||!Object.hasOwn(input,'confirmed')||
+        Object.values(Object.getOwnPropertyDescriptors(input)).some(d=>!d.enumerable||!Object.hasOwn(d,'value')))return invalid('invalid_change');
+      const v=input as {version:unknown;expectedRevision:unknown;confirmed:unknown};
+      if(v.confirmed!==true||typeof v.version!=='string'||!/^1\.0\.(0|[1-9][0-9]{0,8})$/.test(v.version)||
+        typeof v.expectedRevision!=='number'||!Number.isInteger(v.expectedRevision)||v.expectedRevision<1||v.expectedRevision>=2147483647)return invalid('invalid_change');
+      const historicalVersion=v.version;
+      return transaction(async db=>{
+        await db.query('SELECT task_id FROM public.smart_task_heads WHERE company_id=$1 AND task_id=$2 FOR UPDATE',[companyId,TASK]);
+        const current=await read(db);supported(current);
+        if(!current||current.head.revision!==v.expectedRevision||current.head.currentVersion===historicalVersion)return invalid('conflict');
+        if(current.head.state!=='draft'&&current.head.state!=='paused')return invalid('activation_requires_pause');
+        const store=createDefinitionStore(db),historical=await store.historical(companyId,TASK,historicalVersion);
+        const minimumCount=historical?overdueMinimum(historical):null;
+        if(minimumCount===null)return invalid('unsupported_definition');
+        const head=await store.replace(companyId,actorUserId,current.head,overdueDefinition(nextOverdueVersion(current.head.currentVersion),minimumCount));
+        if(!head)return invalid('conflict');
+        return view(head,null,minimumCount);
+      });
+    },
     async history():Promise<OverdueRunHistoryRow[]> {
       return transaction(async db=>{
         await role(db,actorUserId);

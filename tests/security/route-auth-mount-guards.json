@@ -998,6 +998,36 @@
       },
       "reason": "Authenticated tenant-scoped owner/admin CAS configuration of paused or draft native overdue task; no activation.",
       "approvedBy": "n/a: guarded in code"
+    },
+    {
+      "file": "server/routes/core/overdue-settings-routes.ts",
+      "receiver": "app",
+      "method": "GET",
+      "path": "/api/desk/business/smart-tasks/overdue-invoice-check/versions",
+      "guardedBy": {
+        "file": "server/routes/core/workforce-comms-routes.ts",
+        "needles": [
+          "registerOverdueSettingsRoutes(app, {",
+          "pool, authenticate: authenticateToken as RequestHandler,"
+        ]
+      },
+      "reason": "Live owner/admin, tenant scoped immutable configuration history and explicit paused/draft CAS restoration; no activation.",
+      "approvedBy": "n/a: guarded in code"
+    },
+    {
+      "file": "server/routes/core/overdue-settings-routes.ts",
+      "receiver": "app",
+      "method": "PUT",
+      "path": "/api/desk/business/smart-tasks/overdue-invoice-check/versions",
+      "guardedBy": {
+        "file": "server/routes/core/workforce-comms-routes.ts",
+        "needles": [
+          "registerOverdueSettingsRoutes(app, {",
+          "pool, authenticate: authenticateToken as RequestHandler,"
+        ]
+      },
+      "reason": "Live owner/admin, tenant scoped immutable configuration history and explicit paused/draft CAS restoration; no activation.",
+      "approvedBy": "n/a: guarded in code"
     }
   ]
 }

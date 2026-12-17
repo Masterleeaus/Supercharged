@@ -183,6 +183,20 @@ test('owner settings activate and pause atomically with canonical calendar and l
   await admin.query("INSERT INTO chatbot_booking_calendars(company_id,name,timezone) VALUES($1,'Different zone','Australia/Melbourne')",[B]);
   assert.equal((await request('owner-b','PUT',activate(stoppedB.data.revision))).status,503);
   assert.equal((await request('owner-b')).data.state,'paused');
+  const versionHistory=await request('owner-b','GET',undefined,'/versions');
+  assert.equal(versionHistory.status,200);assert.equal(versionHistory.data.revision,stoppedB.data.revision);
+  assert.deepEqual(versionHistory.data.versions.map(v=>[v.version,v.minimumCount]),[['1.0.1',5],['1.0.0',1]]);
+  assert.equal((await request('member-a','GET',undefined,'/versions')).status,403);
+  assert.equal((await request('foreign-owner','GET',undefined,'/versions')).status,403);
+  assert.deepEqual((await request('admin-a','GET',undefined,'/versions')).data.versions.map(v=>v.version),['1.0.0']);
+  const restore={version:'1.0.0',expectedRevision:stoppedB.data.revision,confirmed:true};
+  assert.equal((await request('owner-b','PUT',{...restore,confirmed:false},'/versions')).status,400);
+  assert.equal((await request('owner-b','PUT',{...restore,version:'1.0.9'},'/versions')).status,409);
+  assert.equal((await request('owner-b','PUT',{...restore,expectedRevision:activeB.data.revision},'/versions')).status,409);
+  const restored=await request('owner-b','PUT',restore,'/versions');
+  assert.equal(restored.status,200);assert.equal(restored.data.version,'1.0.2');assert.equal(restored.data.minimumCount,1);assert.equal(restored.data.state,'paused');assert.equal(restored.data.scheduleRegistered,false);
+  assert.equal((await request('owner-b','PUT',restore,'/versions')).status,409);
+  assert.deepEqual((await request('owner-b','GET',undefined,'/versions')).data.versions.map(v=>[v.version,v.minimumCount]),[['1.0.2',1],['1.0.1',5],['1.0.0',1]]);
   assert.equal((await admin.query('SELECT count(*)::int AS n FROM smart_task_effect_receipts')).rows[0].n,0);
 
  }finally{if(server)await new Promise(resolve=>server.close(resolve));await pool.end();await admin.end();await scratch.drop();}
