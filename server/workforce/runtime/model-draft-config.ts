@@ -18,7 +18,7 @@ import { createAiFeatureAccess } from './ai-feature-access.ts';
 import type { PaidPlanEntitlement } from './paid-plan-entitlement.ts';
 import type { TenantModelDeps } from './tenant-model-provider.ts';
 
-export type ModelDraftConfig = Omit<TenantModelDeps, 'companyId'> & { env: Record<string, string | undefined>; authorizeActor?: (companyId: string, actorId: string) => Promise<boolean>; resolveTeamAgent?: TeamAgentResolver };
+export type ModelDraftConfig = Omit<TenantModelDeps, 'companyId'> & { env: Record<string, string | undefined>; authorizeActor?: (companyId: string, actorId: string) => Promise<boolean>; resolveTeamAgent?: TeamAgentResolver; authorizeBusinessActor?: (companyId: string, actorId: string) => Promise<boolean> };
 
 /** Current native owner/admin and one active coordinator; returns its persisted roster identity. */
 export type TeamAgentResolver = (companyId: string, actorId: string, teamId: string, roleId: string) => Promise<string | null>;
@@ -32,6 +32,7 @@ export interface ModelDraftDeps {
   entitlement: PaidPlanEntitlement;
   authorizeActor?: (companyId: string, actorId: string) => Promise<boolean>;
   resolveTeamAgent?: TeamAgentResolver;
+  authorizeBusinessActor?: (companyId: string, actorId: string) => Promise<boolean>;
   redact: TenantModelDeps['redact'];
   fetch?: TenantModelDeps['fetch'];
   sleep?: TenantModelDeps['sleep'];
@@ -50,6 +51,7 @@ export function buildModelDraft(env: Record<string, string | undefined>, deps: M
     redact: deps.redact,
     ...(deps.authorizeActor ? { authorizeActor: deps.authorizeActor } : {}),
     ...(deps.resolveTeamAgent ? { resolveTeamAgent: deps.resolveTeamAgent } : {}),
+    ...(deps.authorizeBusinessActor ? { authorizeBusinessActor: deps.authorizeBusinessActor } : {}),
     ...(deps.fetch !== undefined ? { fetch: deps.fetch } : {}),
     ...(deps.sleep !== undefined ? { sleep: deps.sleep } : {}),
     // Assistant and Agent Teams: paid plan only. Compose adds its own live run, scope and control checks around this.

@@ -7,7 +7,7 @@ import { Label } from "@/components/ui/label";
 import { apiRequest } from "@/lib/queryClient";
 import { AuthStorage } from "@/lib/auth-storage";
 import { checkedWorkspaceAuthorization, workspaceActorId } from "@/lib/workspace-company-request";
-import { assistantReadPath, assistantQuestion, parseAssistantRead, type AssistantReadResult } from "@/lib/assistant-read";
+import { assistantReadPath, assistantQuestion, parseAssistantRead, type AssistantReadResult, type AssistantOverview } from "@/lib/assistant-read";
 
 type CompanyList = { activeCompanyId: string | null; companies: Array<{ id: string; role: string | null }> };
 
@@ -18,6 +18,9 @@ function currentScope(companyId: string, actorId: string): boolean {
   } catch { return false; }
 }
 
+function Overview({ facts }: { facts: AssistantOverview }) {
+  return <div className="space-y-2"><p className="font-medium">Verified business counts</p><dl className="grid grid-cols-1 gap-2 sm:grid-cols-3"><div><dt>Customers</dt><dd className="font-semibold">{facts.customers}</dd></div><div><dt>Total jobs</dt><dd className="font-semibold">{facts.jobs}</dd></div><div><dt>Overdue invoices</dt><dd className="font-semibold">{facts.overdueInvoices}</dd></div></dl><p className="text-xs text-muted-foreground">Fresh separate reads, not a simultaneous snapshot.</p>{facts.overdueInvoices > 0 && <p>Review overdue invoices in your invoice workspace before contacting customers.</p>}</div>;
+}
 function ReadComposer({ companyId, actorId, administrator }: { companyId: string; actorId: string; administrator: boolean }) {
   const [text, setText] = useState("");
   const [result, setResult] = useState<AssistantReadResult | null>(null);
@@ -68,11 +71,12 @@ function ReadComposer({ companyId, actorId, administrator }: { companyId: string
   }
 
   const valid = currentScope(companyId, actorId);
-  const examples = administrator ? ["Customer count", "Job count", "Overdue invoice count"] : ["Customer count"];
+  const examples = administrator ? ["Business overview", "Customer count", "Job count", "Overdue invoice count"] : ["Customer count"];
   return <Card className="space-y-3 p-4 md:p-6" data-testid="workspace-assistant-read">
     <div>
       <h2 className="text-lg font-semibold">Assistant</h2>
       <p className="text-sm text-muted-foreground">Ask for verified business counts or explicitly request a draft, rewrite or summary of text you supply. Paid-plan drafting uses an AI provider; do not include private customer details. No changes are made to your records.</p>
+      {administrator && <p className="text-sm text-muted-foreground">Business overview uses live records without AI. The optional paid AI business review shares only these three aggregate counts with the provider.</p>}
       {administrator && <p className="text-sm text-muted-foreground">With an active team coordinator, request a text draft using “Sales team: draft …”, “Operations team: draft …” or “Finance Administration team: draft …”. No team actions are performed.</p>}
     </div>
     <div className="flex flex-wrap gap-2">
@@ -86,6 +90,7 @@ function ReadComposer({ companyId, actorId, administrator }: { companyId: string
       </div>
     </form>
     {valid && result?.kind === "answer" && <p role="status" className="rounded-md border p-3 text-sm">{result.text}</p>}
+    {valid && (result?.kind === "overview" || result?.kind === "review") && <div role="status" className="rounded-md border p-3 text-sm space-y-3"><Overview facts={result.kind === "overview" ? result : result.overview} />{result.kind === "review" ? <div><p className="font-medium">AI suggestions — review before use</p><p className="whitespace-pre-wrap">{result.text}</p></div> : administrator && <Button type="button" variant="outline" size="sm" disabled={busy} onClick={() => { setText("AI business review"); setResult(null); setError(""); }}>Prepare AI review request</Button>}</div>}
     {valid && result?.kind === "draft" && <div role="status" className="rounded-md border p-3 text-sm"><p className="font-medium">AI draft — review before use</p><p className="whitespace-pre-wrap">{result.text}</p></div>}
     {valid && result?.kind === "unsupported" && <p role="status" className="text-sm text-muted-foreground">This question is not supported by the verified read tools. Try one of the suggested questions.</p>}
     {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
