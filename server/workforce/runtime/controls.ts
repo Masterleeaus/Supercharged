@@ -37,6 +37,8 @@ export interface AgentControlEntry {
   companyId: string;
   status: AgentStatus;
   changed: ControlStamp;
+  /** Ordinary status confirmed by the durable roster, not an independent local restriction. */
+  rosterBacked?: true;
 }
 
 export interface RunStopEntry {
@@ -81,6 +83,8 @@ export type StartDecision =
 export interface ControlOptions {
   /** Clock for change stamps. Defaults to the real clock. */
   now?: () => Date;
+  /** Set only when recording a confirmed durable roster transition. */
+  rosterBacked?: true;
 }
 
 const TRANSITIONS: Readonly<Record<'pause' | 'resume' | 'disable' | 'retire', { from: readonly AgentStatus[]; to: AgentStatus }>> = {
@@ -164,6 +168,7 @@ function applyTransition(
     companyId,
     status: rule.to,
     changed: stampOf(actor, options),
+    ...(options?.rosterBacked && (rule.to === 'active' || rule.to === 'paused') ? { rosterBacked: true as const } : {}),
   };
   const next = withAgent(state, entry);
   return { ok: true, state: next, entry };
@@ -288,4 +293,22 @@ export function seedControls(
     });
   }
   return next;
+}
+
+/** Reconcile only ordinary roster-backed status from a fresh, trusted scoped read.
+ * Never lower an independent local pause, disable or terminal retirement.
+ * Do not publish this snapshot when an operator transition was refused. */
+export function reconcileRosterControl(state: ControlState, companyId: string, seed: RosterSeed, options?: ControlOptions): ControlState {
+  if (!nonEmpty(companyId) || !seed || seed.companyId !== companyId || !nonEmpty(seed.agentId) ||
+      !['active','paused','retired'].includes(seed.status)) return state;
+  const existing = agentEntry(state, companyId, seed.agentId);
+  if (existing?.status === 'retired') return state;
+  if (seed.status !== 'retired' && (existing?.status === 'disabled' ||
+      (existing?.status === 'paused' && !existing.rosterBacked && existing.changed.by !== 'roster:seed'))) return state;
+  if (existing?.status === seed.status) return state;
+  return withAgent(state, {
+    companyId, agentId: seed.agentId, status: seed.status,
+    changed: { by: 'roster:seed', at: (options?.now ?? (() => new Date()))().toISOString() },
+    rosterBacked: true,
+  });
 }

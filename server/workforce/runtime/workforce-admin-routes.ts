@@ -33,7 +33,7 @@ import {
   pauseAgent,
   resumeAgent,
   retireAgent,
-  seedControls,
+  reconcileRosterControl,
   type ControlActor,
   type ControlState,
 } from './controls.ts';
@@ -215,8 +215,20 @@ export function createWorkforceAdminRouter(deps: WorkforceAdminDeps, guards: Wor
           res.status(404).json({ error: 'agent_not_found' });
           return;
         }
-        // Restore persisted restrictions into a fresh process before evaluating a resume.
-        const staged = seedControls(deps.controls.state, companyId, [agent]);
+        // A fresh durable status controls ordinary transitions. Independent local
+        // restrictions are not cleared by reconciliation or a database resume.
+        const staged = reconcileRosterControl(deps.controls.state, companyId, agent);
+        const local = staged.agents.get(companyId)?.get(agentId);
+        const expected = action === 'pause' ? 'active' : 'paused';
+        if (agent.status === 'retired' || local?.status === 'retired') {
+          res.status(409).json({ error: 'agent_retired' });
+          return;
+        }
+        if (agent.status !== expected || local?.status === 'disabled' ||
+            (local?.status === 'paused' && !local.rosterBacked && local.changed.by !== 'roster:seed')) {
+          res.status(409).json({ error: 'invalid_transition' });
+          return;
+        }
         const result = transitionControl(staged, companyId, agentId, actor);
         if (result.ok === false) {
           res.status(409).json({ error: result.reason });
@@ -234,8 +246,13 @@ export function createWorkforceAdminRouter(deps: WorkforceAdminDeps, guards: Wor
         }
         // Reapply against the live holder, not the pre-await snapshot: another company's
         // updates and a concurrent retirement must not be overwritten.
-        const live = seedControls(deps.controls.state, companyId, [agent]);
-        const current = transitionControl(live, companyId, agentId, actor);
+        const live = reconcileRosterControl(deps.controls.state, companyId, agent);
+        const latest = live.agents.get(companyId)?.get(agentId);
+        if (latest?.status === 'disabled' || (latest?.status === 'paused' && !latest.rosterBacked && latest.changed.by !== 'roster:seed')) {
+          res.status(409).json({ error: 'invalid_transition' });
+          return;
+        }
+        const current = transitionControl(live, companyId, agentId, actor, { rosterBacked: true });
         if (current.ok === false) {
           res.status(409).json({ error: current.reason });
           return;

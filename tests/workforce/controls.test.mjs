@@ -13,6 +13,7 @@ import {
   stopRun,
   canStartWork,
   isRunStopped,
+  reconcileRosterControl,
 } from '../../server/workforce/runtime/controls.ts';
 
 const CO_A = 'company-a';
@@ -202,4 +203,21 @@ test('retired is terminal: every control and every start is refused', () => {
     assert.equal(r.state, retired);
   }
   assert.equal(canStartWork(retired, CO_A, AGENT).allowed, false);
+});
+
+test('durable ordinary status follows fresh scoped roster without lowering emergency local restrictions', () => {
+  const paused = pauseAgent(createControlState(), CO_A, AGENT, HUMAN, {rosterBacked:true}).state;
+  const seed = {companyId:CO_A,agentId:AGENT,status:'active'};
+  assert.equal(canStartWork(reconcileRosterControl(paused, CO_A, seed), CO_A, AGENT).allowed,true);
+  assert.equal(canStartWork(paused, CO_A, AGENT).allowed,false);
+  assert.equal(reconcileRosterControl(paused,CO_B,seed),paused);
+  const emergency = pauseAgent(createControlState(),CO_A,AGENT,HUMAN).state;
+  assert.equal(reconcileRosterControl(emergency,CO_A,seed),emergency);
+  const disabled = disableAgent(paused,CO_A,AGENT,HUMAN).state;
+  assert.equal(reconcileRosterControl(disabled,CO_A,seed),disabled);
+  const retired = retireAgent(paused,CO_A,AGENT,HUMAN).state;
+  assert.equal(reconcileRosterControl(retired,CO_A,seed),retired);
+  const fromRoster = reconcileRosterControl(createControlState(),CO_A,{...seed,status:'paused'});
+  assert.equal(canStartWork(fromRoster,CO_A,AGENT).allowed,false);
+  assert.equal(canStartWork(reconcileRosterControl(fromRoster,CO_A,seed),CO_A,AGENT).allowed,true);
 });
