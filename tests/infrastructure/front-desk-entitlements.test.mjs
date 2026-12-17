@@ -6,7 +6,7 @@ import {randomBytes} from 'node:crypto';
 import {readFileSync} from 'node:fs';
 import {createFrontDeskService} from '../../server/infrastructure/front-desk/service.ts';
 import {createPostgresFrontDeskPlanStore} from '../../server/infrastructure/front-desk/store-pg.ts';
-import {ENTITLEMENTS_CONTRACT, PAIRING_CONTRACT, PLAN_LEVELS} from '../../server/infrastructure/front-desk/contract.ts';
+import {ENTITLEMENTS_CONTRACT, PAIRING_CONTRACT, PLAN_LEVELS, sign} from '../../server/infrastructure/front-desk/contract.ts';
 
 const COMPANY = '00000000-0000-4000-8000-000000000001';
 const OTHER = '00000000-0000-4000-8000-000000000002';
@@ -81,7 +81,11 @@ function pluginReadLevel(body, site) {
 test('a paired site with no stored level is free, and a set level is answered', async () => {
  const s = await setup();
  const c = await s.pairSite(COMPANY, SITE);
- let r = await s.service.entitlements(ask(c.siteSecret));
+ const request = ask(c.siteSecret);
+ let r = await s.service.entitlements(request);
+ assert.equal(r.headers['X-TZFD-Contract'], ENTITLEMENTS_CONTRACT);
+ assert.equal(r.headers['X-TZFD-Nonce'], request['X-TZFD-Nonce']);
+ assert.equal(r.headers['X-TZFD-Signature'], sign(c.siteSecret, r.headers['X-TZFD-Timestamp'], request['X-TZFD-Nonce'], r.body));
  assert.equal(r.status, 200);
  assert.equal(r.headers['Cache-Control'], 'no-store');
  assert.equal(pluginReadLevel(r.body, SITE), 'free');
