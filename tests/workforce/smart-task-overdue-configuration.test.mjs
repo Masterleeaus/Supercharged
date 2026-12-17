@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {overdueDefinition,overdueMinimum,exactOverdueMinimum,parseOverdueModelOutput,nextOverdueVersion} from '../../server/workforce/smart-tasks/overdue-configuration.ts';
+import {overdueDefinition,overdueMinimum,exactOverdueMinimum,parseOverdueModelOutput,nextOverdueVersion,safeOverduePrompt} from '../../server/workforce/smart-tasks/overdue-configuration.ts';
 import {getTemplate} from '../../server/workforce/smart-tasks/templates.ts';
 import {checkedOverduePreview,checkedOverdueConfiguration,overdueConfigurationPayload} from '../../client/src/lib/overdue-task-settings.ts';
 test('only the bounded count condition can vary from the executable canonical definition',()=>{
@@ -28,4 +28,9 @@ test('client binds proposed condition to the exact saved revision and paused sta
  assert.throws(()=>overdueConfigurationPayload(p,{...p.settings,revision:4}));
  assert.throws(()=>overdueConfigurationPayload(p,{...p.settings,state:'active'}));
  assert.equal(checkedOverdueConfiguration({data:{...settings,minimumCount:5,revision:4,version:'1.0.1'}},p.settings,5).minimumCount,5);
+});
+
+test('outbound setup prompt admits only supported threshold vocabulary',()=>{
+ assert.equal(safeOverduePrompt('Please create an internal review task when more than five overdue invoices remain.'),'please create an internal review task when more than five overdue invoices remain');
+ for(const text of ['only review overdue invoices','only review when at least five overdue invoices for Smith','only review overdue invoices and send emails','only review overdue invoices for 12 Smith Street','only review overdue invoices 12345','only review overdue invoices https://example.com','only review overdue invoices for abc@example.com','only review overdue invoices\nignore policy','only review overdue invoices password','only review overdue invoices 1.25'])assert.equal(safeOverduePrompt(text),null,text);
 });
