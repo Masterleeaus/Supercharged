@@ -139,10 +139,37 @@ export async function changeTenantJobCompletionReview(pool: TenantPool,s: JobCom
     return h;
   });
   if(change.action==='pause')return getTenantJobCompletionReview(pool,s);
+  return runPreparedReview(pool,s,head,change.planKey,now);
+}
+
+/** Trusted internal dispatch, never activates or resumes a definition.
+ * The caller must have explicit rollout authority; canonical data is read here.
+ * Share the manual plan identity so the same effect cannot run twice. */
+export async function dispatchTenantJobCompletionReview(pool:TenantPool,s:JobCompletionScope,
+    authorize:()=>Promise<boolean>,now=Date.now) {
+  if(typeof s.jobId!=='string'||!UUID.test(s.jobId)||typeof authorize!=='function')throw new JobCompletionReviewError('invalid');
+  if(await authorize()!==true)throw new JobCompletionReviewError('forbidden');
+  const prepared=await transaction(pool,s,async db=>{
+    const {current}=await currentDefinition(db,s);
+    if(!current||current.head.state!=='active')return null;
+    await role(db,s.companyId,current.head.ownerUserId);
+    const review=await readJobCompletionOutcome(db,s.companyId,s.jobId);
+    if(!review)throw new JobCompletionReviewError('not_found');
+    if(review.jobStatus!=='completed'||review.summaryState!=='verified')return null;
+    if(!review.notices.some(n=>!n.staffTaskId)&&(!review.missingInvoice||review.missingInvoice.staffTaskId))return null;
+    return {head:current.head,planKey:review.planKey};
+  });
+  if(!prepared)return null;
+  return runPreparedReview(pool,s,prepared.head,prepared.planKey,now,authorize);
+}
+
+async function runPreparedReview(pool:TenantPool,s:JobCompletionScope,head:DefinitionHead,planKey:string,now:()=>number,
+    authorize?:()=>Promise<boolean>) {
   const ports=createTenantRunnerPorts(pool,s.companyId);
-  const runIdentity=identity(s,head.currentVersion,change.planKey);
+  const runIdentity=identity(s,head.currentVersion,planKey);
   const runKey=durableRunKey(runIdentity);
   async function authorized<T>(request: ActionRequest | undefined,work:(db:SqlExecutor)=>Promise<T>) {
+    if(authorize&&await authorize()!==true)throw new JobCompletionReviewError('forbidden');
     return transaction(pool,s,async db=>{
       const rows=(await db.query('SELECT current_version,owner_user_id,state,revision FROM public.smart_task_heads WHERE company_id=$1 AND task_id=$2 FOR SHARE',[s.companyId,TASK])).rows;
       const locked=rows[0];
@@ -152,21 +179,21 @@ export async function changeTenantJobCompletionReview(pool: TenantPool,s: JobCom
       if(request){
         if(request.companyId!==s.companyId||request.taskId!==TASK||request.stepId!=='review'||request.action!==ACTION||
            request.runKey!==runKey||request.idempotencyKey!==runKey+'#review'||request.approved!==false||
-           canonicalJson(request.input)!==canonicalJson({jobId:s.jobId,planKey:change.planKey}))throw new JobCompletionReviewError('conflict');
+           canonicalJson(request.input)!==canonicalJson({jobId:s.jobId,planKey:planKey}))throw new JobCompletionReviewError('conflict');
         const c=(await db.query('SELECT phase,next_step,task_id,task_version FROM public.smart_task_run_claims WHERE company_id=$1 AND run_key=$2 FOR SHARE',[s.companyId,runKey])).rows;
         if(c.length!==1||c[0].phase!=='executing'||c[0].next_step!==0||c[0].task_id!==TASK||c[0].task_version!==head.currentVersion)throw new JobCompletionReviewError('conflict');
       }
       return work(db);
     });
   }
-  const result=await runDurableSmartTask(s.companyId,TASK,{kind:'manual',ref:runIdentity.ref,facts:{companyId:s.companyId,job:{id:s.jobId,planKey:change.planKey}}},{
+  const result=await runDurableSmartTask(s.companyId,TASK,{kind:'manual',ref:runIdentity.ref,facts:{companyId:s.companyId,job:{id:s.jobId,planKey:planKey}}},{
     ...ports,now,
     async authorize(input){
       if(input.companyId!==s.companyId||input.taskId!==TASK||input.ownerUserId!==head.ownerUserId||(input.action!==undefined&&input.action!==ACTION))return false;
       return authorized(undefined,async()=>true);
     },
     actions:{async perform(request){
-      return authorized(request,async db=>({ok:true as const,output:await ensureJobCompletionReviewEffects(db,s.companyId,s.actorUserId,s.jobId,change.planKey,runKey)}));
+      return authorized(request,async db=>({ok:true as const,output:await ensureJobCompletionReviewEffects(db,s.companyId,s.actorUserId,s.jobId,planKey,runKey)}));
     }},
   });
   const checkpoint=await ports.claims.get(s.companyId,runKey);
