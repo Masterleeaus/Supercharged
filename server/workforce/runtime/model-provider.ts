@@ -26,6 +26,8 @@ export interface ModelProvider {
 }
 export interface ModelDeps {
   budget: ModelBudgetPort;
+  /** Trusted runtime rechecks authority after the durable reservation and immediately before transport. */
+  beforeDispatch?: (companyId: string, runId: string, callId: string) => Promise<boolean>;
   redact(companyId: string, text: string): Promise<string> | string;
   fetch?: typeof fetch;
   sleep?: (ms: number) => Promise<void>;
@@ -68,6 +70,18 @@ export function createOpenAIModelProvider(env: Record<string, string | undefined
         catch { return fail('budget_unavailable'); }
         if (!reservation) return fail('budget_exhausted');
         if (typeof reservation.settle !== 'function') return fail('budget_unavailable');
+        // The reservation committed asynchronously. A stop, membership or paid-plan change
+        // during that commit must not permit a subsequent external request. Conservatively
+        // retain the reservation on refusal; never manufacture provider-reported usage.
+        if (deps.beforeDispatch) {
+          let permitted = false;
+          try { permitted = (await deps.beforeDispatch(companyId,runId,callId)) === true; } catch { /* fail closed */ }
+          if (!permitted) {
+            try { await reservation.settle({outcome:'unavailable',usage:null}); }
+            catch { return fail('budget_unavailable'); }
+            return fail('unavailable');
+          }
+        }
         let receipt: Receipt = { outcome: 'unavailable', usage: null };
         let result: ModelResult = fail('unavailable');
         const controller = new AbortController();
