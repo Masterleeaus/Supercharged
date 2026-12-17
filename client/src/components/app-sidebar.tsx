@@ -69,13 +69,13 @@ export function AppSidebar() {
   const topItems = [
     { title: t('nav.home'), url: "/app", icon: Home },
     { title: t("nav.customers", { defaultValue: "Customers" }), url: "/app/customers", icon: UserCheck },
-    { title: t("nav.businessServices", { defaultValue: "Services" }), url: "/app/services", icon: Wrench },
+    { title: t("nav.businessBookings", { defaultValue: "Bookings" }), url: "/app/bookings", icon: Calendar },
     { title: t("nav.businessQuotes", { defaultValue: "Quotes" }), url: "/app/quotes", icon: BookOpen },
     { title: t("nav.businessJobs", { defaultValue: "Jobs" }), url: "/app/jobs", icon: Wrench },
+    { title: t("nav.businessInvoices", { defaultValue: "Invoices" }), url: "/app/invoices", icon: FileText },
+    { title: t("nav.businessServices", { defaultValue: "Services" }), url: "/app/services", icon: Wrench },
     { title: t("nav.myVisits", { defaultValue: "My visits" }), url: "/app/my-visits", icon: Calendar },
     ...(import.meta.env.VITE_OFFLINE_FIELD_OPERATIONS_ENABLED==="true"?[{ title: t("nav.offlineVisits", { defaultValue: "Offline field operations" }), url: "/app/offline-visits", icon: Wrench }]:[]),
-    { title: t("nav.businessBookings", { defaultValue: "Bookings" }), url: "/app/bookings", icon: Calendar },
-    { title: t("nav.businessInvoices", { defaultValue: "Invoices" }), url: "/app/invoices", icon: FileText },
     ...(rosterScope.valid && !rosterScope.loading ? [{ title: t("nav.workforceRoster", { defaultValue: "AI Workforce" }), url: "/app/workforce/roster", icon: Users }] : []),
   ];
 
@@ -176,13 +176,9 @@ export function AppSidebar() {
       </SidebarHeader>
 
       <SidebarContent className="group-data-[collapsible=icon]:px-0 px-2 py-1">
+        {/* Business workspace first; advanced modes remain available below. */}
         <SidebarGroup>
-          <SidebarGroupLabel className="px-3 text-xs font-bold uppercase tracking-wide text-muted-foreground">Modes</SidebarGroupLabel>
-          <SidebarGroupContent><ModeNavigation /></SidebarGroupContent>
-        </SidebarGroup>
-
-        {/* Home */}
-        <SidebarGroup>
+          <SidebarGroupLabel className="px-3 text-xs font-bold uppercase tracking-wide text-muted-foreground">{t('sidebar.businessWorkspace', { defaultValue: 'Workspace' })}</SidebarGroupLabel>
           <SidebarGroupContent>
             <SidebarMenu>
               {topItems.map((item) => (
@@ -204,9 +200,14 @@ export function AppSidebar() {
           </SidebarGroupContent>
         </SidebarGroup>
 
+        <SidebarGroup>
+          <SidebarGroupLabel className="px-3 text-xs font-bold uppercase tracking-wide text-muted-foreground">{t('sidebar.modes', { defaultValue: 'Modes' })}</SidebarGroupLabel>
+          <SidebarGroupContent><ModeNavigation /></SidebarGroupContent>
+        </SidebarGroup>
+
         {/* Build Section */}
         <SidebarGroup>
-          <SidebarGroupLabel className="px-3 text-xs font-bold uppercase tracking-wide text-muted-foreground">{t('sidebar.build')}</SidebarGroupLabel>
+          <SidebarGroupLabel className="px-3 text-xs font-bold uppercase tracking-wide text-muted-foreground">{rosterScope.valid ? t('sidebar.advancedTools', { defaultValue: 'Advanced tools' }) : t('sidebar.build')}</SidebarGroupLabel>
           <SidebarGroupContent>
             <SidebarMenu>
               {buildItems.map((item) => (
