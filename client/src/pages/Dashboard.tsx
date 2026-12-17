@@ -55,6 +55,7 @@ import { AuthStorage } from "@/lib/auth-storage";
 import { DeskCockpit } from "@/components/cockpit/DeskCockpit";
 import { AssistantReadPanel } from "@/components/business/AssistantReadPanel";
 import { BusinessSetupEntry } from "@/components/business/BusinessSetupEntry";
+import { BusinessOverview } from "@/components/business/BusinessOverview";
 import { ActivityStreamPanel } from "@/components/activity/ActivityStreamPanel";
 import { useWorkspaceNavigation } from "@/hooks/useWorkspaceNavigation";
 import {
@@ -293,6 +294,8 @@ export default function Dashboard() {
       </div>
 
       {!isDemoMode && <BusinessSetupEntry />}
+
+      {businessHome && workspace.manager && <BusinessOverview key={workspace.companyId + ":" + workspace.actorId} companyId={workspace.companyId} actorId={workspace.actorId} />}
 
       {businessHome && <section aria-labelledby="business-shortcuts-title" className="space-y-3" data-testid="business-home-shortcuts">
         <h2 id="business-shortcuts-title" className="text-lg font-semibold">{t("dashboard.businessShortcuts", { defaultValue: "What would you like to do?" })}</h2>
