@@ -8,7 +8,7 @@
  *   Each answer is signed the same way over the exact answer bytes, echoing the request nonce.
  * tzfd-entitlements/1 (plugin: includes/class-tzsem-central-entitlements.php)
  *   GET with Authorization: Bearer <per-site secret>, X-TZFD-Contract, X-TZFD-Site, X-TZFD-Timestamp and
- *   X-TZFD-Nonce. The answer is {contract, site, plan_level}. The plugin ends the pairing on a 401, so 401 is
+ *   X-TZFD-Nonce. The answer is {contract, site, plan_level}, signed over the raw body and echoed nonce. The plugin ends the pairing on a 401, so 401 is
  *   kept for an unknown site or a secret that is not accepted; a stale timestamp or bad nonce is a 400 and a
  *   replayed nonce a 409, which leave the site's cached plan as it is.
  *
@@ -157,8 +157,8 @@ export function aiResponseBody(site: string, status: AiStatus, data: Record<stri
 
 /** True when every scope the feature needs was granted by the site administrator. */
 export function scopesGranted(feature: string, granted: unknown): boolean {
+ if (!Object.prototype.hasOwnProperty.call(FEATURE_SCOPES, feature) || !Array.isArray(granted)) return false;
  const needed = FEATURE_SCOPES[feature];
- if (!needed || !Array.isArray(granted)) return false;
  const set = new Set(granted.filter((s) => typeof s === 'string'));
  return needed.every((s) => set.has(s));
 }

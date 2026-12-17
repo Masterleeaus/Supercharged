@@ -221,6 +221,45 @@ test('contract, scope, budget and model problems answer signed statuses', async 
  assert.equal(await statusOf(s, aiRequest(s.secret)), 'service_error');
 });
 
+test('paid admission uses the bound company and current plan; unsupported features never call the provider', async () => {
+ let level = 'free';
+ let providerCalls = 0;
+ const lookups = [];
+ const s = await paired({
+  plans: {async planLevel(companyId) { lookups.push(companyId); return level; }},
+  model: {async answer() { providerCalls++; throw new Error('unexpected'); }, async embed() { providerCalls++; throw new Error('unexpected'); }},
+ });
+ const ask = async (feature, scopes, payload = {}) => {
+  const q = aiRequest(s.secret, {feature, scopes, payload});
+  const r = await s.service.handleAi(q.body, q.headers);
+  assert.equal(r.status, 200);
+  assert.equal(r.headers['X-TZFD-Signature'], phpSign(s.secret, r.headers['X-TZFD-Timestamp'], q.nonce, r.body));
+  return JSON.parse(r.body);
+ };
+ const assistant = ['faq.read', 'customer.read'];
+ const team = ['booking.read', 'booking.write', 'customer.read'];
+ assert.deepEqual((await ask('assistant.turn', assistant, {companyId: OTHER, plan_level: 'agent_team'})).data, {reason: 'plan_required'});
+ level = 'assistant';
+ assert.deepEqual((await ask('assistant.turn', assistant)).data, {reason: 'feature_unavailable'});
+ assert.deepEqual((await ask('agent.run', team)).data, {reason: 'plan_required'});
+ level = 'agent_team';
+ assert.deepEqual((await ask('agent.run', team)).data, {reason: 'feature_unavailable'});
+ assert.deepEqual((await ask('assistant.turn', assistant)).data, {reason: 'feature_unavailable'});
+ level = 'free';
+ assert.deepEqual((await ask('assistant.turn', assistant)).data, {reason: 'plan_required'});
+ assert.deepEqual(lookups, Array(6).fill(COMPANY));
+ assert.deepEqual((await ask('faq.suggest_batch', ['faq.read'])).data, {reason: 'feature_unavailable'});
+ assert.deepEqual((await ask('insight.monthly', ['reports.read'])).data, {reason: 'feature_unavailable'});
+ for (const name of ['constructor', 'toString', '__proto__']) assert.equal((await ask(name, [])).status, 'service_error');
+ assert.equal(providerCalls, 0);
+ const unavailable = await paired({plans: {async planLevel() { throw new Error('down'); }}});
+ const q = aiRequest(unavailable.secret, {feature: 'assistant.turn', scopes: assistant});
+ assert.deepEqual(JSON.parse((await unavailable.service.handleAi(q.body, q.headers)).body).data, {reason: 'plan_unavailable'});
+ const noStore = await paired({plans: null});
+ const q2 = aiRequest(noStore.secret, {feature: 'assistant.turn', scopes: assistant});
+ assert.deepEqual(JSON.parse((await noStore.service.handleAi(q2.body, q2.headers)).body).data, {reason: 'plan_unavailable'});
+});
+
 test('oversized and empty requests are refused before any lookup', async () => {
  const {service} = setup();
  assert.equal((await service.handleAi('x'.repeat(16385), {})).status, 413);

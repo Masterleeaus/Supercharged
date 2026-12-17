@@ -157,7 +157,7 @@ export function createFrontDeskService({store, plans = null, crypto, model, mete
    return {status: 200, headers: signed, body};
   },
 
-  /** GET plan check (tzfd-entitlements/1). Unsigned answer; the bearer secret and single-use nonce are the proof. */
+  /** GET plan check (tzfd-entitlements/1). Verify bearer/nonce and sign the unchanged v1 response body. */
   async entitlements(headers: Record<string, unknown>): Promise<HttpAnswer> {
    const h = lowerHeaders(headers);
    if (h['x-tzfd-contract'] !== ENTITLEMENTS_CONTRACT) return json(400, {error: 'contract_unsupported'});
@@ -183,7 +183,8 @@ export function createFrontDeskService({store, plans = null, crypto, model, mete
    const stored = await plans.planLevel(connection.companyId);
    const level: PlanLevel = isPlanLevel(stored) ? stored : 'free';
    await store.touch(connection.id).catch(() => undefined);
-   return {status: 200, headers: {'Content-Type': 'application/json', 'Cache-Control': 'no-store'}, body: entitlementsBody(site, level)};
+   const body = entitlementsBody(site, level);
+   return {status: 200, headers: signedHeaders(secret, nonce, body, nowSeconds(), ENTITLEMENTS_CONTRACT), body};
   },
 
   /** Platform admin: a company's Front Desk plan level. */
@@ -247,12 +248,27 @@ export function createFrontDeskService({store, plans = null, crypto, model, mete
    if (req.site !== site) return json(401, {error: 'unauthorised'});
    const consent = req.consent as Record<string, unknown> | undefined;
    const feature = typeof req.feature === 'string' ? req.feature : '';
-   if (!consent || !CONSENT_VERSIONS.includes(String(consent.version)) || !FEATURE_SCOPES[feature] || !scopesGranted(feature, consent.scopes))
+   if (!consent || !CONSENT_VERSIONS.includes(String(consent.version)) || !Object.prototype.hasOwnProperty.call(FEATURE_SCOPES, feature) || !scopesGranted(feature, consent.scopes))
     return answer('service_error');
    const payload = req.payload && typeof req.payload === 'object' && !Array.isArray(req.payload) ? req.payload as Record<string, unknown> : {};
 
    await store.touch(connection.id).catch(() => undefined);
    if (!allowRequest(site)) return answer('allowance_exhausted', {reason: 'rate_limited'});
+   // A paid caller's claimed company or cached plan is never authoritative. Check the
+   // live stored plan for the authenticated site, independently of the WordPress UI.
+   // No paid executor is mounted yet: even an entitled caller fails closed.
+   if (feature === 'assistant.turn' || feature === 'agent.run') {
+    let level: string | null;
+    try { level = plans ? await plans.planLevel(bound.companyId) : null; }
+    catch { return answer('service_error', {reason: 'plan_unavailable'}); }
+    if (!plans) return answer('service_error', {reason: 'plan_unavailable'});
+    if (level !== 'agent_team' && !(feature === 'assistant.turn' && level === 'assistant')) {
+     return answer('service_error', {reason: 'plan_required'});
+    }
+    return answer('service_error', {reason: 'feature_unavailable'});
+   }
+   // Never send an unsupported batch/insight request to the Free model provider.
+   if (feature !== 'faq.answer' && feature !== 'faq.embed_query') return answer('service_error', {reason: 'feature_unavailable'});
    if (!model || !meter) return answer('service_error');
    const m = model;
    const fm = meter;
@@ -309,7 +325,6 @@ export function createFrontDeskService({store, plans = null, crypto, model, mete
    } catch {
     return answer('service_error');
    }
-   // faq.suggest_batch, insight.monthly, assistant.turn and agent.run have no payload contract yet.
    return answer('service_error');
   },
  };
