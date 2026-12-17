@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {emptyQuote,quotePayload,multilineQuotePayload,taxBasisPoints,quoteActions,quotePath,jobTitle,quoteMoney} from '../../client/src/lib/business-quote-form.ts';
+import {emptyQuote,quotePayload,multilineQuotePayload,taxBasisPoints,quoteActions,quotePath,jobTitle,quoteMoney,quoteRetryKey,readQuoteRetry,clearQuoteRetry,executeQuoteAttempt} from '../../client/src/lib/business-quote-form.ts';
 const A='11111111-1111-4111-8111-111111111111',B='22222222-2222-4222-8222-222222222222';
 const fields={...emptyQuote(),clientId:A,serviceId:B,duration:'90',taxPercent:'10.01',notes:' Clean '};
 test('explicit tax uses integer basis points and rejects missing or invalid rates',()=>{
@@ -42,4 +42,53 @@ test('multi-line quote sends only explicit inputs, keeps retry key and rejects d
  assert.deepEqual(p,{clientId:A,propertyId:null,creationKey:'multi_1',notes:'Clean',expiresAt:null,discountBps:525,lines:[{id:A,serviceId:B,durationMinutes:60,quantity:2,discountBps:1000,taxBps:1001},{id:B,serviceId:B,durationMinutes:90,quantity:1,discountBps:0,taxBps:0}]});
  assert.deepEqual(multilineQuotePayload(fields,lines,'5.25','multi_1',1),p);
  for(const bad of [[],[lines[0],lines[0]],[{...lines[0],quantity:'0'}],[{...lines[0],taxPercent:''}]])assert.throws(()=>multilineQuotePayload(fields,bad,'5','multi_1'));
+});
+
+
+function memoryStorage(){const m=new Map();return {getItem:k=>m.get(k)??null,setItem:(k,v)=>m.set(k,v),removeItem:k=>m.delete(k)};}
+const receipt=request=>({created:false,quote:{id:B,companyId:A,clientId:request.clientId,propertyId:request.propertyId,serviceId:request.serviceId}});
+test('uncertain quote survives reload, exact retry, actor denial and cross-tab stale attempt',async()=>{
+ const storage=memoryStorage(),request=quotePayload(fields,'stable_retry',0);
+ let sends=0;
+ await assert.rejects(executeQuoteAttempt(A,'actor-a',request,false,storage,async()=>{sends++;throw Error('lost response');}),/lost response/);
+ assert.deepEqual(readQuoteRetry(A,'actor-a',storage),request);
+ assert.throws(()=>readQuoteRetry(A,'actor-b',storage),/another/);
+ await assert.rejects(executeQuoteAttempt(A,'actor-a',quotePayload(fields,'different',0),false,storage,async()=>{sends++;}),/Another quote/);
+ await assert.rejects(executeQuoteAttempt(A,'actor-a',quotePayload(fields,'different',0),true,storage,async()=>{sends++;}),/changed/);
+ assert.equal(sends,1);
+ const recovered=await executeQuoteAttempt(A,'actor-a',readQuoteRetry(A,'actor-a',storage),true,storage,async p=>{sends++;assert.deepEqual(p,request);return receipt(p);});
+ assert.deepEqual(recovered,{id:B,warning:null});
+ assert.equal(readQuoteRetry(A,'actor-a',storage),null);
+ await assert.rejects(executeQuoteAttempt(A,'actor-a',request,true,storage,async()=>{sends++;}),/changed/);
+ assert.equal(sends,2);
+});
+test('fail closed on malformed journals, storage failure and mismatched receipt',async()=>{
+ const storage=memoryStorage(),request=quotePayload(fields,'key',0);
+ let sends=0;
+ storage.setItem(quoteRetryKey(A),'{"version":1}');
+ await assert.rejects(executeQuoteAttempt(A,'actor-a',request,false,storage,async()=>{sends++;}),/another/);
+ storage.removeItem(quoteRetryKey(A));
+ const broken={...storage,setItem(){throw Error('quota');}};
+ await assert.rejects(executeQuoteAttempt(A,'actor-a',request,false,broken,async()=>{sends++;}),/quota/);
+ assert.equal(sends,0);
+ await assert.rejects(executeQuoteAttempt(A,'actor-a',request,false,storage,async()=>({created:true,quote:{id:B,companyId:B}})),/receipt/);
+ assert.deepEqual(readQuoteRetry(A,'actor-a',storage),request);
+ assert.throws(()=>clearQuoteRetry(A,'actor-a',quotePayload(fields,'changed',0),storage),/changed/);
+ clearQuoteRetry(A,'actor-a',request,storage);assert.equal(readQuoteRetry(A,'actor-a',storage),null);
+});
+test('expired original request remains exact on retry; successful write with cleanup failure is not reported as rejected',async()=>{
+ const storage=memoryStorage(),request=quotePayload({...fields,expiresAt:'2001-01-01T00:00:00Z'},'expired-replay',0);
+ const stuck={...storage,removeItem(){throw Error('blocked');}};
+ const result=await executeQuoteAttempt(A,'actor-a',request,false,stuck,async p=>receipt(p));
+ assert.equal(result.id,B);assert.match(result.warning,/Quote saved/);
+ assert.deepEqual(readQuoteRetry(A,'actor-a',storage),request);
+});
+
+test('multiline retry restores exact line order, discounts and key',async()=>{
+ const storage=memoryStorage(),request=multilineQuotePayload(fields,[{id:A,serviceId:B,duration:'60',quantity:'2',discountPercent:'10',taxPercent:'10.01'}],'5.25','multi_retry',0);
+ await assert.rejects(executeQuoteAttempt(A,'actor-a',request,false,storage,async()=>{throw Error('offline');}),/offline/);
+ assert.deepEqual(readQuoteRetry(A,'actor-a',storage),request);
+ const result=await executeQuoteAttempt(A,'actor-a',request,true,storage,async p=>{assert.deepEqual(p,request);return receipt(p);});
+ assert.deepEqual(result,{id:B,warning:null});
+ assert.equal(readQuoteRetry(A,'actor-a',storage),null);
 });

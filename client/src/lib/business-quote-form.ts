@@ -65,3 +65,64 @@ export function quoteMoney(cents: number, currency: string | null) {
   if (!currency || !/^[A-Z]{3}$/.test(currency) || !Number.isSafeInteger(cents) || cents < 0 || cents > 2147483647) return "Amount unavailable";
   return currency + " " + Math.floor(cents / 100) + "." + String(cents % 100).padStart(2, "0");
 }
+
+
+// Follow the existing invoice recovery contract: one company-wide journal/lock,
+// bound to its originating actor. Never adopt another actor's uncertain write.
+type QuoteRetryStorage = Pick<Storage,"getItem"|"setItem"|"removeItem">;
+export function quoteRetryKey(companyId:string) {
+  if(!UUID.test(companyId))throw Error("Invalid quote company.");
+  return "business-quote-retry:"+companyId;
+}
+function validateQuoteActor(actorId:string) {
+  if(typeof actorId!=="string"||!actorId||actorId.length>128||actorId.trim()!==actorId||/\s/.test(actorId))throw Error("Invalid quote actor.");
+}
+function validatedRetry(value:unknown):QuoteRequest {
+  if(!value||typeof value!=="object"||Array.isArray(value))throw Error("Invalid saved quote.");
+  const q=value as QuoteRequest;
+  if(typeof q.clientId!=="string"||typeof q.creationKey!=="string"||(q.propertyId!==null&&typeof q.propertyId!=="string")||
+    (q.notes!==null&&typeof q.notes!=="string")||(q.expiresAt!==null&&typeof q.expiresAt!=="string"))throw Error("Invalid saved quote.");
+  const fields={...emptyQuote(),clientId:q.clientId,propertyId:q.propertyId??"",notes:q.notes??"",expiresAt:q.expiresAt??""};
+  // The original expiry may have passed; preserve exact replay rather than
+  // manufacture a fresh quote. The server checks expiry for a new record.
+  const normalized="lines" in q?
+    multilineQuotePayload(fields,q.lines.map(l=>({id:l.id,serviceId:l.serviceId,duration:String(l.durationMinutes),quantity:String(l.quantity),discountPercent:String(l.discountBps/100),taxPercent:String(l.taxBps/100)})),String(q.discountBps/100),q.creationKey,-Infinity):
+    quotePayload({...fields,serviceId:q.serviceId,duration:String(q.durationMinutes),taxPercent:String(q.taxRateBps/100)},q.creationKey,-Infinity);
+  if(JSON.stringify(normalized)!==JSON.stringify(q))throw Error("Saved quote is not an exact validated request.");
+  return normalized;
+}
+export function readQuoteRetry(companyId:string,actorId:string,storage:QuoteRetryStorage):QuoteRequest|null {
+  validateQuoteActor(actorId);
+  const raw=storage.getItem(quoteRetryKey(companyId));
+  if(raw===null)return null;
+  if(raw.length>100000)throw Error("Invalid saved quote.");
+  const entry=JSON.parse(raw) as {version?:unknown;actorId?:unknown;companyId?:unknown;request?:unknown};
+  if(!entry||entry.version!==1||entry.actorId!==actorId||entry.companyId!==companyId)
+    throw Error("A saved quote belongs to another or unverified session. Ask the originating user to reconcile it.");
+  return validatedRetry(entry.request);
+}
+function sameQuoteRequest(a:QuoteRequest,b:QuoteRequest) {return JSON.stringify(a)===JSON.stringify(b);}
+export function clearQuoteRetry(companyId:string,actorId:string,expected:QuoteRequest,storage:QuoteRetryStorage) {
+  const pending=readQuoteRetry(companyId,actorId,storage);
+  if(!pending||!sameQuoteRequest(pending,expected))throw Error("Saved quote changed. Refresh before reconciling.");
+  storage.removeItem(quoteRetryKey(companyId));
+  if(storage.getItem(quoteRetryKey(companyId))!==null)throw Error("Saved quote could not be cleared.");
+}
+// Caller holds the company-wide Web Lock and checks the authenticated scope.
+export async function executeQuoteAttempt(companyId:string,actorId:string,request:QuoteRequest,retry:boolean,storage:QuoteRetryStorage,
+  send:(request:QuoteRequest)=>Promise<unknown>) {
+  const exact=validatedRetry(request),pending=readQuoteRetry(companyId,actorId,storage);
+  if(retry&&(!pending||!sameQuoteRequest(pending,exact)))throw Error("Pending quote changed. Refresh before retrying.");
+  if(!retry&&pending)throw Error("Another quote is pending. Reconcile it before creating a new quote.");
+  storage.setItem(quoteRetryKey(companyId),JSON.stringify({version:1,companyId,actorId,request:exact}));
+  const saved=readQuoteRetry(companyId,actorId,storage);
+  if(!saved||!sameQuoteRequest(saved,exact))throw Error("Quote retry could not be saved.");
+  const response=await send(exact) as {created?:unknown;quote?:Quote};
+  const row=response?.quote;
+  if(typeof response?.created!=="boolean"||!row||!UUID.test(row.id)||row.companyId!==companyId||
+    row.clientId!==exact.clientId||row.propertyId!==exact.propertyId||
+    (!("lines" in exact)&&row.serviceId!==exact.serviceId))throw Error("Quote receipt could not be confirmed.");
+  try {clearQuoteRetry(companyId,actorId,exact,storage);}
+  catch{return {id:row.id,warning:"Quote saved, but the retry could not be cleared. Reconcile before creating another."};}
+  return {id:row.id,warning:null};
+}
