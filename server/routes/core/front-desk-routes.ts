@@ -33,6 +33,7 @@ import { createFreeAiMeter, formatAud, monthPeriod, readFreeAiConfig } from "../
 import { createPostgresFreeAiBudgetStore } from "../../infrastructure/front-desk/budget-store-pg.ts";
 import { logger } from "../../utils/logger";
 import { customerAccess } from "./customer-access.ts";
+import { dispatchPaidFrontDesk } from "../../infrastructure/front-desk/paid-dispatch.ts";
 import { createPaidPlanEntitlement } from "../../workforce/runtime/paid-plan-entitlement.ts";
 
 export const TZFD_PAIR_PATH = "/api/tzfd/pair";
@@ -116,6 +117,7 @@ export function registerFrontDeskRoutes(app: Express): void {
     meter,
     featureEndpoint,
     allowRequest: createSiteBudget(),
+    paidDispatch: dispatchPaidFrontDesk,
   });
 
   const pairLimiter = createRateLimiter({ windowMs: 15 * 60 * 1000, maxRequests: 20, keyGenerator: (req) => `tzfd-pair:${req.ip}` });
