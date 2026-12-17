@@ -31,7 +31,7 @@ import { AuthStorage } from "@/lib/auth-storage";
 import { TeamInvitations } from "@/components/team/TeamInvitations";
 import { TwoStepSettings } from "@/components/settings/TwoStepSettings";
 import { SmartTaskSettings } from "@/components/settings/SmartTaskSettings";
-import { settingsTabFromSearch, settingsTabUrl } from "@/lib/settings-tab";
+import { availableSettingsTab, settingsTabFromSearch, settingsTabUrl } from "@/lib/settings-tab";
 import { useBranding } from "@/components/BrandingProvider";
 import {
   AlertDialog,
@@ -167,14 +167,20 @@ export default function Settings() {
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
 
-  const [activeTab, setActiveTab] = useState(() => settingsTabFromSearch(window.location.search));
+  const [requestedTab, setRequestedTab] = useState(() => settingsTabFromSearch(window.location.search));
   function selectSettingsTab(tab: string) {
     window.history.replaceState(window.history.state, "", settingsTabUrl(window.location.href, tab));
-    setActiveTab(tab);
+    setRequestedTab(tab);
   }
 
   const { data: user, isLoading } = useQuery<User>({
     queryKey: ["/api/auth/me"],
+  });
+
+  const activeTab = availableSettingsTab(requestedTab, {
+    developer: isRestApiPluginEnabled,
+    frontDesk: user?.role === "admin",
+    pluginTabs: settingsTabs.map(tab => tab.id),
   });
 
   // Initialize form values when user data loads
@@ -598,6 +604,7 @@ export default function Settings() {
           <AddressesSection />
         </TabsContent>
 
+        {isRestApiPluginEnabled && (
         <TabsContent value="developer" className="space-y-6">
           <Card className="p-6">
             <div className="flex items-center justify-between gap-4 flex-wrap">
@@ -619,6 +626,7 @@ export default function Settings() {
           </Card>
           <ApiKeysTab />
         </TabsContent>
+        )}
 
         {settingsTabs.map((tab) => (
           <TabsContent key={tab.id} value={tab.id} className="space-y-6">

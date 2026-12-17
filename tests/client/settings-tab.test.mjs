@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
-import { settingsTabFromSearch, settingsTabUrl } from "../../client/src/lib/settings-tab.ts";
+import { availableSettingsTab, settingsTabFromSearch, settingsTabUrl } from "../../client/src/lib/settings-tab.ts";
 
 const path = "https://workspace.example/app/settings";
 test("a Smart Tasks selection survives a fresh Settings load", () => {
@@ -21,4 +21,25 @@ test("the Settings tab control replaces the current history entry and keeps its 
   assert.match(source, /useState\(\(\) => settingsTabFromSearch\(window\.location\.search\)\)/);
   assert.match(source, /<Tabs value=\{activeTab\} onValueChange=\{selectSettingsTab\}/);
   assert.match(source, /history\.replaceState\(window\.history\.state, "", settingsTabUrl\(window\.location\.href, tab\)\)/);
+});
+
+test("unknown or unavailable tabs fall back to profile", () => {
+  const options = { developer: false, frontDesk: false, pluginTabs: [] };
+  for (const tab of ["unknown", "developer", "front-desk", "notifications"]) {
+    assert.equal(availableSettingsTab(tab, options), "profile");
+  }
+  assert.equal(availableSettingsTab("smart-tasks", options), "smart-tasks");
+});
+test("authorized and dynamically registered tabs retain their deep links", () => {
+  const options = { developer: true, frontDesk: true, pluginTabs: ["custom-plugin"] };
+  for (const tab of ["developer", "front-desk", "custom-plugin", "profile", "kyc", "addresses", "team", "account"]) {
+    assert.equal(availableSettingsTab(tab, options), tab);
+  }
+  assert.equal(availableSettingsTab("custom-plugin", { ...options, pluginTabs: [] }), "profile");
+  assert.equal(availableSettingsTab("developer", { ...options, developer: false, pluginTabs: ["developer"] }), "profile");
+});
+test("Settings uses the available tab and mounts Developer content only when enabled", () => {
+  const source = readFileSync(new URL("../../client/src/pages/Settings.tsx", import.meta.url), "utf8");
+  assert.match(source, /const activeTab = availableSettingsTab\(requestedTab,/);
+  assert.match(source, /\{isRestApiPluginEnabled && \(\s*<TabsContent value="developer"/);
 });
