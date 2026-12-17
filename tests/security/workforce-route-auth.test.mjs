@@ -53,9 +53,9 @@ import {
 } from '../../server/workforce/runtime/company-controls-routes.ts';
 import { createWorkforceMetricsRouter, WORKFORCE_METRICS_PATH } from '../../server/workforce/runtime/metrics-routes.ts';
 import { requireCompanyScope } from '../../server/middleware/company-scope.ts';
-import { createControlState, seedControls, canStartWork, pauseAgent } from '../../server/workforce/runtime/controls.ts';
+import { createControlState, seedControls, canStartWork } from '../../server/workforce/runtime/controls.ts';
 import { defaultControlsDocument } from '../../server/modules/approvals/company-policy.ts';
-import { retireAgent as rosterRetireAgent } from '../../server/workforce/roster.ts';
+import { getAgent as rosterGetAgent, retireAgent as rosterRetireAgent, setAgentStatus as rosterSetAgentStatus } from '../../server/workforce/roster.ts';
 
 const CO_A = '11111111-1111-4111-8111-111111111111';
 const CO_B = '22222222-2222-4222-8222-222222222222';
@@ -151,7 +151,7 @@ function rig(overrides = {}) {
   const roster = {
     getAgent: (companyId, agentId) => {
       dep('getAgent', companyId);
-      return AGENTS.find((a) => a.companyId === companyId && a.agentId === agentId);
+      return rosterGetAgent(rosterState, companyId, agentId);
     },
     createAgent: (input) => {
       dep('createAgent', input.companyId);
@@ -164,10 +164,9 @@ function rig(overrides = {}) {
       if ('companyId' in patch || 'roleId' in patch || 'agentId' in patch) return { ok: false, reason: 'immutable_field' };
       return { ok: true, agent: { agentId, companyId, autonomy: patch.autonomy } };
     },
-    setAgentStatus: (companyId, agentId, status) => {
+    setAgentStatus: (companyId, agentId, status, expectedStatus) => {
       dep('setAgentStatus', companyId);
-      if (!AGENTS.some((a) => a.companyId === companyId && a.agentId === agentId)) return { ok: false, reason: 'agent_not_found' };
-      return { ok: true, agent: { agentId, companyId, status } };
+      return rosterSetAgentStatus(rosterState, companyId, agentId, status, expectedStatus);
     },
     retireAgent: (companyId, agentId, options) => {
       dep('retireAgent', companyId);
@@ -424,7 +423,10 @@ for (const route of ROUTES) {
     for (const role of ALL_ROLES) {
       log = [];
       const r = rig();
-      if (route.pausedFirst) r.holder.state = pauseAgent(r.holder.state, CO_A, 'agent-a-1', { kind: 'human', userId: 'setup' }).state;
+      if (route.pausedFirst) {
+        // Resume reads persisted roster status even when this process has not seen the pause.
+        assert.equal(rosterSetAgentStatus(r.rosterState, CO_A, 'agent-a-1', 'paused').ok, true);
+      }
       const srv = await serve(r.mounts[route.mount]);
       try {
         const res = await srv.call(route.method, route.path, opts(freshUser(role, CO_A)));
