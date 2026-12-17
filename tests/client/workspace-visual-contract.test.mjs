@@ -8,7 +8,7 @@ function tokens(block) {
 function luminance([h,s,l]) {
   s/=100;l/=100;
   const a=s*Math.min(l,1-l);
-  const f=n=>{const k=(n+h/30)%12,x=l-a*Math.max(-1,Math.min(k-3,9-k,1));return x<=0.04045?x/12.92:((x+0.055)/1.055)**2.4};
+  const f=n=>{const k=(n+h/30)%12,x=l-a*Math.max(-1,Math.min(k-3,9-k,1));return x<=0.04045?x/12.92:((x+0.055)/1.055)**2.4;};
   return 0.2126*f(0)+0.7152*f(8)+0.0722*f(4);
 }
 function contrast(a,b) {
