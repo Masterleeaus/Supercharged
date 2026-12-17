@@ -31,6 +31,7 @@ import { AuthStorage } from "@/lib/auth-storage";
 import { TeamInvitations } from "@/components/team/TeamInvitations";
 import { TwoStepSettings } from "@/components/settings/TwoStepSettings";
 import { SmartTaskSettings } from "@/components/settings/SmartTaskSettings";
+import { settingsTabFromSearch, settingsTabUrl } from "@/lib/settings-tab";
 import { useBranding } from "@/components/BrandingProvider";
 import {
   AlertDialog,
@@ -166,10 +167,11 @@ export default function Settings() {
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
 
-  // Get tab from URL params
-  const urlParams = new URLSearchParams(window.location.search);
-  const initialTab = urlParams.get('tab') || 'profile';
-  const [activeTab, setActiveTab] = useState(initialTab);
+  const [activeTab, setActiveTab] = useState(() => settingsTabFromSearch(window.location.search));
+  function selectSettingsTab(tab: string) {
+    window.history.replaceState(window.history.state, "", settingsTabUrl(window.location.href, tab));
+    setActiveTab(tab);
+  }
 
   const { data: user, isLoading } = useQuery<User>({
     queryKey: ["/api/auth/me"],
@@ -391,7 +393,7 @@ export default function Settings() {
         <p className="text-muted-foreground mt-1">{t('settings.description')}</p>
       </div>
 
-      <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
+      <Tabs value={activeTab} onValueChange={selectSettingsTab} className="space-y-6">
         <TabsList className="h-auto flex-wrap justify-start gap-1" data-testid="tabs-settings">
           <TabsTrigger value="profile" data-testid="tab-profile">{t('settings.profile')}</TabsTrigger>
           <TabsTrigger value="kyc" data-testid="tab-kyc">
