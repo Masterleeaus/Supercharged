@@ -310,3 +310,22 @@ export function loadErrorMessage(status: number | null): string {
   if (status === 503) return "The workforce service is not available yet.";
   return "This could not be loaded. Try again.";
 }
+
+/** Fixed MVP coordinator choices. The native catalogue and POST guard still validate writes. */
+export const MVP_COORDINATORS = [
+  { teamId: 'sales', roleId: 'sales-team-lead', name: 'Sales' },
+  { teamId: 'operations', roleId: 'operations-team-lead', name: 'Operations' },
+  { teamId: 'finance-admin', roleId: 'finance-admin-team-lead', name: 'Finance Administration' },
+] as const;
+export type MvpCoordinator = typeof MVP_COORDINATORS[number];
+export function coordinatorState(items: readonly RosterItem[], team: MvpCoordinator): 'ready' | 'missing' | 'attention' {
+  const matches = items.filter(item => item.teamId === team.teamId && item.roleId === team.roleId);
+  const active = matches.filter(item => item.status === 'active');
+  if (active.length === 1) return 'ready';
+  // A paused, ambiguous or already-used identity needs explicit operator attention, not another agent.
+  if (matches.length || items.some(item => item.id === team.roleId)) return 'attention';
+  return 'missing';
+}
+export function coordinatorCreateInput(team: MvpCoordinator) {
+  return { teamId: team.teamId };
+}

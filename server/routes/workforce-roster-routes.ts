@@ -11,8 +11,8 @@
  * copied to res.locals.companyId. Query, params, body and headers are never read for tenancy, so a
  * companyId sent by the client has no effect.
  *
- * Each item is a read-only projection: id, roleId, status and name. Nothing else from the roster is
- * returned, so permissions, channels and autonomy stay out of this response.
+ * Each item is a read-only projection: id, roleId, status, name, team and autonomy.
+ * Permissions and channels stay out of this response.
  */
 import { Router, type NextFunction, type Request, type RequestHandler, type Response } from 'express';
 import { getCompanyScope } from '../middleware/company-scope.ts';
@@ -21,7 +21,7 @@ import type { AgentStatus, RosterAgent } from '../workforce/roster.ts';
 export const WORKFORCE_AGENTS_PATH = '/api/workforce/agents';
 
 /** A roster agent as this route reads it. `name` is optional because RosterAgent does not carry one yet. */
-export type RosterAgentLike = Pick<RosterAgent, 'agentId' | 'roleId' | 'status'> & { readonly name?: string | null };
+export type RosterAgentLike = Pick<RosterAgent, 'agentId' | 'roleId' | 'status'> & Partial<Pick<RosterAgent, 'teamId' | 'autonomy'>> & { readonly name?: string | null };
 
 export interface WorkforceRosterDeps {
   /**
@@ -43,6 +43,8 @@ export interface WorkforceRosterItem {
   roleId: string;
   status: AgentStatus;
   name: string;
+  teamId: string | null;
+  autonomy: RosterAgent['autonomy'] | null;
 }
 
 /** Sets res.locals.companyId from the verified session company. Fails closed with 403 when absent. */
@@ -61,6 +63,8 @@ function toItem(agent: RosterAgentLike): WorkforceRosterItem {
     id: agent.agentId,
     roleId: agent.roleId,
     status: agent.status,
+    teamId: agent.teamId ?? null,
+    autonomy: agent.autonomy ?? null,
     // No display name exists on the roster yet, so the agent id is used when none is supplied.
     name: typeof agent.name === 'string' && agent.name.trim() !== '' ? agent.name : agent.agentId,
   };
@@ -78,6 +82,7 @@ export function createWorkforceRosterRouter(deps: WorkforceRosterDeps, guards: W
     const companyId = res.locals.companyId as string;
     try {
       const agents = await deps.listAgents(companyId);
+      res.setHeader('Cache-Control', 'no-store');
       res.json({ items: (agents ?? []).map(toItem) });
     } catch (error) {
       next(error);

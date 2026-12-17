@@ -5,6 +5,7 @@
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import {
   agentStateLabel,
   buildHierarchy,
@@ -193,4 +194,32 @@ test('loadErrorMessage: generic text per status, never a response body', () => {
   assert.equal(loadErrorMessage(503), 'The workforce service is not available yet.');
   assert.equal(loadErrorMessage(500), 'This could not be loaded. Try again.');
   assert.equal(loadErrorMessage(null), 'This could not be loaded. Try again.');
+});
+
+test('MVP coordinator setup is fixed, minimal and refuses duplicate or paused assignments', async () => {
+  const { MVP_COORDINATORS, coordinatorState, coordinatorCreateInput } = await import('../../client/src/pages/workforce/workforce-screen-logic.ts');
+  assert.equal(MVP_COORDINATORS.length,3);
+  for(const team of MVP_COORDINATORS){
+    assert.equal(coordinatorState([],team),'missing');
+    assert.deepEqual(coordinatorCreateInput(team),{teamId:team.teamId});
+    const active=item(team.roleId,{roleId:team.roleId,teamId:team.teamId});
+    assert.equal(coordinatorState([active],team),'ready');
+    assert.equal(coordinatorState([{...active,status:'paused'}],team),'attention');
+    assert.equal(coordinatorState([active,{...active,id:'duplicate'}],team),'attention');
+    assert.equal(coordinatorState([{...active,teamId:'other'}],team),'attention');
+  }
+});
+
+
+test('native workforce roster and hierarchy are reachable through the authenticated app, not dead detail links', () => {
+  const read = path => readFileSync(new URL('../../client/src/' + path, import.meta.url), 'utf8');
+  const userRouter = read('App.tsx').split('function UserRouter()')[1].split('function TeamMemberRouter()')[0];
+  assert.match(userRouter, /<Route path="\/app\/workforce\/roster" component=\{WorkforceRoster\}/);
+  assert.match(userRouter, /<Route path="\/app\/workforce\/hierarchy" component=\{WorkforceHierarchy\}/);
+  assert.match(read('components/app-sidebar.tsx'), /rosterScope\.valid && !rosterScope\.loading[^\n]*url: "\/app\/workforce\/roster"/);
+  const roster = read('pages/workforce/Roster.tsx');
+  const hierarchy = read('pages/workforce/Hierarchy.tsx');
+  assert.match(roster, /href="\/app\/workforce\/hierarchy"/);
+  assert.match(hierarchy, /href="\/app\/workforce\/roster"/);
+  for (const page of [roster, hierarchy]) assert.doesNotMatch(page, /href=\{.\/app\/workforce\/agents\//);
 });

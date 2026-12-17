@@ -5,39 +5,23 @@
  * Agents nest under their coordinator. Relations the roster does not carry are shown as such,
  * never inferred from role names.
  */
-import { useQuery } from "@tanstack/react-query";
 import { Link } from "wouter";
-import { apiRequest } from "@/lib/queryClient";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import {
   buildHierarchy,
   loadErrorMessage,
   rosterStatusLabel,
-  sortRoster,
   teamLabel,
-  toRosterItems,
   type HierarchyNode,
-  type RosterItem,
 } from "./workforce-screen-logic";
-import { ROSTER_QUERY_KEY } from "./Roster";
-
-async function fetchHierarchy(): Promise<RosterItem[]> {
-  const res = await apiRequest("GET", "/api/workforce/agents");
-  if (!res.ok) throw new Error(loadErrorMessage(res.status));
-  const body = (await res.json()) as { items?: unknown };
-  return sortRoster(toRosterItems(body.items));
-}
+import { useScopedRoster } from "./Roster";
 
 function HierarchyRow({ node }: { node: HierarchyNode }) {
   const { item } = node;
   return (
     <li style={{ marginLeft: `${Math.min(node.depth, 6) * 1.5}rem` }}>
-      <Link
-        href={`/app/workforce/agents/${encodeURIComponent(item.id)}`}
-        className="block rounded-xl focus:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-      >
-        <Card className="p-4 text-lg hover:bg-muted/50">
+        <Card className="p-4 text-lg">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="min-w-0">
               <p className="font-semibold leading-snug break-words">{item.name}</p>
@@ -61,19 +45,14 @@ function HierarchyRow({ node }: { node: HierarchyNode }) {
             </div>
           </div>
         </Card>
-      </Link>
     </li>
   );
 }
 
 export default function Hierarchy() {
-  const query = useQuery({
-    queryKey: ROSTER_QUERY_KEY,
-    queryFn: fetchHierarchy,
-    retry: false,
-  });
+  const { query, valid, loading } = useScopedRoster();
 
-  const nodes = query.data ? buildHierarchy(query.data) : [];
+  const nodes = valid && !loading && !query.error && query.data ? buildHierarchy(query.data) : [];
   const hasCoordinatorData = query.data?.some((item) => item.coordinatorId !== null) ?? false;
 
   return (
@@ -83,25 +62,27 @@ export default function Hierarchy() {
         <p className="text-lg text-muted-foreground">
           Who coordinates whom, and which team each agent belongs to. Read only.
         </p>
+        {valid && !loading && <Link href="/app/workforce/roster" className="underline underline-offset-4">Back to roster</Link>}
       </header>
 
-      {query.isLoading && (
+      {!valid && !loading && <p role="alert">Select an owner or administrator company session.</p>}
+      {(loading || (valid && query.isLoading)) && (
         <p role="status" className="text-lg text-muted-foreground">
           Loading hierarchy...
         </p>
       )}
 
-      {query.error && (
+      {valid && query.error && (
         <p role="alert" className="text-lg text-destructive">
           {query.error instanceof Error ? query.error.message : loadErrorMessage(null)}
         </p>
       )}
 
-      {query.data && query.data.length === 0 && (
+      {valid && !loading && !query.error && query.data && query.data.length === 0 && (
         <p className="text-lg text-muted-foreground">No agents yet.</p>
       )}
 
-      {query.data && query.data.length > 0 && !hasCoordinatorData && (
+      {valid && !loading && !query.error && query.data && query.data.length > 0 && !hasCoordinatorData && (
         <p role="note" className="text-lg text-muted-foreground">
           The roster does not list coordinators yet, so every agent is shown at the top level.
         </p>

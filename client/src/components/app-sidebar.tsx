@@ -42,6 +42,7 @@ import { CompanySwitcher } from "@/components/CompanySwitcher";
 import { useBranding } from "@/components/BrandingProvider";
 import { AuthStorage } from "@/lib/auth-storage";
 import { ModeNavigation } from "@/components/modes/ModeNavigation";
+import { useRosterScope } from "@/pages/workforce/Roster";
 
 interface User {
   id: string;
@@ -57,6 +58,7 @@ export function AppSidebar() {
   const { t } = useTranslation();
   const { branding, currentLogo, showLogo, showFavicon } = useBranding();
   const { setOpenMobile, isMobile } = useSidebar();
+  const rosterScope = useRosterScope();
 
   const handleNavClick = () => {
     if (isMobile) {
@@ -74,6 +76,7 @@ export function AppSidebar() {
     ...(import.meta.env.VITE_OFFLINE_FIELD_OPERATIONS_ENABLED==="true"?[{ title: t("nav.offlineVisits", { defaultValue: "Offline field operations" }), url: "/app/offline-visits", icon: Wrench }]:[]),
     { title: t("nav.businessBookings", { defaultValue: "Bookings" }), url: "/app/bookings", icon: Calendar },
     { title: t("nav.businessInvoices", { defaultValue: "Invoices" }), url: "/app/invoices", icon: FileText },
+    ...(rosterScope.valid && !rosterScope.loading ? [{ title: t("nav.workforceRoster", { defaultValue: "AI Workforce" }), url: "/app/workforce/roster", icon: Users }] : []),
   ];
 
   const buildItems = [
