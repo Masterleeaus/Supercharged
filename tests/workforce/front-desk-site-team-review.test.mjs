@@ -31,7 +31,8 @@ test('fixed review mapping, unique active lead and explicit specialist permissio
 test('actual shared engine executes bounded canonical reads and reuses site-bound receipts, with zero model calls',async()=>{
  const store=createMemoryRunStore(),agents=fixture();
  let bookings=0,quotes=0,allowed=true,withdraw=false;
- const controls={state:()=>createControlState()};
+ let controlState=createControlState();
+ const controls={state:()=>controlState};
  const runtime=composeWorkforceRuntime({store,controls,catalogue:new Map([[booking.id,booking],[quote.id,quote]]),
   approvalService:{async gateAction(){throw Error('unexpected approval');},async getApproval(){return null;},async markExecuted(){return null;}},
   readStore:{
@@ -56,6 +57,17 @@ test('actual shared engine executes bounded canonical reads and reuses site-boun
   assert.deepEqual(await send(start),first);assert.equal(bookings,1);
   assert.deepEqual(await send({kind:'team.lookup',requestId:E}),first);
   assert.deepEqual(await send({kind:'team.status',runId:first.runId}),first);
+  agents[1].permissions=[];
+  for(const command of [start,{kind:'team.lookup',requestId:E},{kind:'team.status',runId:first.runId}])assert.equal(await send(command),null);
+  assert.equal(bookings,1);
+  agents[1].permissions=['booking_requests.list'];
+  agents[0].status='paused';
+  assert.equal(await send({kind:'team.status',runId:first.runId}),null);
+  agents[0].status='active';
+  agents[0].agentId='replacement-lead';
+  assert.equal(await send({kind:'team.lookup',requestId:E}),null);
+  agents[0].agentId='operations-lead';
+  assert.deepEqual(await send(start),first);
   assert.equal(await send({kind:'team.status',runId:first.runId},{...principal,connectionId:D}),null);
   assert.equal(await send({kind:'team.status',runId:first.runId},{...principal,companyId:B}),null);
   assert.equal(await send({...start,role:'front-desk-quote-intake',text:'Review draft quotes'}),null);
