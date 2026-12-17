@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {range,utcDay,availabilityPath,listPath,checkedAvailability,calendarRows,bookingRows,createOperation,moveOperation,cancelOperation,bookingPath,canDiscardBookingRetry} from '../../client/src/lib/business-booking-form.ts';
+import {range,utcDay,availabilityPath,listPath,checkedAvailability,calendarRows,bookingRows,createOperation,moveOperation,cancelOperation,bookingPath,canDiscardBookingRetry,verifyBookingReceipt} from '../../client/src/lib/business-booking-form.ts';
 const service='11111111-1111-4111-8111-111111111111', staff='22222222-2222-4222-8222-222222222222';
 const zone='Australia/Melbourne';
 const s={calendarId:7,serviceId:service,staffUserId:staff,...range('2027-01-10','2027-01-11'),durationMinutes:60};
@@ -50,4 +50,23 @@ test('only the exact reviewed retry can be discarded after a successful refresh'
  for(const [pending,reviewed,busy,fresh] of [[null,null,false,true],[op,null,false,true],[op,other,false,true],[op,{...op},false,true],[op,op,true,true],[op,op,false,false]]) {
   assert.equal(canDiscardBookingRetry(pending,reviewed,busy,fresh),false);
  }
+});
+
+test('first booking verifies the canonical response against the original selected service, staff, time and price snapshot',()=>{
+ const op=createOperation(a,s,zone,start,{name:'Jane',email:'j@example.test',phone:''},'receipt-1');
+ const receipt={...b,version:1,serviceVersion:3,priceCents:8500,currency:'AUD'};
+ assert.equal(verifyBookingReceipt(receipt,op,7),receipt);
+ assert.equal(verifyBookingReceipt({...receipt,startsAt:'2027-01-10T00:00:00Z',endsAt:'2027-01-10T01:00:00Z'},op,7).id,receipt.id);
+ for(const patch of [{calendarId:8},{version:2},{serviceId:staff},{staffUserId:service},{startsAt:'2027-01-10T00:30:00Z'},{endsAt:'2027-01-10T02:00:00Z'},{status:'cancelled'},{priceCents:null},{priceCents:-1},{serviceVersion:null},{currency:null}])assert.throws(()=>verifyBookingReceipt({...receipt,...patch},op,7));
+});
+test('move and cancel receipts bind target and exact next version; later ledger replay remains uncertain',()=>{
+ const move=moveOperation(b,a,s,zone,start,'move-2'),cancel=cancelOperation(b,'','cancel-3');
+ assert.equal(verifyBookingReceipt({...b,version:3},move,7).id,b.id);
+ assert.equal(verifyBookingReceipt({...b,version:3,status:'cancelled'},cancel,7).id,b.id);
+ for(const op of [move,cancel]){
+  const row={...b,version:3,status:op===move?'confirmed':'cancelled'};
+  for(const patch of [{id:'different'},{version:2},{version:4},{calendarId:8}])assert.throws(()=>verifyBookingReceipt({...row,...patch},op,7));
+ }
+ assert.throws(()=>verifyBookingReceipt({...b,version:3,endsAt:'2027-01-10T02:00:00Z'},move,7));
+ assert.throws(()=>verifyBookingReceipt({...b,version:3},cancel,7));
 });
