@@ -40,7 +40,8 @@ import type { AuditSink, RunStore } from './store.ts';
 import type { BudgetLedger } from './budgets.ts';
 import { canStartWork, createControlState, isRunStopped, seedControls, type ControlState, type RosterSeed } from './controls.ts';
 import { recoverInterruptedRuns } from './recovery.ts';
-import { siteModelRunId, SITE_DRAFT_ROLE, type SiteModelIdentity } from './site-model-identity.ts';
+import { siteModelRunId, siteReviewRunId, SITE_DRAFT_ROLE, type SiteModelIdentity } from './site-model-identity.ts';
+import { SITE_REVIEWS, isSiteReview, reviewSummary, encodeReviewSummary, type SiteReviewId, type SiteReviewAssignment } from '../../infrastructure/front-desk/site-team-review.ts';
 
 export type PolicyEvaluator = typeof evaluatePolicy;
 
@@ -138,6 +139,8 @@ export interface WorkforceRuntime {
   draftForActor(companyId: unknown, actorId: string, input: ModelDraftInput): Promise<ModelRunResult>;
   /** Trusted signed site adapter only. Recheck the live site grant before every protected model effect. */
   draftForSite(companyId: unknown, identity: SiteModelIdentity, authorize: () => Promise<boolean>, input: ModelDraftInput): Promise<ModelRunResult>;
+  /** A bounded canonical read performed by an assigned Team specialist, with no model or write tools. */
+  runSiteReview(companyId:unknown,identity:SiteModelIdentity,review:SiteReviewId,authorize:()=>Promise<boolean>,resolve:()=>Promise<SiteReviewAssignment|null>):Promise<RunRecord|null>;
   /** Model receives only server-prepared business context; live owner/admin required. */
   draftForBusiness(companyId: unknown, actorId: string, input: ModelDraftInput): Promise<ModelRunResult>;
   /** Explicit text-only request; current native owner/admin and persisted active coordinator required. */
@@ -457,6 +460,66 @@ export function composeWorkforceRuntime(deps: WorkforceRuntimeDeps): WorkforceRu
     } catch { return {ok:false,reason:'outcome_uncertain',run:null}; }
   }
 
+  async function runSiteReview(companyId:unknown,identity:SiteModelIdentity,reviewId:SiteReviewId,authorize:()=>Promise<boolean>,resolve:()=>Promise<SiteReviewAssignment|null>):Promise<RunRecord|null> {
+    const company=tryCompanyId(companyId);
+    if(!company || (scoped!==null && scoped!==company) || !isSiteReview(reviewId) || !controls) return null;
+    const runId=siteReviewRunId(company,identity);
+    if(!runId) return null;
+    const review=SITE_REVIEWS[reviewId];
+    const role=deps.catalogue.get(review.role);
+    if(!role || !role.tools.includes(review.tool) || role.toolAccess?.[review.tool]!=='read' ||
+       role.toolRisk?.[review.tool]!=='low' || !registry.describeRead?.(review.tool)) return null;
+    try {
+      const assignment=await resolve();
+      if(!assignment) return null;
+      const allowed=async()=>{
+        if((await authorize())!==true) return false;
+        const current=await resolve();
+        return !!current && current.agentId===assignment.agentId && current.leadId===assignment.leadId &&
+          canStartWork(controls.state(),company,assignment.agentId).allowed &&
+          canStartWork(controls.state(),company,assignment.leadId).allowed &&
+          !isRunStopped(controls.state(),runId,company);
+      };
+      if(!(await allowed())) return null;
+      await ready(company);
+      if(await engineCore.getRun(company,runId)) return null; // adapter reconciles existing runs, never starts again
+      const created=await engineCore.createRun({
+        companyId:company,
+        team:{id:review.team,name:review.team,coordinator:review.role,members:[review.role],
+          roles:{[review.role]:{id:review.role,autonomy:'suggest',handoffTo:[],tools:[review.tool],
+            toolAccess:{[review.tool]:'read'},toolRisk:{[review.tool]:'low'}}}},
+        budget:{maxTokens:0,maxToolCalls:1},retry:{maxAttempts:1},
+        siteReviewRequest:{connectionId:identity.connectionId,requestId:identity.requestId,review:reviewId,agentId:assignment.agentId},
+      });
+      if(!created.ok) return null;
+      if(!(await allowed())) {
+        await engineCore.cancel(company,runId,'site_review_permission_withdrawn');return null;
+      }
+      const started=await engineCore.startRun(company,runId);
+      if(!started.ok) return null;
+      if(!(await allowed())) {
+        await engineCore.cancel(company,runId,'site_review_permission_withdrawn');return null;
+      }
+      const result=await engineCore.callTool(company,runId,{toolId:review.tool,params:{...review.params},
+        actor:{kind:'agent',agentId:assignment.agentId,roleId:review.role}});
+      // No rows or draft text are persisted or returned. A revoked grant suppresses even the count.
+      if(!(await allowed())) {
+        if(result.run?.status==='running') await engineCore.cancel(company,runId,'site_review_permission_withdrawn');
+        return null;
+      }
+      if(!result.ok || result.tool?.outcome!=='executed' || result.run.status!=='running') {
+        if(result.run?.status==='running') await engineCore.fail(company,runId,'site_review_read_failed');
+        return null;
+      }
+      const summary=reviewSummary(reviewId,result.tool.output);
+      if(!summary) {await engineCore.fail(company,runId,'site_review_read_invalid');return null;}
+      const completed=await engineCore.complete(company,runId,encodeReviewSummary(summary));
+      notifyFinished(company,runId,completed);
+      if(!completed.ok || !(await allowed()))return null;
+      return completed.run;
+    } catch { return null; }
+  }
+
   const engine: WorkforceEngine = {
     createRun: gated(engineCore.createRun),
     getRun: gated(engineCore.getRun),
@@ -492,6 +555,7 @@ export function composeWorkforceRuntime(deps: WorkforceRuntimeDeps): WorkforceRu
     model: configuredModel ? Object.freeze({model:configuredModel.model,version:configuredModel.version}) : actorDraftConfigured && modelConfig ? Object.freeze({model:modelConfig.policy.model,version:'workforce-model-v1' as const}) : null,
     draftForActor: (companyId,actorId,input) => draftForActor(companyId,actorId,input),
     draftForSite,
+    runSiteReview,
     draftForBusiness: (companyId,actorId,input) => draftForActor(companyId,actorId,input,undefined,true),
     draftForTeam: (companyId,actorId,teamId,input) => typeof teamId === 'string' && teamId.length > 0 ? draftForActor(companyId,actorId,input,teamId) : Promise.resolve({ok:false,reason:'model_authorization_denied',run:null}),
   };
