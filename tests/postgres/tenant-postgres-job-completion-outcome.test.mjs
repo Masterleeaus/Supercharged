@@ -81,6 +81,7 @@ test('native manual completion review: actual durable runner, semantic receipts,
   const completed=await read();
   assert.equal(completed.summaryState,'verified');assert.equal(completed.summary.status,'draft');
   assert.equal(completed.invoice.status,'approval_required');assert.ok(completed.missingInvoice);
+  assert.deepEqual(completed.invoice.evidence,{quoteId:quote,jobId:job,clientId:c,currency:'AUD',subtotalCents:1000,taxCents:0,totalCents:1000});
   const second=await dispatch();
   assert.ok(second);
   assert.equal(await dispatch(),null);
