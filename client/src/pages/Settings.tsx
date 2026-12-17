@@ -22,6 +22,7 @@ import { ApiKeysTab } from "@/components/api-keys/ApiKeysTab";
 import { FrontDeskConnections } from "@/components/settings/FrontDeskConnections";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { useMemo, useState, useEffect, Suspense } from "react";
+import { useSearch } from "wouter";
 import { usePluginRegistry } from "@/contexts/plugin-registry";
 import { useTranslation } from "react-i18next";
 import { apiRequest, queryClient } from "@/lib/queryClient";
@@ -168,6 +169,9 @@ export default function Settings() {
   const [confirmPassword, setConfirmPassword] = useState("");
 
   const [requestedTab, setRequestedTab] = useState(() => settingsTabFromSearch(window.location.search));
+  const search = useSearch();
+  // React to same-route sidebar links and browser back/forward navigation.
+  useEffect(() => setRequestedTab(settingsTabFromSearch(search)), [search]);
   function selectSettingsTab(tab: string) {
     window.history.replaceState(window.history.state, "", settingsTabUrl(window.location.href, tab));
     setRequestedTab(tab);
