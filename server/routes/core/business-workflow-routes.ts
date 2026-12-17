@@ -138,6 +138,8 @@ export function registerBusinessWorkflowRoutes(app: Express): void {
   },"business.quote.transition");
   register("post","/quotes/:quoteId/job",input(quoteId,z.object({title:z.string().trim().min(1).max(200)}).strict()),(c,co,i)=>createJobWithBookingVisit(c,co,i.quoteId,i.title),"business.job.create",data=>data.id,data=>data.created !== false);
   register("get","/jobs",input(empty),async(c,co)=>(await c.query('SELECT '+jobColumns+' FROM work_orders WHERE company_id=$1 ORDER BY updated_at DESC,id DESC LIMIT 100',[co])).rows);
+  register("get","/jobs/:jobId",req=>({...checked(jobId,req.params),...checked(empty,req.query)}),
+    async(c,co,i)=>(await c.query('SELECT '+jobColumns+' FROM work_orders WHERE company_id=$1 AND id=$2',[co,i.jobId])).rows[0]??null);
   // Optional financial package activation is explicit; keep default MVP routes unchanged.
   if(process.env.JOB_COST_ASSESSMENTS_ENABLED==="true"){
     const costBucket=z.object({labour:money.nullable(),materials:money.nullable(),equipment:money.nullable(),transport:money.nullable(),overhead:money.nullable(),other:money.nullable()}).strict();
