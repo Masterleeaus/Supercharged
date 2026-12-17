@@ -6,6 +6,8 @@
  */
 import { useQuery } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
+import { AuthStorage } from "@/lib/auth-storage";
+import { checkedWorkspaceAuthorization } from "@/lib/workspace-company-request";
 import {
   COLUMN_HEADINGS,
   COLUMN_ORDER,
@@ -17,10 +19,11 @@ import {
 
 export const TASKS_QUERY_KEY = ["workforce-tasks", "/api/workforce/tasks"] as const;
 
-async function fetchTasks(): Promise<{ tasks: TaskRow[]; truncated: boolean }> {
-  const res = await apiRequest("GET", "/api/workforce/tasks");
+async function fetchTasks(companyId: string, actorId: string): Promise<{ tasks: TaskRow[]; truncated: boolean }> {
+  const res = await apiRequest("GET", "/api/workforce/tasks", undefined, { expectedCompanyId: companyId, expectedActorId: actorId });
   if (!res.ok) throw new Error(`Task board unavailable (HTTP ${res.status}).`);
   const body: unknown = await res.json();
+  checkedWorkspaceAuthorization(AuthStorage.getAuthHeader(), companyId, actorId);
   const truncated = typeof body === "object" && body !== null && (body as { truncated?: unknown }).truncated === true;
   return { tasks: parseTaskRows(body), truncated };
 }
@@ -35,14 +38,18 @@ function TaskCard({ task }: { task: TaskRow }) {
   );
 }
 
-export function TaskBoard() {
+export function TaskBoard({ companyId, actorId }: { companyId: string; actorId: string }) {
   const query = useQuery({
-    queryKey: TASKS_QUERY_KEY,
-    queryFn: fetchTasks,
+    queryKey: [...TASKS_QUERY_KEY, companyId, actorId],
+    queryFn: () => fetchTasks(companyId, actorId),
+    staleTime: 0,
+    gcTime: 0,
+    refetchOnMount: "always",
+    refetchOnWindowFocus: true,
     retry: false,
   });
 
-  if (query.isLoading) {
+  if (query.isLoading || query.isFetching) {
     return (
       <p role="status" className="text-sm text-muted-foreground">
         Loading tasks...

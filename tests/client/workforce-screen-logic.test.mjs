@@ -232,10 +232,23 @@ test('task board and run history are mounted for native owners and admins, with 
   const tasks = read('client/src/pages/workforce/Tasks.tsx');
   assert.match(tasks, /useRosterScope\(\)/);
   assert.match(tasks, /valid && !loading && \(/);
-  assert.match(tasks, /<TaskBoard \/>/);
-  assert.match(tasks, /<RunHistory \/>/);
+  assert.match(tasks, /<TaskBoard [^\n]*companyId=\{companyId\} actorId=\{actorId\}/);
+  assert.match(tasks, /<RunHistory [^\n]*companyId=\{companyId\} actorId=\{actorId\}/);
   const mount = read('server/routes/core/workforce-comms-routes.ts').split('\n').find(line => line.includes('createTaskBoardRouter('));
   assert.ok(mount, 'task board router is mounted');
   assert.match(mount, /requireAdminOrManager: customerAccess\(pool, true\)/);
   assert.doesNotMatch(mount, /requireRole\(/);
+});
+
+
+test("mounted task reads cannot reuse another company or actor cache or bearer", () => {
+  for (const page of ["TaskBoard", "RunHistory"]) {
+    const source = readFileSync(new URL("../../client/src/pages/workforce/" + page + ".tsx", import.meta.url), "utf8");
+    assert.match(source, /queryKey: \[\.\.\.[A-Z_]+, companyId, actorId\]/);
+    assert.match(source, /expectedCompanyId: companyId, expectedActorId: actorId/);
+    assert.match(source, /await res\.json\(\);\s*checkedWorkspaceAuthorization\(AuthStorage\.getAuthHeader\(\), companyId, actorId\)/);
+    assert.match(source, /gcTime: 0/);
+    assert.match(source, /refetchOnMount: "always"/);
+    assert.match(source, /query\.isLoading \|\| query\.isFetching/);
+  }
 });

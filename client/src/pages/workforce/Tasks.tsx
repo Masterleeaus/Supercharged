@@ -10,7 +10,7 @@ import { TaskBoard } from "./TaskBoard";
 import { RunHistory } from "./RunHistory";
 
 export default function Tasks() {
-  const { valid, loading, scopeError } = useRosterScope();
+  const { valid, loading, scopeError, companyId, actorId } = useRosterScope();
 
   return (
     <main className="mx-auto w-full max-w-5xl space-y-6 p-6">
@@ -27,11 +27,11 @@ export default function Tasks() {
         <>
           <section className="space-y-3">
             <h2 className="text-2xl font-semibold">Task board</h2>
-            <TaskBoard />
+            <TaskBoard key={`${companyId}:${actorId}`} companyId={companyId} actorId={actorId} />
           </section>
           <section className="space-y-3">
             <h2 className="text-2xl font-semibold">Run history</h2>
-            <RunHistory />
+            <RunHistory key={`${companyId}:${actorId}`} companyId={companyId} actorId={actorId} />
           </section>
         </>
       )}
