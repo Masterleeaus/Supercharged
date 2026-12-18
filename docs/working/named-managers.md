@@ -1,7 +1,7 @@
 # Named Managers and the Skilled Manager (issues #49, #50)
 
 Status: implemented as role definitions in the workforce catalogue, with tests. Not yet shown as a separate
-screen in the Supercharged UI. The roster API lists them once a company has agents created from them.
+screen in the Titan Zero UI. The roster API lists them once a company has agents created from them.
 
 ## Hub, Go and Command Managers (#50)
 

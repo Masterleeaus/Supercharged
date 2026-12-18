@@ -6,7 +6,7 @@ URLs, environment variables, deployment services, database resources, tests and 
 
 ## The short version
 
-- Supercharged already has its own login: email and password (bcrypt), sign-up, one-time codes, password reset,
+- Titan Zero already has its own login: email and password (bcrypt), sign-up, one-time codes, password reset,
   JWT access tokens with a refresh cookie, and session revoke. That stays, and becomes the only login.
 - Central sign-in (Logto behind Titan Central) is an extra button on the login page. It is off unless
   `CENTRAL_SSO_ENABLED=true`. No Logto SDK is installed: the OIDC client is our own code.
@@ -104,10 +104,10 @@ To update where they mention Central or Logto: `README.md`, `STATUS.md`, `docs/R
 In `Titan-Zero-Trades-Front-Desk`, folder `titan-zero-scheduling-enquiries-manager/includes/`:
 
 - `class-tzsem-ai-pairing.php`: pairs with `https://titanzero.pro/api/tzfd/pair` through `TZSEM_CENTRAL_URL`.
-  titanzero.pro is now Supercharged, so the address holds. Only the names change.
+  titanzero.pro is now Titan Zero, so the address holds. Only the names change.
 - `class-tzsem-central-tenant.php`: stores the site's company pairing.
 - `class-tzsem-central-entitlements.php`: asks `GET /api/tzfd/entitlements` for the plan (free, assistant or
-  agent_team). Supercharged has no such route yet. That is a gap: it must exist in Supercharged before Central is
+  agent_team). Titan Zero has no such route yet. That is a gap: it must exist in Titan Zero before Central is
   switched off, or paid Front Desk sites fall back to Free.
 - Also named in `class-tzsem-ai-connector.php`, `class-tzsem-ai-services.php`, `class-tzsem-ai-services-page.php`,
   `tzsem-cron-hooks.php`, the main plugin file, `tests/central-tenant/` and four docs.
@@ -129,7 +129,7 @@ The current login works, but #471 asks for more before it is the only one:
 
 No accounts need moving, so this is a straight removal. One pull request per step, each with its own rollback.
 
-1. **Front Desk plan answer.** Add `GET /api/tzfd/entitlements` to Supercharged, signed and checked the same way
+1. **Front Desk plan answer.** Add `GET /api/tzfd/entitlements` to Titan Zero, signed and checked the same way
    as `/api/tzfd/v1/ai`, answering `free`, `assistant` or `agent_team` for a paired site. Default: the level is a
    per-company setting that a company admin or platform admin sets, Free unless set, until billing is wired. The
    Pro plan seed is not used for this, because the pricing proposal says it has no owner decision.
@@ -140,7 +140,7 @@ No accounts need moving, so this is a straight removal. One pull request per ste
 4. **Drop the Central tables** with a new numbered migration that has a tested down path, and update the migration
    runner's required list and the migration tests.
 5. **Update the documents** in section 6.
-6. **Front Desk plugin:** rename Central to Supercharged in names and text. The address stays titanzero.pro, and the
+6. **Front Desk plugin:** rename Central to Titan Zero in names and text. The address stays titanzero.pro, and the
    old constant `TZSEM_CENTRAL_URL` keeps working as a fallback so existing sites don't break.
 7. **Native login work in #471:** locked-down auth schema, several companies per user, invitations, MFA and the
    tests listed in section 8. This is the larger piece and gets its own plan.

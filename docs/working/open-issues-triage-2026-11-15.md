@@ -1,6 +1,6 @@
 # Open issue triage, 2026-11-15
 
-Scope: the 83 open issues in Masterleeaus/Supercharged at the start of this pass
+Scope: the 83 open issues in Masterleeaus/Titan-Zero at the start of this pass
 (PRs excluded). Evidence was checked against main at 31683bd and against the open
 PRs listed below. Narrow tests were run on main for the closure evidence.
 
