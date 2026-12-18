@@ -14,7 +14,7 @@ const team={id:'draft',name:'Draft',coordinator:'writer',members:['writer'],role
 // The separate PostgreSQL model-provider regression covers real transactions/RLS.
 function fixture(overrides={}){
  resetCompanySweepsForTests();
- const store=createMemoryRunStore(),rows=new Map();
+ const store=createMemoryRunStore(),rows=new Map(),pools=new WeakMap();
  let calls=0, allowed=true, revoke=false, unavailable=false;
  const pool={async connect(){
   let scope=null, pending=null;
@@ -32,21 +32,23 @@ function fixture(overrides={}){
     for(const row of pending.values()){
      if(row.companyId!==args[0])continue;
      if(row.runId===args[1]){rt+=row.tokens;rm+=row.micros;}
-     if(row.day===args[2]){dt+=row.tokens;dm+=row.micros;}
+     if(pools.get(row)===args[4]&&row.day>=args[3]&&row.day<=args[2]){dt+=row.tokens;dm+=row.micros;}
     }
-    return {rows:[{run_tokens:String(rt),run_micros:String(rm),day_tokens:String(dt),day_micros:String(dm)}]};
+    return {rows:[{run_tokens:String(rt),run_micros:String(rm),period_tokens:String(dt),period_micros:String(dm)}]};
    }
    const key=JSON.stringify(args.slice(0,4));
    if(sql.startsWith('INSERT INTO public.workforce_model_budget')){
     assert.equal(scope,args[0]);
     if(pending.has(key))return {rows:[]};
-    pending.set(key,{companyId:args[0],runId:args[1],callId:args[2],attempt:args[3],tokens:BigInt(args[9]),micros:BigInt(args[10]),day:args[11],outcome:null});
+    const row={companyId:args[0],runId:args[1],callId:args[2],attempt:args[3],tokens:BigInt(args[9]),micros:BigInt(args[10]),day:args[11],outcome:null};
+    pools.set(row,args[12]);pending.set(key,row);
     return {rows:[{call_id:args[2]}]};
    }
    if(sql.startsWith('UPDATE public.workforce_model_budget')){
     const row=pending.get(key);
     if(!row||row.outcome!==null)return {rows:[]};
-    pending.set(key,{...row,outcome:args[4],tokens:BigInt(args[7]),micros:BigInt(args[8])});
+    const next={...row,outcome:args[4],tokens:BigInt(args[7]),micros:BigInt(args[8])};
+    pools.set(next,pools.get(row));pending.set(key,next);
     return {rows:[{call_id:args[2]}]};
    }
    throw Error('Unexpected SQL: '+sql);
@@ -54,7 +56,7 @@ function fixture(overrides={}){
  }};
  const modelDraft={
   env:{WORKFORCE_MODEL_ENABLED:'true',WORKFORCE_OPENAI_API_KEY:'synthetic-key',WORKFORCE_OPENAI_MODEL:'approved'},
-  pool,policy:{model:'approved',inputMicrosPerMillion:1000000,outputMicrosPerMillion:1000000,maxRunTokens:500,maxRunMicros:500,maxCompanyDayTokens:10000,maxCompanyDayMicros:10000},
+  pool,policy:{model:'approved',inputMicrosPerMillion:1000000,outputMicrosPerMillion:1000000,maxRunTokens:500,maxRunMicros:500,caps:{assistant:{period:'month',maxTokens:10000,maxMicros:10000},team:{period:'month',maxTokens:10000,maxMicros:10000}}},
   authorize:async(co,id,call)=>co===A&&id===call&&allowed,
   authorizeActor:async(co,actor)=>co===A&&actor==='member-a'&&allowed,
   authorizeBusinessActor:async(co,actor)=>co===A&&actor==='member-a'&&allowed&&!overrides.denyBusiness,
@@ -76,7 +78,7 @@ function fixture(overrides={}){
   redact:value=>value,modelDraft,...overrides};
  if (overrides.actorMode) {
   delete deps.actorMode;
-  Object.assign(modelDraft.env,{WORKFORCE_MODEL_INPUT_MICROS_PER_MILLION:'1000000',WORKFORCE_MODEL_OUTPUT_MICROS_PER_MILLION:'1000000',WORKFORCE_MODEL_MAX_RUN_TOKENS:'500',WORKFORCE_MODEL_MAX_RUN_MICROS:'500',WORKFORCE_MODEL_MAX_COMPANY_DAY_TOKENS:'10000',WORKFORCE_MODEL_MAX_COMPANY_DAY_MICROS:'10000'});
+  Object.assign(modelDraft.env,{WORKFORCE_MODEL_INPUT_MICROS_PER_MILLION:'1000000',WORKFORCE_MODEL_OUTPUT_MICROS_PER_MILLION:'1000000',WORKFORCE_MODEL_MAX_RUN_TOKENS:'500',WORKFORCE_MODEL_MAX_RUN_MICROS:'500',WORKFORCE_MODEL_ASSISTANT_MONTH_TOKENS:'10000',WORKFORCE_MODEL_ASSISTANT_MONTH_MICROS:'10000',WORKFORCE_MODEL_TEAMS_MONTH_TOKENS:'10000',WORKFORCE_MODEL_TEAMS_MONTH_MICROS:'10000'});
  }
  delete deps.denyBusiness;
  const runtime=composeWorkforceRuntime(deps);
@@ -84,7 +86,7 @@ function fixture(overrides={}){
   const result=await runtime.engine.createRun({companyId:A,team,budget:{maxTokens,maxToolCalls}});
   assert.equal(result.ok,true);return result.run;
  }
- return {runtime,store,rows,queued,calls:()=>calls,deny:()=>{allowed=false;},revoke:()=>{revoke=true;},unavailable:()=>{unavailable=true;}};
+ return {runtime,store,rows,pools,queued,calls:()=>calls,deny:()=>{allowed=false;},revoke:()=>{revoke=true;},unavailable:()=>{unavailable=true;}};
 }
 test('composed text draft uses persisted run identity and completes only after priced settlement',async()=>{
  const f=fixture(),run=await f.queued();
@@ -164,6 +166,8 @@ test('process-wide runtime binds a reactive draft to current actor and durable r
  assert.equal(f.calls(),1);
  const created=(await f.store.listAudit(A,answer.run.id)).find(e=>e.kind==='run.created');
  assert.equal(created.data.modelRequestedBy,'member-a');
+ // Owner decision 18 December 2026: the Assistant and Agent Teams have separate monthly allowances.
+ assert.deepEqual([...f.rows.values()].map(r=>f.pools.get(r)),['assistant']);
 });
 
 test('reactive actor revocation after dispatch suppresses the draft and keeps its settled receipt',async()=>{
@@ -192,6 +196,7 @@ test('team draft binds current coordinator and refuses unstaffed, foreign and po
  const created=(await f.store.listAudit(A,answer.run.id)).find(e=>e.kind==='run.created');
  assert.equal(created.data.modelRequestedAgent,'agent-sales');
  assert.equal(f.calls(),1);
+ assert.deepEqual([...f.rows.values()].map(r=>f.pools.get(r)),['team']);
 });
 test('team authorization revoked during model dispatch suppresses delivery but retains priced receipt',async()=>{
  const f=fixture({companyScope:undefined,actorMode:true,controls:{state:()=>createControlState()},catalogue:new Map([['sales-team-lead',{id:'sales-team-lead'}]])});

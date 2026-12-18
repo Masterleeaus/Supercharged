@@ -9,7 +9,7 @@ import { createScratchDatabase, enabled, ensureRestrictedRole, readMigration } f
 const A='aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', B='bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
 const C='cccccccc-cccc-4ccc-8ccc-cccccccccccc', D='dddddddd-dddd-4ddd-8ddd-dddddddddddd';
 const env={WORKFORCE_MODEL_ENABLED:'true',WORKFORCE_OPENAI_MODEL:'approved',WORKFORCE_OPENAI_API_KEY:'synthetic-key'};
-const policy={model:'approved',inputMicrosPerMillion:1000000,outputMicrosPerMillion:1000000,maxRunTokens:500,maxRunMicros:500,maxCompanyDayTokens:500,maxCompanyDayMicros:500};
+const policy={model:'approved',inputMicrosPerMillion:1000000,outputMicrosPerMillion:1000000,maxRunTokens:500,maxRunMicros:500,caps:{assistant:{period:'month',maxTokens:500,maxMicros:500},team:{period:'month',maxTokens:500,maxMicros:500}}};
 const request={companyId:A,runId:'run-1',callId:C,system:'private secret',prompt:'synthetic question',maxOutputTokens:20};
 
 test('tenant provider reserves before dispatch, settles before delivery and refuses unauthorized or duplicate calls', {skip:!enabled}, async()=>{
@@ -22,9 +22,10 @@ test('tenant provider reserves before dispatch, settles before delivery and refu
   await admin.query('GRANT USAGE ON SCHEMA public TO desk_app');
   await admin.query('INSERT INTO public.companies(id) VALUES($1),($2)',[A,B]);
   await admin.query(readMigration('0057_workforce_model_budget'));
+  await admin.query(readMigration('0076_workforce_model_budget_pool'));
   const receipt=(co,call)=>withTenant(pool,co,db=>inspectModelCallReceipt(db,co,'run-1',call),{appRole:'desk_app'});
   let calls=0,allow=true,revokeOnSend=false;
-  const deps={pool,companyId:A,policy,authorize:async(co,run,call)=>{
+  const deps={pool,companyId:A,policy,allowance:'assistant',authorize:async(co,run,call)=>{
    assert.equal(co,A);assert.equal(run,'run-1');assert.ok([C,D].includes(call));
    return allow;
   },redact:(co,value)=>{assert.equal(co,A);return value.replaceAll('secret','[redacted]');},
@@ -46,6 +47,8 @@ test('tenant provider reserves before dispatch, settles before delivery and refu
    }};
   assert.equal(createTenantModelProvider({...env,WORKFORCE_MODEL_ENABLED:'false'},deps),null);
   assert.equal(createTenantModelProvider({...env,WORKFORCE_OPENAI_MODEL:'unapproved'},deps),null);
+  // An allowance with no configured cap never builds a provider.
+  assert.equal(createTenantModelProvider(env,{...deps,allowance:'smart_task'}),null);
   const provider=createTenantModelProvider(env,deps);
   assert.ok(provider);
   assert.deepEqual(await provider.complete({...request,companyId:B}),{ok:false,reason:'invalid_input'});
@@ -102,6 +105,7 @@ test('mounted Assistant uses real persisted runs, native paid entitlement and te
   const end=parity.indexOf('-- 3. Conversation store columns',start);
   assert.ok(start>=0&&end>start);await db.query(parity.slice(start,end));
   await db.query(readMigration('0057_workforce_model_budget'));
+  await db.query(readMigration('0076_workforce_model_budget_pool'));
   await db.query("CREATE TABLE plans(id varchar PRIMARY KEY,name text NOT NULL,monthly_price numeric NOT NULL,yearly_price numeric,is_active boolean NOT NULL DEFAULT true);CREATE TABLE user_subscriptions(id varchar PRIMARY KEY DEFAULT gen_random_uuid()::text,user_id varchar NOT NULL,plan_id varchar NOT NULL,status text NOT NULL,current_period_end timestamp NOT NULL,company_id uuid);");
   await db.query("INSERT INTO companies VALUES($1,'A'),($2,'B')",[A,B]);
   await db.query("INSERT INTO users(id) VALUES('owner-a'),('owner-b')");
@@ -112,7 +116,7 @@ test('mounted Assistant uses real persisted runs, native paid entitlement and te
   const env={WORKFORCE_MODEL_ENABLED:'true',WORKFORCE_OPENAI_MODEL:'approved',WORKFORCE_OPENAI_API_KEY:'synthetic-key',
    WORKFORCE_MODEL_INPUT_MICROS_PER_MILLION:'1000000',WORKFORCE_MODEL_OUTPUT_MICROS_PER_MILLION:'1000000',
    WORKFORCE_MODEL_MAX_RUN_TOKENS:'1000',WORKFORCE_MODEL_MAX_RUN_MICROS:'1000',
-   WORKFORCE_MODEL_MAX_COMPANY_DAY_TOKENS:'1000',WORKFORCE_MODEL_MAX_COMPANY_DAY_MICROS:'1000'};
+   WORKFORCE_MODEL_ASSISTANT_MONTH_TOKENS:'1000',WORKFORCE_MODEL_ASSISTANT_MONTH_MICROS:'1000',WORKFORCE_MODEL_TEAMS_MONTH_TOKENS:'1000',WORKFORCE_MODEL_TEAMS_MONTH_MICROS:'1000'};
   const entitlement=createPaidPlanEntitlement({db:pool});
   let calls=0,mode='success';
   const built=buildModelDraft(env,{pool,entitlement,
@@ -198,6 +202,7 @@ test('signed Front Desk Assistant uses shared persisted run and priced ledger; d
   const end=parity.indexOf('-- 3. Conversation store columns',start);
   assert.ok(start>=0&&end>start);await db.query(parity.slice(start,end));
   await db.query(readMigration('0057_workforce_model_budget'));
+  await db.query(readMigration('0076_workforce_model_budget_pool'));
   await db.query(readMigration('0030_tzfd_site_connections'));
   await db.query(readMigration('0038_tzfd_company_plans'));
   const inTenant=(co,fn)=>withTenant(pool,co,fn,{appRole:'desk_app'});
@@ -210,7 +215,7 @@ test('signed Front Desk Assistant uses shared persisted run and priced ledger; d
    WORKFORCE_MODEL_ENABLED:'true',WORKFORCE_OPENAI_MODEL:'approved',WORKFORCE_OPENAI_API_KEY:'synthetic-key',
    WORKFORCE_MODEL_INPUT_MICROS_PER_MILLION:'1000000',WORKFORCE_MODEL_OUTPUT_MICROS_PER_MILLION:'1000000',
    WORKFORCE_MODEL_MAX_RUN_TOKENS:'1500',WORKFORCE_MODEL_MAX_RUN_MICROS:'1500',
-   WORKFORCE_MODEL_MAX_COMPANY_DAY_TOKENS:'10000',WORKFORCE_MODEL_MAX_COMPANY_DAY_MICROS:'10000'
+   WORKFORCE_MODEL_ASSISTANT_MONTH_TOKENS:'10000',WORKFORCE_MODEL_ASSISTANT_MONTH_MICROS:'10000',WORKFORCE_MODEL_TEAMS_MONTH_TOKENS:'10000',WORKFORCE_MODEL_TEAMS_MONTH_MICROS:'10000'
   },{pool,entitlement,authorizeActor:async()=>{throw Error('site must not impersonate human');},
    redact:(_co,text)=>text.replaceAll('secret','[redacted]'),
    async fetch(url,options){

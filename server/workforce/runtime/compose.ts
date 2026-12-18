@@ -28,7 +28,7 @@ import type { RoleCatalogue } from '../catalogue/loader.ts';
 import { registerReadTools, type ReadStore, type TenantReadBinding } from '../tools/read-handlers.ts';
 import type { AvailabilityBinding } from '../tools/canonical-availability-read.ts';
 import { createRunEngine, type RunEngine, type RunRecord, type RunResult } from './run.ts';
-import { createTenantModelProvider } from './tenant-model-provider.ts';
+import { createTenantModelProvider, type ModelAllowance } from './tenant-model-provider.ts';
 import type { ModelDraftConfig } from './model-draft-config.ts';
 import { readModelPolicy } from './model-policy-env.ts';
 import { FUNCTIONAL_TEAMS } from '../capabilities/teams/index.ts';
@@ -209,6 +209,12 @@ export function resetCompanySweepsForTests(): void {
   companySweeps.clear();
 }
 
+/** #1089: the Assistant (app and Front Desk) and Agent Teams spend separate monthly allowances. */
+const ASSISTANT_TEAM_IDS: ReadonlySet<string> = new Set(['reactive-assistant', 'front-desk-assistant']);
+function modelAllowance(teamId: string): ModelAllowance {
+  return ASSISTANT_TEAM_IDS.has(teamId) ? 'assistant' : 'team';
+}
+
 export function composeWorkforceRuntime(deps: WorkforceRuntimeDeps): WorkforceRuntime {
   if (!deps || typeof deps !== 'object') throw new AiRuntimeError('config_invalid', 'workforce runtime needs dependencies');
   requireDep(deps.store, 'a run store');
@@ -227,7 +233,8 @@ export function composeWorkforceRuntime(deps: WorkforceRuntimeDeps): WorkforceRu
   const modelConfig = deps.modelDraft;
   // Model drafts use the priced ledger alone. Never silently bypass or double
   // charge an existing legacy tool/spend budget. Mixed-mode runs stay disabled.
-  const configuredModel = scoped && modelConfig && !deps.budgets ? createTenantModelProvider(modelConfig.env, { ...modelConfig, companyId: scoped }) : null;
+  // Rostered runs with no requesting person are Agent Teams work and spend the Agent Teams allowance.
+  const configuredModel = scoped && modelConfig && !deps.budgets ? createTenantModelProvider(modelConfig.env, { ...modelConfig, companyId: scoped, allowance: 'team' }) : null;
   const actorDraftConfigured = !!modelConfig && !deps.budgets && typeof modelConfig.authorizeActor === 'function' &&
     typeof modelConfig.pool?.connect === 'function' && typeof modelConfig.env.WORKFORCE_OPENAI_API_KEY === 'string' &&
     !!modelConfig.env.WORKFORCE_OPENAI_API_KEY.trim() && readModelPolicy(modelConfig.env).ok;
@@ -377,7 +384,7 @@ export function composeWorkforceRuntime(deps: WorkforceRuntimeDeps): WorkforceRu
           current.version === activeVersion && await allowed(current);
       };
       const provider = createTenantModelProvider(modelConfig.env,{
-        ...modelConfig, companyId:company, authorize:liveAuthorized,
+        ...modelConfig, companyId:company, authorize:liveAuthorized, allowance:modelAllowance(queued.team.id),
         policy:{...modelConfig.policy,maxRunTokens:Math.min(modelConfig.policy.maxRunTokens,queued.budget.maxTokens)},
       });
       if (!provider) return { ok: false, reason: 'model_not_configured', run: null };

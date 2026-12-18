@@ -7,8 +7,12 @@ export interface ModelBudgetPolicy {
   outputMicrosPerMillion: number;
   maxRunTokens: number;
   maxRunMicros: number;
-  maxCompanyDayTokens: number;
-  maxCompanyDayMicros: number;
+  /** The allowance this call spends. */
+  pool: 'assistant' | 'team' | 'smart_task';
+  /** The UTC window the period caps cover. */
+  period: 'day' | 'month';
+  maxPeriodTokens: number;
+  maxPeriodMicros: number;
 }
 
 export function createModelBudgetPort(

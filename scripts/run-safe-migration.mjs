@@ -156,6 +156,8 @@ const MIGRATIONS = [
   { file: '0071_restrict_business_credentials.sql', required: true },
   { file: '0072_booking_quote_reissue.sql', required: true },
   { file: '0073_tzfd_paid_site_grants.sql', required: true },
+  // Issue #710: separate Assistant, Agent Teams and Smart Task setup allowances in the model ledger.
+  { file: '0076_workforce_model_budget_pool.sql', required: true },
 ];
 
 const migrationPath = (file) => resolve(rootDir, 'migrations', file);

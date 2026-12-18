@@ -19,7 +19,7 @@ import type { PaidPlanEntitlement } from './paid-plan-entitlement.ts';
 import type { TenantModelDeps } from './tenant-model-provider.ts';
 import { readReasoningEffort } from './model-provider.ts';
 
-export type ModelDraftConfig = Omit<TenantModelDeps, 'companyId'> & { env: Record<string, string | undefined>; authorizeBeforeRun?: (companyId: string) => Promise<boolean>; authorizeActor?: (companyId: string, actorId: string) => Promise<boolean>; resolveTeamAgent?: TeamAgentResolver; authorizeBusinessActor?: (companyId: string, actorId: string) => Promise<boolean> };
+export type ModelDraftConfig = Omit<TenantModelDeps, 'companyId' | 'allowance'> & { env: Record<string, string | undefined>; authorizeBeforeRun?: (companyId: string) => Promise<boolean>; authorizeActor?: (companyId: string, actorId: string) => Promise<boolean>; resolveTeamAgent?: TeamAgentResolver; authorizeBusinessActor?: (companyId: string, actorId: string) => Promise<boolean> };
 
 /** Current native owner/admin and one active coordinator; returns its persisted roster identity. */
 export type TeamAgentResolver = (companyId: string, actorId: string, teamId: string, roleId: string) => Promise<string | null>;

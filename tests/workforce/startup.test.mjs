@@ -106,7 +106,7 @@ test('startup passes model draft settings to the runtime and says AI is for paid
   const modelDraft = {
     env: {},
     pool: {},
-    policy: { model: 'm', inputMicrosPerMillion: 1, outputMicrosPerMillion: 1, maxRunTokens: 1, maxRunMicros: 1, maxCompanyDayTokens: 1, maxCompanyDayMicros: 1 },
+    policy: { model: 'm', inputMicrosPerMillion: 1, outputMicrosPerMillion: 1, maxRunTokens: 1, maxRunMicros: 1, caps:{assistant:{period:'month',maxTokens:1,maxMicros:1},team:{period:'month',maxTokens:1,maxMicros:1}} },
     redact: (_co, text) => text,
     authorize: async () => false,
   };
@@ -310,7 +310,7 @@ test('startup names a configured reasoning effort and leaves the line unchanged 
   const modelDraft = {
     env: { WORKFORCE_MODEL_REASONING_EFFORT: 'Low' },
     pool: {},
-    policy: { model: 'm', inputMicrosPerMillion: 1, outputMicrosPerMillion: 1, maxRunTokens: 1, maxRunMicros: 1, maxCompanyDayTokens: 1, maxCompanyDayMicros: 1 },
+    policy: { model: 'm', inputMicrosPerMillion: 1, outputMicrosPerMillion: 1, maxRunTokens: 1, maxRunMicros: 1, caps:{assistant:{period:'month',maxTokens:1,maxMicros:1},team:{period:'month',maxTokens:1,maxMicros:1}} },
     redact: (_co, text) => text,
     authorize: async () => false,
   };

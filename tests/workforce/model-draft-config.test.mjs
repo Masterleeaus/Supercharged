@@ -12,8 +12,10 @@ const ENV = {
   WORKFORCE_MODEL_OUTPUT_MICROS_PER_MILLION: '600000',
   WORKFORCE_MODEL_MAX_RUN_TOKENS: '4000',
   WORKFORCE_MODEL_MAX_RUN_MICROS: '50000',
-  WORKFORCE_MODEL_MAX_COMPANY_DAY_TOKENS: '200000',
-  WORKFORCE_MODEL_MAX_COMPANY_DAY_MICROS: '2000000',
+  WORKFORCE_MODEL_ASSISTANT_MONTH_TOKENS: '5000000',
+  WORKFORCE_MODEL_ASSISTANT_MONTH_MICROS: '8000000',
+  WORKFORCE_MODEL_TEAMS_MONTH_TOKENS: '15000000',
+  WORKFORCE_MODEL_TEAMS_MONTH_MICROS: '25000000',
 };
 const pool = {};
 const redact = (_co, text) => text;
@@ -37,7 +39,9 @@ test('complete settings build a draft whose authorize step is the paid-plan chec
   assert.equal(built.draft.env, ENV);
   assert.equal(built.draft.pool, pool);
   assert.equal(built.draft.policy.model, 'gpt-test');
-  assert.equal(built.draft.policy.maxCompanyDayMicros, 2_000_000);
+  assert.equal(built.draft.policy.caps.assistant.maxMicros, 8_000_000);
+  assert.equal(built.draft.policy.caps.team.maxMicros, 25_000_000);
+  assert.equal(built.draft.policy.caps.team.period, 'month');
   assert.equal(await built.draft.authorize(CO, 'run', 'run'), true);
   assert.equal(await built.draft.authorize(CO, 'run', 'run'), true);
   assert.equal(await built.draft.authorizeBeforeRun(CO), true);

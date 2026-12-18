@@ -1,4 +1,4 @@
-// Approved model price and caps from server configuration (issue 710).
+// Approved model price and caps from server configuration (issues 710, 1089).
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readModelPolicy, describeModelPolicyProblem, MODEL_POLICY_ENV_KEYS } from '../../server/workforce/runtime/model-policy-env.ts';
@@ -12,8 +12,10 @@ const GOOD = Object.freeze({
   WORKFORCE_MODEL_OUTPUT_MICROS_PER_MILLION: '600000',
   WORKFORCE_MODEL_MAX_RUN_TOKENS: '20000',
   WORKFORCE_MODEL_MAX_RUN_MICROS: '50000',
-  WORKFORCE_MODEL_MAX_COMPANY_DAY_TOKENS: '500000',
-  WORKFORCE_MODEL_MAX_COMPANY_DAY_MICROS: '2000000',
+  WORKFORCE_MODEL_ASSISTANT_MONTH_TOKENS: '5000000',
+  WORKFORCE_MODEL_ASSISTANT_MONTH_MICROS: '8000000',
+  WORKFORCE_MODEL_TEAMS_MONTH_TOKENS: '15000000',
+  WORKFORCE_MODEL_TEAMS_MONTH_MICROS: '25000000',
 });
 
 test('a complete configuration gives the exact approved policy', () => {
@@ -25,16 +27,24 @@ test('a complete configuration gives the exact approved policy', () => {
     outputMicrosPerMillion: 600000,
     maxRunTokens: 20000,
     maxRunMicros: 50000,
-    maxCompanyDayTokens: 500000,
-    maxCompanyDayMicros: 2000000,
+    caps: {
+      assistant: { period: 'month', maxTokens: 5000000, maxMicros: 8000000 },
+      team: { period: 'month', maxTokens: 15000000, maxMicros: 25000000 },
+    },
   });
+  assert.ok(Object.isFrozen(result.policy.caps) && Object.isFrozen(result.policy.caps.assistant) && Object.isFrozen(result.policy.caps.team));
+  assert.equal(Object.hasOwn(result.policy.caps, 'smart_task'), false, 'free Smart Task setup has no allowance from these settings');
   assert.ok(Object.isFrozen(result.policy));
   assert.equal(Object.hasOwn(result.policy, 'apiKey'), false, 'the key is never copied into the policy');
 });
 
-test('the policy is accepted by the existing priced budget', () => {
+test('each allowance of the policy is accepted by the existing priced budget', () => {
   const { policy } = readModelPolicy(GOOD);
-  assert.doesNotThrow(() => createModelBudgetPort('11111111-1111-4111-8111-111111111111', async () => undefined, policy));
+  for (const [pool, cap] of Object.entries(policy.caps)) {
+    const { caps: _caps, ...prices } = policy;
+    assert.doesNotThrow(() => createModelBudgetPort('11111111-1111-4111-8111-111111111111', async () => undefined,
+      { ...prices, pool, period: cap.period, maxPeriodTokens: cap.maxTokens, maxPeriodMicros: cap.maxMicros }), pool);
+  }
 });
 
 test('the model stays off unless explicitly enabled and named', () => {
@@ -60,16 +70,23 @@ test('only plain positive whole numbers are accepted', () => {
     assert.deepEqual(readModelPolicy({ ...GOOD, [key]: bad }), { ok: false, problem: { setting: key, problem: 'not_a_whole_number' } }, bad);
   }
   assert.deepEqual(readModelPolicy({ ...GOOD, [key]: '99999999999999999' }).ok, false);
-  assert.deepEqual(readModelPolicy({ ...GOOD, WORKFORCE_MODEL_MAX_COMPANY_DAY_MICROS: '10000000000001' }),
-    { ok: false, problem: { setting: 'WORKFORCE_MODEL_MAX_COMPANY_DAY_MICROS', problem: 'out_of_range' } });
+  assert.deepEqual(readModelPolicy({ ...GOOD, WORKFORCE_MODEL_TEAMS_MONTH_MICROS: '10000000000001' }),
+    { ok: false, problem: { setting: 'WORKFORCE_MODEL_TEAMS_MONTH_MICROS', problem: 'out_of_range' } });
   assert.equal(readModelPolicy({ ...GOOD, [key]: ' 50000 ' }).ok, true, 'surrounding spaces are trimmed');
 });
 
-test('a run cap above the daily cap is refused', () => {
-  assert.deepEqual(readModelPolicy({ ...GOOD, WORKFORCE_MODEL_MAX_RUN_TOKENS: '600000' }),
-    { ok: false, problem: { setting: 'caps', problem: 'run_cap_above_day_cap' } });
-  assert.deepEqual(readModelPolicy({ ...GOOD, WORKFORCE_MODEL_MAX_RUN_MICROS: '3000000' }),
-    { ok: false, problem: { setting: 'caps', problem: 'run_cap_above_day_cap' } });
+test('a run cap above either monthly cap is refused', () => {
+  const refused = { ok: false, problem: { setting: 'caps', problem: 'run_cap_above_month_cap' } };
+  assert.deepEqual(readModelPolicy({ ...GOOD, WORKFORCE_MODEL_MAX_RUN_TOKENS: '6000000' }), refused);
+  assert.deepEqual(readModelPolicy({ ...GOOD, WORKFORCE_MODEL_MAX_RUN_MICROS: '9000000' }), refused, 'above the Assistant cap only');
+  assert.deepEqual(readModelPolicy({ ...GOOD, WORKFORCE_MODEL_TEAMS_MONTH_TOKENS: '10000' }), refused);
+  assert.equal(readModelPolicy({ ...GOOD, WORKFORCE_MODEL_MAX_RUN_MICROS: '8000000' }).ok, true, 'equal to the smaller cap is allowed');
+});
+
+test('the old daily settings no longer switch the model on', () => {
+  const { WORKFORCE_MODEL_ASSISTANT_MONTH_MICROS: _a, ...rest } = GOOD;
+  const result = readModelPolicy({ ...rest, WORKFORCE_MODEL_MAX_COMPANY_DAY_TOKENS: '500000', WORKFORCE_MODEL_MAX_COMPANY_DAY_MICROS: '1000000' });
+  assert.deepEqual(result, { ok: false, problem: { setting: 'WORKFORCE_MODEL_ASSISTANT_MONTH_MICROS', problem: 'missing' } });
 });
 
 test('problem descriptions name the setting and never echo a value', () => {
@@ -79,5 +96,5 @@ test('problem descriptions name the setting and never echo a value', () => {
   assert.match(line, /WORKFORCE_MODEL_MAX_RUN_TOKENS/);
   assert.equal(line.includes(secretish), false);
   assert.match(describeModelPolicyProblem('model_disabled'), /switched off/);
-  assert.match(describeModelPolicyProblem({ setting: 'caps', problem: 'run_cap_above_day_cap' }), /daily cap/);
+  assert.match(describeModelPolicyProblem({ setting: 'caps', problem: 'run_cap_above_month_cap' }), /monthly cap/);
 });

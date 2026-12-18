@@ -104,11 +104,12 @@ test('owner settings activate and pause atomically with canonical calendar and l
   await admin.query(readMigration('0010c_chatbot'));
   await admin.query(readMigration('0052_chatbot_booking_tables'));
   await admin.query(readMigration('0057_workforce_model_budget'));
+  await admin.query(readMigration('0076_workforce_model_budget_pool'));
   const env={SMART_TASK_OVERDUE_ENABLED:'true',SMART_TASK_OVERDUE_COMPANY_IDS:B};
   const modelEnv={WORKFORCE_MODEL_ENABLED:'true',WORKFORCE_OPENAI_MODEL:'approved',WORKFORCE_OPENAI_API_KEY:'synthetic-only',
    WORKFORCE_MODEL_INPUT_MICROS_PER_MILLION:'1000000',WORKFORCE_MODEL_OUTPUT_MICROS_PER_MILLION:'1000000',
    WORKFORCE_MODEL_MAX_RUN_TOKENS:'2048',WORKFORCE_MODEL_MAX_RUN_MICROS:'2048',
-   WORKFORCE_MODEL_MAX_COMPANY_DAY_TOKENS:'10000',WORKFORCE_MODEL_MAX_COMPANY_DAY_MICROS:'10000',
+   WORKFORCE_MODEL_ASSISTANT_MONTH_TOKENS:'10000',WORKFORCE_MODEL_ASSISTANT_MONTH_MICROS:'10000',WORKFORCE_MODEL_TEAMS_MONTH_TOKENS:'10000',WORKFORCE_MODEL_TEAMS_MONTH_MICROS:'10000',
    SMART_TASK_SETUP_ENABLED:'true',SMART_TASK_SETUP_MAX_COMPANY_DAY_TOKENS:'3000',SMART_TASK_SETUP_MAX_COMPANY_DAY_MICROS:'3000'};
   let modelCalls=0,modelMode='success';
   const modelFetch=async(url,options)=>{
