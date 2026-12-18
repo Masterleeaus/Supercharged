@@ -1,6 +1,6 @@
 # MVP schema registry — canonical active domains
 
-Refs #250, #251, #252, #253, #254, #629, #630, #477. Source baseline: [72a93e5](https://github.com/Masterleeaus/Supercharged/tree/72a93e5210c948c9f745704dd5d08d7ca5c914ef) (booking handoff merged). This is a source reconciliation, not a live database audit or a declaration of release acceptance. The [MVP scope](MVP_SCOPE.md) takes precedence over the historical [tenancy inventory](TENANCY-INVENTORY.md); the [safe migration runner](../scripts/run-safe-migration.mjs) is the ordered source of migration authority. No Central/Logto approval or schema authority is required. Do not alter historical migration files to correct this inventory.
+Refs #250, #251, #252, #253, #254, #629, #630, #477. Source baseline: [72a93e5](https://github.com/Masterleeaus/Titan-Zero/tree/72a93e5210c948c9f745704dd5d08d7ca5c914ef) (booking handoff merged). This is a source reconciliation, not a live database audit or a declaration of release acceptance. The [MVP scope](MVP_SCOPE.md) takes precedence over the historical [tenancy inventory](TENANCY-INVENTORY.md); the [safe migration runner](../scripts/run-safe-migration.mjs) is the ordered source of migration authority. No Central/Logto approval or schema authority is required. Do not alter historical migration files to correct this inventory.
 
 ## Classification and ownership
 
@@ -63,7 +63,7 @@ The booking authority is not the legacy generic appointments table or the old Sc
 | tzfd_company_plans | T / Front Desk entitlement | 0038; company_id PK, RLS enabled, PUBLIC access revoked. Historical migration has no company FK. |
 | central_signin_archive; central_signin_archive_runs | R / authorized archive and reconciliation only | 0039; archive source/time index, RLS enabled; retention and retrieval controls are separate operator obligations. No runtime identity authority. |
 
-Standalone WordPress booking remains locally owned when disconnected. Connected booking must use the canonical Supercharged appointment authority; site pairing/hosted AI support does not prove the connected booking handoff works. The 0030/0038 missing company FK, owner-role exceptions, and verified current-company binding need explicit disposition before release; never assume every historical row belongs to a valid company.
+Standalone WordPress booking remains locally owned when disconnected. Connected booking must use the canonical Titan Zero appointment authority; site pairing/hosted AI support does not prove the connected booking handoff works. The 0030/0038 missing company FK, owner-role exceptions, and verified current-company binding need explicit disposition before release; never assume every historical row belongs to a valid company.
 
 ## Migration order and verification gaps
 

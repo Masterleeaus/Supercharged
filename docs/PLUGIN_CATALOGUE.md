@@ -4,7 +4,7 @@ Checked on 14 December 2026 against the website source (`Masterleeaus/Titan-zero
 
 Updated the same day for the new direction in #489: the nine plugins are nine capability packs that five shared Agent Teams use (Sales, Customer Service, Growth, Operations, Finance Administration). They are not nine separate AI teams. Each plugin is a planned plugin connection in `server/workforce/capabilities/connections/` that brings its pack. All packs and connections are `planned`. The guide is `docs/CAPABILITY_PACKS.md`.
 
-Updated again for #615: Supercharged is the one app, and Sorted, Scheduled and Skilled become its modules, so each pack names the module that holds its records. The donor app stays the authority behind a module until its move is accepted. The website catalogue should market one platform at titanzero.pro (#615 workstream 9).
+Updated again for #615: Titan Zero is the one app, and Sorted, Scheduled and Skilled become its modules, so each pack names the module that holds its records. The donor app stays the authority behind a module until its move is accepted. The website catalogue should market one platform at titanzero.pro (#615 workstream 9).
 
 ## Scheduling & Enquiries
 
@@ -35,7 +35,7 @@ Updated again for #615: Supercharged is the one app, and Sorted, Scheduled and S
 ## Jobs & Operations
 
 - Website: planned. A$29 and A$99 (standard).
-- Job authority: Sorted until its move into Supercharged is accepted (#489 task 7, #615).
+- Job authority: Sorted until its move into Titan Zero is accepted (#489 task 7, #615).
 - Pack `jobs-operations`, records in the business management module (from Sorted). Assistant `trades-job-notes-summariser`. All six roles on Operations.
 
 ## Marketing & Promotions

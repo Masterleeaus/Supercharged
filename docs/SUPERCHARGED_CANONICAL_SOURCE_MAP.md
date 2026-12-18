@@ -1,4 +1,4 @@
-# Supercharged canonical source map — issue #54 (initial audit)
+# Titan Zero canonical source map — issue #54 (initial audit)
 
 > Status: **partial inventory, not a declaration of full integration or production readiness**. Based on source files inspected on 2026-11-09; a complete recursive source-tree audit and runtime tests remain outstanding.
 
@@ -6,9 +6,9 @@
 
 | Area | Observed path | Status / boundary |
 | --- | --- | --- |
-| Browser shell | `client/index.html` | Active Vite HTML entry; now defaults to Supercharged title/description. |
+| Browser shell | `client/index.html` | Active Vite HTML entry; now defaults to Titan Zero title/description. |
 | Client application | `client/src/App.tsx` | Active React router, includes legacy modules and feature-gated routes. |
-| Client branding | `client/src/components/BrandingProvider.tsx` | API-controlled business branding and cached settings; Supercharged is the default when no name is configured. |
+| Client branding | `client/src/components/BrandingProvider.tsx` | API-controlled business branding and cached settings; Titan Zero is the default when no name is configured. |
 | Marketing homepage | `client/src/pages/LandingPage.tsx` | Uses SEO API override; default fallback now names Supercharged. |
 | Legacy login | `client/src/pages/Login.tsx` | Still maintained in source; legacy 'AL' monogram replaced with an 'S'. |
 | Primary login | `client/src/pages/LoginPage.tsx` | Uses BrandingProvider. Still requires full surface and localization audit. |
@@ -75,8 +75,8 @@ The groups sum to **2,612**. Counts are tracked files, not lines of code or prov
 
 ### Branding findings and changes from the second pass
 
-- `client/src/components/landing/SEOHead.tsx` used the generic `AI Platform` Open Graph fallback. It now defaults to Supercharged when no specific organisation/site name is supplied.
-- `server/seed-seo-settings.ts` included generic AI calling platform defaults for site, Open Graph, Twitter and homepage titles. New seed defaults now carry the Supercharged product name; already-saved administrator values must remain authoritative.
+- `client/src/components/landing/SEOHead.tsx` used the generic `AI Platform` Open Graph fallback. It now defaults to Titan Zero when no specific organisation/site name is supplied.
+- `server/seed-seo-settings.ts` included generic AI calling platform defaults for site, Open Graph, Twitter and homepage titles. New seed defaults now carry the Titan Zero product name; already-saved administrator values must remain authoritative.
 - The SEO seed's example canonical domain referenced a legacy AgentLabs address. Its explanatory example is now a neutral `example.com` URL; configured domains are unchanged.
 - Original Diploy/Envato copyright notices are maintained unchanged, pending the distinct rights reconciliation tracked by #37.
 
@@ -115,7 +115,7 @@ Inventory remaining localized strings, application-controlled default `app_name`
 - Inspected the active `NotificationService` and the UI notification components (bell, banners, administrator broadcast), plus the chatbot events notification adapter. None of their inspected text contains a former first-party product label outside retained Diploy copyright notices.
 - The actual notification service's `DEFAULT_APP_NAME` was still an empty string. It now falls back to `Supercharged`, treating blank or whitespace-only stored names as unset. Nonblank configured names take precedence.
 - Parsed each of the **12 locale JSON files** (English plus Arabic, German, Spanish, French, Hindi, Italian, Japanese, Polish, Portuguese, Russian and Swedish) successfully. A case-insensitive literal search found no `AgentLabs`, `Agent Labs` or `Diploy` names in those translation files. This does **not** mean that every translated marketing claim has been updated.
-- Inspected `client/public/chatbot-pwa/NOTICE.md` and two Titan Train app manifests: the PWA assets are sourced from a Clean-Hub donor, with explicit provenance restrictions. Do not rewrite/remove this NOTICE or declare this a Supercharged installable PWA without verifying the real deployment/manifest pipeline.
+- Inspected `client/public/chatbot-pwa/NOTICE.md` and two Titan Train app manifests: the PWA assets are sourced from a Clean-Hub donor, with explicit provenance restrictions. Do not rewrite/remove this NOTICE or declare this a Titan Zero installable PWA without verifying the real deployment/manifest pipeline.
 - Added `tests/branding/supercharged-notifications-and-locales.test.mjs` to enforce the notification default and English/11 other locale JSON identity checks.
 - **Verified GitHub Actions on pass-5 head**: production build succeeded; 5,947 tests passed, three failed (13 skipped); the six bootstrap and three email branding tests passed. The same three workforce suite failures remained, plus failing migration inventory and informational typecheck. Pass-6 tests still require a completed CI check.
 
@@ -127,7 +127,7 @@ No merge, deletion, tenant data migration, privilege change, template schema cha
 - `BrandingProvider.getBrandingSignature` omitted `app_tagline` and three social URLs, even though the provider compares signatures to decide whether to apply/cache new server data. These keys are now included so edits to those settings refresh live branding without requiring unrelated changes.
 - `BrandingProvider.readCache` now rejects invalid cache structures without a `data` object or string `app_name`. This protects reloads against malformed storage.
 - Favicon effect now restores the default `/favicon.png` when the configured business favicon is removed. Previously the old customer favicon could persist in the open browser tab.
-- `LandingPage` now uses `branding.app_name` for the fallback SEO title, keeping company-configured names instead of stamping Supercharged onto white-labelled sites. The fallback SEO description is a neutral communications/operations description.
+- `LandingPage` now uses `branding.app_name` for the fallback SEO title, keeping company-configured names instead of stamping Titan Zero onto white-labelled sites. The fallback SEO description is a neutral communications/operations description.
 - Seeded social/site/homepage SEO descriptions and pricing copy no longer promise a free trial, free credits, or capabilities not checked against the actual package. These changes affect new defaults, not existing administrator-controlled SEO records.
 - Added `tests/branding/supercharged-provider-and-seo.test.mjs` (4 checks) to exercise the actual brand signature implementation, verify favicon reset, reject invalid cached payloads and protect tenant-aware metadata. The test extraction supports CRLF in the source file.
 - None of these changes alters authentication identifiers, customer branding values, data migration, licensing notices, PWA donor files or existing server persistence.
@@ -140,7 +140,7 @@ No merge, deletion, tenant data migration, privilege change, template schema cha
 - Inspected `client/src/pages/InstallWizard.tsx`, `server/routes/public-routes.ts` and the app's brand provider. The installer collects `companyName`, but previously persisted only `company_name`; downstream public React and email identity read `app_name`, creating a newly installed company's name mismatch.
 - The fresh-install settings list now writes `app_name = companyName` **as well as** `company_name = companyName`. This occurs only inside the existing initial installer path and does not change saved branding for existing installations, schema, authentication or public API routes.
 - Added `tests/branding/supercharged-installer-identity.test.mjs` with three regression assertions verifying installer payload and both persistence keys, and the priority of stored company branding over product defaults.
-- No standalone web-app install manifest or service worker was identified in the tracked active client/public root by the recursive tree scan. The `chatbot-pwa` folder is a separately sourced donor with a NOTICE and is intentionally not renamed to imply an installable Supercharged PWA.
+- No standalone web-app install manifest or service worker was identified in the tracked active client/public root by the recursive tree scan. The `chatbot-pwa` folder is a separately sourced donor with a NOTICE and is intentionally not renamed to imply an installable Titan Zero PWA.
 - Plugin installer and plugin manifest are separate capabilities (ZIP plugins, not browser installability). Their schema, compatibility keys and notices were not changed.
 
 **Outstanding:** CI verification of the three new installer assertions and new-build artifact, further actual install/runtime testing, all user-facing surfaces and donor code/license reconciliation; draft PR remains open.
@@ -304,7 +304,7 @@ Branch `claude/lane-J-brand-features`. Scope limited to what can be verified in 
 ### Open for #54
 
 - Consolidation of donor and duplicate trees (`_TITAN_HANDOFF/`, `dist/public`, `client/public/chatbot-pwa/`, `Login.tsx` vs `LoginPage.tsx`) is **not done**. Each needs an import-graph and rights check first (#37) and a deployment check (#34, #35).
-- Blog and case-study copy carries claims (SOC 2 Type II, named customers) that came with the AgentLabs text. The product name is now Supercharged in those sentences. The owner must confirm the claims before publishing.
+- Blog and case-study copy carries claims (SOC 2 Type II, named customers) that came with the AgentLabs text. The product name is now Titan Zero in those sentences. The owner must confirm the claims before publishing.
 - Root build, lint, typecheck and deploy instructions were not re-verified in this pass.
 
 ### Named Managers (#49, #50)

@@ -63,7 +63,7 @@ Record redacted run/call IDs, actual provider input/output usage, accounted micr
 
 On staging aliases with equivalent host routing, then the authorized target-host cutover preflight: verify titanzero.io is the public site and its login links target titanzero.pro; inspect redirect targets, HTTPS, cookie scope/secure attributes, recovery and logout. No legacy host or Central/Logto configuration is needed for login. Do not run destructive tests against public production domains.
 
-Use a disposable WordPress site and follow [Front Desk connection](FRONT_DESK_CONNECTION.md) including exact-host compatibility. Record plugin/server versions. Test standalone Free booking with Supercharged unreachable; pair a separate connected site, verify signed tenant-bound requests, replay/wrong-site rejection and revoke. Verify connected booking uses the canonical authority; existing hosted FAQ/AI success does not establish connected booking. A missing booking contract is BLOCKED, not passed. Record both modes in #477.
+Use a disposable WordPress site and follow [Front Desk connection](FRONT_DESK_CONNECTION.md) including exact-host compatibility. Record plugin/server versions. Test standalone Free booking with Titan Zero unreachable; pair a separate connected site, verify signed tenant-bound requests, replay/wrong-site rejection and revoke. Verify connected booking uses the canonical authority; existing hosted FAQ/AI success does not establish connected booking. A missing booking contract is BLOCKED, not passed. Record both modes in #477.
 
 ## Database recovery rehearsal
 

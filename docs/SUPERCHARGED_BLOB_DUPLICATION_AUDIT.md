@@ -1,4 +1,4 @@
-# Supercharged — verified Git blob duplication inventory
+# Titan Zero — verified Git blob duplication inventory
 
 **Snapshot:** default `main` tree, `truncated: false`; generated during issue #54 Pass 10.  
 **Method:** group tracked **blob** paths by exact Git blob SHA-1. This proves byte-for-byte identical Git content, not semantic equivalence, safe deletion, import ownership, licensing or runtime use.
