@@ -231,15 +231,15 @@ jobs:
       # Public source, immutable pin; never pass credentials to the PHP connector.
       - uses: actions/checkout@v4
         with:
-          repository: Masterleeaus/Titan-Zero-Trades-Front-Desk
-          ref: dc1c0ca38deed10b6c17c0d75e590d07fae2ad17
+          repository: Masterleeaus/Scheduling-Enquiries-Manager
+          ref: 86096cda7f2773aeaec1aca0ab2d4671632990c0
           path: .ci-front-desk
           persist-credentials: false
       - name: Verify pinned PHP connector is available
         shell: bash
         run: |
           set -euo pipefail
-          test "$(git -C .ci-front-desk rev-parse HEAD)" = "dc1c0ca38deed10b6c17c0d75e590d07fae2ad17"
+          test "$(git -C .ci-front-desk rev-parse HEAD)" = "86096cda7f2773aeaec1aca0ab2d4671632990c0"
           command -v php
           php -l tests/postgres/support/front-desk-php-wire.php
       - name: Verify tenant isolation (Settings, memberships, chatbot tables, stores and workforce) on real PostgreSQL
