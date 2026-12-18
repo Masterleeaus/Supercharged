@@ -1,7 +1,6 @@
 # Titan Zero release and deployment boundary
 
-**Decision date:** 14 December 2026  
-**Only customer-facing business application:** Supercharged.  
+**Only customer-facing business application:** Titan Zero.  
 **Public website:** https://titanzero.io  
 **Application / login / workspace:** https://titanzero.pro
 
@@ -9,13 +8,11 @@
 
 Titan Zero is deployed as one application at `titanzero.pro`. The public marketing website remains a separate static deliverable in `Masterleeaus/Titan-zero-website` at `titanzero.io`. Front Desk remains the optional WordPress plugin and distribution channel, with standalone Free local booking.
 
-Sorted, Scheduled and Skilled are donor repositories only. Their required capabilities are modules inside Titan Zero; they are not independent app deployments, login domains or permanent data authorities. Synced, Solo, Agent Teams and Smart Tasks are capabilities/configurations within Titan Zero, not separate applications. Central and Logto are retired from the target architecture.
+Business, scheduling, workforce, communications and AI capabilities belong to the application. Native identity and tenant authority are part of the same application.
 
 ## Prohibited target assumptions
 
-- Do not deploy `app.superchargedat.work`, `app.syncedat.work`, `app.scheduledat.work`, `app.sortedat.work` or `app.skilledat.work`.
-- Do not keep separate customer-facing `*.at.work` app shells or logins.
-- Do not route Titan Zero authentication through Central or Logto.
+- Deploy only the canonical application origin and use native authentication; do not introduce separate app shells or login authorities.
 - Do not deploy the Titan Zero app source to the `titanzero.io` marketing webroot.
 - Do not interpret a repository configuration, old DNS record or historical document as proof of a live production domain.
 

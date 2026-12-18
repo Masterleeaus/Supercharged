@@ -1,7 +1,7 @@
 # Front Desk Free AI spending cap
 
 Front Desk issue #542. Every hosted AI call that a Front Desk site makes on the Free plan goes through one
-meter in Supercharged. It cannot let a site, a company or the whole service spend more than its monthly cap,
+meter in Titan Zero. It cannot let a site, a company or the whole service spend more than its monthly cap,
 however many requests arrive at once.
 
 ## What it does

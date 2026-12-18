@@ -28,7 +28,7 @@ Selective capability migration into the single Titan Zero app. Take booking **be
 
 Scheduled holds two booking engines. Use the newer one as the primary reference.
 
-1. **Native engine (primary):** `core/app/Booking/Native/NativeBookingEngine.php`, `SlotPlanner.php`, migration `core/database/migrations/2026_12_13_000004_create_native_booking_tables.php`. PostgreSQL, RLS keyed on a transaction setting, `(company_id, id)` composite foreign keys, holds, idempotency keys, optimistic `version`. This is already shaped like Supercharged.
+1. **Native engine (primary):** `core/app/Booking/Native/NativeBookingEngine.php`, `SlotPlanner.php`, migration `core/database/migrations/2026_12_13_000004_create_native_booking_tables.php`. PostgreSQL, RLS keyed on a transaction setting, `(company_id, id)` composite foreign keys, holds, idempotency keys, optimistic `version`. This is already shaped like Titan Zero.
 2. **Sidecar (secondary):** `private/booking-sidecar/src/**`. Older and wider. Useful for the parts the native engine lacks: reschedule, DST wall-clock rules, cancel roles, server-side quote arithmetic.
 
 ## Source → target map (MVP booking path)

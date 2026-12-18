@@ -1,4 +1,6 @@
-# Logto and Central inventory (#471, #615)
+# Native identity compatibility inventory
+
+> Engineering evidence only. This inventory records prior dependency and contract observations; it does not describe the current product architecture or authorize deployment of a separate identity service. See [workspace architecture](../UNIFIED_WORKSPACE_ARCHITECTURE.md).
 
 Written 14 December 2026, from `main` at the time. Read-only: this list changes nothing in the app. It is the first
 migration gate in #471 ("inventory all Logto SDKs, issuer validation, OIDC routes, client IDs and secrets, callback
@@ -63,7 +65,7 @@ migration, cutover and rollback are proven.
   booking mirror uses it (`server/infrastructure/scheduled-booking-mirror/config.ts` and `consumer.ts`). This is
   service-to-service, which #471 keeps. Move it to a neutral folder and drop the Central wording.
 - Front Desk pairing and hosted AI: `server/routes/core/front-desk-routes.ts` (`POST /api/tzfd/pair`,
-  `POST /api/tzfd/v1/ai`) and migration `0030_tzfd_site_connections.sql`. These already run in Supercharged. Only
+  `POST /api/tzfd/v1/ai`) and migration `0030_tzfd_site_connections.sql`. These were observed in the application at the inventory revision. Only
   the contract name `central-pairing/1` and the plugin constant `TZFD_CENTRAL_SITE_SECRET` say Central.
 
 ## 4. Database

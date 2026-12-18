@@ -22,6 +22,8 @@ All modes share one runtime, context/knowledge layer, policy engine, permissione
 4. Operations — scheduling, dispatch, job coordination, staff workflows and exceptions.
 5. Finance Administration — invoice preparation, payment-status monitoring, reconciliation support and approval-routed finance administration.
 
+Launch requires Sales, Operations and Finance Administration. Customer Service and Growth are deferred until post-MVP acceptance; see [MVP scope](MVP_SCOPE.md).
+
 The nine reusable capability domains are shared skill/tool packs used by these teams. They are not nine separate products, agents or runtimes. Keep the exact catalogue aligned with approved product scope and verified release state.
 
 ## Agent execution contract
@@ -64,7 +66,8 @@ Prefer deterministic rules, event handlers and templates. Invoke AI only where r
 
 ## Delivery records
 
-- [#474 shared AI runtime](https://github.com/Masterleeaus/Titan-Zero/issues/474)
+- [#710 shared model runtime](https://github.com/Masterleeaus/Titan-Zero/issues/710)
+- [#474 reactive Assistant](https://github.com/Masterleeaus/Titan-Zero/issues/474)
 - [#489 five Agent Teams and nine capability domains](https://github.com/Masterleeaus/Titan-Zero/issues/489)
 - [#613 Smart Tasks](https://github.com/Masterleeaus/Titan-Zero/issues/613)
 - [#364 real permissioned tool handlers](https://github.com/Masterleeaus/Titan-Zero/issues/364)

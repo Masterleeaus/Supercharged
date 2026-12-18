@@ -38,7 +38,7 @@ This is selective capability migration into the single Titan Zero app. Do not me
 ## Sequenced implementation plan
 
 1. **Schema foundation (original plan):** The business schema/migration stream was separate from auth runtime. Add the missing canonical `companies` table and company-owned MVP tables in the ordered SQL chain, reconcile `user_company_memberships`, create tenant-safe composite foreign keys, grants and RLS policies, and provide reversible down migrations. Review the migration and transaction helper independently.
-2. **Customer/property vertical slice:** implement Supercharged-native list/create/read/update for `clients` and the minimum `properties` relationship, with server-derived company ID, company-filtered reads/writes, audit events, validation and two-company PostgreSQL tests.
+2. **Customer/property vertical slice:** implement native Titan Zero list/create/read/update for `clients` and the minimum `properties` relationship, with server-derived company ID, company-filtered reads/writes, audit events, validation and two-company PostgreSQL tests.
 3. **Service catalogue decision:** add only the minimum company/global service and rate-card model required for estimates, with migration registry and ownership review.
 4. **Quote slice:** adapt the smallest useful Sorted estimate workflow to existing `estimates` and line-item structures; preserve review/approval and idempotent transitions.
 5. **Job slice:** connect approved quote → `work_orders`, basic assignment, completion and evidence using existing canonical records.

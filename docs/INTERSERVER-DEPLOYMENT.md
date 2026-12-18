@@ -1,7 +1,6 @@
 # Titan Zero deployment architecture — titanzero.pro
 
-**Decision date:** 14 December 2026  
-**Application:** Titan Zero is the only Titan Zero business application.  
+**Application:** Titan Zero is one unified business application.  
 **Public site:** https://titanzero.io (owned and deployed by the separate Titan-zero-website repository).  
 **Application origin:** https://titanzero.pro (registration, login, recovery and authenticated workspace).
 
@@ -10,9 +9,8 @@
 - Deploy the Titan Zero Node/Vite application to `titanzero.pro` only.
 - Keep `titanzero.io` as the static public marketing, product, pricing, documentation and support site. Do not deploy the Titan Zero app bundle or WordPress plugin into its webroot.
 - Front Desk remains the single WordPress plugin/distribution channel. It is not another Titan Zero SaaS application.
-- Sorted, Scheduled and Skilled are donor repositories only. Their retained capabilities are modules inside Titan Zero; do not deploy separate customer-facing apps or preserve `*.at.work` app hostnames.
-- Central/Logto are retired from the target architecture. Titan Zero owns native authentication, sessions, companies, memberships, roles, permissions and entitlements.
-- Legacy hostnames such as `app.superchargedat.work`, `app.syncedat.work`, `app.scheduledat.work`, `app.sortedat.work` and `app.skilledat.work` are not target deployment destinations.
+- Business, scheduling, workforce, communications and AI capabilities run inside the same application, with native identity and tenant authority.
+- Verify compatibility host settings before canonical domain cutover; see [Front Desk connection](FRONT_DESK_CONNECTION.md) and [workspace modes](modes/README.md).
 
 ## Hosting inventory — still requires owner/host verification
 
