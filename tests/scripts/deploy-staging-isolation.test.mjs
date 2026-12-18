@@ -50,6 +50,11 @@ exit 0`);
     }
     const config = {
       pm_cwd: registered === 'wrong' ? dir : app,
+      exec_mode: registered === 'interpreter-mode' ? 'cluster_mode' : 'fork_mode',
+      exec_interpreter: registered === 'interpreter-wrong' ? join(bin, 'npm') :
+        registered === 'interpreter-relative' ? 'node' : process.execPath,
+      node_args: registered === 'interpreter-args' ? ['--no-warnings'] : [],
+      ...(registered === 'interpreter-alias-args' ? { interpreter_args: '--no-warnings' } : {}),
       pm_exec_path: registered === 'entry-wrong' ? join(bin,'pm2') :
         registered === 'entry-direct' ? join(app,'start-production.sh') :
         registered === 'entry-dist' ? join(app,'dist/index.js') : join(bin,'npm'),
@@ -57,11 +62,14 @@ exit 0`);
         registered === 'entry-args' ? ['run','build'] : ['run','start'],
     };
     if (registered === 'entry-missing') delete config.pm_exec_path;
+    if (registered === 'interpreter-missing') delete config.exec_interpreter;
+    if (registered === 'interpreter-args-missing') delete config.node_args;
     const row = registered === 'absent' ? [] : [{name:'agentlabs-staging',pm2_env:registered === 'missing' ? {} : config}];
-    const wrongRow = [{name:'agentlabs-staging',pm2_env:{pm_cwd:dir}}];
+    const wrongRow = [{name:'agentlabs-staging',pm2_env:registered === 'changed-interpreter'
+      ? { ...config, node_args: ['--no-warnings'] } : {pm_cwd:dir}}];
     stub(bin, 'pm2', `case "$1" in
   jlist)
-    if [ "${registered}" = "changed" ] && [ "$(grep -c '^pm2 jlist$' "$DEPLOY_TEST_LOG")" -ge 3 ]; then
+    if { [ "${registered}" = "changed" ] || [ "${registered}" = "changed-interpreter" ]; } && [ "$(grep -c '^pm2 jlist$' "$DEPLOY_TEST_LOG")" -ge 3 ]; then
       echo '${JSON.stringify(wrongRow)}'
     else
       echo '${JSON.stringify(row)}'
@@ -213,6 +221,22 @@ test('staging refuses registered wrong or missing cwd before installation', { sk
     assert.deepEqual(r.calls,['pm2 jlist']);
     assert.match(r.stderr,/cannot verify staging PM2 registration and checkout/);
   }
+});
+test('staging refuses unsupported interpreter metadata before the first mutation', { skip }, () => {
+  for (const registered of ['interpreter-wrong','interpreter-relative','interpreter-missing',
+    'interpreter-args','interpreter-alias-args','interpreter-args-missing','interpreter-mode']) {
+    const r = deploy({ env: stagingEnv(), registered });
+    assert.notEqual(r.status, 0, registered);
+    assert.deepEqual(r.calls, ['pm2 jlist'], registered);
+    assert.match(r.stderr, /cannot verify staging PM2 registration and checkout/, registered);
+  }
+});
+test('staging refuses a changed interpreter configuration immediately before restart', { skip }, () => {
+  const r = deploy({ env: stagingEnv(), registered: 'changed-interpreter' });
+  assert.notEqual(r.status, 0);
+  assert.ok(r.calls.includes('npm run db:migrate'));
+  assert.ok(!r.calls.some(call => /^pm2 (restart|start)/.test(call)));
+  assert.match(r.stderr, /cannot verify PM2 registration after migration/);
 });
 test('staging accepts physically local explicitly registered direct entrypoints', { skip }, () => {
   for (const registered of ['entry-dist']) {

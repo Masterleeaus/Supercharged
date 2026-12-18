@@ -84,6 +84,15 @@ pm2_presence() {
         if (typeof cwd !== "string" || !path.isAbsolute(cwd) ||
             fs.realpathSync(cwd) !== expected ||
             typeof executable !== "string" || !path.isAbsolute(executable)) process.exit(1);
+        // PM2 fork mode launches this effective interpreter with node_args before script args.
+        const interpreter = config.exec_interpreter;
+        const interpreterArgs = config.node_args;
+        const aliasArgs = config.interpreter_args;
+        const emptyArgs = args => args === "" || (Array.isArray(args) && args.length === 0);
+        if (config.exec_mode !== "fork_mode" ||
+            typeof interpreter !== "string" || !path.isAbsolute(interpreter) ||
+            fs.realpathSync(interpreter) !== fs.realpathSync(process.execPath) ||
+            !emptyArgs(interpreterArgs) || (aliasArgs != null && !emptyArgs(aliasArgs))) process.exit(1);
         const entry = fs.realpathSync(executable), npm = process.env.EXPECTED_NPM;
         const args = config.args;
         const npmStart = args === "run start" ||
