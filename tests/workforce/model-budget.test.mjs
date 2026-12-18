@@ -20,7 +20,8 @@ function fixture(scope=A,overrides={},clock={day:'2026-12-14'},rows=new Map()) {
   if(sql.startsWith("UPDATE")){const row=rows.get(key);if(!row||row.outcome!==null)return {rows:[]};row.outcome=args[4];row.tokens=BigInt(args[7]);row.micros=BigInt(args[8]);return {rows:[{call_id:args[2]}]};}
   throw Error("unexpected SQL");
  }};
- const port=createModelBudgetPort(A,fn=>fn(db),{...policy,...overrides});
+ const liveResolver=overrides.commercial ? {resolveCommercialUnderLock:async()=>overrides.commercial} : {};
+ const port=createModelBudgetPort(A,fn=>fn(db),{...policy,...liveResolver,...overrides});
  return {port,rows,calls};
 }
 test("reserve before send, settle known usage and deny duplicate identity",async()=>{
@@ -138,4 +139,27 @@ test("missing or invalid caps, absent managed ceiling and unknown legacy costs f
  assert.equal(await fixture(A,{...large,commercial:commercial('managed')},clock,rows).port.reserve(next(8)),null);
  assert.equal(await fixture(A,{...large,commercial:commercial('byok','agent_team','AUD',{companyMonthlyAudMicros:100000000})},clock,rows).port.reserve(next(9)),null);
  assert.ok(await fixture(A,{...large,commercial:commercial('byok')},clock,rows).port.reserve(next(10)));
+});
+
+test("commercial admission requires a live resolver, rechecks caps after the lock and refuses changed identity",async()=>{
+ const initial=commercial('byok','agent_team','AUD',{companyMonthlyTokens:120});
+ assert.throws(()=>fixture(A,{commercial:initial,resolveCommercialUnderLock:undefined}),/configuration/);
+ let live=initial, locked=false, calls=0;
+ const clock={day:'2026-12-14',onLock:()=>{locked=true;}};
+ const f=fixture(A,{commercial:initial,resolveCommercialUnderLock:async(db,co)=>{
+   assert.equal(co,A);assert.equal(locked,true);calls++;return live;
+ }},clock);
+ assert.ok(await f.port.reserve(next(11)));
+ // A request waits for a cap reduction that leaves no room.
+ locked=false;clock.onLock=()=>{locked=true;live={...initial,companyMonthlyTokens:40};};
+ assert.equal(await f.port.reserve(next(12)),null);
+ assert.equal(f.rows.size,1);
+ clock.onLock=()=>{locked=true;};
+ for(const changed of [null,{...initial,companyMonthlyTokens:undefined},{...initial,funding:'managed',managedMonthlyAudMicros:1000},{...initial,tier:'assistant'},{...initial,priceRevision:'new-price'},{...initial,priceCurrency:'USD'}]){
+   live=changed;assert.equal(await f.port.reserve(next(13)),null);
+ }
+ live=initial;assert.ok(await f.port.reserve(next(14)));
+ assert.equal(calls,9);assert.equal(f.rows.size,2);
+ const failed=fixture(A,{commercial:initial,resolveCommercialUnderLock:async()=>{throw Error('policy unavailable');}});
+ assert.equal(await failed.port.reserve(next(15)),null);assert.equal(failed.rows.size,0);
 });

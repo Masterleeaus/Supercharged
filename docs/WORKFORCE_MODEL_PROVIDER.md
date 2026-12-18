@@ -72,3 +72,8 @@ Run `node --experimental-transform-types --test tests/workforce/model-provider.t
 
 ## Commercial ledger foundation (draft, not mounted)
 The commercial ledger accepts trusted monthly company token and/or AUD cost caps; both apply independently. Reservations share the existing lock across funding modes and pools, with a separate explicit internal managed ceiling. Missing budgets fail closed; unresolved non-AUD costs block AUD cost admission. Live owner policy persistence and lock-coordinated refresh, verified grants, credential selection, currency normalization and all mounted callers remain required before activation.
+
+
+### Live commercial reservation policy
+
+A commercial ledger port requires `resolveCommercialUnderLock(client, companyId)` to read current authoritative budget/grant policy through the same restricted tenant transaction after acquiring the company advisory lock. Owner policy writes must serialize on `pg_advisory_xact_lock(hashtextextended(companyId::text,710))` as well. Missing/revoked policy, changed funding/tier/price identity, malformed caps or resolver error denies the reservation. Current caps, not the configuration snapshot, govern every reservation including retries. Existing reservations remain accounted when caps are lowered. This contract is not itself an owner settings store or runtime mounting; those are required before commercial activation.

@@ -241,10 +241,21 @@ test('commercial reservations atomically share owner budget across funding modes
     await admin.query('INSERT INTO public.companies(id) VALUES($1),($2)', [A, B]);
     await admin.query(readMigration('0057_workforce_model_budget'));
     await admin.query(readMigration('0076_workforce_model_budget_pool'));
-    const port = (co, lane, funding='managed', tier='agent_team') => createModelBudgetPort(
-      co, fn => withTenant(pool, co, fn, { appRole: 'desk_app' }),
-      { model:'approved', inputMicrosPerMillion:500000000000, outputMicrosPerMillion:500000000000,
-        maxRunTokens:1000, pool:lane, commercial:{ funding, tier, priceCurrency:'AUD', priceRevision:'fixture-v1', companyMonthlyAudMicros:60000000, ...(funding==='managed'?{managedMonthlyAudMicros:tier==='assistant'?20000000:50000000}:{}) } });
+    // Fixture-only policy table: real owner settings/policy authority will be mounted separately.
+    await admin.query('CREATE TABLE public.budget_test_policy(company_id uuid PRIMARY KEY, cap bigint NOT NULL)');
+    await admin.query('INSERT INTO public.budget_test_policy VALUES($1,60000000),($2,60000000)',[A,B]);
+    await admin.query('GRANT SELECT ON public.budget_test_policy TO desk_app');
+    const port = (co, lane, funding='managed', tier='agent_team') => {
+      const commercial={funding,tier,priceCurrency:'AUD',priceRevision:'fixture-v1',companyMonthlyAudMicros:60000000,
+        ...(funding==='managed'?{managedMonthlyAudMicros:tier==='assistant'?20000000:50000000}:{})};
+      return createModelBudgetPort(co,fn=>withTenant(pool,co,fn,{appRole:'desk_app'}),{
+        model:'approved',inputMicrosPerMillion:500000000000,outputMicrosPerMillion:500000000000,maxRunTokens:1000,pool:lane,commercial,
+        resolveCommercialUnderLock:async(db,companyId)=>{
+          const result=await db.query('SELECT cap::text FROM public.budget_test_policy WHERE company_id=$1',[companyId]);
+          return result.rows.length===1?{...commercial,companyMonthlyAudMicros:Number(result.rows[0].cap)}:null;
+        }
+      });
+    };
     let n=300;
     const next = co => { n++; return request(co, 'commercial-'+n, call(n)); };
     // 20 AUD each. Exactly two of three concurrent requests fit Team's 50 AUD.
@@ -261,6 +272,31 @@ test('commercial reservations atomically share owner budget across funding modes
     // Another tenant's Assistant has its own 20 AUD total, not a share of A's.
     assert.ok(await port(B,'assistant','managed','assistant').reserve(next(B)));
     assert.equal(await port(B,'smart_task','managed','assistant').reserve(next(B)),null);
+    // A cap change commits while the next BYOK reservation is queued behind the shared lock.
+    // Company B has 20 AUD already charged; a stale 60 AUD snapshot would admit another 20.
+    const writer = new pg.Client({connectionString:scratch.url});
+    await writer.connect();
+    let pending;
+    try {
+      await writer.query('BEGIN');
+      await writer.query('SELECT pg_advisory_xact_lock(hashtextextended($1::text,710))',[B]);
+      pending=port(B,'assistant','byok').reserve(next(B));
+      let waited=false;
+      for(let i=0;i<200&&!waited;i++){
+        const result=await admin.query("SELECT count(*)::int AS n FROM pg_locks l JOIN pg_database d ON d.oid=l.database WHERE d.datname=current_database() AND l.locktype='advisory' AND NOT l.granted");
+        waited=result.rows[0].n>0;
+        if(!waited)await new Promise(resolve=>setTimeout(resolve,25));
+      }
+      assert.ok(waited,'reservation did not wait for owner policy writer');
+      await writer.query('UPDATE public.budget_test_policy SET cap=20000000 WHERE company_id=$1',[B]);
+      await writer.query('COMMIT');
+      assert.equal(await pending,null);
+      assert.equal((await admin.query('SELECT count(*)::int AS n FROM public.workforce_model_budget WHERE company_id=$1',[B])).rows[0].n,1);
+    }finally{
+      await writer.query('ROLLBACK').catch(()=>{});
+      await writer.end();
+      if(pending)await pending.catch(()=>{});
+    }
     await assert.rejects(admin.query(readMigration('0076_workforce_model_budget_pool','down')),{code:'55000'});
     await admin.query('ROLLBACK');
   } finally {

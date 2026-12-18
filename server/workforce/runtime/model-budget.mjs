@@ -14,7 +14,7 @@ export function createModelBudgetPort(companyId, transact, policy) {
   const commercial = policy?.commercial;
   const optionalCap = n => n === undefined || integer(n,1);
   const hasCommercial = commercial !== undefined;
-  const commercialValid = !hasCommercial || (commercial &&
+  const validCommercial = commercial => (commercial &&
     (commercial.funding === "managed" || commercial.funding === "byok") &&
     (commercial.tier === "assistant" || commercial.tier === "agent_team") &&
     (commercial.tier === "agent_team" || policy.pool !== "team") &&
@@ -24,6 +24,7 @@ export function createModelBudgetPort(companyId, transact, policy) {
     (commercial.companyMonthlyAudMicros === undefined || commercial.priceCurrency === "AUD") &&
     (commercial.funding === "managed" ? integer(commercial.managedMonthlyAudMicros,1) && commercial.priceCurrency === "AUD" : commercial.managedMonthlyAudMicros === undefined) &&
     typeof commercial.priceRevision === "string" && /^[A-Za-z0-9._:-]{1,128}$/.test(commercial.priceRevision));
+  const commercialValid = !hasCommercial || (validCommercial(commercial) && typeof policy.resolveCommercialUnderLock === "function");
   const outcomes = new Set(["success","rate_limited","unavailable","invalid_response","usage_exceeded","incomplete"]);
   if (typeof companyId !== "string" || !uuid.test(companyId) || typeof transact !== "function" || !policy ||
       typeof policy.model !== "string" || !/^[A-Za-z0-9._:-]{1,128}$/.test(policy.model) ||
@@ -71,6 +72,13 @@ export function createModelBudgetPort(companyId, transact, policy) {
         // The window opens on the sampled day (day) or the first of its UTC month (month) and ends on that day.
         let result;
         if (hasCommercial) {
+          // The resolver must read authoritative policy through this same tenant transaction.
+          // Owner cap writes must acquire the identical company lock before changing policy.
+          // Never reserve against a stale snapshot, a revoked grant or different price/funding identity.
+          let live;
+          try { live = await cfg.resolveCommercialUnderLock(db, companyId); } catch { return false; }
+          if (!validCommercial(live) || live.funding !== funding || live.tier !== cfg.commercial.tier ||
+              live.priceCurrency !== cfg.commercial.priceCurrency || live.priceRevision !== cfg.commercial.priceRevision) return false;
           const from = day.slice(0,8) + "01";
           // One lock and UTC month across all funding modes and pools for the owner budget.
           // Unknown/non-AUD costs require reconciliation before applying an AUD cost cap.
@@ -79,12 +87,12 @@ export function createModelBudgetPort(companyId, transact, policy) {
           const totals = sum.rows[0];
           // Both configured owner caps apply independently; funding switches cannot reset them.
           if (decode(totals.run_tokens)+tokens > BigInt(cfg.maxRunTokens)) return false;
-          if (cfg.commercial.companyMonthlyTokens !== undefined &&
-              decode(totals.month_tokens)+tokens > BigInt(cfg.commercial.companyMonthlyTokens)) return false;
-          if (cfg.commercial.companyMonthlyAudMicros !== undefined &&
-              (decode(totals.unresolved_company) !== 0n || decode(totals.month_aud_micros)+micros > BigInt(cfg.commercial.companyMonthlyAudMicros))) return false;
+          if (live.companyMonthlyTokens !== undefined &&
+              decode(totals.month_tokens)+tokens > BigInt(live.companyMonthlyTokens)) return false;
+          if (live.companyMonthlyAudMicros !== undefined &&
+              (decode(totals.unresolved_company) !== 0n || decode(totals.month_aud_micros)+micros > BigInt(live.companyMonthlyAudMicros))) return false;
           if (funding === "managed" && (decode(totals.unresolved) !== 0n ||
-              decode(totals.managed_micros)+micros > BigInt(cfg.commercial.managedMonthlyAudMicros))) return false;
+              decode(totals.managed_micros)+micros > BigInt(live.managedMonthlyAudMicros))) return false;
           result = await db.query("INSERT INTO public.workforce_model_budget(company_id,run_id,call_id,attempt,model,max_input_tokens,max_output_tokens,input_price_micros,output_price_micros,accounted_tokens,accounted_micros,budget_day,pool,funding_mode,price_currency,price_revision) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12::date,$13,$14,$15,$16) ON CONFLICT(company_id,run_id,call_id,attempt) DO NOTHING RETURNING call_id",[...key,cfg.model,maxInputTokens,maxOutputTokens,String(cfg.inputMicrosPerMillion),String(cfg.outputMicrosPerMillion),String(tokens),String(micros),day,cfg.pool,funding,cfg.commercial.priceCurrency,cfg.commercial.priceRevision]);
         } else {
           const from = cfg.period === "month" ? day.slice(0,8) + "01" : day;
