@@ -1,0 +1,3 @@
+<?php
+use Illuminate\Database\Migrations\Migration; use Illuminate\Database\Schema\Blueprint; use Illuminate\Support\Facades\Schema;
+return new class extends Migration { public function up(): void { if(!Schema::hasTable('titan_command_receipts')) return; Schema::table('titan_command_receipts', function(Blueprint $t): void { if(!Schema::hasColumn('titan_command_receipts','approval_scope_hash')) $t->string('approval_scope_hash',64)->nullable(); if(!Schema::hasColumn('titan_command_receipts','approval_expires_at')) $t->timestamp('approval_expires_at')->nullable(); if(!Schema::hasColumn('titan_command_receipts','approval_evidence')) $t->json('approval_evidence')->nullable(); }); } public function down(): void {} };

@@ -1,0 +1,24 @@
+{
+  "schema_version": 1,
+  "owner": "titan-ledger",
+  "binding": "titan.ledger.spend-accounting.v1",
+  "authority": {
+    "spend_approval": "external",
+    "supplier_document": "external",
+    "financial_posting": "titan-ledger"
+  },
+  "commands": [
+    "ledger.payable.bill.post",
+    "ledger.payable.credit_note.post",
+    "ledger.payable.payment.post",
+    "ledger.spend.actual.post"
+  ],
+  "rules": [
+    "No direct Budgeting or purchasing table reads",
+    "Supplier bills debit approved asset/cost/expense accounts plus GST receivable and credit accounts payable",
+    "Supplier credits create linked correcting journals and never rewrite original bills",
+    "Supplier payments reduce AP and place excess into supplier prepayments",
+    "Immediate spend posts directly to the funding account without creating AP",
+    "All consequential writes require Command Bus, Risk and Assurance"
+  ]
+}

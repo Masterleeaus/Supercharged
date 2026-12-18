@@ -1,0 +1,45 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "titan-ai-workforce-system-role-definition-v1",
+  "title": "Titan AI Workforce System RoleDefinition",
+  "type": "object",
+  "required": [
+    "role_definition_id", "key", "name", "role", "definition_scope", "purpose",
+    "permanent", "consumes_seat", "owner_facing_interface", "responsibilities",
+    "recommended_skills", "visibility_scope", "coordination_permissions",
+    "executable_capabilities", "bypass", "activation_rules"
+  ],
+  "properties": {
+    "role_definition_id": {"type":"string","pattern":"^titan\\.system\\."},
+    "key": {"type":"string","minLength":1},
+    "name": {"type":"string","minLength":1},
+    "role": {"type":"string","minLength":1},
+    "definition_scope": {"const":"SYSTEM"},
+    "definition_version": {"type":"string"},
+    "purpose": {"type":"string","minLength":1},
+    "permanent": {"const":true},
+    "consumes_seat": {"const":false},
+    "owner_facing_interface": {"const":true},
+    "tier": {"type":"integer","enum":[1]},
+    "division_key": {"type":["string","null"]},
+    "team_key": {"type":["string","null"]},
+    "reports_to_role_definition_id": {"type":["string","null"]},
+    "responsibilities": {"type":"array","minItems":1,"items":{"type":"string"}},
+    "recommended_skills": {"type":"array","minItems":1,"items":{"type":"string"}},
+    "visibility_scope": {"type":"object"},
+    "coordination_permissions": {"type":"array","minItems":5,"items":{"type":"string"}},
+    "executable_capabilities": {"type":"array","maxItems":0},
+    "bypass": {
+      "type":"object",
+      "required":["risk","assurance","governance","autonomy"],
+      "properties": {
+        "risk":{"const":false}, "assurance":{"const":false},
+        "governance":{"const":false}, "autonomy":{"const":false}
+      },
+      "additionalProperties": false
+    },
+    "activation_rules": {"type":"object"},
+    "metadata": {"type":"object"}
+  },
+  "additionalProperties": false
+}

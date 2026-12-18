@@ -1,0 +1,14 @@
+{
+  "schema_version": "1.0",
+  "component": "titan-wisdom",
+  "version": "0.3.1",
+  "bundled_dependencies_scanned": 0,
+  "bundled_dependency_findings": [],
+  "host_dependencies": [
+    "php",
+    "laravel/framework",
+    "magicai/titan-host"
+  ],
+  "status": "PASS_WITH_HOST_DEPENDENCIES_EXTERNAL",
+  "note": "This extension ships no Composer/vendor subtree. Host dependency vulnerability management remains part of the platform release process."
+}

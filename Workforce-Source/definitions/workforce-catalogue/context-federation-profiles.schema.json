@@ -1,0 +1,35 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://titanzero.io/schemas/workforce/context-federation-profiles-v1.schema.json",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "tenant_key",
+    "profile_count",
+    "supported_surface_count",
+    "profiles",
+    "safety"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0"
+    },
+    "tenant_key": {
+      "const": "company_id"
+    },
+    "profile_count": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "supported_surface_count": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "profiles": {
+      "type": "array"
+    },
+    "safety": {
+      "type": "object"
+    }
+  }
+}

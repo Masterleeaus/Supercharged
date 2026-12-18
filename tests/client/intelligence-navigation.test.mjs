@@ -26,7 +26,7 @@ test("workspace reuses the existing composer and explicit user request path", ()
   assert.match(source, /<IntelligenceNavigation role=/);
   assert.match(source, /const composer = <ReadComposer/);
   assert.match(source, /TeamAuth\.isAuthenticated\(\)/);
-  assert.match(source, /apiRequest\("POST", assistantReadPath, assistantQuestion\(text,prior\), \{ expectedCompanyId: companyId, expectedActorId: actorId \}\)/);
+  assert.match(source, /apiRequest\("POST", assistantReadPath, assistantQuestion\(question,prior,conversationHistory\(turns\)\), \{ expectedCompanyId: companyId, expectedActorId: actorId \}\)/);
 });
 test("existing Smart Tasks and Agent Teams link back without adding writes", () => {
   assert.match(read("components/settings/SmartTaskSettings.tsx"), /<IntelligenceHomeLink\s*\/>/);
