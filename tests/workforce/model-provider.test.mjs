@@ -107,7 +107,8 @@ test('a reasoning model that runs out of budget still fails closed as incomplete
  const sent=JSON.parse(s.events.find(e=>e[0]==='fetch')[2].body);assert.equal(sent.reasoning_effort,'low');assert.equal(sent.max_completion_tokens,20);
 });
 
-test('provider outage breaker: three failed calls fail fast with no reservation until the cooldown ends',async()=>{
+const KEY_A='openai-chat:'+A, KEY_B='openai-chat:'+B;
+test('outage breaker: three 5xx or timeouts for a company fail fast with no reservation until the cooldown ends',async()=>{
  let now=0, status=503;const circuit=new ProviderCircuitBreaker({failureThreshold:3,cooldownMs:60_000,now:()=>now});
  const s=setup({fetcher:async()=>status===200?response():new Response('private',{status})});
  const provider=createOpenAIModelProvider(env,{...s.deps,circuit});
@@ -117,25 +118,54 @@ test('provider outage breaker: three failed calls fail fast with no reservation 
  assert.deepEqual(s.events.slice(before).map(e=>e[0]),['redact','redact']);
  now=60_000;status=200;
  assert.equal((await provider.complete(input)).ok,true);
- assert.equal(circuit.state('openai-chat-completions'),null);
+ assert.equal(circuit.state(KEY_A),null);
 });
-test('provider outage breaker: a retried rate limit does not count, a final one counts once, any answer counts as up',async()=>{
+test('outage breaker: company B keeps calling the provider while company A is cut off',async()=>{
  const circuit=new ProviderCircuitBreaker({failureThreshold:2});
- let calls=0;let s=setup({fetcher:async()=>++calls===1?new Response('',{status:429}):response()});
- assert.equal((await createOpenAIModelProvider(env,{...s.deps,circuit}).complete(input)).ok,true);
- assert.equal(circuit.state('openai-chat-completions'),null);
- s=setup({fetcher:async()=>new Response('',{status:429})});
- assert.deepEqual(await createOpenAIModelProvider(env,{...s.deps,circuit}).complete(input),{ok:false,reason:'rate_limited'});
- assert.equal(circuit.state('openai-chat-completions').failures,1);
- s=setup({fetcher:async()=>response({prompt_tokens:1,completion_tokens:1,total_tokens:7})});
- assert.deepEqual(await createOpenAIModelProvider(env,{...s.deps,circuit}).complete(input),{ok:false,reason:'invalid_response'});
- assert.equal(circuit.state('openai-chat-completions'),null);
+ const s=setup({fetcher:async(_url,opts)=>JSON.parse(opts.body).messages[1].content==='from A'?new Response('',{status:502}):response()});
+ const provider=createOpenAIModelProvider(env,{...s.deps,circuit});
+ const a={...input,prompt:'from A'}, b={...input,companyId:B,callId:NEXT,prompt:'from B'};
+ for(let i=0;i<3;i++)assert.deepEqual(await provider.complete(a),{ok:false,reason:'unavailable'});
+ assert.equal(s.events.filter(e=>e[0]==='fetch').length,2);
+ assert.ok(circuit.state(KEY_A).openUntilMs>0);
+ assert.equal((await provider.complete(b)).ok,true);
+ assert.equal(circuit.state(KEY_B),null);assert.equal(s.events.filter(e=>e[0]==='fetch').length,3);
 });
-test('provider outage breaker: refused dispatch is not an outage and an injected transport has no shared breaker',async()=>{
+test('outage breaker: rate limits, quota and other account refusals are answers, not outages',async()=>{
+ const circuit=new ProviderCircuitBreaker({failureThreshold:1});
+ for(const status of [429,401,403,400,404]){
+  const s=setup({fetcher:async()=>new Response('',{status})});
+  const provider=createOpenAIModelProvider(env,{...s.deps,circuit});
+  await provider.complete(input);await provider.complete(input);
+  assert.equal(circuit.state(KEY_A),null,String(status));
+ }
+ const s=setup({fetcher:async()=>{throw Error('network');}});
+ await createOpenAIModelProvider(env,{...s.deps,circuit}).complete(input);
+ assert.equal(circuit.state(KEY_A).failures,1);
+});
+test('outage breaker: after the cooldown only one probe runs at a time; a failed probe reopens at once',async()=>{
+ let now=0;const circuit=new ProviderCircuitBreaker({failureThreshold:1,cooldownMs:1_000,now:()=>now});
+ let release;const gate=new Promise(r=>{release=r;});let mode='down';
+ const s=setup({fetcher:async()=>{if(mode==='down')return new Response('',{status:500});await gate;return mode==='up'?response():new Response('',{status:500});}});
+ const provider=createOpenAIModelProvider(env,{...s.deps,circuit});
+ await provider.complete(input);
+ now=1_000;mode='up';
+ const first=provider.complete(input);
+ await new Promise(r=>setImmediate(r));
+ assert.deepEqual(await provider.complete({...input,callId:NEXT}),{ok:false,reason:'unavailable'});
+ assert.equal(s.events.filter(e=>e[0]==='fetch').length,2);
+ release();assert.equal((await first).ok,true);
+ assert.equal((await provider.complete({...input,callId:NEXT})).ok,true);
+ mode='down';await provider.complete(input);now=2_000;mode='probe-fails';
+ const probe=provider.complete(input);await probe;
+ assert.deepEqual(await provider.complete(input),{ok:false,reason:'unavailable'});
+ assert.ok(circuit.state(KEY_A).openUntilMs>now);
+});
+test('outage breaker: refused dispatch is not an outage and an injected transport has no shared breaker',async()=>{
  const circuit=new ProviderCircuitBreaker({failureThreshold:1});
  let s=setup();
  assert.deepEqual(await createOpenAIModelProvider(env,{...s.deps,circuit,beforeDispatch:async()=>false}).complete(input),{ok:false,reason:'unavailable'});
- assert.equal(s.events.some(e=>e[0]==='fetch'),false);assert.equal(circuit.state('openai-chat-completions'),null);
+ assert.equal(s.events.some(e=>e[0]==='fetch'),false);assert.equal(circuit.state(KEY_A),null);
  s=setup({fetcher:async()=>new Response('',{status:500})});
  for(let i=0;i<5;i++)await s.provider.complete(input);
  assert.equal(s.events.filter(e=>e[0]==='fetch').length,5);
