@@ -13,7 +13,9 @@ Every substantial work pass and completion report must include the [Universal Ag
 - [Titan Nexus](https://github.com/Masterleeaus/Titan-Nexus): versioned decisions, knowledge, evidence and agent coordination; not a billing authority.
 - [Titan Website](https://github.com/Masterleeaus/Titan-zero-website): marketing, approved claims and public pricing; no independent catalogue authority.
 
-Managed AI default A$99/A$249 monthly, optional BYOK A$79/A$199. Included managed provider-cost allowances A$20/A$50 total per business/month; Team includes Assistant, not an additional allowance. Communications customer-funded; no plugin-origin calls. Existing logical quotas unchanged. Do not merge older $8/$25 independent pool policy without #1089 reconciliation. Read [PWA specification](Titan-Zero.md) and source catalogue issue #481 for reuse.
+Managed AI default A$99/A$249 monthly, optional BYOK A$79/A$199. Primary AI controls: minimal question/context and per-request domain/field token ceilings, with scoped audited exceptions (#1089). BYOK has no Titan monthly AI token/provider-spend cap. Earlier A$20/A$50 managed allowance is on hold pending final cost-safety policy; preserve accounting without advertising or activating the old caps. Communications customer-funded; no plugin-origin calls. Existing logical quotas unchanged. Read [PWA specification](Titan-Zero.md) and source catalogue issue #481 for reuse.
+
+**Governance invariant:** per business/domain/action scope, at least 20 independently verified correct outputs AND 30 days of supervised observation, then explicit owner authorization before expanding autonomy. AI operational output remains subject to site viewing or staff confirmation. Every direct outgoing money transfer requires fresh exact-transaction business owner approval, irrespective of autonomy (#931/#966/#927).
 
 ## Quick start
 
