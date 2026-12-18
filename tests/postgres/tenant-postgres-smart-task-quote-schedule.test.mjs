@@ -47,7 +47,7 @@ test('quote follow-up: owner activates it in settings, the shared calendar tick 
     // Two old open quotes for A; B has none.
     const client = (await admin.query("INSERT INTO clients(company_id,name) VALUES($1,'Synthetic') RETURNING id", [A])).rows[0].id;
     for (const days of [5, 8]) {
-      const id = (await admin.query("INSERT INTO estimates(company_id,client_id,subtotal_cents,tax_cents,total_cents,currency) VALUES($1,$2,1000,0,1000,'AUD') RETURNING id", [A, client])).rows[0].id;
+      const id = (await admin.query("INSERT INTO estimates(company_id,client_id,subtotal_cents,tax_cents,total_cents,currency,expires_at) VALUES($1,$2,1000,0,1000,'AUD',now()+interval '30 days') RETURNING id", [A, client])).rows[0].id;
       await admin.query("UPDATE estimates SET status='sent' WHERE id=$1", [id]);
       await admin.query('SET session_replication_role=replica');
       await admin.query('UPDATE estimates SET sent_at=now()-make_interval(days=>$2::int) WHERE id=$1', [id, days]);
