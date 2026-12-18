@@ -30,7 +30,7 @@ test('mounted first calendar always requires new confirmation and clears after v
  const source=readFileSync(new URL('../../client/src/components/business/InitialCalendarSetup.tsx',import.meta.url),'utf8');
  assert.match(source,/useState\(false\)/);
  assert.match(source,/const \[confirmed,setConfirmed\]=useState\(false\)/);
- assert.match(source,/if\(sending.current\|\|!confirmed\|\|scopeLost\)return/);
+ assert.match(source,/if\(sending.current\|\|verificationPending\|\|!confirmed\|\|scopeLost\)return/);
  assert.match(source,/onSuccess:result=>\{[\s\S]*?clearCalendarDraft\(window.sessionStorage,companyId,actorId\)/);
  assert.match(source,/expectedCompanyId:companyId,expectedActorId/);
 });
