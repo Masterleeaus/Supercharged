@@ -9,7 +9,7 @@ import { AuthStorage } from "@/lib/auth-storage";
 import { TeamAuth } from "@/lib/team-auth";
 import { IntelligenceHomeLink, IntelligenceNavigation } from "./IntelligenceNavigation";
 import { checkedWorkspaceAuthorization, workspaceActorId } from "@/lib/workspace-company-request";
-import { assistantReadPath, assistantQuestion, parseAssistantRead, draftContext, type DraftContext, type AssistantReadResult, type AssistantOverview } from "@/lib/assistant-read";
+import { assistantReadPath, assistantQuestion, parseAssistantRead, draftContext, addTurn, conversationHistory, type ConversationTurn, type DraftContext, type AssistantReadResult, type AssistantOverview } from "@/lib/assistant-read";
 
 type CompanyList = { activeCompanyId: string | null; companies: Array<{ id: string; role: string | null }> };
 
@@ -23,21 +23,32 @@ function currentScope(companyId: string, actorId: string): boolean {
 function Overview({ facts }: { facts: AssistantOverview }) {
   return <div className="space-y-2"><p className="font-medium">Verified business counts</p><dl className="grid grid-cols-1 gap-2 sm:grid-cols-3"><div><dt>Customers</dt><dd className="font-semibold">{facts.customers}</dd></div><div><dt>Total jobs</dt><dd className="font-semibold">{facts.jobs}</dd></div><div><dt>Overdue invoices</dt><dd className="font-semibold">{facts.overdueInvoices}</dd></div></dl><p className="text-xs text-muted-foreground">Fresh separate reads, not a simultaneous snapshot.</p>{facts.recommendation === 'review_overdue' && <p>Review overdue invoices in your invoice workspace before contacting customers.</p>}</div>;
 }
+function TurnResult({ result, administrator, busy, onPrepareReview }: { result: AssistantReadResult; administrator: boolean; busy: boolean; onPrepareReview: () => void }) {
+  if (result.kind === "answer") return <p className="text-sm">{result.text}</p>;
+  if (result.kind === "overview" || result.kind === "review") return <div className="text-sm space-y-3"><Overview facts={result.kind === "overview" ? result : result.overview} />{result.kind === "review" ? <div><p className="font-medium">AI suggestions — review before use</p><p className="whitespace-pre-wrap">{result.text}</p></div> : administrator && <Button type="button" variant="outline" size="sm" disabled={busy} onClick={onPrepareReview}>Prepare AI review request</Button>}</div>;
+  if (result.kind === "draft") return <div className="text-sm"><p className="font-medium">AI draft — review before use</p><p className="whitespace-pre-wrap">{result.text}</p></div>;
+  if (result.kind === "reply") return <div className="text-sm"><p className="font-medium">AI answer: general guidance, it can't see your records</p><p className="whitespace-pre-wrap">{result.text}</p></div>;
+  if (result.kind === "limit") return <p className="text-sm">Your business has used today's AI allowance. Verified counts and the business overview still work. AI answers come back when the daily allowance resets.</p>;
+  if (result.kind === "clarify") return <p className="text-sm">Which count do you need? {administrator ? "Choose customer count, job count or overdue invoice count above. Total invoice count is not supported." : "Choose customer count above. Other business counts require additional access."} No records were changed.</p>;
+  return <p className="text-sm text-muted-foreground">This question isn't covered by the verified read tools, and AI answers aren't available for your business right now (they need a paid plan with AI set up). Try one of the suggested questions.</p>;
+}
+
 function ReadComposer({ companyId, actorId, administrator }: { companyId: string; actorId: string; administrator: boolean }) {
   const [text, setText] = useState("");
-  const [result, setResult] = useState<AssistantReadResult | null>(null);
+  const [turns, setTurns] = useState<ConversationTurn[]>([]);
   const [prior, setPrior] = useState<DraftContext|null>(null);
   const scopeEpoch = useRef(0);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const pending = useRef(false);
   const active = useRef(true);
+  const reset = () => { scopeEpoch.current++; setTurns([]); setPrior(null); setText(""); setError(""); };
   useEffect(() => {
     active.current = true;
     const checkScope = () => {
       if (!currentScope(companyId, actorId)) {
         scopeEpoch.current++;
-        setResult(null);
+        setTurns([]);
         setPrior(null);
         setText("");
         setError("Your company session changed. Reload the workspace.");
@@ -56,18 +67,23 @@ function ReadComposer({ companyId, actorId, administrator }: { companyId: string
     event.preventDefault();
     if (pending.current) return;
     setError("");
-    setResult(null);
     if (!currentScope(companyId, actorId)) {
+      reset();
       setError("Your company session changed. Reload the workspace.");
       return;
     }
     const epoch = scopeEpoch.current;
+    const question = text;
     pending.current = true;
     setBusy(true);
     try {
-      const response = await apiRequest("POST", assistantReadPath, assistantQuestion(text,prior), { expectedCompanyId: companyId, expectedActorId: actorId });
+      const response = await apiRequest("POST", assistantReadPath, assistantQuestion(question,prior,conversationHistory(turns)), { expectedCompanyId: companyId, expectedActorId: actorId });
       const answer = parseAssistantRead(await response.json());
-      if (active.current && epoch === scopeEpoch.current && currentScope(companyId, actorId)) { setResult(answer); setPrior(draftContext(text,answer)); }
+      if (active.current && epoch === scopeEpoch.current && currentScope(companyId, actorId)) {
+        setTurns(current => addTurn(current, { question: question.trim(), result: answer }));
+        setPrior(draftContext(question,answer));
+        setText("");
+      }
       else if (active.current) setError("Your company session changed. Reload the workspace.");
     } catch {
       if (active.current) { setPrior(null); setError("Assistant could not verify an answer. Check your access and try again."); }
@@ -82,28 +98,24 @@ function ReadComposer({ companyId, actorId, administrator }: { companyId: string
   return <Card className="space-y-3 p-4 md:p-6" data-testid="workspace-assistant-read">
     <div>
       <h2 className="text-lg font-semibold">Assistant</h2>
-      <p className="text-sm text-muted-foreground">Ask for verified business counts, request a draft, rewrite or summary of text you supply, or ask any other question. On paid plans, drafts and answers to other questions use an AI provider that sees only what you type here, never your records; do not include private customer details. No changes are made to your records.</p>
+      <p className="text-sm text-muted-foreground">Ask for verified business counts, request a draft, rewrite or summary of text you supply, or ask any other question. On paid plans, drafts and answers to other questions use an AI provider that sees only what you type here and earlier AI answers in this conversation, never your records; do not include private customer details. No changes are made to your records.</p>
       {administrator && <p className="text-sm text-muted-foreground">Business overview uses live records without AI. The optional paid AI business review shares only these three aggregate counts with the provider.</p>}
       {administrator && <p className="text-sm text-muted-foreground">With an active team coordinator, request a text draft using “Sales team: draft …”, “Operations team: draft …” or “Finance Administration team: draft …”. No team actions are performed.</p>}
     </div>
     <div className="flex flex-wrap gap-2">
-      {examples.map(question => <Button key={question} type="button" size="sm" variant="outline" disabled={busy || !valid} onClick={() => { setText(question); setResult(null); setError(""); }}>{question}</Button>)}
+      {examples.map(question => <Button key={question} type="button" size="sm" variant="outline" disabled={busy || !valid} onClick={() => { setText(question); setError(""); }}>{question}</Button>)}
     </div>
-    {valid && prior && <div className="flex flex-wrap gap-2 items-center"><Button type="button" variant="outline" size="sm" disabled={busy} onClick={()=>{setText(prior.teamPrefix+'revise previous draft: ');setError('');}}>Refine previous draft</Button><Button type="button" variant="ghost" size="sm" disabled={busy} onClick={()=>{setPrior(null);setResult(null);setText('');}}>Clear context</Button><span className="text-xs text-muted-foreground">Only the last draft is retained on this screen. Refinement sends it to the paid AI provider.</span></div>}
+    {valid && turns.length > 0 && <ol className="space-y-3" aria-label="Conversation" data-testid="assistant-conversation">
+      {turns.map((turn, index) => <li key={index} role={index === turns.length - 1 ? "status" : undefined} className="rounded-md border p-3 space-y-2"><p className="text-sm font-medium">{turn.question}</p><TurnResult result={turn.result} administrator={administrator} busy={busy} onPrepareReview={() => { setText("AI business review"); setError(""); }} /></li>)}
+    </ol>}
+    {valid && (turns.length > 0 || prior) && <div className="flex flex-wrap gap-2 items-center">{prior && <Button type="button" variant="outline" size="sm" disabled={busy} onClick={()=>{setText(prior.teamPrefix+'revise previous draft: ');setError('');}}>Refine previous draft</Button>}<Button type="button" variant="ghost" size="sm" disabled={busy} onClick={reset}>Clear conversation</Button><span className="text-xs text-muted-foreground">This conversation stays on this screen only and clears when you reload or switch company. Follow-up questions send earlier AI answers, never counts, to the paid AI provider.</span></div>}
     <form onSubmit={submit} className="space-y-2">
       <Label htmlFor="assistant-read-question">Ask your business</Label>
       <div className="flex flex-col gap-2 sm:flex-row">
-        <Textarea id="assistant-read-question" rows={2} value={text} onChange={event => { setText(event.target.value); setResult(null); setError(""); }} maxLength={256} required disabled={busy || !valid} placeholder="How many customers do I have?" />
+        <Textarea id="assistant-read-question" rows={2} value={text} onChange={event => { setText(event.target.value); setError(""); }} maxLength={256} required disabled={busy || !valid} placeholder="How many customers do I have?" />
         <Button type="submit" disabled={busy || !valid || !text.trim()}>{busy ? "Checking…" : "Ask"}</Button>
       </div>
     </form>
-    {valid && result?.kind === "answer" && <p role="status" className="rounded-md border p-3 text-sm">{result.text}</p>}
-    {valid && (result?.kind === "overview" || result?.kind === "review") && <div role="status" className="rounded-md border p-3 text-sm space-y-3"><Overview facts={result.kind === "overview" ? result : result.overview} />{result.kind === "review" ? <div><p className="font-medium">AI suggestions — review before use</p><p className="whitespace-pre-wrap">{result.text}</p></div> : administrator && <Button type="button" variant="outline" size="sm" disabled={busy} onClick={() => { setText("AI business review"); setResult(null); setError(""); }}>Prepare AI review request</Button>}</div>}
-    {valid && result?.kind === "draft" && <div role="status" className="rounded-md border p-3 text-sm"><p className="font-medium">AI draft — review before use</p><p className="whitespace-pre-wrap">{result.text}</p></div>}
-    {valid && result?.kind === "reply" && <div role="status" className="rounded-md border p-3 text-sm"><p className="font-medium">AI answer: general guidance, it can't see your records</p><p className="whitespace-pre-wrap">{result.text}</p></div>}
-    {valid && result?.kind === "limit" && <p role="status" className="rounded-md border p-3 text-sm">Your business has used today's AI allowance. Verified counts and the business overview still work. AI answers come back when the daily allowance resets.</p>}
-    {valid && result?.kind === "clarify" && <p role="status" className="rounded-md border p-3 text-sm">Which count do you need? {administrator ? "Choose customer count, job count or overdue invoice count above. Total invoice count is not supported." : "Choose customer count above. Other business counts require additional access."} No records were changed.</p>}
-    {valid && result?.kind === "unsupported" && <p role="status" className="text-sm text-muted-foreground">This question isn't covered by the verified read tools, and AI answers aren't available for your business right now (they need a paid plan with AI set up). Try one of the suggested questions.</p>}
     {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
     {!valid && <p role="alert" className="text-sm text-destructive">Your company session changed. Reload the workspace.</p>}
   </Card>;

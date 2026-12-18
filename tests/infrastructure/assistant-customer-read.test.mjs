@@ -244,3 +244,43 @@ test('plain count phrasings stay within the alias limit and resolve to their ver
   assert.deepEqual(matchExactIntent('overdue invoices', businessCountBindings), { kind: 'matched', name: OVERDUE_COUNT_TOOL });
   assert.equal(matchExactIntent('how many invoices', businessCountBindings).kind, 'unmatched');
 });
+
+test('follow-up history is bounded, strict, never stored and reaches only the general reply', async () => {
+  const { registry, reads } = setup();
+  const calls = [];
+  setActiveWorkforceRuntime({
+    async draftForActor(company, actor, input) { calls.push(input.prompt); return { ok: true, detail: { draft: 'Shorter: follow up in three days.' } }; },
+  });
+  const app = express(); app.use(express.json());
+  registerAssistantReadRoutes(app, { registry,
+    authenticate(req, _res, next) { req.userId = context.actorId; req.user = { id: context.actorId, companyId: A }; next(); },
+    requireMember(_req, _res, next) { next(); },
+  });
+  const server = app.listen(0, '127.0.0.1');
+  await new Promise(resolve => server.once('listening', resolve));
+  try {
+    const url = 'http://127.0.0.1:' + server.address().port + '/api/desk/assistant/read';
+    const send = body => fetch(url, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
+    const earlier = [{ question: 'How quickly should I follow up a quote?', answer: 'Within a day, then again after three days.' }];
+    const ok = await send({ text: 'Make that shorter', history: earlier });
+    assert.equal(ok.status, 200);
+    assert.deepEqual((await ok.json()).data, { kind: 'reply', text: 'Shorter: follow up in three days.' });
+    assert.deepEqual(JSON.parse(calls[0]), { earlier, question: 'Make that shorter' });
+    // Empty history keeps the plain question prompt.
+    await send({ text: 'What is a deposit?', history: [] });
+    assert.equal(calls[1], 'What is a deposit?');
+    // Deterministic reads ignore history and never call the model.
+    assert.equal((await (await send({ text: 'customer count', history: earlier })).json()).data.count, 3);
+    assert.equal(calls.length, 2);
+    const turn = { question: 'q', answer: 'a' };
+    for (const history of [null, 'x', {}, [turn, turn, turn, turn], [{ question: 'q' }], [{ ...turn, companyId: B }], [{ question: ' ', answer: 'a' }], [{ question: 'q', answer: 'x'.repeat(1001) }], [{ question: 'x'.repeat(257), answer: 'a' }], [{ question: 1, answer: 'a' }], [[]]]) {
+      assert.equal((await send({ text: 'What is a deposit?', history })).status, 400);
+    }
+    assert.equal((await send({ text: 'revise previous draft: shorter', previousDraft: 'Hi', history: earlier })).status, 400);
+    assert.equal(calls.length, 2);
+    assert.deepEqual(reads, [A]);
+  } finally {
+    setActiveWorkforceRuntime(null);
+    await new Promise((resolve, reject) => server.close(err => err ? reject(err) : resolve()));
+  }
+});

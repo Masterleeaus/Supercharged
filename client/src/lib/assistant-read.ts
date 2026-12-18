@@ -13,7 +13,27 @@ export function draftContext(question:string, result:AssistantReadResult): Draft
   const prefix = /^(sales|operations|finance administration) team:/i.exec(question.trim());
   return {text:result.text,teamPrefix:prefix ? prefix[1].toLowerCase()+' team: ' : ''};
 }
-export function assistantQuestion(text: string, prior?:DraftContext|null): { text: string; previousDraft?:string } {
+/** One question and its answer on this screen. Browser memory only: dropped on reset, reload,
+ * or any company, user or role change. Never stored or synced. */
+export type ConversationTurn = { question: string; result: AssistantReadResult };
+export type HistoryTurn = { question: string; answer: string };
+export const MAX_SCREEN_TURNS = 6;
+const MAX_HISTORY_TURNS = 3, MAX_HISTORY_ANSWER = 1000;
+export function addTurn(turns: readonly ConversationTurn[], turn: ConversationTurn): ConversationTurn[] {
+  return [...turns, turn].slice(-MAX_SCREEN_TURNS);
+}
+/** Only earlier general AI answers go back as follow-up context: never verified counts,
+ * overviews, reviews or drafts, so no business record reaches the provider this way. */
+export function conversationHistory(turns: readonly ConversationTurn[]): HistoryTurn[] {
+  const history: HistoryTurn[] = [];
+  for (const turn of turns) {
+    const question = turn.question.trim();
+    if (turn.result.kind !== 'reply' || !question || question.length > 256 || !turn.result.text.trim() || turn.result.text.length > MAX_HISTORY_ANSWER) continue;
+    history.push({ question, answer: turn.result.text });
+  }
+  return history.slice(-MAX_HISTORY_TURNS);
+}
+export function assistantQuestion(text: string, prior?:DraftContext|null, history: readonly HistoryTurn[] = []): { text: string; previousDraft?:string; history?: HistoryTurn[] } {
   const clean = text.trim();
   if (!clean || clean.length > 256) throw new Error("Enter a question of up to 256 characters.");
   const match = refinementPattern.exec(clean);
@@ -22,7 +42,7 @@ export function assistantQuestion(text: string, prior?:DraftContext|null): { tex
     if (!prior || prior.teamPrefix !== prefix || !prior.text.trim() || prior.text.length > 1500) throw new Error('A matching previous draft is required.');
     return {text:clean,previousDraft:prior.text};
   }
-  return { text: clean };
+  return history.length ? { text: clean, history: history.slice(-MAX_HISTORY_TURNS).map(turn => ({ question: turn.question, answer: turn.answer })) } : { text: clean };
 }
 function parseOverview(value: unknown): AssistantOverview | null {
   if (!record(value) || value.kind !== 'overview' || Object.keys(value).length !== 5) return null;
