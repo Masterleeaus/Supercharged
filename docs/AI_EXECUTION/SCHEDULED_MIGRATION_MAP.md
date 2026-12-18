@@ -1,18 +1,18 @@
-# Scheduled → Supercharged MVP migration map
+# Scheduled → Titan Zero MVP migration map
 
 **Status:** Source-side analysis for review. Not a completion claim and not an implementation.
 
-> This document records the donor inspection and target gaps at that snapshot. For current implementation and release status, see [#630](https://github.com/Masterleeaus/Supercharged/issues/630). The canonical company service catalogue now exists in Supercharged; do not create another one.
+> This document records the donor inspection and target gaps at that snapshot. For current implementation and release status, see [#630](https://github.com/Masterleeaus/Titan-Zero/issues/630). The canonical company service catalogue now exists in Titan Zero; do not create another one.
 
 **Author:** Claude account 2 (donor-source analyst). Target implementation, schema and migrations stay with ChatGPT.
 **Source repository:** [Masterleeaus/Scheduled](https://github.com/Masterleeaus/Scheduled)
 **Source commit inspected:** `d0e153997737fe205b05c8d72e420ab98cf59fe3` (14 Dec 2026)
-**Target issue:** [Supercharged #630](https://github.com/Masterleeaus/Supercharged/issues/630)
+**Target issue:** [Titan Zero #630](https://github.com/Masterleeaus/Titan-Zero/issues/630)
 **Related:** Sorted map (#629, PR #639) owns enquiry, quote and job semantics. This map owns scheduling authority.
 
 ## Architecture rule
 
-Selective capability migration into the single Supercharged app. Take booking **behaviour** and its tests as specifications. Do not take Scheduled's Laravel app, PlusAgency site builder, Central/OIDC identity, signed sidecar transport or MySQL locks. Supercharged's own auth, `withTenant` transaction, RLS policies and migration chain stay canonical.
+Selective capability migration into the single Titan Zero app. Take booking **behaviour** and its tests as specifications. Do not take Scheduled's Laravel app, PlusAgency site builder, Central/OIDC identity, signed sidecar transport or MySQL locks. Titan Zero's own auth, `withTenant` transaction, RLS policies and migration chain stay canonical.
 
 ## Provenance and licence
 
@@ -33,10 +33,10 @@ Scheduled holds two booking engines. Use the newer one as the primary reference.
 
 ## Source → target map (MVP booking path)
 
-| Capability | Donor source | Supercharged today | Disposition |
+| Capability | Donor source | Titan Zero today | Disposition |
 |---|---|---|---|
 | Service catalogue for booking (duration, slot interval, buffers, min notice, capacity, price in cents, currency) | Native `booking_services` table and its CHECK constraints | No canonical `services` table (Sorted map notes the same gap). `appointment_settings` is user-scoped. | **Adapt.** One company-owned service entity shared with quoting. Decision for ChatGPT with #629 so there is one services table, not two. |
-| Staff who can do a service | Native `booking_staff`, `booking_staff_services` | `visits.assigned_user_id`; workforce users exist | **Adapt.** Map booking staff to Supercharged users. Do not add a second staff table. Drop `central_user_id`. |
+| Staff who can do a service | Native `booking_staff`, `booking_staff_services` | `visits.assigned_user_id`; workforce users exist | **Adapt.** Map booking staff to Titan Zero users. Do not add a second staff table. Drop `central_user_id`. |
 | Weekly hours and time off | Native `booking_weekly_hours` (ISO weekday, opens/closes, per location), `booking_time_off`; sidecar `StaffShiftWindow`, `BreakWindow`, `DayOffPolicy`, `TimeOffWindow` | `appointment_settings.working_hours` JSON (user-scoped); chatbot calendars use the same weekly JSON | **Adapt.** Per-staff hours plus time off. A day-off row fails closed. Overnight shifts rejected for MVP. |
 | Availability / slot grid | Native `availability()` + `SlotPlanner::slots()`; sidecar `AvailabilityEngine`, `SlotGrid` | `server/modules/chatbot/bookings/availability.ts` (grid anchored to working-hours start, no past slots) | **Adapt.** Extend the existing module: per-staff, minus bookings, live holds and time off; respect min notice; buffers block time; step 5–120 min; cap 500 slots per query. |
 | Hold a slot during checkout | Native `hold()` and `booking_holds` (TTL 60–1800 s, released on commit, live holds block slots) | None | **Adapt for MVP** if Front Desk connected mode needs it; otherwise **defer**. Decision for ChatGPT. |
@@ -56,7 +56,7 @@ Scheduled holds two booking engines. Use the newer one as the primary reference.
 | Recurrence, waitlist promotion rules, dispatch | Sidecar Recurrence files, Cleanto | — | **Defer.** |
 | Cleanto admin, site builder, Central linking | `private/cleanto/**`, `core/**`, `scheduled/src/**` | — | **Reject.** |
 
-## Gaps in Supercharged's booking module (`server/modules/chatbot/bookings/`)
+## Gaps in Titan Zero's booking module (`server/modules/chatbot/bookings/`)
 
 1. No idempotency key on create.
 2. No reschedule.
@@ -86,18 +86,18 @@ Scheduled holds two booking engines. Use the newer one as the primary reference.
 
 **Availability**
 - Free time = weekly hours − time off − confirmed bookings − live holds, each widened by buffers.
-- Grid aligned to local midnight (sidecar) or hours start (native and current Supercharged). Keep Supercharged's hours-start anchor; it is tested.
+- Grid aligned to local midnight (sidecar) or hours start (native and current Titan Zero). Keep Titan Zero's hours-start anchor; it is tested.
 - Earliest slot = now + min notice.
 - Only active statuses block staff time.
 
 **Durations and limits**
-- Service duration 5–1440 min (native CHECK); booking 15–720 min (sidecar). Supercharged uses 5–480. Pick one for MVP.
+- Service duration 5–1440 min (native CHECK); booking 15–720 min (sidecar). Titan Zero uses 5–480. Pick one for MVP.
 - Buffers ≤ 240 min; capacity 1–100; currency `^[A-Z]{3}$`.
 - Range queries at most 31 days.
 
 ## Donor assumptions to remove
 
-- Central/OIDC company identity (`CentralCompany`, `central_user_id`, `titan.company_id`). Use Supercharged auth and `withTenant`.
+- Central/OIDC company identity (`CentralCompany`, `central_user_id`, `titan.company_id`). Use Titan Zero auth and `withTenant`.
 - MySQL `GET_LOCK` in the sidecar. Use Postgres transaction locks.
 - Signed-envelope sidecar transport (`BookingEnvelopeSigner`, `InternalBookingClient`). Bookings are in-process.
 - Site-builder bindings (`titan_site_*` tables, `NativePublicSite`).

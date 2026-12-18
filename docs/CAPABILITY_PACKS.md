@@ -1,6 +1,6 @@
 # The AI workforce: give any plugin or app an Assistant or the Agent Teams
 
-Supercharged has one AI workforce per company, shared by every plugin and app that company connects (#489). It has three parts.
+Titan Zero has one AI workforce per company, shared by every plugin and app that company connects (#489). It has three parts.
 
 - **Five Agent Teams**: Sales, Customer Service, Growth, Operations and Finance Administration. Each team has one team lead who receives the team's work and passes it to the right specialist. A company has each team at most once, however many plugins it connects.
 - **Nine capability packs**: Workspace & Customers, Scheduling & Enquiries, Quotes & Pricing, Invoices & Payments, Jobs & Operations, Marketing & Promotions, Social Media, Teams & Payroll, and Finance. A pack is a set of skills. It names which catalogue roles do that kind of work, which team each role sits on, and the routine checks (duties) they run. A pack is not a team of its own.
@@ -27,7 +27,7 @@ node scripts/new-plugin-connection.mjs woocommerce --target wordpress:woocommerc
 Targets:
 
 - `wordpress:<plugin-slug>` for any WordPress plugin.
-- `wordpress:<plugin-slug>:tzfd` for a plugin that talks to Supercharged over the Front Desk AI contract (`tzfd-ai/1`).
+- `wordpress:<plugin-slug>:tzfd` for a plugin that talks to Titan Zero over the Front Desk AI contract (`tzfd-ai/1`).
 - `app:<app-id>` for any app, for example `app:jobber`.
 - `connector:<connector-id>` for a connector, for example `connector:jobber`.
 
@@ -55,7 +55,7 @@ Packs are in `server/workforce/capabilities/packs/`, teams in `teams/`, connecti
 A pack:
 
 - `id`, `version`, `name`, `description`.
-- `recordOwner`: the Supercharged module that owns its records: `platform` (communications, marketing, AI work), `business-management` (customers, quotes, jobs, invoices, staff; from Sorted), `scheduling` (bookings and calendars; from Scheduled) or `workforce-capability` (training and verified competencies; from Skilled). Until a donor's migration is accepted, the donor stays the authority behind that module.
+- `recordOwner`: the Titan Zero module that owns its records: `platform` (communications, marketing, AI work), `business-management` (customers, quotes, jobs, invoices, staff; from Sorted), `scheduling` (bookings and calendars; from Scheduled) or `workforce-capability` (training and verified competencies; from Skilled). Until a donor's migration is accepted, the donor stays the authority behind that module.
 - `primaryTeams`: the teams that use it, from the #489 mapping.
 - `workload`: light, standard or heavy, matching the website price bands.
 - `releaseState`: `planned` (shown, cannot be switched on) or `available`.
