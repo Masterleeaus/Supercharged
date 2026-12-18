@@ -1,0 +1,97 @@
+{
+  "schema": "titan-canonical-product-definition-v1",
+  "status": "frozen",
+  "product": "Titan AI Workforce Platform",
+  "step": {
+    "step_id": "745fde1f-65be-4962-b535-83f38196fc36",
+    "run_id": "run-1788329662683-01aa92133955e",
+    "step_number": 1,
+    "token": "1788329662680-a43c58665d8b48"
+  },
+  "created_at_utc": "2026-09-02T06:15:55+00:00",
+  "canonical_company_boundary": "company_id",
+  "highest_authority": {
+    "name": "Titan God Mode",
+    "scope": "builder_control_plane",
+    "singular": true,
+    "tenant_role": false,
+    "delegable": false,
+    "acquirable_by_promotion": false
+  },
+  "components": {
+    "laravel_base_platform": true,
+    "shared_runtime_contracts": true,
+    "ai_workforce_system": true,
+    "pwas": [
+      {
+        "id": "hub",
+        "name": "Titan Hub",
+        "audience": "customers"
+      },
+      {
+        "id": "zero",
+        "name": "Titan Zero",
+        "audience": "client owners and management"
+      },
+      {
+        "id": "go",
+        "name": "Titan Go",
+        "audience": "human workers"
+      },
+      {
+        "id": "workforce",
+        "name": "Titan Workforce",
+        "audience": "AI workforce crew and supervisors"
+      }
+    ],
+    "browser_runtime": {
+      "product_boundary": false,
+      "base_adapter": "chrome",
+      "initial_additional_adapter": "firefox",
+      "future_adapters": [
+        "edge",
+        "safari",
+        "chromium-derivatives",
+        "enterprise-managed-browser"
+      ]
+    },
+    "channel_adapters": [
+      "whatsapp",
+      "sms",
+      "email",
+      "web-chat",
+      "voice",
+      "social-messaging"
+    ],
+    "commerce_integration_adapters": [
+      "shopify",
+      "woocommerce",
+      "amazon",
+      "ebay",
+      "etsy",
+      "accounting",
+      "payments",
+      "crm",
+      "calendar",
+      "storage"
+    ]
+  },
+  "workforce_modes": [
+    "investigation_and_transformation_workforce",
+    "installed_business_workforce"
+  ],
+  "historical_recovery_required": true,
+  "canonical_apps_suite": [
+    "Zero",
+    "Go",
+    "Hub",
+    "Core",
+    "Builder",
+    "Interface Runtime",
+    "Interaction Engine",
+    "Visual Runtime"
+  ],
+  "terminology": {
+    "AI": "Advanced Intelligence"
+  }
+}

@@ -1,0 +1,455 @@
+{
+  "schema_version": "1.5",
+  "provider": {
+    "extension_key": "titan-autonomy",
+    "version": "1.7.5",
+    "kind": "authority-provider"
+  },
+  "tenant_key": "company_id",
+  "ownership": {
+    "workforce_employee_identity": "titan-ai-workforce",
+    "roles_hierarchy_teams": "titan-ai-workforce",
+    "domain_logic": "titan-autonomy",
+    "authority": "titan-autonomy"
+  },
+  "capabilities": [
+    "titan.autonomy.read",
+    "titan.autonomy.manage",
+    "titan.learning.read",
+    "titan.learning.manage",
+    "titan.autonomy.execute",
+    "titan.autonomy.policy.read",
+    "titan.autonomy.policy.manage",
+    "titan.autonomy.outcome.observe",
+    "titan.autonomy.outcome.reconcile"
+  ],
+  "tools": [
+    "titan.autonomy.read",
+    "titan.learning.read",
+    "titan.autonomy.policy.read",
+    "titan.autonomy.outcome.observe"
+  ],
+  "commands": [
+    "titan.autonomy.manage",
+    "titan.learning.manage",
+    "titan.autonomy.execute",
+    "titan.autonomy.policy.manage",
+    "titan.autonomy.outcome.reconcile"
+  ],
+  "data_sources": [
+    "titan.autonomy.read",
+    "titan.learning.read",
+    "titan.autonomy.policy.read",
+    "titan.autonomy.outcome.observe"
+  ],
+  "signals": {
+    "emits_contractually": [
+      "workforce.provider.availability.changed",
+      "workforce.provider.execution.receipt"
+    ],
+    "consumes_contractually": [
+      "workforce.work-item.dispatched",
+      "autonomy.authority.decision"
+    ],
+    "runtime_binding_required_before_emission": true
+  },
+  "work_types": [
+    {
+      "id": "titan-autonomy.provider-work",
+      "capability_ids": [
+        "titan.autonomy.read",
+        "titan.autonomy.manage",
+        "titan.learning.read",
+        "titan.learning.manage",
+        "titan.autonomy.execute",
+        "titan.autonomy.policy.read",
+        "titan.autonomy.policy.manage",
+        "titan.autonomy.outcome.observe",
+        "titan.autonomy.outcome.reconcile"
+      ],
+      "authority_inherited": false
+    }
+  ],
+  "governance": {
+    "installed_does_not_imply_available": true,
+    "installed_does_not_imply_authorized": true,
+    "side_effects_require_governed_execution": true,
+    "reads_are_non_mutating": true,
+    "offline_never_increases_authority": true
+  },
+  "availability": {
+    "states": [
+      "available",
+      "degraded",
+      "unavailable",
+      "missing_provider",
+      "blocked",
+      "policy_disabled"
+    ],
+    "default": "unavailable",
+    "fail_closed": true,
+    "provider_provenance_required": true
+  },
+  "evidence_outcomes": {
+    "execution_receipts_required_for_commands": true,
+    "provider_version_recorded": true,
+    "outcome_statuses": [
+      "succeeded",
+      "failed",
+      "blocked",
+      "degraded",
+      "unknown"
+    ]
+  },
+  "provider_lifecycle": {
+    "disable_or_remove_does_not_mutate_workforce_identity": true,
+    "upgrade_does_not_grant_authority": true,
+    "ambiguous_multi_provider_execution": "blocked_until_pinned"
+  },
+  "forbidden_inference": [
+    "licence",
+    "price",
+    "geographic_coverage",
+    "emergency_service",
+    "permission",
+    "authority"
+  ],
+  "capability_contracts": [
+    {
+      "id": "titan.autonomy.read",
+      "kind": "tool",
+      "risk_class": "LOW",
+      "mutation_mode": "read_only",
+      "command_bus_required": false,
+      "offline_policy": "read_cached_only",
+      "reversible": true,
+      "idempotency_scope": "company_id+capability_id+request_id",
+      "authority_evaluation": {
+        "owner": "titan-autonomy",
+        "runtime_effective_authority_required": false,
+        "requested_minimum_autonomy_score": 0,
+        "requested_minimum_band": "manual",
+        "role_or_install_state_never_raises_authority": true
+      },
+      "execution_receipt_required": false,
+      "provider_provenance_required": true,
+      "degraded_behavior": "return_unavailable_with_provenance",
+      "timeout_policy": "bounded_provider_default",
+      "retry_policy": "bounded_retry_if_idempotent"
+    },
+    {
+      "id": "titan.autonomy.manage",
+      "kind": "command",
+      "risk_class": "MEDIUM",
+      "mutation_mode": "command_bus_only",
+      "command_bus_required": true,
+      "offline_policy": "queue_proposal_only",
+      "reversible": true,
+      "idempotency_scope": "company_id+capability_id+request_id",
+      "authority_evaluation": {
+        "owner": "titan-autonomy",
+        "runtime_effective_authority_required": true,
+        "requested_minimum_autonomy_score": 31,
+        "requested_minimum_band": "semi_auto",
+        "role_or_install_state_never_raises_authority": true
+      },
+      "execution_receipt_required": true,
+      "provider_provenance_required": true,
+      "degraded_behavior": "block_mutation_and_return_unavailable",
+      "timeout_policy": "bounded_provider_default",
+      "retry_policy": "no_automatic_retry_for_side_effects"
+    },
+    {
+      "id": "titan.learning.read",
+      "kind": "tool",
+      "risk_class": "LOW",
+      "mutation_mode": "read_only",
+      "command_bus_required": false,
+      "offline_policy": "read_cached_only",
+      "reversible": true,
+      "idempotency_scope": "company_id+capability_id+request_id",
+      "authority_evaluation": {
+        "owner": "titan-autonomy",
+        "runtime_effective_authority_required": false,
+        "requested_minimum_autonomy_score": 0,
+        "requested_minimum_band": "manual",
+        "role_or_install_state_never_raises_authority": true
+      },
+      "execution_receipt_required": false,
+      "provider_provenance_required": true,
+      "degraded_behavior": "return_unavailable_with_provenance",
+      "timeout_policy": "bounded_provider_default",
+      "retry_policy": "bounded_retry_if_idempotent"
+    },
+    {
+      "id": "titan.learning.manage",
+      "kind": "command",
+      "risk_class": "MEDIUM",
+      "mutation_mode": "command_bus_only",
+      "command_bus_required": true,
+      "offline_policy": "queue_proposal_only",
+      "reversible": true,
+      "idempotency_scope": "company_id+capability_id+request_id",
+      "authority_evaluation": {
+        "owner": "titan-autonomy",
+        "runtime_effective_authority_required": true,
+        "requested_minimum_autonomy_score": 31,
+        "requested_minimum_band": "semi_auto",
+        "role_or_install_state_never_raises_authority": true
+      },
+      "execution_receipt_required": true,
+      "provider_provenance_required": true,
+      "degraded_behavior": "block_mutation_and_return_unavailable",
+      "timeout_policy": "bounded_provider_default",
+      "retry_policy": "no_automatic_retry_for_side_effects"
+    },
+    {
+      "id": "titan.autonomy.execute",
+      "kind": "command",
+      "risk_class": "HIGH",
+      "mutation_mode": "command_bus_only",
+      "command_bus_required": true,
+      "offline_policy": "queue_proposal_only",
+      "reversible": false,
+      "idempotency_scope": "company_id+capability_id+request_id",
+      "authority_evaluation": {
+        "owner": "titan-autonomy",
+        "runtime_effective_authority_required": true,
+        "requested_minimum_autonomy_score": 51,
+        "requested_minimum_band": "auto",
+        "role_or_install_state_never_raises_authority": true
+      },
+      "execution_receipt_required": true,
+      "provider_provenance_required": true,
+      "degraded_behavior": "block_mutation_and_return_unavailable",
+      "timeout_policy": "bounded_provider_default",
+      "retry_policy": "no_automatic_retry_for_side_effects"
+    },
+    {
+      "id": "titan.autonomy.policy.read",
+      "kind": "tool",
+      "risk_class": "LOW",
+      "mutation_mode": "read_only",
+      "command_bus_required": false,
+      "offline_policy": "read_cached_only",
+      "reversible": true,
+      "idempotency_scope": "company_id+capability_id+request_id",
+      "authority_evaluation": {
+        "owner": "titan-autonomy",
+        "runtime_effective_authority_required": false,
+        "requested_minimum_autonomy_score": 0,
+        "requested_minimum_band": "manual",
+        "role_or_install_state_never_raises_authority": true
+      },
+      "execution_receipt_required": false,
+      "provider_provenance_required": true,
+      "degraded_behavior": "return_unavailable_with_provenance",
+      "timeout_policy": "bounded_provider_default",
+      "retry_policy": "bounded_retry_if_idempotent"
+    },
+    {
+      "id": "titan.autonomy.policy.manage",
+      "kind": "command",
+      "risk_class": "HIGH",
+      "mutation_mode": "command_bus_only",
+      "command_bus_required": true,
+      "offline_policy": "queue_proposal_only",
+      "reversible": true,
+      "idempotency_scope": "company_id+capability_id+request_id",
+      "authority_evaluation": {
+        "owner": "titan-autonomy",
+        "runtime_effective_authority_required": true,
+        "requested_minimum_autonomy_score": 51,
+        "requested_minimum_band": "auto",
+        "role_or_install_state_never_raises_authority": true
+      },
+      "execution_receipt_required": true,
+      "provider_provenance_required": true,
+      "degraded_behavior": "block_mutation_and_return_unavailable",
+      "timeout_policy": "bounded_provider_default",
+      "retry_policy": "no_automatic_retry_for_side_effects"
+    },
+    {
+      "id": "titan.autonomy.outcome.observe",
+      "kind": "tool",
+      "risk_class": "LOW",
+      "mutation_mode": "read_only",
+      "command_bus_required": false,
+      "offline_policy": "read_cached_only",
+      "reversible": true,
+      "idempotency_scope": "company_id+capability_id+request_id",
+      "authority_evaluation": {
+        "owner": "titan-autonomy",
+        "runtime_effective_authority_required": false,
+        "requested_minimum_autonomy_score": 0,
+        "requested_minimum_band": "manual",
+        "role_or_install_state_never_raises_authority": true
+      },
+      "execution_receipt_required": false,
+      "provider_provenance_required": true,
+      "degraded_behavior": "return_unavailable_with_provenance",
+      "timeout_policy": "bounded_provider_default",
+      "retry_policy": "bounded_retry_if_idempotent"
+    },
+    {
+      "id": "titan.autonomy.outcome.reconcile",
+      "kind": "command",
+      "risk_class": "HIGH",
+      "mutation_mode": "command_bus_only",
+      "command_bus_required": true,
+      "offline_policy": "queue_proposal_only",
+      "reversible": true,
+      "idempotency_scope": "company_id+capability_id+request_id",
+      "authority_evaluation": {
+        "owner": "titan-autonomy",
+        "runtime_effective_authority_required": true,
+        "requested_minimum_autonomy_score": 51,
+        "requested_minimum_band": "auto",
+        "role_or_install_state_never_raises_authority": true
+      },
+      "execution_receipt_required": true,
+      "provider_provenance_required": true,
+      "degraded_behavior": "block_mutation_and_return_unavailable",
+      "timeout_policy": "bounded_provider_default",
+      "retry_policy": "no_automatic_retry_for_side_effects"
+    }
+  ],
+  "provider_health": {
+    "credential_checks_must_not_disclose_secrets": true,
+    "availability_is_runtime_state_not_install_state": true,
+    "health_states": [
+      "healthy",
+      "degraded",
+      "unavailable",
+      "blocked"
+    ],
+    "default": "unavailable",
+    "deterministic_degradation_required": true
+  },
+  "work_item_contract": {
+    "owner": "titan-ai-workforce",
+    "extension_may_create_or_update_employee_identity": false,
+    "extension_may_execute_without_work_item_authority": false,
+    "required_context": [
+      "company_id",
+      "work_item_id",
+      "capability_id",
+      "provider_version"
+    ],
+    "command_context_additions": [
+      "authority_decision_id",
+      "idempotency_key",
+      "correlation_id"
+    ]
+  },
+  "runtime_discovery": {
+    "contract": "titan.workforce.provider-discovery/v1",
+    "discovery_owner": "titan-ai-workforce",
+    "provider_key": "titan-autonomy",
+    "scope_key": "company_id",
+    "registration_is_declarative": true,
+    "install_state_never_implies_availability": true,
+    "duplicate_provider_resolution": "blocked_until_pinned",
+    "capability_catalog_source": "workforce-integration.json"
+  },
+  "runtime_health": {
+    "contract": "titan.workforce.provider-health/v1",
+    "default_state": "unavailable",
+    "states": [
+      "healthy",
+      "degraded",
+      "unavailable",
+      "blocked"
+    ],
+    "probe_is_non_mutating": true,
+    "probe_requires_company_scope": true,
+    "credential_probe_redacts_secrets": true,
+    "stale_after_seconds": 300,
+    "failure_transition": "unavailable",
+    "policy_denial_transition": "blocked",
+    "degraded_transition": "degraded",
+    "recovery_requires_fresh_probe": true
+  },
+  "capability_availability": {
+    "contract": "titan.workforce.capability-availability/v1",
+    "derived_from": [
+      "provider_health",
+      "policy",
+      "authority",
+      "dependency_health"
+    ],
+    "default": "unavailable",
+    "fail_closed": true,
+    "states": [
+      "available",
+      "degraded",
+      "unavailable",
+      "blocked",
+      "policy_disabled"
+    ],
+    "authority_never_inferred_from_health": true,
+    "health_never_inferred_from_install_state": true
+  },
+  "runtime_events": {
+    "availability_changed": {
+      "name": "workforce.provider.availability.changed",
+      "required_fields": [
+        "company_id",
+        "provider_key",
+        "previous_state",
+        "current_state",
+        "reason_code",
+        "observed_at"
+      ],
+      "secret_fields_forbidden": true
+    },
+    "health_observed": {
+      "name": "workforce.provider.health.observed",
+      "required_fields": [
+        "company_id",
+        "provider_key",
+        "state",
+        "reason_code",
+        "observed_at",
+        "expires_at"
+      ],
+      "secret_fields_forbidden": true
+    }
+  },
+  "runtime_adapter": {
+    "contract": "titan.workforce.provider-runtime/v1",
+    "class": "App\\\\Extensions\\\\TitanAutonomy\\\\System\\\\Workforce\\\\PackageWorkforceProviderAdapter",
+    "runtime_contract_class": "App\\\\Extensions\\\\TitanAutonomy\\\\System\\\\Workforce\\\\WorkforceProviderRuntimeContract",
+    "health_registry_class": "App\\\\Extensions\\\\TitanAutonomy\\\\System\\\\Workforce\\\\ProviderHealthRegistry",
+    "capability_resolver_class": "App\\\\Extensions\\\\TitanAutonomy\\\\System\\\\Workforce\\\\CapabilityResolver",
+    "provider_selector_class": "App\\\\Extensions\\\\TitanAutonomy\\\\System\\\\Workforce\\\\ProviderSelector",
+    "discovery": "manifest_declared_class",
+    "scope_key": "company_id",
+    "fail_closed": true
+  },
+  "host_registration": {
+    "contract": "titan.workforce.host-registration/v1",
+    "service_provider": "App\\\\Extensions\\\\TitanAutonomy\\\\System\\\\TitanAutonomyServiceProvider",
+    "contribution_class": "App\\\\Extensions\\\\TitanAutonomy\\\\System\\\\Workforce\\\\WorkforceProviderContribution",
+    "health_store_contract": "App\\\\Extensions\\\\TitanAutonomy\\\\System\\\\Workforce\\\\ProviderHealthStoreContract",
+    "persistent_store": "laravel_cache",
+    "event_emitter_class": "App\\\\Extensions\\\\TitanAutonomy\\\\System\\\\Workforce\\\\WorkforceProviderEventEmitter",
+    "registration_key": "titan.workforce.providers",
+    "scope_key": "company_id",
+    "fail_closed": true
+  },
+  "health_execution": {
+    "contract": "titan.workforce.provider-health-execution/v1",
+    "probe_class": "App\\\\Extensions\\\\TitanAutonomy\\\\System\\\\Workforce\\\\ProviderHealthProbe",
+    "refresh_service_class": "App\\\\Extensions\\\\TitanAutonomy\\\\System\\\\Workforce\\\\ProviderHealthRefreshService",
+    "status_service_class": "App\\\\Extensions\\\\TitanAutonomy\\\\System\\\\Workforce\\\\WorkforceProviderStatusService",
+    "refresh_interval_seconds": 300,
+    "scope_key": "company_id",
+    "secret_safe": true,
+    "mutating_probe_forbidden": true,
+    "transition_event_required": true,
+    "health_event_required": true,
+    "connectivity_hint": "command_bus",
+    "credential_hints": []
+  }
+}

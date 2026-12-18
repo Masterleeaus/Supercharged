@@ -1,0 +1,34 @@
+{
+  "schema_version": "1.0",
+  "tenant_key": "company_id",
+  "model": "signal-to-governed-work",
+  "ingress": {
+    "requires_signal_id": true,
+    "requires_event_type": true,
+    "requires_company_id": true,
+    "titan_signal_event": "titan.signal"
+  },
+  "routing": {
+    "company_rule_enablement_required": true,
+    "responsibility_signal_membership_required": true,
+    "capability_responsibility_membership_required": true,
+    "role_match_required": true
+  },
+  "replay": {
+    "idempotent": true,
+    "receipt_unique_key": [
+      "company_id",
+      "rule_id",
+      "signal_id"
+    ],
+    "goal_idempotency": true,
+    "work_item_idempotency": true
+  },
+  "safety": {
+    "signal_grants_authority": false,
+    "execution_claimed": false,
+    "business_outcome_claimed": false,
+    "requires_governance": true,
+    "fallback_authority_granted": false
+  }
+}

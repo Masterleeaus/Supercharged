@@ -1,0 +1,515 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Titan Autonomy Decision v2 \u2014 Continuous Authority",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "decision_id",
+    "autonomy_key",
+    "desired_score",
+    "desired_band",
+    "earned_score",
+    "earned_band",
+    "effective_score",
+    "effective_band",
+    "predictive_readiness_score",
+    "predictive_readiness_band",
+    "allowed",
+    "reason_codes",
+    "policy_version",
+    "evaluated_at"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "2.0"
+    },
+    "decision_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "autonomy_key": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "company_id",
+        "agent_id",
+        "capability",
+        "capability_variant",
+        "vertical",
+        "workflow",
+        "context"
+      ],
+      "properties": {
+        "company_id": {
+          "type": [
+            "string",
+            "integer"
+          ]
+        },
+        "agent_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "capability": {
+          "type": "string",
+          "minLength": 1
+        },
+        "capability_variant": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "vertical": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "workflow": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "context": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      }
+    },
+    "desired_score": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 100
+    },
+    "desired_band": {
+      "enum": [
+        "Suggest",
+        "Assist",
+        "Semi-Auto",
+        "Auto",
+        "Trusted Auto",
+        "Predictive"
+      ]
+    },
+    "earned_score": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 100
+    },
+    "earned_band": {
+      "enum": [
+        "Suggest",
+        "Assist",
+        "Semi-Auto",
+        "Auto",
+        "Trusted Auto",
+        "Predictive"
+      ]
+    },
+    "effective_score": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 100
+    },
+    "effective_band": {
+      "enum": [
+        "Suggest",
+        "Assist",
+        "Semi-Auto",
+        "Auto",
+        "Trusted Auto",
+        "Predictive"
+      ]
+    },
+    "predictive_readiness_score": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 100
+    },
+    "predictive_readiness_band": {
+      "enum": [
+        "Suggest",
+        "Assist",
+        "Semi-Auto",
+        "Auto",
+        "Trusted Auto",
+        "Predictive"
+      ]
+    },
+    "allowed": {
+      "type": "boolean"
+    },
+    "lifecycle": {
+      "enum": [
+        "ACTIVE",
+        "WATCH",
+        "DEGRADED",
+        "SUSPENDED",
+        "RE_EARNING"
+      ]
+    },
+    "temporary_constraints": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "approval_requirements": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "restrictions": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "reason_codes": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "string"
+      }
+    },
+    "evidence_refs": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "policy_version": {
+      "type": "string",
+      "minLength": 1
+    },
+    "trace_id": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "evaluated_at": {
+      "type": "string",
+      "format": "date-time"
+    }
+  },
+  "x-titan-invariants": [
+    "effective_score <= desired_score",
+    "effective_score <= earned_score",
+    "hierarchy_maturity_model_power_do_not_raise_effective_authority",
+    "predictive_readiness_does_not_grant_unrelated_mutation_authority",
+    "offline_authority_never_exceeds_online_authority"
+  ],
+  "allOf": [
+    {
+      "oneOf": [
+        {
+          "properties": {
+            "desired_score": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 15
+            },
+            "desired_band": {
+              "const": "Suggest"
+            }
+          }
+        },
+        {
+          "properties": {
+            "desired_score": {
+              "type": "number",
+              "minimum": 16,
+              "maximum": 30
+            },
+            "desired_band": {
+              "const": "Assist"
+            }
+          }
+        },
+        {
+          "properties": {
+            "desired_score": {
+              "type": "number",
+              "minimum": 31,
+              "maximum": 50
+            },
+            "desired_band": {
+              "const": "Semi-Auto"
+            }
+          }
+        },
+        {
+          "properties": {
+            "desired_score": {
+              "type": "number",
+              "minimum": 51,
+              "maximum": 70
+            },
+            "desired_band": {
+              "const": "Auto"
+            }
+          }
+        },
+        {
+          "properties": {
+            "desired_score": {
+              "type": "number",
+              "minimum": 71,
+              "maximum": 85
+            },
+            "desired_band": {
+              "const": "Trusted Auto"
+            }
+          }
+        },
+        {
+          "properties": {
+            "desired_score": {
+              "type": "number",
+              "minimum": 86,
+              "maximum": 100
+            },
+            "desired_band": {
+              "const": "Predictive"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "oneOf": [
+        {
+          "properties": {
+            "earned_score": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 15
+            },
+            "earned_band": {
+              "const": "Suggest"
+            }
+          }
+        },
+        {
+          "properties": {
+            "earned_score": {
+              "type": "number",
+              "minimum": 16,
+              "maximum": 30
+            },
+            "earned_band": {
+              "const": "Assist"
+            }
+          }
+        },
+        {
+          "properties": {
+            "earned_score": {
+              "type": "number",
+              "minimum": 31,
+              "maximum": 50
+            },
+            "earned_band": {
+              "const": "Semi-Auto"
+            }
+          }
+        },
+        {
+          "properties": {
+            "earned_score": {
+              "type": "number",
+              "minimum": 51,
+              "maximum": 70
+            },
+            "earned_band": {
+              "const": "Auto"
+            }
+          }
+        },
+        {
+          "properties": {
+            "earned_score": {
+              "type": "number",
+              "minimum": 71,
+              "maximum": 85
+            },
+            "earned_band": {
+              "const": "Trusted Auto"
+            }
+          }
+        },
+        {
+          "properties": {
+            "earned_score": {
+              "type": "number",
+              "minimum": 86,
+              "maximum": 100
+            },
+            "earned_band": {
+              "const": "Predictive"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "oneOf": [
+        {
+          "properties": {
+            "effective_score": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 15
+            },
+            "effective_band": {
+              "const": "Suggest"
+            }
+          }
+        },
+        {
+          "properties": {
+            "effective_score": {
+              "type": "number",
+              "minimum": 16,
+              "maximum": 30
+            },
+            "effective_band": {
+              "const": "Assist"
+            }
+          }
+        },
+        {
+          "properties": {
+            "effective_score": {
+              "type": "number",
+              "minimum": 31,
+              "maximum": 50
+            },
+            "effective_band": {
+              "const": "Semi-Auto"
+            }
+          }
+        },
+        {
+          "properties": {
+            "effective_score": {
+              "type": "number",
+              "minimum": 51,
+              "maximum": 70
+            },
+            "effective_band": {
+              "const": "Auto"
+            }
+          }
+        },
+        {
+          "properties": {
+            "effective_score": {
+              "type": "number",
+              "minimum": 71,
+              "maximum": 85
+            },
+            "effective_band": {
+              "const": "Trusted Auto"
+            }
+          }
+        },
+        {
+          "properties": {
+            "effective_score": {
+              "type": "number",
+              "minimum": 86,
+              "maximum": 100
+            },
+            "effective_band": {
+              "const": "Predictive"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "oneOf": [
+        {
+          "properties": {
+            "predictive_readiness_score": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 15
+            },
+            "predictive_readiness_band": {
+              "const": "Suggest"
+            }
+          }
+        },
+        {
+          "properties": {
+            "predictive_readiness_score": {
+              "type": "number",
+              "minimum": 16,
+              "maximum": 30
+            },
+            "predictive_readiness_band": {
+              "const": "Assist"
+            }
+          }
+        },
+        {
+          "properties": {
+            "predictive_readiness_score": {
+              "type": "number",
+              "minimum": 31,
+              "maximum": 50
+            },
+            "predictive_readiness_band": {
+              "const": "Semi-Auto"
+            }
+          }
+        },
+        {
+          "properties": {
+            "predictive_readiness_score": {
+              "type": "number",
+              "minimum": 51,
+              "maximum": 70
+            },
+            "predictive_readiness_band": {
+              "const": "Auto"
+            }
+          }
+        },
+        {
+          "properties": {
+            "predictive_readiness_score": {
+              "type": "number",
+              "minimum": 71,
+              "maximum": 85
+            },
+            "predictive_readiness_band": {
+              "const": "Trusted Auto"
+            }
+          }
+        },
+        {
+          "properties": {
+            "predictive_readiness_score": {
+              "type": "number",
+              "minimum": 86,
+              "maximum": 100
+            },
+            "predictive_readiness_band": {
+              "const": "Predictive"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

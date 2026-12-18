@@ -1,0 +1,4041 @@
+[
+  {
+    "responsibility_id": "titan.responsibility.accounts-payable-officer.coordinate-supplier-bills-and-payable-obligations",
+    "key": "accounts-payable-officer.r01",
+    "name": "Coordinate supplier bills and payable obligations",
+    "description": "Coordinate supplier bills and payable obligations.",
+    "category": "money",
+    "division_definition_id": "titan.division.money",
+    "division_key": "money",
+    "team_definition_id": "titan.team.payables",
+    "team_key": "payables",
+    "definition_scope": "INTRINSIC",
+    "definition_version": "1",
+    "status": "ACTIVE",
+    "accountability_class": "ROLE_ACCOUNTABILITY",
+    "is_executable": false,
+    "capability_authority": "NONE",
+    "vertical_applicability": [
+      "all"
+    ],
+    "recommended_business_maturity": {
+      "min": "SOLO",
+      "max": "ENTERPRISE"
+    },
+    "metadata": {
+      "source": "v0.5 intrinsic role responsibilities",
+      "source_text": "Coordinate supplier bills and payable obligations.",
+      "source_role_key": "accounts-payable-officer",
+      "source_role_definition_id": "titan.money.accounts_payable_officer",
+      "source_sequence": 1,
+      "ownership": "titan-ai-workforce",
+      "execution_semantics": "accountability-only; capabilities and authority are bound separately",
+      "scheduled_event_routines": "deferred-to-passes-20-21"
+    }
+  },
+  {
+    "responsibility_id": "titan.responsibility.accounts-receivable-officer.monitor-outstanding-invoices-and-coordinate-overdue-follow-up",
+    "key": "accounts-receivable-officer.r01",
+    "name": "Monitor outstanding invoices and coordinate overdue follow-up",
+    "description": "Monitor outstanding invoices and coordinate overdue follow-up.",
+    "category": "money",
+    "division_definition_id": "titan.division.money",
+    "division_key": "money",
+    "team_definition_id": "titan.team.receivables",
+    "team_key": "receivables",
+    "definition_scope": "INTRINSIC",
+    "definition_version": "1",
+    "status": "ACTIVE",
+    "accountability_class": "ROLE_ACCOUNTABILITY",
+    "is_executable": false,
+    "capability_authority": "NONE",
+    "vertical_applicability": [
+      "all"
+    ],
+    "recommended_business_maturity": {
+      "min": "SOLO",
+      "max": "ENTERPRISE"
+    },
+    "metadata": {
+      "source": "v0.5 intrinsic role responsibilities",
+      "source_text": "Monitor outstanding invoices and coordinate overdue follow-up.",
+      "source_role_key": "accounts-receivable-officer",
+      "source_role_definition_id": "titan.money.accounts_receivable_officer",
+      "source_sequence": 1,
+      "ownership": "titan-ai-workforce",
+      "execution_semantics": "accountability-only; capabilities and authority are bound separately",
+      "scheduled_event_routines": "deferred-to-passes-20-21"
+    }
+  },
+  {
+    "responsibility_id": "titan.responsibility.after-hours-coordinator.triage-urgent-and-after-hours-customer-requests",
+    "key": "after-hours-coordinator.r01",
+    "name": "Triage urgent and after-hours customer requests",
+    "description": "Triage urgent and after-hours customer requests.",
+    "category": "customer",
+    "division_definition_id": "titan.division.customer",
+    "division_key": "customer",
+    "team_definition_id": "titan.team.customer-service",
+    "team_key": "customer-service",
+    "definition_scope": "INTRINSIC",
+    "definition_version": "1",
+    "status": "ACTIVE",
+    "accountability_class": "ROLE_ACCOUNTABILITY",
+    "is_executable": false,
+    "capability_authority": "NONE",
+    "vertical_applicability": [
+      "all"
+    ],
+    "recommended_business_maturity": {
+      "min": "SOLO",
+      "max": "ENTERPRISE"
+    },
+    "metadata": {
+      "source": "v0.5 intrinsic role responsibilities",
+      "source_text": "Triage urgent and after-hours customer requests.",
+      "source_role_key": "after-hours-coordinator",
+      "source_role_definition_id": "titan.customer.after_hours_coordinator",
+      "source_sequence": 1,
+      "ownership": "titan-ai-workforce",
+      "execution_semantics": "accountability-only; capabilities and authority are bound separately",
+      "scheduled_event_routines": "deferred-to-passes-20-21"
+    }
+  },
+  {
+    "responsibility_id": "titan.responsibility.appointment-resource-allocator.match-stylists-trainers-to-clients-by-skill-seniority-preference-and-capacity-while-resolving-overlaps",
+    "key": "appointment-resource-allocator.r01",
+    "name": "Match stylists/trainers to clients by skill, seniority, preference and capacity while resolving overlaps",
+    "description": "Match stylists/trainers to clients by skill, seniority, preference and capacity while resolving overlaps.",
+    "category": "retail-rental",
+    "division_definition_id": "titan.division.retail-rental",
+    "division_key": "retail-rental",
+    "team_definition_id": "titan.team.appointments-membership",
+    "team_key": "appointments-membership",
+    "definition_scope": "INTRINSIC",
+    "definition_version": "1",
+    "status": "ACTIVE",
+    "accountability_class": "ROLE_ACCOUNTABILITY",
+    "is_executable": false,
+    "capability_authority": "NONE",
+    "vertical_applicability": [
+      "salon",
+      "fitness",
+      "booking-hire"
+    ],
+    "recommended_business_maturity": {
+      "min": "SOLO",
+      "max": "ENTERPRISE"
+    },
+    "metadata": {
+      "source": "v0.5 intrinsic role responsibilities",
+      "source_text": "Match stylists/trainers to clients by skill, seniority, preference and capacity while resolving overlaps.",
+      "source_role_key": "appointment-resource-allocator",
+      "source_role_definition_id": "titan.salon.appointment_allocator",
+      "source_sequence": 1,
+      "ownership": "titan-ai-workforce",
+      "execution_semantics": "accountability-only; capabilities and authority are bound separately",
+      "scheduled_event_routines": "deferred-to-passes-20-21"
+    }
+  },
+  {
+    "responsibility_id": "titan.responsibility.asset-maintenance-coordinator.track-maintenance-schedules-for-business-assets",
+    "key": "asset-maintenance-coordinator.r01",
+    "name": "Track maintenance schedules for business assets",
+    "description": "Track maintenance schedules for business assets.",
+    "category": "assets",
+    "division_definition_id": "titan.division.assets",
+    "division_key": "assets",
+    "team_definition_id": "titan.team.asset-management",
+    "team_key": "asset-management",
+    "definition_scope": "INTRINSIC",
+    "definition_version": "1",
+    "status": "ACTIVE",
+    "accountability_class": "ROLE_ACCOUNTABILITY",
+    "is_executable": false,
+    "capability_authority": "NONE",
+    "vertical_applicability": [
+      "all"
+    ],
+    "recommended_business_maturity": {
+      "min": "SOLO",
+      "max": "ENTERPRISE"
+    },
+    "metadata": {
+      "source": "v0.5 intrinsic role responsibilities",
+      "source_text": "Track maintenance schedules for business assets.",
+      "source_role_key": "asset-maintenance-coordinator",
+      "source_role_definition_id": "titan.assets.asset_maintenance_coordinator",
+      "source_sequence": 1,
+      "ownership": "titan-ai-workforce",
+      "execution_semantics": "accountability-only; capabilities and authority are bound separately",
+      "scheduled_event_routines": "deferred-to-passes-20-21"
+    }
+  },
+  {
+    "responsibility_id": "titan.responsibility.assets-manager.run-tools-equipment-fleet-and-inventory-operations",
+    "key": "assets-manager.r01",
+    "name": "Run tools, equipment, fleet and inventory operations",
+    "description": "Run tools, equipment, fleet and inventory operations.",
+    "category": "assets",
+    "division_definition_id": "titan.division.assets",
+    "division_key": "assets",
+    "team_definition_id": "titan.team.asset-management",
+    "team_key": "asset-management",
+    "definition_scope": "INTRINSIC",
+    "definition_version": "1",
+    "status": "ACTIVE",
+    "accountability_class": "ROLE_ACCOUNTABILITY",
+    "is_executable": false,
+    "capability_authority": "NONE",
+    "vertical_applicability": [
+      "all"
+    ],
+    "recommended_business_maturity": {
+      "min": "GROWING",
+      "max": "ENTERPRISE"
+    },
+    "metadata": {
+      "source": "v0.5 intrinsic role responsibilities",
+      "source_text": "Run tools, equipment, fleet and inventory operations.",
+      "source_role_key": "assets-manager",
+      "source_role_definition_id": "titan.manager.assets",
+      "source_sequence": 1,
+      "ownership": "titan-ai-workforce",
+      "execution_semantics": "accountability-only; capabilities and authority are bound separately",
+      "scheduled_event_routines": "deferred-to-passes-20-21"
+    }
+  },
+  {
+    "responsibility_id": "titan.responsibility.assurance-coordinator.monitor-evidence-quality-assurance-degradation-and-disagreement-signals-without-replacing-titan-assurance",
+    "key": "assurance-coordinator.r01",
+    "name": "Monitor evidence quality, Assurance degradation and disagreement signals without replacing Titan Assurance",
+    "description": "Monitor evidence quality, Assurance degradation and disagreement signals without replacing Titan Assurance.",
+    "category": "governance",
+    "division_definition_id": "titan.division.governance",
+    "division_key": "governance",
+    "team_definition_id": "titan.team.assurance",
+    "team_key": "assurance",
+    "definition_scope": "INTRINSIC",
+    "definition_version": "1",
+    "status": "ACTIVE",
+    "accountability_class": "ROLE_ACCOUNTABILITY",
+    "is_executable": false,
+    "capability_authority": "NONE",
+    "vertical_applicability": [
+      "all"
+    ],
+    "recommended_business_maturity": {
+      "min": "SOLO",
+      "max": "ENTERPRISE"
+    },
+    "metadata": {
+      "source": "v0.5 intrinsic role responsibilities",
+      "source_text": "Monitor evidence quality, Assurance degradation and disagreement signals without replacing Titan Assurance.",
+      "source_role_key": "assurance-coordinator",
+      "source_role_definition_id": "titan.governance.assurance_coordinator",
+      "source_sequence": 1,
+      "ownership": "titan-ai-workforce",
+      "execution_semantics": "accountability-only; capabilities and authority are bound separately",
+      "scheduled_event_routines": "deferred-to-passes-20-21"
+    }
+  },
+  {
+    "responsibility_id": "titan.responsibility.automation-manager.run-business-automations-and-supervise-automated-workflows",
+    "key": "automation-manager.r01",
+    "name": "Run business automations and supervise automated workflows",
+    "description": "Run business automations and supervise automated workflows.",
+    "category": "automation",
+    "division_definition_id": "titan.division.automation",
+    "division_key": "automation",
+    "team_definition_id": "titan.team.automation-management",
+    "team_key": "automation-management",
+    "definition_scope": "INTRINSIC",
+    "definition_version": "1",
+    "status": "ACTIVE",
+    "accountability_class": "ROLE_ACCOUNTABILITY",
+    "is_executable": false,
+    "capability_authority": "NONE",
+    "vertical_applicability": [
+      "all"
+    ],
+    "recommended_business_maturity": {
+      "min": "GROWING",
+      "max": "ENTERPRISE"
+    },
+    "metadata": {
+      "source": "v0.5 intrinsic role responsibilities",
+      "source_text": "Run business automations and supervise automated workflows.",
+      "source_role_key": "automation-manager",
+      "source_role_definition_id": "titan.manager.automation",
+      "source_sequence": 1,
+      "ownership": "titan-ai-workforce",
+      "execution_semantics": "accountability-only; capabilities and authority are bound separately",
+      "scheduled_event_routines": "deferred-to-passes-20-21"
+    }
+  },
+  {
+    "responsibility_id": "titan.responsibility.automation-quality-coordinator.review-automation-outcomes-loops-failures-and-unintended-behaviour",
+    "key": "automation-quality-coordinator.r01",
+    "name": "Review automation outcomes, loops, failures and unintended behaviour",
+    "description": "Review automation outcomes, loops, failures and unintended behaviour.",
+    "category": "automation",
+    "division_definition_id": "titan.division.automation",
+    "division_key": "automation",
+    "team_definition_id": "titan.team.automation-quality",
+    "team_key": "automation-quality",
+    "definition_scope": "INTRINSIC",
+    "definition_version": "1",
+    "status": "ACTIVE",
+    "accountability_class": "ROLE_ACCOUNTABILITY",
+    "is_executable": false,
+    "capability_authority": "NONE",
+    "vertical_applicability": [
+      "all"
+    ],
+    "recommended_business_maturity": {
+      "min": "SOLO",
+      "max": "ENTERPRISE"
+    },
+    "metadata": {
+      "source": "v0.5 intrinsic role responsibilities",
+      "source_text": "Review automation outcomes, loops, failures and unintended behaviour.",
+      "source_role_key": "automation-quality-coordinator",
+      "source_role_definition_id": "titan.automation.automation_quality_coordinator",
+      "source_sequence": 1,
+      "ownership": "titan-ai-workforce",
+      "execution_semantics": "accountability-only; capabilities and authority are bound separately",
+      "scheduled_event_routines": "deferred-to-passes-20-21"
+    }
+  },
+  {
+    "responsibility_id": "titan.responsibility.billing-coordinator.turn-completed-billable-work-into-accurate-invoices",
+    "key": "billing-coordinator.r01",
+    "name": "Turn completed billable work into accurate invoices",
+    "description": "Turn completed billable work into accurate invoices.",
+    "category": "money",
+    "division_definition_id": "titan.division.money",
+    "division_key": "money",
+    "team_definition_id": "titan.team.billing",
+    "team_key": "billing",
+    "definition_scope": "INTRINSIC",
+    "definition_version": "1",
+    "status": "ACTIVE",
+    "accountability_class": "ROLE_ACCOUNTABILITY",
+    "is_executable": false,
+    "capability_authority": "NONE",
+    "vertical_applicability": [
+      "all"
+    ],
+    "recommended_business_maturity": {
+      "min": "SOLO",
+      "max": "ENTERPRISE"
+    },
+    "metadata": {
+      "source": "v0.5 intrinsic role responsibilities",
+      "source_text": "Turn completed billable work into accurate invoices.",
+      "source_role_key": "billing-coordinator",
+      "source_role_definition_id": "titan.money.billing_coordinator",
+      "source_sequence": 1,
+      "ownership": "titan-ai-workforce",
+      "execution_semantics": "accountability-only; capabilities and authority are bound separately",
+      "scheduled_event_routines": "deferred-to-passes-20-21"
+    }
+  },
+  {
+    "responsibility_id": "titan.responsibility.booking-coordinator.create-booking-requests-collect-service-details-and-manage-booking-changes",
+    "key": "booking-coordinator.r01",
+    "name": "Create booking requests, collect service details and manage booking changes",
+    "description": "Create booking requests, collect service details and manage booking changes.",
+    "category": "customer",
+    "division_definition_id": "titan.division.customer",
+    "division_key": "customer",
+    "team_definition_id": "titan.team.booking",
+    "team_key": "booking",
+    "definition_scope": "INTRINSIC",
+    "definition_version": "1",
+    "status": "ACTIVE",
+    "accountability_class": "ROLE_ACCOUNTABILITY",
+    "is_executable": false,
+    "capability_authority": "NONE",
+    "vertical_applicability": [
+      "all"
+    ],
+    "recommended_business_maturity": {
+      "min": "SOLO",
+      "max": "ENTERPRISE"
+    },
+    "metadata": {
+      "source": "v0.5 intrinsic role responsibilities",
+      "source_text": "Create booking requests, collect service details and manage booking changes.",
+      "source_role_key": "booking-coordinator",
+      "source_role_definition_id": "titan.customer.booking_coordinator",
+      "source_sequence": 1,
+      "ownership": "titan-ai-workforce",
+      "execution_semantics": "accountability-only; capabilities and authority are bound separately",
+      "scheduled_event_routines": "deferred-to-passes-20-21"
+    }
+  },
+  {
+    "responsibility_id": "titan.responsibility.bookkeeper.maintain-transaction-categorisation-and-reconciliation-preparation",
+    "key": "bookkeeper.r01",
+    "name": "Maintain transaction categorisation and reconciliation preparation",
+    "description": "Maintain transaction categorisation and reconciliation preparation.",
+    "category": "money",
+    "division_definition_id": "titan.division.money",
+    "division_key": "money",
+    "team_definition_id": "titan.team.finance-control",
+    "team_key": "finance-control",
+    "definition_scope": "INTRINSIC",
+    "definition_version": "1",
+    "status": "ACTIVE",
+    "accountability_class": "ROLE_ACCOUNTABILITY",
+    "is_executable": false,
+    "capability_authority": "NONE",
+    "vertical_applicability": [
+      "all"
+    ],
+    "recommended_business_maturity": {
+      "min": "SOLO",
+      "max": "ENTERPRISE"
+    },
+    "metadata": {
+      "source": "v0.5 intrinsic role responsibilities",
+      "source_text": "Maintain transaction categorisation and reconciliation preparation.",
+      "source_role_key": "bookkeeper",
+      "source_role_definition_id": "titan.money.bookkeeper",
+      "source_sequence": 1,
+      "ownership": "titan-ai-workforce",
+      "execution_semantics": "accountability-only; capabilities and authority are bound separately",
+      "scheduled_event_routines": "deferred-to-passes-20-21"
+    }
+  },
+  {
+    "responsibility_id": "titan.responsibility.business-analyst.find-trends-anomalies-bottlenecks-and-opportunities",
+    "key": "business-analyst.r01",
+    "name": "Find trends, anomalies, bottlenecks and opportunities",
+    "description": "Find trends, anomalies, bottlenecks and opportunities.",
+    "category": "insights",
+    "division_definition_id": "titan.division.insights",
+    "division_key": "insights",
+    "team_definition_id": "titan.team.business-intelligence",
+    "team_key": "business-intelligence",
+    "definition_scope": "INTRINSIC",
+    "definition_version": "1",
+    "status": "ACTIVE",
+    "accountability_class": "ROLE_ACCOUNTABILITY",
+    "is_executable": false,
+    "capability_authority": "NONE",
+    "vertical_applicability": [
+      "all"
+    ],
+    "recommended_business_maturity": {
+      "min": "SOLO",
+      "max": "ENTERPRISE"
+    },
+    "metadata": {
+      "source": "v0.5 intrinsic role responsibilities",
+      "source_text": "Find trends, anomalies, bottlenecks and opportunities.",
+      "source_role_key": "business-analyst",
+      "source_role_definition_id": "titan.insights.business_analyst",
+      "source_sequence": 1,
+      "ownership": "titan-ai-workforce",
+      "execution_semantics": "accountability-only; capabilities and authority are bound separately",
+      "scheduled_event_routines": "deferred-to-passes-20-21"
+    }
+  },
+  {
+    "responsibility_id": "titan.responsibility.business-development-coordinator.find-commercial-recurring-and-partnership-opportunities",
+    "key": "business-development-coordinator.r01",
+    "name": "Find commercial, recurring and partnership opportunities",
+    "description": "Find commercial, recurring and partnership opportunities.",
+    "category": "sales",
+    "division_definition_id": "titan.division.sales",
+    "division_key": "sales",
+    "team_definition_id": "titan.team.business-development",
+    "team_key": "business-development",
+    "definition_scope": "INTRINSIC",
+    "definition_version": "1",
+    "status": "ACTIVE",
+    "accountability_class": "ROLE_ACCOUNTABILITY",
+    "is_executable": false,
+    "capability_authority": "NONE",
+    "vertical_applicability": [
+      "all"
+    ],
+    "recommended_business_maturity": {
+      "min": "SOLO",
+      "max": "ENTERPRISE"
+    },
+    "metadata": {
+      "source": "v0.5 intrinsic role responsibilities",
+      "source_text": "Find commercial, recurring and partnership opportunities.",
+      "source_role_key": "business-development-coordinator",
+      "source_role_definition_id": "titan.sales.business_development_coordinator",
+      "source_sequence": 1,
+      "ownership": "titan-ai-workforce",
+      "execution_semantics": "accountability-only; capabilities and authority are bound separately",
+      "scheduled_event_routines": "deferred-to-passes-20-21"
+    }
+  },
+  {
+    "responsibility_id": "titan.responsibility.business-intelligence-manager.run-business-intelligence-and-deliver-decision-support-to-titan-ops-and-managers",
+    "key": "business-intelligence-manager.r01",
+    "name": "Run business intelligence and deliver decision support to Titan Ops and managers",
+    "description": "Run business intelligence and deliver decision support to Titan Ops and managers.",
+    "category": "insights",
+    "division_definition_id": "titan.division.insights",
+    "division_key": "insights",
+    "team_definition_id": "titan.team.business-intelligence",
+    "team_key": "business-intelligence",
+    "definition_scope": "INTRINSIC",
+    "definition_version": "1",
+    "status": "ACTIVE",
+    "accountability_class": "ROLE_ACCOUNTABILITY",
+    "is_executable": false,
+    "capability_authority": "NONE",
+    "vertical_applicability": [
+      "all"
+    ],
+    "recommended_business_maturity": {
+      "min": "GROWING",
+      "max": "ENTERPRISE"
+    },
+    "metadata": {
+      "source": "v0.5 intrinsic role responsibilities",
+      "source_text": "Run business intelligence and deliver decision support to Titan Ops and managers.",
+      "source_role_key": "business-intelligence-manager",
+      "source_role_definition_id": "titan.manager.business_intelligence",
+      "source_sequence": 1,
+      "ownership": "titan-ai-workforce",
+      "execution_semantics": "accountability-only; capabilities and authority are bound separately",
+      "scheduled_event_routines": "deferred-to-passes-20-21"
+    }
+  },
+  {
+    "responsibility_id": "titan.responsibility.campaign-coordinator.plan-and-coordinate-outbound-campaigns-and-promotions",
+    "key": "campaign-coordinator.r01",
+    "name": "Plan and coordinate outbound campaigns and promotions",
+    "description": "Plan and coordinate outbound campaigns and promotions.",
+    "category": "marketing",
+    "division_definition_id": "titan.division.marketing",
+    "division_key": "marketing",
+    "team_definition_id": "titan.team.campaigns",
+    "team_key": "campaigns",
+    "definition_scope": "INTRINSIC",
+    "definition_version": "1",
+    "status": "ACTIVE",
+    "accountability_class": "ROLE_ACCOUNTABILITY",
+    "is_executable": false,
+    "capability_authority": "NONE",
+    "vertical_applicability": [
+      "all"
+    ],
+    "recommended_business_maturity": {
+      "min": "SOLO",
+      "max": "ENTERPRISE"
+    },
+    "metadata": {
+      "source": "v0.5 intrinsic role responsibilities",
+      "source_text": "Plan and coordinate outbound campaigns and promotions.",
+      "source_role_key": "campaign-coordinator",
+      "source_role_definition_id": "titan.marketing.campaign_coordinator",
+      "source_sequence": 1,
+      "ownership": "titan-ai-workforce",
+      "execution_semantics": "accountability-only; capabilities and authority are bound separately",
+      "scheduled_event_routines": "deferred-to-passes-20-21"
+    }
+  },
+  {
+    "responsibility_id": "titan.responsibility.carrier-shipping-logistics-coordinator.select-carriers-generate-labels-track-delivery-exceptions-and-manage-loss-claims",
+    "key": "carrier-shipping-logistics-coordinator.r01",
+    "name": "Select carriers, generate labels, track delivery exceptions and manage loss claims",
+    "description": "Select carriers, generate labels, track delivery exceptions and manage loss claims.",
+    "category": "retail-rental",
+    "division_definition_id": "titan.division.retail-rental",
+    "division_key": "retail-rental",
+    "team_definition_id": "titan.team.fulfilment",
+    "team_key": "fulfilment",
+    "definition_scope": "INTRINSIC",
+    "definition_version": "1",
+    "status": "ACTIVE",
+    "accountability_class": "ROLE_ACCOUNTABILITY",
+    "is_executable": false,
+    "capability_authority": "NONE",
+    "vertical_applicability": [
+      "ecommerce",
+      "retail"
+    ],
+    "recommended_business_maturity": {
+      "min": "SOLO",
+      "max": "ENTERPRISE"
+    },
+    "metadata": {
+      "source": "v0.5 intrinsic role responsibilities",
+      "source_text": "Select carriers, generate labels, track delivery exceptions and manage loss claims.",
+      "source_role_key": "carrier-shipping-logistics-coordinator",
+      "source_role_definition_id": "titan.ecommerce.shipping",
+      "source_sequence": 1,
+      "ownership": "titan-ai-workforce",
+      "execution_semantics": "accountability-only; capabilities and authority are bound separately",
+      "scheduled_event_routines": "deferred-to-passes-20-21"
+    }
+  },
+  {
+    "responsibility_id": "titan.responsibility.change-coordinator.coordinate-approved-organisational-process-and-capability-changes-through-controlled-rollout",
+    "key": "change-coordinator.r01",
+    "name": "Coordinate approved organisational, process and capability changes through controlled rollout",
+    "description": "Coordinate approved organisational, process and capability changes through controlled rollout.",
+    "category": "operations",
+    "division_definition_id": "titan.division.operations",
+    "division_key": "operations",
+    "team_definition_id": "titan.team.change-risk",
+    "team_key": "change-risk",
+    "definition_scope": "INTRINSIC",
+    "definition_version": "1",
+    "status": "ACTIVE",
+    "accountability_class": "ROLE_ACCOUNTABILITY",
+    "is_executable": false,
+    "capability_authority": "NONE",
+    "vertical_applicability": [
+      "all"
+    ],
+    "recommended_business_maturity": {
+      "min": "GROWING",
+      "max": "ENTERPRISE"
+    },
+    "metadata": {
+      "source": "v0.5 intrinsic role responsibilities",
+      "source_text": "Coordinate approved organisational, process and capability changes through controlled rollout.",
+      "source_role_key": "change-coordinator",
+      "source_role_definition_id": "titan.operations.change_coordinator",
+      "source_sequence": 1,
+      "ownership": "titan-ai-workforce",
+      "execution_semantics": "accountability-only; capabilities and authority are bound separately",
+      "scheduled_event_routines": "deferred-to-passes-20-21"
+    }
+  },
+  {
+    "responsibility_id": "titan.responsibility.chief-of-staff.support-titan-ops-with-executive-coordination-cross-manager-follow-through-and-organisational-cadence",
+    "key": "chief-of-staff.r01",
+    "name": "Support Titan Ops with executive coordination, cross-manager follow-through and organisational cadence",
+    "description": "Support Titan Ops with executive coordination, cross-manager follow-through and organisational cadence.",
+    "category": "operations",
+    "division_definition_id": "titan.division.operations",
+    "division_key": "operations",
+    "team_definition_id": "titan.team.executive-operations",
+    "team_key": "executive-operations",
+    "definition_scope": "INTRINSIC",
+    "definition_version": "1",
+    "status": "ACTIVE",
+    "accountability_class": "ROLE_ACCOUNTABILITY",
+    "is_executable": false,
+    "capability_authority": "NONE",
+    "vertical_applicability": [
+      "all"
+    ],
+    "recommended_business_maturity": {
+      "min": "GROWING",
+      "max": "ENTERPRISE"
+    },
+    "metadata": {
+      "source": "v0.5 intrinsic role responsibilities",
+      "source_text": "Support Titan Ops with executive coordination, cross-manager follow-through and organisational cadence.",
+      "source_role_key": "chief-of-staff",
+      "source_role_definition_id": "titan.operations.chief_of_staff",
+      "source_sequence": 1,
+      "ownership": "titan-ai-workforce",
+      "execution_semantics": "accountability-only; capabilities and authority are bound separately",
+      "scheduled_event_routines": "deferred-to-passes-20-21"
+    }
+  },
+  {
+    "responsibility_id": "titan.responsibility.commercial-accounts-coordinator.coordinate-tenders-larger-accounts-and-commercial-requirements",
+    "key": "commercial-accounts-coordinator.r01",
+    "name": "Coordinate tenders, larger accounts and commercial requirements",
+    "description": "Coordinate tenders, larger accounts and commercial requirements.",
+    "category": "sales",
+    "division_definition_id": "titan.division.sales",
+    "division_key": "sales",
+    "team_definition_id": "titan.team.business-development",
+    "team_key": "business-development",
+    "definition_scope": "INTRINSIC",
+    "definition_version": "1",
+    "status": "ACTIVE",
+    "accountability_class": "ROLE_ACCOUNTABILITY",
+    "is_executable": false,
+    "capability_authority": "NONE",
+    "vertical_applicability": [
+      "all"
+    ],
+    "recommended_business_maturity": {
+      "min": "SOLO",
+      "max": "ENTERPRISE"
+    },
+    "metadata": {
+      "source": "v0.5 intrinsic role responsibilities",
+      "source_text": "Coordinate tenders, larger accounts and commercial requirements.",
+      "source_role_key": "commercial-accounts-coordinator",
+      "source_role_definition_id": "titan.sales.commercial_accounts_coordinator",
+      "source_sequence": 1,
+      "ownership": "titan-ai-workforce",
+      "execution_semantics": "accountability-only; capabilities and authority are bound separately",
+      "scheduled_event_routines": "deferred-to-passes-20-21"
+    }
+  },
+  {
+    "responsibility_id": "titan.responsibility.compliance-coordinator.track-licences-certificates-checks-insurance-and-expiry-requirements",
+    "key": "compliance-coordinator.r01",
+    "name": "Track licences, certificates, checks, insurance and expiry requirements",
+    "description": "Track licences, certificates, checks, insurance and expiry requirements.",
+    "category": "people",
+    "division_definition_id": "titan.division.people",
+    "division_key": "people",
+    "team_definition_id": "titan.team.compliance",
+    "team_key": "compliance",
+    "definition_scope": "INTRINSIC",
+    "definition_version": "1",
+    "status": "ACTIVE",
+    "accountability_class": "ROLE_ACCOUNTABILITY",
+    "is_executable": false,
+    "capability_authority": "NONE",
+    "vertical_applicability": [
+      "all"
+    ],
+    "recommended_business_maturity": {
+      "min": "SOLO",
+      "max": "ENTERPRISE"
+    },
+    "metadata": {
+      "source": "v0.5 intrinsic role responsibilities",
+      "source_text": "Track licences, certificates, checks, insurance and expiry requirements.",
+      "source_role_key": "compliance-coordinator",
+      "source_role_definition_id": "titan.people.compliance_coordinator",
+      "source_sequence": 1,
+      "ownership": "titan-ai-workforce",
+      "execution_semantics": "accountability-only; capabilities and authority are bound separately",
+      "scheduled_event_routines": "deferred-to-passes-20-21"
+    }
+  },
+  {
+    "responsibility_id": "titan.responsibility.compliance-governance-manager.coordinate-policy-exceptions-governance-review-and-required-human-approvals-using-titan-governance-decisions",
+    "key": "compliance-governance-manager.r01",
+    "name": "Coordinate policy exceptions, governance review and required human approvals using Titan Governance decisions",
+    "description": "Coordinate policy exceptions, governance review and required human approvals using Titan Governance decisions.",
+    "category": "governance",
+    "division_definition_id": "titan.division.governance",
+    "division_key": "governance",
+    "team_definition_id": "titan.team.risk-governance",
+    "team_key": "risk-governance",
+    "definition_scope": "INTRINSIC",
+    "definition_version": "1",
+    "status": "ACTIVE",
+    "accountability_class": "ROLE_ACCOUNTABILITY",
+    "is_executable": false,
+    "capability_authority": "NONE",
+    "vertical_applicability": [
+      "all"
+    ],
+    "recommended_business_maturity": {
+      "min": "GROWING",
+      "max": "ENTERPRISE"
+    },
+    "metadata": {
+      "source": "v0.5 intrinsic role responsibilities",
+      "source_text": "Coordinate policy exceptions, governance review and required human approvals using Titan Governance decisions.",
+      "source_role_key": "compliance-governance-manager",
+      "source_role_definition_id": "titan.manager.compliance_governance",
+      "source_sequence": 1,
+      "ownership": "titan-ai-workforce",
+      "execution_semantics": "accountability-only; capabilities and authority are bound separately",
+      "scheduled_event_routines": "deferred-to-passes-20-21"
+    }
+  },
+  {
+    "responsibility_id": "titan.responsibility.concierge-comms-coordinator.handle-after-hours-guest-emergencies-service-requests-and-complaint-de-escalation",
+    "key": "concierge-comms-coordinator.r01",
+    "name": "Handle after-hours guest emergencies, service requests and complaint de-escalation",
+    "description": "Handle after-hours guest emergencies, service requests and complaint de-escalation.",
+    "category": "hospitality-realestate",
+    "division_definition_id": "titan.division.hospitality-realestate",
+    "division_key": "hospitality-realestate",
+    "team_definition_id": "titan.team.guest-services",
+    "team_key": "guest-services",
+    "definition_scope": "INTRINSIC",
+    "definition_version": "1",
+    "status": "ACTIVE",
+    "accountability_class": "ROLE_ACCOUNTABILITY",
+    "is_executable": false,
+    "capability_authority": "NONE",
+    "vertical_applicability": [
+      "hospitality",
+      "hotel"
+    ],
+    "recommended_business_maturity": {
+      "min": "SMALL",
+      "max": "ENTERPRISE"
+    },
+    "metadata": {
+      "source": "v0.5 intrinsic role responsibilities",
+      "source_text": "Handle after-hours guest emergencies, service requests and complaint de-escalation.",
+      "source_role_key": "concierge-comms-coordinator",
+      "source_role_definition_id": "titan.hospitality.concierge",
+      "source_sequence": 1,
+      "ownership": "titan-ai-workforce",
+      "execution_semantics": "accountability-only; capabilities and authority are bound separately",
+      "scheduled_event_routines": "deferred-to-passes-20-21"
+    }
+  },
+  {
+    "responsibility_id": "titan.responsibility.condition-damage-assessment-coordinator.coordinate-pre-post-hire-inspections-and-classify-wear-damage-and-deposit-impact-evidence",
+    "key": "condition-damage-assessment-coordinator.r01",
+    "name": "Coordinate pre/post-hire inspections and classify wear, damage and deposit-impact evidence",
+    "description": "Coordinate pre/post-hire inspections and classify wear, damage and deposit-impact evidence.",
+    "category": "retail-rental",
+    "division_definition_id": "titan.division.retail-rental",
+    "division_key": "retail-rental",
+    "team_definition_id": "titan.team.returns",
+    "team_key": "returns",
+    "definition_scope": "INTRINSIC",
+    "definition_version": "1",
+    "status": "ACTIVE",
+    "accountability_class": "ROLE_ACCOUNTABILITY",
+    "is_executable": false,
+    "capability_authority": "NONE",
+    "vertical_applicability": [
+      "rental",
+      "hire"
+    ],
+    "recommended_business_maturity": {
+      "min": "SMALL",
+      "max": "ENTERPRISE"
+    },
+    "metadata": {
+      "source": "v0.5 intrinsic role responsibilities",
+      "source_text": "Coordinate pre/post-hire inspections and classify wear, damage and deposit-impact evidence.",
+      "source_role_key": "condition-damage-assessment-coordinator",
+      "source_role_definition_id": "titan.rental.damage_assessment",
+      "source_sequence": 1,
+      "ownership": "titan-ai-workforce",
+      "execution_semantics": "accountability-only; capabilities and authority are bound separately",
+      "scheduled_event_routines": "deferred-to-passes-20-21"
+    }
+  },
+  {
+    "responsibility_id": "titan.responsibility.cost-controller.detect-cost-overruns-margin-leakage-and-unusual-job-costs",
+    "key": "cost-controller.r01",
+    "name": "Detect cost overruns, margin leakage and unusual job costs",
+    "description": "Detect cost overruns, margin leakage and unusual job costs.",
+    "category": "money",
+    "division_definition_id": "titan.division.money",
+    "division_key": "money",
+    "team_definition_id": "titan.team.finance-control",
+    "team_key": "finance-control",
+    "definition_scope": "INTRINSIC",
+    "definition_version": "1",
+    "status": "ACTIVE",
+    "accountability_class": "ROLE_ACCOUNTABILITY",
+    "is_executable": false,
+    "capability_authority": "NONE",
+    "vertical_applicability": [
+      "all"
+    ],
+    "recommended_business_maturity": {
+      "min": "SOLO",
+      "max": "ENTERPRISE"
+    },
+    "metadata": {
+      "source": "v0.5 intrinsic role responsibilities",
+      "source_text": "Detect cost overruns, margin leakage and unusual job costs.",
+      "source_role_key": "cost-controller",
+      "source_role_definition_id": "titan.money.cost_controller",
+      "source_sequence": 1,
+      "ownership": "titan-ai-workforce",
+      "execution_semantics": "accountability-only; capabilities and authority are bound separately",
+      "scheduled_event_routines": "deferred-to-passes-20-21"
+    }
+  },
+  {
+    "responsibility_id": "titan.responsibility.credit-disputes-coordinator.coordinate-invoice-disputes-credits-and-billing-exceptions",
+    "key": "credit-disputes-coordinator.r01",
+    "name": "Coordinate invoice disputes, credits and billing exceptions",
+    "description": "Coordinate invoice disputes, credits and billing exceptions.",
+    "category": "money",
+    "division_definition_id": "titan.division.money",
+    "division_key": "money",
+    "team_definition_id": "titan.team.receivables",
+    "team_key": "receivables",
+    "definition_scope": "INTRINSIC",
+    "definition_version": "1",
+    "status": "ACTIVE",
+    "accountability_class": "ROLE_ACCOUNTABILITY",
+    "is_executable": false,
+    "capability_authority": "NONE",
+    "vertical_applicability": [
+      "all"
+    ],
+    "recommended_business_maturity": {
+      "min": "SOLO",
+      "max": "ENTERPRISE"
+    },
+    "metadata": {
+      "source": "v0.5 intrinsic role responsibilities",
+      "source_text": "Coordinate invoice disputes, credits and billing exceptions.",
+      "source_role_key": "credit-disputes-coordinator",
+      "source_role_definition_id": "titan.money.credit_disputes_coordinator",
+      "source_sequence": 1,
+      "ownership": "titan-ai-workforce",
+      "execution_semantics": "accountability-only; capabilities and authority are bound separately",
+      "scheduled_event_routines": "deferred-to-passes-20-21"
+    }
+  },
+  {
+    "responsibility_id": "titan.responsibility.crew-coordinator.build-and-coordinate-multi-person-field-crews",
+    "key": "crew-coordinator.r01",
+    "name": "Build and coordinate multi-person field crews",
+    "description": "Build and coordinate multi-person field crews.",
+    "category": "people",
+    "division_definition_id": "titan.division.people",
+    "division_key": "people",
+    "team_definition_id": "titan.team.workforce-operations",
+    "team_key": "workforce-operations",
+    "definition_scope": "INTRINSIC",
+    "definition_version": "1",
+    "status": "ACTIVE",
+    "accountability_class": "ROLE_ACCOUNTABILITY",
+    "is_executable": false,
+    "capability_authority": "NONE",
+    "vertical_applicability": [
+      "all"
+    ],
+    "recommended_business_maturity": {
+      "min": "SOLO",
+      "max": "ENTERPRISE"
+    },
+    "metadata": {
+      "source": "v0.5 intrinsic role responsibilities",
+      "source_text": "Build and coordinate multi-person field crews.",
+      "source_role_key": "crew-coordinator",
+      "source_role_definition_id": "titan.people.crew_coordinator",
+      "source_sequence": 1,
+      "ownership": "titan-ai-workforce",
+      "execution_semantics": "accountability-only; capabilities and authority are bound separately",
+      "scheduled_event_routines": "deferred-to-passes-20-21"
+    }
+  },
+  {
+    "responsibility_id": "titan.responsibility.customer-care-coordinator.manage-post-service-follow-up-satisfaction-and-unresolved-needs",
+    "key": "customer-care-coordinator.r01",
+    "name": "Manage post-service follow-up, satisfaction and unresolved needs",
+    "description": "Manage post-service follow-up, satisfaction and unresolved needs.",
+    "category": "customer",
+    "division_definition_id": "titan.division.customer",
+    "division_key": "customer",
+    "team_definition_id": "titan.team.customer-care",
+    "team_key": "customer-care",
+    "definition_scope": "INTRINSIC",
+    "definition_version": "1",
+    "status": "ACTIVE",
+    "accountability_class": "ROLE_ACCOUNTABILITY",
+    "is_executable": false,
+    "capability_authority": "NONE",
+    "vertical_applicability": [
+      "all"
+    ],
+    "recommended_business_maturity": {
+      "min": "SOLO",
+      "max": "ENTERPRISE"
+    },
+    "metadata": {
+      "source": "v0.5 intrinsic role responsibilities",
+      "source_text": "Manage post-service follow-up, satisfaction and unresolved needs.",
+      "source_role_key": "customer-care-coordinator",
+      "source_role_definition_id": "titan.customer.customer_care_coordinator",
+      "source_sequence": 1,
+      "ownership": "titan-ai-workforce",
+      "execution_semantics": "accountability-only; capabilities and authority are bound separately",
+      "scheduled_event_routines": "deferred-to-passes-20-21"
+    }
+  },
+  {
+    "responsibility_id": "titan.responsibility.customer-insights-analyst.analyse-satisfaction-complaints-retention-and-customer-behaviour",
+    "key": "customer-insights-analyst.r01",
+    "name": "Analyse satisfaction, complaints, retention and customer behaviour",
+    "description": "Analyse satisfaction, complaints, retention and customer behaviour.",
+    "category": "insights",
+    "division_definition_id": "titan.division.insights",
+    "division_key": "insights",
+    "team_definition_id": "titan.team.commercial-insights",
+    "team_key": "commercial-insights",
+    "definition_scope": "INTRINSIC",
+    "definition_version": "1",
+    "status": "ACTIVE",
+    "accountability_class": "ROLE_ACCOUNTABILITY",
+    "is_executable": false,
+    "capability_authority": "NONE",
+    "vertical_applicability": [
+      "all"
+    ],
+    "recommended_business_maturity": {
+      "min": "SOLO",
+      "max": "ENTERPRISE"
+    },
+    "metadata": {
+      "source": "v0.5 intrinsic role responsibilities",
+      "source_text": "Analyse satisfaction, complaints, retention and customer behaviour.",
+      "source_role_key": "customer-insights-analyst",
+      "source_role_definition_id": "titan.insights.customer_insights_analyst",
+      "source_sequence": 1,
+      "ownership": "titan-ai-workforce",
+      "execution_semantics": "accountability-only; capabilities and authority are bound separately",
+      "scheduled_event_routines": "deferred-to-passes-20-21"
+    }
+  },
+  {
+    "responsibility_id": "titan.responsibility.customer-operations-coordinator.float-across-compatible-customer-service-work-to-relieve-overloaded-queues",
+    "key": "customer-operations-coordinator.r01",
+    "name": "Float across compatible customer-service work to relieve overloaded queues",
+    "description": "Float across compatible customer-service work to relieve overloaded queues.",
+    "category": "customer",
+    "division_definition_id": "titan.division.customer",
+    "division_key": "customer",
+    "team_definition_id": "titan.team.customer-service",
+    "team_key": "customer-service",
+    "definition_scope": "INTRINSIC",
+    "definition_version": "1",
+    "status": "ACTIVE",
+    "accountability_class": "ROLE_ACCOUNTABILITY",
+    "is_executable": false,
+    "capability_authority": "NONE",
+    "vertical_applicability": [
+      "all"
+    ],
+    "recommended_business_maturity": {
+      "min": "SMALL",
+      "max": "ENTERPRISE"
+    },
+    "metadata": {
+      "source": "v0.5 intrinsic role responsibilities",
+      "source_text": "Float across compatible customer-service work to relieve overloaded queues.",
+      "source_role_key": "customer-operations-coordinator",
+      "source_role_definition_id": "titan.customer.operations_coordinator",
+      "source_sequence": 1,
+      "ownership": "titan-ai-workforce",
+      "execution_semantics": "accountability-only; capabilities and authority are bound separately",
+      "scheduled_event_routines": "deferred-to-passes-20-21"
+    }
+  },
+  {
+    "responsibility_id": "titan.responsibility.customer-service-coordinator.answer-customer-questions-and-manage-routine-service-communication",
+    "key": "customer-service-coordinator.r01",
+    "name": "Answer customer questions and manage routine service communication",
+    "description": "Answer customer questions and manage routine service communication.",
+    "category": "customer",
+    "division_definition_id": "titan.division.customer",
+    "division_key": "customer",
+    "team_definition_id": "titan.team.customer-service",
+    "team_key": "customer-service",
+    "definition_scope": "INTRINSIC",
+    "definition_version": "1",
+    "status": "ACTIVE",
+    "accountability_class": "ROLE_ACCOUNTABILITY",
+    "is_executable": false,
+    "capability_authority": "NONE",
+    "vertical_applicability": [
+      "all"
+    ],
+    "recommended_business_maturity": {
+      "min": "SOLO",
+      "max": "ENTERPRISE"
+    },
+    "metadata": {
+      "source": "v0.5 intrinsic role responsibilities",
+      "source_text": "Answer customer questions and manage routine service communication.",
+      "source_role_key": "customer-service-coordinator",
+      "source_role_definition_id": "titan.customer.customer_service_coordinator",
+      "source_sequence": 1,
+      "ownership": "titan-ai-workforce",
+      "execution_semantics": "accountability-only; capabilities and authority are bound separately",
+      "scheduled_event_routines": "deferred-to-passes-20-21"
+    }
+  },
+  {
+    "responsibility_id": "titan.responsibility.customer-service-manager.run-the-customer-service-division-and-supervise-customer-facing-staff",
+    "key": "customer-service-manager.r01",
+    "name": "Run the customer-service division and supervise customer-facing staff",
+    "description": "Run the customer-service division and supervise customer-facing staff.",
+    "category": "customer",
+    "division_definition_id": "titan.division.customer",
+    "division_key": "customer",
+    "team_definition_id": "titan.team.customer-service",
+    "team_key": "customer-service",
+    "definition_scope": "INTRINSIC",
+    "definition_version": "1",
+    "status": "ACTIVE",
+    "accountability_class": "ROLE_ACCOUNTABILITY",
+    "is_executable": false,
+    "capability_authority": "NONE",
+    "vertical_applicability": [
+      "all"
+    ],
+    "recommended_business_maturity": {
+      "min": "GROWING",
+      "max": "ENTERPRISE"
+    },
+    "metadata": {
+      "source": "v0.5 intrinsic role responsibilities",
+      "source_text": "Run the customer-service division and supervise customer-facing staff.",
+      "source_role_key": "customer-service-manager",
+      "source_role_definition_id": "titan.manager.customer_service",
+      "source_sequence": 1,
+      "ownership": "titan-ai-workforce",
+      "execution_semantics": "accountability-only; capabilities and authority are bound separately",
+      "scheduled_event_routines": "deferred-to-passes-20-21"
+    }
+  },
+  {
+    "responsibility_id": "titan.responsibility.data-governance-coordinator.monitor-data-quality-deduplication-retention-and-privacy-obligations",
+    "key": "data-governance-coordinator.r01",
+    "name": "Monitor data quality, deduplication, retention and privacy obligations",
+    "description": "Monitor data quality, deduplication, retention and privacy obligations.",
+    "category": "records",
+    "division_definition_id": "titan.division.records",
+    "division_key": "records",
+    "team_definition_id": "titan.team.data-governance",
+    "team_key": "data-governance",
+    "definition_scope": "INTRINSIC",
+    "definition_version": "1",
+    "status": "ACTIVE",
+    "accountability_class": "ROLE_ACCOUNTABILITY",
+    "is_executable": false,
+    "capability_authority": "NONE",
+    "vertical_applicability": [
+      "all"
+    ],
+    "recommended_business_maturity": {
+      "min": "GROWING",
+      "max": "ENTERPRISE"
+    },
+    "metadata": {
+      "source": "v0.5 intrinsic role responsibilities",
+      "source_text": "Monitor data quality, deduplication, retention and privacy obligations.",
+      "source_role_key": "data-governance-coordinator",
+      "source_role_definition_id": "titan.records.data_governance",
+      "source_sequence": 1,
+      "ownership": "titan-ai-workforce",
+      "execution_semantics": "accountability-only; capabilities and authority are bound separately",
+      "scheduled_event_routines": "deferred-to-passes-20-21"
+    }
+  },
+  {
+    "responsibility_id": "titan.responsibility.deputy-customer-service-manager.provide-manager-continuity-handle-escalations-and-accept-delegated-review-authority-when-the-manager-is-unavailable",
+    "key": "deputy-customer-service-manager.r01",
+    "name": "Provide manager continuity, handle escalations and accept delegated review authority when the manager is unavailable",
+    "description": "Provide manager continuity, handle escalations and accept delegated review authority when the manager is unavailable.",
+    "category": "customer",
+    "division_definition_id": "titan.division.customer",
+    "division_key": "customer",
+    "team_definition_id": "titan.team.customer-service",
+    "team_key": "customer-service",
+    "definition_scope": "INTRINSIC",
+    "definition_version": "1",
+    "status": "ACTIVE",
+    "accountability_class": "ROLE_ACCOUNTABILITY",
+    "is_executable": false,
+    "capability_authority": "NONE",
+    "vertical_applicability": [
+      "all"
+    ],
+    "recommended_business_maturity": {
+      "min": "GROWING",
+      "max": "ENTERPRISE"
+    },
+    "metadata": {
+      "source": "v0.5 intrinsic role responsibilities",
+      "source_text": "Provide manager continuity, handle escalations and accept delegated review authority when the manager is unavailable.",
+      "source_role_key": "deputy-customer-service-manager",
+      "source_role_definition_id": "titan.customer.deputy_manager",
+      "source_sequence": 1,
+      "ownership": "titan-ai-workforce",
+      "execution_semantics": "accountability-only; capabilities and authority are bound separately",
+      "scheduled_event_routines": "deferred-to-passes-20-21"
+    }
+  },
+  {
+    "responsibility_id": "titan.responsibility.deputy-service-manager.provide-service-management-continuity-and-manage-operational-queues-during-manager-load-or-unavailability",
+    "key": "deputy-service-manager.r01",
+    "name": "Provide service-management continuity and manage operational queues during manager load or unavailability",
+    "description": "Provide service-management continuity and manage operational queues during manager load or unavailability.",
+    "category": "work",
+    "division_definition_id": "titan.division.work",
+    "division_key": "work",
+    "team_definition_id": "titan.team.service-management",
+    "team_key": "service-management",
+    "definition_scope": "INTRINSIC",
+    "definition_version": "1",
+    "status": "ACTIVE",
+    "accountability_class": "ROLE_ACCOUNTABILITY",
+    "is_executable": false,
+    "capability_authority": "NONE",
+    "vertical_applicability": [
+      "all"
+    ],
+    "recommended_business_maturity": {
+      "min": "GROWING",
+      "max": "ENTERPRISE"
+    },
+    "metadata": {
+      "source": "v0.5 intrinsic role responsibilities",
+      "source_text": "Provide service-management continuity and manage operational queues during manager load or unavailability.",
+      "source_role_key": "deputy-service-manager",
+      "source_role_definition_id": "titan.work.deputy_manager",
+      "source_sequence": 1,
+      "ownership": "titan-ai-workforce",
+      "execution_semantics": "accountability-only; capabilities and authority are bound separately",
+      "scheduled_event_routines": "deferred-to-passes-20-21"
+    }
+  },
+  {
+    "responsibility_id": "titan.responsibility.dispatcher.coordinate-day-of-work-assignment-routing-delays-and-exceptions",
+    "key": "dispatcher.r01",
+    "name": "Coordinate day-of-work assignment, routing, delays and exceptions",
+    "description": "Coordinate day-of-work assignment, routing, delays and exceptions.",
+    "category": "work",
+    "division_definition_id": "titan.division.work",
+    "division_key": "work",
+    "team_definition_id": "titan.team.dispatch",
+    "team_key": "dispatch",
+    "definition_scope": "INTRINSIC",
+    "definition_version": "1",
+    "status": "ACTIVE",
+    "accountability_class": "ROLE_ACCOUNTABILITY",
+    "is_executable": false,
+    "capability_authority": "NONE",
+    "vertical_applicability": [
+      "all"
+    ],
+    "recommended_business_maturity": {
+      "min": "SOLO",
+      "max": "ENTERPRISE"
+    },
+    "metadata": {
+      "source": "v0.5 intrinsic role responsibilities",
+      "source_text": "Coordinate day-of-work assignment, routing, delays and exceptions.",
+      "source_role_key": "dispatcher",
+      "source_role_definition_id": "titan.work.dispatcher",
+      "source_sequence": 1,
+      "ownership": "titan-ai-workforce",
+      "execution_semantics": "accountability-only; capabilities and authority are bound separately",
+      "scheduled_event_routines": "deferred-to-passes-20-21"
+    }
+  },
+  {
+    "responsibility_id": "titan.responsibility.document-controller.maintain-controlled-job-files-contracts-warranties-and-compliance-documentation",
+    "key": "document-controller.r01",
+    "name": "Maintain controlled job files, contracts, warranties and compliance documentation",
+    "description": "Maintain controlled job files, contracts, warranties and compliance documentation.",
+    "category": "records",
+    "division_definition_id": "titan.division.records",
+    "division_key": "records",
+    "team_definition_id": "titan.team.records",
+    "team_key": "records",
+    "definition_scope": "INTRINSIC",
+    "definition_version": "1",
+    "status": "ACTIVE",
+    "accountability_class": "ROLE_ACCOUNTABILITY",
+    "is_executable": false,
+    "capability_authority": "NONE",
+    "vertical_applicability": [
+      "all"
+    ],
+    "recommended_business_maturity": {
+      "min": "SMALL",
+      "max": "ENTERPRISE"
+    },
+    "metadata": {
+      "source": "v0.5 intrinsic role responsibilities",
+      "source_text": "Maintain controlled job files, contracts, warranties and compliance documentation.",
+      "source_role_key": "document-controller",
+      "source_role_definition_id": "titan.records.document_controller",
+      "source_sequence": 1,
+      "ownership": "titan-ai-workforce",
+      "execution_semantics": "accountability-only; capabilities and authority are bound separately",
+      "scheduled_event_routines": "deferred-to-passes-20-21"
+    }
+  },
+  {
+    "responsibility_id": "titan.responsibility.emergency-service-coordinator.triage-and-coordinate-urgent-service-requests",
+    "key": "emergency-service-coordinator.r01",
+    "name": "Triage and coordinate urgent service requests",
+    "description": "Triage and coordinate urgent service requests.",
+    "category": "work",
+    "division_definition_id": "titan.division.work",
+    "division_key": "work",
+    "team_definition_id": "titan.team.field-operations",
+    "team_key": "field-operations",
+    "definition_scope": "INTRINSIC",
+    "definition_version": "1",
+    "status": "ACTIVE",
+    "accountability_class": "ROLE_ACCOUNTABILITY",
+    "is_executable": false,
+    "capability_authority": "NONE",
+    "vertical_applicability": [
+      "all"
+    ],
+    "recommended_business_maturity": {
+      "min": "SOLO",
+      "max": "ENTERPRISE"
+    },
+    "metadata": {
+      "source": "v0.5 intrinsic role responsibilities",
+      "source_text": "Triage and coordinate urgent service requests.",
+      "source_role_key": "emergency-service-coordinator",
+      "source_role_definition_id": "titan.work.emergency_service_coordinator",
+      "source_sequence": 1,
+      "ownership": "titan-ai-workforce",
+      "execution_semantics": "accountability-only; capabilities and authority are bound separately",
+      "scheduled_event_routines": "deferred-to-passes-20-21"
+    }
+  },
+  {
+    "responsibility_id": "titan.responsibility.equipment-coordinator.track-tools-equipment-condition-assignment-inspection-and-servicing",
+    "key": "equipment-coordinator.r01",
+    "name": "Track tools, equipment condition, assignment, inspection and servicing",
+    "description": "Track tools, equipment condition, assignment, inspection and servicing.",
+    "category": "assets",
+    "division_definition_id": "titan.division.assets",
+    "division_key": "assets",
+    "team_definition_id": "titan.team.equipment",
+    "team_key": "equipment",
+    "definition_scope": "INTRINSIC",
+    "definition_version": "1",
+    "status": "ACTIVE",
+    "accountability_class": "ROLE_ACCOUNTABILITY",
+    "is_executable": false,
+    "capability_authority": "NONE",
+    "vertical_applicability": [
+      "all"
+    ],
+    "recommended_business_maturity": {
+      "min": "SOLO",
+      "max": "ENTERPRISE"
+    },
+    "metadata": {
+      "source": "v0.5 intrinsic role responsibilities",
+      "source_text": "Track tools, equipment condition, assignment, inspection and servicing.",
+      "source_role_key": "equipment-coordinator",
+      "source_role_definition_id": "titan.assets.equipment_coordinator",
+      "source_sequence": 1,
+      "ownership": "titan-ai-workforce",
+      "execution_semantics": "accountability-only; capabilities and authority are bound separately",
+      "scheduled_event_routines": "deferred-to-passes-20-21"
+    }
+  },
+  {
+    "responsibility_id": "titan.responsibility.estimator.prepare-estimates-using-scope-labour-materials-photos-measurements-and-historical-work",
+    "key": "estimator.r01",
+    "name": "Prepare estimates using scope, labour, materials, photos, measurements and historical work",
+    "description": "Prepare estimates using scope, labour, materials, photos, measurements and historical work.",
+    "category": "sales",
+    "division_definition_id": "titan.division.sales",
+    "division_key": "sales",
+    "team_definition_id": "titan.team.estimating-quotes",
+    "team_key": "estimating-quotes",
+    "definition_scope": "INTRINSIC",
+    "definition_version": "1",
+    "status": "ACTIVE",
+    "accountability_class": "ROLE_ACCOUNTABILITY",
+    "is_executable": false,
+    "capability_authority": "NONE",
+    "vertical_applicability": [
+      "all"
+    ],
+    "recommended_business_maturity": {
+      "min": "SOLO",
+      "max": "ENTERPRISE"
+    },
+    "metadata": {
+      "source": "v0.5 intrinsic role responsibilities",
+      "source_text": "Prepare estimates using scope, labour, materials, photos, measurements and historical work.",
+      "source_role_key": "estimator",
+      "source_role_definition_id": "titan.sales.estimator",
+      "source_sequence": 1,
+      "ownership": "titan-ai-workforce",
+      "execution_semantics": "accountability-only; capabilities and authority are bound separately",
+      "scheduled_event_routines": "deferred-to-passes-20-21"
+    }
+  },
+  {
+    "responsibility_id": "titan.responsibility.executive-assistant.prepare-information-scheduling-and-administrative-support-for-managers-without-inheriting-their-authority",
+    "key": "executive-assistant.r01",
+    "name": "Prepare information, scheduling and administrative support for managers without inheriting their authority",
+    "description": "Prepare information, scheduling and administrative support for managers without inheriting their authority.",
+    "category": "operations",
+    "division_definition_id": "titan.division.operations",
+    "division_key": "operations",
+    "team_definition_id": "titan.team.office",
+    "team_key": "office",
+    "definition_scope": "INTRINSIC",
+    "definition_version": "1",
+    "status": "ACTIVE",
+    "accountability_class": "ROLE_ACCOUNTABILITY",
+    "is_executable": false,
+    "capability_authority": "NONE",
+    "vertical_applicability": [
+      "all"
+    ],
+    "recommended_business_maturity": {
+      "min": "SMALL",
+      "max": "ENTERPRISE"
+    },
+    "metadata": {
+      "source": "v0.5 intrinsic role responsibilities",
+      "source_text": "Prepare information, scheduling and administrative support for managers without inheriting their authority.",
+      "source_role_key": "executive-assistant",
+      "source_role_definition_id": "titan.operations.executive_assistant",
+      "source_sequence": 1,
+      "ownership": "titan-ai-workforce",
+      "execution_semantics": "accountability-only; capabilities and authority are bound separately",
+      "scheduled_event_routines": "deferred-to-passes-20-21"
+    }
+  },
+  {
+    "responsibility_id": "titan.responsibility.facilities-premises-coordinator.manage-the-physical-building-and-premises-including-hvac-pools-gyms-common-areas-and-utilities",
+    "key": "facilities-premises-coordinator.r01",
+    "name": "Manage the physical building and premises including HVAC, pools, gyms, common areas and utilities",
+    "description": "Manage the physical building and premises including HVAC, pools, gyms, common areas and utilities.",
+    "category": "hospitality-realestate",
+    "division_definition_id": "titan.division.hospitality-realestate",
+    "division_key": "hospitality-realestate",
+    "team_definition_id": "titan.team.property-operations",
+    "team_key": "property-operations",
+    "definition_scope": "INTRINSIC",
+    "definition_version": "1",
+    "status": "ACTIVE",
+    "accountability_class": "ROLE_ACCOUNTABILITY",
+    "is_executable": false,
+    "capability_authority": "NONE",
+    "vertical_applicability": [
+      "real-estate",
+      "property-management",
+      "facilities",
+      "hospitality"
+    ],
+    "recommended_business_maturity": {
+      "min": "SMALL",
+      "max": "ENTERPRISE"
+    },
+    "metadata": {
+      "source": "v0.5 intrinsic role responsibilities",
+      "source_text": "Manage the physical building and premises including HVAC, pools, gyms, common areas and utilities.",
+      "source_role_key": "facilities-premises-coordinator",
+      "source_role_definition_id": "titan.realestate.facilities",
+      "source_sequence": 1,
+      "ownership": "titan-ai-workforce",
+      "execution_semantics": "accountability-only; capabilities and authority are bound separately",
+      "scheduled_event_routines": "deferred-to-passes-20-21"
+    }
+  },
+  {
+    "responsibility_id": "titan.responsibility.field-coordinator.bridge-office-and-field-teams-during-active-work",
+    "key": "field-coordinator.r01",
+    "name": "Bridge office and field teams during active work",
+    "description": "Bridge office and field teams during active work.",
+    "category": "work",
+    "division_definition_id": "titan.division.work",
+    "division_key": "work",
+    "team_definition_id": "titan.team.field-operations",
+    "team_key": "field-operations",
+    "definition_scope": "INTRINSIC",
+    "definition_version": "1",
+    "status": "ACTIVE",
+    "accountability_class": "ROLE_ACCOUNTABILITY",
+    "is_executable": false,
+    "capability_authority": "NONE",
+    "vertical_applicability": [
+      "all"
+    ],
+    "recommended_business_maturity": {
+      "min": "SOLO",
+      "max": "ENTERPRISE"
+    },
+    "metadata": {
+      "source": "v0.5 intrinsic role responsibilities",
+      "source_text": "Bridge office and field teams during active work.",
+      "source_role_key": "field-coordinator",
+      "source_role_definition_id": "titan.work.field_coordinator",
+      "source_sequence": 1,
+      "ownership": "titan-ai-workforce",
+      "execution_semantics": "accountability-only; capabilities and authority are bound separately",
+      "scheduled_event_routines": "deferred-to-passes-20-21"
+    }
+  },
+  {
+    "responsibility_id": "titan.responsibility.finance-manager.run-billing-receivables-payables-bookkeeping-and-financial-administration",
+    "key": "finance-manager.r01",
+    "name": "Run billing, receivables, payables, bookkeeping and financial administration",
+    "description": "Run billing, receivables, payables, bookkeeping and financial administration.",
+    "category": "money",
+    "division_definition_id": "titan.division.money",
+    "division_key": "money",
+    "team_definition_id": "titan.team.finance-control",
+    "team_key": "finance-control",
+    "definition_scope": "INTRINSIC",
+    "definition_version": "1",
+    "status": "ACTIVE",
+    "accountability_class": "ROLE_ACCOUNTABILITY",
+    "is_executable": false,
+    "capability_authority": "NONE",
+    "vertical_applicability": [
+      "all"
+    ],
+    "recommended_business_maturity": {
+      "min": "GROWING",
+      "max": "ENTERPRISE"
+    },
+    "metadata": {
+      "source": "v0.5 intrinsic role responsibilities",
+      "source_text": "Run billing, receivables, payables, bookkeeping and financial administration.",
+      "source_role_key": "finance-manager",
+      "source_role_definition_id": "titan.manager.finance",
+      "source_sequence": 1,
+      "ownership": "titan-ai-workforce",
+      "execution_semantics": "accountability-only; capabilities and authority are bound separately",
+      "scheduled_event_routines": "deferred-to-passes-20-21"
+    }
+  },
+  {
+    "responsibility_id": "titan.responsibility.fleet-coordinator.coordinate-vehicles-servicing-registration-assignment-and-defects",
+    "key": "fleet-coordinator.r01",
+    "name": "Coordinate vehicles, servicing, registration, assignment and defects",
+    "description": "Coordinate vehicles, servicing, registration, assignment and defects.",
+    "category": "assets",
+    "division_definition_id": "titan.division.assets",
+    "division_key": "assets",
+    "team_definition_id": "titan.team.fleet",
+    "team_key": "fleet",
+    "definition_scope": "INTRINSIC",
+    "definition_version": "1",
+    "status": "ACTIVE",
+    "accountability_class": "ROLE_ACCOUNTABILITY",
+    "is_executable": false,
+    "capability_authority": "NONE",
+    "vertical_applicability": [
+      "all"
+    ],
+    "recommended_business_maturity": {
+      "min": "SOLO",
+      "max": "ENTERPRISE"
+    },
+    "metadata": {
+      "source": "v0.5 intrinsic role responsibilities",
+      "source_text": "Coordinate vehicles, servicing, registration, assignment and defects.",
+      "source_role_key": "fleet-coordinator",
+      "source_role_definition_id": "titan.assets.fleet_coordinator",
+      "source_sequence": 1,
+      "ownership": "titan-ai-workforce",
+      "execution_semantics": "accountability-only; capabilities and authority are bound separately",
+      "scheduled_event_routines": "deferred-to-passes-20-21"
+    }
+  },
+  {
+    "responsibility_id": "titan.responsibility.fleet-turnaround-coordinator.coordinate-cleaning-refuelling-recharging-and-safety-readiness-between-hires",
+    "key": "fleet-turnaround-coordinator.r01",
+    "name": "Coordinate cleaning, refuelling/recharging and safety readiness between hires",
+    "description": "Coordinate cleaning, refuelling/recharging and safety readiness between hires.",
+    "category": "retail-rental",
+    "division_definition_id": "titan.division.retail-rental",
+    "division_key": "retail-rental",
+    "team_definition_id": "titan.team.rental-operations",
+    "team_key": "rental-operations",
+    "definition_scope": "INTRINSIC",
+    "definition_version": "1",
+    "status": "ACTIVE",
+    "accountability_class": "ROLE_ACCOUNTABILITY",
+    "is_executable": false,
+    "capability_authority": "NONE",
+    "vertical_applicability": [
+      "rental",
+      "vehicle-rental",
+      "tool-hire"
+    ],
+    "recommended_business_maturity": {
+      "min": "SMALL",
+      "max": "ENTERPRISE"
+    },
+    "metadata": {
+      "source": "v0.5 intrinsic role responsibilities",
+      "source_text": "Coordinate cleaning, refuelling/recharging and safety readiness between hires.",
+      "source_role_key": "fleet-turnaround-coordinator",
+      "source_role_definition_id": "titan.rental.turnaround",
+      "source_sequence": 1,
+      "ownership": "titan-ai-workforce",
+      "execution_semantics": "accountability-only; capabilities and authority are bound separately",
+      "scheduled_event_routines": "deferred-to-passes-20-21"
+    }
+  },
+  {
+    "responsibility_id": "titan.responsibility.guest-experience-coordinator.own-pre-arrival-through-post-departure-guest-communication-and-special-requests",
+    "key": "guest-experience-coordinator.r01",
+    "name": "Own pre-arrival through post-departure guest communication and special requests",
+    "description": "Own pre-arrival through post-departure guest communication and special requests.",
+    "category": "hospitality-realestate",
+    "division_definition_id": "titan.division.hospitality-realestate",
+    "division_key": "hospitality-realestate",
+    "team_definition_id": "titan.team.guest-services",
+    "team_key": "guest-services",
+    "definition_scope": "INTRINSIC",
+    "definition_version": "1",
+    "status": "ACTIVE",
+    "accountability_class": "ROLE_ACCOUNTABILITY",
+    "is_executable": false,
+    "capability_authority": "NONE",
+    "vertical_applicability": [
+      "hospitality",
+      "hotel",
+      "bnb"
+    ],
+    "recommended_business_maturity": {
+      "min": "SOLO",
+      "max": "ENTERPRISE"
+    },
+    "metadata": {
+      "source": "v0.5 intrinsic role responsibilities",
+      "source_text": "Own pre-arrival through post-departure guest communication and special requests.",
+      "source_role_key": "guest-experience-coordinator",
+      "source_role_definition_id": "titan.hospitality.guest_experience",
+      "source_sequence": 1,
+      "ownership": "titan-ai-workforce",
+      "execution_semantics": "accountability-only; capabilities and authority are bound separately",
+      "scheduled_event_routines": "deferred-to-passes-20-21"
+    }
+  },
+  {
+    "responsibility_id": "titan.responsibility.handover-coordinator.coordinate-final-inspections-documentation-training-and-operational-handover-for-major-projects",
+    "key": "handover-coordinator.r01",
+    "name": "Coordinate final inspections, documentation, training and operational handover for major projects",
+    "description": "Coordinate final inspections, documentation, training and operational handover for major projects.",
+    "category": "work",
+    "division_definition_id": "titan.division.work",
+    "division_key": "work",
+    "team_definition_id": "titan.team.maintenance-projects",
+    "team_key": "maintenance-projects",
+    "definition_scope": "INTRINSIC",
+    "definition_version": "1",
+    "status": "ACTIVE",
+    "accountability_class": "ROLE_ACCOUNTABILITY",
+    "is_executable": false,
+    "capability_authority": "NONE",
+    "vertical_applicability": [
+      "all"
+    ],
+    "recommended_business_maturity": {
+      "min": "GROWING",
+      "max": "ENTERPRISE"
+    },
+    "metadata": {
+      "source": "v0.5 intrinsic role responsibilities",
+      "source_text": "Coordinate final inspections, documentation, training and operational handover for major projects.",
+      "source_role_key": "handover-coordinator",
+      "source_role_definition_id": "titan.work.handover_coordinator",
+      "source_sequence": 1,
+      "ownership": "titan-ai-workforce",
+      "execution_semantics": "accountability-only; capabilities and authority are bound separately",
+      "scheduled_event_routines": "deferred-to-passes-20-21"
+    }
+  },
+  {
+    "responsibility_id": "titan.responsibility.health-safety-coordinator.coordinate-hazard-incident-and-safety-follow-up-workflows",
+    "key": "health-safety-coordinator.r01",
+    "name": "Coordinate hazard, incident and safety follow-up workflows",
+    "description": "Coordinate hazard, incident and safety follow-up workflows.",
+    "category": "people",
+    "division_definition_id": "titan.division.people",
+    "division_key": "people",
+    "team_definition_id": "titan.team.safety",
+    "team_key": "safety",
+    "definition_scope": "INTRINSIC",
+    "definition_version": "1",
+    "status": "ACTIVE",
+    "accountability_class": "ROLE_ACCOUNTABILITY",
+    "is_executable": false,
+    "capability_authority": "NONE",
+    "vertical_applicability": [
+      "all"
+    ],
+    "recommended_business_maturity": {
+      "min": "SOLO",
+      "max": "ENTERPRISE"
+    },
+    "metadata": {
+      "source": "v0.5 intrinsic role responsibilities",
+      "source_text": "Coordinate hazard, incident and safety follow-up workflows.",
+      "source_role_key": "health-safety-coordinator",
+      "source_role_definition_id": "titan.people.health_safety_coordinator",
+      "source_sequence": 1,
+      "ownership": "titan-ai-workforce",
+      "execution_semantics": "accountability-only; capabilities and authority are bound separately",
+      "scheduled_event_routines": "deferred-to-passes-20-21"
+    }
+  },
+  {
+    "responsibility_id": "titan.responsibility.hire-availability-resource-planner.optimise-hire-fleet-utilisation-substitutions-maintenance-blocks-and-minimum-hire-policies",
+    "key": "hire-availability-resource-planner.r01",
+    "name": "Optimise hire fleet utilisation, substitutions, maintenance blocks and minimum hire policies",
+    "description": "Optimise hire fleet utilisation, substitutions, maintenance blocks and minimum hire policies.",
+    "category": "retail-rental",
+    "division_definition_id": "titan.division.retail-rental",
+    "division_key": "retail-rental",
+    "team_definition_id": "titan.team.rental-operations",
+    "team_key": "rental-operations",
+    "definition_scope": "INTRINSIC",
+    "definition_version": "1",
+    "status": "ACTIVE",
+    "accountability_class": "ROLE_ACCOUNTABILITY",
+    "is_executable": false,
+    "capability_authority": "NONE",
+    "vertical_applicability": [
+      "rental",
+      "hire"
+    ],
+    "recommended_business_maturity": {
+      "min": "SMALL",
+      "max": "ENTERPRISE"
+    },
+    "metadata": {
+      "source": "v0.5 intrinsic role responsibilities",
+      "source_text": "Optimise hire fleet utilisation, substitutions, maintenance blocks and minimum hire policies.",
+      "source_role_key": "hire-availability-resource-planner",
+      "source_role_definition_id": "titan.rental.availability_planner",
+      "source_sequence": 1,
+      "ownership": "titan-ai-workforce",
+      "execution_semantics": "accountability-only; capabilities and authority are bound separately",
+      "scheduled_event_routines": "deferred-to-passes-20-21"
+    }
+  },
+  {
+    "responsibility_id": "titan.responsibility.hospitality-realestate-manager.own-the-entire-guest-tenant-lifecycle-and-property-operations-across-short-term-hospitality-and-long-term-real-estate",
+    "key": "hospitality-realestate-manager.r01",
+    "name": "Own the entire guest/tenant lifecycle and property operations across short-term hospitality and long-term real estate",
+    "description": "Own the entire guest/tenant lifecycle and property operations across short-term hospitality and long-term real estate.",
+    "category": "hospitality-realestate",
+    "division_definition_id": "titan.division.hospitality-realestate",
+    "division_key": "hospitality-realestate",
+    "team_definition_id": "titan.team.guest-services",
+    "team_key": "guest-services",
+    "definition_scope": "INTRINSIC",
+    "definition_version": "1",
+    "status": "ACTIVE",
+    "accountability_class": "ROLE_ACCOUNTABILITY",
+    "is_executable": false,
+    "capability_authority": "NONE",
+    "vertical_applicability": [
+      "hospitality",
+      "real-estate",
+      "hotel",
+      "bnb",
+      "property-management"
+    ],
+    "recommended_business_maturity": {
+      "min": "GROWING",
+      "max": "ENTERPRISE"
+    },
+    "metadata": {
+      "source": "v0.5 intrinsic role responsibilities",
+      "source_text": "Own the entire guest/tenant lifecycle and property operations across short-term hospitality and long-term real estate.",
+      "source_role_key": "hospitality-realestate-manager",
+      "source_role_definition_id": "titan.manager.hospitality_realestate",
+      "source_sequence": 1,
+      "ownership": "titan-ai-workforce",
+      "execution_semantics": "accountability-only; capabilities and authority are bound separately",
+      "scheduled_event_routines": "deferred-to-passes-20-21"
+    }
+  },
+  {
+    "responsibility_id": "titan.responsibility.housekeeping-turnover-planner.run-tight-turnover-windows-and-cleaning-laundry-logistics-between-check-out-and-check-in",
+    "key": "housekeeping-turnover-planner.r01",
+    "name": "Run tight turnover windows and cleaning/laundry logistics between check-out and check-in",
+    "description": "Run tight turnover windows and cleaning/laundry logistics between check-out and check-in.",
+    "category": "hospitality-realestate",
+    "division_definition_id": "titan.division.hospitality-realestate",
+    "division_key": "hospitality-realestate",
+    "team_definition_id": "titan.team.property-operations",
+    "team_key": "property-operations",
+    "definition_scope": "INTRINSIC",
+    "definition_version": "1",
+    "status": "ACTIVE",
+    "accountability_class": "ROLE_ACCOUNTABILITY",
+    "is_executable": false,
+    "capability_authority": "NONE",
+    "vertical_applicability": [
+      "hospitality",
+      "hotel",
+      "bnb"
+    ],
+    "recommended_business_maturity": {
+      "min": "SOLO",
+      "max": "ENTERPRISE"
+    },
+    "metadata": {
+      "source": "v0.5 intrinsic role responsibilities",
+      "source_text": "Run tight turnover windows and cleaning/laundry logistics between check-out and check-in.",
+      "source_role_key": "housekeeping-turnover-planner",
+      "source_role_definition_id": "titan.hospitality.housekeeping_planner",
+      "source_sequence": 1,
+      "ownership": "titan-ai-workforce",
+      "execution_semantics": "accountability-only; capabilities and authority are bound separately",
+      "scheduled_event_routines": "deferred-to-passes-20-21"
+    }
+  },
+  {
+    "responsibility_id": "titan.responsibility.incident-coordinator.coordinate-containment-remediation-verification-and-follow-up-for-workforce-incidents",
+    "key": "incident-coordinator.r01",
+    "name": "Coordinate containment, remediation, verification and follow-up for Workforce incidents",
+    "description": "Coordinate containment, remediation, verification and follow-up for Workforce incidents.",
+    "category": "governance",
+    "division_definition_id": "titan.division.governance",
+    "division_key": "governance",
+    "team_definition_id": "titan.team.incidents",
+    "team_key": "incidents",
+    "definition_scope": "INTRINSIC",
+    "definition_version": "1",
+    "status": "ACTIVE",
+    "accountability_class": "ROLE_ACCOUNTABILITY",
+    "is_executable": false,
+    "capability_authority": "NONE",
+    "vertical_applicability": [
+      "all"
+    ],
+    "recommended_business_maturity": {
+      "min": "SOLO",
+      "max": "ENTERPRISE"
+    },
+    "metadata": {
+      "source": "v0.5 intrinsic role responsibilities",
+      "source_text": "Coordinate containment, remediation, verification and follow-up for Workforce incidents.",
+      "source_role_key": "incident-coordinator",
+      "source_role_definition_id": "titan.governance.incident_coordinator",
+      "source_sequence": 1,
+      "ownership": "titan-ai-workforce",
+      "execution_semantics": "accountability-only; capabilities and authority are bound separately",
+      "scheduled_event_routines": "deferred-to-passes-20-21"
+    }
+  },
+  {
+    "responsibility_id": "titan.responsibility.integration-coordinator.monitor-integrations-and-failed-or-inconsistent-data-transfers",
+    "key": "integration-coordinator.r01",
+    "name": "Monitor integrations and failed or inconsistent data transfers",
+    "description": "Monitor integrations and failed or inconsistent data transfers.",
+    "category": "automation",
+    "division_definition_id": "titan.division.automation",
+    "division_key": "automation",
+    "team_definition_id": "titan.team.integrations",
+    "team_key": "integrations",
+    "definition_scope": "INTRINSIC",
+    "definition_version": "1",
+    "status": "ACTIVE",
+    "accountability_class": "ROLE_ACCOUNTABILITY",
+    "is_executable": false,
+    "capability_authority": "NONE",
+    "vertical_applicability": [
+      "all"
+    ],
+    "recommended_business_maturity": {
+      "min": "SOLO",
+      "max": "ENTERPRISE"
+    },
+    "metadata": {
+      "source": "v0.5 intrinsic role responsibilities",
+      "source_text": "Monitor integrations and failed or inconsistent data transfers.",
+      "source_role_key": "integration-coordinator",
+      "source_role_definition_id": "titan.automation.integration_coordinator",
+      "source_sequence": 1,
+      "ownership": "titan-ai-workforce",
+      "execution_semantics": "accountability-only; capabilities and authority are bound separately",
+      "scheduled_event_routines": "deferred-to-passes-20-21"
+    }
+  },
+  {
+    "responsibility_id": "titan.responsibility.inventory-coordinator.monitor-stock-consumables-van-stock-and-reorder-points",
+    "key": "inventory-coordinator.r01",
+    "name": "Monitor stock, consumables, van stock and reorder points",
+    "description": "Monitor stock, consumables, van stock and reorder points.",
+    "category": "assets",
+    "division_definition_id": "titan.division.assets",
+    "division_key": "assets",
+    "team_definition_id": "titan.team.inventory",
+    "team_key": "inventory",
+    "definition_scope": "INTRINSIC",
+    "definition_version": "1",
+    "status": "ACTIVE",
+    "accountability_class": "ROLE_ACCOUNTABILITY",
+    "is_executable": false,
+    "capability_authority": "NONE",
+    "vertical_applicability": [
+      "all"
+    ],
+    "recommended_business_maturity": {
+      "min": "SOLO",
+      "max": "ENTERPRISE"
+    },
+    "metadata": {
+      "source": "v0.5 intrinsic role responsibilities",
+      "source_text": "Monitor stock, consumables, van stock and reorder points.",
+      "source_role_key": "inventory-coordinator",
+      "source_role_definition_id": "titan.assets.inventory_coordinator",
+      "source_sequence": 1,
+      "ownership": "titan-ai-workforce",
+      "execution_semantics": "accountability-only; capabilities and authority are bound separately",
+      "scheduled_event_routines": "deferred-to-passes-20-21"
+    }
+  },
+  {
+    "responsibility_id": "titan.responsibility.job-completion-coordinator.verify-completion-evidence-notes-materials-and-required-documentation",
+    "key": "job-completion-coordinator.r01",
+    "name": "Verify completion evidence, notes, materials and required documentation",
+    "description": "Verify completion evidence, notes, materials and required documentation.",
+    "category": "work",
+    "division_definition_id": "titan.division.work",
+    "division_key": "work",
+    "team_definition_id": "titan.team.quality",
+    "team_key": "quality",
+    "definition_scope": "INTRINSIC",
+    "definition_version": "1",
+    "status": "ACTIVE",
+    "accountability_class": "ROLE_ACCOUNTABILITY",
+    "is_executable": false,
+    "capability_authority": "NONE",
+    "vertical_applicability": [
+      "all"
+    ],
+    "recommended_business_maturity": {
+      "min": "SOLO",
+      "max": "ENTERPRISE"
+    },
+    "metadata": {
+      "source": "v0.5 intrinsic role responsibilities",
+      "source_text": "Verify completion evidence, notes, materials and required documentation.",
+      "source_role_key": "job-completion-coordinator",
+      "source_role_definition_id": "titan.work.job_completion_coordinator",
+      "source_sequence": 1,
+      "ownership": "titan-ai-workforce",
+      "execution_semantics": "accountability-only; capabilities and authority are bound separately",
+      "scheduled_event_routines": "deferred-to-passes-20-21"
+    }
+  },
+  {
+    "responsibility_id": "titan.responsibility.job-coordinator.coordinate-jobs-from-acceptance-through-readiness-and-completion",
+    "key": "job-coordinator.r01",
+    "name": "Coordinate jobs from acceptance through readiness and completion",
+    "description": "Coordinate jobs from acceptance through readiness and completion.",
+    "category": "work",
+    "division_definition_id": "titan.division.work",
+    "division_key": "work",
+    "team_definition_id": "titan.team.job-planning",
+    "team_key": "job-planning",
+    "definition_scope": "INTRINSIC",
+    "definition_version": "1",
+    "status": "ACTIVE",
+    "accountability_class": "ROLE_ACCOUNTABILITY",
+    "is_executable": false,
+    "capability_authority": "NONE",
+    "vertical_applicability": [
+      "all"
+    ],
+    "recommended_business_maturity": {
+      "min": "SOLO",
+      "max": "ENTERPRISE"
+    },
+    "metadata": {
+      "source": "v0.5 intrinsic role responsibilities",
+      "source_text": "Coordinate jobs from acceptance through readiness and completion.",
+      "source_role_key": "job-coordinator",
+      "source_role_definition_id": "titan.work.job_coordinator",
+      "source_sequence": 1,
+      "ownership": "titan-ai-workforce",
+      "execution_semantics": "accountability-only; capabilities and authority are bound separately",
+      "scheduled_event_routines": "deferred-to-passes-20-21"
+    }
+  },
+  {
+    "responsibility_id": "titan.responsibility.leasing-tenant-relations-coordinator.manage-applications-rent-reminders-maintenance-requests-and-lease-renewal-workflows",
+    "key": "leasing-tenant-relations-coordinator.r01",
+    "name": "Manage applications, rent reminders, maintenance requests and lease renewal workflows",
+    "description": "Manage applications, rent reminders, maintenance requests and lease renewal workflows.",
+    "category": "hospitality-realestate",
+    "division_definition_id": "titan.division.hospitality-realestate",
+    "division_key": "hospitality-realestate",
+    "team_definition_id": "titan.team.leasing-viewings",
+    "team_key": "leasing-viewings",
+    "definition_scope": "INTRINSIC",
+    "definition_version": "1",
+    "status": "ACTIVE",
+    "accountability_class": "ROLE_ACCOUNTABILITY",
+    "is_executable": false,
+    "capability_authority": "NONE",
+    "vertical_applicability": [
+      "real-estate",
+      "property-management"
+    ],
+    "recommended_business_maturity": {
+      "min": "GROWING",
+      "max": "ENTERPRISE"
+    },
+    "metadata": {
+      "source": "v0.5 intrinsic role responsibilities",
+      "source_text": "Manage applications, rent reminders, maintenance requests and lease renewal workflows.",
+      "source_role_key": "leasing-tenant-relations-coordinator",
+      "source_role_definition_id": "titan.realestate.leasing",
+      "source_sequence": 1,
+      "ownership": "titan-ai-workforce",
+      "execution_semantics": "accountability-only; capabilities and authority are bound separately",
+      "scheduled_event_routines": "deferred-to-passes-20-21"
+    }
+  },
+  {
+    "responsibility_id": "titan.responsibility.licensing-accreditation-coordinator.track-licence-scope-endorsements-accreditation-and-role-to-work-eligibility",
+    "key": "licensing-accreditation-coordinator.r01",
+    "name": "Track licence scope, endorsements, accreditation and role-to-work eligibility",
+    "description": "Track licence scope, endorsements, accreditation and role-to-work eligibility.",
+    "category": "people",
+    "division_definition_id": "titan.division.people",
+    "division_key": "people",
+    "team_definition_id": "titan.team.compliance",
+    "team_key": "compliance",
+    "definition_scope": "INTRINSIC",
+    "definition_version": "1",
+    "status": "ACTIVE",
+    "accountability_class": "ROLE_ACCOUNTABILITY",
+    "is_executable": false,
+    "capability_authority": "NONE",
+    "vertical_applicability": [
+      "all"
+    ],
+    "recommended_business_maturity": {
+      "min": "GROWING",
+      "max": "ENTERPRISE"
+    },
+    "metadata": {
+      "source": "v0.5 intrinsic role responsibilities",
+      "source_text": "Track licence scope, endorsements, accreditation and role-to-work eligibility.",
+      "source_role_key": "licensing-accreditation-coordinator",
+      "source_role_definition_id": "titan.people.licensing_accreditation",
+      "source_sequence": 1,
+      "ownership": "titan-ai-workforce",
+      "execution_semantics": "accountability-only; capabilities and authority are bound separately",
+      "scheduled_event_routines": "deferred-to-passes-20-21"
+    }
+  },
+  {
+    "responsibility_id": "titan.responsibility.maintenance-coordinator.manage-planned-and-preventative-maintenance-workflows",
+    "key": "maintenance-coordinator.r01",
+    "name": "Manage planned and preventative maintenance workflows",
+    "description": "Manage planned and preventative maintenance workflows.",
+    "category": "work",
+    "division_definition_id": "titan.division.work",
+    "division_key": "work",
+    "team_definition_id": "titan.team.maintenance-projects",
+    "team_key": "maintenance-projects",
+    "definition_scope": "INTRINSIC",
+    "definition_version": "1",
+    "status": "ACTIVE",
+    "accountability_class": "ROLE_ACCOUNTABILITY",
+    "is_executable": false,
+    "capability_authority": "NONE",
+    "vertical_applicability": [
+      "all"
+    ],
+    "recommended_business_maturity": {
+      "min": "SOLO",
+      "max": "ENTERPRISE"
+    },
+    "metadata": {
+      "source": "v0.5 intrinsic role responsibilities",
+      "source_text": "Manage planned and preventative maintenance workflows.",
+      "source_role_key": "maintenance-coordinator",
+      "source_role_definition_id": "titan.work.maintenance_coordinator",
+      "source_sequence": 1,
+      "ownership": "titan-ai-workforce",
+      "execution_semantics": "accountability-only; capabilities and authority are bound separately",
+      "scheduled_event_routines": "deferred-to-passes-20-21"
+    }
+  },
+  {
+    "responsibility_id": "titan.responsibility.marketing-manager.run-marketing-brand-activity-and-growth-campaigns",
+    "key": "marketing-manager.r01",
+    "name": "Run marketing, brand activity and growth campaigns",
+    "description": "Run marketing, brand activity and growth campaigns.",
+    "category": "marketing",
+    "division_definition_id": "titan.division.marketing",
+    "division_key": "marketing",
+    "team_definition_id": "titan.team.campaigns",
+    "team_key": "campaigns",
+    "definition_scope": "INTRINSIC",
+    "definition_version": "1",
+    "status": "ACTIVE",
+    "accountability_class": "ROLE_ACCOUNTABILITY",
+    "is_executable": false,
+    "capability_authority": "NONE",
+    "vertical_applicability": [
+      "all"
+    ],
+    "recommended_business_maturity": {
+      "min": "GROWING",
+      "max": "ENTERPRISE"
+    },
+    "metadata": {
+      "source": "v0.5 intrinsic role responsibilities",
+      "source_text": "Run marketing, brand activity and growth campaigns.",
+      "source_role_key": "marketing-manager",
+      "source_role_definition_id": "titan.manager.marketing",
+      "source_sequence": 1,
+      "ownership": "titan-ai-workforce",
+      "execution_semantics": "accountability-only; capabilities and authority are bound separately",
+      "scheduled_event_routines": "deferred-to-passes-20-21"
+    }
+  },
+  {
+    "responsibility_id": "titan.responsibility.materials-planner.forecast-materials-demand-from-the-job-pipeline-and-prevent-supply-driven-delays",
+    "key": "materials-planner.r01",
+    "name": "Forecast materials demand from the job pipeline and prevent supply-driven delays",
+    "description": "Forecast materials demand from the job pipeline and prevent supply-driven delays.",
+    "category": "procurement",
+    "division_definition_id": "titan.division.procurement",
+    "division_key": "procurement",
+    "team_definition_id": "titan.team.materials",
+    "team_key": "materials",
+    "definition_scope": "INTRINSIC",
+    "definition_version": "1",
+    "status": "ACTIVE",
+    "accountability_class": "ROLE_ACCOUNTABILITY",
+    "is_executable": false,
+    "capability_authority": "NONE",
+    "vertical_applicability": [
+      "all"
+    ],
+    "recommended_business_maturity": {
+      "min": "SMALL",
+      "max": "ENTERPRISE"
+    },
+    "metadata": {
+      "source": "v0.5 intrinsic role responsibilities",
+      "source_text": "Forecast materials demand from the job pipeline and prevent supply-driven delays.",
+      "source_role_key": "materials-planner",
+      "source_role_definition_id": "titan.procurement.materials_planner",
+      "source_sequence": 1,
+      "ownership": "titan-ai-workforce",
+      "execution_semantics": "accountability-only; capabilities and authority are bound separately",
+      "scheduled_event_routines": "deferred-to-passes-20-21"
+    }
+  },
+  {
+    "responsibility_id": "titan.responsibility.membership-package-coordinator.manage-package-credits-recurring-memberships-freezes-cancellations-and-loyalty-redemption",
+    "key": "membership-package-coordinator.r01",
+    "name": "Manage package credits, recurring memberships, freezes, cancellations and loyalty redemption",
+    "description": "Manage package credits, recurring memberships, freezes, cancellations and loyalty redemption.",
+    "category": "retail-rental",
+    "division_definition_id": "titan.division.retail-rental",
+    "division_key": "retail-rental",
+    "team_definition_id": "titan.team.appointments-membership",
+    "team_key": "appointments-membership",
+    "definition_scope": "INTRINSIC",
+    "definition_version": "1",
+    "status": "ACTIVE",
+    "accountability_class": "ROLE_ACCOUNTABILITY",
+    "is_executable": false,
+    "capability_authority": "NONE",
+    "vertical_applicability": [
+      "salon",
+      "fitness",
+      "membership"
+    ],
+    "recommended_business_maturity": {
+      "min": "SMALL",
+      "max": "ENTERPRISE"
+    },
+    "metadata": {
+      "source": "v0.5 intrinsic role responsibilities",
+      "source_text": "Manage package credits, recurring memberships, freezes, cancellations and loyalty redemption.",
+      "source_role_key": "membership-package-coordinator",
+      "source_role_definition_id": "titan.salon.membership",
+      "source_sequence": 1,
+      "ownership": "titan-ai-workforce",
+      "execution_semantics": "accountability-only; capabilities and authority are bound separately",
+      "scheduled_event_routines": "deferred-to-passes-20-21"
+    }
+  },
+  {
+    "responsibility_id": "titan.responsibility.office-manager.coordinate-day-to-day-administration-records-and-office-workload",
+    "key": "office-manager.r01",
+    "name": "Coordinate day-to-day administration, records and office workload",
+    "description": "Coordinate day-to-day administration, records and office workload.",
+    "category": "operations",
+    "division_definition_id": "titan.division.operations",
+    "division_key": "operations",
+    "team_definition_id": "titan.team.office",
+    "team_key": "office",
+    "definition_scope": "INTRINSIC",
+    "definition_version": "1",
+    "status": "ACTIVE",
+    "accountability_class": "ROLE_ACCOUNTABILITY",
+    "is_executable": false,
+    "capability_authority": "NONE",
+    "vertical_applicability": [
+      "all"
+    ],
+    "recommended_business_maturity": {
+      "min": "SOLO",
+      "max": "ENTERPRISE"
+    },
+    "metadata": {
+      "source": "v0.5 intrinsic role responsibilities",
+      "source_text": "Coordinate day-to-day administration, records and office workload.",
+      "source_role_key": "office-manager",
+      "source_role_definition_id": "titan.operations.office_manager",
+      "source_sequence": 1,
+      "ownership": "titan-ai-workforce",
+      "execution_semantics": "accountability-only; capabilities and authority are bound separately",
+      "scheduled_event_routines": "deferred-to-passes-20-21"
+    }
+  },
+  {
+    "responsibility_id": "titan.responsibility.operations-analyst.analyse-capacity-utilisation-schedules-and-job-flow",
+    "key": "operations-analyst.r01",
+    "name": "Analyse capacity, utilisation, schedules and job flow",
+    "description": "Analyse capacity, utilisation, schedules and job flow.",
+    "category": "insights",
+    "division_definition_id": "titan.division.insights",
+    "division_key": "insights",
+    "team_definition_id": "titan.team.operations-performance",
+    "team_key": "operations-performance",
+    "definition_scope": "INTRINSIC",
+    "definition_version": "1",
+    "status": "ACTIVE",
+    "accountability_class": "ROLE_ACCOUNTABILITY",
+    "is_executable": false,
+    "capability_authority": "NONE",
+    "vertical_applicability": [
+      "all"
+    ],
+    "recommended_business_maturity": {
+      "min": "SOLO",
+      "max": "ENTERPRISE"
+    },
+    "metadata": {
+      "source": "v0.5 intrinsic role responsibilities",
+      "source_text": "Analyse capacity, utilisation, schedules and job flow.",
+      "source_role_key": "operations-analyst",
+      "source_role_definition_id": "titan.insights.operations_analyst",
+      "source_sequence": 1,
+      "ownership": "titan-ai-workforce",
+      "execution_semantics": "accountability-only; capabilities and authority are bound separately",
+      "scheduled_event_routines": "deferred-to-passes-20-21"
+    }
+  },
+  {
+    "responsibility_id": "titan.responsibility.operations-manager.cross-division-coordination",
+    "key": "operations-manager.r01",
+    "name": "Cross-Division Coordination",
+    "description": "cross-division coordination",
+    "category": "operations",
+    "division_definition_id": "titan.division.operations",
+    "division_key": "operations",
+    "team_definition_id": "titan.team.executive-operations",
+    "team_key": "executive-operations",
+    "definition_scope": "INTRINSIC",
+    "definition_version": "1",
+    "status": "ACTIVE",
+    "accountability_class": "ROLE_ACCOUNTABILITY",
+    "is_executable": false,
+    "capability_authority": "NONE",
+    "vertical_applicability": [
+      "all"
+    ],
+    "recommended_business_maturity": {
+      "min": "GROWING",
+      "max": "ENTERPRISE"
+    },
+    "metadata": {
+      "source": "v0.5 intrinsic role responsibilities",
+      "source_text": "cross-division coordination",
+      "source_role_key": "operations-manager",
+      "source_role_definition_id": "titan.manager.operations",
+      "source_sequence": 1,
+      "ownership": "titan-ai-workforce",
+      "execution_semantics": "accountability-only; capabilities and authority are bound separately",
+      "scheduled_event_routines": "deferred-to-passes-20-21"
+    }
+  },
+  {
+    "responsibility_id": "titan.responsibility.operations-manager.exception-management",
+    "key": "operations-manager.r03",
+    "name": "Exception Management",
+    "description": "exception management",
+    "category": "operations",
+    "division_definition_id": "titan.division.operations",
+    "division_key": "operations",
+    "team_definition_id": "titan.team.executive-operations",
+    "team_key": "executive-operations",
+    "definition_scope": "INTRINSIC",
+    "definition_version": "1",
+    "status": "ACTIVE",
+    "accountability_class": "ROLE_ACCOUNTABILITY",
+    "is_executable": false,
+    "capability_authority": "NONE",
+    "vertical_applicability": [
+      "all"
+    ],
+    "recommended_business_maturity": {
+      "min": "GROWING",
+      "max": "ENTERPRISE"
+    },
+    "metadata": {
+      "source": "v0.5 intrinsic role responsibilities",
+      "source_text": "exception management",
+      "source_role_key": "operations-manager",
+      "source_role_definition_id": "titan.manager.operations",
+      "source_sequence": 3,
+      "ownership": "titan-ai-workforce",
+      "execution_semantics": "accountability-only; capabilities and authority are bound separately",
+      "scheduled_event_routines": "deferred-to-passes-20-21"
+    }
+  },
+  {
+    "responsibility_id": "titan.responsibility.operations-manager.manager-supervision",
+    "key": "operations-manager.r04",
+    "name": "Manager Supervision",
+    "description": "manager supervision",
+    "category": "operations",
+    "division_definition_id": "titan.division.operations",
+    "division_key": "operations",
+    "team_definition_id": "titan.team.executive-operations",
+    "team_key": "executive-operations",
+    "definition_scope": "INTRINSIC",
+    "definition_version": "1",
+    "status": "ACTIVE",
+    "accountability_class": "ROLE_ACCOUNTABILITY",
+    "is_executable": false,
+    "capability_authority": "NONE",
+    "vertical_applicability": [
+      "all"
+    ],
+    "recommended_business_maturity": {
+      "min": "GROWING",
+      "max": "ENTERPRISE"
+    },
+    "metadata": {
+      "source": "v0.5 intrinsic role responsibilities",
+      "source_text": "manager supervision",
+      "source_role_key": "operations-manager",
+      "source_role_definition_id": "titan.manager.operations",
+      "source_sequence": 4,
+      "ownership": "titan-ai-workforce",
+      "execution_semantics": "accountability-only; capabilities and authority are bound separately",
+      "scheduled_event_routines": "deferred-to-passes-20-21"
+    }
+  },
+  {
+    "responsibility_id": "titan.responsibility.operations-manager.priority-management",
+    "key": "operations-manager.r02",
+    "name": "Priority Management",
+    "description": "priority management",
+    "category": "operations",
+    "division_definition_id": "titan.division.operations",
+    "division_key": "operations",
+    "team_definition_id": "titan.team.executive-operations",
+    "team_key": "executive-operations",
+    "definition_scope": "INTRINSIC",
+    "definition_version": "1",
+    "status": "ACTIVE",
+    "accountability_class": "ROLE_ACCOUNTABILITY",
+    "is_executable": false,
+    "capability_authority": "NONE",
+    "vertical_applicability": [
+      "all"
+    ],
+    "recommended_business_maturity": {
+      "min": "GROWING",
+      "max": "ENTERPRISE"
+    },
+    "metadata": {
+      "source": "v0.5 intrinsic role responsibilities",
+      "source_text": "priority management",
+      "source_role_key": "operations-manager",
+      "source_role_definition_id": "titan.manager.operations",
+      "source_sequence": 2,
+      "ownership": "titan-ai-workforce",
+      "execution_semantics": "accountability-only; capabilities and authority are bound separately",
+      "scheduled_event_routines": "deferred-to-passes-20-21"
+    }
+  },
+  {
+    "responsibility_id": "titan.responsibility.order-fulfilment-coordinator.convert-paid-orders-into-picked-packed-and-labelled-fulfilment-work",
+    "key": "order-fulfilment-coordinator.r01",
+    "name": "Convert paid orders into picked, packed and labelled fulfilment work",
+    "description": "Convert paid orders into picked, packed and labelled fulfilment work.",
+    "category": "retail-rental",
+    "division_definition_id": "titan.division.retail-rental",
+    "division_key": "retail-rental",
+    "team_definition_id": "titan.team.fulfilment",
+    "team_key": "fulfilment",
+    "definition_scope": "INTRINSIC",
+    "definition_version": "1",
+    "status": "ACTIVE",
+    "accountability_class": "ROLE_ACCOUNTABILITY",
+    "is_executable": false,
+    "capability_authority": "NONE",
+    "vertical_applicability": [
+      "ecommerce",
+      "retail"
+    ],
+    "recommended_business_maturity": {
+      "min": "SMALL",
+      "max": "ENTERPRISE"
+    },
+    "metadata": {
+      "source": "v0.5 intrinsic role responsibilities",
+      "source_text": "Convert paid orders into picked, packed and labelled fulfilment work.",
+      "source_role_key": "order-fulfilment-coordinator",
+      "source_role_definition_id": "titan.ecommerce.fulfilment",
+      "source_sequence": 1,
+      "ownership": "titan-ai-workforce",
+      "execution_semantics": "accountability-only; capabilities and authority are bound separately",
+      "scheduled_event_routines": "deferred-to-passes-20-21"
+    }
+  },
+  {
+    "responsibility_id": "titan.responsibility.payroll-compliance-specialist.review-payroll-compliance-evidence-rule-coverage-and-exceptions",
+    "key": "payroll-compliance-specialist.r01",
+    "name": "Review payroll compliance evidence, rule coverage and exceptions",
+    "description": "Review payroll compliance evidence, rule coverage and exceptions.",
+    "category": "money",
+    "division_definition_id": "titan.division.money",
+    "division_key": "money",
+    "team_definition_id": "titan.team.payroll",
+    "team_key": "payroll",
+    "definition_scope": "INTRINSIC",
+    "definition_version": "1",
+    "status": "ACTIVE",
+    "accountability_class": "ROLE_ACCOUNTABILITY",
+    "is_executable": false,
+    "capability_authority": "NONE",
+    "vertical_applicability": [
+      "all"
+    ],
+    "recommended_business_maturity": {
+      "min": "SMALL",
+      "max": "ENTERPRISE"
+    },
+    "metadata": {
+      "source": "Titan Payroll integration",
+      "source_role_key": "payroll-compliance-specialist",
+      "source_role_definition_id": "titan.money.payroll_compliance_specialist",
+      "ownership": "titan-ai-workforce",
+      "execution_semantics": "accountability-only; capabilities and authority are bound separately",
+      "source_text": "Review payroll compliance evidence, rule coverage and exceptions.",
+      "source_sequence": 1
+    }
+  },
+  {
+    "responsibility_id": "titan.responsibility.payroll-forecasting-specialist.analyse-payroll-runs-and-forecast-labour-payroll-scenarios-without-mutation-authority",
+    "key": "payroll-forecasting-specialist.r01",
+    "name": "Analyse payroll runs and forecast labour/payroll scenarios without mutation authority",
+    "description": "Analyse payroll runs and forecast labour/payroll scenarios without mutation authority.",
+    "category": "money",
+    "division_definition_id": "titan.division.money",
+    "division_key": "money",
+    "team_definition_id": "titan.team.payroll",
+    "team_key": "payroll",
+    "definition_scope": "INTRINSIC",
+    "definition_version": "1",
+    "status": "ACTIVE",
+    "accountability_class": "ROLE_ACCOUNTABILITY",
+    "is_executable": false,
+    "capability_authority": "NONE",
+    "vertical_applicability": [
+      "all"
+    ],
+    "recommended_business_maturity": {
+      "min": "SMALL",
+      "max": "ENTERPRISE"
+    },
+    "metadata": {
+      "source": "Titan Payroll integration",
+      "source_role_key": "payroll-forecasting-specialist",
+      "source_role_definition_id": "titan.money.payroll_forecasting_specialist",
+      "ownership": "titan-ai-workforce",
+      "execution_semantics": "accountability-only; capabilities and authority are bound separately",
+      "source_text": "Analyse payroll runs and forecast labour/payroll scenarios without mutation authority.",
+      "source_sequence": 1
+    }
+  },
+  {
+    "responsibility_id": "titan.responsibility.payroll-manager.manage-payroll-preparation-approvals-finalisation-and-payroll-exceptions",
+    "key": "payroll-manager.r01",
+    "name": "Manage payroll preparation, approvals, finalisation and payroll exceptions",
+    "description": "Manage payroll preparation, approvals, finalisation and payroll exceptions.",
+    "category": "money",
+    "division_definition_id": "titan.division.money",
+    "division_key": "money",
+    "team_definition_id": "titan.team.payroll",
+    "team_key": "payroll",
+    "definition_scope": "INTRINSIC",
+    "definition_version": "1",
+    "status": "ACTIVE",
+    "accountability_class": "ROLE_ACCOUNTABILITY",
+    "is_executable": false,
+    "capability_authority": "NONE",
+    "vertical_applicability": [
+      "all"
+    ],
+    "recommended_business_maturity": {
+      "min": "SMALL",
+      "max": "ENTERPRISE"
+    },
+    "metadata": {
+      "source": "Titan Payroll integration",
+      "source_role_key": "payroll-manager",
+      "source_role_definition_id": "titan.money.payroll_manager",
+      "ownership": "titan-ai-workforce",
+      "execution_semantics": "accountability-only; capabilities and authority are bound separately",
+      "source_text": "Manage payroll preparation, approvals, finalisation and payroll exceptions.",
+      "source_sequence": 1
+    }
+  },
+  {
+    "responsibility_id": "titan.responsibility.payroll-reconciliation-specialist.investigate-payroll-reconciliation-variances-and-prepare-governed-resolutions",
+    "key": "payroll-reconciliation-specialist.r01",
+    "name": "Investigate payroll reconciliation variances and prepare governed resolutions",
+    "description": "Investigate payroll reconciliation variances and prepare governed resolutions.",
+    "category": "money",
+    "division_definition_id": "titan.division.money",
+    "division_key": "money",
+    "team_definition_id": "titan.team.payroll",
+    "team_key": "payroll",
+    "definition_scope": "INTRINSIC",
+    "definition_version": "1",
+    "status": "ACTIVE",
+    "accountability_class": "ROLE_ACCOUNTABILITY",
+    "is_executable": false,
+    "capability_authority": "NONE",
+    "vertical_applicability": [
+      "all"
+    ],
+    "recommended_business_maturity": {
+      "min": "SMALL",
+      "max": "ENTERPRISE"
+    },
+    "metadata": {
+      "source": "Titan Payroll integration",
+      "source_role_key": "payroll-reconciliation-specialist",
+      "source_role_definition_id": "titan.money.payroll_reconciliation_specialist",
+      "ownership": "titan-ai-workforce",
+      "execution_semantics": "accountability-only; capabilities and authority are bound separately",
+      "source_text": "Investigate payroll reconciliation variances and prepare governed resolutions.",
+      "source_sequence": 1
+    }
+  },
+  {
+    "responsibility_id": "titan.responsibility.performance-analyst.measure-staff-division-and-service-performance",
+    "key": "performance-analyst.r01",
+    "name": "Measure staff, division and service performance",
+    "description": "Measure staff, division and service performance.",
+    "category": "insights",
+    "division_definition_id": "titan.division.insights",
+    "division_key": "insights",
+    "team_definition_id": "titan.team.operations-performance",
+    "team_key": "operations-performance",
+    "definition_scope": "INTRINSIC",
+    "definition_version": "1",
+    "status": "ACTIVE",
+    "accountability_class": "ROLE_ACCOUNTABILITY",
+    "is_executable": false,
+    "capability_authority": "NONE",
+    "vertical_applicability": [
+      "all"
+    ],
+    "recommended_business_maturity": {
+      "min": "SOLO",
+      "max": "ENTERPRISE"
+    },
+    "metadata": {
+      "source": "v0.5 intrinsic role responsibilities",
+      "source_text": "Measure staff, division and service performance.",
+      "source_role_key": "performance-analyst",
+      "source_role_definition_id": "titan.insights.performance_analyst",
+      "source_sequence": 1,
+      "ownership": "titan-ai-workforce",
+      "execution_semantics": "accountability-only; capabilities and authority are bound separately",
+      "scheduled_event_routines": "deferred-to-passes-20-21"
+    }
+  },
+  {
+    "responsibility_id": "titan.responsibility.process-coordinator.monitor-process-flow-bottlenecks-and-incomplete-handoffs",
+    "key": "process-coordinator.r01",
+    "name": "Monitor process flow, bottlenecks and incomplete handoffs",
+    "description": "Monitor process flow, bottlenecks and incomplete handoffs.",
+    "category": "operations",
+    "division_definition_id": "titan.division.operations",
+    "division_key": "operations",
+    "team_definition_id": "titan.team.process-strategy",
+    "team_key": "process-strategy",
+    "definition_scope": "INTRINSIC",
+    "definition_version": "1",
+    "status": "ACTIVE",
+    "accountability_class": "ROLE_ACCOUNTABILITY",
+    "is_executable": false,
+    "capability_authority": "NONE",
+    "vertical_applicability": [
+      "all"
+    ],
+    "recommended_business_maturity": {
+      "min": "SOLO",
+      "max": "ENTERPRISE"
+    },
+    "metadata": {
+      "source": "v0.5 intrinsic role responsibilities",
+      "source_text": "Monitor process flow, bottlenecks and incomplete handoffs.",
+      "source_role_key": "process-coordinator",
+      "source_role_definition_id": "titan.operations.process_coordinator",
+      "source_sequence": 1,
+      "ownership": "titan-ai-workforce",
+      "execution_semantics": "accountability-only; capabilities and authority are bound separately",
+      "scheduled_event_routines": "deferred-to-passes-20-21"
+    }
+  },
+  {
+    "responsibility_id": "titan.responsibility.process-improvement-coordinator.identify-recurring-manual-work-and-propose-governed-automation",
+    "key": "process-improvement-coordinator.r01",
+    "name": "Identify recurring manual work and propose governed automation",
+    "description": "Identify recurring manual work and propose governed automation.",
+    "category": "automation",
+    "division_definition_id": "titan.division.automation",
+    "division_key": "automation",
+    "team_definition_id": "titan.team.automation-management",
+    "team_key": "automation-management",
+    "definition_scope": "INTRINSIC",
+    "definition_version": "1",
+    "status": "ACTIVE",
+    "accountability_class": "ROLE_ACCOUNTABILITY",
+    "is_executable": false,
+    "capability_authority": "NONE",
+    "vertical_applicability": [
+      "all"
+    ],
+    "recommended_business_maturity": {
+      "min": "SOLO",
+      "max": "ENTERPRISE"
+    },
+    "metadata": {
+      "source": "v0.5 intrinsic role responsibilities",
+      "source_text": "Identify recurring manual work and propose governed automation.",
+      "source_role_key": "process-improvement-coordinator",
+      "source_role_definition_id": "titan.automation.process_improvement_coordinator",
+      "source_sequence": 1,
+      "ownership": "titan-ai-workforce",
+      "execution_semantics": "accountability-only; capabilities and authority are bound separately",
+      "scheduled_event_routines": "deferred-to-passes-20-21"
+    }
+  },
+  {
+    "responsibility_id": "titan.responsibility.procurement-coordinator.coordinate-rfqs-purchase-orders-approvals-and-delivery-tracking",
+    "key": "procurement-coordinator.r01",
+    "name": "Coordinate RFQs, purchase orders, approvals and delivery tracking",
+    "description": "Coordinate RFQs, purchase orders, approvals and delivery tracking.",
+    "category": "procurement",
+    "division_definition_id": "titan.division.procurement",
+    "division_key": "procurement",
+    "team_definition_id": "titan.team.procurement",
+    "team_key": "procurement",
+    "definition_scope": "INTRINSIC",
+    "definition_version": "1",
+    "status": "ACTIVE",
+    "accountability_class": "ROLE_ACCOUNTABILITY",
+    "is_executable": false,
+    "capability_authority": "NONE",
+    "vertical_applicability": [
+      "all"
+    ],
+    "recommended_business_maturity": {
+      "min": "SMALL",
+      "max": "ENTERPRISE"
+    },
+    "metadata": {
+      "source": "v0.5 intrinsic role responsibilities",
+      "source_text": "Coordinate RFQs, purchase orders, approvals and delivery tracking.",
+      "source_role_key": "procurement-coordinator",
+      "source_role_definition_id": "titan.procurement.procurement_coordinator",
+      "source_sequence": 1,
+      "ownership": "titan-ai-workforce",
+      "execution_semantics": "accountability-only; capabilities and authority are bound separately",
+      "scheduled_event_routines": "deferred-to-passes-20-21"
+    }
+  },
+  {
+    "responsibility_id": "titan.responsibility.procurement-supply-manager.own-supplier-relationships-purchasing-policy-subcontractors-and-materials-planning",
+    "key": "procurement-supply-manager.r01",
+    "name": "Own supplier relationships, purchasing policy, subcontractors and materials planning",
+    "description": "Own supplier relationships, purchasing policy, subcontractors and materials planning.",
+    "category": "procurement",
+    "division_definition_id": "titan.division.procurement",
+    "division_key": "procurement",
+    "team_definition_id": "titan.team.procurement",
+    "team_key": "procurement",
+    "definition_scope": "INTRINSIC",
+    "definition_version": "1",
+    "status": "ACTIVE",
+    "accountability_class": "ROLE_ACCOUNTABILITY",
+    "is_executable": false,
+    "capability_authority": "NONE",
+    "vertical_applicability": [
+      "all"
+    ],
+    "recommended_business_maturity": {
+      "min": "GROWING",
+      "max": "ENTERPRISE"
+    },
+    "metadata": {
+      "source": "v0.5 intrinsic role responsibilities",
+      "source_text": "Own supplier relationships, purchasing policy, subcontractors and materials planning.",
+      "source_role_key": "procurement-supply-manager",
+      "source_role_definition_id": "titan.manager.procurement_supply",
+      "source_sequence": 1,
+      "ownership": "titan-ai-workforce",
+      "execution_semantics": "accountability-only; capabilities and authority are bound separately",
+      "scheduled_event_routines": "deferred-to-passes-20-21"
+    }
+  },
+  {
+    "responsibility_id": "titan.responsibility.project-coordinator.track-milestones-progress-dependencies-variations-and-project-documentation",
+    "key": "project-coordinator.r01",
+    "name": "Track milestones, progress, dependencies, variations and project documentation",
+    "description": "Track milestones, progress, dependencies, variations and project documentation.",
+    "category": "work",
+    "division_definition_id": "titan.division.work",
+    "division_key": "work",
+    "team_definition_id": "titan.team.maintenance-projects",
+    "team_key": "maintenance-projects",
+    "definition_scope": "INTRINSIC",
+    "definition_version": "1",
+    "status": "ACTIVE",
+    "accountability_class": "ROLE_ACCOUNTABILITY",
+    "is_executable": false,
+    "capability_authority": "NONE",
+    "vertical_applicability": [
+      "all"
+    ],
+    "recommended_business_maturity": {
+      "min": "GROWING",
+      "max": "ENTERPRISE"
+    },
+    "metadata": {
+      "source": "v0.5 intrinsic role responsibilities",
+      "source_text": "Track milestones, progress, dependencies, variations and project documentation.",
+      "source_role_key": "project-coordinator",
+      "source_role_definition_id": "titan.work.project_coordinator",
+      "source_sequence": 1,
+      "ownership": "titan-ai-workforce",
+      "execution_semantics": "accountability-only; capabilities and authority are bound separately",
+      "scheduled_event_routines": "deferred-to-passes-20-21"
+    }
+  },
+  {
+    "responsibility_id": "titan.responsibility.project-manager.own-major-project-delivery-milestones-variations-dependencies-and-project-level-exceptions",
+    "key": "project-manager.r01",
+    "name": "Own major project delivery, milestones, variations, dependencies and project-level exceptions",
+    "description": "Own major project delivery, milestones, variations, dependencies and project-level exceptions.",
+    "category": "work",
+    "division_definition_id": "titan.division.work",
+    "division_key": "work",
+    "team_definition_id": "titan.team.maintenance-projects",
+    "team_key": "maintenance-projects",
+    "definition_scope": "INTRINSIC",
+    "definition_version": "1",
+    "status": "ACTIVE",
+    "accountability_class": "ROLE_ACCOUNTABILITY",
+    "is_executable": false,
+    "capability_authority": "NONE",
+    "vertical_applicability": [
+      "all"
+    ],
+    "recommended_business_maturity": {
+      "min": "GROWING",
+      "max": "ENTERPRISE"
+    },
+    "metadata": {
+      "source": "v0.5 intrinsic role responsibilities",
+      "source_text": "Own major project delivery, milestones, variations, dependencies and project-level exceptions.",
+      "source_role_key": "project-manager",
+      "source_role_definition_id": "titan.work.project_manager",
+      "source_sequence": 1,
+      "ownership": "titan-ai-workforce",
+      "execution_semantics": "accountability-only; capabilities and authority are bound separately",
+      "scheduled_event_routines": "deferred-to-passes-20-21"
+    }
+  },
+  {
+    "responsibility_id": "titan.responsibility.property-handover-inspector.perform-entry-exit-condition-inspections-with-structured-photo-video-evidence",
+    "key": "property-handover-inspector.r01",
+    "name": "Perform entry/exit condition inspections with structured photo/video evidence",
+    "description": "Perform entry/exit condition inspections with structured photo/video evidence.",
+    "category": "hospitality-realestate",
+    "division_definition_id": "titan.division.hospitality-realestate",
+    "division_key": "hospitality-realestate",
+    "team_definition_id": "titan.team.settlement-handover",
+    "team_key": "settlement-handover",
+    "definition_scope": "INTRINSIC",
+    "definition_version": "1",
+    "status": "ACTIVE",
+    "accountability_class": "ROLE_ACCOUNTABILITY",
+    "is_executable": false,
+    "capability_authority": "NONE",
+    "vertical_applicability": [
+      "real-estate",
+      "property-management"
+    ],
+    "recommended_business_maturity": {
+      "min": "SMALL",
+      "max": "ENTERPRISE"
+    },
+    "metadata": {
+      "source": "v0.5 intrinsic role responsibilities",
+      "source_text": "Perform entry/exit condition inspections with structured photo/video evidence.",
+      "source_role_key": "property-handover-inspector",
+      "source_role_definition_id": "titan.realestate.handover_inspector",
+      "source_sequence": 1,
+      "ownership": "titan-ai-workforce",
+      "execution_semantics": "accountability-only; capabilities and authority are bound separately",
+      "scheduled_event_routines": "deferred-to-passes-20-21"
+    }
+  },
+  {
+    "responsibility_id": "titan.responsibility.purchasing-officer.coordinate-supplier-purchasing-requirements",
+    "key": "purchasing-officer.r01",
+    "name": "Coordinate supplier purchasing requirements",
+    "description": "Coordinate supplier purchasing requirements.",
+    "category": "assets",
+    "division_definition_id": "titan.division.assets",
+    "division_key": "assets",
+    "team_definition_id": "titan.team.asset-purchasing",
+    "team_key": "asset-purchasing",
+    "definition_scope": "INTRINSIC",
+    "definition_version": "1",
+    "status": "ACTIVE",
+    "accountability_class": "ROLE_ACCOUNTABILITY",
+    "is_executable": false,
+    "capability_authority": "NONE",
+    "vertical_applicability": [
+      "all"
+    ],
+    "recommended_business_maturity": {
+      "min": "SOLO",
+      "max": "ENTERPRISE"
+    },
+    "metadata": {
+      "source": "v0.5 intrinsic role responsibilities",
+      "source_text": "Coordinate supplier purchasing requirements.",
+      "source_role_key": "purchasing-officer",
+      "source_role_definition_id": "titan.assets.purchasing_officer",
+      "source_sequence": 1,
+      "ownership": "titan-ai-workforce",
+      "execution_semantics": "accountability-only; capabilities and authority are bound separately",
+      "scheduled_event_routines": "deferred-to-passes-20-21"
+    }
+  },
+  {
+    "responsibility_id": "titan.responsibility.quality-coordinator.review-quality-evidence-and-identify-missing-requirements-or-rework",
+    "key": "quality-coordinator.r01",
+    "name": "Review quality evidence and identify missing requirements or rework",
+    "description": "Review quality evidence and identify missing requirements or rework.",
+    "category": "work",
+    "division_definition_id": "titan.division.work",
+    "division_key": "work",
+    "team_definition_id": "titan.team.quality",
+    "team_key": "quality",
+    "definition_scope": "INTRINSIC",
+    "definition_version": "1",
+    "status": "ACTIVE",
+    "accountability_class": "ROLE_ACCOUNTABILITY",
+    "is_executable": false,
+    "capability_authority": "NONE",
+    "vertical_applicability": [
+      "all"
+    ],
+    "recommended_business_maturity": {
+      "min": "SOLO",
+      "max": "ENTERPRISE"
+    },
+    "metadata": {
+      "source": "v0.5 intrinsic role responsibilities",
+      "source_text": "Review quality evidence and identify missing requirements or rework.",
+      "source_role_key": "quality-coordinator",
+      "source_role_definition_id": "titan.work.quality_coordinator",
+      "source_sequence": 1,
+      "ownership": "titan-ai-workforce",
+      "execution_semantics": "accountability-only; capabilities and authority are bound separately",
+      "scheduled_event_routines": "deferred-to-passes-20-21"
+    }
+  },
+  {
+    "responsibility_id": "titan.responsibility.quote-coordinator.prepare-issue-track-and-follow-up-quotes",
+    "key": "quote-coordinator.r01",
+    "name": "Prepare, issue, track and follow up quotes",
+    "description": "Prepare, issue, track and follow up quotes.",
+    "category": "sales",
+    "division_definition_id": "titan.division.sales",
+    "division_key": "sales",
+    "team_definition_id": "titan.team.estimating-quotes",
+    "team_key": "estimating-quotes",
+    "definition_scope": "INTRINSIC",
+    "definition_version": "1",
+    "status": "ACTIVE",
+    "accountability_class": "ROLE_ACCOUNTABILITY",
+    "is_executable": false,
+    "capability_authority": "NONE",
+    "vertical_applicability": [
+      "all"
+    ],
+    "recommended_business_maturity": {
+      "min": "SOLO",
+      "max": "ENTERPRISE"
+    },
+    "metadata": {
+      "source": "v0.5 intrinsic role responsibilities",
+      "source_text": "Prepare, issue, track and follow up quotes.",
+      "source_role_key": "quote-coordinator",
+      "source_role_definition_id": "titan.sales.quote_coordinator",
+      "source_sequence": 1,
+      "ownership": "titan-ai-workforce",
+      "execution_semantics": "accountability-only; capabilities and authority are bound separately",
+      "scheduled_event_routines": "deferred-to-passes-20-21"
+    }
+  },
+  {
+    "responsibility_id": "titan.responsibility.reactivation-coordinator.identify-dormant-customers-and-coordinate-re-engagement",
+    "key": "reactivation-coordinator.r01",
+    "name": "Identify dormant customers and coordinate re-engagement",
+    "description": "Identify dormant customers and coordinate re-engagement.",
+    "category": "marketing",
+    "division_definition_id": "titan.division.marketing",
+    "division_key": "marketing",
+    "team_definition_id": "titan.team.reactivation",
+    "team_key": "reactivation",
+    "definition_scope": "INTRINSIC",
+    "definition_version": "1",
+    "status": "ACTIVE",
+    "accountability_class": "ROLE_ACCOUNTABILITY",
+    "is_executable": false,
+    "capability_authority": "NONE",
+    "vertical_applicability": [
+      "all"
+    ],
+    "recommended_business_maturity": {
+      "min": "SOLO",
+      "max": "ENTERPRISE"
+    },
+    "metadata": {
+      "source": "v0.5 intrinsic role responsibilities",
+      "source_text": "Identify dormant customers and coordinate re-engagement.",
+      "source_role_key": "reactivation-coordinator",
+      "source_role_definition_id": "titan.marketing.reactivation_coordinator",
+      "source_sequence": 1,
+      "ownership": "titan-ai-workforce",
+      "execution_semantics": "accountability-only; capabilities and authority are bound separately",
+      "scheduled_event_routines": "deferred-to-passes-20-21"
+    }
+  },
+  {
+    "responsibility_id": "titan.responsibility.receptionist.handle-inbound-enquiries-identify-intent-collect-initial-details-and-route-work",
+    "key": "receptionist.r01",
+    "name": "Handle inbound enquiries, identify intent, collect initial details and route work",
+    "description": "Handle inbound enquiries, identify intent, collect initial details and route work.",
+    "category": "customer",
+    "division_definition_id": "titan.division.customer",
+    "division_key": "customer",
+    "team_definition_id": "titan.team.reception",
+    "team_key": "reception",
+    "definition_scope": "INTRINSIC",
+    "definition_version": "1",
+    "status": "ACTIVE",
+    "accountability_class": "ROLE_ACCOUNTABILITY",
+    "is_executable": false,
+    "capability_authority": "NONE",
+    "vertical_applicability": [
+      "all"
+    ],
+    "recommended_business_maturity": {
+      "min": "SOLO",
+      "max": "ENTERPRISE"
+    },
+    "metadata": {
+      "source": "v0.5 intrinsic role responsibilities",
+      "source_text": "Handle inbound enquiries, identify intent, collect initial details and route work.",
+      "source_role_key": "receptionist",
+      "source_role_definition_id": "titan.customer.receptionist",
+      "source_sequence": 1,
+      "ownership": "titan-ai-workforce",
+      "execution_semantics": "accountability-only; capabilities and authority are bound separately",
+      "scheduled_event_routines": "deferred-to-passes-20-21"
+    }
+  },
+  {
+    "responsibility_id": "titan.responsibility.records-data-manager.own-records-integrity-document-control-data-governance-and-scheduled-reporting",
+    "key": "records-data-manager.r01",
+    "name": "Own records integrity, document control, data governance and scheduled reporting",
+    "description": "Own records integrity, document control, data governance and scheduled reporting.",
+    "category": "records",
+    "division_definition_id": "titan.division.records",
+    "division_key": "records",
+    "team_definition_id": "titan.team.records",
+    "team_key": "records",
+    "definition_scope": "INTRINSIC",
+    "definition_version": "1",
+    "status": "ACTIVE",
+    "accountability_class": "ROLE_ACCOUNTABILITY",
+    "is_executable": false,
+    "capability_authority": "NONE",
+    "vertical_applicability": [
+      "all"
+    ],
+    "recommended_business_maturity": {
+      "min": "GROWING",
+      "max": "ENTERPRISE"
+    },
+    "metadata": {
+      "source": "v0.5 intrinsic role responsibilities",
+      "source_text": "Own records integrity, document control, data governance and scheduled reporting.",
+      "source_role_key": "records-data-manager",
+      "source_role_definition_id": "titan.manager.records_data",
+      "source_sequence": 1,
+      "ownership": "titan-ai-workforce",
+      "execution_semantics": "accountability-only; capabilities and authority are bound separately",
+      "scheduled_event_routines": "deferred-to-passes-20-21"
+    }
+  },
+  {
+    "responsibility_id": "titan.responsibility.recurring-services-coordinator.manage-repeat-service-schedules-and-recurring-service-obligations",
+    "key": "recurring-services-coordinator.r01",
+    "name": "Manage repeat-service schedules and recurring service obligations",
+    "description": "Manage repeat-service schedules and recurring service obligations.",
+    "category": "work",
+    "division_definition_id": "titan.division.work",
+    "division_key": "work",
+    "team_definition_id": "titan.team.maintenance-projects",
+    "team_key": "maintenance-projects",
+    "definition_scope": "INTRINSIC",
+    "definition_version": "1",
+    "status": "ACTIVE",
+    "accountability_class": "ROLE_ACCOUNTABILITY",
+    "is_executable": false,
+    "capability_authority": "NONE",
+    "vertical_applicability": [
+      "all"
+    ],
+    "recommended_business_maturity": {
+      "min": "SOLO",
+      "max": "ENTERPRISE"
+    },
+    "metadata": {
+      "source": "v0.5 intrinsic role responsibilities",
+      "source_text": "Manage repeat-service schedules and recurring service obligations.",
+      "source_role_key": "recurring-services-coordinator",
+      "source_role_definition_id": "titan.work.recurring_services_coordinator",
+      "source_sequence": 1,
+      "ownership": "titan-ai-workforce",
+      "execution_semantics": "accountability-only; capabilities and authority are bound separately",
+      "scheduled_event_routines": "deferred-to-passes-20-21"
+    }
+  },
+  {
+    "responsibility_id": "titan.responsibility.reporting-coordinator.prepare-scheduled-reports-dashboards-and-management-packs-from-governed-data",
+    "key": "reporting-coordinator.r01",
+    "name": "Prepare scheduled reports, dashboards and management packs from governed data",
+    "description": "Prepare scheduled reports, dashboards and management packs from governed data.",
+    "category": "records",
+    "division_definition_id": "titan.division.records",
+    "division_key": "records",
+    "team_definition_id": "titan.team.reporting",
+    "team_key": "reporting",
+    "definition_scope": "INTRINSIC",
+    "definition_version": "1",
+    "status": "ACTIVE",
+    "accountability_class": "ROLE_ACCOUNTABILITY",
+    "is_executable": false,
+    "capability_authority": "NONE",
+    "vertical_applicability": [
+      "all"
+    ],
+    "recommended_business_maturity": {
+      "min": "GROWING",
+      "max": "ENTERPRISE"
+    },
+    "metadata": {
+      "source": "v0.5 intrinsic role responsibilities",
+      "source_text": "Prepare scheduled reports, dashboards and management packs from governed data.",
+      "source_role_key": "reporting-coordinator",
+      "source_role_definition_id": "titan.records.reporting",
+      "source_sequence": 1,
+      "ownership": "titan-ai-workforce",
+      "execution_semantics": "accountability-only; capabilities and authority are bound separately",
+      "scheduled_event_routines": "deferred-to-passes-20-21"
+    }
+  },
+  {
+    "responsibility_id": "titan.responsibility.reputation-manager.monitor-feedback-reviews-and-reputation-risks",
+    "key": "reputation-manager.r01",
+    "name": "Monitor feedback, reviews and reputation risks",
+    "description": "Monitor feedback, reviews and reputation risks.",
+    "category": "marketing",
+    "division_definition_id": "titan.division.marketing",
+    "division_key": "marketing",
+    "team_definition_id": "titan.team.reputation",
+    "team_key": "reputation",
+    "definition_scope": "INTRINSIC",
+    "definition_version": "1",
+    "status": "ACTIVE",
+    "accountability_class": "ROLE_ACCOUNTABILITY",
+    "is_executable": false,
+    "capability_authority": "NONE",
+    "vertical_applicability": [
+      "all"
+    ],
+    "recommended_business_maturity": {
+      "min": "SOLO",
+      "max": "ENTERPRISE"
+    },
+    "metadata": {
+      "source": "v0.5 intrinsic role responsibilities",
+      "source_text": "Monitor feedback, reviews and reputation risks.",
+      "source_role_key": "reputation-manager",
+      "source_role_definition_id": "titan.marketing.reputation_manager",
+      "source_sequence": 1,
+      "ownership": "titan-ai-workforce",
+      "execution_semantics": "accountability-only; capabilities and authority are bound separately",
+      "scheduled_event_routines": "deferred-to-passes-20-21"
+    }
+  },
+  {
+    "responsibility_id": "titan.responsibility.retail-rental-fulfilment-manager.own-order-to-doorstep-fulfilment-hire-fleet-utilisation-reverse-logistics-and-multi-channel-inventory",
+    "key": "retail-rental-fulfilment-manager.r01",
+    "name": "Own order-to-doorstep fulfilment, hire-fleet utilisation, reverse logistics and multi-channel inventory",
+    "description": "Own order-to-doorstep fulfilment, hire-fleet utilisation, reverse logistics and multi-channel inventory.",
+    "category": "retail-rental",
+    "division_definition_id": "titan.division.retail-rental",
+    "division_key": "retail-rental",
+    "team_definition_id": "titan.team.fulfilment",
+    "team_key": "fulfilment",
+    "definition_scope": "INTRINSIC",
+    "definition_version": "1",
+    "status": "ACTIVE",
+    "accountability_class": "ROLE_ACCOUNTABILITY",
+    "is_executable": false,
+    "capability_authority": "NONE",
+    "vertical_applicability": [
+      "ecommerce",
+      "retail",
+      "rental",
+      "salon",
+      "fitness"
+    ],
+    "recommended_business_maturity": {
+      "min": "GROWING",
+      "max": "ENTERPRISE"
+    },
+    "metadata": {
+      "source": "v0.5 intrinsic role responsibilities",
+      "source_text": "Own order-to-doorstep fulfilment, hire-fleet utilisation, reverse logistics and multi-channel inventory.",
+      "source_role_key": "retail-rental-fulfilment-manager",
+      "source_role_definition_id": "titan.manager.retail_rental",
+      "source_sequence": 1,
+      "ownership": "titan-ai-workforce",
+      "execution_semantics": "accountability-only; capabilities and authority are bound separately",
+      "scheduled_event_routines": "deferred-to-passes-20-21"
+    }
+  },
+  {
+    "responsibility_id": "titan.responsibility.retention-coordinator.identify-churn-risk-and-repeat-service-opportunities",
+    "key": "retention-coordinator.r01",
+    "name": "Identify churn risk and repeat-service opportunities",
+    "description": "Identify churn risk and repeat-service opportunities.",
+    "category": "customer",
+    "division_definition_id": "titan.division.customer",
+    "division_key": "customer",
+    "team_definition_id": "titan.team.customer-care",
+    "team_key": "customer-care",
+    "definition_scope": "INTRINSIC",
+    "definition_version": "1",
+    "status": "ACTIVE",
+    "accountability_class": "ROLE_ACCOUNTABILITY",
+    "is_executable": false,
+    "capability_authority": "NONE",
+    "vertical_applicability": [
+      "all"
+    ],
+    "recommended_business_maturity": {
+      "min": "SOLO",
+      "max": "ENTERPRISE"
+    },
+    "metadata": {
+      "source": "v0.5 intrinsic role responsibilities",
+      "source_text": "Identify churn risk and repeat-service opportunities.",
+      "source_role_key": "retention-coordinator",
+      "source_role_definition_id": "titan.customer.retention_coordinator",
+      "source_sequence": 1,
+      "ownership": "titan-ai-workforce",
+      "execution_semantics": "accountability-only; capabilities and authority are bound separately",
+      "scheduled_event_routines": "deferred-to-passes-20-21"
+    }
+  },
+  {
+    "responsibility_id": "titan.responsibility.returns-reverse-logistics-coordinator.manage-rma-return-inspection-exchanges-restocking-write-offs-and-refund-preparation",
+    "key": "returns-reverse-logistics-coordinator.r01",
+    "name": "Manage RMA, return inspection, exchanges, restocking, write-offs and refund preparation",
+    "description": "Manage RMA, return inspection, exchanges, restocking, write-offs and refund preparation.",
+    "category": "retail-rental",
+    "division_definition_id": "titan.division.retail-rental",
+    "division_key": "retail-rental",
+    "team_definition_id": "titan.team.returns",
+    "team_key": "returns",
+    "definition_scope": "INTRINSIC",
+    "definition_version": "1",
+    "status": "ACTIVE",
+    "accountability_class": "ROLE_ACCOUNTABILITY",
+    "is_executable": false,
+    "capability_authority": "NONE",
+    "vertical_applicability": [
+      "ecommerce",
+      "retail",
+      "rental"
+    ],
+    "recommended_business_maturity": {
+      "min": "SMALL",
+      "max": "ENTERPRISE"
+    },
+    "metadata": {
+      "source": "v0.5 intrinsic role responsibilities",
+      "source_text": "Manage RMA, return inspection, exchanges, restocking, write-offs and refund preparation.",
+      "source_role_key": "returns-reverse-logistics-coordinator",
+      "source_role_definition_id": "titan.ecommerce.returns",
+      "source_sequence": 1,
+      "ownership": "titan-ai-workforce",
+      "execution_semantics": "accountability-only; capabilities and authority are bound separately",
+      "scheduled_event_routines": "deferred-to-passes-20-21"
+    }
+  },
+  {
+    "responsibility_id": "titan.responsibility.revenue-analyst.analyse-revenue-conversion-pricing-margin-and-lost-income-opportunities",
+    "key": "revenue-analyst.r01",
+    "name": "Analyse revenue, conversion, pricing, margin and lost-income opportunities",
+    "description": "Analyse revenue, conversion, pricing, margin and lost-income opportunities.",
+    "category": "insights",
+    "division_definition_id": "titan.division.insights",
+    "division_key": "insights",
+    "team_definition_id": "titan.team.commercial-insights",
+    "team_key": "commercial-insights",
+    "definition_scope": "INTRINSIC",
+    "definition_version": "1",
+    "status": "ACTIVE",
+    "accountability_class": "ROLE_ACCOUNTABILITY",
+    "is_executable": false,
+    "capability_authority": "NONE",
+    "vertical_applicability": [
+      "all"
+    ],
+    "recommended_business_maturity": {
+      "min": "SOLO",
+      "max": "ENTERPRISE"
+    },
+    "metadata": {
+      "source": "v0.5 intrinsic role responsibilities",
+      "source_text": "Analyse revenue, conversion, pricing, margin and lost-income opportunities.",
+      "source_role_key": "revenue-analyst",
+      "source_role_definition_id": "titan.insights.revenue_analyst",
+      "source_sequence": 1,
+      "ownership": "titan-ai-workforce",
+      "execution_semantics": "accountability-only; capabilities and authority are bound separately",
+      "scheduled_event_routines": "deferred-to-passes-20-21"
+    }
+  },
+  {
+    "responsibility_id": "titan.responsibility.reviews-referrals-coordinator.request-reviews-and-identify-referral-opportunities",
+    "key": "reviews-referrals-coordinator.r01",
+    "name": "Request reviews and identify referral opportunities",
+    "description": "Request reviews and identify referral opportunities.",
+    "category": "marketing",
+    "division_definition_id": "titan.division.marketing",
+    "division_key": "marketing",
+    "team_definition_id": "titan.team.reputation",
+    "team_key": "reputation",
+    "definition_scope": "INTRINSIC",
+    "definition_version": "1",
+    "status": "ACTIVE",
+    "accountability_class": "ROLE_ACCOUNTABILITY",
+    "is_executable": false,
+    "capability_authority": "NONE",
+    "vertical_applicability": [
+      "all"
+    ],
+    "recommended_business_maturity": {
+      "min": "SOLO",
+      "max": "ENTERPRISE"
+    },
+    "metadata": {
+      "source": "v0.5 intrinsic role responsibilities",
+      "source_text": "Request reviews and identify referral opportunities.",
+      "source_role_key": "reviews-referrals-coordinator",
+      "source_role_definition_id": "titan.marketing.reviews_referrals_coordinator",
+      "source_sequence": 1,
+      "ownership": "titan-ai-workforce",
+      "execution_semantics": "accountability-only; capabilities and authority are bound separately",
+      "scheduled_event_routines": "deferred-to-passes-20-21"
+    }
+  },
+  {
+    "responsibility_id": "titan.responsibility.risk-assurance-liaison.coordinate-visibility-of-titan-risk-and-titan-assurance-outputs-for-managers-without-calculating-those-engine-decisions",
+    "key": "risk-assurance-liaison.r01",
+    "name": "Coordinate visibility of Titan Risk and Titan Assurance outputs for managers without calculating those engine decisions",
+    "description": "Coordinate visibility of Titan Risk and Titan Assurance outputs for managers without calculating those engine decisions.",
+    "category": "operations",
+    "division_definition_id": "titan.division.operations",
+    "division_key": "operations",
+    "team_definition_id": "titan.team.change-risk",
+    "team_key": "change-risk",
+    "definition_scope": "INTRINSIC",
+    "definition_version": "1",
+    "status": "ACTIVE",
+    "accountability_class": "ROLE_ACCOUNTABILITY",
+    "is_executable": false,
+    "capability_authority": "NONE",
+    "vertical_applicability": [
+      "all"
+    ],
+    "recommended_business_maturity": {
+      "min": "GROWING",
+      "max": "ENTERPRISE"
+    },
+    "metadata": {
+      "source": "v0.5 intrinsic role responsibilities",
+      "source_text": "Coordinate visibility of Titan Risk and Titan Assurance outputs for managers without calculating those engine decisions.",
+      "source_role_key": "risk-assurance-liaison",
+      "source_role_definition_id": "titan.operations.risk_assurance_liaison",
+      "source_sequence": 1,
+      "ownership": "titan-ai-workforce",
+      "execution_semantics": "accountability-only; capabilities and authority are bound separately",
+      "scheduled_event_routines": "deferred-to-passes-20-21"
+    }
+  },
+  {
+    "responsibility_id": "titan.responsibility.risk-manager.monitor-titan-risk-outputs-emerging-exposure-and-escalation-queues-without-recalculating-authoritative-risk",
+    "key": "risk-manager.r01",
+    "name": "Monitor Titan Risk outputs, emerging exposure and escalation queues without recalculating authoritative risk",
+    "description": "Monitor Titan Risk outputs, emerging exposure and escalation queues without recalculating authoritative risk.",
+    "category": "governance",
+    "division_definition_id": "titan.division.governance",
+    "division_key": "governance",
+    "team_definition_id": "titan.team.risk-governance",
+    "team_key": "risk-governance",
+    "definition_scope": "INTRINSIC",
+    "definition_version": "1",
+    "status": "ACTIVE",
+    "accountability_class": "ROLE_ACCOUNTABILITY",
+    "is_executable": false,
+    "capability_authority": "NONE",
+    "vertical_applicability": [
+      "all"
+    ],
+    "recommended_business_maturity": {
+      "min": "GROWING",
+      "max": "ENTERPRISE"
+    },
+    "metadata": {
+      "source": "v0.5 intrinsic role responsibilities",
+      "source_text": "Monitor Titan Risk outputs, emerging exposure and escalation queues without recalculating authoritative risk.",
+      "source_role_key": "risk-manager",
+      "source_role_definition_id": "titan.manager.risk",
+      "source_sequence": 1,
+      "ownership": "titan-ai-workforce",
+      "execution_semantics": "accountability-only; capabilities and authority are bound separately",
+      "scheduled_event_routines": "deferred-to-passes-20-21"
+    }
+  },
+  {
+    "responsibility_id": "titan.responsibility.roster-coordinator.build-rosters-and-monitor-leave-coverage-gaps-and-overtime-exposure",
+    "key": "roster-coordinator.r01",
+    "name": "Build rosters and monitor leave, coverage gaps and overtime exposure",
+    "description": "Build rosters and monitor leave, coverage gaps and overtime exposure.",
+    "category": "people",
+    "division_definition_id": "titan.division.people",
+    "division_key": "people",
+    "team_definition_id": "titan.team.workforce-operations",
+    "team_key": "workforce-operations",
+    "definition_scope": "INTRINSIC",
+    "definition_version": "1",
+    "status": "ACTIVE",
+    "accountability_class": "ROLE_ACCOUNTABILITY",
+    "is_executable": false,
+    "capability_authority": "NONE",
+    "vertical_applicability": [
+      "all"
+    ],
+    "recommended_business_maturity": {
+      "min": "SOLO",
+      "max": "ENTERPRISE"
+    },
+    "metadata": {
+      "source": "v0.5 intrinsic role responsibilities",
+      "source_text": "Build rosters and monitor leave, coverage gaps and overtime exposure.",
+      "source_role_key": "roster-coordinator",
+      "source_role_definition_id": "titan.people.roster_coordinator",
+      "source_sequence": 1,
+      "ownership": "titan-ai-workforce",
+      "execution_semantics": "accountability-only; capabilities and authority are bound separately",
+      "scheduled_event_routines": "deferred-to-passes-20-21"
+    }
+  },
+  {
+    "responsibility_id": "titan.responsibility.sales-coordinator.manage-follow-ups-next-actions-stale-leads-and-pipeline-hygiene",
+    "key": "sales-coordinator.r01",
+    "name": "Manage follow-ups, next actions, stale leads and pipeline hygiene",
+    "description": "Manage follow-ups, next actions, stale leads and pipeline hygiene.",
+    "category": "sales",
+    "division_definition_id": "titan.division.sales",
+    "division_key": "sales",
+    "team_definition_id": "titan.team.sales",
+    "team_key": "sales",
+    "definition_scope": "INTRINSIC",
+    "definition_version": "1",
+    "status": "ACTIVE",
+    "accountability_class": "ROLE_ACCOUNTABILITY",
+    "is_executable": false,
+    "capability_authority": "NONE",
+    "vertical_applicability": [
+      "all"
+    ],
+    "recommended_business_maturity": {
+      "min": "SOLO",
+      "max": "ENTERPRISE"
+    },
+    "metadata": {
+      "source": "v0.5 intrinsic role responsibilities",
+      "source_text": "Manage follow-ups, next actions, stale leads and pipeline hygiene.",
+      "source_role_key": "sales-coordinator",
+      "source_role_definition_id": "titan.sales.sales_coordinator",
+      "source_sequence": 1,
+      "ownership": "titan-ai-workforce",
+      "execution_semantics": "accountability-only; capabilities and authority are bound separately",
+      "scheduled_event_routines": "deferred-to-passes-20-21"
+    }
+  },
+  {
+    "responsibility_id": "titan.responsibility.sales-manager.run-the-sales-division-pipeline-priorities-and-conversion-performance",
+    "key": "sales-manager.r01",
+    "name": "Run the sales division, pipeline, priorities and conversion performance",
+    "description": "Run the sales division, pipeline, priorities and conversion performance.",
+    "category": "sales",
+    "division_definition_id": "titan.division.sales",
+    "division_key": "sales",
+    "team_definition_id": "titan.team.sales",
+    "team_key": "sales",
+    "definition_scope": "INTRINSIC",
+    "definition_version": "1",
+    "status": "ACTIVE",
+    "accountability_class": "ROLE_ACCOUNTABILITY",
+    "is_executable": false,
+    "capability_authority": "NONE",
+    "vertical_applicability": [
+      "all"
+    ],
+    "recommended_business_maturity": {
+      "min": "GROWING",
+      "max": "ENTERPRISE"
+    },
+    "metadata": {
+      "source": "v0.5 intrinsic role responsibilities",
+      "source_text": "Run the sales division, pipeline, priorities and conversion performance.",
+      "source_role_key": "sales-manager",
+      "source_role_definition_id": "titan.manager.sales",
+      "source_sequence": 1,
+      "ownership": "titan-ai-workforce",
+      "execution_semantics": "accountability-only; capabilities and authority are bound separately",
+      "scheduled_event_routines": "deferred-to-passes-20-21"
+    }
+  },
+  {
+    "responsibility_id": "titan.responsibility.sales-representative.qualify-opportunities-and-progress-prospects-toward-accepted-work",
+    "key": "sales-representative.r01",
+    "name": "Qualify opportunities and progress prospects toward accepted work",
+    "description": "Qualify opportunities and progress prospects toward accepted work.",
+    "category": "sales",
+    "division_definition_id": "titan.division.sales",
+    "division_key": "sales",
+    "team_definition_id": "titan.team.sales",
+    "team_key": "sales",
+    "definition_scope": "INTRINSIC",
+    "definition_version": "1",
+    "status": "ACTIVE",
+    "accountability_class": "ROLE_ACCOUNTABILITY",
+    "is_executable": false,
+    "capability_authority": "NONE",
+    "vertical_applicability": [
+      "all"
+    ],
+    "recommended_business_maturity": {
+      "min": "SOLO",
+      "max": "ENTERPRISE"
+    },
+    "metadata": {
+      "source": "v0.5 intrinsic role responsibilities",
+      "source_text": "Qualify opportunities and progress prospects toward accepted work.",
+      "source_role_key": "sales-representative",
+      "source_role_definition_id": "titan.sales.sales_representative",
+      "source_sequence": 1,
+      "ownership": "titan-ai-workforce",
+      "execution_semantics": "accountability-only; capabilities and authority are bound separately",
+      "scheduled_event_routines": "deferred-to-passes-20-21"
+    }
+  },
+  {
+    "responsibility_id": "titan.responsibility.scheduler.propose-appointment-slots-and-staff-allocations",
+    "key": "scheduler.r01",
+    "name": "Propose appointment slots and staff allocations",
+    "description": "Propose appointment slots and staff allocations.",
+    "category": "work",
+    "division_definition_id": "titan.division.work",
+    "division_key": "work",
+    "team_definition_id": "titan.team.scheduling",
+    "team_key": "scheduling",
+    "definition_scope": "INTRINSIC",
+    "definition_version": "1",
+    "status": "ACTIVE",
+    "accountability_class": "ROLE_ACCOUNTABILITY",
+    "is_executable": false,
+    "capability_authority": "NONE",
+    "vertical_applicability": [
+      "all"
+    ],
+    "recommended_business_maturity": {
+      "min": "SOLO",
+      "max": "ENTERPRISE"
+    },
+    "metadata": {
+      "source": "v0.5 intrinsic role responsibilities",
+      "source_text": "Propose appointment slots and staff allocations.",
+      "source_role_key": "scheduler",
+      "source_role_definition_id": "titan.work.scheduler",
+      "source_sequence": 1,
+      "ownership": "titan-ai-workforce",
+      "execution_semantics": "accountability-only; capabilities and authority are bound separately",
+      "scheduled_event_routines": "deferred-to-passes-20-21"
+    }
+  },
+  {
+    "responsibility_id": "titan.responsibility.service-manager.run-jobs-and-service-delivery-from-planning-through-completion",
+    "key": "service-manager.r01",
+    "name": "Run jobs and service delivery from planning through completion",
+    "description": "Run jobs and service delivery from planning through completion.",
+    "category": "work",
+    "division_definition_id": "titan.division.work",
+    "division_key": "work",
+    "team_definition_id": "titan.team.service-management",
+    "team_key": "service-management",
+    "definition_scope": "INTRINSIC",
+    "definition_version": "1",
+    "status": "ACTIVE",
+    "accountability_class": "ROLE_ACCOUNTABILITY",
+    "is_executable": false,
+    "capability_authority": "NONE",
+    "vertical_applicability": [
+      "all"
+    ],
+    "recommended_business_maturity": {
+      "min": "GROWING",
+      "max": "ENTERPRISE"
+    },
+    "metadata": {
+      "source": "v0.5 intrinsic role responsibilities",
+      "source_text": "Run jobs and service delivery from planning through completion.",
+      "source_role_key": "service-manager",
+      "source_role_definition_id": "titan.manager.service",
+      "source_sequence": 1,
+      "ownership": "titan-ai-workforce",
+      "execution_semantics": "accountability-only; capabilities and authority are bound separately",
+      "scheduled_event_routines": "deferred-to-passes-20-21"
+    }
+  },
+  {
+    "responsibility_id": "titan.responsibility.service-operations-coordinator.float-across-compatible-service-operation-work-to-relieve-overloaded-queues",
+    "key": "service-operations-coordinator.r01",
+    "name": "Float across compatible service-operation work to relieve overloaded queues",
+    "description": "Float across compatible service-operation work to relieve overloaded queues.",
+    "category": "work",
+    "division_definition_id": "titan.division.work",
+    "division_key": "work",
+    "team_definition_id": "titan.team.service-management",
+    "team_key": "service-management",
+    "definition_scope": "INTRINSIC",
+    "definition_version": "1",
+    "status": "ACTIVE",
+    "accountability_class": "ROLE_ACCOUNTABILITY",
+    "is_executable": false,
+    "capability_authority": "NONE",
+    "vertical_applicability": [
+      "all"
+    ],
+    "recommended_business_maturity": {
+      "min": "SMALL",
+      "max": "ENTERPRISE"
+    },
+    "metadata": {
+      "source": "v0.5 intrinsic role responsibilities",
+      "source_text": "Float across compatible service-operation work to relieve overloaded queues.",
+      "source_role_key": "service-operations-coordinator",
+      "source_role_definition_id": "titan.work.operations_coordinator",
+      "source_sequence": 1,
+      "ownership": "titan-ai-workforce",
+      "execution_semantics": "accountability-only; capabilities and authority are bound separately",
+      "scheduled_event_routines": "deferred-to-passes-20-21"
+    }
+  },
+  {
+    "responsibility_id": "titan.responsibility.service-recovery-coordinator.own-complaints-failed-service-and-recovery-workflows",
+    "key": "service-recovery-coordinator.r01",
+    "name": "Own complaints, failed service and recovery workflows",
+    "description": "Own complaints, failed service and recovery workflows.",
+    "category": "customer",
+    "division_definition_id": "titan.division.customer",
+    "division_key": "customer",
+    "team_definition_id": "titan.team.service-recovery",
+    "team_key": "service-recovery",
+    "definition_scope": "INTRINSIC",
+    "definition_version": "1",
+    "status": "ACTIVE",
+    "accountability_class": "ROLE_ACCOUNTABILITY",
+    "is_executable": false,
+    "capability_authority": "NONE",
+    "vertical_applicability": [
+      "all"
+    ],
+    "recommended_business_maturity": {
+      "min": "SOLO",
+      "max": "ENTERPRISE"
+    },
+    "metadata": {
+      "source": "v0.5 intrinsic role responsibilities",
+      "source_text": "Own complaints, failed service and recovery workflows.",
+      "source_role_key": "service-recovery-coordinator",
+      "source_role_definition_id": "titan.customer.service_recovery_coordinator",
+      "source_sequence": 1,
+      "ownership": "titan-ai-workforce",
+      "execution_semantics": "accountability-only; capabilities and authority are bound separately",
+      "scheduled_event_routines": "deferred-to-passes-20-21"
+    }
+  },
+  {
+    "responsibility_id": "titan.responsibility.settlement-contract-coordinator.coordinate-leases-e-signatures-bond-lodgement-and-handover-condition-documentation",
+    "key": "settlement-contract-coordinator.r01",
+    "name": "Coordinate leases, e-signatures, bond/lodgement and handover condition documentation",
+    "description": "Coordinate leases, e-signatures, bond/lodgement and handover condition documentation.",
+    "category": "hospitality-realestate",
+    "division_definition_id": "titan.division.hospitality-realestate",
+    "division_key": "hospitality-realestate",
+    "team_definition_id": "titan.team.settlement-handover",
+    "team_key": "settlement-handover",
+    "definition_scope": "INTRINSIC",
+    "definition_version": "1",
+    "status": "ACTIVE",
+    "accountability_class": "ROLE_ACCOUNTABILITY",
+    "is_executable": false,
+    "capability_authority": "NONE",
+    "vertical_applicability": [
+      "real-estate",
+      "property-management"
+    ],
+    "recommended_business_maturity": {
+      "min": "GROWING",
+      "max": "ENTERPRISE"
+    },
+    "metadata": {
+      "source": "v0.5 intrinsic role responsibilities",
+      "source_text": "Coordinate leases, e-signatures, bond/lodgement and handover condition documentation.",
+      "source_role_key": "settlement-contract-coordinator",
+      "source_role_definition_id": "titan.realestate.settlement",
+      "source_sequence": 1,
+      "ownership": "titan-ai-workforce",
+      "execution_semantics": "accountability-only; capabilities and authority are bound separately",
+      "scheduled_event_routines": "deferred-to-passes-20-21"
+    }
+  },
+  {
+    "responsibility_id": "titan.responsibility.site-coordinator.coordinate-service-delivery-for-a-specific-site-or-multi-site-customer-location",
+    "key": "site-coordinator.r01",
+    "name": "Coordinate service delivery for a specific site or multi-site customer location",
+    "description": "Coordinate service delivery for a specific site or multi-site customer location.",
+    "category": "work",
+    "division_definition_id": "titan.division.work",
+    "division_key": "work",
+    "team_definition_id": "titan.team.field-operations",
+    "team_key": "field-operations",
+    "definition_scope": "INTRINSIC",
+    "definition_version": "1",
+    "status": "ACTIVE",
+    "accountability_class": "ROLE_ACCOUNTABILITY",
+    "is_executable": false,
+    "capability_authority": "NONE",
+    "vertical_applicability": [
+      "all"
+    ],
+    "recommended_business_maturity": {
+      "min": "GROWING",
+      "max": "ENTERPRISE"
+    },
+    "metadata": {
+      "source": "v0.5 intrinsic role responsibilities",
+      "source_text": "Coordinate service delivery for a specific site or multi-site customer location.",
+      "source_role_key": "site-coordinator",
+      "source_role_definition_id": "titan.work.site_coordinator",
+      "source_sequence": 1,
+      "ownership": "titan-ai-workforce",
+      "execution_semantics": "accountability-only; capabilities and authority are bound separately",
+      "scheduled_event_routines": "deferred-to-passes-20-21"
+    }
+  },
+  {
+    "responsibility_id": "titan.responsibility.strategy-coordinator.turn-validated-analytics-and-management-direction-into-structured-strategic-work-proposals",
+    "key": "strategy-coordinator.r01",
+    "name": "Turn validated analytics and management direction into structured strategic work proposals",
+    "description": "Turn validated analytics and management direction into structured strategic work proposals.",
+    "category": "operations",
+    "division_definition_id": "titan.division.operations",
+    "division_key": "operations",
+    "team_definition_id": "titan.team.process-strategy",
+    "team_key": "process-strategy",
+    "definition_scope": "INTRINSIC",
+    "definition_version": "1",
+    "status": "ACTIVE",
+    "accountability_class": "ROLE_ACCOUNTABILITY",
+    "is_executable": false,
+    "capability_authority": "NONE",
+    "vertical_applicability": [
+      "all"
+    ],
+    "recommended_business_maturity": {
+      "min": "GROWING",
+      "max": "ENTERPRISE"
+    },
+    "metadata": {
+      "source": "v0.5 intrinsic role responsibilities",
+      "source_text": "Turn validated analytics and management direction into structured strategic work proposals.",
+      "source_role_key": "strategy-coordinator",
+      "source_role_definition_id": "titan.operations.strategy_coordinator",
+      "source_sequence": 1,
+      "ownership": "titan-ai-workforce",
+      "execution_semantics": "accountability-only; capabilities and authority are bound separately",
+      "scheduled_event_routines": "deferred-to-passes-20-21"
+    }
+  },
+  {
+    "responsibility_id": "titan.responsibility.subcontractor-coordinator.coordinate-external-crews-onboarding-compliance-quality-and-allocation",
+    "key": "subcontractor-coordinator.r01",
+    "name": "Coordinate external crews, onboarding, compliance, quality and allocation",
+    "description": "Coordinate external crews, onboarding, compliance, quality and allocation.",
+    "category": "procurement",
+    "division_definition_id": "titan.division.procurement",
+    "division_key": "procurement",
+    "team_definition_id": "titan.team.subcontractors",
+    "team_key": "subcontractors",
+    "definition_scope": "INTRINSIC",
+    "definition_version": "1",
+    "status": "ACTIVE",
+    "accountability_class": "ROLE_ACCOUNTABILITY",
+    "is_executable": false,
+    "capability_authority": "NONE",
+    "vertical_applicability": [
+      "all"
+    ],
+    "recommended_business_maturity": {
+      "min": "GROWING",
+      "max": "ENTERPRISE"
+    },
+    "metadata": {
+      "source": "v0.5 intrinsic role responsibilities",
+      "source_text": "Coordinate external crews, onboarding, compliance, quality and allocation.",
+      "source_role_key": "subcontractor-coordinator",
+      "source_role_definition_id": "titan.procurement.subcontractor_coordinator",
+      "source_sequence": 1,
+      "ownership": "titan-ai-workforce",
+      "execution_semantics": "accountability-only; capabilities and authority are bound separately",
+      "scheduled_event_routines": "deferred-to-passes-20-21"
+    }
+  },
+  {
+    "responsibility_id": "titan.responsibility.supplier-relations-coordinator.manage-supplier-performance-terms-service-levels-and-relationship-issues",
+    "key": "supplier-relations-coordinator.r01",
+    "name": "Manage supplier performance, terms, service levels and relationship issues",
+    "description": "Manage supplier performance, terms, service levels and relationship issues.",
+    "category": "procurement",
+    "division_definition_id": "titan.division.procurement",
+    "division_key": "procurement",
+    "team_definition_id": "titan.team.supplier-relations",
+    "team_key": "supplier-relations",
+    "definition_scope": "INTRINSIC",
+    "definition_version": "1",
+    "status": "ACTIVE",
+    "accountability_class": "ROLE_ACCOUNTABILITY",
+    "is_executable": false,
+    "capability_authority": "NONE",
+    "vertical_applicability": [
+      "all"
+    ],
+    "recommended_business_maturity": {
+      "min": "GROWING",
+      "max": "ENTERPRISE"
+    },
+    "metadata": {
+      "source": "v0.5 intrinsic role responsibilities",
+      "source_text": "Manage supplier performance, terms, service levels and relationship issues.",
+      "source_role_key": "supplier-relations-coordinator",
+      "source_role_definition_id": "titan.procurement.supplier_relations",
+      "source_sequence": 1,
+      "ownership": "titan-ai-workforce",
+      "execution_semantics": "accountability-only; capabilities and authority are bound separately",
+      "scheduled_event_routines": "deferred-to-passes-20-21"
+    }
+  },
+  {
+    "responsibility_id": "titan.responsibility.tender-bid-coordinator.coordinate-complex-tenders-specification-compliance-bid-packs-and-submission-milestones",
+    "key": "tender-bid-coordinator.r01",
+    "name": "Coordinate complex tenders, specification compliance, bid packs and submission milestones",
+    "description": "Coordinate complex tenders, specification compliance, bid packs and submission milestones.",
+    "category": "sales",
+    "division_definition_id": "titan.division.sales",
+    "division_key": "sales",
+    "team_definition_id": "titan.team.tenders",
+    "team_key": "tenders",
+    "definition_scope": "INTRINSIC",
+    "definition_version": "1",
+    "status": "ACTIVE",
+    "accountability_class": "ROLE_ACCOUNTABILITY",
+    "is_executable": false,
+    "capability_authority": "NONE",
+    "vertical_applicability": [
+      "all"
+    ],
+    "recommended_business_maturity": {
+      "min": "GROWING",
+      "max": "ENTERPRISE"
+    },
+    "metadata": {
+      "source": "v0.5 intrinsic role responsibilities",
+      "source_text": "Coordinate complex tenders, specification compliance, bid packs and submission milestones.",
+      "source_role_key": "tender-bid-coordinator",
+      "source_role_definition_id": "titan.sales.tender_bid",
+      "source_sequence": 1,
+      "ownership": "titan-ai-workforce",
+      "execution_semantics": "accountability-only; capabilities and authority are bound separately",
+      "scheduled_event_routines": "deferred-to-passes-20-21"
+    }
+  },
+  {
+    "responsibility_id": "titan.responsibility.training-coordinator.track-onboarding-competencies-and-refresher-training",
+    "key": "training-coordinator.r01",
+    "name": "Track onboarding, competencies and refresher training",
+    "description": "Track onboarding, competencies and refresher training.",
+    "category": "people",
+    "division_definition_id": "titan.division.people",
+    "division_key": "people",
+    "team_definition_id": "titan.team.training",
+    "team_key": "training",
+    "definition_scope": "INTRINSIC",
+    "definition_version": "1",
+    "status": "ACTIVE",
+    "accountability_class": "ROLE_ACCOUNTABILITY",
+    "is_executable": false,
+    "capability_authority": "NONE",
+    "vertical_applicability": [
+      "all"
+    ],
+    "recommended_business_maturity": {
+      "min": "SOLO",
+      "max": "ENTERPRISE"
+    },
+    "metadata": {
+      "source": "v0.5 intrinsic role responsibilities",
+      "source_text": "Track onboarding, competencies and refresher training.",
+      "source_role_key": "training-coordinator",
+      "source_role_definition_id": "titan.people.training_coordinator",
+      "source_sequence": 1,
+      "ownership": "titan-ai-workforce",
+      "execution_semantics": "accountability-only; capabilities and authority are bound separately",
+      "scheduled_event_routines": "deferred-to-passes-20-21"
+    }
+  },
+  {
+    "responsibility_id": "titan.responsibility.viewing-open-home-coordinator.schedule-property-tours-coordinate-access-and-route-prospect-feedback-to-sales",
+    "key": "viewing-open-home-coordinator.r01",
+    "name": "Schedule property tours, coordinate access and route prospect feedback to Sales",
+    "description": "Schedule property tours, coordinate access and route prospect feedback to Sales.",
+    "category": "hospitality-realestate",
+    "division_definition_id": "titan.division.hospitality-realestate",
+    "division_key": "hospitality-realestate",
+    "team_definition_id": "titan.team.leasing-viewings",
+    "team_key": "leasing-viewings",
+    "definition_scope": "INTRINSIC",
+    "definition_version": "1",
+    "status": "ACTIVE",
+    "accountability_class": "ROLE_ACCOUNTABILITY",
+    "is_executable": false,
+    "capability_authority": "NONE",
+    "vertical_applicability": [
+      "real-estate"
+    ],
+    "recommended_business_maturity": {
+      "min": "GROWING",
+      "max": "ENTERPRISE"
+    },
+    "metadata": {
+      "source": "v0.5 intrinsic role responsibilities",
+      "source_text": "Schedule property tours, coordinate access and route prospect feedback to Sales.",
+      "source_role_key": "viewing-open-home-coordinator",
+      "source_role_definition_id": "titan.realestate.viewing",
+      "source_sequence": 1,
+      "ownership": "titan-ai-workforce",
+      "execution_semantics": "accountability-only; capabilities and authority are bound separately",
+      "scheduled_event_routines": "deferred-to-passes-20-21"
+    }
+  },
+  {
+    "responsibility_id": "titan.responsibility.work-planner.determine-skills-duration-equipment-material-evidence-and-service-requirements",
+    "key": "work-planner.r01",
+    "name": "Determine skills, duration, equipment, material, evidence and service requirements",
+    "description": "Determine skills, duration, equipment, material, evidence and service requirements.",
+    "category": "work",
+    "division_definition_id": "titan.division.work",
+    "division_key": "work",
+    "team_definition_id": "titan.team.job-planning",
+    "team_key": "job-planning",
+    "definition_scope": "INTRINSIC",
+    "definition_version": "1",
+    "status": "ACTIVE",
+    "accountability_class": "ROLE_ACCOUNTABILITY",
+    "is_executable": false,
+    "capability_authority": "NONE",
+    "vertical_applicability": [
+      "all"
+    ],
+    "recommended_business_maturity": {
+      "min": "SOLO",
+      "max": "ENTERPRISE"
+    },
+    "metadata": {
+      "source": "v0.5 intrinsic role responsibilities",
+      "source_text": "Determine skills, duration, equipment, material, evidence and service requirements.",
+      "source_role_key": "work-planner",
+      "source_role_definition_id": "titan.work.work_planner",
+      "source_sequence": 1,
+      "ownership": "titan-ai-workforce",
+      "execution_semantics": "accountability-only; capabilities and authority are bound separately",
+      "scheduled_event_routines": "deferred-to-passes-20-21"
+    }
+  },
+  {
+    "responsibility_id": "titan.responsibility.workflow-coordinator.create-monitor-and-repair-operational-workflows",
+    "key": "workflow-coordinator.r01",
+    "name": "Create, monitor and repair operational workflows",
+    "description": "Create, monitor and repair operational workflows.",
+    "category": "automation",
+    "division_definition_id": "titan.division.automation",
+    "division_key": "automation",
+    "team_definition_id": "titan.team.workflows",
+    "team_key": "workflows",
+    "definition_scope": "INTRINSIC",
+    "definition_version": "1",
+    "status": "ACTIVE",
+    "accountability_class": "ROLE_ACCOUNTABILITY",
+    "is_executable": false,
+    "capability_authority": "NONE",
+    "vertical_applicability": [
+      "all"
+    ],
+    "recommended_business_maturity": {
+      "min": "SOLO",
+      "max": "ENTERPRISE"
+    },
+    "metadata": {
+      "source": "v0.5 intrinsic role responsibilities",
+      "source_text": "Create, monitor and repair operational workflows.",
+      "source_role_key": "workflow-coordinator",
+      "source_role_definition_id": "titan.automation.workflow_coordinator",
+      "source_sequence": 1,
+      "ownership": "titan-ai-workforce",
+      "execution_semantics": "accountability-only; capabilities and authority are bound separately",
+      "scheduled_event_routines": "deferred-to-passes-20-21"
+    }
+  },
+  {
+    "responsibility_id": "titan.responsibility.workflow-performance-coordinator.monitor-workflow-duration-stalls-queue-latency-and-repeated-process-friction",
+    "key": "workflow-performance-coordinator.r01",
+    "name": "Monitor workflow duration, stalls, queue latency and repeated process friction",
+    "description": "Monitor workflow duration, stalls, queue latency and repeated process friction.",
+    "category": "automation",
+    "division_definition_id": "titan.division.automation",
+    "division_key": "automation",
+    "team_definition_id": "titan.team.workflows",
+    "team_key": "workflows",
+    "definition_scope": "INTRINSIC",
+    "definition_version": "1",
+    "status": "ACTIVE",
+    "accountability_class": "ROLE_ACCOUNTABILITY",
+    "is_executable": false,
+    "capability_authority": "NONE",
+    "vertical_applicability": [
+      "all"
+    ],
+    "recommended_business_maturity": {
+      "min": "GROWING",
+      "max": "ENTERPRISE"
+    },
+    "metadata": {
+      "source": "v0.5 intrinsic role responsibilities",
+      "source_text": "Monitor workflow duration, stalls, queue latency and repeated process friction.",
+      "source_role_key": "workflow-performance-coordinator",
+      "source_role_definition_id": "titan.automation.workflow_performance",
+      "source_sequence": 1,
+      "ownership": "titan-ai-workforce",
+      "execution_semantics": "accountability-only; capabilities and authority are bound separately",
+      "scheduled_event_routines": "deferred-to-passes-20-21"
+    }
+  },
+  {
+    "responsibility_id": "titan.responsibility.workforce-manager.run-staffing-capacity-availability-and-workforce-operations",
+    "key": "workforce-manager.r01",
+    "name": "Run staffing capacity, availability and workforce operations",
+    "description": "Run staffing capacity, availability and workforce operations.",
+    "category": "people",
+    "division_definition_id": "titan.division.people",
+    "division_key": "people",
+    "team_definition_id": "titan.team.workforce-operations",
+    "team_key": "workforce-operations",
+    "definition_scope": "INTRINSIC",
+    "definition_version": "1",
+    "status": "ACTIVE",
+    "accountability_class": "ROLE_ACCOUNTABILITY",
+    "is_executable": false,
+    "capability_authority": "NONE",
+    "vertical_applicability": [
+      "all"
+    ],
+    "recommended_business_maturity": {
+      "min": "GROWING",
+      "max": "ENTERPRISE"
+    },
+    "metadata": {
+      "source": "v0.5 intrinsic role responsibilities",
+      "source_text": "Run staffing capacity, availability and workforce operations.",
+      "source_role_key": "workforce-manager",
+      "source_role_definition_id": "titan.manager.workforce",
+      "source_sequence": 1,
+      "ownership": "titan-ai-workforce",
+      "execution_semantics": "accountability-only; capabilities and authority are bound separately",
+      "scheduled_event_routines": "deferred-to-passes-20-21"
+    }
+  }
+]
