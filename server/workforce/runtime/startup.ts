@@ -42,6 +42,7 @@ import { OVERDUE_SWEEP_JOB_ID, scheduleTenantOverdueSweep } from '../smart-tasks
 import { buildModelDraft, describeModelDraftProblem, type ModelDraftConfig, type ModelDraftResult } from './model-draft-config.ts';
 import { readReasoningEffort } from './model-provider.ts';
 import { createPaidPlanEntitlement } from './paid-plan-entitlement.ts';
+import { commercialDraftEnvironment, createCommercialRuntimeConfig } from './commercial-runtime-config.ts';
 import { CUSTOMER_MEMBERSHIP_SQL } from '../../routes/core/customer-access.ts';
 import { isCompanyRole } from '../../routes/company-invitations.ts';
 import type { TenantOverdueRunnerDeps } from '../smart-tasks/tenant-overdue-runner.ts';
@@ -197,19 +198,22 @@ async function availabilityReadsDefault(): Promise<AvailabilityBinding | undefin
 }
 
 /**
- * The production model draft settings: strict environment settings, the provider key, and the paid-plan check over
- * the app pool (subscriptions are kept per user, so the check reads through the business's owner). Null when the
- * database module cannot load.
+ * Production uses only explicit commercial configuration, live company entitlement,
+ * persisted request policy and tenant credential vault. Legacy fixture mode is not
+ * a production fallback. Missing settings or database leave hosted drafts unavailable.
  */
 async function modelDraftDefault(env: Record<string, string | undefined>, catalogue: RoleCatalogue): Promise<ModelDraftResult | null> {
   try {
+    if(env.WORKFORCE_MODEL_ENABLED!=='true')return {ok:false,problem:'model_disabled'};
     const { pool } = await import('../../db.ts');
+    const commercialRuntime=createCommercialRuntimeConfig(env,pool as unknown as TenantPool);
+    if(!commercialRuntime)return {ok:false,problem:'commercial_config_missing'};
     const { createPgRoster } = await import('../pg-roster.ts');
     const roster = createPgRoster({ catalogue, db: { query: async (text, values) => (await pool.query(text,[...values])) as unknown as SqlResult } });
     const entitlement = createPaidPlanEntitlement({
       db: { query: async (text, values) => (await pool.query(text, [...values])) as unknown as { rows: Array<Record<string, unknown>> } },
     });
-    return buildModelDraft(env, { pool: pool as unknown as TenantPool, entitlement, redact: (_companyId, text) => redactForAudit(text),
+    return buildModelDraft(commercialDraftEnvironment(env), { ...commercialRuntime, pool: pool as unknown as TenantPool, entitlement, redact: (_companyId, text) => redactForAudit(text),
       authorizeActor: async (companyId, actorId) => {
         const result = await pool.query(CUSTOMER_MEMBERSHIP_SQL, [actorId, companyId]);
         return result.rows.length === 1 && isCompanyRole(result.rows[0].role);
