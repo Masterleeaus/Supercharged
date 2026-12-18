@@ -2,7 +2,22 @@
 
 **From the first enquiry to the final payment.** One adaptive conversational service-business platform. [Final product architecture](docs/FINAL_PRODUCT_ARCHITECTURE.md) · [Interface specification](Titan-Zero.md) · [Technical MVP](docs/MVP_SCOPE.md) · [Roadmap #615](https://github.com/Masterleeaus/Titan-Zero/issues/615).
 
-Titan Zero hosts AI, communications, estimates, bookings, jobs, invoices, payments and customer management. The free Scheduling & Enquiries Manager WordPress plugin is independent, local and zero-hosted-cost; optional paid Assistant and Team connect to Titan Zero. Titan-managed paid AI by default, optional discounted BYOK AI; customer-owned communications accounts and direct billing. Three role profiles (Business, Field, Customer) share one app, popup/embedded/PWA and canonical data. No separate donor application or identity. Read START_HERE before development; source presence is not release certification. Technical MVP includes reactive Assistant, four Smart Tasks and three departmental teams; flagship extends to verified omnichannel enquiry-to-payment.
+Titan Zero hosts AI, communications, estimates, bookings, jobs, invoices, payments and customer management. The WordPress acquisition suite comprises five independent, local-first plugins, led by Scheduling & Enquiries Manager; optional paid Assistant and Team connect to one Titan Zero platform. Titan-managed paid AI by default, optional discounted BYOK AI; customer-owned communications accounts and direct billing. Three role profiles (Business, Field, Customer) share one app, popup/embedded/PWA and canonical data. No separate donor application or identity. Read START_HERE before development; source presence is not release certification. Technical MVP includes reactive Assistant, four Smart Tasks and three departmental teams; flagship extends to verified omnichannel enquiry-to-payment.
+
+
+## Titan Zero WordPress plugin suite
+
+**Five independent plugins, one business operating system.** See the [canonical suite specification](https://github.com/Masterleeaus/Titan-Zero/blob/main/docs/WORDPRESS_PLUGIN_SUITE.md) and [suite roadmap #1121](https://github.com/Masterleeaus/Titan-Zero/issues/1121).
+
+| Proposed release | Product / repository | Local purpose | Optional hosted workflow |
+| --- | --- | --- | --- |
+| 1 | [Scheduling & Enquiries Manager](https://github.com/Masterleeaus/Scheduling-Enquiries-Manager) | Booking, enquiries, customers, reminders | Enquiry/booking to payment |
+| 2 | [Titan Quotes](https://github.com/Masterleeaus/Titan-Quotes) | Cleaning cost calculator, estimate requests | Estimate to three-tier quote |
+| 3 | [Titan Checklists](https://github.com/Masterleeaus/Titan-Checklists) | Cleaning checklists, inspections, evidence | Completion to QA/invoice draft |
+| 4 | [Titan Money](https://github.com/Masterleeaus/Titan-Money) | Manual invoices and payment tracking | Completion to collected payment |
+| 5 | [Titan Safety](https://github.com/Masterleeaus/Titan-Safety) | Reviewed methods, surfaces and SDS reference | Cited knowledge; method planning subject to approval |
+
+All five work independently and permanently locally; no mandatory sibling or Titan account. Optional hosted workflows use one verified site/company binding, bundled versioned connector, native subscription, AI budget, trial ledger and canonical record writers. Scheduling provides direct paid access to native quotes, invoices and payments without installing siblings. Existing Assistant and Team pricing and approval rules remain unchanged. No local trialware, duplicate ledger, AI/RAG/workforce, or sixth required connector. The first plugin and core MVP remain independent release priorities; Safety remains conditional on owner and qualified content approval. See [trial #1120](https://github.com/Masterleeaus/Titan-Zero/issues/1120), [workflow products #1113](https://github.com/Masterleeaus/Titan-Zero/issues/1113) and [connector #597](https://github.com/Masterleeaus/Scheduling-Enquiries-Manager/issues/597).
 
 ## Business interface
 
