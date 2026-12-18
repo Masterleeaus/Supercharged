@@ -1,0 +1,348 @@
+{
+  "schema_version": "1.0",
+  "tenant_key": "company_id",
+  "workflows": [
+    {
+      "key": "schedule-to-dispatch",
+      "name": "Schedule to Dispatch",
+      "objective_template": {
+        "title": "Turn scheduled work into a verified dispatch plan",
+        "outcome_target": {
+          "state": "dispatch_ready"
+        },
+        "success_criteria": [
+          {
+            "metric": "dispatch_plan_ready",
+            "operator": "=",
+            "value": true
+          }
+        ]
+      },
+      "steps": [
+        {
+          "key": "review-schedule",
+          "role_definition_id": "titan.work.dispatcher",
+          "provider": "titan-field",
+          "capability": "titan.field.scheduling",
+          "title": "Review scheduled work",
+          "expected_outcome": {
+            "schedule": "reviewed"
+          },
+          "evidence_requirements": [
+            {
+              "type": "schedule_snapshot"
+            }
+          ]
+        },
+        {
+          "key": "check-attendance",
+          "role_definition_id": "titan.people.roster_coordinator",
+          "provider": "titan-time-attendance",
+          "capability": "attendance.verification.audit",
+          "title": "Verify workforce availability",
+          "expected_outcome": {
+            "availability": "verified"
+          },
+          "evidence_requirements": [
+            {
+              "type": "attendance_audit"
+            }
+          ]
+        },
+        {
+          "key": "recommend-dispatch",
+          "role_definition_id": "titan.work.dispatcher",
+          "provider": "titan-maps-intelligence",
+          "capability": "titan-maps-intelligence.dispatch.recommend",
+          "title": "Recommend dispatch assignment",
+          "expected_outcome": {
+            "dispatch": "recommended"
+          },
+          "evidence_requirements": [
+            {
+              "type": "dispatch_recommendation"
+            }
+          ]
+        },
+        {
+          "key": "commit-dispatch",
+          "role_definition_id": "titan.work.dispatcher",
+          "provider": "titan-field",
+          "capability": "titan.field.dispatch",
+          "title": "Commit governed dispatch",
+          "expected_outcome": {
+            "dispatch": "committed"
+          },
+          "evidence_requirements": [
+            {
+              "type": "dispatch_receipt"
+            }
+          ]
+        }
+      ],
+      "dependencies": [
+        {
+          "from": "review-schedule",
+          "to": "check-attendance"
+        },
+        {
+          "from": "check-attendance",
+          "to": "recommend-dispatch"
+        },
+        {
+          "from": "recommend-dispatch",
+          "to": "commit-dispatch"
+        }
+      ]
+    },
+    {
+      "key": "dispatch-to-field-start",
+      "name": "Dispatch to Field Start",
+      "objective_template": {
+        "title": "Move dispatched work safely to field execution",
+        "outcome_target": {
+          "state": "field_work_started"
+        },
+        "success_criteria": [
+          {
+            "metric": "field_start_verified",
+            "operator": "=",
+            "value": true
+          }
+        ]
+      },
+      "steps": [
+        {
+          "key": "route-plan",
+          "role_definition_id": "titan.work.dispatcher",
+          "provider": "titan-maps-intelligence",
+          "capability": "titan-maps-intelligence.route.calculate",
+          "title": "Calculate job route",
+          "expected_outcome": {
+            "route": "calculated"
+          },
+          "evidence_requirements": [
+            {
+              "type": "route_plan"
+            }
+          ]
+        },
+        {
+          "key": "work-review",
+          "role_definition_id": "titan.work.field_coordinator",
+          "provider": "titan-field",
+          "capability": "titan.field.work_orders",
+          "title": "Review field work order",
+          "expected_outcome": {
+            "work_order": "reviewed"
+          },
+          "evidence_requirements": [
+            {
+              "type": "work_order"
+            }
+          ]
+        },
+        {
+          "key": "field-start",
+          "role_definition_id": "titan.work.field_coordinator",
+          "provider": "titan-field",
+          "capability": "titan.field.work_orders",
+          "title": "Coordinate field work start",
+          "expected_outcome": {
+            "field_work": "started"
+          },
+          "evidence_requirements": [
+            {
+              "type": "field_start_event"
+            }
+          ]
+        }
+      ],
+      "dependencies": [
+        {
+          "from": "route-plan",
+          "to": "work-review"
+        },
+        {
+          "from": "work-review",
+          "to": "field-start"
+        }
+      ]
+    },
+    {
+      "key": "field-work-to-verified-completion",
+      "name": "Field Work to Verified Completion",
+      "objective_template": {
+        "title": "Complete field work with evidence and quality verification",
+        "outcome_target": {
+          "state": "verified_complete"
+        },
+        "success_criteria": [
+          {
+            "metric": "verified_completion",
+            "operator": "=",
+            "value": true
+          }
+        ]
+      },
+      "steps": [
+        {
+          "key": "perform-work",
+          "role_definition_id": "titan.work.field_coordinator",
+          "provider": "titan-field",
+          "capability": "titan.field.work_orders",
+          "title": "Coordinate work execution",
+          "expected_outcome": {
+            "work": "performed"
+          },
+          "evidence_requirements": [
+            {
+              "type": "work_execution"
+            }
+          ]
+        },
+        {
+          "key": "capture-evidence",
+          "role_definition_id": "titan.work.field_coordinator",
+          "provider": "titan-field",
+          "capability": "titan.field.evidence",
+          "title": "Capture field evidence",
+          "expected_outcome": {
+            "evidence": "captured"
+          },
+          "evidence_requirements": [
+            {
+              "type": "field_evidence"
+            }
+          ]
+        },
+        {
+          "key": "readiness-check",
+          "role_definition_id": "titan.work.quality_coordinator",
+          "provider": "titan-trust",
+          "capability": "trust.evidence.readiness",
+          "title": "Check evidence readiness",
+          "expected_outcome": {
+            "evidence": "ready"
+          },
+          "evidence_requirements": [
+            {
+              "type": "evidence_readiness"
+            }
+          ]
+        },
+        {
+          "key": "signoff",
+          "role_definition_id": "titan.work.quality_coordinator",
+          "provider": "titan-trust",
+          "capability": "trust.signoff.request",
+          "title": "Request governed sign-off",
+          "expected_outcome": {
+            "signoff": "requested_or_completed"
+          },
+          "evidence_requirements": [
+            {
+              "type": "signoff_receipt"
+            }
+          ]
+        }
+      ],
+      "dependencies": [
+        {
+          "from": "perform-work",
+          "to": "capture-evidence"
+        },
+        {
+          "from": "capture-evidence",
+          "to": "readiness-check"
+        },
+        {
+          "from": "readiness-check",
+          "to": "signoff"
+        }
+      ]
+    },
+    {
+      "key": "asset-issue-to-restored-service",
+      "name": "Asset Issue to Restored Service",
+      "objective_template": {
+        "title": "Resolve field asset issue and restore operational readiness",
+        "outcome_target": {
+          "state": "asset_service_restored"
+        },
+        "success_criteria": [
+          {
+            "metric": "asset_readiness_restored",
+            "operator": "=",
+            "value": true
+          }
+        ]
+      },
+      "steps": [
+        {
+          "key": "check-asset",
+          "role_definition_id": "titan.assets.asset_maintenance_coordinator",
+          "provider": "titan-assets",
+          "capability": "assets.equipment_checks",
+          "title": "Inspect affected asset",
+          "expected_outcome": {
+            "asset": "inspected"
+          },
+          "evidence_requirements": [
+            {
+              "type": "equipment_check"
+            }
+          ]
+        },
+        {
+          "key": "maintenance",
+          "role_definition_id": "titan.assets.asset_maintenance_coordinator",
+          "provider": "titan-assets",
+          "capability": "assets.maintenance",
+          "title": "Prepare or coordinate maintenance",
+          "expected_outcome": {
+            "maintenance": "prepared_or_completed"
+          },
+          "evidence_requirements": [
+            {
+              "type": "maintenance_record"
+            }
+          ]
+        },
+        {
+          "key": "field-exception",
+          "role_definition_id": "titan.work.field_coordinator",
+          "provider": "titan-field",
+          "capability": "titan.field.exceptions",
+          "title": "Resolve field exception impact",
+          "expected_outcome": {
+            "field_exception": "resolved_or_replanned"
+          },
+          "evidence_requirements": [
+            {
+              "type": "exception_triage"
+            }
+          ]
+        }
+      ],
+      "dependencies": [
+        {
+          "from": "check-asset",
+          "to": "maintenance"
+        },
+        {
+          "from": "maintenance",
+          "to": "field-exception"
+        }
+      ]
+    }
+  ],
+  "safety": {
+    "provider_owns_domain_mutation": true,
+    "workforce_owns_coordination": true,
+    "workflow_grants_authority": false,
+    "dispatch_commit_explicit": true,
+    "completion_requires_evidence": true,
+    "cross_company_operations_allowed": false
+  }
+}

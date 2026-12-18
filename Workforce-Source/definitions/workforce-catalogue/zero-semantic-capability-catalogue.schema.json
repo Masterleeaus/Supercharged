@@ -1,0 +1,54 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "titan.zero.semantic-capability-catalogue.schema.v1",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "schema",
+    "organisation_owner",
+    "tenant_key",
+    "source_registry_sha256",
+    "safety",
+    "coverage",
+    "capabilities"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0"
+    },
+    "schema": {
+      "const": "titan.zero.semantic-capability-catalogue.v1"
+    },
+    "organisation_owner": {
+      "const": "titan-ai-workforce"
+    },
+    "tenant_key": {
+      "const": "company_id"
+    },
+    "capabilities": {
+      "type": "array",
+      "minItems": 1129,
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "provider",
+          "domain",
+          "title",
+          "description",
+          "mode",
+          "authority",
+          "action",
+          "aliases",
+          "business_entities",
+          "search_document",
+          "parameters",
+          "risk_hint",
+          "approval",
+          "autonomy",
+          "provenance"
+        ]
+      }
+    }
+  }
+}

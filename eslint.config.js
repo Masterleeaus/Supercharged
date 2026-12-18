@@ -110,6 +110,8 @@ export default tseslint.config(
       "build/",
       // Issue #699: reference material and vendored third-party code, not part of the app's own source.
       "_TITAN_HANDOFF/",
+      // Sorted donor engines kept as reference source to port, never run (Workforce-Source/BLUEPRINT.md).
+      "Workforce-Source/port/",
       "vendor/",
       "**/*.min.js",
       "**/*.config.js",

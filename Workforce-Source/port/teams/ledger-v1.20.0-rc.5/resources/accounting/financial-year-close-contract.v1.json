@@ -1,0 +1,20 @@
+{
+  "schema_version": 1,
+  "binding": "titan.ledger.financial-year-close.v1",
+  "tenant_key": "company_id",
+  "authority": "read_only",
+  "commands": [
+    "ledger.financial_year.close.prepare",
+    "ledger.financial_year.close",
+    "ledger.financial_year.reopen"
+  ],
+  "rules": {
+    "temporary_accounts_only": true,
+    "retained_earnings_system_key": "retained_earnings",
+    "close_requires_prepared_evidence": true,
+    "close_source_must_not_drift": true,
+    "historical_profit_loss_excludes_close_mechanics": true,
+    "reopen_uses_new_journal": true,
+    "delete_or_rewrite_closed_evidence": false
+  }
+}

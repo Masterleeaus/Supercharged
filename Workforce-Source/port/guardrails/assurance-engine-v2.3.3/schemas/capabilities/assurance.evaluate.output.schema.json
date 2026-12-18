@@ -1,0 +1,55 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "required": [
+    "assessment_id",
+    "band",
+    "score",
+    "policy_version",
+    "authority_granted"
+  ],
+  "properties": {
+    "assessment_id": {
+      "type": [
+        "integer",
+        "string"
+      ]
+    },
+    "band": {
+      "enum": [
+        "GREEN",
+        "AMBER",
+        "RED"
+      ]
+    },
+    "score": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 100
+    },
+    "policy_version": {
+      "type": "string"
+    },
+    "authority_granted": {
+      "const": false
+    },
+    "evidence_used": {
+      "type": "array"
+    },
+    "missing_evidence": {
+      "type": "array"
+    },
+    "stale_evidence": {
+      "type": "array"
+    },
+    "contradictory_evidence": {
+      "type": "array"
+    },
+    "reason_codes": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    }
+  }
+}

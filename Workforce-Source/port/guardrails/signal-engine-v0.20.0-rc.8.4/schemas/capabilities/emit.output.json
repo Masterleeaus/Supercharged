@@ -1,0 +1,27 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "event_id",
+    "recorded_at",
+    "duplicate"
+  ],
+  "properties": {
+    "event_id": {
+      "type": "string"
+    },
+    "recorded_at": {
+      "type": "string"
+    },
+    "duplicate": {
+      "type": "boolean"
+    },
+    "original_event_id": {
+      "type": [
+        "string",
+        "null"
+      ]
+    }
+  }
+}

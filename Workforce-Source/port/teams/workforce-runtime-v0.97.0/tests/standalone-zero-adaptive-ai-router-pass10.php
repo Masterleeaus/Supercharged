@@ -1,0 +1,8 @@
+<?php
+declare(strict_types=1);$root=dirname(__DIR__);require_once $root.'/System/Zero/AI/Services/ZeroAdaptiveAiRouter.php';use App\Extensions\TitanAIWorkforce\System\Zero\AI\Services\ZeroAdaptiveAiRouter;$f=static function(string $m):never{fwrite(STDERR,"FAIL: $m\n");exit(1);};$r=new ZeroAdaptiveAiRouter();
+$a=$r->route(['company_id'=>'42','task'=>'intent_classification','confidence'=>0.95,'consequence'=>'low'],['deterministic'=>true,'browser_ai'=>true]);if(($a['route']??null)!=='deterministic')$f('deterministic should win');
+$b=$r->route(['company_id'=>'42','task'=>'embedding','confidence'=>0.6,'consequence'=>'low'],['browser_ai'=>true,'native_ai'=>false]);if(($b['route']??null)!=='browser_ai')$f('browser should win');
+$c=$r->route(['company_id'=>'42','task'=>'reasoning','confidence'=>0.5,'consequence'=>'medium'],['browser_ai'=>false,'native_ai'=>true]);if(($c['route']??null)!=='native_ai')$f('native should win');
+$d=$r->route(['company_id'=>'42','task'=>'reasoning','confidence'=>0.2,'consequence'=>'high'],['browser_ai'=>false,'native_ai'=>false,'customer_ai'=>true,'byo_cloud'=>true,'titan_private_ai'=>true,'model_council'=>true]);if(($d['route']??null)!=='model_council')$f('high consequence low confidence should escalate');
+$e=$r->route(['company_id'=>'42','task'=>'reasoning','confidence'=>0.5,'consequence'=>'medium','privacy'=>'local_only'],['browser_ai'=>false,'native_ai'=>false,'byo_cloud'=>true,'titan_private_ai'=>true]);if(($e['route']??null)!=='unavailable')$f('privacy policy must block cloud');
+if(($d['grants_authority']??true)!==false)$f('router grants authority');echo "PASS: Zero Adaptive AI Router Pass 10\n";

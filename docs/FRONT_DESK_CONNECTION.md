@@ -1,55 +1,52 @@
 # Front Desk connection
 
-Supercharged hosts the endpoints the Front Desk WordPress plugin calls: pairing (`central-pairing/1`) and AI
+Titan Zero hosts the endpoints the Front Desk WordPress plugin calls: pairing (`central-pairing/1`) and AI
 answers (`tzfd-ai/1`). The contract names keep the word "central" because the plugin sends them; they are
-names only. Titan Central sign-in was removed (#471). Supercharged's own email and password login is the only
+names only. Titan Central sign-in was removed (#471). Titan Zero's own email and password login is the only
 login, and Front Desk does not need Central or Logto.
 
 ## How it works
 
-- An admin creates a connection in Supercharged under **Settings > Front Desk** (or
+- An admin creates a connection in Titan Zero under **Settings > Front Desk** (or
   `POST /api/front-desk/connections` with `{"label": "..."}`).
   The answer holds, once only, the site secret, a single-use pairing code (valid 24 hours) and the two
   `wp-config.php` lines to paste.
 - In WordPress, the site owner pastes those lines and enters the pairing code on **Front Desk > AI Services**.
-  The plugin calls `POST /api/tzfd/pair`. Supercharged answers the signed eight-field assertion, which ties
+  The plugin calls `POST /api/tzfd/pair`. Titan Zero answers the signed eight-field assertion, which ties
   the site to the company.
-- The plugin then signs each AI call to `POST /api/tzfd/v1/ai`. Supercharged checks the signature, the
+- The plugin then signs each AI call to `POST /api/tzfd/v1/ai`. Titan Zero checks the signature, the
   five-minute window and the nonce, and answers a signed reply.
-- Built features: `faq.answer` and `faq.embed_query`. The others answer `service_error`, so the plugin
-  falls back to its local behaviour.
+- Source contains FAQ/embedding and bounded paid Assistant/Team paths; #1014/#1030 determine verified paid capability. Standalone Free must never call hosted AI or telemetry. Only advertise and enable tested paid operations; fail closed and retain local behaviour.
 - Other admin calls: `GET /api/front-desk/connections`, `POST /api/front-desk/connections/:id/pairing-code`
   (new code, same secret), `DELETE /api/front-desk/connections/:id` (revoke).
 
 Secrets are stored encrypted with `CREDENTIAL_ENCRYPTION_KEY`. Pairing codes are stored only as hashes.
 
-Every hosted AI call is metered against a monthly Free AI cap per site, per company and for the whole
-service. At a cap the site gets a signed `allowance_exhausted` with a reason, and the plugin holds hosted AI
-until the cap resets. See `docs/FRONT_DESK_FREE_AI_BUDGET.md`. The endpoint accepts both contract names,
-`tzfd-ai/1` and the renamed plugin's `tzsem-ai/1`, and echoes the one it was sent.
+Paid-only hosted admission uses customer-owned provider keys, explicit entitlement, configured budgets and durable metering. No Free allowance or included provider credits. See [hosted AI controls](FRONT_DESK_FREE_AI_BUDGET.md), #707/#1089/#1014. The endpoint accepts both contract names, `tzfd-ai/1` and `tzsem-ai/1`, and echoes the incoming version.
 
 ## Environment
 
 ```
-OPENAI_API_KEY=<key>                 # without it, AI calls answer service_error
+# Production paid provider credentials are tenant-owned in the encrypted server vault; no platform-funded fallback.
 CREDENTIAL_ENCRYPTION_KEY=<base64 32 bytes>   # already used elsewhere
 # optional model
 TZFD_AI_MODEL=gpt-4o-mini
-# canonical target, only after the client compatibility preflight below
+# defaults are titanzero.pro; set these only to point at another exact host
 TZFD_FEATURE_ENDPOINT=https://titanzero.pro/api/tzfd/v1/ai
 TZFD_PAIRING_ENDPOINT=https://titanzero.pro/api/tzfd/pair
 ```
 
 ## Canonical domain cutover preflight (#477, #615)
 
-The sole application host is `titanzero.pro`; `titanzero.io` is the public website, not a pairing or hosted API origin. The legacy server default in `server/routes/core/front-desk-routes.ts` still advertises `superchargedat.work` unless the endpoint settings above are supplied. Do not change the default independently of the WordPress client: the plugin's pairing URL already defaults to `titanzero.pro`, but `TZSEM_AI_Pairing::feature_hosts()` currently defaults to `superchargedat.work` and `app.superchargedat.work`. The signed `feature_endpoint` returned by pairing must pass that exact-host check. Consequently a canonical server response is rejected by an unmodified older client.
+The sole application host is `titanzero.pro`; `titanzero.io` is the public website, not a pairing or hosted API origin. Since #477 the server default in `server/routes/core/front-desk-routes.ts` advertises `https://titanzero.pro/api/tzfd/v1/ai` (pairing at `/api/tzfd/pair` on the same host). `TZFD_FEATURE_ENDPOINT` and `TZFD_PAIRING_ENDPOINT` still override both.
 
-Before enabling the canonical endpoints:
+The signed `feature_endpoint` returned by pairing must pass the plugin's exact-host check. Front Desk main (`TZSEM_AI_Pairing::feature_hosts()`, plugin test K0) allows `titanzero.pro`, `superchargedat.work` and `app.superchargedat.work`, and its pairing URL already defaults to `titanzero.pro`, so current clients accept the canonical default. A plugin build older than that allowlist rejects it: release the current plugin, or set the two endpoint settings to a legacy host for such a site until it is updated.
 
-1. Update the plugin's default exact-host allowlist to include `titanzero.pro` or, on an administered staging site, explicitly append that host via the **`tzsem_ai_feature_hosts`** filter. Preserve the existing trusted entries until migration is verified; never allow arbitrary hosts or wildcards. The `tzfd_ai_feature_hosts` name is not the filter used by the current plugin class.
-2. Configure both server URLs above together and verify HTTPS routing at `titanzero.pro`. Do not use the public marketing host. Keep the existing secret, wire contract names and site binding; do not create another tenant or booking writer.
-3. Pair a disposable WordPress site using a new single-use code. Verify the signed assertion names the canonical feature endpoint, valid hosted calls work, replay and wrong-site/tenant requests fail, revocation works, and Free local booking remains usable with the hosted endpoint unavailable. Test both updated and legacy-client paths before release.
-4. Record plugin and server commit IDs, the staging URL and test evidence in #477/#473. Only then change the server's legacy fallback and remove retired host compatibility when all supported clients have migrated.
+Before release:
+
+1. Verify HTTPS routing for both paths at `titanzero.pro`. Do not use the public marketing host. Keep the existing secret, wire contract names and site binding; do not create another tenant or booking writer.
+2. Pair a disposable WordPress site using a new single-use code. Verify the signed assertion names the canonical feature endpoint, valid hosted calls work, replay and wrong-site/tenant requests fail, revocation works, and Free local booking remains usable with the hosted endpoint unavailable.
+3. Record plugin and server commit IDs, the staging URL and test evidence in #477/#473. Remove the retired hosts from the plugin allowlist only when all supported clients have migrated.
 
 For an administered staging site running the existing plugin, a temporary exact-host addition (not a substitute for releasing the compatible plugin) is:
 
@@ -81,11 +78,9 @@ define( 'TZSEM_CENTRAL_SITE_SECRET', '<site secret>' );
 define( 'TZSEM_AI_PAIRING_ENDPOINT', 'https://titanzero.pro/api/tzfd/pair' );
 ```
 
-To let the answer box use the hosted answer when the local FAQ has none, add to a small must-use plugin:
+Legacy hosted fallback must not be enabled for Free. Paid fallback requires entitlement and explicit scope.
 
-```php
-add_filter( 'tzfd_ai_fallback_enabled', '__return_true' );
-```
+
 
 Note: Front Desk keeps a pairing for one hour unless its own fix (stored pairing valid for a year) is merged.
 

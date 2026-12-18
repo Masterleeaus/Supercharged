@@ -36,12 +36,9 @@ describe('PostgreSQL workforce: composite foreign keys stop cross-company attach
   for (const [table, ref] of WORKFORCE_ROWS) {
     if (seen.has(table)) continue;
     seen.add(table);
-    if (ROOT_TABLES.has(table)) {
-      it(`${table}: no composite foreign key to a parent`, {
-        todo: 'root table with no parent key; company isolation rests on handler scoping (see part 2)',
-      }, () => {});
-      continue;
-    }
+    // Root tables have no parent to key against. Their schema pin, inbound references and write tools are tested in
+    // tenant-postgres-workforce-root-tables.test.mjs; their reads are in part 2 below.
+    if (ROOT_TABLES.has(table)) continue;
     it(`${table}: company B cannot attach a row to company A's parent`, async () => {
       const client = await pool.connect();
       try {
@@ -122,12 +119,6 @@ describe('PostgreSQL workforce: handler reads stay inside the caller company', {
     });
   }
 
-  // Not covered by a read tool that returns rows. inventory.stock.list is not_implemented; staff_tasks is only
-  // counted (group-03 dashboard) and written (group-04), never listed.
-  it('inventory_items: handler read isolation not covered yet', {
-    todo: 'inventory.stock.list is not_implemented; no list tool returns inventory rows',
-  }, () => {});
-  it('staff_tasks: handler read isolation not covered yet', {
-    todo: 'staff_tasks has no list tool; group-03 only counts open tasks',
-  }, () => {});
+  // inventory_items (inventory.list, inventory.stock.list) and staff_tasks (reports.weekly_summary counts, and the two tools that write
+  // tasks) are tested in tenant-postgres-workforce-root-tables.test.mjs.
 });

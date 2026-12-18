@@ -1,0 +1,38 @@
+<?php
+
+declare(strict_types=1);
+
+return [
+    'title' => 'Titan Signal & Pulse',
+    'admin_title' => 'Titan Signal Engine — Operational Console',
+    'tenant_read_only' => 'Read-only operational visibility for tenant :tenant.',
+    'window' => 'Window',
+    'refresh' => 'Refresh',
+    'attention' => 'Attention',
+    'signals' => 'Signals',
+    'errors' => 'Errors',
+    'stalled' => 'Stalled',
+    'stalled_traces' => 'Stalled traces',
+    'missing_receipts' => 'Missing receipts',
+    'event_rate' => 'Event rate',
+    'explore_telemetry' => 'Explore your telemetry',
+    'open_trace' => 'Open trace',
+    'open_workflow' => 'Open workflow',
+    'open_event' => 'Open event',
+    'open_anomalies' => 'Open anomalies',
+    'no_open_anomalies' => 'No open anomalies.',
+    'scope_window' => 'Scope & window',
+    'scope' => 'Scope',
+    'system' => 'System',
+    'tenant' => 'Tenant',
+    'company_id' => 'Tenant company ID',
+    'rows' => 'Rows',
+    'dead_letters' => 'Dead letters',
+    'subscriber_health' => 'Subscriber health',
+    'top_sources' => 'Top sources',
+    'top_event_types' => 'Top event types',
+    'recent_archives' => 'Recent archives',
+    'lifecycle_audit' => 'Lifecycle audit',
+    'anomaly_feed' => 'Anomaly feed',
+    'prune_preview' => 'Prune preview',
+];

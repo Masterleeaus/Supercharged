@@ -1,0 +1,13 @@
+{
+  "$schema":"https://json-schema.org/draft/2020-12/schema",
+  "type":"object",
+  "required":["schema_version","model","organisation_owner","tenant_key","principles","summary","role_families","roles"],
+  "properties":{
+    "schema_version":{"const":"1.0"},
+    "model":{"const":"titan-workforce-business-role-responsibility-model"},
+    "organisation_owner":{"const":"titan-ai-workforce"},
+    "tenant_key":{"const":"company_id"},
+    "role_families":{"type":"array","minItems":1,"items":{"type":"object","required":["family_id","key","name","purpose","identity_owner","provider_neutral"]}},
+    "roles":{"type":"array","minItems":1,"items":{"type":"object","required":["role_definition_id","role_name","role_family_id","role_level","responsibility_ids","identity_owner","provider_neutral_identity","authority_model"]}}
+  }
+}

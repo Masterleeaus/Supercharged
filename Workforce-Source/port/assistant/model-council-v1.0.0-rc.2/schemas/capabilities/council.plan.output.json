@@ -1,0 +1,26 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Council Plan Output",
+  "type": "object",
+  "additionalProperties": true,
+  "properties": {
+    "strategy": {
+      "enum": [
+        "single_model",
+        "lightweight_council",
+        "parallel_consensus",
+        "governed_deliberation"
+      ]
+    },
+    "activation_reason": {
+      "type": "string"
+    },
+    "requires_escalation": {
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "strategy",
+    "activation_reason"
+  ]
+}
