@@ -156,6 +156,7 @@ const MIGRATIONS = [
   { file: '0071_restrict_business_credentials.sql', required: true },
   { file: '0072_booking_quote_reissue.sql', required: true },
   { file: '0073_tzfd_paid_site_grants.sql', required: true },
+  { file: '0074_workforce_company_controls.sql', required: true },
 ];
 
 const migrationPath = (file) => resolve(rootDir, 'migrations', file);

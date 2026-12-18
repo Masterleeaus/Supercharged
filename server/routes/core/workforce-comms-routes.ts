@@ -6,6 +6,7 @@ import { createPgRoster } from "../../workforce/pg-roster.ts";
 import { createTaskBoardRouter } from "../../workforce/runtime/task-board-routes.ts";
 import { createPgRunStore, type SqlExecutor } from "../../workforce/runtime/pg-store.ts";
 import { createCompanyControlsRouter } from "../../workforce/runtime/company-controls-routes.ts";
+import { auditLogSink, catalogueRoleSource, createPgCompanyControlsStore, createPgUsageSource, type InTenant as ControlsInTenant } from "../../workforce/runtime/company-controls-pg.ts";
 import { loadCatalogueAtStartup, getActiveCatalogue } from "../../workforce/catalogue/startup.ts";
 import { createWorkforceRosterRouter } from "../../routes/workforce-roster-routes.ts";
 import { createDeadLetterRouter } from "../../routes/dead-letter-routes.ts";
@@ -118,7 +119,15 @@ export async function registerWorkforceCommsRoutes(app: Express, deps: { commsAu
   // Task board and run history: native owner or admin membership, rechecked on every read (#489).
   // Business owners carry the default JWT role, so a JWT role check alone would refuse them.
   app.use(createTaskBoardRouter({ store: createPgRunStore((await import("../../db")).pool as unknown as SqlExecutor) }, { authenticate: authenticateToken as unknown as import('express').RequestHandler, requireCompanyScope: requireCompanyScope(), requireAdminOrManager: customerAccess(pool, true) as RequestHandler }));
-  app.use(createCompanyControlsRouter({}, { authenticate: authenticateToken as unknown as import('express').RequestHandler, requireAdmin: requireRole("admin") as unknown as import('express').RequestHandler, requireCompanyScope: requireCompanyScope() }));
+  // Company controls and usage: saved per company in PostgreSQL, usage from the model budget ledger and run tables,
+  // roles from the active catalogue, changes audited. Owner or admin membership is rechecked on every request (#489).
+  const controlsInTenant: ControlsInTenant = (companyId, fn) => withTenant(pool as unknown as TenantPool, companyId, fn);
+  app.use(createCompanyControlsRouter({
+    roles: catalogueRoleSource(getActiveCatalogue),
+    store: createPgCompanyControlsStore(controlsInTenant),
+    usage: createPgUsageSource({ inTenant: controlsInTenant, db: pool as unknown as SqlExecutor }),
+    audit: auditLogSink(logAuditEvent),
+  }, { authenticate: authenticateToken as unknown as import('express').RequestHandler, requireAdmin: customerAccess(pool, true) as RequestHandler, requireCompanyScope: requireCompanyScope() }));
   app.use(createCockpitRouter({}, { authenticate: authenticateToken as unknown as import('express').RequestHandler, requireCompanyScope: requireCompanyScope(), requireApprover: requireRole("admin", "manager") as unknown as import('express').RequestHandler }));
 
   // Webhook dead-letter listing: admin or manager only, company from the verified session.
