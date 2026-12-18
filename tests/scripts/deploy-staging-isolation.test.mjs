@@ -5,7 +5,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { chmodSync, copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { chmodSync, copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync, symlinkSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -26,7 +26,7 @@ function stub(bin, name, body) {
 }
 
 // Runs deploy.sh in a scratch folder. `env` is merged over a clean base; `envFile` is written as .env.
-function deploy({ env = {}, envFile = null } = {}) {
+function deploy({ env = {}, envFile = null, registered = 'absent', backup = 'safe' } = {}) {
   const dir = mkdtempSync(join(tmpdir(), 'deploy-stg-'));
   try {
     const app = join(dir, 'app');
@@ -44,16 +44,28 @@ function deploy({ env = {}, envFile = null } = {}) {
   "run db:migrate") echo "migrate-url $DATABASE_URL" >> "$DEPLOY_TEST_LOG" ;;
 esac
 exit 0`);
-    // pm2 jlist reports no registration, so a staging deploy must start its own process.
+    const row = registered === 'absent' ? [] : [{name:'agentlabs-staging',pm2_env:registered === 'missing' ? {} : {pm_cwd:registered === 'wrong' ? dir : app}}];
+    const wrongRow = [{name:'agentlabs-staging',pm2_env:{pm_cwd:dir}}];
     stub(bin, 'pm2', `case "$1" in
-  jlist) echo '[]' ;;
+  jlist)
+    if [ "${registered}" = "changed" ] && [ "$(grep -c '^pm2 jlist$' "$DEPLOY_TEST_LOG")" -ge 3 ]; then
+      echo '${JSON.stringify(wrongRow)}'
+    else
+      echo '${JSON.stringify(row)}'
+    fi ;;
   restart|start) exit 0 ;;
   *) exit 2 ;;
 esac`);
     stub(bin, 'date', 'echo 20261218T000000Z');
     stub(bin, 'pg_dump', `for a in "$@"; do case "$a" in --file=*) echo dump > "\${a#--file=}" ;; esac; done; exit 0`);
     stub(bin, 'pg_restore', 'exit 0');
-    const base = { PATH: `${bin}:${process.env.PATH}`, HOME: dir, DEPLOY_TEST_LOG: log, DEPLOY_BACKUP_DIR: join(dir, 'backups') };
+    const production = join(dir,'supercharged-backups');
+    const staging = join(dir,'backups');
+    if (backup === 'alias') { mkdirSync(production); symlinkSync(production, staging, 'dir'); }
+    const base = { PATH: `${bin}:${process.env.PATH}`, HOME: dir, DEPLOY_TEST_LOG: log,
+      DEPLOY_BACKUP_DIR: backup === 'same' ? production : backup === 'nested' ? join(production,'staging') : staging,
+      PRODUCTION_BACKUP_DIR: backup === 'custom' ? staging : production };
+    if (backup === 'missing-reference') delete base.PRODUCTION_BACKUP_DIR;
     const result = spawnSync('bash', [join(app, 'deploy.sh')], { env: { ...base, STAGING_APP_DIR: app, ...env }, encoding: 'utf8' });
     const calls = readFileSync(log, 'utf8').trim().split('\n').filter(Boolean)
       .map((line) => line.replace(/(pg_dump .*?--file=)\S+/, '$1<backup>').replace(/(pg_restore (?:--list|--file=\/dev\/null)) \S+/, '$1 <backup>'));
@@ -179,4 +191,30 @@ test('direct staging start overrides inherited main and auth database values', {
     assert.equal(r.status, 0, r.stderr);
     assert.equal(r.stdout, STAGING_DB + '\n\n5050\n');
   } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+
+test('staging refuses registered wrong or missing cwd before installation', { skip }, () => {
+  for (const registered of ['wrong','missing']) {
+    const r=deploy({env:stagingEnv(),registered});
+    assert.notEqual(r.status,0);
+    assert.deepEqual(r.calls,['pm2 jlist']);
+    assert.match(r.stderr,/cannot verify staging PM2 registration and checkout/);
+  }
+});
+test('staging checks registered cwd again immediately before restart', { skip }, () => {
+  const r=deploy({env:stagingEnv(),registered:'changed'});
+  assert.notEqual(r.status,0);
+  assert.ok(r.calls.includes('npm run db:migrate'));
+  assert.ok(!r.calls.some(c=>/^pm2 (restart|start)/.test(c)));
+  assert.match(r.stderr,/cannot verify PM2 registration after migration/);
+  const good=deploy({env:stagingEnv(),registered:'correct'});
+  assert.equal(good.status,0,good.stderr);
+  assert.ok(good.calls.includes('pm2 restart agentlabs-staging --update-env'));
+});
+test('staging backup refuses production aliases, nesting and missing custom reference before mutation', { skip }, () => {
+  for(const backup of ['same','nested','alias','custom','missing-reference']){
+    const r=deploy({env:stagingEnv(),backup});
+    refusedBeforeAnyChange(r);
+    assert.match(r.stderr,/staging backup/);
+  }
 });

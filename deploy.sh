@@ -67,6 +67,70 @@ echo "Deploying the code already in $(pwd) as PM2 app \"$APP_NAME\". This script
 echo "Checking Node version (Node 22.13+ required)..."
 node -e 'const [major, minor] = process.versions.node.split(".").map(Number); if (major !== 22 || minor < 13) { console.error("Node 22.13+ is required, found " + process.versions.node); process.exit(1); }'
 
+# Inspect PM2 locally without logging environment variables. A staging name alone
+# does not establish that the registered process belongs to the staging checkout.
+pm2_presence() {
+  pm2 jlist | APP_NAME="$APP_NAME" TARGET_ENV="$DEPLOY_ENV" EXPECTED_CWD="$(pwd -P)" node -e '
+    try {
+      const fs = require("fs"), path = require("path");
+      const rows = JSON.parse(fs.readFileSync(0, "utf8"));
+      if (!Array.isArray(rows) || rows.some(row => !row || typeof row.name !== "string")) process.exit(1);
+      const matches = rows.filter(row => row.name === process.env.APP_NAME);
+      if (matches.length > 1) process.exit(1);
+      if (matches.length === 1 && process.env.TARGET_ENV === "staging") {
+        const cwd = matches[0].pm2_env?.pm_cwd;
+        if (typeof cwd !== "string" || !path.isAbsolute(cwd) ||
+            fs.realpathSync(cwd) !== process.env.EXPECTED_CWD) process.exit(1);
+      }
+      process.stdout.write(matches.length === 1 ? "present" : "absent");
+    } catch { process.exit(1); }'
+}
+
+if [ "$DEPLOY_ENV" = staging ]; then
+  # Compare physical paths, including existing symlinks and not-yet-created directories.
+  # Explicit production location is mandatory for a custom staging backup location.
+  if [ -n "${DEPLOY_BACKUP_DIR:-}" ] && [ -z "${PRODUCTION_BACKUP_DIR:-}" ]; then
+    echo "Stopped: custom staging backup needs PRODUCTION_BACKUP_DIR." >&2
+    exit 1
+  fi
+  BACKUP_DIR="${DEPLOY_BACKUP_DIR:-$HOME/supercharged-backups-$APP_NAME}"
+  if ! BACKUP_DIR="$(STAGE_BACKUP="$BACKUP_DIR" PROD_DEFAULT="$HOME/supercharged-backups" \
+    PROD_CUSTOM="${PRODUCTION_BACKUP_DIR:-}" node -e '
+      const fs=require("fs"), path=require("path");
+      function physical(p) {
+        if (!path.isAbsolute(p) || p.split(path.sep).includes("..")) throw Error();
+        p=path.resolve(p);
+        const suffix=[];
+        for (;;) {
+          let exists;
+          try { fs.lstatSync(p); exists=true; } catch(e) { if(e.code!=="ENOENT")throw e; exists=false; }
+          if(exists) return path.join(fs.realpathSync(p),...suffix);
+          const parent=path.dirname(p);
+          if(parent===p)throw Error();
+          suffix.unshift(path.basename(p));p=parent;
+        }
+      }
+      function contains(a,b) {const r=path.relative(a,b);return r===""||(!r.startsWith(".."+path.sep)&&r!==".."&&!path.isAbsolute(r));}
+      try {
+        const stage=physical(process.env.STAGE_BACKUP);
+        for(const p of [process.env.PROD_DEFAULT,process.env.PROD_CUSTOM].filter(Boolean)){
+          const prod=physical(p);
+          if(contains(prod,stage)||contains(stage,prod))process.exit(1);
+        }
+        process.stdout.write(stage);
+      }catch{process.exit(1);}')"; then
+    echo "Stopped: staging backup directory overlaps production or is ambiguous." >&2
+    exit 1
+  fi
+  unset PRODUCTION_BACKUP_DIR
+  if ! pm2_presence >/dev/null; then
+    echo "Stopped: cannot verify staging PM2 registration and checkout." >&2
+    exit 1
+  fi
+else
+  BACKUP_DIR="${DEPLOY_BACKUP_DIR:-$HOME/supercharged-backups}"
+fi
+
 echo "Checking the lockfile..."
 if [ ! -f package-lock.json ]; then
   echo "Stopped: package-lock.json is missing, so the packages CI tested can't be installed." >&2
@@ -96,29 +160,11 @@ if [ -z "${DATABASE_URL:-}" ]; then
   exit 1
 fi
 
-# Never interpret a PM2 inspection failure as evidence that the application is absent.
-# jlist can contain environment variables: parse locally without logging its contents.
-pm2_presence() {
-  pm2 jlist | APP_NAME="$APP_NAME" node -e '
-    try {
-      const rows = JSON.parse(require("fs").readFileSync(0, "utf8"));
-      if (!Array.isArray(rows) || rows.some(row => !row || typeof row.name !== "string")) process.exit(1);
-      const count = rows.filter(row => row.name === process.env.APP_NAME).length;
-      if (count > 1) process.exit(1);
-      process.stdout.write(count === 1 ? "present" : "absent");
-    } catch { process.exit(1); }'
-}
-
 if ! pm2_presence >/dev/null; then
   echo "Stopped: cannot verify a unique PM2 application registration. Check PM2 before migrating." >&2
   exit 1
 fi
 
-if [ "$APP_NAME" = "$PRODUCTION_APP_NAME" ]; then
-  BACKUP_DIR="${DEPLOY_BACKUP_DIR:-$HOME/supercharged-backups}"
-else
-  BACKUP_DIR="${DEPLOY_BACKUP_DIR:-$HOME/supercharged-backups-$APP_NAME}"
-fi
 if ! command -v pg_dump >/dev/null 2>&1 || ! command -v pg_restore >/dev/null 2>&1; then
   echo "Stopped: pg_dump and pg_restore are needed for the backup before migrations. Install the PostgreSQL client tools." >&2
   exit 1

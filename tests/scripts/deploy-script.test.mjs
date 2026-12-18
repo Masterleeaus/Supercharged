@@ -47,7 +47,7 @@ exit 0`);
     ${fail.pm2Registry ? 'exit 1' : ''}
     ${fail.pm2PostRegistry ? `if [ "$(grep -c '^pm2 jlist$' "$DEPLOY_TEST_LOG")" -gt 1 ]; then exit 1; fi` : ''}
     ${fail.pm2Malformed ? "echo invalid-json; exit 0" : ''}
-    echo '${JSON.stringify(Array.from({length:pm2Count},()=>({name:pm2Name})))}' ;;
+    echo '${JSON.stringify(Array.from({length:pm2Count},()=>({name:pm2Name,pm2_env:{pm_cwd:app}})))}' ;;
   restart) ${failIf('restart')} ;;
   start) ${failIf('start')} ;;
   *) exit 2 ;;
