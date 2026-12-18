@@ -1,0 +1,11 @@
+{
+    "name": "Titan Zero Chatbot Legacy Snapshot",
+    "slug": "titan-zero-chatbot-legacy",
+    "type": "legacy-disabled",
+    "version": "6.9.0-legacy-disabled",
+    "enabled": false,
+    "bootable": false,
+    "authoritative_extension": "app/Extensions/Chatbot",
+    "provider": null,
+    "description": "Retained compatibility snapshot only. This directory must not register providers, routes, migrations, views, assets or namespaces. The authoritative chatbot extension is app/Extensions/Chatbot."
+}

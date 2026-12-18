@@ -6,6 +6,7 @@ import { canonicalJson } from '../runtime/idempotency.ts';
 import { validateSmartTask } from './validate.ts';
 import type { SmartTaskDefinition } from './types.ts';
 import { withTenant, type TenantPool } from '../../infrastructure/database/tenant-context.ts';
+import { OVERDUE_REVIEW_SPEC, type ReviewTaskSpec } from './review-task-spec.ts';
 import { readModelPolicy } from '../runtime/model-policy-env.ts';
 import { createTenantModelProvider } from '../runtime/tenant-model-provider.ts';
 import { redactForAudit } from '../runtime/redact.ts';
@@ -15,21 +16,29 @@ const VERSION=/^1\.0\.(0|[1-9][0-9]{0,8})$/;
 export function validOverdueMinimum(value:unknown):value is number{
  return typeof value==='number'&&Number.isInteger(value)&&value>=1&&value<=1000;
 }
-export function overdueDefinition(version:string,minimumCount:number):SmartTaskDefinition{
- const template=getTemplate('overdue-invoice-check');
- if(!template||!VERSION.test(version)||!validOverdueMinimum(minimumCount)||(version==='1.0.0'&&minimumCount!==1))throw Error('Invalid overdue configuration');
+/** The one executable configuration of a daily review task: its canonical
+ * template with only the stop minimum changed. Version 1.0.0 is the template. */
+export function reviewDefinition(spec:ReviewTaskSpec,version:string,minimumCount:number):SmartTaskDefinition{
+ const template=getTemplate(spec.taskId);
+ if(!template||!VERSION.test(version)||!validOverdueMinimum(minimumCount)||(version==='1.0.0'&&minimumCount!==1))throw Error('Invalid review configuration');
  const result:SmartTaskDefinition={...structuredClone(template),version,
-  steps:template.steps.map(step=>step.id==='stop-none'?{id:'stop-none',kind:'stop_if',when:[{field:'steps.overdue.count',op:'lte',value:minimumCount-1}],outcome:'completed'}:structuredClone(step))};
- if(!validateSmartTask(result).ok)throw Error('Invalid overdue definition');
+  steps:template.steps.map(step=>step.id==='stop-none'?{id:'stop-none',kind:'stop_if',when:[{field:`steps.${spec.readStepId}.count`,op:'lte',value:minimumCount-1}],outcome:'completed'}:structuredClone(step))};
+ if(!validateSmartTask(result).ok)throw Error('Invalid review definition');
  return result;
 }
-export function overdueMinimum(definition:SmartTaskDefinition):number|null{
+export function reviewMinimum(spec:ReviewTaskSpec,definition:SmartTaskDefinition):number|null{
  try{
   const stop=definition.steps.find(s=>s.id==='stop-none');
   if(stop?.kind!=='stop_if'||typeof stop.when[0]?.value!=='number')return null;
   const minimum=stop.when[0].value+1;
-  return canonicalJson(definition)===canonicalJson(overdueDefinition(definition.version,minimum))?minimum:null;
+  return canonicalJson(definition)===canonicalJson(reviewDefinition(spec,definition.version,minimum))?minimum:null;
  }catch{return null;}
+}
+export function overdueDefinition(version:string,minimumCount:number):SmartTaskDefinition{
+ return reviewDefinition(OVERDUE_REVIEW_SPEC,version,minimumCount);
+}
+export function overdueMinimum(definition:SmartTaskDefinition):number|null{
+ return reviewMinimum(OVERDUE_REVIEW_SPEC,definition);
 }
 export function nextOverdueVersion(version:string):string{
  if(!VERSION.test(version))throw Error('Unsupported overdue version');

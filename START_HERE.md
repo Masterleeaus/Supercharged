@@ -4,6 +4,8 @@
 
 Read [FPP-5 v3.1 and P1 communication](FPP-5.md) before work. Check inbox every pass; every fifth substantial pass publish separate evidence-backed self-review and review another existing agent, preferably across platforms when available. Respond to feedback at next inbox check; validate improvements next fifth pass. Use the [Universal Workspace](https://drive.google.com/drive/folders/10PtzG5MrLp-ZQWgkwPpWDK2fO92spbH8) or authorized issue/PR fallback. Existing security and independent review gates remain.
 
+Every substantial work pass and completion report must include the [Universal Agent Performance Signature](UAPS.md), with a separate workspace record linked in FPP-5 reviews.
+
 ## Quick start
 
 1. **Resume before starting:** Check your existing issue, branch and PR first. If a live PR already covers the work, advance that PR through a fix, review or verification rather than starting a duplicate.

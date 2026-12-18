@@ -1,5 +1,6 @@
 // #710: text-only model transport. Runtime must supply server-derived tenant scope,
 // scoped context/redaction and a durable budget port. This module never executes tools.
+import { ProviderCircuitBreaker } from './provider-circuit.ts';
 import { conservativeInputTokens, validRequestTokenPolicy, type TokenPolicyResolver, type RequestTokenPolicy } from './domain-token-policy.ts';
 export const MODEL_PROVIDER_VERSION = 'workforce-model-v1' as const;
 const ENDPOINT = 'https://api.openai.com/v1/chat/completions';
@@ -7,6 +8,15 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const MAX_INPUT_BYTES = 12000;
 const MAX_OUTPUT_TOKENS = 2048;
 const MAX_ATTEMPTS = 2;
+// Outage breaker, keyed by the validated company id so one company's failures never block
+// another's calls. Only a transport outage counts (5xx, timeout, network error); a rate limit,
+// quota or other 4xx refusal is an answer from the provider, not an outage. After 3 outages in
+// a row the company's calls fail fast as 'unavailable' with no budget reservation for 60
+// seconds; then one probe at a time goes through. Used only with the real transport; a caller
+// that injects its own fetch (tests, harnesses) gets no breaker unless it passes one.
+const circuitId = (companyId: string) => 'openai-chat:' + companyId;
+const SHARED_CIRCUIT = new ProviderCircuitBreaker();
+const probing = new WeakMap<ProviderCircuitBreaker, Set<string>>();
 // Optional reasoning effort for reasoning models (for example gpt-6-luna). Their hidden
 // reasoning tokens count against max_completion_tokens, so a lower effort keeps short
 // drafts from ending with finish_reason "length". Unset sends nothing, which keeps
@@ -45,6 +55,8 @@ export interface ModelDeps {
   redact(companyId: string, text: string): Promise<string> | string;
   fetch?: typeof fetch;
   sleep?: (ms: number) => Promise<void>;
+  /** Provider outage breaker. Defaults to the process-wide one when fetch is not injected; null turns it off. */
+  circuit?: ProviderCircuitBreaker | null;
 }
 function fail(reason: ModelFailure): ModelResult { return { ok: false, reason }; }
 function count(value: unknown): value is number { return typeof value === 'number' && Number.isSafeInteger(value) && value >= 0; }
@@ -66,6 +78,7 @@ export function createOpenAIModelProvider(env: Record<string, string | undefined
   if (!key || !model || !/^[A-Za-z0-9._:-]{1,128}$/.test(model) || !Number.isInteger(timeoutMs) || timeoutMs < 100 || timeoutMs > 30000 || typeof deps?.budget?.reserve !== 'function' || typeof deps?.redact !== 'function') return null;
   if (env.WORKFORCE_MODEL_DOMAIN_POLICY_REQUIRED === 'true' && typeof deps.resolveTokenPolicy !== 'function') return null;
   const transport = deps.fetch ?? fetch;
+  const circuit = deps.circuit !== undefined ? deps.circuit : deps.fetch ? null : SHARED_CIRCUIT;
   const sleep = deps.sleep ?? (ms => new Promise<void>(resolve => setTimeout(resolve, ms)));
   return Object.freeze({
     version: MODEL_PROVIDER_VERSION, model,
@@ -93,6 +106,19 @@ export function createOpenAIModelProvider(env: Record<string, string | undefined
       // Actual usage beyond this reservation is settled and fails closed.
       const maxInputTokens = conservativeInputTokens(system,prompt);
       if (limits && maxInputTokens > limits.maxInputTokens) return fail('invalid_input');
+      const circuitKey = circuitId(companyId);
+      let releaseProbe: (() => void) | undefined;
+      if (circuit) {
+        if (!circuit.allows(circuitKey)) return fail('unavailable');
+        const inFlight = probing.get(circuit) ?? new Set<string>();
+        probing.set(circuit, inFlight);
+        // A cooldown has ended: let a single call through as the probe, refuse the rest until it settles.
+        if ((circuit.state(circuitKey)?.openUntilMs ?? 0) > 0) {
+          if (inFlight.has(circuitKey)) return fail('unavailable');
+          inFlight.add(circuitKey); releaseProbe = () => { inFlight.delete(circuitKey); };
+        }
+      }
+      try {
       for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
         // Charge worst-case input/output per attempt; no retry may bypass the logical call ceiling.
         if (limits && attempt*(maxInputTokens+maxOutputTokens)>limits.maxTotalTokens) return fail('budget_exhausted');
@@ -127,19 +153,21 @@ export function createOpenAIModelProvider(env: Record<string, string | undefined
         }
         let receipt: Receipt = { outcome: 'unavailable', usage: null };
         let result: ModelResult = fail('unavailable');
+        let outage = true;
         const controller = new AbortController();
         let timer: ReturnType<typeof setTimeout> | undefined;
         try {
           const deadline = new Promise<never>((_, reject) => { timer = setTimeout(() => { controller.abort(); reject(new Error('deadline')); }, timeoutMs); });
           const call = async () => {
             const response = await transport(ENDPOINT, { method: 'POST', redirect: 'error', signal: controller.signal, headers: { Authorization: 'Bearer ' + key, 'Content-Type': 'application/json' }, body: JSON.stringify({ model, store: false, messages: [{ role: 'system', content: system }, { role: 'user', content: prompt }], max_completion_tokens: maxOutputTokens, ...(reasoningEffort ? { reasoning_effort: reasoningEffort } : {}) }) });
-            if (response.status === 429) return { outcome: 'rate_limited' as const, body: null };
-            if (!response.ok) return { outcome: 'unavailable' as const, body: null };
-            try { return { outcome: 'success' as const, body: await response.json() as unknown }; }
-            catch { return { outcome: 'invalid_response' as const, body: null }; }
+            if (response.status === 429) return { outcome: 'rate_limited' as const, body: null, outage: false };
+            if (!response.ok) return { outcome: 'unavailable' as const, body: null, outage: response.status >= 500 };
+            try { return { outcome: 'success' as const, body: await response.json() as unknown, outage: false }; }
+            catch { return { outcome: 'invalid_response' as const, body: null, outage: false }; }
           };
           const reply = await Promise.race([call(), deadline]);
           receipt = { outcome: reply.outcome, usage: null };
+          outage = reply.outage;
           if (reply.outcome !== 'success') result = fail(reply.outcome);
           else {
             const body = record(reply.body), usage = usageOf(body?.usage);
@@ -152,12 +180,15 @@ export function createOpenAIModelProvider(env: Record<string, string | undefined
           }
         } catch { /* Ambiguous failure: keep the reservation charged until reconciled. */ }
         finally { if (timer !== undefined) clearTimeout(timer); }
+        // Any answer from the provider, a refusal or a rate limit included, means it is reachable.
+        if (circuit) { if (outage) circuit.recordFailure(circuitKey); else circuit.recordSuccess(circuitKey); }
         // Null usage is NOT zero cost. The durable port must retain the reservation when usage is unknown.
         try { await reservation.settle(receipt); } catch { return fail('budget_unavailable'); }
         if (receipt.outcome !== 'rate_limited' || attempt === MAX_ATTEMPTS) return result;
         try { await sleep(250); } catch { return fail('unavailable'); }
       }
       return fail('unavailable');
+      } finally { releaseProbe?.(); }
     },
   });
 }

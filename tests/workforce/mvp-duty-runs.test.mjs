@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {composeWorkforceRuntime} from '../../server/workforce/runtime/compose.ts';
 import {createMemoryRunStore} from '../../server/workforce/runtime/store.ts';
-import {createControlState,seedControls,pauseAgent,stopRun} from '../../server/workforce/runtime/controls.ts';
+import {createControlState,seedControls,pauseAgent,stopRun,stopAllAgentWork,resumeAllAgentWork} from '../../server/workforce/runtime/controls.ts';
 import {role as quoteFollowUp} from '../../server/workforce/catalogue/roles/quote-follow-up.ts';
 import {role as scheduleBrief} from '../../server/workforce/catalogue/roles/field-daily-schedule-brief.ts';
 import {role as paymentReminder} from '../../server/workforce/catalogue/roles/payment-reminder.ts';
@@ -245,6 +245,35 @@ test('a stop from the controls ends the duty before drafts are staged',async()=>
  const [run]=await f.store.listRuns(A);
  assert.equal(run.status,'cancelled');
  assert.ok(!(await f.store.listAudit(A,run.id)).some(e=>e.data?.outcome==='staged'));
+});
+
+test('the switch that stops all agent work ends a running duty and refuses new ones until a human lifts it',async()=>{
+ const f=fixture();
+ let read=false,stopped=false;
+ f.state.afterRead=()=>{read=true;};
+ const authorize=async()=>{
+  if(read && !stopped){
+   stopped=true;
+   const next=stopAllAgentWork(f.state.controls,A,{kind:'human',userId:'owner'});
+   assert.equal(next.ok,true);f.state.controls=next.state;
+  }
+  return true;
+ };
+ assert.equal(await f.runtime.runTeamDuty(A,'quiet-quote-follow-up',{},authorize,f.resolveFor('quiet-quote-follow-up')),null);
+ const runs=await f.store.listRuns(A);
+ assert.equal(runs.length,1);
+ assert.equal(runs[0].status,'cancelled');
+ assert.ok(!(await f.store.listAudit(A,runs[0].id)).some(e=>e.data?.outcome==='staged'));
+ // While stopped, no new duty starts and nothing is read.
+ read=false;
+ assert.equal(await f.runtime.runTeamDuty(A,'quiet-quote-follow-up',{},async()=>true,f.resolveFor('quiet-quote-follow-up')),null);
+ assert.equal(read,false);
+ assert.equal((await f.store.listRuns(A)).length,1);
+ // Lifted by a human, the duty runs again.
+ const lifted=resumeAllAgentWork(f.state.controls,A,{kind:'human',userId:'owner'});
+ assert.equal(lifted.ok,true);f.state.controls=lifted.state;
+ const again=await f.runtime.runTeamDuty(A,'quiet-quote-follow-up',{},async()=>true,f.resolveFor('quiet-quote-follow-up'));
+ assert.equal(again?.status,'completed');
 });
 
 test('finance duty agrees with canonical overdue status and date rules',()=>{
