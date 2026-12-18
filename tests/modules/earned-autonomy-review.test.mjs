@@ -24,11 +24,18 @@ test('digest is order-independent and changes after correction; insufficient evi
 
 test('conflicting outgoing or unknown effect classifications block a scope before evidence reads, independent of order',async()=>{
  for(const effect of ['outgoing_transfer','unknown']){
-  const entries=[{scope,effect:'non_transfer'},{scope:{...scope},effect}];
+  const entries=[{scope,effect:'non_transfer'},{scope:{...scope,incidentalMetadata:'other-row'},effect}];
   for(const candidates of [entries,[...entries].reverse()]){
    let reads=0;
    assert.deepEqual(await listEarnedAutonomyReviews(deps({candidates:async()=>candidates,evidence:async()=>{reads++;return evidence;}}),'a','owner'),[]);
    assert.equal(reads,0);
   }
  }
+});
+
+test('review reads and presents only canonical policy scope fields',async()=>{
+ let received;
+ const rows=await listEarnedAutonomyReviews(deps({candidates:async()=>[{scope:{...scope,incidentalMetadata:'extra'},effect:'non_transfer'}],evidence:async s=>{received=s;return evidence;}}),'a','owner');
+ assert.deepEqual(received,scope);
+ assert.deepEqual(rows[0].scope,scope);
 });

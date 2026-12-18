@@ -23,9 +23,13 @@ export async function listEarnedAutonomyReviews(deps:AutonomyReviewDeps,companyI
   const blocked=new Set<string>();
   for(const candidate of candidates){
     if(candidate.scope.companyId!==companyId)continue;
-    const key=hashAction('autonomy.scope',candidate.scope);
+    const {companyId:scopeCompanyId,domain,action,risk,policyRevision}=candidate.scope;
+    // Canonical identity is the five policy fields, not incidental metadata on the row.
+    const scope:AutonomyScope={companyId:scopeCompanyId,domain,action,risk,policyRevision};
+    if(evaluateAutonomyEligibility(scope,'non_transfer',[],now).reason==='invalid_evidence')continue;
+    const key=hashAction('autonomy.scope',scope);
     if(candidate.effect!=='non_transfer')blocked.add(key);
-    else if(!byScope.has(key))byScope.set(key,candidate);
+    else if(!byScope.has(key))byScope.set(key,{scope,effect:candidate.effect});
   }
   const reviews=[];
   for(const [key,candidate] of byScope){
