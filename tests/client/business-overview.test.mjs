@@ -50,3 +50,12 @@ test("booking coverage caps calendars and rejects missing or wrong calendar page
   assert.throws(()=>bookingOverview(calendars,pages.slice(1),now));
   assert.throws(()=>bookingOverview([calendar(1)],[{calendarId:1,rows:[booking("x",2,"confirmed","2026-12-18T00:00:00Z")]}],now));
 });
+
+test("booking overview refuses duplicate canonical booking IDs across calendar snapshots", () => {
+  const startsAt = "2026-12-18T00:00:00Z";
+  const before = booking("moved", 1, "confirmed", startsAt);
+  const after = { ...booking("moved", 2, "confirmed", startsAt), version: 2 };
+  assert.throws(() => bookingOverview([calendar(1), calendar(2)], [
+    { calendarId: 1, rows: [before] }, { calendarId: 2, rows: [after] },
+  ], now), /Calendar coverage unavailable/);
+});

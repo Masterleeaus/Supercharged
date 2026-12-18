@@ -54,6 +54,7 @@ export function bookingOverview(calendars: Calendar[], pages: { calendarId: numb
   if (pages.length !== chosen.length || new Set(pages.map(page => page.calendarId)).size !== pages.length || chosen.some(calendar => !pages.some(page => page.calendarId === calendar.id))) throw Error("Calendar coverage unavailable.");
   let confirmed = 0, waitlisted = 0, reviewed = 0, limited = all.length > chosen.length;
   const next: { id: string; startsAt: string; calendar: string; timezone: string }[] = [];
+  const seenBookings = new Set<string>();
   for (const calendar of chosen) {
     const page = pages.find(item => item.calendarId === calendar.id)!;
     const rows = bookingRows(page.rows, calendar.id);
@@ -61,6 +62,9 @@ export function bookingOverview(calendars: Calendar[], pages: { calendarId: numb
     reviewed += rows.length;
     if (rows.length === overviewLimits.bookings) limited = true;
     for (const row of rows) {
+      // Concurrent calendar reads can disagree about a moved booking. Do not double-count it.
+      if (seenBookings.has(row.id)) throw Error("Calendar coverage unavailable.");
+      seenBookings.add(row.id);
       const start = Date.parse(row.startsAt);
       if (start < now || start >= end) continue;
       if (row.status === "waitlisted") waitlisted++;
