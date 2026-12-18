@@ -159,6 +159,7 @@ const MIGRATIONS = [
   // Issue #613: quote follow-up review effect in the daily receipt subsystem.
   { file: '0075_smart_task_quote_review.sql', required: true },
   { file: '0076_workforce_model_budget_pool.sql', required: true },
+  { file: '0077_company_ai_monthly_budget.sql', required: true },
 ];
 
 const migrationPath = (file) => resolve(rootDir, 'migrations', file);
