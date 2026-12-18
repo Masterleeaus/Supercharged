@@ -4,7 +4,7 @@
 **Authority:** Master roadmap [#615](https://github.com/Masterleeaus/Titan-Zero/issues/615)  
 **Deferred work register:** [#637](https://github.com/Masterleeaus/Titan-Zero/issues/637)
 
-The [final product architecture](FINAL_PRODUCT_ARCHITECTURE.md) governs the commercial flagship. Technical MVP, standalone Free plugin certification and paid flagship are separate release gates. Free has zero Titan-hosted processing; paid AI and optional communications use customer-owned credentials and direct billing, no bundled consumption.
+The [final product architecture](FINAL_PRODUCT_ARCHITECTURE.md) governs the commercial flagship. Technical MVP, standalone Free plugin certification and paid flagship are separate release gates. Free has zero Titan-hosted processing; paid AI is managed by default or optional BYOK; communications use customer-owned credentials and direct billing.
 
 ## Product boundary
 
@@ -46,7 +46,7 @@ A service business can sign in to Titan Zero, manage its customers and services,
    - Connected mode uses Titan Zero as authority; disconnected mode uses the plugin's local authority.
 
 4. **AI (added to MVP on 14 December 2026)**
-   - One customer-funded BYOK connected model behind the shared workforce runtime, with paid entitlement, per-company budgets, redaction and graceful unavailability (#710).
+   - One shared connected model with managed AI or optional BYOK funding behind the shared workforce runtime, with paid entitlement, per-company budgets, redaction and graceful unavailability (#710).
    - A reactive, user-directed Assistant that helps, drafts and summarises within the user's existing permissions (#474).
    - Smart Tasks with shared storage, approvals, simple outcome settings and AI-assisted free-text additions (#613/#732). Three original templates (booking reminder, quote follow-up, overdue invoice reminder) plus safe Job Completion core (#722); optional missing dependencies remain disabled. No visual workflow editor.
    - Three Agent Teams working on core workflow records: Sales, Operations and Finance Administration (#489).
