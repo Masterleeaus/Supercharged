@@ -81,6 +81,7 @@ test('invoice list reads canonical service_invoices pinned to the company and ma
   assert.match(text, /JOIN public\.clients c ON c\.company_id=i\.company_id AND c\.id=i\.client_id/);
   assert.match(text, /i\.company_id=\$1::uuid AND i\.company_id=nullif\(current_setting\('app\.company_id',true\),''\)::uuid/);
   assert.doesNotMatch(text, /FROM (public\.)?invoices\b|payment_transactions/);
+  assert.match(text, /ORDER BY coalesce\(i\.issued_at,i\.created_at\) DESC, i\.id LIMIT \$2/);
   assert.deepEqual(values, [A, 51]);
   assert.deepEqual(rows, [{
     companyId: A, id: INV, invoiceNumber: INV, clientId: CLIENT, customerName: 'Synthetic', total: '123.45', outstanding: '100.00',
@@ -103,6 +104,7 @@ test('status filters: a stored status is a bound parameter; overdue uses the due
   const overdue = fakeDb([]);
   await listCanonicalInvoices(overdue, A, { status: 'overdue', limit: 5 });
   assert.match(overdue.calls[0].text, /i\.status IN \('sent','partial','overdue'\) AND i\.paid_cents<i\.total_cents AND i\.due_at IS NOT NULL AND i\.due_at<now\(\)/);
+  assert.match(overdue.calls[0].text, /ORDER BY i\.due_at ASC, i\.id LIMIT \$2/);
   assert.deepEqual(overdue.calls[0].values, [A, 5]);
 
   await assert.rejects(listCanonicalInvoices(fakeDb([]), A, { status: "paid' OR 1=1", limit: 5 }), CanonicalReadError);

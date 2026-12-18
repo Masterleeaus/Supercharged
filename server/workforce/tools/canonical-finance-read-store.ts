@@ -136,8 +136,10 @@ export async function listCanonicalInvoices(db: Pick<TenantQueryClient, 'query'>
     filter = ` AND i.status=$${values.length}`;
   }
   values.push(limit);
+  // Select the oldest due invoices before limiting the page used by Finance reminders.
+  const order = status === 'overdue' ? 'i.due_at ASC, i.id' : 'coalesce(i.issued_at,i.created_at) DESC, i.id';
   const result = await db.query<InvoiceDbRow>(
-    `SELECT ${INVOICE_COLUMNS} ${INVOICE_FROM}${filter} ORDER BY coalesce(i.issued_at,i.created_at) DESC, i.id LIMIT $${values.length}`,
+    `SELECT ${INVOICE_COLUMNS} ${INVOICE_FROM}${filter} ORDER BY ${order} LIMIT $${values.length}`,
     values,
   );
   return result.rows.map((row) => invoiceRow(companyId, row));
