@@ -64,3 +64,14 @@ test("receipt records the route and whether a model call was avoided", () => {
   assert.deepEqual(routeReceipt(route("find booking", [])), { route: "clarify", modelCallAvoided: true });
   assert.deepEqual(routeReceipt(route("unknown request")), { route: "model_fallback", modelCallAvoided: false });
 });
+
+test("a foreign or malformed evidence projection cannot request a model or clarification choices", () => {
+  const ambiguous = [...definitions, { name: "other.read", aliases: ["find booking"], requiredSlots: [] }];
+  for (const facts of [[fact({ companyId: "c2" })], [fact({ actorId: "a2" })], [fact(), fact()], [fact({ revision: "" })], null]) {
+    const expected = { kind: "reject", modelCallAvoided: true };
+    assert.deepEqual(route("unknown request", facts), expected);
+    assert.deepEqual(route("find booking", facts, ambiguous), expected);
+  }
+  assert.equal(route("unknown request", [fact()]).kind, "model_fallback");
+  assert.equal(route("find booking", [fact()], ambiguous).kind, "choose");
+});
