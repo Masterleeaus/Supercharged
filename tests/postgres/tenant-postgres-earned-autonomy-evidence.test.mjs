@@ -41,6 +41,20 @@ test('draft autonomy evidence: tenant isolation, immutable identity, revision co
   await assert.rejects(verify(A,'owner-a','o0','v2',0,'correct'),{code:'40001'});
   for(let i=0;i<20;i++)await verify(A,'owner-a','o'+i,'v1',0,'correct');
   assert.equal(evaluateAutonomyEligibility(scope,'non_transfer',await reader(scope),new Date()).eligibleForOwnerReview,true);
+  // A reused logical ID does not carry verification into another policy scope.
+  for (const scopeChange of [{domain:'jobs'},{action:'review'},{risk:'medium'},{policyRevision:'v2'}]) {
+   const other={...scope,...scopeChange};
+   await db.query(`INSERT INTO autonomy_output_evidence(company_id,domain,action,risk,policy_revision,output_id,output_version,observed_at,final,supervised)
+    VALUES($1,$2,$3,$4,$5,'o0','v1',now()-interval '31 days',true,true)`,[A,other.domain,other.action,other.risk,other.policyRevision]);
+   const records=await reader(other);
+   assert.equal(records.length,1);
+   assert.equal(records[0].outputId,'o0');
+   assert.equal(records[0].verdict,'unconfirmed');
+   assert.equal(records[0].verifier,null);
+   assert.equal(records[0].verifiedAt,null);
+   assert.equal(evaluateAutonomyEligibility(other,'non_transfer',records,new Date()).correctOutputs,0);
+  }
+  assert.equal(evaluateAutonomyEligibility(scope,'non_transfer',await reader(scope),new Date()).correctOutputs,20);
   const race=await Promise.allSettled([verify(A,'owner-a','o0','v1',1,'revoked'),verify(A,'admin-a','o0','v1',1,'revoked')]);
   assert.equal(race.filter(x=>x.status==='fulfilled').length,1);
   const result=evaluateAutonomyEligibility(scope,'non_transfer',await reader(scope),new Date());
