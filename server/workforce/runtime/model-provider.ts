@@ -1,11 +1,18 @@
 // #710: text-only model transport. Runtime must supply server-derived tenant scope,
 // scoped context/redaction and a durable budget port. This module never executes tools.
+import { ProviderCircuitBreaker } from './provider-circuit.ts';
 export const MODEL_PROVIDER_VERSION = 'workforce-model-v1' as const;
 const ENDPOINT = 'https://api.openai.com/v1/chat/completions';
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const MAX_INPUT_BYTES = 12000;
 const MAX_OUTPUT_TOKENS = 2048;
 const MAX_ATTEMPTS = 2;
+// One breaker per server process, shared by every tenant's provider: after 3 failed calls in a
+// row the endpoint is skipped for 60 seconds, so requests fail fast as 'unavailable' with no
+// budget reservation instead of each waiting for the timeout. Used only with the real transport;
+// a caller that injects its own fetch (tests, harnesses) gets no breaker unless it passes one.
+const CIRCUIT_ID = 'openai-chat-completions';
+const SHARED_CIRCUIT = new ProviderCircuitBreaker();
 // Optional reasoning effort for reasoning models (for example gpt-6-luna). Their hidden
 // reasoning tokens count against max_completion_tokens, so a lower effort keeps short
 // drafts from ending with finish_reason "length". Unset sends nothing, which keeps
@@ -42,6 +49,8 @@ export interface ModelDeps {
   redact(companyId: string, text: string): Promise<string> | string;
   fetch?: typeof fetch;
   sleep?: (ms: number) => Promise<void>;
+  /** Provider outage breaker. Defaults to the process-wide one when fetch is not injected; null turns it off. */
+  circuit?: ProviderCircuitBreaker | null;
 }
 function fail(reason: ModelFailure): ModelResult { return { ok: false, reason }; }
 function count(value: unknown): value is number { return typeof value === 'number' && Number.isSafeInteger(value) && value >= 0; }
@@ -62,6 +71,7 @@ export function createOpenAIModelProvider(env: Record<string, string | undefined
   if (reasoningEffort === null) return null;
   if (!key || !model || !/^[A-Za-z0-9._:-]{1,128}$/.test(model) || !Number.isInteger(timeoutMs) || timeoutMs < 100 || timeoutMs > 30000 || typeof deps?.budget?.reserve !== 'function' || typeof deps?.redact !== 'function') return null;
   const transport = deps.fetch ?? fetch;
+  const circuit = deps.circuit !== undefined ? deps.circuit : deps.fetch ? null : SHARED_CIRCUIT;
   const sleep = deps.sleep ?? (ms => new Promise<void>(resolve => setTimeout(resolve, ms)));
   return Object.freeze({
     version: MODEL_PROVIDER_VERSION, model,
@@ -77,6 +87,7 @@ export function createOpenAIModelProvider(env: Record<string, string | undefined
       // Conservative byte-based allowance plus message overhead, not a provider tokenizer.
       // Actual usage beyond this reservation is settled and fails closed.
       const maxInputTokens = bytes + 256;
+      if (circuit && !circuit.allows(CIRCUIT_ID)) return fail('unavailable');
       for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
         let reservation: Awaited<ReturnType<ModelBudgetPort['reserve']>>;
         try { reservation = await deps.budget.reserve({ companyId, runId, callId, model, attempt, maxInputTokens, maxOutputTokens }); }
@@ -97,6 +108,7 @@ export function createOpenAIModelProvider(env: Record<string, string | undefined
         }
         let receipt: Receipt = { outcome: 'unavailable', usage: null };
         let result: ModelResult = fail('unavailable');
+        let reached = false;
         const controller = new AbortController();
         let timer: ReturnType<typeof setTimeout> | undefined;
         try {
@@ -110,6 +122,7 @@ export function createOpenAIModelProvider(env: Record<string, string | undefined
           };
           const reply = await Promise.race([call(), deadline]);
           receipt = { outcome: reply.outcome, usage: null };
+          reached = reply.outcome !== 'unavailable' && reply.outcome !== 'rate_limited';
           if (reply.outcome !== 'success') result = fail(reply.outcome);
           else {
             const body = record(reply.body), usage = usageOf(body?.usage);
@@ -122,6 +135,12 @@ export function createOpenAIModelProvider(env: Record<string, string | undefined
           }
         } catch { /* Ambiguous failure: keep the reservation charged until reconciled. */ }
         finally { if (timer !== undefined) clearTimeout(timer); }
+        // The provider answered (even with a bad body) means it is up. A refusal, timeout or a
+        // final rate limit counts as one failure; a rate limit that is retried does not.
+        if (circuit) {
+          if (reached) circuit.recordSuccess(CIRCUIT_ID);
+          else if (receipt.outcome !== 'rate_limited' || attempt === MAX_ATTEMPTS) circuit.recordFailure(CIRCUIT_ID);
+        }
         // Null usage is NOT zero cost. The durable port must retain the reservation when usage is unknown.
         try { await reservation.settle(receipt); } catch { return fail('budget_unavailable'); }
         if (receipt.outcome !== 'rate_limited' || attempt === MAX_ATTEMPTS) return result;
