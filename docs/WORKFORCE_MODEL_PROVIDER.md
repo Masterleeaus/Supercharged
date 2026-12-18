@@ -1,6 +1,10 @@
 # Workforce model provider (MVP #710)
 
-The native runtime mounts the authenticated reactive Assistant and explicit Sales, Operations and Finance Administration team drafts. Smart Task setup uses the shared tenant model provider and ledger with its own bounded Free-feature policy. These are integrated code paths, not proof of live provider configuration or autonomous team duty acceptance. No direct provider transport from consumer modules.
+The native runtime mounts the authenticated reactive Assistant and explicit Sales, Operations and Finance Administration team drafts. Hosted Smart Task setup uses the shared tenant model provider and ledger and requires a paid plan; deterministic setup remains available without inference. These are integrated code paths, not proof of live provider configuration or autonomous team duty acceptance. No direct provider transport from consumer modules.
+
+## Current commercial gate — draft implementation, not release-ready
+
+#707/#1089 supersede older independent $8/$25 pools below. A$20 Assistant and A$50 Team are aggregate managed provider-cost caps per business per month, across every hosted AI workload. Team includes Assistant; BYOK is separate and Free has no hosted inference. The existing ledger sub-pool configuration is transitional and cannot be used for activation until tier/funding resolution and aggregate spend admission are implemented and verified. All hosted feature access and direct Smart Task setup now require paid admission; upstream signed site-origin checks and company-bound plan/funding gates remain required.
 
 ## Configuration (disabled unless explicitly configured)
 
