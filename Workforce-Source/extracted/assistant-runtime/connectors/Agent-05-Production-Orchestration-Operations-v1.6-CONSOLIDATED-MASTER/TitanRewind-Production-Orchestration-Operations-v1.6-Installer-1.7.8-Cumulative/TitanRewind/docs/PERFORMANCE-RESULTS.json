@@ -1,0 +1,13 @@
+{
+  "schema_version": 1,
+  "extension": "titan-rewind",
+  "version": "1.0.6",
+  "workload_events": 100000,
+  "retained_events": 5000,
+  "peak_additional_memory_mb": 4.0,
+  "elapsed_ms": 12.13,
+  "memory_budget_mb": 256,
+  "synthetic_time_budget_ms": 5000,
+  "status": "PASS",
+  "scope": "package-level synthetic streaming gate"
+}

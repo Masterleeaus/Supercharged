@@ -1,0 +1,13 @@
+@extends('panel.layout.app')
+@section('content')
+@php $req=$dashboard['request']??[];$hidden=['scope'=>$req['scope']??'system','tenant_company_id'=>$req['tenant_company_id']??null,'window'=>$req['window']??'5m','limit'=>$req['limit']??100];$pageTitle='Anomalies';$pageSubtitle='Operational anomaly feed with governed acknowledge, suppress and resolve actions';$activePage='anomalies'; @endphp
+@include('titan-signal-engine::admin-rc8-1.partials.styles')
+<div class="tse-wrap">
+@include('titan-signal-engine::admin-rc8-1.partials.header')
+@include('titan-signal-engine::admin-rc8-1.partials.alerts')
+@include('titan-signal-engine::admin-rc8-1.partials.filter')
+<div class="tse-card tse-section"><h2>Open anomaly feed</h2><div class="tse-scroll"><table class="tse-table"><thead><tr><th>Severity</th><th>Type</th><th>Subject</th><th>Score</th><th>Occurrences</th><th>Last seen</th><th>Actions</th></tr></thead><tbody>
+@forelse(($dashboard['anomalies'] ?? []) as $a)<tr><td><span class="tse-badge">{{ strtoupper((string)($a['severity'] ?? 'unknown')) }}</span></td><td>{{ $a['type'] ?? '—' }}</td><td class="tse-code">{{ $a['subject_type'] ?? '—' }}:{{ $a['subject_id'] ?? '—' }}</td><td>{{ $a['score'] ?? '—' }}</td><td>{{ $a['occurrence_count'] ?? 0 }}</td><td>{{ $a['last_detected_at'] ?? '—' }}</td><td><div class="tse-stack"><form method="POST" action="{{ route('dashboard.admin.titan.signal.engine.anomalies.acknowledge',['anomalyId'=>$a['anomaly_id']]) }}">@csrf @foreach($hidden as $k=>$v) @if($v!==null)<input type="hidden" name="{{ $k }}" value="{{ $v }}">@endif @endforeach<div class="tse-actions"><input class="tse-input" name="reason" required placeholder="Acknowledge reason"><button class="tse-btn">Acknowledge</button></div></form><form method="POST" action="{{ route('dashboard.admin.titan.signal.engine.anomalies.resolve',['anomalyId'=>$a['anomaly_id']]) }}">@csrf @foreach($hidden as $k=>$v) @if($v!==null)<input type="hidden" name="{{ $k }}" value="{{ $v }}">@endif @endforeach<div class="tse-actions"><input class="tse-input" name="reason" required placeholder="Resolve reason"><button class="tse-btn">Resolve</button></div></form><form method="POST" action="{{ route('dashboard.admin.titan.signal.engine.anomalies.suppress',['anomalyId'=>$a['anomaly_id']]) }}">@csrf @foreach($hidden as $k=>$v) @if($v!==null)<input type="hidden" name="{{ $k }}" value="{{ $v }}">@endif @endforeach<div class="tse-actions"><input class="tse-input" type="datetime-local" name="until" required><input class="tse-input" name="reason" required placeholder="Suppress reason"><button class="tse-btn">Suppress</button></div></form></div></td></tr>@empty<tr><td colspan="7">No open anomalies.</td></tr>@endforelse
+</tbody></table></div></div>
+</div>
+@endsection

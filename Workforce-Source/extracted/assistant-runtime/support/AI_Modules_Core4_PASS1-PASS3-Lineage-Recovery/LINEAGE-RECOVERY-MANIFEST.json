@@ -1,0 +1,26 @@
+{
+  "family": "AI_Modules_Core4",
+  "canonical": "AI_Modules_Core4_PASS4.zip",
+  "created_utc": "2026-09-02T13:08:23.214070Z",
+  "passes": {
+    "PASS1": {
+      "source_file_count": 2690,
+      "files_absent_from_pass4": [],
+      "differing_versions_preserved": 209,
+      "source_sha256": "71ad68db22789c7a285961bd52d3117389078480f4570e3f0f98782ac6209bfd"
+    },
+    "PASS2": {
+      "source_file_count": 2695,
+      "files_absent_from_pass4": [],
+      "differing_versions_preserved": 208,
+      "source_sha256": "f33170c61992d08f067d87dd69e381995f17332aa38930199650e2319e819396"
+    },
+    "PASS3": {
+      "source_file_count": 2696,
+      "files_absent_from_pass4": [],
+      "differing_versions_preserved": 53,
+      "source_sha256": "d65d7178647db7f390b0b86ea9678c5f37566612c4c4de539ac96b27b53dfc60"
+    }
+  },
+  "purpose": "Preserve every pre-PASS4 file version that differs from PASS4 so PASS1-PASS3 cumulative archives can be retired without historical code loss."
+}

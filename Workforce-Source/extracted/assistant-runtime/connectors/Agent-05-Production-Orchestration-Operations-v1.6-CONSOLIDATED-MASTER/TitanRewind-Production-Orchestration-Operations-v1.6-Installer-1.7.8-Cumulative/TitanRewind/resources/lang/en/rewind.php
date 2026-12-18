@@ -1,0 +1,38 @@
+<?php
+
+declare(strict_types=1);
+
+return [
+    'title' => 'Titan Rewind',
+    'admin_title' => 'Titan Rewind — Admin',
+    'trace_title' => 'Rewind Trace',
+    'assistant_title' => 'Titan Rewind Assistant',
+    'evidence_title' => 'Rewind Evidence Package',
+    'recovery_title' => 'Rewind Recovery Plan',
+    'replay_title' => 'Rewind Replay / Comparison',
+    'accessibility_skip' => 'Skip to Titan Rewind content',
+    'table_caption' => 'Titan Rewind data table',
+    'traces' => 'Traces',
+    'events' => 'Events',
+    'cases' => 'Cases',
+    'replays' => 'Replays',
+    'evidence' => 'Evidence',
+    'recovery' => 'Recovery',
+    'integrity' => 'Integrity',
+    'drift' => 'Drift',
+    'legal_holds' => 'Legal holds',
+    'retention' => 'Retention',
+    'runtime' => 'Runtime',
+    'source_completeness' => 'Source completeness',
+    'root_cause' => 'Root cause',
+    'comparison' => 'Comparison',
+    'assistant' => 'Assistant',
+    'status' => 'Status',
+    'actions' => 'Actions',
+    'view' => 'View',
+    'download' => 'Download',
+    'generate' => 'Generate',
+    'verify' => 'Verify',
+    'retry' => 'Retry',
+    'empty' => 'No records available.',
+];

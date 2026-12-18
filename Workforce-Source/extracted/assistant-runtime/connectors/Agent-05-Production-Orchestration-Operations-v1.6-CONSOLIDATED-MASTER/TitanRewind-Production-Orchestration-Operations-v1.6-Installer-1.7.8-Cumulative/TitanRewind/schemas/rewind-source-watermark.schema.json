@@ -1,0 +1,104 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Titan Rewind Source Watermark v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "tenant_company_id",
+    "trace_id",
+    "source_engine",
+    "source_schema_version",
+    "state",
+    "observed_through",
+    "source_lag_ms",
+    "authenticity_state"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0"
+    },
+    "tenant_company_id": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "trace_id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "source_engine": {
+      "type": "string",
+      "minLength": 1
+    },
+    "source_schema_version": {
+      "type": "string",
+      "minLength": 1
+    },
+    "cursor": {
+      "type": [
+        "string",
+        "integer",
+        "null"
+      ]
+    },
+    "state": {
+      "enum": [
+        "COMPLETE",
+        "PARTIAL",
+        "STALE",
+        "UNAVAILABLE"
+      ]
+    },
+    "observed_through": {
+      "anyOf": [
+        {
+          "type": "string",
+          "format": "date-time"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "source_lag_ms": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "late_event_allowance_ms": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "expected_event_count": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 0
+    },
+    "received_event_count": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 0
+    },
+    "authenticity_state": {
+      "enum": [
+        "VERIFIED",
+        "UNVERIFIED",
+        "FAILED"
+      ]
+    },
+    "source_hash": {
+      "anyOf": [
+        {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    }
+  }
+}

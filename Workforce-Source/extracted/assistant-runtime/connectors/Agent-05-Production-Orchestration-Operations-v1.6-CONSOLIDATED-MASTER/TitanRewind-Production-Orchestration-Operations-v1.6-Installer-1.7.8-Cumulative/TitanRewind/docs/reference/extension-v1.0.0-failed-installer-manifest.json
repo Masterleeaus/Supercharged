@@ -1,0 +1,7 @@
+{
+  "name": "Titan Rewind",
+  "type": "extension",
+  "version": "1.0.0",
+  "description": "Tenant-scoped production-profile forensic Rewind runtime with bounded streaming, deterministic replay isolation, signed evidence/custody, legal holds, resumable retention, observability and governed recovery.",
+  "support_telegram": ""
+}

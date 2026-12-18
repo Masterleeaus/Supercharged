@@ -1,0 +1,161 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://titan.local/schemas/capability-mutation-receipt.v1.schema.json",
+  "title": "Titan Capability Mutation Receipt v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "operation_id",
+    "idempotency_key",
+    "tenant_company_id",
+    "capability",
+    "status",
+    "trace_id",
+    "correlation_id",
+    "causation_id"
+  ],
+  "properties": {
+    "operation_id": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "idempotency_key": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "tenant_company_id": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "capability": {
+      "type": "string",
+      "pattern": "^[a-z0-9]+(?:[._-][a-z0-9]+)*$"
+    },
+    "status": {
+      "enum": [
+        "applied",
+        "already_applied",
+        "failed",
+        "skipped",
+        "blocked"
+      ]
+    },
+    "trace_id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "correlation_id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "causation_id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "backup_reference": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "backup_verified": {
+      "type": "boolean"
+    },
+    "write_verified": {
+      "type": "boolean"
+    },
+    "audit_reference": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "rollback_reference": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "durable_idempotency_reference": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "error_code": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "metadata": {
+      "type": "object"
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "status": {
+            "const": "applied"
+          }
+        },
+        "required": [
+          "status"
+        ]
+      },
+      "then": {
+        "required": [
+          "backup_reference",
+          "backup_verified",
+          "write_verified",
+          "audit_reference",
+          "rollback_reference"
+        ],
+        "properties": {
+          "backup_reference": {
+            "type": "string",
+            "minLength": 1
+          },
+          "backup_verified": {
+            "const": true
+          },
+          "write_verified": {
+            "const": true
+          },
+          "audit_reference": {
+            "type": "string",
+            "minLength": 1
+          },
+          "rollback_reference": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "status": {
+            "const": "already_applied"
+          }
+        },
+        "required": [
+          "status"
+        ]
+      },
+      "then": {
+        "required": [
+          "durable_idempotency_reference"
+        ],
+        "properties": {
+          "durable_idempotency_reference": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    }
+  ]
+}

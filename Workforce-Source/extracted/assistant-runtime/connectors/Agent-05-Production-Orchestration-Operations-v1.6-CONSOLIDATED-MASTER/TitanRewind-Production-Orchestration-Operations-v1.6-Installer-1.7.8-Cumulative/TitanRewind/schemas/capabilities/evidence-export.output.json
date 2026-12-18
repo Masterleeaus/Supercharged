@@ -1,0 +1,29 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Rewind evidence export output",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "status",
+    "custody_event_id"
+  ],
+  "properties": {
+    "status": {
+      "enum": [
+        "EXPORTED",
+        "BLOCKED",
+        "FAILED"
+      ]
+    },
+    "custody_event_id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "artifact": {
+      "type": [
+        "string",
+        "null"
+      ]
+    }
+  }
+}

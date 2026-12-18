@@ -1,0 +1,92 @@
+{
+  "spdxVersion": "SPDX-2.3",
+  "dataLicense": "CC0-1.0",
+  "SPDXID": "SPDXRef-DOCUMENT",
+  "name": "Titan-Nexus-1.0.0-rc.2-Pass7-Provider-Boot-Preflight-SBOM",
+  "documentNamespace": "https://titan.local/spdx/titan-nexus/1.0.0-rc.2/339e7aa8-876a-4cb5-950b-86f122a0d84b",
+  "creationInfo": {
+    "created": "2026-08-20T21:43:05Z",
+    "creators": [
+      "Tool: Titan Nexus Pass 7 provider/container boot preflight pipeline"
+    ]
+  },
+  "packages": [
+    {
+      "name": "Titan Nexus",
+      "SPDXID": "SPDXRef-Package-TitanNexus",
+      "versionInfo": "1.0.0-rc.2",
+      "downloadLocation": "NOASSERTION",
+      "filesAnalyzed": false,
+      "licenseConcluded": "NOASSERTION",
+      "licenseDeclared": "NOASSERTION",
+      "copyrightText": "NOASSERTION"
+    },
+    {
+      "name": "PHP",
+      "SPDXID": "SPDXRef-Package-PHP",
+      "versionInfo": "8.3.x certified host / ^8.2 package floor",
+      "downloadLocation": "https://www.php.net/",
+      "filesAnalyzed": false,
+      "licenseConcluded": "NOASSERTION",
+      "licenseDeclared": "PHP-3.01",
+      "copyrightText": "NOASSERTION"
+    },
+    {
+      "name": "Laravel Framework",
+      "SPDXID": "SPDXRef-Package-Laravel",
+      "versionInfo": "10.50.x certified host / ^10.0 package floor",
+      "downloadLocation": "https://laravel.com/",
+      "filesAnalyzed": false,
+      "licenseConcluded": "NOASSERTION",
+      "licenseDeclared": "MIT",
+      "copyrightText": "NOASSERTION"
+    },
+    {
+      "name": "MagicAI",
+      "SPDXID": "SPDXRef-Package-MagicAI",
+      "versionInfo": "exact target host required for live certification",
+      "downloadLocation": "NOASSERTION",
+      "filesAnalyzed": false,
+      "licenseConcluded": "NOASSERTION",
+      "licenseDeclared": "NOASSERTION",
+      "copyrightText": "NOASSERTION"
+    },
+    {
+      "name": "Titan Extension Installer",
+      "SPDXID": "SPDXRef-Package-TitanInstaller",
+      "versionInfo": "1.7.6",
+      "downloadLocation": "NOASSERTION",
+      "filesAnalyzed": false,
+      "licenseConcluded": "NOASSERTION",
+      "licenseDeclared": "NOASSERTION",
+      "copyrightText": "NOASSERTION"
+    }
+  ],
+  "relationships": [
+    {
+      "spdxElementId": "SPDXRef-DOCUMENT",
+      "relationshipType": "DESCRIBES",
+      "relatedSpdxElement": "SPDXRef-Package-TitanNexus"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-TitanNexus",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-PHP"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-TitanNexus",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-Laravel"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-TitanNexus",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-MagicAI"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-TitanNexus",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-TitanInstaller"
+    }
+  ]
+}

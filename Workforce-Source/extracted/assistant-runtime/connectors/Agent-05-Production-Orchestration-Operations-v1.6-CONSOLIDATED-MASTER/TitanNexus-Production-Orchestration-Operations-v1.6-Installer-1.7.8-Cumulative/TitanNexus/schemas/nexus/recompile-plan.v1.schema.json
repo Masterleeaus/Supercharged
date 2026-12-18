@@ -1,0 +1,68 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://titan.local/schemas/nexus/recompile-plan.v1.schema.json",
+  "title": "Titan Nexus Recompile Plan v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "tenant_company_id",
+    "parent_compilation_uuid",
+    "candidate_compilation_uuid",
+    "status",
+    "validation_fingerprint",
+    "diff_fingerprint"
+  ],
+  "properties": {
+    "tenant_company_id": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "parent_compilation_uuid": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "candidate_compilation_uuid": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "status": {
+      "enum": [
+        "ready",
+        "requires_approval",
+        "blocked"
+      ]
+    },
+    "validation_fingerprint": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "diff_fingerprint": {
+      "anyOf": [
+        {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "vertical_definition_hash": {
+      "anyOf": [
+        {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "blocked_reason": {
+      "type": [
+        "string",
+        "null"
+      ]
+    }
+  }
+}

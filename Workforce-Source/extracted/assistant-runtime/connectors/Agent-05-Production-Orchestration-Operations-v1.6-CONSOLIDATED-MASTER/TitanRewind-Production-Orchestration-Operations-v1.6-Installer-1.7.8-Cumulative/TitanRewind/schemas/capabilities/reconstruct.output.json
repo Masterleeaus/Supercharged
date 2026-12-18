@@ -1,0 +1,38 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Rewind reconstruct output",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "status",
+    "completeness",
+    "reproducibility"
+  ],
+  "properties": {
+    "status": {
+      "enum": [
+        "COMPLETE",
+        "PARTIAL",
+        "FAILED"
+      ]
+    },
+    "completeness": {
+      "enum": [
+        "COMPLETE",
+        "PARTIAL",
+        "STALE",
+        "UNAVAILABLE"
+      ]
+    },
+    "reproducibility": {
+      "enum": [
+        "FULLY_REPRODUCIBLE",
+        "PARTIALLY_REPRODUCIBLE",
+        "ARTIFACT_UNAVAILABLE"
+      ]
+    },
+    "result": {
+      "type": "object"
+    }
+  }
+}

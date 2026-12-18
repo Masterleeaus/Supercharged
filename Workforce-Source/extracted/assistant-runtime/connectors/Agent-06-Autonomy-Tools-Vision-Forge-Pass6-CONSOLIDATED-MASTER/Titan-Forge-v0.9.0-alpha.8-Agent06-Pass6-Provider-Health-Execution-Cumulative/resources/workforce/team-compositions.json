@@ -1,0 +1,29 @@
+{
+  "schema_version": "1.0",
+  "authority": "titan-ai-workforce",
+  "expected_canonical_role_count": 111,
+  "pricing_authority": "external",
+  "aliases": {
+    "small_biz": "small_business"
+  },
+  "role_limits": {
+    "solo": 6,
+    "small_business": 15,
+    "growing": 30,
+    "enterprise": 111
+  },
+  "team_compositions": {
+    "solo": [
+      "titan.manager.operations",
+      "titan.customer.receptionist",
+      "titan.customer.booking_coordinator",
+      "titan.work.scheduler",
+      "titan.work.job_coordinator",
+      "titan.money.billing_coordinator"
+    ],
+    "small_business": null,
+    "growing": null,
+    "enterprise": null
+  },
+  "note": "Forge consumes Titan AI Workforce canonical role IDs. Forge does not define employee metadata or own Workforce roles."
+}

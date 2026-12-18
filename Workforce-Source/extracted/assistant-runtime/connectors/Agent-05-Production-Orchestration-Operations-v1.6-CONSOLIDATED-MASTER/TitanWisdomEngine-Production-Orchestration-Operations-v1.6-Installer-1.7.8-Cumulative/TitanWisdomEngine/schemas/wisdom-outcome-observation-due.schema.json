@@ -1,0 +1,21 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://titan.local/schemas/wisdom-outcome-observation-due.schema.json",
+  "title": "Titan Wisdom Outcome Observation Due Event v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["event", "schema_version", "tenant_company_id", "outcome_id", "trace_id", "correlation_id", "causation_id", "root_causation_id", "source_component", "expected_resolution_at", "idempotency_key"],
+  "properties": {
+    "event": {"const": "wisdom.outcome.observation_due.v1"},
+    "schema_version": {"const": "1.0"},
+    "tenant_company_id": {"type": "integer", "minimum": 1},
+    "outcome_id": {"type": "string", "format": "uuid"},
+    "trace_id": {"type": "string", "format": "uuid"},
+    "correlation_id": {"type": "string", "format": "uuid"},
+    "causation_id": {"type": "string", "format": "uuid"},
+    "root_causation_id": {"type": "string", "format": "uuid"},
+    "source_component": {"type": "string", "minLength": 1},
+    "expected_resolution_at": {"type": "string", "format": "date-time"},
+    "idempotency_key": {"type": "string", "minLength": 1}
+  }
+}

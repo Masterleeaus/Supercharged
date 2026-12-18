@@ -1,0 +1,13 @@
+{
+  "schema_version": "1.0",
+  "component": "titan-wisdom",
+  "version": "0.3.0",
+  "type": "laravel-extension",
+  "bundled_third_party_components": [],
+  "runtime_requirements": {
+    "php": "^8.3",
+    "laravel": "^10.50",
+    "magicai": ">=10.91"
+  },
+  "notes": "No third-party libraries are bundled inside this extension package; host framework dependencies are supplied by MagicAI/Titan."
+}

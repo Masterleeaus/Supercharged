@@ -1,0 +1,129 @@
+{
+  "schema": "titan.workforce.integration.v1",
+  "schema_version": "1.0",
+  "provider": {
+    "extension": "titan-prime",
+    "version": "0.4.0",
+    "kind": "strategic-orchestration"
+  },
+  "tenant_boundary": {
+    "canonical_key": "company_id",
+    "legacy_compatibility_key": "tenant_company_id",
+    "legacy_key_is_authority_source": false
+  },
+  "ownership": {
+    "workforce_owns": [
+      "employee_identity",
+      "organisational_roles",
+      "hierarchy",
+      "teams",
+      "responsibilities",
+      "assignments",
+      "work_items",
+      "orchestration"
+    ],
+    "extension_owns": [
+      "strategic_missions",
+      "objectives",
+      "delegation_intent",
+      "engine_coordination"
+    ],
+    "active_extension_employee_identity": false
+  },
+  "capabilities": [
+    "prime.mission.plan",
+    "prime.mission.checkpoint",
+    "prime.mission.delegate-intent",
+    "prime.outcome.record",
+    "prime.engine-gateway"
+  ],
+  "tools": [
+    "prime.mission.read",
+    "prime.gateway.status",
+    "prime.outcome.read"
+  ],
+  "commands": [
+    "prime.mission.mutate-via-command-bus",
+    "prime.delegate-to-workforce"
+  ],
+  "read_sources": [
+    "prime.mission.read",
+    "prime.outcome.read",
+    "prime.gateway.status"
+  ],
+  "signals": [
+    "prime.mission.started",
+    "prime.mission.delegated",
+    "prime.mission.completed",
+    "prime.gateway.degraded"
+  ],
+  "work_types": [
+    "prime.mission",
+    "prime.delegation-intent",
+    "prime.outcome-review"
+  ],
+  "governance": {
+    "required_checks": [
+      "authorization",
+      "risk",
+      "assurance",
+      "autonomy",
+      "command_bus"
+    ],
+    "installed_implies_available": false,
+    "available_implies_authorized": false,
+    "side_effects": "command_bus_or_canonical_governed_boundary",
+    "reads_mutating": false,
+    "fail_closed": true
+  },
+  "availability": {
+    "states": [
+      "available",
+      "degraded",
+      "unavailable",
+      "missing_provider",
+      "blocked",
+      "policy_disabled"
+    ],
+    "default_without_verified_provider": "missing_provider",
+    "provider_disable": "unavailable",
+    "policy_disable": "policy_disabled",
+    "degradation_never_increases_authority": true,
+    "provider_change_mutates_employee_identity": false
+  },
+  "provenance": {
+    "provider_version_required": true,
+    "ambiguous_unpinned_execution_allowed": false
+  },
+  "evidence_outcomes": {
+    "execution_receipts": true,
+    "provider_provenance": true,
+    "model_provenance": false,
+    "outcome_surface": true
+  },
+  "legacy_compatibility": "Prime missions and delegation intent remain Prime-owned strategic state; employee identity, roles, teams, assignments and work items remain Workforce-owned. Existing tenant_company_id persistence is compatibility-only.",
+  "unsafe_inference_forbidden": [
+    "licence",
+    "price",
+    "geographic_coverage",
+    "emergency_service",
+    "permission",
+    "authority"
+  ],
+  "runtime_contract": {
+    "availability_field": "workforce_state",
+    "availability_states": [
+      "available",
+      "degraded",
+      "unavailable",
+      "missing_provider",
+      "blocked",
+      "policy_disabled"
+    ],
+    "provider_identity_required_for_execution": true,
+    "provider_version_reported_when_known": true,
+    "unknown_provider_version_must_not_be_invented": true,
+    "ambiguous_unpinned_execution_allowed": false,
+    "provider_removal_never_changes_employee_identity": true
+  }
+}

@@ -1,0 +1,90 @@
+{
+  "schema_version": "1.0",
+  "kind": "titan-nexus-provider-boot-preflight",
+  "status": "PASS",
+  "live_boot_certified": false,
+  "failed_checks": [],
+  "checks": {
+    "provider_entrypoints": {
+      "status": "PASS",
+      "details": [
+        "final class TitanNexusServiceProvider extends ServiceProvider",
+        "public function register(): void",
+        "public function boot(): void",
+        "public function registerKey(): string",
+        "public static function uninstall(): void"
+      ]
+    },
+    "container_bindings": {
+      "status": "PASS",
+      "details": [
+        "bound:AssuranceGatewayContract",
+        "bound:AutonomyGatewayContract",
+        "bound:CompilationLifecycleRepositoryContract",
+        "bound:CompilationRepositoryContract",
+        "bound:ConfigurationDifferContract",
+        "bound:GovernanceGatewayContract",
+        "bound:NexusCompilerContract",
+        "bound:NexusControlCentreContract",
+        "bound:NexusManagerContract",
+        "bound:NexusValidatorContract",
+        "bound:PlatformReadinessSourceContract",
+        "bound:ProvisioningCommandGatewayContract",
+        "bound:ProvisioningExecutorContract",
+        "bound:ProvisioningPlannerContract",
+        "bound:RewindGatewayContract",
+        "bound:RiskGatewayContract",
+        "bound:SignalGatewayContract",
+        "bound:TenantContextResolverContract",
+        "bound:VerticalDefinitionSourceContract"
+      ]
+    },
+    "boot_resources": {
+      "status": "PASS",
+      "details": [
+        "config/titan-nexus.php",
+        "routes/user.php",
+        "routes/admin.php",
+        "resources/views/index.blade.php",
+        "resources/interface/interface-manifest.json"
+      ]
+    },
+    "navigation_isolation": {
+      "status": "PASS",
+      "details": [
+        "try { $this->registerNavigation(); } catch (Throwable)",
+        "TitanMenuCompatibilityAdapter::class",
+        "NexusMenuRegistrar::class"
+      ]
+    },
+    "duplicate_registration": {
+      "status": "PASS",
+      "details": [
+        "if ($this->app->bound('titan-nexus.routes.registered'))",
+        "$this->app->instance('titan-nexus.routes.registered', true)"
+      ]
+    },
+    "optional_dependencies": {
+      "status": "PASS",
+      "details": [
+        "risk",
+        "governance",
+        "assurance",
+        "signal",
+        "rewind",
+        "autonomy",
+        "knowledge_authority",
+        "interface_runtime"
+      ]
+    },
+    "interface_contribution": {
+      "status": "PASS",
+      "details": [
+        "interface_schema_1.1",
+        "interface_views"
+      ]
+    }
+  },
+  "generated_at": "2026-08-20T21:40:48+00:00",
+  "root_basename": "TitanNexus"
+}

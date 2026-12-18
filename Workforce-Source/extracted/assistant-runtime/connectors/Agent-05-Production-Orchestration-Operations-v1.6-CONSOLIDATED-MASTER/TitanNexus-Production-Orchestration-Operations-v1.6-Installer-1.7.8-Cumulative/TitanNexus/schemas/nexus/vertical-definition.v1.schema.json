@@ -1,0 +1,116 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://titan.local/schemas/nexus/vertical-definition.v1.schema.json",
+  "title": "Titan Nexus Vertical Definition v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "vertical_id",
+    "vertical_version",
+    "definition_hash",
+    "defaults",
+    "validation",
+    "recompile_policy",
+    "provisioning"
+  ],
+  "properties": {
+    "vertical_id": {
+      "type": "string",
+      "pattern": "^[a-z0-9]+(?:[._-][a-z0-9]+)*$"
+    },
+    "vertical_version": {
+      "type": "string",
+      "minLength": 1
+    },
+    "definition_hash": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "defaults": {
+      "type": "object"
+    },
+    "validation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "required_profile_paths",
+        "recommended_profile_paths",
+        "required_capabilities",
+        "knowledge_snapshot_required"
+      ],
+      "properties": {
+        "required_profile_paths": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "recommended_profile_paths": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required_capabilities": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "pattern": "^[a-z0-9]+(?:[._-][a-z0-9]+)*$"
+          }
+        },
+        "knowledge_snapshot_required": {
+          "type": "boolean"
+        }
+      }
+    },
+    "recompile_policy": {
+      "type": "object",
+      "additionalProperties": {
+        "enum": [
+          "apply",
+          "requires_approval",
+          "blocked"
+        ]
+      }
+    },
+    "provisioning": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "routes",
+        "dependencies"
+      ],
+      "properties": {
+        "routes": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string",
+            "pattern": "^[a-z0-9]+(?:[._-][a-z0-9]+)*$"
+          }
+        },
+        "dependencies": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "array",
+            "uniqueItems": true,
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        }
+      }
+    },
+    "knowledge_snapshot_version": {
+      "type": [
+        "string",
+        "null"
+      ]
+    }
+  }
+}

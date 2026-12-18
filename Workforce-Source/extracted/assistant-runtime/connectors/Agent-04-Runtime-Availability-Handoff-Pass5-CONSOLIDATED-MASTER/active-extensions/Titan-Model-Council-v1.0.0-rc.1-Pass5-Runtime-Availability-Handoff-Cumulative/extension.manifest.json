@@ -1,0 +1,823 @@
+{
+  "schema_version": "2.2",
+  "key": "titan-model-council",
+  "name": "Titan Model Council",
+  "version": "1.0.0-rc.1",
+  "folder": "TitanModelCouncil",
+  "namespace": "App\\Extensions\\TitanModelCouncil",
+  "provider": "App\\Extensions\\TitanModelCouncil\\System\\TitanModelCouncilServiceProvider",
+  "family": "native",
+  "compatibility": {
+    "magicai": ">=10.0",
+    "php": "^8.2",
+    "laravel": "^10.0"
+  },
+  "dependencies": {
+    "parent": null,
+    "required": [
+      {
+        "key": "titan-signal",
+        "version": ">=1.0"
+      }
+    ],
+    "optional": [
+      {
+        "key": "titan-ai-core",
+        "version": ">=0.2.0"
+      },
+      {
+        "key": "titan-risk-engine",
+        "version": ">=0.3.0"
+      },
+      {
+        "key": "titan-shield",
+        "version": ">=0.5.0"
+      },
+      {
+        "key": "titan-assurance",
+        "version": ">=2.2.0"
+      },
+      {
+        "key": "titan-signal-engine",
+        "version": ">=0.20.0-rc.7"
+      }
+    ],
+    "peers": [],
+    "conflicts": []
+  },
+  "capabilities": [
+    "titan-model-council",
+    "council.plan",
+    "council.deliberate",
+    "council.parallel-consensus",
+    "council.lightweight-routing",
+    "council.selective-activation",
+    "council.billing-reservation",
+    "council.activation-audit",
+    "council.contradiction-safeguard",
+    "council.adaptive-quorum",
+    "council.compatibility",
+    "council.risk-aware-activation",
+    "council.risk-postflight",
+    "council.ai-core-boundary",
+    "council.governed-deliberation",
+    "council.role-proposer",
+    "council.role-critic",
+    "council.role-verifier",
+    "council.role-arbiter",
+    "council.pre-arbiter-validation",
+    "council.final-validation",
+    "council.participant-audit",
+    "council.shield-boundary",
+    "council.shield-inspection-bridge",
+    "council.signal-v020",
+    "council.assurance-boundary",
+    "council.rewind-receipt",
+    "council.release-candidate",
+    "council.admin-control-plane"
+  ],
+  "contributions": [],
+  "permissions": [],
+  "external_hosts": [
+    "api.openai.com",
+    "generativelanguage.googleapis.com",
+    "api.deepseek.com",
+    "api.x.ai",
+    "openrouter.ai",
+    "api.anthropic.com"
+  ],
+  "routes": [
+    {
+      "profile": "authenticated-user",
+      "prefix": "dashboard/user/titan-model-council",
+      "name_prefix": "dashboard.user.titan.model.council."
+    },
+    {
+      "profile": "admin",
+      "prefix": "dashboard/admin/titan-model-council",
+      "name_prefix": "dashboard.admin.titan.model.council."
+    }
+  ],
+  "database": {
+    "migrations": true,
+    "owned_tables": [
+      "titan_model_council_decisions",
+      "titan_model_council_billing_reservations",
+      "model_council_responses",
+      "titan_model_council_participants",
+      "titan_model_council_receipts",
+      "titan_model_council_settings"
+    ],
+    "shared_tables": [
+      "user_openai_chat_messages"
+    ],
+    "migration_strategy": "expand-migrate-contract",
+    "migration_lock": true,
+    "chunked_backfills": false,
+    "old_new_worker_compatibility": true,
+    "interrupted_migration_recovery": true
+  },
+  "queues": {
+    "used": false,
+    "queue_names": [],
+    "tenant_context_required": true,
+    "delivery_contracts": []
+  },
+  "schedules": [],
+  "webhooks": [],
+  "billing": {
+    "mode": "host-entity-credits",
+    "reservation_required": true,
+    "ledger": "titan_model_council_billing_reservations"
+  },
+  "data": {
+    "tenant_key": "tenant_company_id",
+    "default_uninstall_policy": "retain",
+    "owned_paths": [
+      "uploads/titan-model-council"
+    ],
+    "credential_storage": "none",
+    "classifications": [
+      "INTERNAL",
+      "CONFIDENTIAL",
+      "SENSITIVE"
+    ],
+    "export_supported": true,
+    "retention_policy": "Council decisions and participant audit are retained unless tenant retention controls require export, anonymisation, or governed deletion.",
+    "encryption_at_rest": true,
+    "deletion_policy": "Retain by default on uninstall; governed tenant retention/deletion controls apply to owned records.",
+    "legal_hold_aware": false
+  },
+  "lifecycle": {
+    "register_key": true,
+    "uninstall": true,
+    "idempotent": true,
+    "supports_disable": true,
+    "upgrade_strategy": "forward-only migrations"
+  },
+  "tests": [
+    "feature",
+    "architecture",
+    "unit"
+  ],
+  "support": {
+    "telegram": "",
+    "documentation": "README.md"
+  },
+  "capability_contracts": [
+    {
+      "schema_version": "2.0",
+      "id": "council.plan",
+      "version": "1.0",
+      "owner": "titan-model-council",
+      "capability_variant": "standard",
+      "input_schema": "schemas/capabilities/council.plan.input.json",
+      "output_schema": "schemas/capabilities/council.plan.output.json",
+      "risk_class": "contextual",
+      "required_assurance": "policy",
+      "minimum_autonomy_score": 0,
+      "minimum_autonomy_band": "Suggest",
+      "offline_policy": "ONLINE_ONLY",
+      "mutation_mode": "proposal_only",
+      "command_bus_required": false,
+      "fresh_governance_required": false,
+      "tenant_context_key": "tenant_company_id",
+      "reversible": true,
+      "compensation_capability": null,
+      "idempotency_scope": "tenant+operation_id",
+      "idempotency": {
+        "required": true,
+        "scope": "tenant+operation_id",
+        "ttl_seconds": 86400,
+        "no_expiry_permitted": false,
+        "key_owner": "capability",
+        "duplicate_semantics": "return-existing-result",
+        "collision_behavior": "reject-conflicting-payload"
+      },
+      "timeout_ms": 2000,
+      "retry_policy": "caller may retry transient planning failure with the same operation id",
+      "required_permissions": [],
+      "required_evidence": [
+        "authenticated-tenant-context"
+      ],
+      "emitted_events": [
+        "council.activation.decided"
+      ],
+      "execution_receipt_schema": null
+    },
+    {
+      "schema_version": "2.0",
+      "id": "council.deliberate",
+      "version": "1.0",
+      "owner": "titan-model-council",
+      "capability_variant": "standard",
+      "input_schema": "schemas/capabilities/council.deliberate.input.json",
+      "output_schema": "schemas/capabilities/council.deliberate.output.json",
+      "risk_class": "contextual",
+      "required_assurance": "policy",
+      "minimum_autonomy_score": 0,
+      "minimum_autonomy_band": "Suggest",
+      "offline_policy": "ONLINE_ONLY",
+      "mutation_mode": "proposal_only",
+      "command_bus_required": false,
+      "fresh_governance_required": false,
+      "tenant_context_key": "tenant_company_id",
+      "reversible": true,
+      "compensation_capability": null,
+      "idempotency_scope": "tenant+operation_id",
+      "idempotency": {
+        "required": true,
+        "scope": "tenant+operation_id",
+        "ttl_seconds": 86400,
+        "no_expiry_permitted": false,
+        "key_owner": "capability",
+        "duplicate_semantics": "return-existing-result",
+        "collision_behavior": "reject-conflicting-payload"
+      },
+      "timeout_ms": 90000,
+      "retry_policy": "bounded retry only for transient provider failures; preserve original operation id",
+      "required_permissions": [],
+      "required_evidence": [
+        "authenticated-tenant-context",
+        "model-entitlement-preflight"
+      ],
+      "emitted_events": [
+        "council.deliberation.started",
+        "council.deliberation.completed",
+        "council.deliberation.escalated",
+        "council.deliberation.failed"
+      ],
+      "execution_receipt_schema": null
+    }
+  ],
+  "health": {
+    "liveness": true,
+    "readiness": true,
+    "dependency_checks": [
+      "database",
+      "titan-signal"
+    ],
+    "degraded_mode": true,
+    "statuses": [
+      "HEALTHY",
+      "DEGRADED",
+      "UNAVAILABLE",
+      "DISABLED",
+      "MAINTENANCE",
+      "DRAINING"
+    ],
+    "operational_health": true,
+    "historical_incidents_separate": true,
+    "scopes": [
+      "platform",
+      "tenant",
+      "source_component"
+    ],
+    "current_pressure": true,
+    "recent_incident_rate": true
+  },
+  "observability": {
+    "structured_logging": true,
+    "metrics": true,
+    "tracing": true,
+    "signal_events": true,
+    "required_context": [
+      "extension_key",
+      "tenant_company_id",
+      "trace_id",
+      "correlation_id",
+      "causation_id",
+      "root_causation_id"
+    ],
+    "redacted_fields": [
+      "authorization",
+      "token",
+      "secret",
+      "password",
+      "signature"
+    ]
+  },
+  "resilience": {
+    "timeouts": true,
+    "retries": true,
+    "dead_letter": false,
+    "circuit_breaker": true,
+    "backpressure": true,
+    "terminal_failure_state": "ATTENTION_REQUIRED",
+    "retryable_errors": [
+      "timeout",
+      "rate_limit",
+      "transient_provider_error"
+    ],
+    "permanent_errors": [
+      "authorization_denied",
+      "validation_failed"
+    ],
+    "tenant_context_restoration": true,
+    "draining_stops_new_work": true,
+    "operator_retry_path": true
+  },
+  "authorization": {
+    "policy_enforced": true,
+    "tenant_object_scope": true,
+    "ai_mutations_via_capabilities": false,
+    "authorization_matrix": "docs/AUTHORIZATION-MATRIX.md"
+  },
+  "concurrency": {
+    "strategies": [
+      "pessimistic-lock",
+      "unique-constraint"
+    ],
+    "idempotency": true,
+    "entity_versioning": false,
+    "race_tests": true,
+    "idempotency_contract": {
+      "required": true,
+      "scope": "tenant_company_id+operation_id",
+      "ttl_seconds": 86400,
+      "no_expiry_permitted": false,
+      "key_owner": "capability",
+      "duplicate_semantics": "return-existing-result",
+      "collision_behavior": "reject-conflicting-payload"
+    },
+    "lease_cas": {
+      "state_machine": "pending->processing->terminal",
+      "lease_token": true,
+      "expiry": true,
+      "worker_identity": true,
+      "stale_worker_protection": true,
+      "claim_generation": true
+    }
+  },
+  "versioning": {
+    "api": "v1",
+    "events": "v1",
+    "capabilities": "v1",
+    "deprecation_window_days": 90,
+    "compatibility_window": "current major + previous major during migration"
+  },
+  "performance": {
+    "p95_http_ms": 30000,
+    "p95_command_ms": 30000,
+    "max_db_queries": 50,
+    "max_external_timeout_ms": 90000,
+    "max_queue_attempts": 1,
+    "memory_budget_mb": 256,
+    "streaming_required": true
+  },
+  "slos": [
+    {
+      "name": "deliberation-availability",
+      "target": "99.5%",
+      "measurement": "Council requests reaching a deterministic terminal state / attempted Council requests",
+      "critical": true
+    },
+    {
+      "name": "decision-audit-integrity",
+      "target": "100%",
+      "measurement": "Governed decisions with tenant and causal audit context / governed decisions",
+      "critical": true
+    }
+  ],
+  "supply_chain": {
+    "sbom": true,
+    "dependency_audit": true,
+    "provenance": true,
+    "signature_required": false,
+    "signature_method": "none",
+    "static_analysis": {
+      "required": false,
+      "tool": "none",
+      "minimum_level": 0
+    },
+    "release_stage": "development"
+  },
+  "rollout": {
+    "feature_flags": true,
+    "stages": [
+      "DISABLED",
+      "INTERNAL",
+      "CANARY",
+      "TENANT_COHORT",
+      "GENERAL"
+    ],
+    "kill_switch": true,
+    "maintenance_states": [
+      "ACTIVE",
+      "DEGRADED",
+      "MAINTENANCE",
+      "DRAINING",
+      "DISABLED",
+      "UNINSTALLING"
+    ]
+  },
+  "disaster_recovery": {
+    "rpo_minutes": 60,
+    "rto_minutes": 240,
+    "restore_runbook": "docs/DISASTER-RECOVERY.md",
+    "reconciliation_required": true,
+    "backup_scope": "Council-owned decisions, participants, billing reservations, decision receipts, and compatibility response records",
+    "post_restore_integrity_verification": true,
+    "source_resynchronization": true
+  },
+  "secrets": {
+    "rotation_supported": true,
+    "expiry_monitoring": true,
+    "revocation_supported": true,
+    "connection_test": true,
+    "audit_metadata_only": true
+  },
+  "external_dependencies": [
+    {
+      "name": "OpenAI",
+      "host": "api.openai.com",
+      "timeout_ms": 90000,
+      "max_retries": 1,
+      "rate_limit_strategy": "bounded provider retry",
+      "fallback": "continue with remaining entitled Council participants when quorum and policy allow",
+      "circuit_breaker": true,
+      "data_shared": [
+        "CONFIDENTIAL",
+        "SENSITIVE"
+      ]
+    },
+    {
+      "name": "Google Gemini",
+      "host": "generativelanguage.googleapis.com",
+      "timeout_ms": 90000,
+      "max_retries": 1,
+      "rate_limit_strategy": "bounded provider retry",
+      "fallback": "continue with remaining entitled Council participants when quorum and policy allow",
+      "circuit_breaker": true,
+      "data_shared": [
+        "CONFIDENTIAL",
+        "SENSITIVE"
+      ]
+    },
+    {
+      "name": "DeepSeek",
+      "host": "api.deepseek.com",
+      "timeout_ms": 90000,
+      "max_retries": 1,
+      "rate_limit_strategy": "bounded provider retry",
+      "fallback": "continue with remaining entitled Council participants when quorum and policy allow",
+      "circuit_breaker": true,
+      "data_shared": [
+        "CONFIDENTIAL",
+        "SENSITIVE"
+      ]
+    },
+    {
+      "name": "xAI",
+      "host": "api.x.ai",
+      "timeout_ms": 90000,
+      "max_retries": 1,
+      "rate_limit_strategy": "bounded provider retry",
+      "fallback": "continue with remaining entitled Council participants when quorum and policy allow",
+      "circuit_breaker": true,
+      "data_shared": [
+        "CONFIDENTIAL",
+        "SENSITIVE"
+      ]
+    },
+    {
+      "name": "OpenRouter",
+      "host": "openrouter.ai",
+      "timeout_ms": 90000,
+      "max_retries": 1,
+      "rate_limit_strategy": "bounded provider retry",
+      "fallback": "continue with remaining entitled Council participants when quorum and policy allow",
+      "circuit_breaker": true,
+      "data_shared": [
+        "CONFIDENTIAL",
+        "SENSITIVE"
+      ]
+    },
+    {
+      "name": "Anthropic",
+      "host": "api.anthropic.com",
+      "timeout_ms": 90000,
+      "max_retries": 1,
+      "rate_limit_strategy": "bounded provider retry",
+      "fallback": "continue with remaining entitled Council participants when quorum and policy allow",
+      "circuit_breaker": true,
+      "data_shared": [
+        "CONFIDENTIAL",
+        "SENSITIVE"
+      ]
+    }
+  ],
+  "verification": {
+    "tenant_isolation": true,
+    "authorization": true,
+    "concurrency": true,
+    "architecture": true,
+    "performance": false,
+    "fault_injection": false,
+    "upgrade": true,
+    "uninstall": true,
+    "certification_command": "titan:titan-model-council:certify",
+    "certification_evidence_contract": "titan.release-certification.v1",
+    "direct_foreign_write_boundary": true
+  },
+  "ui": {
+    "has_ui": true,
+    "responsive": true,
+    "accessibility": true,
+    "localization": true,
+    "wcag_target": "2.2-AA"
+  },
+  "documentation": {
+    "architecture": "docs/ARCHITECTURE.md",
+    "capabilities": "docs/CAPABILITIES.md",
+    "operations": "docs/OPERATIONS.md",
+    "security": "docs/SECURITY.md",
+    "data_ownership": "docs/DATA-OWNERSHIP.md",
+    "upgrade": "docs/UPGRADE.md",
+    "uninstall": "docs/UNINSTALL.md",
+    "troubleshooting": "docs/TROUBLESHOOTING.md",
+    "changelog": "CHANGELOG.md",
+    "integration_contracts": "docs/INTEGRATION-CONTRACTS.md",
+    "signal_events": "docs/SIGNAL-EVENTS.md",
+    "governance": "docs/GOVERNANCE.md",
+    "failure_modes": "docs/FAILURE-MODES.md"
+  },
+  "architecture": {
+    "profile": "governance-engine",
+    "modifiers": [
+      "ai-enabled",
+      "signal-aware"
+    ],
+    "overlays": [
+      "model-adapter"
+    ],
+    "production_core": "titan.production.core.v1"
+  },
+  "authority": {
+    "canonical_owner": true,
+    "owns": [
+      "model-deliberation"
+    ],
+    "must_not_own": [
+      "business.records",
+      "risk",
+      "assurance",
+      "autonomy",
+      "command.execution",
+      "event-nervous-system"
+    ],
+    "sources_of_truth": [
+      "model-deliberation"
+    ],
+    "cross_domain_write_policy": "explicit-versioned-contract"
+  },
+  "workforce": {
+    "enabled": false,
+    "source_of_truth": "none",
+    "manifest": null,
+    "discovery_contract": null,
+    "direct_domain_writes": false,
+    "state_writes_via_command_bus": true,
+    "auto_activate": false
+  },
+  "governance": {
+    "command_bus": "optional",
+    "risk": "optional",
+    "assurance": "optional",
+    "autonomy": "optional",
+    "signal": "required",
+    "rewind": "optional",
+    "wisdom": "optional",
+    "knowledge_authority": "optional",
+    "shield": "optional",
+    "model_council": "not-applicable",
+    "offline_never_increases_authority": true,
+    "authority_contract": "titan.authority.convergence.v1",
+    "effective_authority_source": "titan-autonomy",
+    "external_constraints_are_upper_bounds": true,
+    "workforce_may_raise_authority": false,
+    "governance_may_raise_earned_authority": false
+  },
+  "predictive": {
+    "enabled": false,
+    "inference_is_authoritative": false,
+    "prepared_actions_mutating": false,
+    "execution_requires_fresh_governance": true,
+    "models": [],
+    "feature_sets": [],
+    "outcome_contracts": [],
+    "drift_controls": [],
+    "cold_start_required": false,
+    "prediction_expiry_required": false,
+    "intelligence_contract": "titan.intelligence.convergence.v1",
+    "prediction_contract": "titan.prediction.v2",
+    "feature_contract": "titan.feature-vector.v2",
+    "outcome_contract": "titan.prediction-outcome.v2",
+    "drift_contract": "titan.predictive-drift.v1",
+    "model_lifecycle_contract": "titan.predictive-model-lifecycle.v1",
+    "knowledge_provenance_required": false,
+    "wisdom_outcome_feedback_required": false,
+    "training_serving_consistency_required": false,
+    "leakage_controls_required": false,
+    "minimum_sample_required": false,
+    "tenant_coverage_required": false,
+    "prediction_never_grants_authority": true
+  },
+  "offline": {
+    "supported": false,
+    "authority_policy": "deny-offline",
+    "can_increase_authority": false,
+    "conflict_resolution": "not-applicable"
+  },
+  "data_governance": {
+    "classifications": [
+      "INTERNAL",
+      "CONFIDENTIAL",
+      "SENSITIVE"
+    ],
+    "tenant_key": "tenant_company_id",
+    "retention_policy": "Council decisions and participant audit are retained unless tenant retention controls require export, anonymisation, or governed deletion.",
+    "export_supported": true,
+    "deletion_policy": "Retain by default on uninstall; governed tenant retention/deletion controls apply to owned records.",
+    "encryption_at_rest": true,
+    "legal_hold_aware": false,
+    "families": [
+      {
+        "data_family": "model-deliberation-audit",
+        "retention_class": "audit",
+        "archive_mode": "archivable_and_queryable",
+        "legal_hold_supported": false,
+        "pruning_allowed": false,
+        "redaction_model": "field-redaction",
+        "cold_read_supported": true,
+        "destructive_prune": {
+          "preview_required": true,
+          "candidate_set_hash_required": true,
+          "confirmation_token_required": true,
+          "atomic_claim_required": true,
+          "archive_verification_required": true,
+          "audit_required": true
+        }
+      }
+    ]
+  },
+  "service_identity": {
+    "schema_version": "1.0",
+    "service_id": "titan-model-council",
+    "source": "titan-model-council",
+    "component": "TitanModelCouncil",
+    "tenant_authority": "tenant-scoped",
+    "capabilities": [
+      "council.plan",
+      "council.deliberate"
+    ],
+    "attestation": {
+      "required": true,
+      "method": "host-service-registry"
+    }
+  },
+  "control_plane": {
+    "authenticated_owner_required": true,
+    "authenticated_registrar_required": true,
+    "immutable_definition_versions": true,
+    "runtime_projection_mutable": true,
+    "runtime_quarantine_separate": true,
+    "definitions": []
+  },
+  "signal": {
+    "integration_contract": "titan.signal.integration.v1",
+    "owner_extension": "titan-model-council",
+    "service_identity": "titan-model-council",
+    "causal_context": [
+      "trace_id",
+      "correlation_id",
+      "causation_id",
+      "root_causation_id"
+    ],
+    "forbidden_payload_fields": [
+      "password",
+      "token",
+      "secret",
+      "authorization",
+      "signature"
+    ],
+    "emits": [
+      {
+        "type": "council.activation.decided",
+        "schema_version": "1.0",
+        "schema": "schemas/events/council.activation.decided.schema.json",
+        "owner": "titan-model-council",
+        "capability": "council.plan"
+      },
+      {
+        "type": "council.deliberation.started",
+        "schema_version": "1.0",
+        "schema": "schemas/events/council.deliberation.started.schema.json",
+        "owner": "titan-model-council",
+        "capability": "council.deliberate"
+      },
+      {
+        "type": "council.deliberation.completed",
+        "schema_version": "1.0",
+        "schema": "schemas/events/council.deliberation.completed.schema.json",
+        "owner": "titan-model-council",
+        "capability": "council.deliberate"
+      },
+      {
+        "type": "council.deliberation.escalated",
+        "schema_version": "1.0",
+        "schema": "schemas/events/council.deliberation.escalated.schema.json",
+        "owner": "titan-model-council",
+        "capability": "council.deliberate"
+      },
+      {
+        "type": "council.deliberation.failed",
+        "schema_version": "1.0",
+        "schema": "schemas/events/council.deliberation.failed.schema.json",
+        "owner": "titan-model-council",
+        "capability": "council.deliberate"
+      }
+    ],
+    "consumes": []
+  },
+  "navigation": {
+    "user": [
+      {
+        "label": "Titan Model Council",
+        "route": "dashboard.user.titan.model.council.index",
+        "permission": null,
+        "icon": "tabler-users-group",
+        "order": 100,
+        "enabled": true,
+        "visibility": "tenant-user"
+      }
+    ],
+    "admin": [
+      {
+        "label": "Titan Model Council",
+        "route": "dashboard.admin.titan.model.council.index",
+        "permission": null,
+        "icon": "tabler-users-group",
+        "order": 100,
+        "enabled": true,
+        "visibility": "platform-admin"
+      },
+      {
+        "label": "Model Council \u2014 Settings",
+        "route": "dashboard.admin.titan.model.council.settings",
+        "permission": null,
+        "icon": "tabler-settings",
+        "order": 101,
+        "enabled": true,
+        "visibility": "platform-admin"
+      },
+      {
+        "label": "Model Council \u2014 Strategies & Activation",
+        "route": "dashboard.admin.titan.model.council.strategies",
+        "permission": null,
+        "icon": "tabler-route-alt-left",
+        "order": 102,
+        "enabled": true,
+        "visibility": "platform-admin"
+      },
+      {
+        "label": "Model Council \u2014 Providers & Models",
+        "route": "dashboard.admin.titan.model.council.providers",
+        "permission": null,
+        "icon": "tabler-cpu",
+        "order": 103,
+        "enabled": true,
+        "visibility": "platform-admin"
+      },
+      {
+        "label": "Model Council \u2014 Integrations",
+        "route": "dashboard.admin.titan.model.council.integrations",
+        "permission": null,
+        "icon": "tabler-plug-connected",
+        "order": 104,
+        "enabled": true,
+        "visibility": "platform-admin"
+      },
+      {
+        "label": "Model Council \u2014 Billing & Limits",
+        "route": "dashboard.admin.titan.model.council.billing",
+        "permission": null,
+        "icon": "tabler-credit-card",
+        "order": 105,
+        "enabled": true,
+        "visibility": "platform-admin"
+      },
+      {
+        "label": "Model Council \u2014 Diagnostics & Audit",
+        "route": "dashboard.admin.titan.model.council.diagnostics",
+        "permission": null,
+        "icon": "tabler-activity-heartbeat",
+        "order": 106,
+        "enabled": true,
+        "visibility": "platform-admin"
+      }
+    ],
+    "host_sync": true,
+    "preserve_admin_customization": true
+  }
+}

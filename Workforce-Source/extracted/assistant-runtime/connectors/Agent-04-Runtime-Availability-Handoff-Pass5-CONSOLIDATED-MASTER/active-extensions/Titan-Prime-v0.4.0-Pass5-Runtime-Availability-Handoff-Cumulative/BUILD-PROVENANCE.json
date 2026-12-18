@@ -1,0 +1,19 @@
+{
+  "format": "titan-build-provenance/v1",
+  "built_at": "2026-08-19T15:00:57.683733+00:00",
+  "extension": {
+    "key": "titan-prime",
+    "version": "0.4.0",
+    "schema_version": "2.2",
+    "runtime_profile": null
+  },
+  "blueprint_version": "4.2.0",
+  "release_stage": "development",
+  "source_tree_sha256": "b2bfe918a16ab2a3ef90a3ea90e9b436100b822dec248249e67e9031c3bf332e",
+  "git_commit": null,
+  "builder": {
+    "python": "3.13.5",
+    "platform": "Linux-6.18.35-x86_64-with-glibc2.41"
+  },
+  "host_version": null
+}

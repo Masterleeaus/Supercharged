@@ -1,0 +1,19 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Titan\Generated\Workforce;
+
+/**
+ * Deterministic Forge scaffold for {{ role_id }}.
+ * Metadata-only binding shell for a Workforce-owned canonical role; Forge does not define the employee.
+ */
+final class {{ class }}
+{
+    public const ROLE_ID = '{{ role_id }}';
+
+    public static function binding(): array
+    {
+        return {{ role_php }};
+    }
+}

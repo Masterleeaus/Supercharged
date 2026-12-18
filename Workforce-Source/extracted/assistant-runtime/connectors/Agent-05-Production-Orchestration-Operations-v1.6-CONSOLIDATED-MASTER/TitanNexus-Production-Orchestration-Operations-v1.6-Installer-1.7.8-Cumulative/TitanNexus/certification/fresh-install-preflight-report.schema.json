@@ -1,0 +1,30 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://titan.local/schemas/nexus-fresh-install-preflight-report.schema.json",
+  "title": "Titan Nexus Fresh Install Preflight Report",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "extension", "version", "package_sha256", "preflight", "live_installer_status"],
+  "properties": {
+    "schema_version": {"const": "1.0"},
+    "extension": {"const": "titan-nexus"},
+    "version": {"type": "string", "minLength": 1},
+    "package_sha256": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+    "preflight": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["status", "checks", "migration_count"],
+      "properties": {
+        "status": {"enum": ["PASS", "FAIL"]},
+        "checks": {"type": "object", "additionalProperties": {"type": "boolean"}},
+        "migration_count": {"type": "integer", "minimum": 0},
+        "errors": {"type": "array", "items": {"type": "string"}}
+      }
+    },
+    "host_compatibility": {
+      "type": ["object", "null"]
+    },
+    "live_installer_status": {"enum": ["NOT_RUN", "PASS", "FAIL", "BLOCKED"]},
+    "note": {"type": "string"}
+  }
+}

@@ -1,0 +1,35 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Rewind recovery approval input",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "tenant_company_id",
+    "operation_id",
+    "plan_id",
+    "evidence_package_id",
+    "evidence_hash"
+  ],
+  "properties": {
+    "tenant_company_id": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "operation_id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "plan_id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "evidence_package_id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "evidence_hash": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    }
+  }
+}

@@ -1,0 +1,45 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://titan.local/schemas/nexus/business-profile.v1.schema.json",
+  "title": "Titan Business Profile v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "tenant_company_id",
+    "profile_version",
+    "vertical_id",
+    "vertical_version",
+    "jurisdiction",
+    "timezone",
+    "sections"
+  ],
+  "properties": {
+    "tenant_company_id": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "profile_version": {
+      "type": "string",
+      "minLength": 1
+    },
+    "vertical_id": {
+      "type": "string",
+      "pattern": "^[a-z0-9]+(?:[._-][a-z0-9]+)*$"
+    },
+    "vertical_version": {
+      "type": "string",
+      "minLength": 1
+    },
+    "jurisdiction": {
+      "type": "object",
+      "minProperties": 1
+    },
+    "timezone": {
+      "type": "string",
+      "minLength": 1
+    },
+    "sections": {
+      "type": "object"
+    }
+  }
+}

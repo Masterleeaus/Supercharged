@@ -1,0 +1,31 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://titan.local/schemas/role-v1.json",
+  "title": "Titan Role Specification v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["$schema", "role_id", "title", "division", "human_resemblance", "min_tier", "max_tier", "capabilities", "tool_access", "autonomy", "escalation_path"],
+  "properties": {
+    "$schema": {"const": "https://titan.local/schemas/role-v1.json"},
+    "role_id": {"type": "string", "pattern": "^titan\\.[a-z0-9_]+$"},
+    "title": {"type": "string", "minLength": 2, "maxLength": 120},
+    "division": {"type": "string", "pattern": "^[a-z][a-z0-9_]+$"},
+    "human_resemblance": {"type": "string", "minLength": 2, "maxLength": 120},
+    "min_tier": {"enum": ["solo", "small_business", "growing", "enterprise"]},
+    "max_tier": {"enum": ["solo", "small_business", "growing", "enterprise"]},
+    "capabilities": {"type": "array", "minItems": 1, "uniqueItems": true, "items": {"type": "string", "pattern": "^[a-z][a-z0-9._-]+$"}},
+    "tool_access": {"type": "array", "uniqueItems": true, "items": {"type": "string", "pattern": "^[a-z][a-z0-9._-]+$"}},
+    "autonomy": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["maker_checker", "risk_threshold"],
+      "properties": {
+        "maker_checker": {"enum": ["maker", "checker", "maker_checker"]},
+        "risk_threshold": {"enum": ["low", "medium", "high", "critical"]}
+      }
+    },
+    "escalation_path": {"type": ["string", "null"], "pattern": "^(owner|titan\\.[a-z0-9_]+)$"},
+    "depends_on": {"type": "array", "uniqueItems": true, "items": {"type": "string", "pattern": "^titan\\.[a-z0-9_]+$"}},
+    "source": {"type": "string", "minLength": 1, "maxLength": 160}
+  }
+}

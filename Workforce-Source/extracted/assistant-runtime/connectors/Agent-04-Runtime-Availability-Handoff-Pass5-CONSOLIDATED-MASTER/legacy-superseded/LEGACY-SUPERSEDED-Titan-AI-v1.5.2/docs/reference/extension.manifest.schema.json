@@ -1,0 +1,454 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "MagicAI Hardened Extension Sidecar Manifest",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "key",
+    "name",
+    "version",
+    "folder",
+    "namespace",
+    "provider",
+    "compatibility",
+    "dependencies",
+    "capabilities",
+    "routes",
+    "data",
+    "lifecycle"
+  ],
+  "properties": {
+    "$schema": {
+      "type": "string"
+    },
+    "schema_version": {
+      "const": "1.0"
+    },
+    "key": {
+      "type": "string",
+      "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1
+    },
+    "version": {
+      "type": "string",
+      "pattern": "^\\d+\\.\\d+(?:\\.\\d+)?(?:[-+][0-9A-Za-z.-]+)?$"
+    },
+    "folder": {
+      "type": "string",
+      "pattern": "^[A-Za-z][A-Za-z0-9]*$"
+    },
+    "namespace": {
+      "type": "string",
+      "pattern": "^App\\\\Extensions\\\\[A-Za-z][A-Za-z0-9]*(?:\\\\[A-Za-z][A-Za-z0-9]*)*$"
+    },
+    "provider": {
+      "type": "string",
+      "pattern": "^App\\\\Extensions\\\\.+ServiceProvider$"
+    },
+    "family": {
+      "enum": [
+        "native",
+        "addon",
+        "connector",
+        "agent-tool",
+        "channel-webhook",
+        "async-media",
+        "creative-studio",
+        "model-adapter",
+        "billing",
+        "theme-companion",
+        "vertical-suite"
+      ]
+    },
+    "compatibility": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "magicai",
+        "php",
+        "laravel"
+      ],
+      "properties": {
+        "magicai": {
+          "type": "string"
+        },
+        "php": {
+          "type": "string"
+        },
+        "laravel": {
+          "type": "string"
+        }
+      }
+    },
+    "dependencies": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "required",
+        "optional",
+        "peers",
+        "conflicts"
+      ],
+      "properties": {
+        "parent": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "additionalProperties": false,
+          "required": [
+            "key",
+            "version"
+          ],
+          "properties": {
+            "key": {
+              "type": "string"
+            },
+            "version": {
+              "type": "string"
+            }
+          }
+        },
+        "required": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/dependency"
+          },
+          "uniqueItems": true
+        },
+        "optional": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/dependency"
+          },
+          "uniqueItems": true
+        },
+        "peers": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/dependency"
+          },
+          "uniqueItems": true
+        },
+        "conflicts": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/dependency"
+          },
+          "uniqueItems": true
+        }
+      }
+    },
+    "capabilities": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "uniqueItems": true
+    },
+    "contributions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "registry",
+          "key"
+        ],
+        "properties": {
+          "registry": {
+            "type": "string"
+          },
+          "key": {
+            "type": "string"
+          },
+          "priority": {
+            "type": "integer",
+            "default": 100
+          },
+          "class": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "permissions": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "uniqueItems": true
+    },
+    "external_hosts": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "format": "hostname"
+      },
+      "uniqueItems": true
+    },
+    "routes": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "profile",
+          "prefix"
+        ],
+        "properties": {
+          "profile": {
+            "enum": [
+              "authenticated-user",
+              "admin",
+              "oauth-start",
+              "oauth-callback",
+              "public-webhook",
+              "signed-public",
+              "guest-read-only",
+              "public-embed",
+              "internal"
+            ]
+          },
+          "prefix": {
+            "type": "string"
+          },
+          "name_prefix": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "database": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "migrations": {
+          "type": "boolean"
+        },
+        "owned_tables": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "uniqueItems": true
+        },
+        "shared_tables": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "uniqueItems": true
+        }
+      }
+    },
+    "queues": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "used": {
+          "type": "boolean"
+        },
+        "queue_names": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "tenant_context_required": {
+          "type": "boolean"
+        }
+      }
+    },
+    "schedules": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "key",
+          "frequency"
+        ],
+        "properties": {
+          "key": {
+            "type": "string"
+          },
+          "frequency": {
+            "type": "string"
+          },
+          "on_one_server": {
+            "type": "boolean"
+          },
+          "without_overlapping": {
+            "type": "boolean"
+          }
+        }
+      }
+    },
+    "webhooks": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "provider",
+          "verification",
+          "fail_closed"
+        ],
+        "properties": {
+          "provider": {
+            "type": "string"
+          },
+          "verification": {
+            "type": "string"
+          },
+          "fail_closed": {
+            "type": "boolean"
+          },
+          "idempotency": {
+            "type": "boolean"
+          },
+          "replay_window_seconds": {
+            "type": "integer",
+            "minimum": 1
+          }
+        }
+      }
+    },
+    "billing": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "mode": {
+          "enum": [
+            "none",
+            "host-entity-credits",
+            "fixed-credits",
+            "metered",
+            "byo-key",
+            "hybrid"
+          ]
+        },
+        "reservation_required": {
+          "type": "boolean"
+        },
+        "ledger": {
+          "type": "string"
+        }
+      }
+    },
+    "data": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "tenant_key",
+        "default_uninstall_policy",
+        "owned_paths"
+      ],
+      "properties": {
+        "tenant_key": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "default_uninstall_policy": {
+          "enum": [
+            "retain",
+            "anonymise",
+            "delete"
+          ]
+        },
+        "owned_paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "credential_storage": {
+          "enum": [
+            "none",
+            "encrypted-cast",
+            "credential-vault"
+          ]
+        }
+      }
+    },
+    "lifecycle": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "register_key",
+        "uninstall",
+        "idempotent"
+      ],
+      "properties": {
+        "register_key": {
+          "type": "boolean"
+        },
+        "uninstall": {
+          "type": "boolean"
+        },
+        "idempotent": {
+          "type": "boolean"
+        },
+        "supports_disable": {
+          "type": "boolean"
+        },
+        "upgrade_strategy": {
+          "type": "string"
+        }
+      }
+    },
+    "tests": {
+      "type": "array",
+      "items": {
+        "enum": [
+          "unit",
+          "feature",
+          "integration",
+          "architecture",
+          "security"
+        ]
+      },
+      "uniqueItems": true
+    },
+    "support": {
+      "type": "object",
+      "properties": {
+        "telegram": {
+          "type": "string"
+        },
+        "documentation": {
+          "type": "string"
+        }
+      }
+    }
+  },
+  "$defs": {
+    "dependency": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "key",
+        "version"
+      ],
+      "properties": {
+        "key": {
+          "type": "string"
+        },
+        "version": {
+          "type": "string"
+        },
+        "capabilities": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  }
+}

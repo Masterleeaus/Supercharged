@@ -1,0 +1,42 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://titan.local/schemas/titan-nexus/provider-boot-preflight-report.v1.schema.json",
+  "title": "Titan Nexus Provider Boot Preflight Report",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "kind", "status", "live_boot_certified", "failed_checks", "checks", "generated_at", "root_basename"],
+  "properties": {
+    "schema_version": {"const": "1.0"},
+    "kind": {"const": "titan-nexus-provider-boot-preflight"},
+    "status": {"enum": ["PASS", "FAIL"]},
+    "live_boot_certified": {"const": false},
+    "failed_checks": {"type": "array", "items": {"type": "string"}, "uniqueItems": true},
+    "checks": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["provider_entrypoints", "container_bindings", "boot_resources", "navigation_isolation", "duplicate_registration", "optional_dependencies", "interface_contribution"],
+      "properties": {
+        "provider_entrypoints": {"$ref": "#/$defs/check"},
+        "container_bindings": {"$ref": "#/$defs/check"},
+        "boot_resources": {"$ref": "#/$defs/check"},
+        "navigation_isolation": {"$ref": "#/$defs/check"},
+        "duplicate_registration": {"$ref": "#/$defs/check"},
+        "optional_dependencies": {"$ref": "#/$defs/check"},
+        "interface_contribution": {"$ref": "#/$defs/check"}
+      }
+    },
+    "generated_at": {"type": "string", "minLength": 1},
+    "root_basename": {"type": "string", "minLength": 1}
+  },
+  "$defs": {
+    "check": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["status", "details"],
+      "properties": {
+        "status": {"enum": ["PASS", "FAIL"]},
+        "details": {"type": "array", "items": {"type": "string"}}
+      }
+    }
+  }
+}

@@ -1,0 +1,20 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://titan.local/schemas/knowledge-section.schema.json",
+  "title": "Titan Knowledge Section v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["section_id", "document_id", "section_key", "ordinal"],
+  "properties": {
+    "section_id": {"type": "string", "minLength": 1},
+    "document_id": {"type": "string", "minLength": 1},
+    "parent_section_id": {"type": ["string", "null"]},
+    "section_key": {"type": "string", "minLength": 1},
+    "heading": {"type": ["string", "null"]},
+    "ordinal": {"type": "integer", "minimum": 0},
+    "content_hash": {"type": ["string", "null"], "pattern": "^[a-f0-9]{64}$"},
+    "normalized_text": {"type": ["string", "null"]},
+    "content_storage_ref": {"type": ["string", "null"]},
+    "metadata": {"type": ["object", "null"]}
+  }
+}

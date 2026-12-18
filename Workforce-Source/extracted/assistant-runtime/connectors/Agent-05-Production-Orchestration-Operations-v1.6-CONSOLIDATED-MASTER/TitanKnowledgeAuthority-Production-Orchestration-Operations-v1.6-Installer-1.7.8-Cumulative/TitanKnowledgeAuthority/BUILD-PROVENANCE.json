@@ -1,0 +1,29 @@
+{
+  "format": "titan-build-provenance/v1",
+  "built_at": "2026-08-21T09:24:50.841328+00:00",
+  "extension": {
+    "key": "titan-knowledge-authority",
+    "version": "0.5.0-alpha.4",
+    "schema_version": "2.2",
+    "runtime_profile": null
+  },
+  "blueprint_version": "4.2.1",
+  "source_tree_sha256": "3ace47c756ee8f78adbc1980466acb6533321fe89226a7085a08abd0ee96130c",
+  "git_commit": null,
+  "builder": {
+    "python": "3.13.5",
+    "platform": "Linux-6.18.35-x86_64-with-glibc2.41"
+  },
+  "host_version": null,
+  "plan_id": "0db30859-a499-45ba-8303-dcde2a2cc2c8",
+  "pass": 4,
+  "hotfix": "H2",
+  "installer_target": "1.7.6",
+  "parent_package_sha256": "5692416433d635954704241b634fbac6d5b44969e4f659c884e35ba0ae999d57",
+  "navigation_fix": {
+    "modern_registry": "correct contributor-class registration",
+    "legacy_fallback": "menus table + App\\Services\\Common\\MenuService::regenerate()",
+    "admin_state_preserved": true,
+    "safe_icon": "tabler-folders"
+  }
+}

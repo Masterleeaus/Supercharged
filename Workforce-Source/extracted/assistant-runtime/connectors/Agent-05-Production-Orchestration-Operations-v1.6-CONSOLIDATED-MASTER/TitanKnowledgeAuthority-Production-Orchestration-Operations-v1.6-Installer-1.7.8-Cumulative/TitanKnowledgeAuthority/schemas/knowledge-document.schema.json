@@ -1,0 +1,19 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://titan.local/schemas/knowledge-document.schema.json",
+  "title": "Titan Knowledge Document v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["document_id", "source_version_id", "document_key", "document_type"],
+  "properties": {
+    "document_id": {"type": "string", "minLength": 1},
+    "source_version_id": {"type": "string", "minLength": 1},
+    "document_key": {"type": "string", "minLength": 1},
+    "title": {"type": ["string", "null"]},
+    "document_type": {"type": "string", "minLength": 1},
+    "content_hash": {"type": ["string", "null"], "pattern": "^[a-f0-9]{64}$"},
+    "effective_from": {"type": ["string", "null"], "format": "date-time"},
+    "effective_until": {"type": ["string", "null"], "format": "date-time"},
+    "metadata": {"type": ["object", "null"]}
+  }
+}

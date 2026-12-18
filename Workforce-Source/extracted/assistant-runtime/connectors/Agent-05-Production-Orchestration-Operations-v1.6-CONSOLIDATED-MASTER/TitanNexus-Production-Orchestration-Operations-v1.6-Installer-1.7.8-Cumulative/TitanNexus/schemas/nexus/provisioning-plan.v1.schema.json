@@ -1,0 +1,112 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://titan.local/schemas/nexus/provisioning-plan.v1.schema.json",
+  "title": "Titan Nexus Provisioning Plan v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "tenant_company_id",
+    "compilation_uuid",
+    "status",
+    "plan_fingerprint",
+    "operations"
+  ],
+  "properties": {
+    "tenant_company_id": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "compilation_uuid": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "status": {
+      "enum": [
+        "ready",
+        "requires_approval",
+        "blocked"
+      ]
+    },
+    "plan_fingerprint": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "diff_fingerprint": {
+      "anyOf": [
+        {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "operations": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "operation_id",
+          "idempotency_key",
+          "path",
+          "capability",
+          "change_kind",
+          "governance_disposition",
+          "dependencies",
+          "backup_required",
+          "reversible"
+        ],
+        "properties": {
+          "operation_id": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{64}$"
+          },
+          "idempotency_key": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{64}$"
+          },
+          "path": {
+            "type": "string",
+            "minLength": 1
+          },
+          "capability": {
+            "type": "string",
+            "pattern": "^[a-z0-9]+(?:[._-][a-z0-9]+)*$"
+          },
+          "change_kind": {
+            "enum": [
+              "add",
+              "modify",
+              "deprecate"
+            ]
+          },
+          "governance_disposition": {
+            "enum": [
+              "apply",
+              "requires_approval",
+              "blocked"
+            ]
+          },
+          "dependencies": {
+            "type": "array",
+            "uniqueItems": true,
+            "items": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{64}$"
+            }
+          },
+          "before": {},
+          "desired": {},
+          "backup_required": {
+            "const": true
+          },
+          "reversible": {
+            "type": "boolean"
+          }
+        }
+      }
+    }
+  }
+}

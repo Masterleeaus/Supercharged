@@ -1,0 +1,605 @@
+{
+  "schema_version": "1.1",
+  "contract": "titan.workforce.extension-provider.v1.1",
+  "provider": {
+    "extension_key": "titan-rewind",
+    "name": "Titan Rewind",
+    "version": "1.0.6",
+    "manifest_schema_version": "2.2",
+    "provider_class": "App\\Extensions\\TitanRewind\\System\\TitanRewindServiceProvider"
+  },
+  "tenancy": {
+    "canonical_key": "company_id",
+    "legacy_compatibility": {
+      "accepted_legacy_key": "tenant_company_id",
+      "mode": "read/adapter-only where existing persisted/runtime contracts require it",
+      "must_not_be_new_authority_source": true
+    }
+  },
+  "identity_ownership": {
+    "workforce_employee_identity_owner": "titan-ai-workforce",
+    "extension_owns_employees": false,
+    "extension_owns_workforce_roles": false,
+    "extension_role_definitions_active": false
+  },
+  "capabilities": {
+    "reads": [
+      {
+        "capability_id": "rewind.health",
+        "version": "manifest",
+        "risk_class": "UNSPECIFIED",
+        "required_assurance": "UNSPECIFIED",
+        "minimum_autonomy": "UNSPECIFIED",
+        "provider_provenance_required": true
+      },
+      {
+        "capability_id": "rewind.foundation",
+        "version": "manifest",
+        "risk_class": "UNSPECIFIED",
+        "required_assurance": "UNSPECIFIED",
+        "minimum_autonomy": "UNSPECIFIED",
+        "provider_provenance_required": true
+      },
+      {
+        "capability_id": "rewind.timeline",
+        "version": "manifest",
+        "risk_class": "UNSPECIFIED",
+        "required_assurance": "UNSPECIFIED",
+        "minimum_autonomy": "UNSPECIFIED",
+        "provider_provenance_required": true
+      },
+      {
+        "capability_id": "rewind.reconstruct",
+        "version": "1.0",
+        "risk_class": "LOW",
+        "required_assurance": "policy",
+        "minimum_autonomy": "policy",
+        "provider_provenance_required": true
+      },
+      {
+        "capability_id": "rewind.case",
+        "version": "manifest",
+        "risk_class": "UNSPECIFIED",
+        "required_assurance": "UNSPECIFIED",
+        "minimum_autonomy": "UNSPECIFIED",
+        "provider_provenance_required": true
+      },
+      {
+        "capability_id": "rewind.snapshot",
+        "version": "manifest",
+        "risk_class": "UNSPECIFIED",
+        "required_assurance": "UNSPECIFIED",
+        "minimum_autonomy": "UNSPECIFIED",
+        "provider_provenance_required": true
+      },
+      {
+        "capability_id": "rewind.dependencies",
+        "version": "manifest",
+        "risk_class": "UNSPECIFIED",
+        "required_assurance": "UNSPECIFIED",
+        "minimum_autonomy": "UNSPECIFIED",
+        "provider_provenance_required": true
+      },
+      {
+        "capability_id": "rewind.replay.dry_run",
+        "version": "manifest",
+        "risk_class": "UNSPECIFIED",
+        "required_assurance": "UNSPECIFIED",
+        "minimum_autonomy": "UNSPECIFIED",
+        "provider_provenance_required": true
+      },
+      {
+        "capability_id": "rewind.integrity",
+        "version": "manifest",
+        "risk_class": "UNSPECIFIED",
+        "required_assurance": "UNSPECIFIED",
+        "minimum_autonomy": "UNSPECIFIED",
+        "provider_provenance_required": true
+      },
+      {
+        "capability_id": "rewind.drift",
+        "version": "manifest",
+        "risk_class": "UNSPECIFIED",
+        "required_assurance": "UNSPECIFIED",
+        "minimum_autonomy": "UNSPECIFIED",
+        "provider_provenance_required": true
+      },
+      {
+        "capability_id": "rewind.root_cause",
+        "version": "manifest",
+        "risk_class": "UNSPECIFIED",
+        "required_assurance": "UNSPECIFIED",
+        "minimum_autonomy": "UNSPECIFIED",
+        "provider_provenance_required": true
+      },
+      {
+        "capability_id": "rewind.snapshot.compare",
+        "version": "manifest",
+        "risk_class": "UNSPECIFIED",
+        "required_assurance": "UNSPECIFIED",
+        "minimum_autonomy": "UNSPECIFIED",
+        "provider_provenance_required": true
+      },
+      {
+        "capability_id": "rewind.diagnostics",
+        "version": "manifest",
+        "risk_class": "UNSPECIFIED",
+        "required_assurance": "UNSPECIFIED",
+        "minimum_autonomy": "UNSPECIFIED",
+        "provider_provenance_required": true
+      },
+      {
+        "capability_id": "rewind.audit",
+        "version": "manifest",
+        "risk_class": "UNSPECIFIED",
+        "required_assurance": "UNSPECIFIED",
+        "minimum_autonomy": "UNSPECIFIED",
+        "provider_provenance_required": true
+      },
+      {
+        "capability_id": "rewind.evidence",
+        "version": "manifest",
+        "risk_class": "UNSPECIFIED",
+        "required_assurance": "UNSPECIFIED",
+        "minimum_autonomy": "UNSPECIFIED",
+        "provider_provenance_required": true
+      },
+      {
+        "capability_id": "rewind.compliance.export",
+        "version": "manifest",
+        "risk_class": "UNSPECIFIED",
+        "required_assurance": "UNSPECIFIED",
+        "minimum_autonomy": "UNSPECIFIED",
+        "provider_provenance_required": true
+      },
+      {
+        "capability_id": "rewind.governance.handoff",
+        "version": "manifest",
+        "risk_class": "UNSPECIFIED",
+        "required_assurance": "UNSPECIFIED",
+        "minimum_autonomy": "UNSPECIFIED",
+        "provider_provenance_required": true
+      },
+      {
+        "capability_id": "rewind.compare",
+        "version": "1.0",
+        "risk_class": "MEDIUM",
+        "required_assurance": "policy",
+        "minimum_autonomy": "policy",
+        "provider_provenance_required": true
+      },
+      {
+        "capability_id": "rewind.replay.counterfactual",
+        "version": "manifest",
+        "risk_class": "UNSPECIFIED",
+        "required_assurance": "UNSPECIFIED",
+        "minimum_autonomy": "UNSPECIFIED",
+        "provider_provenance_required": true
+      },
+      {
+        "capability_id": "rewind.compare.model",
+        "version": "manifest",
+        "risk_class": "UNSPECIFIED",
+        "required_assurance": "UNSPECIFIED",
+        "minimum_autonomy": "UNSPECIFIED",
+        "provider_provenance_required": true
+      },
+      {
+        "capability_id": "rewind.compare.policy",
+        "version": "manifest",
+        "risk_class": "UNSPECIFIED",
+        "required_assurance": "UNSPECIFIED",
+        "minimum_autonomy": "UNSPECIFIED",
+        "provider_provenance_required": true
+      },
+      {
+        "capability_id": "rewind.compare.knowledge",
+        "version": "manifest",
+        "risk_class": "UNSPECIFIED",
+        "required_assurance": "UNSPECIFIED",
+        "minimum_autonomy": "UNSPECIFIED",
+        "provider_provenance_required": true
+      },
+      {
+        "capability_id": "rewind.assistant",
+        "version": "manifest",
+        "risk_class": "UNSPECIFIED",
+        "required_assurance": "UNSPECIFIED",
+        "minimum_autonomy": "UNSPECIFIED",
+        "provider_provenance_required": true
+      },
+      {
+        "capability_id": "rewind.analytics",
+        "version": "manifest",
+        "risk_class": "UNSPECIFIED",
+        "required_assurance": "UNSPECIFIED",
+        "minimum_autonomy": "UNSPECIFIED",
+        "provider_provenance_required": true
+      },
+      {
+        "capability_id": "rewind.evidence.signed",
+        "version": "manifest",
+        "risk_class": "UNSPECIFIED",
+        "required_assurance": "UNSPECIFIED",
+        "minimum_autonomy": "UNSPECIFIED",
+        "provider_provenance_required": true
+      },
+      {
+        "capability_id": "rewind.custody",
+        "version": "manifest",
+        "risk_class": "UNSPECIFIED",
+        "required_assurance": "UNSPECIFIED",
+        "minimum_autonomy": "UNSPECIFIED",
+        "provider_provenance_required": true
+      },
+      {
+        "capability_id": "rewind.legal-hold",
+        "version": "manifest",
+        "risk_class": "UNSPECIFIED",
+        "required_assurance": "UNSPECIFIED",
+        "minimum_autonomy": "UNSPECIFIED",
+        "provider_provenance_required": true
+      },
+      {
+        "capability_id": "rewind.source-watermarks",
+        "version": "manifest",
+        "risk_class": "UNSPECIFIED",
+        "required_assurance": "UNSPECIFIED",
+        "minimum_autonomy": "UNSPECIFIED",
+        "provider_provenance_required": true
+      },
+      {
+        "capability_id": "rewind.replay.current-state",
+        "version": "manifest",
+        "risk_class": "UNSPECIFIED",
+        "required_assurance": "UNSPECIFIED",
+        "minimum_autonomy": "UNSPECIFIED",
+        "provider_provenance_required": true
+      },
+      {
+        "capability_id": "rewind.observability",
+        "version": "manifest",
+        "risk_class": "UNSPECIFIED",
+        "required_assurance": "UNSPECIFIED",
+        "minimum_autonomy": "UNSPECIFIED",
+        "provider_provenance_required": true
+      },
+      {
+        "capability_id": "rewind.signal",
+        "version": "manifest",
+        "risk_class": "UNSPECIFIED",
+        "required_assurance": "UNSPECIFIED",
+        "minimum_autonomy": "UNSPECIFIED",
+        "provider_provenance_required": true
+      },
+      {
+        "capability_id": "rewind.dead-letter",
+        "version": "manifest",
+        "risk_class": "UNSPECIFIED",
+        "required_assurance": "UNSPECIFIED",
+        "minimum_autonomy": "UNSPECIFIED",
+        "provider_provenance_required": true
+      },
+      {
+        "capability_id": "rewind.runtime-state",
+        "version": "manifest",
+        "risk_class": "UNSPECIFIED",
+        "required_assurance": "UNSPECIFIED",
+        "minimum_autonomy": "UNSPECIFIED",
+        "provider_provenance_required": true
+      },
+      {
+        "capability_id": "rewind.backpressure",
+        "version": "manifest",
+        "risk_class": "UNSPECIFIED",
+        "required_assurance": "UNSPECIFIED",
+        "minimum_autonomy": "UNSPECIFIED",
+        "provider_provenance_required": true
+      },
+      {
+        "capability_id": "rewind.circuit-breaker",
+        "version": "manifest",
+        "risk_class": "UNSPECIFIED",
+        "required_assurance": "UNSPECIFIED",
+        "minimum_autonomy": "UNSPECIFIED",
+        "provider_provenance_required": true
+      },
+      {
+        "capability_id": "rewind.source-discovery",
+        "version": "manifest",
+        "risk_class": "UNSPECIFIED",
+        "required_assurance": "UNSPECIFIED",
+        "minimum_autonomy": "UNSPECIFIED",
+        "provider_provenance_required": true
+      },
+      {
+        "capability_id": "rewind.retention",
+        "version": "manifest",
+        "risk_class": "UNSPECIFIED",
+        "required_assurance": "UNSPECIFIED",
+        "minimum_autonomy": "UNSPECIFIED",
+        "provider_provenance_required": true
+      },
+      {
+        "capability_id": "rewind.purge.receipts",
+        "version": "manifest",
+        "risk_class": "UNSPECIFIED",
+        "required_assurance": "UNSPECIFIED",
+        "minimum_autonomy": "UNSPECIFIED",
+        "provider_provenance_required": true
+      },
+      {
+        "capability_id": "rewind.evidence.key-rotation",
+        "version": "manifest",
+        "risk_class": "UNSPECIFIED",
+        "required_assurance": "UNSPECIFIED",
+        "minimum_autonomy": "UNSPECIFIED",
+        "provider_provenance_required": true
+      },
+      {
+        "capability_id": "rewind.streaming",
+        "version": "manifest",
+        "risk_class": "UNSPECIFIED",
+        "required_assurance": "UNSPECIFIED",
+        "minimum_autonomy": "UNSPECIFIED",
+        "provider_provenance_required": true
+      },
+      {
+        "capability_id": "rewind.host-certification",
+        "version": "manifest",
+        "risk_class": "UNSPECIFIED",
+        "required_assurance": "UNSPECIFIED",
+        "minimum_autonomy": "UNSPECIFIED",
+        "provider_provenance_required": true
+      }
+    ],
+    "commands": [
+      {
+        "capability_id": "rewind.recovery.plan",
+        "version": "manifest",
+        "risk_class": "UNSPECIFIED",
+        "required_assurance": "UNSPECIFIED",
+        "minimum_autonomy": "UNSPECIFIED",
+        "provider_provenance_required": true
+      },
+      {
+        "capability_id": "rewind.artifact.archive",
+        "version": "manifest",
+        "risk_class": "UNSPECIFIED",
+        "required_assurance": "UNSPECIFIED",
+        "minimum_autonomy": "UNSPECIFIED",
+        "provider_provenance_required": true
+      }
+    ],
+    "all_ids": [
+      "rewind.health",
+      "rewind.foundation",
+      "rewind.timeline",
+      "rewind.reconstruct",
+      "rewind.case",
+      "rewind.snapshot",
+      "rewind.dependencies",
+      "rewind.replay.dry_run",
+      "rewind.integrity",
+      "rewind.drift",
+      "rewind.root_cause",
+      "rewind.snapshot.compare",
+      "rewind.diagnostics",
+      "rewind.audit",
+      "rewind.evidence",
+      "rewind.compliance.export",
+      "rewind.recovery.plan",
+      "rewind.governance.handoff",
+      "rewind.compare",
+      "rewind.replay.counterfactual",
+      "rewind.compare.model",
+      "rewind.compare.policy",
+      "rewind.compare.knowledge",
+      "rewind.assistant",
+      "rewind.analytics",
+      "rewind.evidence.signed",
+      "rewind.custody",
+      "rewind.legal-hold",
+      "rewind.source-watermarks",
+      "rewind.replay.current-state",
+      "rewind.observability",
+      "rewind.signal",
+      "rewind.dead-letter",
+      "rewind.runtime-state",
+      "rewind.backpressure",
+      "rewind.circuit-breaker",
+      "rewind.source-discovery",
+      "rewind.artifact.archive",
+      "rewind.retention",
+      "rewind.purge.receipts",
+      "rewind.evidence.key-rotation",
+      "rewind.streaming",
+      "rewind.host-certification"
+    ]
+  },
+  "data_sources": [
+    {
+      "id": "titan-rewind.read-model",
+      "mode": "read-only",
+      "tenant_scope": "company_id",
+      "provider_provenance_required": true
+    }
+  ],
+  "signals": {
+    "emitted": [
+      "rewind.compare.completed.v1",
+      "rewind.trace.materialized.v1"
+    ],
+    "consumed": [],
+    "authority_neutral": true,
+    "signal_observation_is_business_truth": false,
+    "causal_context": [
+      "trace_id",
+      "correlation_id",
+      "causation_id",
+      "root_causation_id"
+    ]
+  },
+  "workforce_bindings": {
+    "work_types": [
+      "history.reconstruct",
+      "evidence.generate",
+      "audit.review",
+      "recovery.plan",
+      "root-cause.review"
+    ],
+    "responsibilities": [
+      "reconstruct historical state",
+      "produce audit/evidence surfaces",
+      "support root-cause analysis",
+      "plan recovery without silently executing business mutations"
+    ],
+    "creates_work_items": false,
+    "may_trigger_work_item_creation_by_workforce": true,
+    "may_grant_authority": false
+  },
+  "governance": {
+    "installed_implies_available": false,
+    "available_implies_authorized": false,
+    "authorization_separate": true,
+    "risk_separate": true,
+    "assurance_separate": true,
+    "autonomy_separate": true,
+    "effective_authority_source": "titan-autonomy",
+    "offline_never_increases_authority": true,
+    "side_effects_use_governed_execution_boundary": true
+  },
+  "evidence_outcomes": {
+    "execution_receipts_required_for_commands": true,
+    "provider_provenance_required": true,
+    "outcome_feedback_supported": true,
+    "notes": "Rewind is reconstruction/audit evidence, not a parallel command authority."
+  },
+  "availability": {
+    "default": "unavailable",
+    "fail_closed": true,
+    "statuses": [
+      "available",
+      "degraded",
+      "unavailable",
+      "missing_provider",
+      "blocked",
+      "policy_disabled"
+    ],
+    "provider_disable_or_upgrade_must_not_mutate_role_identity": true,
+    "fallback_must_not_grant_authority": true,
+    "multi_provider_execution_requires_pinned_provider": true
+  },
+  "loop_contract": {
+    "role": "reconstruction-evidence",
+    "produces": [
+      "timeline reconstruction",
+      "forensic evidence",
+      "replay/comparison results"
+    ],
+    "consumes": [
+      "causal traces",
+      "work/evidence references"
+    ],
+    "next": [
+      "titan-ai-workforce",
+      "titan-wisdom"
+    ],
+    "contract": "titan.observation-knowledge-outcome-loop.v1",
+    "tenant_key": "company_id",
+    "causal_context_required": [
+      "trace_id",
+      "correlation_id",
+      "causation_id",
+      "root_causation_id"
+    ],
+    "authority_neutral_inputs": true,
+    "work_item_owner": "titan-ai-workforce",
+    "extension_may_create_workforce_identity": false,
+    "provider_pin_required_for_executable_work": true,
+    "side_effect_idempotency_required": true,
+    "outcome_must_reference_originating_work_or_trace": true,
+    "missing_context_behavior": "fail_closed",
+    "availability_states": [
+      "available",
+      "degraded",
+      "unavailable",
+      "missing_provider",
+      "blocked",
+      "policy_disabled"
+    ]
+  },
+  "runtime_contract": {
+    "reads_are_non_mutating": true,
+    "commands_require_governed_execution_boundary": true,
+    "commands_require_execution_receipt": true,
+    "provider_version_must_be_recorded": true,
+    "provider_disable_does_not_change_employee_role": true,
+    "fallback_never_raises_authority": true,
+    "legacy_tenant_key_runtime_only": true
+  },
+  "runtime_binding": {
+    "class": "App\\Extensions\\TitanRewind\\System\\Workforce\\WorkforceLoopRuntime",
+    "container_binding": "singleton",
+    "health_discovery": "fail_closed_dependency_aggregation",
+    "handoff_validation": "company_id_plus_full_causal_context",
+    "outcome_validation": "originating_work_or_trace_plus_execution_receipt",
+    "legacy_tenant_key_authoritative": false,
+    "cross_extension_side_effects_direct": false,
+    "workforce_owns_work_items": true,
+    "provider_discovery_class": "App\\Extensions\\TitanRewind\\System\\Workforce\\ProviderDiscovery",
+    "execution_availability": "container_discovery_required_for_execution"
+  },
+  "legacy_compatibility_quarantine": {
+    "raw_menu_database_access": "host-navigation-adapter-only; never used as Workforce/loop authority or data plane"
+  },
+  "provider_discovery": {
+    "mode": "container_bound_fail_closed",
+    "installed_does_not_imply_available": true,
+    "health_method_preference": [
+      "workforceAvailability",
+      "availability"
+    ],
+    "dependencies": [
+      {
+        "provider": "titan-ai-workforce",
+        "required_for": "execution",
+        "bindings": [
+          "titan.workforce.runtime",
+          "titan.workforce.provider-registry",
+          "App\\Extensions\\TitanAIWorkforce\\System\\Workforce\\WorkforceRuntime"
+        ]
+      },
+      {
+        "provider": "titan-wisdom",
+        "required_for": "context",
+        "bindings": [
+          "titan.wisdom.runtime",
+          "App\\Extensions\\TitanWisdomEngine\\System\\Workforce\\WorkforceLoopRuntime"
+        ]
+      }
+    ]
+  },
+  "persistent_orchestration": {
+    "schema": "titan.orchestration-outbox.v1",
+    "tenant_key": "company_id",
+    "deduplication": [
+      "company_id",
+      "idempotency_key"
+    ],
+    "states": [
+      "pending",
+      "in_flight",
+      "retry",
+      "deferred",
+      "delivered",
+      "dead_letter"
+    ],
+    "lease_recovery": true,
+    "provider_fail_closed": true,
+    "retry_budget_consumed_by_provider_unavailability": false,
+    "dead_letter_redrive_requires_explicit_action": true,
+    "authority_owner": "titan-ai-workforce",
+    "health_schema": "titan.orchestration-health.v1"
+  }
+}

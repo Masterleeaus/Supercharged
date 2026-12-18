@@ -1,0 +1,172 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Titan Rewind Evidence Package v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "package_id",
+    "tenant_company_id",
+    "scope",
+    "content_hash",
+    "signature",
+    "custody_required",
+    "integrity_state",
+    "completeness",
+    "generated_at"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0"
+    },
+    "package_id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "tenant_company_id": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "scope": {
+      "type": "object",
+      "required": [
+        "type",
+        "id"
+      ],
+      "properties": {
+        "type": {
+          "enum": [
+            "trace",
+            "case"
+          ]
+        },
+        "id": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "additionalProperties": false
+    },
+    "content_hash": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "manifest": {
+      "$ref": "#/$defs/safeValue"
+    },
+    "content": {
+      "$ref": "#/$defs/safeValue"
+    },
+    "signature": {
+      "type": "object",
+      "required": [
+        "method",
+        "key_id",
+        "signed_at",
+        "value"
+      ],
+      "properties": {
+        "method": {
+          "enum": [
+            "openssl-rsa-sha256",
+            "gpg",
+            "minisign"
+          ]
+        },
+        "key_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "key_version": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "signed_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "value": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "additionalProperties": false
+    },
+    "merkle_root": {
+      "anyOf": [
+        {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "custody_required": {
+      "const": true
+    },
+    "integrity_state": {
+      "enum": [
+        "VERIFIED",
+        "FAILED"
+      ]
+    },
+    "completeness": {
+      "enum": [
+        "COMPLETE",
+        "PARTIAL",
+        "STALE",
+        "UNAVAILABLE"
+      ]
+    },
+    "supersedes_package_id": {
+      "anyOf": [
+        {
+          "type": "string",
+          "format": "uuid"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "generated_at": {
+      "type": "string",
+      "format": "date-time"
+    }
+  },
+  "$defs": {
+    "safeValue": {
+      "oneOf": [
+        {
+          "type": [
+            "string",
+            "number",
+            "boolean",
+            "null"
+          ]
+        },
+        {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/safeValue"
+          }
+        },
+        {
+          "type": "object",
+          "propertyNames": {
+            "not": {
+              "pattern": "(?i)^(chain[_-]?of[_-]?thought|cot|hidden[_-]?reasoning|private[_-]?reasoning|reasoning[_-]?content)$"
+            }
+          },
+          "additionalProperties": {
+            "$ref": "#/$defs/safeValue"
+          }
+        }
+      ]
+    }
+  }
+}

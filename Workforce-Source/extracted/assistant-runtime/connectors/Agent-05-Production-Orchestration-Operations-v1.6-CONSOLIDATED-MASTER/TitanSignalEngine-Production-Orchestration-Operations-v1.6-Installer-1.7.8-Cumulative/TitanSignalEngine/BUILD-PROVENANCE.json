@@ -1,0 +1,47 @@
+{
+  "format": "titan-build-provenance/v1",
+  "built_at": "2026-08-20T08:00:57.214269+00:00",
+  "extension": {
+    "key": "titan-signal-engine",
+    "version": "0.20.0-rc.8.1",
+    "schema_version": "2.0",
+    "runtime_profile": "titan-governed-engine"
+  },
+  "blueprint_version": "4.0-Step03-AI-Workforce-Contract-Baseline",
+  "source_tree_sha256": "3d5f24de360c3f4177f6675ca84b79e9e41c4927187b7cdbfa4e8e04200b97f9",
+  "git_commit": null,
+  "builder": {
+    "python": "3.13.5",
+    "platform": "Linux-6.18.35-x86_64-with-glibc2.41"
+  },
+  "host_version": null,
+  "parent_artifact_sha256": "b7a9378e8be771f9f0f1cff822efb64c40cadebe51790ec4f54b75c62e76ec0b",
+  "hardening": {
+    "plan_id": "1b7c1afa-6674-41ed-876c-6ce605a077f8",
+    "pass": 12,
+    "total": 12,
+    "focus": "post-plan-release-candidate-rc8.1-blade-shared-error-bag-hotfix"
+  },
+  "certification": {
+    "local_status": "PASS",
+    "host_runtime_status": "PENDING_HOST_RC8_1_INSTALL_AND_CERTIFICATION",
+    "production_certified": false,
+    "installer_contract": "titan-extension-v1",
+    "mysql_strict_migration_compatibility": "PASS_LOCAL_STATIC_CONTRACT",
+    "migration_index_chain_compatibility": "PASS_LOCAL_STATIC_CONTRACT",
+    "host_navigation": "PASS_LOCAL_PARENT_PLUS_8_CHILD_STATIC_CONTRACT",
+    "blade_source_layout": "panel.layout.app",
+    "compiled_cache_isolation": "PASS_LOCAL_STATIC_CONTRACT",
+    "host_observed_rc6_install": "PASS",
+    "host_observed_rc6_migrations": 21,
+    "host_observed_rc6_super_admin_menu": "VISIBLE_PARENT_ONLY_PRE_RC8",
+    "host_observed_rc6_user_menu": "ABSENT",
+    "host_observed_rc6_view_render": "FAIL_STALE_COMPILED_RC5_LAYOUTS_APP",
+    "release_signing": "PENDING_PRODUCTION_SIGNING",
+    "rc8_migration_count": 22,
+    "rc8_child_menu_count": 8,
+    "rc8_information_architecture": "PASS_LOCAL_STATIC_CONTRACT",
+    "blade_source_namespace": "admin-rc8-1",
+    "rc8_1_blade_shared_error_bag_guard": "PASS_LOCAL_STATIC_CONTRACT"
+  }
+}

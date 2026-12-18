@@ -1,0 +1,12 @@
+{
+  "format": "titan-legacy-source-path-map/v1",
+  "reason": "Installer 1.7.4 recursively counts every file named extension.json and requires exactly one package manifest.",
+  "entries": [
+    {
+      "original_path": "legacy-source/extension.json",
+      "archived_path": "legacy-source/extension-json.legacy.txt",
+      "sha256": "f169bf3f1b6b7ea754c97006234f1bbefa6b990d2d14a97bec8dd01fb83718da",
+      "bytes_preserved": true
+    }
+  ]
+}

@@ -1,0 +1,19 @@
+{
+  "format": "titan-build-provenance/v1",
+  "built_at": "2026-08-21T22:27:16.715885+00:00",
+  "extension": {
+    "key": "titan-autonomy",
+    "version": "1.7.5",
+    "schema_version": "2.2",
+    "runtime_profile": null
+  },
+  "blueprint_version": "4.2.1",
+  "release_stage": "development",
+  "source_tree_sha256": "cae393aff6ad61687e48a0876cd9a45355bf82c7ec094a06c76627402e9ae2e4",
+  "git_commit": null,
+  "builder": {
+    "python": "3.13.5",
+    "platform": "Linux-6.18.35-x86_64-with-glibc2.41"
+  },
+  "host_version": null
+}

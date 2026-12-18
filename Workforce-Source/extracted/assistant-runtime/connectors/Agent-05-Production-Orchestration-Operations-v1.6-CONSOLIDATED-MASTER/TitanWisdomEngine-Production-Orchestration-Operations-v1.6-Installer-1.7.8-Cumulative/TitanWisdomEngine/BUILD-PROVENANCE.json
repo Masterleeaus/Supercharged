@@ -1,0 +1,21 @@
+{
+  "schema_version": "1.0",
+  "artifact": "Titan-Wisdom-Engine-v0.3.0-Pass3-Evidence-Delayed-Outcome-Resolution-Cumulative.zip",
+  "extension": "titan-wisdom",
+  "version": "0.3.0",
+  "parent_artifact": "Titan-Wisdom-Engine-v0.2.0-Pass-Canonical-OutcomeRecord-Domain-Cumulative.zip",
+  "parent_sha256": "032ab2e474a18ec1969fd8c7d4edbc7441a21f92bf081cc03f9931cdeaec1066",
+  "blueprint_artifact": "Titan-Extension-Blueprint-v4.2.0-Final-Cumulative(2).zip",
+  "blueprint_sha256": "1ac2d8e51706c5b0ff40c8c8f21aa4e361db743910aa56007c46cff657d992ca",
+  "profile": "intelligence-engine",
+  "production_core": "titan.production.core.v1",
+  "release_stage": "development",
+  "package_identity": "titan-extension-v1",
+  "notes": [
+    "EvidenceReference v1 is durable and separate from outcome interpretation; AI/agent self-report cannot self-validate as authoritative truth.",
+    "wisdom.evidence.attach, wisdom.outcome.resolve and wisdom.outcome.revise are governance-gated and tenant-scoped.",
+    "Delayed unresolved outcomes dispatch unique observation jobs on the titan-wisdom queue; queued jobs emit observation-due context but do not fabricate governance or mutate outcomes.",
+    "Outcome resolution uses optimistic CAS with append-only transition snapshots; later revisions/contradictions are append-only records preserving original history.",
+    "Attribution, learning and calibration remain intentionally unavailable."
+  ]
+}

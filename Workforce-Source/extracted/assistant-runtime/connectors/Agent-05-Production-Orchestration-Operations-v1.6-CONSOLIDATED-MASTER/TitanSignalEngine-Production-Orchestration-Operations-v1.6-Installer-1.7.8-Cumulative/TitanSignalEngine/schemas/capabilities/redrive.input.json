@@ -1,0 +1,19 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "titan://signal/capabilities/redrive.input.v1",
+  "type": "object",
+  "required": ["reason"],
+  "properties": {
+    "delivery_id": {"type": "string", "format": "uuid"},
+    "scope": {"type": "string", "enum": ["tenant", "system"]},
+    "tenant_company_id": {"type": ["integer", "null"], "minimum": 1},
+    "subscriber_key": {"type": ["string", "null"], "maxLength": 191},
+    "limit": {"type": "integer", "minimum": 1, "maximum": 250},
+    "reason": {"type": "string", "minLength": 1, "maxLength": 500}
+  },
+  "additionalProperties": false,
+  "oneOf": [
+    {"required": ["delivery_id"]},
+    {"required": ["scope", "limit"]}
+  ]
+}

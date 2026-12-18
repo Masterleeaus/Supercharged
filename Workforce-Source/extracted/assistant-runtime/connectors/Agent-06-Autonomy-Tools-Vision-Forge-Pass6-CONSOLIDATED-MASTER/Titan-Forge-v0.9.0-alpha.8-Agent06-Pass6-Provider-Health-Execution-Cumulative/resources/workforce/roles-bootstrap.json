@@ -1,0 +1,194 @@
+{
+  "schema_version": "2.0",
+  "authority": "titan-ai-workforce",
+  "mode": "forge-workforce-binding-subset",
+  "expected_canonical_role_count": 111,
+  "note": "Forge does not define employees. It references Workforce-owned canonical roles and contributes Forge build/scaffold bindings only.",
+  "ownership": {
+    "roles": "titan-ai-workforce",
+    "capabilities": "titan-forge",
+    "tools": "titan-forge",
+    "commands": "titan-forge",
+    "workflows": "titan-forge"
+  },
+  "bindings": [
+    {
+      "role_definition_id": "titan.manager.operations",
+      "capabilities": [
+        "forge.build.inspect",
+        "forge.scaffold.workforce",
+        "forge.validate.workforce",
+        "forge.release.candidate",
+        "forge.release.governance-gate"
+      ],
+      "tools": [],
+      "commands": [],
+      "events": [],
+      "data_sources": [],
+      "workflows": [
+        "forge.workforce.scaffold"
+      ],
+      "authority_inherited": false
+    },
+    {
+      "role_definition_id": "titan.manager.automation",
+      "capabilities": [
+        "forge.build.register",
+        "forge.validate.artifacts",
+        "forge.validate.generated-code",
+        "forge.ai.plan.consume",
+        "forge.ai.artifact.sandbox"
+      ],
+      "tools": [],
+      "commands": [],
+      "events": [],
+      "data_sources": [],
+      "workflows": [
+        "forge.workforce.scaffold"
+      ],
+      "authority_inherited": false
+    },
+    {
+      "role_definition_id": "titan.automation.workflow_coordinator",
+      "capabilities": [
+        "forge.scaffold.workforce",
+        "forge.validate.workforce"
+      ],
+      "tools": [],
+      "commands": [],
+      "events": [],
+      "data_sources": [],
+      "workflows": [
+        "forge.workforce.scaffold"
+      ],
+      "authority_inherited": false
+    },
+    {
+      "role_definition_id": "titan.automation.automation_quality_coordinator",
+      "capabilities": [
+        "forge.validate.artifacts",
+        "forge.validate.generated-code"
+      ],
+      "tools": [],
+      "commands": [],
+      "events": [],
+      "data_sources": [],
+      "workflows": [
+        "forge.workforce.scaffold"
+      ],
+      "authority_inherited": false
+    },
+    {
+      "role_definition_id": "titan.automation.integration_coordinator",
+      "capabilities": [
+        "forge.signal.lifecycle",
+        "forge.rewind.source"
+      ],
+      "tools": [],
+      "commands": [],
+      "events": [],
+      "data_sources": [],
+      "workflows": [
+        "forge.workforce.scaffold"
+      ],
+      "authority_inherited": false
+    },
+    {
+      "role_definition_id": "titan.customer.receptionist",
+      "capabilities": [],
+      "tools": [],
+      "commands": [],
+      "events": [],
+      "data_sources": [],
+      "workflows": [
+        "forge.workforce.scaffold"
+      ],
+      "authority_inherited": false,
+      "reference_only": true
+    },
+    {
+      "role_definition_id": "titan.customer.booking_coordinator",
+      "capabilities": [],
+      "tools": [],
+      "commands": [],
+      "events": [],
+      "data_sources": [],
+      "workflows": [
+        "forge.workforce.scaffold"
+      ],
+      "authority_inherited": false,
+      "reference_only": true
+    },
+    {
+      "role_definition_id": "titan.work.scheduler",
+      "capabilities": [],
+      "tools": [],
+      "commands": [],
+      "events": [],
+      "data_sources": [],
+      "workflows": [
+        "forge.workforce.scaffold"
+      ],
+      "authority_inherited": false,
+      "reference_only": true
+    },
+    {
+      "role_definition_id": "titan.work.job_coordinator",
+      "capabilities": [],
+      "tools": [],
+      "commands": [],
+      "events": [],
+      "data_sources": [],
+      "workflows": [
+        "forge.workforce.scaffold"
+      ],
+      "authority_inherited": false,
+      "reference_only": true
+    },
+    {
+      "role_definition_id": "titan.money.billing_coordinator",
+      "capabilities": [],
+      "tools": [],
+      "commands": [],
+      "events": [],
+      "data_sources": [],
+      "workflows": [
+        "forge.workforce.scaffold"
+      ],
+      "authority_inherited": false,
+      "reference_only": true
+    }
+  ],
+  "legacy_bootstrap_role_ids": [
+    {
+      "legacy_role_id": "titan.operations_manager",
+      "canonical_role_definition_id": "titan.manager.operations",
+      "status": "reference-only"
+    },
+    {
+      "legacy_role_id": "titan.receptionist",
+      "canonical_role_definition_id": "titan.customer.receptionist",
+      "status": "reference-only"
+    },
+    {
+      "legacy_role_id": "titan.booking_coordinator",
+      "canonical_role_definition_id": "titan.customer.booking_coordinator",
+      "status": "reference-only"
+    },
+    {
+      "legacy_role_id": "titan.scheduler",
+      "canonical_role_definition_id": "titan.work.scheduler",
+      "status": "reference-only"
+    },
+    {
+      "legacy_role_id": "titan.job_coordinator",
+      "canonical_role_definition_id": "titan.work.job_coordinator",
+      "status": "reference-only"
+    },
+    {
+      "legacy_role_id": "titan.billing_coordinator",
+      "canonical_role_definition_id": "titan.money.billing_coordinator",
+      "status": "reference-only"
+    }
+  ]
+}

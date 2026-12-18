@@ -1,0 +1,35 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Rewind evidence generate output",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "status",
+    "package_id",
+    "content_hash",
+    "signature_state"
+  ],
+  "properties": {
+    "status": {
+      "enum": [
+        "READY",
+        "PARTIAL",
+        "FAILED"
+      ]
+    },
+    "package_id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "content_hash": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "signature_state": {
+      "enum": [
+        "SIGNED",
+        "FAILED"
+      ]
+    }
+  }
+}

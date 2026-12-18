@@ -1,0 +1,30 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Rewind integrity verify output",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "status",
+    "checked_event_count"
+  ],
+  "properties": {
+    "status": {
+      "enum": [
+        "PASSED",
+        "PARTIAL",
+        "FAILED",
+        "EMPTY"
+      ]
+    },
+    "checked_event_count": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "failures": {
+      "type": "array",
+      "items": {
+        "type": "object"
+      }
+    }
+  }
+}

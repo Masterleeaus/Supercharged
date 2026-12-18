@@ -1,0 +1,7 @@
+{
+  "name": "Titan Signal Engine",
+  "type": "extension",
+  "version": "0.20.0-rc.8.1",
+  "description": "Release-candidate governed immutable Signal fabric with trusted emission, correlation, durable subscriptions, Pulse, anomaly and lifecycle governance, eight-surface Super Admin operations, self-healing host navigation, and production-host certification tooling.",
+  "support_telegram": ""
+}

@@ -1,0 +1,23 @@
+{
+  "format": "titan-build-provenance/v1",
+  "built_at": "2026-08-21T10:26:26+10:00",
+  "extension": {
+    "key": "titan-nexus",
+    "version": "1.0.0-rc.2",
+    "schema_version": "2.2",
+    "architecture_profile": "configuration-orchestrator"
+  },
+  "blueprint_version": "4.0-Step10+Nexus-Delta-1.0.0",
+  "source_tree_sha256": "b199cecd9f42a62fc05ce3a90eec546ef6800aa57c1fef4f279a48e19dc952bd",
+  "source_tree_scope": "all regular package files except extension.json and release/provenance.json",
+  "source_tree_algorithm": "SHA-256 of canonical JSON object mapping sorted relative file paths to SHA-256(file bytes)",
+  "source_tree_files": 210,
+  "git_commit": null,
+  "builder": {
+    "python": "3.13.5",
+    "platform": "Linux"
+  },
+  "host_version": "MagicAI/Laravel 10.50.2 / Installer 1.7.6 live target",
+  "release_status": "pass7-h2-navbar-icon-compatibility-hotfix-ready-for-live-retry",
+  "step": "07-h2-navbar-icon-compatibility-hotfix"
+}

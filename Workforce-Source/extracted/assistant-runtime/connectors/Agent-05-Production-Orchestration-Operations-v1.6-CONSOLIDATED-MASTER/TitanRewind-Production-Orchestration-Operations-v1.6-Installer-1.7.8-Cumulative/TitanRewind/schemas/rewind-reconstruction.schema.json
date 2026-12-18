@@ -1,0 +1,140 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Titan Rewind Reconstruction Result v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "tenant_company_id",
+    "trace_id",
+    "status",
+    "completeness",
+    "reproducibility",
+    "timeline",
+    "causation_graph",
+    "source_watermarks",
+    "integrity_state"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0"
+    },
+    "tenant_company_id": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "trace_id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "status": {
+      "enum": [
+        "COMPLETE",
+        "PARTIAL",
+        "FAILED"
+      ]
+    },
+    "completeness": {
+      "enum": [
+        "COMPLETE",
+        "PARTIAL",
+        "STALE",
+        "UNAVAILABLE"
+      ]
+    },
+    "reproducibility": {
+      "enum": [
+        "FULLY_REPRODUCIBLE",
+        "PARTIALLY_REPRODUCIBLE",
+        "ARTIFACT_UNAVAILABLE"
+      ]
+    },
+    "timeline": {
+      "type": "array",
+      "items": {
+        "$ref": "rewind-event.schema.json"
+      }
+    },
+    "causation_graph": {
+      "type": "object",
+      "required": [
+        "nodes",
+        "edges"
+      ],
+      "properties": {
+        "nodes": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "edges": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "from",
+              "to"
+            ],
+            "properties": {
+              "from": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "to": {
+                "type": "string",
+                "format": "uuid"
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        "orphans": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "source_watermarks": {
+      "type": "array",
+      "items": {
+        "$ref": "rewind-source-watermark.schema.json"
+      }
+    },
+    "historical_artifacts": {
+      "type": "array",
+      "items": {
+        "$ref": "rewind-historical-artifact.schema.json"
+      }
+    },
+    "integrity_state": {
+      "enum": [
+        "VERIFIED",
+        "LEGACY_UNSEALED",
+        "FAILED",
+        "PARTIAL"
+      ]
+    },
+    "root_cause": {
+      "type": [
+        "object",
+        "null"
+      ]
+    },
+    "drift_findings": {
+      "type": "array",
+      "items": {
+        "type": "object"
+      }
+    },
+    "generated_at": {
+      "type": "string",
+      "format": "date-time"
+    }
+  }
+}

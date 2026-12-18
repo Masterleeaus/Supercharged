@@ -1,0 +1,3 @@
+<?php
+declare(strict_types=1);namespace App\Extensions\TitanAIVision\System\Models;use Illuminate\Database\Eloquent\Model;use Illuminate\Database\Eloquent\Relations\HasMany;
+final class TitanVisionAssetPassport extends Model{protected $table='titan_vision_asset_passports';protected $guarded=[];protected $casts=['latest_observed_identity'=>'array','metadata'=>'array','verified_at'=>'datetime'];public function candidates():HasMany{return $this->hasMany(TitanVisionAssetIdentityCandidate::class,'passport_id');}public function conditionSnapshots():HasMany{return $this->hasMany(TitanVisionAssetConditionSnapshot::class,'passport_id');}}

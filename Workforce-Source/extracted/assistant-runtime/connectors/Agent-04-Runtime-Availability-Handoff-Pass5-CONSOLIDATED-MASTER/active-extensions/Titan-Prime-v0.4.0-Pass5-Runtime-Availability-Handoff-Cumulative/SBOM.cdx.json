@@ -1,0 +1,15 @@
+{
+  "bomFormat": "CycloneDX",
+  "specVersion": "1.5",
+  "serialNumber": "urn:uuid:832531c968cf49b49cb1133cdcf9af9b",
+  "version": 1,
+  "metadata": {
+    "timestamp": "2026-08-19T15:00:55.134206+00:00",
+    "component": {
+      "type": "application",
+      "name": "Titan Prime",
+      "version": "0.4.0"
+    }
+  },
+  "components": []
+}

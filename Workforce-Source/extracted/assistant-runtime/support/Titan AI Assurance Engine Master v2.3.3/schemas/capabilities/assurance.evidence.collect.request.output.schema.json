@@ -1,0 +1,23 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "required": [
+    "request_id",
+    "status"
+  ],
+  "properties": {
+    "request_id": {
+      "type": "string"
+    },
+    "status": {
+      "enum": [
+        "PREPARED",
+        "DISPATCHED",
+        "UNAVAILABLE"
+      ]
+    },
+    "workflow_key": {
+      "type": "string"
+    }
+  }
+}

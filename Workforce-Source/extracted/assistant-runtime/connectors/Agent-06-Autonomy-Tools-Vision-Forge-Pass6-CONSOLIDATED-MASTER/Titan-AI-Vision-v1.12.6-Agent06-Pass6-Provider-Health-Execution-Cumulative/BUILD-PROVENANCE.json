@@ -1,0 +1,19 @@
+{
+  "format": "titan-build-provenance/v1",
+  "built_at": "2026-08-21T22:27:09.194275+00:00",
+  "extension": {
+    "key": "titan-ai-vision",
+    "version": "1.12.6",
+    "schema_version": "2.2",
+    "runtime_profile": null
+  },
+  "blueprint_version": "4.2.1",
+  "release_stage": "development",
+  "source_tree_sha256": "2dd02c1341f4cae3dea4c0fe824f68f2e6997832d2e954c9f8f5e31ea981f5fc",
+  "git_commit": null,
+  "builder": {
+    "python": "3.13.5",
+    "platform": "Linux-6.18.35-x86_64-with-glibc2.41"
+  },
+  "host_version": null
+}

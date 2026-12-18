@@ -1,0 +1,1257 @@
+{
+  "schema_version": "2.2",
+  "key": "titan-rewind",
+  "name": "Titan Rewind",
+  "version": "1.0.6",
+  "folder": "TitanRewind",
+  "namespace": "App\\Extensions\\TitanRewind",
+  "provider": "App\\Extensions\\TitanRewind\\System\\TitanRewindServiceProvider",
+  "family": "native",
+  "compatibility": {
+    "magicai": ">=10.91",
+    "php": "^8.2",
+    "laravel": "^10.0"
+  },
+  "dependencies": {
+    "parent": null,
+    "required": [
+      {
+        "key": "titan-signal",
+        "version": "*"
+      }
+    ],
+    "optional": [],
+    "peers": [],
+    "conflicts": []
+  },
+  "capabilities": [
+    "titan-rewind",
+    "rewind.health",
+    "rewind.foundation",
+    "rewind.timeline",
+    "rewind.reconstruct",
+    "rewind.case",
+    "rewind.snapshot",
+    "rewind.dependencies",
+    "rewind.replay.dry_run",
+    "rewind.integrity",
+    "rewind.drift",
+    "rewind.root_cause",
+    "rewind.snapshot.compare",
+    "rewind.diagnostics",
+    "rewind.audit",
+    "rewind.evidence",
+    "rewind.compliance.export",
+    "rewind.recovery.plan",
+    "rewind.governance.handoff",
+    "rewind.compare",
+    "rewind.replay.counterfactual",
+    "rewind.compare.model",
+    "rewind.compare.policy",
+    "rewind.compare.knowledge",
+    "rewind.assistant",
+    "rewind.analytics",
+    "rewind.evidence.signed",
+    "rewind.custody",
+    "rewind.legal-hold",
+    "rewind.source-watermarks",
+    "rewind.replay.current-state",
+    "rewind.observability",
+    "rewind.signal",
+    "rewind.dead-letter",
+    "rewind.runtime-state",
+    "rewind.backpressure",
+    "rewind.circuit-breaker",
+    "rewind.source-discovery",
+    "rewind.artifact.archive",
+    "rewind.retention",
+    "rewind.purge.receipts",
+    "rewind.evidence.key-rotation",
+    "rewind.streaming",
+    "rewind.host-certification"
+  ],
+  "contributions": [],
+  "permissions": [
+    "rewind.trace.view",
+    "rewind.forensics.view",
+    "rewind.integrity.verify",
+    "rewind.replay.run",
+    "rewind.evidence.generate",
+    "rewind.evidence.export",
+    "rewind.recovery.propose",
+    "rewind.recovery.request-approval",
+    "rewind.legal-hold.manage",
+    "rewind.admin"
+  ],
+  "external_hosts": [],
+  "routes": [
+    {
+      "profile": "authenticated-user",
+      "prefix": "dashboard/user/titan-rewind",
+      "name_prefix": "dashboard.user.titan.rewind."
+    },
+    {
+      "profile": "admin",
+      "prefix": "dashboard/admin/titan-rewind",
+      "name_prefix": "dashboard.admin.titan.rewind."
+    }
+  ],
+  "database": {
+    "migrations": true,
+    "owned_tables": [
+      "titan_rewind_snapshots",
+      "titan_rewind_trace_events",
+      "titan_rewind_trace_index",
+      "titan_rewind_cases",
+      "titan_rewind_case_traces",
+      "titan_rewind_timeline_entries",
+      "titan_rewind_dependencies",
+      "titan_rewind_replay_runs",
+      "titan_rewind_integrity_checks",
+      "titan_rewind_drift_findings",
+      "titan_rewind_evidence_packages",
+      "titan_rewind_recovery_plans",
+      "titan_rewind_recovery_steps",
+      "titan_rewind_governance_receipts",
+      "titan_rewind_source_watermarks",
+      "titan_rewind_custody_events",
+      "titan_rewind_legal_holds",
+      "titan_rewind_runtime_state",
+      "titan_rewind_dead_letters",
+      "titan_rewind_circuit_breakers",
+      "titan_rewind_observability_events",
+      "titan_rewind_signal_outbox",
+      "titan_rewind_historical_artifacts",
+      "titan_rewind_signing_keys",
+      "titan_rewind_purge_runs",
+      "titan_rewind_purge_receipts"
+    ],
+    "shared_tables": [],
+    "migration_strategy": "forward-only-compatible",
+    "migration_lock": false,
+    "chunked_backfills": false,
+    "old_new_worker_compatibility": true,
+    "interrupted_migration_recovery": true
+  },
+  "queues": {
+    "used": true,
+    "queue_names": [
+      "titan-rewind-replay",
+      "titan-rewind-signal"
+    ],
+    "tenant_context_required": true,
+    "delivery_contracts": [
+      {
+        "schema_version": "1.0",
+        "queue": "titan-rewind-ingest",
+        "delivery_guarantee": "at_least_once",
+        "consumer_isolation": "per-extension",
+        "retry": {
+          "attempts": 5,
+          "backoff": "exponential",
+          "timeout_seconds": 60
+        },
+        "lease": {
+          "required": true,
+          "ttl_seconds": 120,
+          "token_required": true,
+          "worker_identity_required": true,
+          "claim_generation_required": true,
+          "stale_worker_protection": true
+        },
+        "dlq": {
+          "required": true,
+          "redrive_supported": true
+        },
+        "idempotency_key_required": true
+      },
+      {
+        "schema_version": "1.0",
+        "queue": "titan-rewind-replay",
+        "delivery_guarantee": "at_least_once",
+        "consumer_isolation": "per-extension",
+        "retry": {
+          "attempts": 5,
+          "backoff": "exponential",
+          "timeout_seconds": 60
+        },
+        "lease": {
+          "required": true,
+          "ttl_seconds": 120,
+          "token_required": true,
+          "worker_identity_required": true,
+          "claim_generation_required": true,
+          "stale_worker_protection": true
+        },
+        "dlq": {
+          "required": true,
+          "redrive_supported": true
+        },
+        "idempotency_key_required": true
+      },
+      {
+        "schema_version": "1.0",
+        "queue": "titan-rewind-evidence",
+        "delivery_guarantee": "at_least_once",
+        "consumer_isolation": "per-extension",
+        "retry": {
+          "attempts": 5,
+          "backoff": "exponential",
+          "timeout_seconds": 60
+        },
+        "lease": {
+          "required": true,
+          "ttl_seconds": 120,
+          "token_required": true,
+          "worker_identity_required": true,
+          "claim_generation_required": true,
+          "stale_worker_protection": true
+        },
+        "dlq": {
+          "required": true,
+          "redrive_supported": true
+        },
+        "idempotency_key_required": true
+      },
+      {
+        "schema_version": "1.0",
+        "queue": "titan-rewind-retention",
+        "delivery_guarantee": "at_least_once",
+        "consumer_isolation": "per-extension",
+        "retry": {
+          "attempts": 5,
+          "backoff": "exponential",
+          "timeout_seconds": 60
+        },
+        "lease": {
+          "required": true,
+          "ttl_seconds": 120,
+          "token_required": true,
+          "worker_identity_required": true,
+          "claim_generation_required": true,
+          "stale_worker_protection": true
+        },
+        "dlq": {
+          "required": true,
+          "redrive_supported": true
+        },
+        "idempotency_key_required": true
+      }
+    ]
+  },
+  "schedules": [
+    {
+      "key": "titan-rewind-retention",
+      "frequency": "daily 03:40",
+      "on_one_server": true,
+      "without_overlapping": true
+    }
+  ],
+  "webhooks": [],
+  "billing": {
+    "mode": "none",
+    "reservation_required": false,
+    "ledger": ""
+  },
+  "data": {
+    "tenant_key": "company_id",
+    "default_uninstall_policy": "retain",
+    "owned_paths": [
+      "uploads/titan-rewind"
+    ],
+    "credential_storage": "none",
+    "classifications": [
+      "INTERNAL",
+      "CONFIDENTIAL",
+      "SENSITIVE"
+    ],
+    "export_supported": true,
+    "retention_policy": "entity-specific retention classes; legal hold overrides purge",
+    "encryption_at_rest": true,
+    "deletion_policy": "policy-driven resumable purge with legal-hold checks and purge receipts",
+    "legal_hold_aware": true,
+    "purge_receipts": true,
+    "retention_classes": [
+      "trace-events",
+      "snapshots",
+      "replay-results",
+      "integrity-checks",
+      "drift-findings",
+      "evidence-packages",
+      "governance-receipts",
+      "custody-events",
+      "legal-holds"
+    ]
+  },
+  "lifecycle": {
+    "register_key": true,
+    "uninstall": true,
+    "idempotent": true,
+    "supports_disable": true,
+    "upgrade_strategy": "forward-only migrations"
+  },
+  "tests": [
+    "unit",
+    "feature",
+    "integration",
+    "architecture",
+    "security"
+  ],
+  "support": {
+    "telegram": "",
+    "documentation": "README.md"
+  },
+  "runtime_profile": "titan-rewind",
+  "capability_contracts": [
+    {
+      "id": "rewind.trace.read",
+      "version": "1.0",
+      "owner": "titan-rewind",
+      "input_schema": "schemas/capabilities/trace-read.input.json",
+      "output_schema": "schemas/capabilities/trace-read.output.json",
+      "risk_class": "LOW",
+      "required_assurance": "policy",
+      "offline_policy": "OFFLINE_PREPARE_ONLY",
+      "reversible": true,
+      "compensation_capability": null,
+      "idempotency_scope": "tenant+trace_id",
+      "timeout_ms": 1000,
+      "retry_policy": "bounded retry for transient source failures",
+      "required_permissions": [
+        "rewind.trace.view"
+      ],
+      "required_evidence": [],
+      "emitted_events": [
+        "rewind.trace.read.completed.v1"
+      ],
+      "schema_version": "2.0",
+      "capability_variant": "standard",
+      "minimum_autonomy_score": 0,
+      "minimum_autonomy_band": "Suggest",
+      "mutation_mode": "read_only",
+      "command_bus_required": false,
+      "fresh_governance_required": false,
+      "tenant_context_key": "company_id",
+      "execution_receipt_schema": null,
+      "idempotency": {
+        "required": true,
+        "scope": "tenant+trace_id",
+        "ttl_seconds": 86400,
+        "no_expiry_permitted": false,
+        "key_owner": "capability",
+        "duplicate_semantics": "return-original-receipt",
+        "collision_behavior": "reject-conflicting-payload"
+      }
+    },
+    {
+      "id": "rewind.reconstruct",
+      "version": "1.0",
+      "owner": "titan-rewind",
+      "input_schema": "schemas/capabilities/reconstruct.input.json",
+      "output_schema": "schemas/capabilities/reconstruct.output.json",
+      "risk_class": "LOW",
+      "required_assurance": "policy",
+      "offline_policy": "OFFLINE_PREPARE_ONLY",
+      "reversible": true,
+      "compensation_capability": null,
+      "idempotency_scope": "tenant+trace_id+source_watermarks",
+      "timeout_ms": 5000,
+      "retry_policy": "bounded retry for transient source failures",
+      "required_permissions": [
+        "rewind.forensics.view"
+      ],
+      "required_evidence": [],
+      "emitted_events": [
+        "rewind.trace.materialized.v1"
+      ],
+      "schema_version": "2.0",
+      "capability_variant": "standard",
+      "minimum_autonomy_score": 0,
+      "minimum_autonomy_band": "Suggest",
+      "mutation_mode": "read_only",
+      "command_bus_required": false,
+      "fresh_governance_required": false,
+      "tenant_context_key": "company_id",
+      "execution_receipt_schema": null,
+      "idempotency": {
+        "required": true,
+        "scope": "tenant+trace_id+source_watermarks",
+        "ttl_seconds": 86400,
+        "no_expiry_permitted": false,
+        "key_owner": "capability",
+        "duplicate_semantics": "return-original-receipt",
+        "collision_behavior": "reject-conflicting-payload"
+      }
+    },
+    {
+      "id": "rewind.integrity.verify",
+      "version": "1.0",
+      "owner": "titan-rewind",
+      "input_schema": "schemas/capabilities/integrity-verify.input.json",
+      "output_schema": "schemas/capabilities/integrity-verify.output.json",
+      "risk_class": "MEDIUM",
+      "required_assurance": "policy",
+      "offline_policy": "OFFLINE_PREPARE_ONLY",
+      "reversible": true,
+      "compensation_capability": null,
+      "idempotency_scope": "tenant+trace_id+operation_id",
+      "timeout_ms": 10000,
+      "retry_policy": "no retry for integrity mismatch; bounded retry for transient storage errors",
+      "required_permissions": [
+        "rewind.integrity.verify"
+      ],
+      "required_evidence": [],
+      "emitted_events": [
+        "rewind.integrity.verified.v1",
+        "rewind.integrity.failed.v1"
+      ],
+      "schema_version": "2.0",
+      "capability_variant": "standard",
+      "minimum_autonomy_score": 0,
+      "minimum_autonomy_band": "Suggest",
+      "mutation_mode": "command_bus_only",
+      "command_bus_required": true,
+      "fresh_governance_required": true,
+      "tenant_context_key": "company_id",
+      "execution_receipt_schema": "schemas/provider-receipt.schema.json",
+      "idempotency": {
+        "required": true,
+        "scope": "tenant+trace_id+operation_id",
+        "ttl_seconds": 86400,
+        "no_expiry_permitted": false,
+        "key_owner": "capability",
+        "duplicate_semantics": "return-original-receipt",
+        "collision_behavior": "reject-conflicting-payload"
+      }
+    },
+    {
+      "id": "rewind.replay.run",
+      "version": "1.0",
+      "owner": "titan-rewind",
+      "input_schema": "schemas/capabilities/replay.input.json",
+      "output_schema": "schemas/capabilities/replay.output.json",
+      "risk_class": "MEDIUM",
+      "required_assurance": "policy",
+      "offline_policy": "ONLINE_ONLY",
+      "reversible": true,
+      "compensation_capability": null,
+      "idempotency_scope": "tenant+operation_id",
+      "timeout_ms": 15000,
+      "retry_policy": "bounded retry for transient replay dependencies; boundary violations are permanent",
+      "required_permissions": [
+        "rewind.replay.run"
+      ],
+      "required_evidence": [
+        "complete-or-explicitly-partial-source-state"
+      ],
+      "emitted_events": [
+        "rewind.replay.queued.v1",
+        "rewind.replay.completed.v1",
+        "rewind.replay.boundary_violation.v1"
+      ],
+      "schema_version": "2.0",
+      "capability_variant": "standard",
+      "minimum_autonomy_score": 0,
+      "minimum_autonomy_band": "Suggest",
+      "mutation_mode": "command_bus_only",
+      "command_bus_required": true,
+      "fresh_governance_required": true,
+      "tenant_context_key": "company_id",
+      "execution_receipt_schema": "schemas/provider-receipt.schema.json",
+      "idempotency": {
+        "required": true,
+        "scope": "tenant+operation_id",
+        "ttl_seconds": 86400,
+        "no_expiry_permitted": false,
+        "key_owner": "capability",
+        "duplicate_semantics": "return-original-receipt",
+        "collision_behavior": "reject-conflicting-payload"
+      }
+    },
+    {
+      "id": "rewind.compare",
+      "version": "1.0",
+      "owner": "titan-rewind",
+      "input_schema": "schemas/capabilities/compare.input.json",
+      "output_schema": "schemas/capabilities/compare.output.json",
+      "risk_class": "MEDIUM",
+      "required_assurance": "policy",
+      "offline_policy": "ONLINE_ONLY",
+      "reversible": true,
+      "compensation_capability": null,
+      "idempotency_scope": "tenant+operation_id",
+      "timeout_ms": 15000,
+      "retry_policy": "bounded retry for transient artifact/source failures",
+      "required_permissions": [
+        "rewind.replay.run"
+      ],
+      "required_evidence": [
+        "historical-artifact-resolution-state"
+      ],
+      "emitted_events": [
+        "rewind.compare.completed.v1"
+      ],
+      "schema_version": "2.0",
+      "capability_variant": "standard",
+      "minimum_autonomy_score": 0,
+      "minimum_autonomy_band": "Suggest",
+      "mutation_mode": "command_bus_only",
+      "command_bus_required": true,
+      "fresh_governance_required": true,
+      "tenant_context_key": "company_id",
+      "execution_receipt_schema": "schemas/provider-receipt.schema.json",
+      "idempotency": {
+        "required": true,
+        "scope": "tenant+operation_id",
+        "ttl_seconds": 86400,
+        "no_expiry_permitted": false,
+        "key_owner": "capability",
+        "duplicate_semantics": "return-original-receipt",
+        "collision_behavior": "reject-conflicting-payload"
+      }
+    },
+    {
+      "id": "rewind.evidence.generate",
+      "version": "1.0",
+      "owner": "titan-rewind",
+      "input_schema": "schemas/capabilities/evidence-generate.input.json",
+      "output_schema": "schemas/capabilities/evidence-generate.output.json",
+      "risk_class": "HIGH",
+      "required_assurance": "policy",
+      "offline_policy": "ONLINE_ONLY",
+      "reversible": true,
+      "compensation_capability": null,
+      "idempotency_scope": "tenant+scope+operation_id",
+      "timeout_ms": 15000,
+      "retry_policy": "bounded retry; signature failure is permanent until key health restored",
+      "required_permissions": [
+        "rewind.evidence.generate"
+      ],
+      "required_evidence": [
+        "integrity-state",
+        "source-completeness-state"
+      ],
+      "emitted_events": [
+        "rewind.evidence.generated.v1",
+        "rewind.evidence.verified.v1"
+      ],
+      "schema_version": "2.0",
+      "capability_variant": "standard",
+      "minimum_autonomy_score": 0,
+      "minimum_autonomy_band": "Suggest",
+      "mutation_mode": "command_bus_only",
+      "command_bus_required": true,
+      "fresh_governance_required": true,
+      "tenant_context_key": "company_id",
+      "execution_receipt_schema": "schemas/provider-receipt.schema.json",
+      "idempotency": {
+        "required": true,
+        "scope": "tenant+scope+operation_id",
+        "ttl_seconds": 86400,
+        "no_expiry_permitted": false,
+        "key_owner": "capability",
+        "duplicate_semantics": "return-original-receipt",
+        "collision_behavior": "reject-conflicting-payload"
+      }
+    },
+    {
+      "id": "rewind.evidence.export",
+      "version": "1.0",
+      "owner": "titan-rewind",
+      "input_schema": "schemas/capabilities/evidence-export.input.json",
+      "output_schema": "schemas/capabilities/evidence-export.output.json",
+      "risk_class": "HIGH",
+      "required_assurance": "policy",
+      "offline_policy": "ONLINE_ONLY",
+      "reversible": true,
+      "compensation_capability": null,
+      "idempotency_scope": "tenant+package_id+operation_id",
+      "timeout_ms": 15000,
+      "retry_policy": "bounded retry for storage errors; hash/signature mismatch is permanent",
+      "required_permissions": [
+        "rewind.evidence.export"
+      ],
+      "required_evidence": [
+        "verified-evidence-signature",
+        "legal-hold-state"
+      ],
+      "emitted_events": [
+        "rewind.evidence.exported.v1"
+      ],
+      "schema_version": "2.0",
+      "capability_variant": "standard",
+      "minimum_autonomy_score": 0,
+      "minimum_autonomy_band": "Suggest",
+      "mutation_mode": "command_bus_only",
+      "command_bus_required": true,
+      "fresh_governance_required": true,
+      "tenant_context_key": "company_id",
+      "execution_receipt_schema": "schemas/provider-receipt.schema.json",
+      "idempotency": {
+        "required": true,
+        "scope": "tenant+package_id+operation_id",
+        "ttl_seconds": 86400,
+        "no_expiry_permitted": false,
+        "key_owner": "capability",
+        "duplicate_semantics": "return-original-receipt",
+        "collision_behavior": "reject-conflicting-payload"
+      }
+    },
+    {
+      "id": "rewind.recovery.propose",
+      "version": "1.0",
+      "owner": "titan-rewind",
+      "input_schema": "schemas/capabilities/recovery-propose.input.json",
+      "output_schema": "schemas/capabilities/recovery-propose.output.json",
+      "risk_class": "HIGH",
+      "required_assurance": "policy",
+      "offline_policy": "OFFLINE_PREPARE_ONLY",
+      "reversible": true,
+      "compensation_capability": null,
+      "idempotency_scope": "tenant+scope+operation_id",
+      "timeout_ms": 5000,
+      "retry_policy": "bounded retry for storage conflicts",
+      "required_permissions": [
+        "rewind.recovery.propose"
+      ],
+      "required_evidence": [
+        "root-cause-or-snapshot-change-or-open-drift"
+      ],
+      "emitted_events": [
+        "rewind.recovery.proposed.v1"
+      ],
+      "schema_version": "2.0",
+      "capability_variant": "standard",
+      "minimum_autonomy_score": 0,
+      "minimum_autonomy_band": "Suggest",
+      "mutation_mode": "command_bus_only",
+      "command_bus_required": true,
+      "fresh_governance_required": true,
+      "tenant_context_key": "company_id",
+      "execution_receipt_schema": "schemas/provider-receipt.schema.json",
+      "idempotency": {
+        "required": true,
+        "scope": "tenant+scope+operation_id",
+        "ttl_seconds": 86400,
+        "no_expiry_permitted": false,
+        "key_owner": "capability",
+        "duplicate_semantics": "return-original-receipt",
+        "collision_behavior": "reject-conflicting-payload"
+      }
+    },
+    {
+      "id": "rewind.recovery.request-approval",
+      "version": "1.0",
+      "owner": "titan-rewind",
+      "input_schema": "schemas/capabilities/recovery-approval.input.json",
+      "output_schema": "schemas/capabilities/recovery-approval.output.json",
+      "risk_class": "EXTREME",
+      "required_assurance": "policy",
+      "offline_policy": "ONLINE_ONLY",
+      "reversible": false,
+      "compensation_capability": null,
+      "idempotency_scope": "tenant+plan_hash+evidence_hash",
+      "timeout_ms": 5000,
+      "retry_policy": "Governance idempotency contract; never self-approve",
+      "required_permissions": [
+        "rewind.recovery.request-approval"
+      ],
+      "required_evidence": [
+        "signed-evidence-package",
+        "recovery-plan-hash"
+      ],
+      "emitted_events": [
+        "rewind.governance.requested.v1",
+        "rewind.governance.receipt.observed.v1"
+      ],
+      "schema_version": "2.0",
+      "capability_variant": "standard",
+      "minimum_autonomy_score": 0,
+      "minimum_autonomy_band": "Suggest",
+      "mutation_mode": "command_bus_only",
+      "command_bus_required": true,
+      "fresh_governance_required": true,
+      "tenant_context_key": "company_id",
+      "execution_receipt_schema": "schemas/provider-receipt.schema.json",
+      "idempotency": {
+        "required": true,
+        "scope": "tenant+plan_hash+evidence_hash",
+        "ttl_seconds": 86400,
+        "no_expiry_permitted": false,
+        "key_owner": "capability",
+        "duplicate_semantics": "return-original-receipt",
+        "collision_behavior": "reject-conflicting-payload"
+      }
+    },
+    {
+      "id": "rewind.legal-hold.manage",
+      "version": "1.0",
+      "owner": "titan-rewind",
+      "input_schema": "schemas/capabilities/legal-hold.input.json",
+      "output_schema": "schemas/capabilities/legal-hold.output.json",
+      "risk_class": "EXTREME",
+      "required_assurance": "policy",
+      "offline_policy": "ONLINE_ONLY",
+      "reversible": false,
+      "compensation_capability": null,
+      "idempotency_scope": "tenant+scope+operation_id",
+      "timeout_ms": 3000,
+      "retry_policy": "bounded retry for storage conflicts; release requires separate authority evidence",
+      "required_permissions": [
+        "rewind.legal-hold.manage"
+      ],
+      "required_evidence": [
+        "hold-authority",
+        "hold-reason"
+      ],
+      "emitted_events": [
+        "rewind.legal_hold.applied.v1",
+        "rewind.legal_hold.released.v1"
+      ],
+      "schema_version": "2.0",
+      "capability_variant": "standard",
+      "minimum_autonomy_score": 0,
+      "minimum_autonomy_band": "Suggest",
+      "mutation_mode": "command_bus_only",
+      "command_bus_required": true,
+      "fresh_governance_required": true,
+      "tenant_context_key": "company_id",
+      "execution_receipt_schema": "schemas/provider-receipt.schema.json",
+      "idempotency": {
+        "required": true,
+        "scope": "tenant+scope+operation_id",
+        "ttl_seconds": 86400,
+        "no_expiry_permitted": false,
+        "key_owner": "capability",
+        "duplicate_semantics": "return-original-receipt",
+        "collision_behavior": "reject-conflicting-payload"
+      }
+    }
+  ],
+  "health": {
+    "liveness": true,
+    "readiness": true,
+    "dependency_checks": [
+      "database",
+      "queues",
+      "signal",
+      "governance-adapter",
+      "rewind-source-registry",
+      "evidence-signing-key"
+    ],
+    "degraded_mode": true,
+    "statuses": [
+      "HEALTHY",
+      "DEGRADED",
+      "UNAVAILABLE",
+      "DISABLED",
+      "MAINTENANCE",
+      "DRAINING"
+    ],
+    "operational_health": true,
+    "historical_incidents_separate": true,
+    "scopes": [
+      "platform",
+      "tenant",
+      "source_component"
+    ],
+    "current_pressure": true,
+    "recent_incident_rate": true
+  },
+  "observability": {
+    "structured_logging": true,
+    "metrics": true,
+    "tracing": true,
+    "signal_events": true,
+    "required_context": [
+      "extension_key",
+      "company_id",
+      "trace_id",
+      "correlation_id",
+      "causation_id"
+    ],
+    "redacted_fields": [
+      "authorization",
+      "token",
+      "secret",
+      "password",
+      "signature",
+      "private_reasoning",
+      "chain_of_thought"
+    ],
+    "metric_prefix": "rewind_",
+    "trace_sampling": "100% for failures/integrity/evidence/governance; policy for ordinary reads"
+  },
+  "resilience": {
+    "timeouts": true,
+    "retries": true,
+    "dead_letter": true,
+    "circuit_breaker": true,
+    "backpressure": true,
+    "terminal_failure_state": "ATTENTION_REQUIRED",
+    "retryable_errors": [
+      "timeout",
+      "rate_limit",
+      "transient_source_error",
+      "queue_unavailable"
+    ],
+    "permanent_errors": [
+      "authorization_denied",
+      "validation_failed",
+      "integrity_mismatch",
+      "replay_boundary_violation"
+    ],
+    "tenant_context_restoration": true,
+    "draining_stops_new_work": true,
+    "operator_retry_path": true
+  },
+  "authorization": {
+    "policy_enforced": true,
+    "tenant_object_scope": true,
+    "ai_mutations_via_capabilities": false,
+    "authorization_matrix": "docs/AUTHORIZATION-MATRIX.md"
+  },
+  "concurrency": {
+    "strategies": [
+      "unique-constraint",
+      "pessimistic-lock"
+    ],
+    "idempotency": true,
+    "entity_versioning": false,
+    "race_tests": true,
+    "operation_idempotency": true,
+    "mutable_record_version_conflicts": true,
+    "idempotency_contract": {
+      "required": true,
+      "scope": "tenant_company_id+operation_id",
+      "ttl_seconds": 86400,
+      "no_expiry_permitted": false,
+      "key_owner": "capability",
+      "duplicate_semantics": "return-original-receipt",
+      "collision_behavior": "reject-conflicting-payload"
+    },
+    "lease_cas": {
+      "state_machine": "pending->processing->terminal",
+      "lease_token": true,
+      "expiry": true,
+      "worker_identity": true,
+      "stale_worker_protection": true,
+      "claim_generation": true
+    }
+  },
+  "versioning": {
+    "api": "v1",
+    "events": "v1",
+    "capabilities": "v1",
+    "deprecation_window_days": 90,
+    "compatibility_window": "current major + previous major during migration"
+  },
+  "performance": {
+    "p95_http_ms": 500,
+    "p95_command_ms": 1000,
+    "max_db_queries": 25,
+    "max_external_timeout_ms": 15000,
+    "max_queue_attempts": 5,
+    "memory_budget_mb": 256,
+    "streaming_required": true,
+    "max_trace_events_in_memory": 5000,
+    "paginated_timeline": true,
+    "streamed_evidence_export": true
+  },
+  "slos": [
+    {
+      "name": "availability",
+      "target": "99.9%",
+      "measurement": "successful Rewind operations / attempted operations",
+      "critical": true
+    },
+    {
+      "name": "trace-reconstruction",
+      "target": "p95 <= 5s for bounded traces",
+      "measurement": "reconstruction latency by event count",
+      "critical": true
+    },
+    {
+      "name": "evidence-integrity",
+      "target": "100%",
+      "measurement": "verified evidence packages / generated evidence packages",
+      "critical": true
+    }
+  ],
+  "supply_chain": {
+    "sbom": true,
+    "dependency_audit": true,
+    "provenance": true,
+    "signature_required": true,
+    "signature_method": "openssl-rsa-sha256",
+    "static_analysis": {
+      "required": true,
+      "tool": "larastan",
+      "minimum_level": 8
+    },
+    "release_stage": "release-candidate"
+  },
+  "rollout": {
+    "feature_flags": true,
+    "stages": [
+      "DISABLED",
+      "INTERNAL",
+      "CANARY",
+      "TENANT_COHORT",
+      "GENERAL"
+    ],
+    "kill_switch": true,
+    "maintenance_states": [
+      "ACTIVE",
+      "DEGRADED",
+      "MAINTENANCE",
+      "DRAINING",
+      "DISABLED",
+      "UNINSTALLING"
+    ]
+  },
+  "disaster_recovery": {
+    "rpo_minutes": 15,
+    "rto_minutes": 120,
+    "restore_runbook": "docs/DISASTER-RECOVERY.md",
+    "reconciliation_required": true,
+    "backup_scope": "all Rewind-owned durable forensic state and evidence artifacts",
+    "post_restore_integrity_verification": true,
+    "source_resynchronization": true
+  },
+  "secrets": {
+    "rotation_supported": true,
+    "expiry_monitoring": true,
+    "revocation_supported": true,
+    "connection_test": true,
+    "audit_metadata_only": true
+  },
+  "external_dependencies": [],
+  "titan_governance": {
+    "governed": true,
+    "command_bus": "required",
+    "risk": "optional",
+    "assurance": "optional",
+    "autonomy": "optional",
+    "signal": "required",
+    "rewind": "required",
+    "wisdom": "optional",
+    "knowledge_authority": "optional",
+    "offline_never_increases_authority": true
+  },
+  "predictive_models": [],
+  "verification": {
+    "tenant_isolation": true,
+    "authorization": true,
+    "concurrency": true,
+    "architecture": true,
+    "performance": true,
+    "fault_injection": true,
+    "upgrade": true,
+    "uninstall": true,
+    "replay_boundary": true,
+    "source_completeness": true,
+    "historical_artifact_resolution": true,
+    "evidence_signature": true,
+    "legal_hold": true,
+    "retention_purge": true,
+    "large_trace_streaming": true,
+    "certification_command": "titan-rewind:certify",
+    "certification_evidence_contract": "titan.release-certification.v1"
+  },
+  "ui": {
+    "has_ui": true,
+    "responsive": true,
+    "accessibility": true,
+    "localization": true,
+    "wcag_target": "2.2-AA"
+  },
+  "documentation": {
+    "architecture": "docs/ARCHITECTURE.md",
+    "capabilities": "docs/CAPABILITIES.md",
+    "operations": "docs/OPERATIONS.md",
+    "security": "docs/SECURITY.md",
+    "data_ownership": "docs/DATA-OWNERSHIP.md",
+    "upgrade": "docs/UPGRADE.md",
+    "uninstall": "docs/UNINSTALL.md",
+    "troubleshooting": "docs/TROUBLESHOOTING.md",
+    "changelog": "CHANGELOG.md",
+    "integration_contracts": "docs/INTEGRATION-CONTRACTS.md",
+    "signal_events": "docs/SIGNAL-EVENTS.md",
+    "governance": "docs/GOVERNANCE.md",
+    "failure_modes": "docs/FAILURE-MODES.md",
+    "rewind_contracts": "docs/REWIND-CONTRACTS.md",
+    "replay_sandbox": "docs/REPLAY-SANDBOX.md",
+    "evidence_custody": "docs/EVIDENCE-CUSTODY.md",
+    "legal_hold": "docs/LEGAL-HOLD.md",
+    "retention": "docs/RETENTION.md",
+    "historical_artifacts": "docs/HISTORICAL-ARTIFACTS.md"
+  },
+  "rewind": {
+    "role": "forensic-read-model",
+    "authoritative_mutation": false,
+    "source_adapter_contract": "rewind-source-v1",
+    "source_completeness_required_for_audit": true,
+    "deterministic_order": [
+      "sequence",
+      "occurred_at",
+      "event_id"
+    ],
+    "historical_artifact_resolution": true,
+    "historical_artifact_types": [
+      "policy",
+      "guide",
+      "knowledge",
+      "model",
+      "model-council",
+      "capability",
+      "risk-rules",
+      "assurance-rules",
+      "autonomy-rules"
+    ],
+    "replay_modes": [
+      "historical",
+      "current-state",
+      "counterfactual",
+      "model-compare",
+      "policy-compare",
+      "knowledge-compare"
+    ],
+    "replay_mutation_policy": "deny",
+    "replay_sandbox": true,
+    "replay_network_policy": "deny-all",
+    "clock_mode": "virtual",
+    "random_seed_policy": "deterministic",
+    "replay_violation_event": "rewind.replay.boundary_violation.v1",
+    "evidence_hash": "sha256-canonical-json",
+    "evidence_signature_required": true,
+    "evidence_signature_method": "openssl-rsa-sha256",
+    "chain_of_custody": true,
+    "legal_hold": true,
+    "legal_hold_scopes": [
+      "trace",
+      "case",
+      "evidence-package",
+      "tenant-investigation"
+    ],
+    "source_watermarks": true,
+    "source_completeness_states": [
+      "COMPLETE",
+      "PARTIAL",
+      "STALE",
+      "UNAVAILABLE"
+    ],
+    "retention_legal_hold_aware": true,
+    "reproducibility_states": [
+      "FULLY_REPRODUCIBLE",
+      "PARTIALLY_REPRODUCIBLE",
+      "ARTIFACT_UNAVAILABLE"
+    ],
+    "large_trace_policy": "stream-or-archive"
+  },
+  "rewind_sources": [],
+  "architecture": {
+    "profile": "system-engine",
+    "modifiers": [
+      "forensic-replay",
+      "signal-aware"
+    ],
+    "overlays": [],
+    "production_core": "titan.production.core.v1"
+  },
+  "authority": {
+    "canonical_owner": true,
+    "owns": [
+      "rewind.trace-history",
+      "rewind.evidence",
+      "rewind.reconstruction"
+    ],
+    "must_not_own": [
+      "workforce.identity",
+      "workforce.roles",
+      "risk",
+      "assurance",
+      "autonomy"
+    ],
+    "sources_of_truth": [
+      "rewind.trace-history",
+      "rewind.evidence"
+    ],
+    "cross_domain_write_policy": "command-bus-only"
+  },
+  "workforce": {
+    "enabled": false,
+    "source_of_truth": "none",
+    "manifest": null,
+    "discovery_contract": null,
+    "direct_domain_writes": false,
+    "state_writes_via_command_bus": true,
+    "auto_activate": false
+  },
+  "governance": {
+    "command_bus": "required",
+    "risk": "optional",
+    "assurance": "optional",
+    "autonomy": "optional",
+    "signal": "required",
+    "rewind": "required",
+    "wisdom": "optional",
+    "knowledge_authority": "optional",
+    "shield": "optional",
+    "model_council": "optional",
+    "offline_never_increases_authority": true,
+    "authority_contract": "titan.authority.convergence.v1",
+    "effective_authority_source": "titan-autonomy",
+    "external_constraints_are_upper_bounds": true,
+    "workforce_may_raise_authority": false,
+    "governance_may_raise_earned_authority": false
+  },
+  "predictive": {
+    "enabled": false,
+    "inference_is_authoritative": false,
+    "prepared_actions_mutating": false,
+    "execution_requires_fresh_governance": true,
+    "models": [],
+    "feature_sets": [],
+    "outcome_contracts": [],
+    "drift_controls": [],
+    "intelligence_contract": "titan.intelligence.convergence.v1",
+    "prediction_contract": "titan.prediction.v2",
+    "feature_contract": "titan.feature-vector.v2",
+    "outcome_contract": "titan.prediction-outcome.v2",
+    "drift_contract": "titan.predictive-drift.v1",
+    "model_lifecycle_contract": "titan.predictive-model-lifecycle.v1",
+    "knowledge_provenance_required": false,
+    "wisdom_outcome_feedback_required": false,
+    "training_serving_consistency_required": false,
+    "leakage_controls_required": false,
+    "minimum_sample_required": false,
+    "tenant_coverage_required": false,
+    "prediction_never_grants_authority": true,
+    "cold_start_required": false,
+    "prediction_expiry_required": false
+  },
+  "offline": {
+    "supported": false,
+    "authority_policy": "deny-offline",
+    "can_increase_authority": false,
+    "conflict_resolution": "not-applicable"
+  },
+  "data_governance": {
+    "classifications": [
+      "INTERNAL",
+      "CONFIDENTIAL",
+      "SENSITIVE"
+    ],
+    "tenant_key": "company_id",
+    "retention_policy": "entity-specific retention classes; legal hold overrides purge",
+    "export_supported": true,
+    "deletion_policy": "policy-driven resumable purge with legal-hold checks and purge receipts",
+    "encryption_at_rest": true,
+    "legal_hold_aware": true,
+    "families": [
+      {
+        "data_family": "extension-owned-state",
+        "retention_class": "forensic",
+        "archive_mode": "archivable_and_queryable",
+        "legal_hold_supported": true,
+        "pruning_allowed": false,
+        "redaction_model": "field-redaction",
+        "cold_read_supported": true,
+        "destructive_prune": {
+          "preview_required": true,
+          "candidate_set_hash_required": true,
+          "confirmation_token_required": true,
+          "atomic_claim_required": true,
+          "archive_verification_required": true,
+          "audit_required": true
+        }
+      }
+    ]
+  },
+  "service_identity": {
+    "schema_version": "1.0",
+    "service_id": "titan-rewind",
+    "source": "titan-rewind",
+    "component": "TitanRewind",
+    "tenant_authority": "tenant-scoped",
+    "capabilities": [
+      "titan-rewind"
+    ],
+    "attestation": {
+      "required": true,
+      "method": "host-service-registry"
+    }
+  },
+  "control_plane": {
+    "authenticated_owner_required": true,
+    "authenticated_registrar_required": true,
+    "immutable_definition_versions": true,
+    "runtime_projection_mutable": true,
+    "runtime_quarantine_separate": true,
+    "definitions": []
+  },
+  "signal": {
+    "integration_contract": "titan.signal.integration.v1",
+    "owner_extension": "titan-rewind",
+    "service_identity": "titan-rewind",
+    "causal_context": [
+      "trace_id",
+      "correlation_id",
+      "causation_id",
+      "root_causation_id"
+    ],
+    "forbidden_payload_fields": [
+      "password",
+      "token",
+      "secret",
+      "authorization",
+      "signature"
+    ],
+    "emits": [
+      "rewind.trace.read.completed.v1",
+      "rewind.trace.materialized.v1",
+      "rewind.integrity.verified.v1",
+      "rewind.integrity.failed.v1",
+      "rewind.replay.queued.v1",
+      "rewind.replay.completed.v1",
+      "rewind.replay.boundary_violation.v1",
+      "rewind.compare.completed.v1",
+      "rewind.evidence.generated.v1",
+      "rewind.evidence.verified.v1",
+      "rewind.evidence.exported.v1",
+      "rewind.recovery.proposed.v1",
+      "rewind.governance.requested.v1",
+      "rewind.governance.receipt.observed.v1",
+      "rewind.legal_hold.applied.v1",
+      "rewind.legal_hold.released.v1"
+    ],
+    "consumes": []
+  },
+  "navigation": {
+    "user": [
+      {
+        "label": "Rewind",
+        "route": "dashboard.user.titan.rewind.index",
+        "permission": null,
+        "icon": "tabler-history",
+        "order": 88,
+        "enabled": true,
+        "visibility": "tenant-user"
+      }
+    ],
+    "admin": [
+      {
+        "label": "Rewind",
+        "route": "dashboard.admin.titan.rewind.index",
+        "permission": null,
+        "icon": "tabler-history",
+        "order": 88,
+        "enabled": true,
+        "visibility": "tenant-admin"
+      }
+    ],
+    "host_sync": true,
+    "preserve_admin_customization": true
+  }
+}

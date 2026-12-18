@@ -1,0 +1,49 @@
+{
+  "schema_version": 1,
+  "artifact": {
+    "name": "Titan Rewind",
+    "key": "titan-rewind",
+    "version": "1.0.6",
+    "type": "installer-1.7.8-host-view-navigation-hotfix-production-profile"
+  },
+  "build": {
+    "created_at": "2026-08-17T15:26:36Z",
+    "source": "Titan Rewind v1.0.5 target-host Blade component failure + complete Rewind child-navigation requirement",
+    "private_signing_key_packaged": false
+  },
+  "parents": {
+    "rewind_v1_0_5_sha256": "edb68f7d4b5cee8bdb12dd23dd11f320c2b69d71c952f5f322fde0a83f47a27c",
+    "blueprint_v4_1_sha256": "4723b2ecd348a6791a215665be15d201d64201aa42875ed17d702dfc2bdcc4c1"
+  },
+  "release_key": {
+    "algorithm": "RSA-3072/SHA-256",
+    "public_key": "docs/RELEASE-PUBLIC-KEY.txt",
+    "fingerprint_sha256_der": "4ae5462b3645bed85c31bcc31a4ffaf787c89b40edd1c955b88120ea1fcb5c40"
+  },
+  "verification": {
+    "standalone_suites": "22/22 PASS",
+    "php_lint": "188/188 PASS",
+    "json": "68/68 PASS",
+    "blueprint_sidecar_schema": "PASS",
+    "blueprint_package_scan": "PASS",
+    "blueprint_architecture": "0 critical / 0 warnings",
+    "installer_1_7_8_contract": "PASS strict archive-minus-extension.json contract",
+    "pre_final_exact_candidate": "PASS after clean extraction",
+    "exact_host_runtime": "PARTIAL LIVE EVIDENCE: v1.0.3 installed; v1.0.4 menu visible but 403; v1.0.5 authorization cleared and reached Blade compile; v1.0.6 pending live verification",
+    "mysql_microsecond_migrations": "PASS: custom microsecond fields use DATETIME(6)",
+    "menu_self_heal": "14/14 PASS",
+    "navigation_hierarchy": "31/31 PASS",
+    "host_authorization_bridge": "25/25 PASS",
+    "host_view_compatibility": "30/30 PASS",
+    "installer_integrity": "309/309 PASS after freeze",
+    "internal_integrity": "308/308 PASS after freeze",
+    "internal_imports": "367 checked / 0 missing",
+    "routes": "28 declared / 63 references / 0 missing"
+  },
+  "notes": [
+    "All seven shipped Rewind Blade views use MagicAI's verified panel.layout.app layout contract.",
+    "User navigation contains one Titan Rewind parent plus seven child destinations.",
+    "Contextual detail screens remain ID-scoped and are reached from catalogue pages rather than invalid static menu links.",
+    "No Rewind authorization, tenant boundary, evidence, legal-hold or mutation-governance control is weakened by this UI hotfix."
+  ]
+}

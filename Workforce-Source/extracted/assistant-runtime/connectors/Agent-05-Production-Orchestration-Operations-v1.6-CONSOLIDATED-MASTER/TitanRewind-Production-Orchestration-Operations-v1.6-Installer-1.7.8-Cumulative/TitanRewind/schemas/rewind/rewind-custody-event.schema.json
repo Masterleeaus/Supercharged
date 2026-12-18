@@ -1,0 +1,77 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Titan Rewind Evidence Custody Event v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "custody_event_id",
+    "tenant_company_id",
+    "package_id",
+    "action",
+    "actor_id",
+    "occurred_at",
+    "event_hash"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0"
+    },
+    "custody_event_id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "tenant_company_id": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "package_id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "action": {
+      "enum": [
+        "GENERATED",
+        "VIEWED",
+        "DOWNLOADED",
+        "EXPORTED",
+        "VERIFIED",
+        "SUPERSEDED",
+        "HOLD_APPLIED",
+        "HOLD_RELEASED",
+        "PURGE_BLOCKED"
+      ]
+    },
+    "actor_id": {
+      "type": [
+        "string",
+        "integer"
+      ]
+    },
+    "reason": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "occurred_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "previous_hash": {
+      "anyOf": [
+        {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "event_hash": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    }
+  }
+}

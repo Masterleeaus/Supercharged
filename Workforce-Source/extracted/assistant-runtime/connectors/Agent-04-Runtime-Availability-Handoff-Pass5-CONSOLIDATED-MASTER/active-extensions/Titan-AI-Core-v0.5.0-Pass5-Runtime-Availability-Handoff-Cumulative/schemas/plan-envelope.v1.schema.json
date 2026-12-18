@@ -1,0 +1,197 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://titan.local/titan-ai-core/plan-envelope.v1.schema.json",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "plan_id",
+    "runtime_context",
+    "intent",
+    "steps",
+    "constraints",
+    "schema_version",
+    "plan_schema_version",
+    "runtime_version"
+  ],
+  "properties": {
+    "plan_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "runtime_context": {
+      "type": "object",
+      "required": [
+        "tenant_company_id",
+        "actor",
+        "trace_id",
+        "correlation_id",
+        "causation_id",
+        "root_causation_id",
+        "operation_id",
+        "idempotency_key",
+        "privacy_class",
+        "routing_hints"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "tenant_company_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "actor": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "actor_id",
+            "actor_type",
+            "tenant_company_id",
+            "permissions",
+            "authority_level",
+            "trusted",
+            "authority"
+          ],
+          "properties": {
+            "actor_id": {
+              "type": "string",
+              "minLength": 1
+            },
+            "actor_type": {
+              "type": "string",
+              "minLength": 1
+            },
+            "tenant_company_id": {
+              "type": "string",
+              "minLength": 1
+            },
+            "permissions": {
+              "type": "array",
+              "uniqueItems": true,
+              "items": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "authority_level": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "trusted": {
+              "const": true
+            },
+            "authority": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "level",
+                "permissions",
+                "source"
+              ],
+              "properties": {
+                "level": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "permissions": {
+                  "type": "array",
+                  "uniqueItems": true,
+                  "items": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                },
+                "source": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              }
+            }
+          }
+        },
+        "trace_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "correlation_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "causation_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "root_causation_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "operation_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "idempotency_key": {
+          "type": "string",
+          "minLength": 1
+        },
+        "privacy_class": {
+          "type": "string",
+          "minLength": 1
+        },
+        "routing_hints": {
+          "type": "object"
+        }
+      }
+    },
+    "intent": {
+      "type": "object",
+      "required": [
+        "type",
+        "objective",
+        "parameters"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "type": {
+          "type": "string"
+        },
+        "objective": {
+          "type": "string"
+        },
+        "parameters": {
+          "type": "object"
+        }
+      }
+    },
+    "steps": {
+      "type": "array",
+      "items": {
+        "$ref": "plan-step.v1.schema.json"
+      }
+    },
+    "constraints": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "key",
+          "value"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "key": {
+            "type": "string"
+          },
+          "value": {}
+        }
+      }
+    },
+    "schema_version": {
+      "const": "1.0"
+    },
+    "plan_schema_version": {
+      "const": "1.0"
+    },
+    "runtime_version": {
+      "type": "string",
+      "minLength": 1
+    }
+  }
+}

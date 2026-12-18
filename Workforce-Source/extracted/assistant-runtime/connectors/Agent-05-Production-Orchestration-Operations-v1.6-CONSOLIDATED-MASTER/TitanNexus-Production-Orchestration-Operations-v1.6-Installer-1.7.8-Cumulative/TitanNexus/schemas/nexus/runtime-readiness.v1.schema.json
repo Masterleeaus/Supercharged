@@ -1,0 +1,76 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "titan-nexus://schemas/runtime-readiness.v1",
+  "title": "Titan Nexus Runtime Readiness v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "engine",
+    "status",
+    "version",
+    "compiler_version",
+    "dependencies",
+    "missing_dependencies",
+    "unavailable_dependencies",
+    "execution_modes",
+    "available_capabilities",
+    "unavailable_capabilities",
+    "capability_readiness"
+  ],
+  "properties": {
+    "engine": { "const": "titan-nexus" },
+    "status": { "enum": ["HEALTHY", "DEGRADED", "UNAVAILABLE", "DISABLED"] },
+    "version": { "type": "string", "minLength": 1 },
+    "compiler_version": { "type": "string", "minLength": 1 },
+    "dependencies": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["requirement", "tier", "configured", "bound", "callable", "available", "reason"],
+        "properties": {
+          "requirement": { "enum": ["required", "conditional", "optional"] },
+          "tier": { "enum": ["core", "execution", "conditional", "optional"] },
+          "configured": { "type": "boolean" },
+          "bound": { "type": "boolean" },
+          "callable": { "type": "boolean" },
+          "available": { "type": "boolean" },
+          "reason": { "type": ["string", "null"] }
+        }
+      }
+    },
+    "missing_dependencies": { "type": "array", "items": { "type": "string" }, "uniqueItems": true },
+    "unavailable_dependencies": { "type": "array", "items": { "type": "string" }, "uniqueItems": true },
+    "execution_modes": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["compile", "history", "human", "autonomous", "knowledge_gated", "interface_runtime"],
+      "properties": {
+        "compile": { "type": "boolean" },
+        "history": { "type": "boolean" },
+        "human": { "type": "boolean" },
+        "autonomous": { "type": "boolean" },
+        "knowledge_gated": { "type": "boolean" },
+        "interface_runtime": { "type": "boolean" }
+      }
+    },
+    "available_capabilities": { "type": "array", "items": { "type": "string" }, "uniqueItems": true },
+    "unavailable_capabilities": {
+      "type": "object",
+      "additionalProperties": { "type": "array", "items": { "type": "string" }, "uniqueItems": true }
+    },
+    "capability_readiness": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["available", "requires", "missing"],
+        "properties": {
+          "available": { "type": "boolean" },
+          "requires": { "type": "array", "items": { "type": "string" }, "uniqueItems": true },
+          "missing": { "type": "array", "items": { "type": "string" }, "uniqueItems": true }
+        }
+      }
+    }
+  }
+}

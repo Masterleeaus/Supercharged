@@ -1,0 +1,33 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Titan Orchestration Health v1",
+  "type": "object",
+  "required": [
+    "schema",
+    "company_id",
+    "counts"
+  ],
+  "properties": {
+    "schema": {
+      "const": "titan.orchestration-health.v1"
+    },
+    "company_id": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "counts": {
+      "type": "object",
+      "required": [
+        "total",
+        "pending",
+        "in_flight",
+        "retry",
+        "deferred",
+        "delivered",
+        "dead_letter"
+      ],
+      "additionalProperties": true
+    }
+  },
+  "additionalProperties": true
+}

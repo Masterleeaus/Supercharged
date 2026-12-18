@@ -1,0 +1,96 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Titan Rewind Source Adapter Declaration v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "id",
+    "contract_version",
+    "schema",
+    "source_engine",
+    "source_schema_version",
+    "tenant_key",
+    "historical_retrieval",
+    "supports_as_of",
+    "ordering_guarantee",
+    "watermark_semantics",
+    "authenticity",
+    "source_hash_support",
+    "classification",
+    "completeness_states"
+  ],
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9]+(?:[._-][a-z0-9]+)*$"
+    },
+    "contract_version": {
+      "const": "1.0"
+    },
+    "schema": {
+      "type": "string",
+      "minLength": 1
+    },
+    "source_engine": {
+      "type": "string",
+      "minLength": 1
+    },
+    "source_schema_version": {
+      "type": "string",
+      "minLength": 1
+    },
+    "tenant_key": {
+      "const": "tenant_company_id"
+    },
+    "historical_retrieval": {
+      "const": true
+    },
+    "supports_as_of": {
+      "type": "boolean"
+    },
+    "ordering_guarantee": {
+      "enum": [
+        "source-sequence",
+        "occurred-at+event-id",
+        "causation-aware"
+      ]
+    },
+    "watermark_semantics": {
+      "type": "string",
+      "minLength": 1
+    },
+    "authenticity": {
+      "enum": [
+        "signed",
+        "hashed",
+        "authoritative-store",
+        "signed+hashed"
+      ]
+    },
+    "source_hash_support": {
+      "const": true
+    },
+    "classification": {
+      "enum": [
+        "INTERNAL",
+        "CONFIDENTIAL",
+        "SENSITIVE",
+        "SECRET"
+      ]
+    },
+    "completeness_states": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "enum": [
+          "COMPLETE",
+          "PARTIAL",
+          "STALE",
+          "UNAVAILABLE"
+        ]
+      },
+      "minItems": 4
+    }
+  },
+  "description": "Declaration exported by a Titan engine through the rewind.source registry."
+}

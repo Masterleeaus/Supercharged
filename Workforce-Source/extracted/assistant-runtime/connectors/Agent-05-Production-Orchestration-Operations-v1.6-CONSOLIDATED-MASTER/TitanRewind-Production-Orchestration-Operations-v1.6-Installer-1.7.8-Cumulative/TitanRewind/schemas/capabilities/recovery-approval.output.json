@@ -1,0 +1,29 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Rewind recovery approval output",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "status",
+    "governance_receipt_id"
+  ],
+  "properties": {
+    "status": {
+      "enum": [
+        "REQUESTED",
+        "AUTHORIZED",
+        "REJECTED",
+        "FAILED"
+      ]
+    },
+    "governance_receipt_id": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "verified": {
+      "type": "boolean"
+    }
+  }
+}

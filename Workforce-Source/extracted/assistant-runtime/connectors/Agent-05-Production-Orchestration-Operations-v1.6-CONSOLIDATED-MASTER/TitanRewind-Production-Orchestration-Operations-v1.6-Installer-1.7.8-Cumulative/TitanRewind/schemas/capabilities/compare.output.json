@@ -1,0 +1,32 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Rewind compare output",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "status",
+    "diff"
+  ],
+  "properties": {
+    "status": {
+      "enum": [
+        "COMPLETED",
+        "PARTIAL",
+        "FAILED"
+      ]
+    },
+    "diff": {
+      "type": "array",
+      "items": {
+        "type": "object"
+      }
+    },
+    "reproducibility": {
+      "enum": [
+        "FULLY_REPRODUCIBLE",
+        "PARTIALLY_REPRODUCIBLE",
+        "ARTIFACT_UNAVAILABLE"
+      ]
+    }
+  }
+}

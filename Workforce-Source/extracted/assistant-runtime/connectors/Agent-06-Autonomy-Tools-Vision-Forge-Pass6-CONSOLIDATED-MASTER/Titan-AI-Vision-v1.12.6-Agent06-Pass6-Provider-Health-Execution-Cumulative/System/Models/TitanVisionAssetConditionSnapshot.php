@@ -1,0 +1,2 @@
+<?php
+declare(strict_types=1);namespace App\Extensions\TitanAIVision\System\Models;use Illuminate\Database\Eloquent\Model;use Illuminate\Database\Eloquent\Relations\BelongsTo;final class TitanVisionAssetConditionSnapshot extends Model{protected $table='titan_vision_asset_condition_snapshots';protected $guarded=[];protected $casts=['metadata'=>'array'];public function evidenceItem():BelongsTo{return $this->belongsTo(TitanVisionEvidenceItem::class,'evidence_item_id');}}

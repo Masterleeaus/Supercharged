@@ -1,0 +1,728 @@
+{
+  "schema_version": "2.2",
+  "key": "titan-forge",
+  "name": "Titan Forge",
+  "version": "0.9.0-alpha.8",
+  "folder": "TitanForge",
+  "namespace": "App\\Extensions\\TitanForge",
+  "provider": "App\\Extensions\\TitanForge\\System\\TitanForgeServiceProvider",
+  "family": "native",
+  "compatibility": {
+    "magicai": ">=10.91",
+    "php": ">=8.2",
+    "laravel": "^10.0"
+  },
+  "dependencies": {
+    "parent": null,
+    "required": [
+      {
+        "key": "titan-signal",
+        "version": ">=0.2.0"
+      }
+    ],
+    "optional": [
+      {
+        "key": "titan-ai-core",
+        "version": ">=0.3.0"
+      },
+      {
+        "key": "titan-risk",
+        "version": ">=0.1.0"
+      },
+      {
+        "key": "titan-shield",
+        "version": ">=0.1.0"
+      },
+      {
+        "key": "titan-model-council",
+        "version": ">=0.7.0"
+      },
+      {
+        "key": "titan-governance",
+        "version": ">=0.1.0"
+      },
+      {
+        "key": "titan-command-bus",
+        "version": ">=0.1.0"
+      },
+      {
+        "key": "titan-rewind",
+        "version": ">=1.0.0"
+      }
+    ],
+    "peers": [],
+    "conflicts": []
+  },
+  "capabilities": [
+    "titan-forge",
+    "forge.build.register",
+    "forge.build.inspect",
+    "forge.scaffold.workforce",
+    "forge.validate.workforce",
+    "forge.sandbox.workspace",
+    "forge.validate.artifacts",
+    "forge.validate.generated-code",
+    "forge.signal.lifecycle",
+    "forge.risk.assess",
+    "forge.shield.governance-response",
+    "forge.council.activation-assess",
+    "forge.council.deliberate",
+    "forge.release.candidate",
+    "forge.release.governance-gate",
+    "forge.ai.plan.consume",
+    "forge.ai.artifact.sandbox",
+    "forge.rewind.source"
+  ],
+  "contributions": [
+    {
+      "type": "rewind-source",
+      "key": "titan-forge.rewind-source",
+      "registry": "titan.rewind.sources.v1",
+      "contract_version": "1.0",
+      "authority_neutral": true,
+      "owner_extension": "titan-forge",
+      "consumer_contract": {
+        "consumer": "titan-rewind",
+        "executor": null,
+        "contract": "rewind.source.v1",
+        "write_policy": "read-only"
+      }
+    }
+  ],
+  "permissions": [],
+  "external_hosts": [],
+  "routes": [
+    {
+      "profile": "authenticated-user",
+      "prefix": "dashboard/user/titan-forge",
+      "name_prefix": "dashboard.user.titan.forge."
+    },
+    {
+      "profile": "admin",
+      "prefix": "dashboard/admin/titan-forge",
+      "name_prefix": "dashboard.admin.titan.forge."
+    }
+  ],
+  "database": {
+    "migrations": true,
+    "owned_tables": [
+      "titan_forge_builds",
+      "titan_forge_build_specs",
+      "titan_forge_build_plans",
+      "titan_forge_artifacts",
+      "titan_forge_validation_runs",
+      "titan_forge_validation_findings",
+      "titan_forge_release_candidates",
+      "titan_forge_approvals",
+      "titan_forge_releases",
+      "titan_forge_receipts"
+    ],
+    "shared_tables": [],
+    "migration_strategy": "forward-only-compatible",
+    "migration_lock": true,
+    "chunked_backfills": true,
+    "old_new_worker_compatibility": true,
+    "interrupted_migration_recovery": true
+  },
+  "queues": {
+    "used": true,
+    "queue_names": [
+      "titan-forge"
+    ],
+    "tenant_context_required": true,
+    "delivery_contracts": [
+      {
+        "schema_version": "1.0",
+        "queue": "titan-forge",
+        "delivery_guarantee": "at_least_once",
+        "consumer_isolation": "per-extension",
+        "retry": {
+          "attempts": 3,
+          "backoff": "exponential",
+          "timeout_seconds": 120
+        },
+        "lease": {
+          "required": true,
+          "ttl_seconds": 3600,
+          "token_required": true,
+          "worker_identity_required": true,
+          "claim_generation_required": true,
+          "stale_worker_protection": true
+        },
+        "dlq": {
+          "required": true,
+          "redrive_supported": true
+        },
+        "idempotency_key_required": true
+      }
+    ]
+  },
+  "schedules": [],
+  "webhooks": [],
+  "billing": {
+    "mode": "none",
+    "reservation_required": false,
+    "ledger": ""
+  },
+  "data": {
+    "tenant_key": "tenant_company_id",
+    "default_uninstall_policy": "retain",
+    "owned_paths": [
+      "storage/app/titan-forge"
+    ],
+    "credential_storage": "none",
+    "classifications": [
+      "INTERNAL",
+      "CONFIDENTIAL"
+    ],
+    "export_supported": true,
+    "retention_policy": "Forge build, validation, release-candidate and receipt records retained per tenant policy; workspace artifacts are purgeable after release evidence is preserved.",
+    "encryption_at_rest": true,
+    "deletion_policy": "tenant-governed purge after receipt/provenance preservation"
+  },
+  "lifecycle": {
+    "register_key": true,
+    "uninstall": true,
+    "idempotent": true,
+    "supports_disable": true,
+    "upgrade_strategy": "forward-only migrations"
+  },
+  "tests": [
+    "unit",
+    "feature",
+    "architecture",
+    "security"
+  ],
+  "support": {
+    "telegram": "",
+    "documentation": "README.md"
+  },
+  "capability_contracts": [],
+  "health": {
+    "liveness": true,
+    "readiness": true,
+    "dependency_checks": [
+      "database",
+      "queue",
+      "titan-signal"
+    ],
+    "degraded_mode": true,
+    "statuses": [
+      "HEALTHY",
+      "DEGRADED",
+      "UNAVAILABLE",
+      "DISABLED",
+      "MAINTENANCE",
+      "DRAINING"
+    ],
+    "operational_health": true,
+    "historical_incidents_separate": true,
+    "scopes": [
+      "platform",
+      "tenant",
+      "source_component"
+    ],
+    "current_pressure": true,
+    "recent_incident_rate": true
+  },
+  "observability": {
+    "structured_logging": true,
+    "metrics": true,
+    "tracing": true,
+    "signal_events": true,
+    "required_context": [
+      "extension_key",
+      "tenant_company_id",
+      "trace_id",
+      "correlation_id",
+      "causation_id",
+      "root_causation_id"
+    ],
+    "redacted_fields": [
+      "authorization",
+      "token",
+      "secret",
+      "password",
+      "signature"
+    ]
+  },
+  "resilience": {
+    "timeouts": true,
+    "retries": true,
+    "dead_letter": true,
+    "circuit_breaker": true,
+    "backpressure": true,
+    "terminal_failure_state": "ATTENTION_REQUIRED",
+    "retryable_errors": [
+      "timeout",
+      "rate_limit",
+      "transient_provider_error"
+    ],
+    "permanent_errors": [
+      "authorization_denied",
+      "validation_failed"
+    ]
+  },
+  "authorization": {
+    "policy_enforced": true,
+    "tenant_object_scope": true,
+    "ai_mutations_via_capabilities": false,
+    "authorization_matrix": "docs/AUTHORIZATION-MATRIX.md"
+  },
+  "concurrency": {
+    "strategies": [
+      "unique-constraint",
+      "optimistic-lock"
+    ],
+    "idempotency": true,
+    "entity_versioning": true,
+    "race_tests": true,
+    "operation_idempotency": true,
+    "mutable_record_version_conflicts": true,
+    "idempotency_contract": {
+      "required": true,
+      "scope": "tenant_company_id+idempotency_key",
+      "ttl_seconds": null,
+      "no_expiry_permitted": true,
+      "key_owner": "capability",
+      "duplicate_semantics": "return-existing-result",
+      "collision_behavior": "reject-conflicting-payload"
+    },
+    "lease_cas": {
+      "state_machine": "pending->processing->terminal",
+      "lease_token": true,
+      "expiry": true,
+      "worker_identity": true,
+      "stale_worker_protection": true,
+      "claim_generation": true
+    }
+  },
+  "versioning": {
+    "api": "v1",
+    "events": "v1",
+    "capabilities": "v1",
+    "deprecation_window_days": 90,
+    "compatibility_window": "current major + previous major during migration"
+  },
+  "performance": {
+    "p95_http_ms": 500,
+    "p95_command_ms": 1500,
+    "max_db_queries": 30,
+    "max_external_timeout_ms": 15000,
+    "max_queue_attempts": 3,
+    "memory_budget_mb": 256
+  },
+  "slos": [
+    {
+      "name": "availability",
+      "target": "99.9%",
+      "measurement": "successful operations / attempted operations",
+      "critical": true
+    }
+  ],
+  "supply_chain": {
+    "sbom": true,
+    "dependency_audit": true,
+    "provenance": true,
+    "signature_required": false,
+    "signature_method": "none",
+    "static_analysis": {
+      "required": false,
+      "tool": "none",
+      "minimum_level": "not-applicable"
+    },
+    "release_stage": "development"
+  },
+  "rollout": {
+    "feature_flags": true,
+    "stages": [
+      "DISABLED",
+      "INTERNAL",
+      "CANARY",
+      "TENANT_COHORT",
+      "GENERAL"
+    ],
+    "kill_switch": true,
+    "maintenance_states": [
+      "ACTIVE",
+      "DEGRADED",
+      "MAINTENANCE",
+      "DRAINING",
+      "DISABLED",
+      "UNINSTALLING"
+    ]
+  },
+  "disaster_recovery": {
+    "rpo_minutes": 60,
+    "rto_minutes": 240,
+    "restore_runbook": "docs/DISASTER-RECOVERY.md",
+    "reconciliation_required": true,
+    "backup_scope": "Forge-owned durable build, validation, candidate, approval, release and receipt state"
+  },
+  "secrets": {
+    "rotation_supported": true,
+    "expiry_monitoring": true,
+    "revocation_supported": true,
+    "connection_test": true,
+    "audit_metadata_only": true
+  },
+  "external_dependencies": [],
+  "verification": {
+    "tenant_isolation": true,
+    "authorization": true,
+    "concurrency": true,
+    "architecture": true,
+    "performance": true,
+    "fault_injection": true,
+    "upgrade": true,
+    "uninstall": true,
+    "certification_command": null,
+    "certification_evidence_contract": "titan.release-certification.v1"
+  },
+  "ui": {
+    "has_ui": true,
+    "responsive": true,
+    "accessibility": true,
+    "localization": true,
+    "wcag_target": "2.2-AA"
+  },
+  "documentation": {
+    "architecture": "docs/ARCHITECTURE.md",
+    "capabilities": "docs/CAPABILITIES.md",
+    "operations": "docs/OPERATIONS.md",
+    "security": "docs/SECURITY.md",
+    "data_ownership": "docs/DATA-OWNERSHIP.md",
+    "upgrade": "docs/UPGRADE.md",
+    "uninstall": "docs/UNINSTALL.md",
+    "troubleshooting": "docs/TROUBLESHOOTING.md",
+    "changelog": "CHANGELOG.md",
+    "integration_contracts": "docs/INTEGRATION-CONTRACTS.md",
+    "signal_events": "docs/SIGNAL-EVENTS.md",
+    "governance": "docs/GOVERNANCE.md",
+    "failure_modes": "docs/FAILURE-MODES.md"
+  },
+  "architecture": {
+    "profile": "builder-generator",
+    "modifiers": [
+      "signal-aware",
+      "ai-enabled",
+      "rewind-source-contributor"
+    ],
+    "overlays": [],
+    "production_core": "titan.production.core.v1"
+  },
+  "authority": {
+    "canonical_owner": true,
+    "owns": [
+      "build-generation"
+    ],
+    "must_not_own": [
+      "orchestration-planning",
+      "workforce-runtime",
+      "autonomy",
+      "risk",
+      "assurance",
+      "governed-mutation",
+      "event-nervous-system",
+      "outcome-learning",
+      "predictions",
+      "knowledge-sources",
+      "decision-replay",
+      "quality-safety-verification",
+      "governance-control-plane",
+      "interaction-workflows",
+      "vertical-definitions",
+      "provisioning-compiler",
+      "strategic-orchestration",
+      "communications-execution",
+      "model-deliberation"
+    ],
+    "sources_of_truth": [
+      "build-generation"
+    ],
+    "cross_domain_write_policy": "command-bus-only"
+  },
+  "workforce": {
+    "enabled": false,
+    "source_of_truth": "none",
+    "manifest": null,
+    "discovery_contract": "workforce-integration.json",
+    "direct_domain_writes": false,
+    "state_writes_via_command_bus": true,
+    "auto_activate": false
+  },
+  "governance": {
+    "command_bus": "required",
+    "risk": "required",
+    "assurance": "optional",
+    "autonomy": "optional",
+    "signal": "required",
+    "rewind": "optional",
+    "wisdom": "optional",
+    "knowledge_authority": "optional",
+    "shield": "required",
+    "model_council": "optional",
+    "offline_never_increases_authority": true,
+    "authority_contract": "titan.authority.convergence.v1",
+    "effective_authority_source": "titan-autonomy",
+    "external_constraints_are_upper_bounds": true,
+    "workforce_may_raise_authority": false,
+    "governance_may_raise_earned_authority": false
+  },
+  "predictive": {
+    "enabled": false,
+    "inference_is_authoritative": false,
+    "prepared_actions_mutating": false,
+    "execution_requires_fresh_governance": true,
+    "models": [],
+    "feature_sets": [],
+    "outcome_contracts": [],
+    "drift_controls": [],
+    "cold_start_required": false,
+    "prediction_expiry_required": false,
+    "intelligence_contract": "titan.intelligence.convergence.v1",
+    "prediction_contract": "titan.prediction.v2",
+    "feature_contract": "titan.feature-vector.v2",
+    "outcome_contract": "titan.prediction-outcome.v2",
+    "drift_contract": "titan.predictive-drift.v1",
+    "model_lifecycle_contract": "titan.predictive-model-lifecycle.v1",
+    "knowledge_provenance_required": false,
+    "wisdom_outcome_feedback_required": false,
+    "training_serving_consistency_required": false,
+    "leakage_controls_required": false,
+    "minimum_sample_required": false,
+    "tenant_coverage_required": false,
+    "prediction_never_grants_authority": true
+  },
+  "offline": {
+    "supported": false,
+    "authority_policy": "deny-offline",
+    "can_increase_authority": false,
+    "conflict_resolution": "not-applicable"
+  },
+  "data_governance": {
+    "classifications": [
+      "INTERNAL",
+      "CONFIDENTIAL"
+    ],
+    "tenant_key": "tenant_company_id",
+    "retention_policy": "Forge build, validation, release-candidate and receipt records retained per tenant policy; workspace artifacts are purgeable after release evidence is preserved.",
+    "export_supported": true,
+    "deletion_policy": "tenant-governed purge after receipt/provenance preservation",
+    "encryption_at_rest": true,
+    "legal_hold_aware": false,
+    "families": [
+      {
+        "data_family": "forge-build-state",
+        "retention_class": "operational",
+        "archive_mode": "archivable_and_queryable",
+        "legal_hold_supported": false,
+        "pruning_allowed": true,
+        "redaction_model": "field-redaction",
+        "cold_read_supported": true,
+        "destructive_prune": {
+          "preview_required": true,
+          "candidate_set_hash_required": true,
+          "confirmation_token_required": true,
+          "atomic_claim_required": true,
+          "archive_verification_required": true,
+          "audit_required": true
+        }
+      },
+      {
+        "data_family": "forge-release-evidence",
+        "retention_class": "audit",
+        "archive_mode": "archivable_and_queryable",
+        "legal_hold_supported": true,
+        "pruning_allowed": false,
+        "redaction_model": "field-redaction",
+        "cold_read_supported": true,
+        "destructive_prune": {
+          "preview_required": true,
+          "candidate_set_hash_required": true,
+          "confirmation_token_required": true,
+          "atomic_claim_required": true,
+          "archive_verification_required": true,
+          "audit_required": true
+        }
+      }
+    ]
+  },
+  "service_identity": {
+    "schema_version": "1.0",
+    "service_id": "titan-forge",
+    "source": "titan-forge",
+    "component": "TitanForge",
+    "tenant_authority": "tenant-scoped",
+    "capabilities": [
+      "titan-forge",
+      "forge.build.register",
+      "forge.validate.artifacts",
+      "forge.release.candidate"
+    ],
+    "attestation": {
+      "required": true,
+      "method": "host-service-registry"
+    }
+  },
+  "control_plane": {
+    "authenticated_owner_required": true,
+    "authenticated_registrar_required": true,
+    "immutable_definition_versions": true,
+    "runtime_projection_mutable": true,
+    "runtime_quarantine_separate": true,
+    "definitions": []
+  },
+  "signal": {
+    "integration_contract": "titan.signal.integration.v1",
+    "owner_extension": "titan-forge",
+    "service_identity": "titan-forge",
+    "causal_context": [
+      "trace_id",
+      "correlation_id",
+      "causation_id",
+      "root_causation_id"
+    ],
+    "forbidden_payload_fields": [
+      "password",
+      "token",
+      "secret",
+      "authorization",
+      "signature"
+    ],
+    "emits": [
+      {
+        "type": "forge.build.requested",
+        "schema_version": "1.0",
+        "schema": "schemas/events/forge.build.requested.schema.json",
+        "owner": "titan-forge",
+        "capability": "forge.build.register"
+      },
+      {
+        "type": "forge.build.started",
+        "schema_version": "1.0",
+        "schema": "schemas/events/forge.build.started.schema.json",
+        "owner": "titan-forge",
+        "capability": "forge.scaffold.workforce"
+      },
+      {
+        "type": "forge.artifact.generated",
+        "schema_version": "1.0",
+        "schema": "schemas/events/forge.artifact.generated.schema.json",
+        "owner": "titan-forge",
+        "capability": "forge.scaffold.workforce"
+      },
+      {
+        "type": "forge.validation.started",
+        "schema_version": "1.0",
+        "schema": "schemas/events/forge.validation.started.schema.json",
+        "owner": "titan-forge",
+        "capability": "forge.validate.artifacts"
+      },
+      {
+        "type": "forge.validation.passed",
+        "schema_version": "1.0",
+        "schema": "schemas/events/forge.validation.passed.schema.json",
+        "owner": "titan-forge",
+        "capability": "forge.validate.artifacts"
+      },
+      {
+        "type": "forge.validation.failed",
+        "schema_version": "1.0",
+        "schema": "schemas/events/forge.validation.failed.schema.json",
+        "owner": "titan-forge",
+        "capability": "forge.validate.artifacts"
+      },
+      {
+        "type": "forge.release.candidate_created",
+        "schema_version": "1.0",
+        "schema": "schemas/events/forge.release.candidate_created.schema.json",
+        "owner": "titan-forge",
+        "capability": "forge.release.candidate"
+      },
+      {
+        "type": "forge.build.failed",
+        "schema_version": "1.0",
+        "schema": "schemas/events/forge.build.failed.schema.json",
+        "owner": "titan-forge",
+        "capability": "forge.build.inspect"
+      },
+      {
+        "type": "forge.build.status_changed",
+        "schema_version": "1.0",
+        "schema": "schemas/events/forge.build.status_changed.schema.json",
+        "owner": "titan-forge",
+        "capability": "forge.build.inspect"
+      }
+    ],
+    "consumes": []
+  },
+  "navigation": {
+    "user": [
+      {
+        "label": "Titan Forge",
+        "route": "dashboard.user.titan.forge.index",
+        "permission": null,
+        "icon": "tabler-hammer",
+        "order": 120,
+        "enabled": true,
+        "visibility": "tenant-user"
+      },
+      {
+        "label": "Build History",
+        "route": "dashboard.user.titan.forge.history",
+        "permission": null,
+        "icon": "tabler-history",
+        "order": 121,
+        "enabled": true,
+        "visibility": "tenant-user"
+      }
+    ],
+    "admin": [
+      {
+        "label": "Titan Forge",
+        "route": "dashboard.admin.titan.forge.index",
+        "permission": null,
+        "icon": "tabler-hammer",
+        "order": 120,
+        "enabled": true,
+        "visibility": "platform-admin"
+      },
+      {
+        "label": "Build History",
+        "route": "dashboard.admin.titan.forge.history",
+        "permission": null,
+        "icon": "tabler-history",
+        "order": 121,
+        "enabled": true,
+        "visibility": "platform-admin"
+      }
+    ],
+    "host_sync": true,
+    "preserve_admin_customization": true
+  },
+  "runtime_profile": "standard",
+  "rewind_sources": [
+    {
+      "id": "titan-forge.rewind-source",
+      "contract_version": "1.0",
+      "schema": "schemas/rewind-source.json",
+      "source_engine": "titan-forge",
+      "source_schema_version": "1.0",
+      "tenant_key": "tenant_company_id",
+      "historical_retrieval": true,
+      "supports_as_of": false,
+      "ordering_guarantee": "causation-aware",
+      "watermark_semantics": "highest durable Forge evidence record observed through the current trace read; mutable build rows prevent truthful point-in-time as-of claims",
+      "authenticity": "hashed",
+      "source_hash_support": true,
+      "classification": "CONFIDENTIAL",
+      "completeness_states": [
+        "COMPLETE",
+        "PARTIAL",
+        "STALE",
+        "UNAVAILABLE"
+      ]
+    }
+  ]
+}

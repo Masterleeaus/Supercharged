@@ -1,0 +1,254 @@
+{
+  "schema_version": "1.0",
+  "extension": {
+    "key": "titan-forge",
+    "version": "0.9.0-alpha.2"
+  },
+  "ownership": {
+    "organisation_owner": "titan-ai-workforce",
+    "provider_owns_execution_surfaces": true,
+    "role_definitions_owned_by_provider": false
+  },
+  "role_bindings": [
+    {
+      "role_definition_id": "titan.manager.operations",
+      "capabilities": [
+        "forge.build.inspect",
+        "forge.scaffold.workforce",
+        "forge.validate.workforce",
+        "forge.release.candidate",
+        "forge.release.governance-gate"
+      ],
+      "tools": [],
+      "commands": [],
+      "signals": [],
+      "data_sources": [],
+      "workflows": [
+        "forge.workforce.scaffold"
+      ],
+      "authority_inherited": false,
+      "source": "capability_binding_v1"
+    },
+    {
+      "role_definition_id": "titan.manager.automation",
+      "capabilities": [
+        "forge.build.register",
+        "forge.validate.artifacts",
+        "forge.validate.generated-code",
+        "forge.ai.plan.consume",
+        "forge.ai.artifact.sandbox"
+      ],
+      "tools": [],
+      "commands": [],
+      "signals": [],
+      "data_sources": [],
+      "workflows": [
+        "forge.workforce.scaffold"
+      ],
+      "authority_inherited": false,
+      "source": "capability_binding_v1"
+    },
+    {
+      "role_definition_id": "titan.automation.workflow_coordinator",
+      "capabilities": [
+        "forge.scaffold.workforce",
+        "forge.validate.workforce"
+      ],
+      "tools": [],
+      "commands": [],
+      "signals": [],
+      "data_sources": [],
+      "workflows": [
+        "forge.workforce.scaffold"
+      ],
+      "authority_inherited": false,
+      "source": "capability_binding_v1"
+    },
+    {
+      "role_definition_id": "titan.automation.automation_quality_coordinator",
+      "capabilities": [
+        "forge.validate.artifacts",
+        "forge.validate.generated-code"
+      ],
+      "tools": [],
+      "commands": [],
+      "signals": [],
+      "data_sources": [],
+      "workflows": [
+        "forge.workforce.scaffold"
+      ],
+      "authority_inherited": false,
+      "source": "capability_binding_v1"
+    },
+    {
+      "role_definition_id": "titan.automation.integration_coordinator",
+      "capabilities": [
+        "forge.signal.lifecycle",
+        "forge.rewind.source"
+      ],
+      "tools": [],
+      "commands": [],
+      "signals": [],
+      "data_sources": [],
+      "workflows": [
+        "forge.workforce.scaffold"
+      ],
+      "authority_inherited": false,
+      "source": "capability_binding_v1"
+    },
+    {
+      "role_definition_id": "titan.customer.receptionist",
+      "capabilities": [],
+      "tools": [],
+      "commands": [],
+      "signals": [],
+      "data_sources": [],
+      "workflows": [
+        "forge.workforce.scaffold"
+      ],
+      "authority_inherited": false,
+      "source": "capability_binding_v1"
+    },
+    {
+      "role_definition_id": "titan.customer.booking_coordinator",
+      "capabilities": [],
+      "tools": [],
+      "commands": [],
+      "signals": [],
+      "data_sources": [],
+      "workflows": [
+        "forge.workforce.scaffold"
+      ],
+      "authority_inherited": false,
+      "source": "capability_binding_v1"
+    },
+    {
+      "role_definition_id": "titan.work.scheduler",
+      "capabilities": [],
+      "tools": [],
+      "commands": [],
+      "signals": [],
+      "data_sources": [],
+      "workflows": [
+        "forge.workforce.scaffold"
+      ],
+      "authority_inherited": false,
+      "source": "capability_binding_v1"
+    },
+    {
+      "role_definition_id": "titan.work.job_coordinator",
+      "capabilities": [],
+      "tools": [],
+      "commands": [],
+      "signals": [],
+      "data_sources": [],
+      "workflows": [
+        "forge.workforce.scaffold"
+      ],
+      "authority_inherited": false,
+      "source": "capability_binding_v1"
+    },
+    {
+      "role_definition_id": "titan.money.billing_coordinator",
+      "capabilities": [],
+      "tools": [],
+      "commands": [],
+      "signals": [],
+      "data_sources": [],
+      "workflows": [
+        "forge.workforce.scaffold"
+      ],
+      "authority_inherited": false,
+      "source": "capability_binding_v1"
+    }
+  ],
+  "capabilities": [
+    {
+      "id": "titan-forge",
+      "name": "titan-forge"
+    },
+    {
+      "id": "forge.build.register",
+      "name": "forge.build.register"
+    },
+    {
+      "id": "forge.build.inspect",
+      "name": "forge.build.inspect"
+    },
+    {
+      "id": "forge.scaffold.workforce",
+      "name": "forge.scaffold.workforce"
+    },
+    {
+      "id": "forge.validate.workforce",
+      "name": "forge.validate.workforce"
+    },
+    {
+      "id": "forge.sandbox.workspace",
+      "name": "forge.sandbox.workspace"
+    },
+    {
+      "id": "forge.validate.artifacts",
+      "name": "forge.validate.artifacts"
+    },
+    {
+      "id": "forge.validate.generated-code",
+      "name": "forge.validate.generated-code"
+    },
+    {
+      "id": "forge.signal.lifecycle",
+      "name": "forge.signal.lifecycle"
+    },
+    {
+      "id": "forge.risk.assess",
+      "name": "forge.risk.assess"
+    },
+    {
+      "id": "forge.shield.governance-response",
+      "name": "forge.shield.governance-response"
+    },
+    {
+      "id": "forge.council.activation-assess",
+      "name": "forge.council.activation-assess"
+    },
+    {
+      "id": "forge.council.deliberate",
+      "name": "forge.council.deliberate"
+    },
+    {
+      "id": "forge.release.candidate",
+      "name": "forge.release.candidate"
+    },
+    {
+      "id": "forge.release.governance-gate",
+      "name": "forge.release.governance-gate"
+    },
+    {
+      "id": "forge.ai.plan.consume",
+      "name": "forge.ai.plan.consume"
+    },
+    {
+      "id": "forge.ai.artifact.sandbox",
+      "name": "forge.ai.artifact.sandbox"
+    },
+    {
+      "id": "forge.rewind.source",
+      "name": "forge.rewind.source"
+    }
+  ],
+  "tools": [],
+  "commands": [],
+  "signals": [
+    {
+      "id": "forge.lifecycle"
+    }
+  ],
+  "data_sources": [],
+  "workflows": [
+    {
+      "id": "forge.workforce.scaffold",
+      "mode": "proposal",
+      "direct_write": false
+    }
+  ]
+}

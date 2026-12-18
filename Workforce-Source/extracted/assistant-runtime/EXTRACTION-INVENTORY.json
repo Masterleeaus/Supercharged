@@ -1,0 +1,138 @@
+{
+  "source": "Titan-Zero-AI-Assistant-and-Runtime.zip",
+  "git_blob": "2e7b07a78a9e35fab8677494742b2381369e118a",
+  "archive_depth": 5,
+  "source_files": 6213,
+  "source_bytes": 18245183,
+  "nested_archives": 29,
+  "omissions_by_reason": {
+    "dependency_generated_or_workflow": 31
+  },
+  "omissions_sample": [
+    {
+      "path": "connectors/Agent-06-Autonomy-Tools-Vision-Forge-Pass6-CONSOLIDATED-MASTER/Titan-Forge-v0.9.0-alpha.8-Agent06-Pass6-Provider-Health-Execution-Cumulative/bin/__pycache__/release_security.cpython-313.pyc",
+      "reason": "dependency_generated_or_workflow"
+    },
+    {
+      "path": "connectors/Agent-06-Autonomy-Tools-Vision-Forge-Pass6-CONSOLIDATED-MASTER/Titan-Forge-v0.9.0-alpha.8-Agent06-Pass6-Provider-Health-Execution-Cumulative/bin/__pycache__/verify-release-zip.cpython-313.pyc",
+      "reason": "dependency_generated_or_workflow"
+    },
+    {
+      "path": "core/Titan Interaction Engine Master v10.12.0/.github/workflows/verify-interaction-engine.yml",
+      "reason": "dependency_generated_or_workflow"
+    },
+    {
+      "path": "core/Titan Interaction Engine Master v10.12.0/dist/resources/ts/offline/cognitive-event-outbox.d.ts",
+      "reason": "dependency_generated_or_workflow"
+    },
+    {
+      "path": "core/Titan Interaction Engine Master v10.12.0/dist/resources/ts/offline/cognitive-event-outbox.js",
+      "reason": "dependency_generated_or_workflow"
+    },
+    {
+      "path": "core/Titan Interaction Engine Master v10.12.0/dist/resources/ts/offline/command-outbox.d.ts",
+      "reason": "dependency_generated_or_workflow"
+    },
+    {
+      "path": "core/Titan Interaction Engine Master v10.12.0/dist/resources/ts/offline/command-outbox.js",
+      "reason": "dependency_generated_or_workflow"
+    },
+    {
+      "path": "core/Titan Interaction Engine Master v10.12.0/dist/resources/ts/offline/crypto.d.ts",
+      "reason": "dependency_generated_or_workflow"
+    },
+    {
+      "path": "core/Titan Interaction Engine Master v10.12.0/dist/resources/ts/offline/crypto.js",
+      "reason": "dependency_generated_or_workflow"
+    },
+    {
+      "path": "core/Titan Interaction Engine Master v10.12.0/dist/resources/ts/offline/index.d.ts",
+      "reason": "dependency_generated_or_workflow"
+    },
+    {
+      "path": "core/Titan Interaction Engine Master v10.12.0/dist/resources/ts/offline/index.js",
+      "reason": "dependency_generated_or_workflow"
+    },
+    {
+      "path": "core/Titan Interaction Engine Master v10.12.0/dist/resources/ts/offline/indexeddb-store.d.ts",
+      "reason": "dependency_generated_or_workflow"
+    },
+    {
+      "path": "core/Titan Interaction Engine Master v10.12.0/dist/resources/ts/offline/indexeddb-store.js",
+      "reason": "dependency_generated_or_workflow"
+    },
+    {
+      "path": "core/Titan Interaction Engine Master v10.12.0/dist/resources/ts/offline/local-language.d.ts",
+      "reason": "dependency_generated_or_workflow"
+    },
+    {
+      "path": "core/Titan Interaction Engine Master v10.12.0/dist/resources/ts/offline/local-language.js",
+      "reason": "dependency_generated_or_workflow"
+    },
+    {
+      "path": "core/Titan Interaction Engine Master v10.12.0/dist/resources/ts/offline/memory-reranker.d.ts",
+      "reason": "dependency_generated_or_workflow"
+    },
+    {
+      "path": "core/Titan Interaction Engine Master v10.12.0/dist/resources/ts/offline/memory-reranker.js",
+      "reason": "dependency_generated_or_workflow"
+    },
+    {
+      "path": "core/Titan Interaction Engine Master v10.12.0/dist/resources/ts/offline/memory-store.d.ts",
+      "reason": "dependency_generated_or_workflow"
+    },
+    {
+      "path": "core/Titan Interaction Engine Master v10.12.0/dist/resources/ts/offline/memory-store.js",
+      "reason": "dependency_generated_or_workflow"
+    },
+    {
+      "path": "core/Titan Interaction Engine Master v10.12.0/dist/resources/ts/offline/naive-bayes-intent.d.ts",
+      "reason": "dependency_generated_or_workflow"
+    },
+    {
+      "path": "core/Titan Interaction Engine Master v10.12.0/dist/resources/ts/offline/naive-bayes-intent.js",
+      "reason": "dependency_generated_or_workflow"
+    },
+    {
+      "path": "core/Titan Interaction Engine Master v10.12.0/dist/resources/ts/offline/persona-drift.d.ts",
+      "reason": "dependency_generated_or_workflow"
+    },
+    {
+      "path": "core/Titan Interaction Engine Master v10.12.0/dist/resources/ts/offline/persona-drift.js",
+      "reason": "dependency_generated_or_workflow"
+    },
+    {
+      "path": "core/Titan Interaction Engine Master v10.12.0/dist/resources/ts/offline/sync-client.d.ts",
+      "reason": "dependency_generated_or_workflow"
+    },
+    {
+      "path": "core/Titan Interaction Engine Master v10.12.0/dist/resources/ts/offline/sync-client.js",
+      "reason": "dependency_generated_or_workflow"
+    },
+    {
+      "path": "core/Titan Interaction Engine Master v10.12.0/dist/resources/ts/offline/types.d.ts",
+      "reason": "dependency_generated_or_workflow"
+    },
+    {
+      "path": "core/Titan Interaction Engine Master v10.12.0/dist/resources/ts/offline/types.js",
+      "reason": "dependency_generated_or_workflow"
+    },
+    {
+      "path": "core/Titan Interaction Engine Master v10.12.0/dist/resources/ts/offline/vector-clock.d.ts",
+      "reason": "dependency_generated_or_workflow"
+    },
+    {
+      "path": "core/Titan Interaction Engine Master v10.12.0/dist/resources/ts/offline/vector-clock.js",
+      "reason": "dependency_generated_or_workflow"
+    },
+    {
+      "path": "core/Titan Interaction Engine Master v10.12.0/dist/resources/ts/offline/wizard-draft-store.d.ts",
+      "reason": "dependency_generated_or_workflow"
+    },
+    {
+      "path": "core/Titan Interaction Engine Master v10.12.0/dist/resources/ts/offline/wizard-draft-store.js",
+      "reason": "dependency_generated_or_workflow"
+    }
+  ],
+  "notice": "Original archives retained. Private locator/credential patterns, dependencies, binary payloads and non-source files omitted; not an exhaustive security or licence audit."
+}

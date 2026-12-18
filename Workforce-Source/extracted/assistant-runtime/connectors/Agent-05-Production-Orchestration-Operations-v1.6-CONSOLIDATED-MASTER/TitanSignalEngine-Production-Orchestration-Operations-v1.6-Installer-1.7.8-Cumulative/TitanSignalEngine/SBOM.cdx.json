@@ -1,0 +1,15 @@
+{
+  "bomFormat": "CycloneDX",
+  "specVersion": "1.5",
+  "serialNumber": "urn:uuid:052b64a146274b25beacfd0f157ca07f",
+  "version": 1,
+  "metadata": {
+    "timestamp": "2026-08-20T08:00:57.214269+00:00",
+    "component": {
+      "type": "application",
+      "name": "Titan Signal Engine",
+      "version": "0.20.0-rc.8.1"
+    }
+  },
+  "components": []
+}

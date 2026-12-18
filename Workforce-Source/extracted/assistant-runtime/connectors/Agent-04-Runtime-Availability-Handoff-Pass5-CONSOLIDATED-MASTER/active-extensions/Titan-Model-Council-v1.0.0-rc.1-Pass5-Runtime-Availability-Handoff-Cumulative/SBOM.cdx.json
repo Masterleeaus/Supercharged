@@ -1,0 +1,15 @@
+{
+  "bomFormat": "CycloneDX",
+  "specVersion": "1.5",
+  "serialNumber": "urn:uuid:f427b85a1e72463ea9be3ca3b2c21236",
+  "version": 1,
+  "metadata": {
+    "timestamp": "2026-08-18T15:05:41.368048+00:00",
+    "component": {
+      "type": "application",
+      "name": "Titan Model Council",
+      "version": "1.0.0-rc.1"
+    }
+  },
+  "components": []
+}

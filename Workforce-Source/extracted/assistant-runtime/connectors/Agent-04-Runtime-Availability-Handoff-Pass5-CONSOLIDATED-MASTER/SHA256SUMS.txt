@@ -1,0 +1,5 @@
+1ba599369349b0ea084246f17d9f458b0f63162f2d320f7c54a7fd6a0eac5d2a  active-extensions/Titan-AI-Core-v0.5.0-Pass5-Runtime-Availability-Handoff-Cumulative.zip
+38851fb84b19e73e05f0cbd2bad9730f6b24b0b7318866855d694f44e01afa91  active-extensions/Titan-AI-v1.5.3-Pass5-Runtime-Availability-Handoff-Cumulative.zip
+c87f76d3e7c358d31c3c9e8c852557c98aeb1de98b8e6a9d549e6168ecdd3c99  active-extensions/Titan-Model-Council-v1.0.0-rc.1-Pass5-Runtime-Availability-Handoff-Cumulative.zip
+1e53c751050e6b815d01366f60f1319e594f6eb9dcebace817d98a8e9273d7a2  active-extensions/Titan-Prime-v0.4.0-Pass5-Runtime-Availability-Handoff-Cumulative.zip
+30e399d15377a3a141cda36bca5101ba07f06c2849c34fc25986252b57243a54  legacy-superseded/LEGACY-SUPERSEDED-Titan-AI-v1.5.2.zip

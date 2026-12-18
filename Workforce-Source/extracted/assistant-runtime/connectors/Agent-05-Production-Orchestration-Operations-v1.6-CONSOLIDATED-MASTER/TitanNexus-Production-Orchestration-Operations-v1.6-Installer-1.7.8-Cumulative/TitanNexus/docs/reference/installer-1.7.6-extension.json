@@ -1,0 +1,7 @@
+{
+  "name": "Titan Nexus",
+  "type": "extension",
+  "version": "1.0.0-rc.2",
+  "description": "Deterministic Titan business configuration compiler, versioned configuration history authority, and governed provisioning orchestrator.",
+  "support_telegram": ""
+}

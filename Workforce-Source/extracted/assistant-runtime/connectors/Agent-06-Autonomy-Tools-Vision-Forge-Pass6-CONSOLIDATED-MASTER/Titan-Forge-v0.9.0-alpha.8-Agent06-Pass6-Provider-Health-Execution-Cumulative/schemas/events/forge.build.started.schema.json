@@ -1,0 +1,55 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "forge.build.started",
+  "type": "object",
+  "additionalProperties": true,
+  "required": [
+    "event_type",
+    "tenant_company_id",
+    "trace_id",
+    "correlation_id",
+    "causation_id",
+    "root_causation_id",
+    "source",
+    "schema_version",
+    "payload"
+  ],
+  "properties": {
+    "event_type": {
+      "const": "forge.build.started"
+    },
+    "tenant_company_id": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "trace_id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "correlation_id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "causation_id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "root_causation_id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "source": {
+      "const": "titan-forge"
+    },
+    "schema_version": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "payload": {
+      "type": "object"
+    },
+    "metadata": {
+      "type": "object"
+    }
+  }
+}

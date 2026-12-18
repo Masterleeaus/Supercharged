@@ -1,0 +1,87 @@
+{
+  "format": "titan-build-provenance/v1",
+  "built_at": "2026-08-18T15:05:42.062342+00:00",
+  "extension": {
+    "key": "titan-model-council",
+    "version": "1.0.0-rc.1",
+    "schema_version": "2.2",
+    "runtime_profile": null
+  },
+  "blueprint_version": "4.2.0",
+  "release_stage": "development",
+  "source_tree_sha256": "65c49d44ecba154406af74f054a06ce7a69c05c4e4364e3a2bdbe3e70db74baa",
+  "git_commit": null,
+  "builder": {
+    "python": "3.13.5",
+    "platform": "Linux-6.18.35-x86_64-with-glibc2.41"
+  },
+  "host_version": null,
+  "packaging_hotfix": {
+    "id": "installer-1.7.4-archive-shape-hotfix1",
+    "applied_at": "2026-08-19T12:45:01Z",
+    "runtime_code_changed": false,
+    "payload_tree_sha256": "3b268c5390f9dd6dde23b4801af75b29b482a985286dea8951df06c01e5b5a65",
+    "legacy_manifest_original_sha256": "f169bf3f1b6b7ea754c97006234f1bbefa6b990d2d14a97bec8dd01fb83718da"
+  },
+  "installer_manifest_hotfix": {
+    "id": "installer-1.7.5-required-name-hotfix2",
+    "applied_at": "2026-08-19T13:07:30Z",
+    "runtime_code_changed": false,
+    "root_cause": "Installer 1.7.5 requires non-empty schema, slug, name, version, folder and provider; root extension.json omitted name.",
+    "name": "Titan Model Council"
+  },
+  "mysql_identifier_hotfix": {
+    "id": "installer-1.7.5-mysql-identifier-hotfix3",
+    "applied_at": "2026-08-19T14:40:00Z",
+    "runtime_code_changed": false,
+    "migration_changed": "database/migrations/2026_08_11_000010_add_governed_validation_fields.php",
+    "root_cause": "Laravel inferred a 65-character index identifier for pre_arbiter_validation_status; MySQL allows at most 64 characters.",
+    "retry_hardening": "Column creation and index creation are independent; missing indexes are repaired with Schema::hasIndex guards after partial DDL.",
+    "replacement_indexes": [
+      "tmc_dec_prearbiter_status_idx",
+      "tmc_dec_final_validation_idx",
+      "tmc_dec_validation_source_idx"
+    ],
+    "regressions": [
+      "tests/pass6_mysql_identifier_runner.php",
+      "tests/pass6_mysql_migration_identifier_audit_runner.php",
+      "tests/pass6_mysql_partial_retry_runner.php"
+    ]
+  },
+  "host_navigation_hotfix": {
+    "id": "installer-1.7.5-host-navigation-hotfix4",
+    "applied_at": "2026-08-19T15:00:02Z",
+    "runtime_code_changed": true,
+    "root_cause": "Blueprint navigation metadata existed, but no runtime host navigation registration or MagicAI menus-table self-heal was wired.",
+    "surfaces": {
+      "user": {
+        "key": "titan_model_council",
+        "route": "dashboard.user.titan.model.council.index"
+      },
+      "admin": {
+        "key": "titan_model_council_admin",
+        "route": "dashboard.admin.titan.model.council.index"
+      }
+    },
+    "compatibility_pattern": "modern contribution registry plus idempotent Website1408/MagicAI menus-table self-heal and MenuService cache regeneration",
+    "hotfix_tree_sha256": "2bcbcc8454fdf9ffdbbc4b7185c1cf152ff69ee649d92a7608582b5eac1de397",
+    "regression": "tests/pass6_menu_navigation_runner.php"
+  },
+  "admin_control_plane_hotfix": {
+    "id": "installer-1.7.5-admin-control-plane-hotfix5",
+    "applied_at": "2026-08-20T01:07:00+10:00",
+    "runtime_code_changed": true,
+    "root_cause": "Only one Super Admin menu item and status page were wired; legacy settings were archived and no native persisted control plane existed.",
+    "settings_table": "titan_model_council_settings",
+    "admin_surfaces": [
+      "overview",
+      "settings",
+      "strategies",
+      "providers",
+      "integrations",
+      "billing",
+      "diagnostics"
+    ],
+    "regression": "tests/pass6_admin_control_plane_runner.php"
+  }
+}

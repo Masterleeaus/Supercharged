@@ -1,0 +1,7 @@
+{
+  "name": "Titan Knowledge Authority",
+  "type": "extension",
+  "version": "0.1.0",
+  "description": "Versioned, jurisdiction-aware operational knowledge authority with recurring source refresh and compliance drift detection.",
+  "support_telegram": ""
+}

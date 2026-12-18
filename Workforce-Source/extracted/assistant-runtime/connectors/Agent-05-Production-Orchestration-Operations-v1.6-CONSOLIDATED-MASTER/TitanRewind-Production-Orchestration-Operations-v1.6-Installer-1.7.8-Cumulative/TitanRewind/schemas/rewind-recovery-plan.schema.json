@@ -1,0 +1,142 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Titan Rewind Recovery Plan v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "plan_id",
+    "tenant_company_id",
+    "scope",
+    "basis",
+    "status",
+    "steps",
+    "governance_required",
+    "command_bus_execution_required",
+    "plan_hash",
+    "created_at"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0"
+    },
+    "plan_id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "tenant_company_id": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "scope": {
+      "type": "object",
+      "required": [
+        "type",
+        "id"
+      ],
+      "properties": {
+        "type": {
+          "enum": [
+            "trace",
+            "case"
+          ]
+        },
+        "id": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "additionalProperties": false
+    },
+    "basis": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "enum": [
+          "root-cause-event",
+          "snapshot-change",
+          "open-drift-finding",
+          "integrity-failure"
+        ]
+      }
+    },
+    "status": {
+      "enum": [
+        "PROPOSED",
+        "AWAITING_GOVERNANCE",
+        "AUTHORIZED",
+        "REJECTED",
+        "EXECUTION_OBSERVED",
+        "CLOSED"
+      ]
+    },
+    "steps": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": [
+          "order",
+          "action",
+          "owner",
+          "status"
+        ],
+        "properties": {
+          "order": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "action": {
+            "type": "string",
+            "minLength": 1
+          },
+          "owner": {
+            "enum": [
+              "rewind",
+              "governance",
+              "command-bus",
+              "domain",
+              "signal"
+            ]
+          },
+          "status": {
+            "enum": [
+              "PROPOSED",
+              "READY",
+              "AUTHORIZED",
+              "EXECUTED",
+              "VERIFIED",
+              "BLOCKED"
+            ]
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "governance_required": {
+      "const": true
+    },
+    "command_bus_execution_required": {
+      "const": true
+    },
+    "evidence_package_id": {
+      "anyOf": [
+        {
+          "type": "string",
+          "format": "uuid"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "plan_hash": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "created_at": {
+      "type": "string",
+      "format": "date-time"
+    }
+  }
+}

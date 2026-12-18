@@ -1,0 +1,7 @@
+{
+  "name": "Titan Knowledge Authority",
+  "type": "extension",
+  "version": "0.5.0-alpha.4",
+  "description": "Governed, versioned, jurisdiction-aware Titan knowledge authority with immutable source history.",
+  "support_telegram": ""
+}

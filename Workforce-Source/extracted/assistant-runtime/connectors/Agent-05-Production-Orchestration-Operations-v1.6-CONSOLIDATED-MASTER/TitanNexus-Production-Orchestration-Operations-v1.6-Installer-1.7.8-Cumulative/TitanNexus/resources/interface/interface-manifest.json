@@ -1,0 +1,417 @@
+{
+  "$schema": "schemas/interface-contribution.schema.json",
+  "schema_version": "1.1",
+  "extension_key": "titan-nexus",
+  "context": {
+    "required": [
+      "tenant_company_id",
+      "user_id",
+      "product_surface",
+      "domain"
+    ],
+    "optional": [
+      "workspace_id",
+      "object_ref",
+      "conversation_id"
+    ]
+  },
+  "domains": [
+    {
+      "key": "titan-nexus",
+      "label": "Titan Nexus",
+      "layer": "platform",
+      "product_surfaces": [
+        "command"
+      ],
+      "intent_surfaces": [
+        "home",
+        "work",
+        "decide",
+        "insights",
+        "data"
+      ],
+      "object_refs": [
+        "titan-nexus.compilation"
+      ],
+      "default_view_refs": [
+        "titan-nexus.overview"
+      ],
+      "priority": 60
+    }
+  ],
+  "objects": [
+    {
+      "key": "titan-nexus.compilation",
+      "label": "Nexus Compilation",
+      "data_authority": "titan-nexus",
+      "scope": {
+        "type": "tenant",
+        "tenant_key": "tenant_company_id"
+      },
+      "product_surfaces": [
+        "command"
+      ],
+      "customer_safe": false,
+      "permissions": [
+        "titan-nexus.view"
+      ],
+      "lifecycle_ref": null,
+      "facet_refs": [
+        "titan-nexus.summary",
+        "titan-nexus.profile",
+        "titan-nexus.validation",
+        "titan-nexus.configuration",
+        "titan-nexus.diff",
+        "titan-nexus.provisioning",
+        "titan-nexus.receipts"
+      ],
+      "view_refs": [
+        "titan-nexus.overview",
+        "titan-nexus.profile-view",
+        "titan-nexus.compilations",
+        "titan-nexus.validation-view",
+        "titan-nexus.preview",
+        "titan-nexus.history",
+        "titan-nexus.diff-view",
+        "titan-nexus.provisioning-view",
+        "titan-nexus.receipts-view"
+      ],
+      "action_refs": [],
+      "relationship_refs": [],
+      "offline_mode": "read-only"
+    }
+  ],
+  "facets": [
+    {
+      "key": "titan-nexus.summary",
+      "label": "Summary",
+      "kind": "summary",
+      "applies_to": [
+        "titan-nexus.compilation"
+      ],
+      "container": "panel",
+      "product_surfaces": [
+        "command"
+      ],
+      "customer_safe": false,
+      "permissions": [
+        "titan-nexus.view"
+      ],
+      "renderer_hint": "entity-summary"
+    },
+    {
+      "key": "titan-nexus.profile",
+      "label": "Business Profile",
+      "kind": "data",
+      "applies_to": [
+        "titan-nexus.compilation"
+      ],
+      "container": "panel",
+      "product_surfaces": [
+        "command"
+      ],
+      "customer_safe": false,
+      "permissions": [
+        "titan-nexus.view"
+      ],
+      "renderer_hint": "legacy-data"
+    },
+    {
+      "key": "titan-nexus.validation",
+      "label": "Validation",
+      "kind": "evidence",
+      "applies_to": [
+        "titan-nexus.compilation"
+      ],
+      "container": "report",
+      "product_surfaces": [
+        "command"
+      ],
+      "customer_safe": false,
+      "permissions": [
+        "titan-nexus.view"
+      ],
+      "renderer_hint": "evidence-summary"
+    },
+    {
+      "key": "titan-nexus.configuration",
+      "label": "Compiled Configuration",
+      "kind": "data",
+      "applies_to": [
+        "titan-nexus.compilation"
+      ],
+      "container": "panel",
+      "product_surfaces": [
+        "command"
+      ],
+      "customer_safe": false,
+      "permissions": [
+        "titan-nexus.view"
+      ],
+      "renderer_hint": "legacy-data"
+    },
+    {
+      "key": "titan-nexus.diff",
+      "label": "Semantic Diff",
+      "kind": "evidence",
+      "applies_to": [
+        "titan-nexus.compilation"
+      ],
+      "container": "report",
+      "product_surfaces": [
+        "command"
+      ],
+      "customer_safe": false,
+      "permissions": [
+        "titan-nexus.view"
+      ],
+      "renderer_hint": "evidence-summary"
+    },
+    {
+      "key": "titan-nexus.provisioning",
+      "label": "Provisioning Plan",
+      "kind": "data",
+      "applies_to": [
+        "titan-nexus.compilation"
+      ],
+      "container": "table",
+      "product_surfaces": [
+        "command"
+      ],
+      "customer_safe": false,
+      "permissions": [
+        "titan-nexus.view"
+      ],
+      "renderer_hint": "legacy-data"
+    },
+    {
+      "key": "titan-nexus.receipts",
+      "label": "Provisioning Receipts",
+      "kind": "evidence",
+      "applies_to": [
+        "titan-nexus.compilation"
+      ],
+      "container": "report",
+      "product_surfaces": [
+        "command"
+      ],
+      "customer_safe": false,
+      "permissions": [
+        "titan-nexus.view"
+      ],
+      "renderer_hint": "evidence-summary"
+    }
+  ],
+  "views": [
+    {
+      "key": "titan-nexus.overview",
+      "label": "Overview",
+      "kind": "cards",
+      "applies_to": [
+        "titan-nexus.compilation"
+      ],
+      "product_surfaces": [
+        "command"
+      ],
+      "customer_safe": false,
+      "permissions": [
+        "titan-nexus.view"
+      ],
+      "data_source": {
+        "authority": "titan-nexus",
+        "mode": "read-model",
+        "reference": "titan-nexus.control-centre.overview"
+      },
+      "component_hint": "entity-summary"
+    },
+    {
+      "key": "titan-nexus.profile-view",
+      "label": "Business Profile",
+      "kind": "report",
+      "applies_to": [
+        "titan-nexus.compilation"
+      ],
+      "product_surfaces": [
+        "command"
+      ],
+      "customer_safe": false,
+      "permissions": [
+        "titan-nexus.view"
+      ],
+      "data_source": {
+        "authority": "titan-nexus",
+        "mode": "read-model",
+        "reference": "titan-nexus.control-centre.profile"
+      },
+      "component_hint": "legacy-data"
+    },
+    {
+      "key": "titan-nexus.compilations",
+      "label": "Compilations",
+      "kind": "table",
+      "applies_to": [
+        "titan-nexus.compilation"
+      ],
+      "product_surfaces": [
+        "command"
+      ],
+      "customer_safe": false,
+      "permissions": [
+        "titan-nexus.view"
+      ],
+      "data_source": {
+        "authority": "titan-nexus",
+        "mode": "read-model",
+        "reference": "titan-nexus.control-centre.compilations"
+      },
+      "component_hint": "entity-table"
+    },
+    {
+      "key": "titan-nexus.validation-view",
+      "label": "Validation",
+      "kind": "report",
+      "applies_to": [
+        "titan-nexus.compilation"
+      ],
+      "product_surfaces": [
+        "command"
+      ],
+      "customer_safe": false,
+      "permissions": [
+        "titan-nexus.view"
+      ],
+      "data_source": {
+        "authority": "titan-nexus",
+        "mode": "read-model",
+        "reference": "titan-nexus.control-centre.validation"
+      },
+      "component_hint": "evidence-summary"
+    },
+    {
+      "key": "titan-nexus.preview",
+      "label": "Configuration Preview",
+      "kind": "report",
+      "applies_to": [
+        "titan-nexus.compilation"
+      ],
+      "product_surfaces": [
+        "command"
+      ],
+      "customer_safe": false,
+      "permissions": [
+        "titan-nexus.view"
+      ],
+      "data_source": {
+        "authority": "titan-nexus",
+        "mode": "read-model",
+        "reference": "titan-nexus.control-centre.preview"
+      },
+      "component_hint": "legacy-data"
+    },
+    {
+      "key": "titan-nexus.history",
+      "label": "History",
+      "kind": "timeline",
+      "applies_to": [
+        "titan-nexus.compilation"
+      ],
+      "product_surfaces": [
+        "command"
+      ],
+      "customer_safe": false,
+      "permissions": [
+        "titan-nexus.view"
+      ],
+      "data_source": {
+        "authority": "titan-nexus",
+        "mode": "read-model",
+        "reference": "titan-nexus.control-centre.history"
+      },
+      "component_hint": "entity-timeline"
+    },
+    {
+      "key": "titan-nexus.diff-view",
+      "label": "Recompile / Diff",
+      "kind": "report",
+      "applies_to": [
+        "titan-nexus.compilation"
+      ],
+      "product_surfaces": [
+        "command"
+      ],
+      "customer_safe": false,
+      "permissions": [
+        "titan-nexus.view"
+      ],
+      "data_source": {
+        "authority": "titan-nexus",
+        "mode": "read-model",
+        "reference": "titan-nexus.control-centre.diff"
+      },
+      "component_hint": "evidence-summary"
+    },
+    {
+      "key": "titan-nexus.provisioning-view",
+      "label": "Provisioning Plans",
+      "kind": "table",
+      "applies_to": [
+        "titan-nexus.compilation"
+      ],
+      "product_surfaces": [
+        "command"
+      ],
+      "customer_safe": false,
+      "permissions": [
+        "titan-nexus.view"
+      ],
+      "data_source": {
+        "authority": "titan-nexus",
+        "mode": "read-model",
+        "reference": "titan-nexus.control-centre.provisioning"
+      },
+      "component_hint": "entity-table"
+    },
+    {
+      "key": "titan-nexus.receipts-view",
+      "label": "Provisioning Receipts",
+      "kind": "report",
+      "applies_to": [
+        "titan-nexus.compilation"
+      ],
+      "product_surfaces": [
+        "command"
+      ],
+      "customer_safe": false,
+      "permissions": [
+        "titan-nexus.view"
+      ],
+      "data_source": {
+        "authority": "titan-nexus",
+        "mode": "read-model",
+        "reference": "titan-nexus.control-centre.receipts"
+      },
+      "component_hint": "evidence-summary"
+    }
+  ],
+  "actions": [],
+  "relationships": [],
+  "lifecycles": [],
+  "global_work": [],
+  "providers": {
+    "attention": [],
+    "decisions": [],
+    "insights": []
+  },
+  "legacy_data_surfaces": [
+    {
+      "key": "titan-nexus.control-centre",
+      "route_name": "dashboard.user.titan.nexus.overview",
+      "object_refs": [
+        "titan-nexus.compilation"
+      ],
+      "permissions": [
+        "titan-nexus.view"
+      ]
+    }
+  ]
+}

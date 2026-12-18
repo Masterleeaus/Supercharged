@@ -1,0 +1,25 @@
+{
+  "schema_version": 1,
+  "extension": "titan-rewind",
+  "version": "1.0.6",
+  "package_profile": {
+    "schema": "2.0",
+    "runtime_profile": "titan-rewind",
+    "status": "PASS",
+    "package_level_verification": "PASS",
+    "architecture_findings": {"critical": 0, "warnings": 0}
+  },
+  "exact_host_runtime": {
+    "status": "NOT_EXECUTED",
+    "reason": "The full titan-rewind:certify host suite has not been executed with all live Signal/Governance/source adapters, queue backend, scheduler and theme checks in this build environment.",
+    "command": "php artisan titan-rewind:certify --json"
+  },
+  "upgrade_verification": "PACKAGE_CONTRACT_PASS__TARGET_HOST_V1_0_6_PENDING",
+  "uninstall_verification": "PACKAGE_CONTRACT_PASS__EXACT_HOST_NOT_EXECUTED",
+  "live_install_evidence": {
+    "v1.0.3": "Installer 1.7.8 clean installation and scoped migrations completed successfully; no Rewind menu was visible.",
+    "v1.0.4": "Installed successfully; Titan Rewind menu became visible; opening it returned 403 rewind.trace.view.",
+    "v1.0.5": "Host authorization bridge cleared the prior permission boundary; request reached Blade compilation and failed because x-layouts.app is unavailable on the target MagicAI host.",
+    "v1.0.6_target": "Host Blade layout and seven-child navigation hotfix pending target-host upgrade verification."
+  }
+}

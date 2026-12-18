@@ -1,0 +1,61 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://titan.local/schemas/nexus/compiled-config.v1.schema.json",
+  "title": "Titan Compiled Configuration v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "tenant_company_id",
+    "configuration_version",
+    "compiler_version",
+    "vertical_id",
+    "vertical_version",
+    "source_profile_hash",
+    "vertical_definition_hash",
+    "sections",
+    "output_hash"
+  ],
+  "properties": {
+    "tenant_company_id": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "configuration_version": {
+      "type": "string",
+      "minLength": 1
+    },
+    "compiler_version": {
+      "type": "string",
+      "minLength": 1
+    },
+    "vertical_id": {
+      "type": "string",
+      "pattern": "^[a-z0-9]+(?:[._-][a-z0-9]+)*$"
+    },
+    "vertical_version": {
+      "type": "string",
+      "minLength": 1
+    },
+    "knowledge_snapshot_version": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "source_profile_hash": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "vertical_definition_hash": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "sections": {
+      "type": "object"
+    },
+    "output_hash": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    }
+  }
+}

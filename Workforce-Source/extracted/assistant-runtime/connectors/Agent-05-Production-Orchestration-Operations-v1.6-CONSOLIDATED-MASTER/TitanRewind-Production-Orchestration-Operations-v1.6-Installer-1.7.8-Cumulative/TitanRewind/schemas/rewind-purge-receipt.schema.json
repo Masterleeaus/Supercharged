@@ -1,0 +1,22 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Titan Rewind Purge Receipt v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version","receipt_uuid","run_uuid","tenant_company_id","table_name","retention_class","from_id","to_id","rows_deleted","rows_held","batch_hash","purged_at"],
+  "properties": {
+    "schema_version": {"const":"1.0"},
+    "receipt_uuid": {"type":"string","format":"uuid"},
+    "run_uuid": {"type":"string","format":"uuid"},
+    "tenant_company_id": {"type":"integer","minimum":1},
+    "table_name": {"type":"string","pattern":"^titan_rewind_"},
+    "retention_class": {"enum":["ephemeral","operational","forensic","evidence"]},
+    "from_id": {"type":"integer","minimum":0},
+    "to_id": {"type":"integer","minimum":0},
+    "rows_deleted": {"type":"integer","minimum":0},
+    "rows_held": {"type":"integer","minimum":0},
+    "batch_hash": {"type":"string","pattern":"^[a-f0-9]{64}$"},
+    "metadata": {"type":["object","null"]},
+    "purged_at": {"type":"string","format":"date-time"}
+  }
+}

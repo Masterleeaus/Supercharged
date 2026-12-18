@@ -1,0 +1,38 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Rewind compare input",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "tenant_company_id",
+    "trace_id",
+    "operation_id",
+    "dimension"
+  ],
+  "properties": {
+    "tenant_company_id": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "trace_id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "operation_id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "dimension": {
+      "enum": [
+        "current-state",
+        "model",
+        "policy",
+        "knowledge",
+        "council"
+      ]
+    },
+    "candidate": {
+      "type": "object"
+    }
+  }
+}

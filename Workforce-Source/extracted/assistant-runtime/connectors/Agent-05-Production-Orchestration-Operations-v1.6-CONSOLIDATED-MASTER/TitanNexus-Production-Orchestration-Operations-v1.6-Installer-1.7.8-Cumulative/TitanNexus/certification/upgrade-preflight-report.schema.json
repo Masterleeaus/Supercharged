@@ -1,0 +1,21 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "titan.nexus.upgrade-preflight-report.v1",
+  "type": "object",
+  "required": ["schema_version", "package_preflight", "installed_state", "live_upgrade_certified", "status"],
+  "properties": {
+    "schema_version": {"const": "1.0"},
+    "status": {"enum": ["PASS", "FAIL"]},
+    "live_upgrade_certified": {"const": false},
+    "package_preflight": {
+      "type": "object",
+      "required": ["status", "errors", "checks", "target_version", "migrations"]
+    },
+    "installed_state": {
+      "type": "object",
+      "required": ["compatible", "reasons"],
+      "properties": {"compatible": {"type": ["boolean", "null"]}, "reasons": {"type": "array", "items": {"type": "string"}}}
+    }
+  },
+  "additionalProperties": false
+}

@@ -1,0 +1,18 @@
+{
+  "schema": "titan-build-provenance-v1",
+  "artifact_id": "66fff804-c7c9-4802-a2b1-aa762e89c3cb",
+  "package": "titan-ai",
+  "name": "Titan AI Runtime",
+  "version": "1.5.3",
+  "source_version": "1.5.2",
+  "release_kind": "workforce-runtime-compatibility",
+  "created_at": "2026-08-22T04:06:45.680520+10:00",
+  "plan_id": "d11af135-ee2a-44dd-8eae-bb2234b64a55",
+  "run_id": "run-387ec8b7-2dc9-4f28-842e-923f632ec994",
+  "step_id": "step-01",
+  "step_token": "token-e4cc6c51-0f90-4089-8151-c3a57ef0fb16",
+  "runtime_php_files_preserved": 330,
+  "runtime_php_changed": 0,
+  "dependency_floor_lowered": false,
+  "workforce_minimum": "1.5.3"
+}

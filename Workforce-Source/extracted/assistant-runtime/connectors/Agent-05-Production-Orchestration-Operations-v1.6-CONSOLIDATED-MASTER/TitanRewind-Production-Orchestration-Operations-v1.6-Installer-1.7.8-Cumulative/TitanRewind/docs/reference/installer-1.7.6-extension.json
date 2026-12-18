@@ -1,0 +1,7 @@
+{
+  "name": "Titan Rewind",
+  "type": "extension",
+  "version": "1.0.6",
+  "description": "Tenant-scoped forensic reconstruction, replay, evidence, audit and governed recovery runtime for Titan Zero.",
+  "support_telegram": ""
+}

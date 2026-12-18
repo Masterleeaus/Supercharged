@@ -1,0 +1,5 @@
+4e608b59f7c5dbbd93cee8024f4015cbe293d7561986de7aed265dca038acd83  TitanKnowledgeAuthority-Production-Orchestration-Operations-v1.6-Installer-1.7.8-Cumulative.zip
+7574aa03b7a999f95abec40969ff53d8ee1d51d6d5337dbe06858e74f2ef3af9  TitanNexus-Production-Orchestration-Operations-v1.6-Installer-1.7.8-Cumulative.zip
+397ed56b528da3e1df737fa8bf132c3512774bf00c96562de559bee374b9cbe6  TitanRewind-Production-Orchestration-Operations-v1.6-Installer-1.7.8-Cumulative.zip
+7d1229331988307713555b179ee2d7fd628dd8d2b3f0159c3face5081e782c4f  TitanSignalEngine-Production-Orchestration-Operations-v1.6-Installer-1.7.8-Cumulative.zip
+be51bea6ba141655b5c1000bb5de1fdd848548822058de6108b254d4891ad906  TitanWisdomEngine-Production-Orchestration-Operations-v1.6-Installer-1.7.8-Cumulative.zip

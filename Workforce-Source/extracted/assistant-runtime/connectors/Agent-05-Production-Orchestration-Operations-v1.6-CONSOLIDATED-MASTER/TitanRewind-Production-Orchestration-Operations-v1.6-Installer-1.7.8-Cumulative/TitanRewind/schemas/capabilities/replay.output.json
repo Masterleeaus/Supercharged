@@ -1,0 +1,35 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Rewind replay output",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "status",
+    "mutation_allowed",
+    "reproducibility"
+  ],
+  "properties": {
+    "status": {
+      "enum": [
+        "QUEUED",
+        "COMPLETED",
+        "PARTIAL",
+        "FAILED",
+        "BOUNDARY_VIOLATION"
+      ]
+    },
+    "mutation_allowed": {
+      "const": false
+    },
+    "reproducibility": {
+      "enum": [
+        "FULLY_REPRODUCIBLE",
+        "PARTIALLY_REPRODUCIBLE",
+        "ARTIFACT_UNAVAILABLE"
+      ]
+    },
+    "result": {
+      "type": "object"
+    }
+  }
+}

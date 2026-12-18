@@ -1,0 +1,1160 @@
+{
+  "schema_version": "2.2",
+  "key": "titan-signal-engine",
+  "name": "Titan Signal Engine",
+  "version": "0.20.0-rc.8.4",
+  "folder": "TitanSignalEngine",
+  "namespace": "App\\Extensions\\TitanSignalEngine",
+  "provider": "App\\Extensions\\TitanSignalEngine\\System\\TitanSignalEngineServiceProvider",
+  "family": "native",
+  "compatibility": {
+    "magicai": ">=10.0",
+    "php": "^8.2",
+    "laravel": "^10.0"
+  },
+  "dependencies": {
+    "parent": null,
+    "required": [],
+    "optional": [],
+    "peers": [],
+    "conflicts": []
+  },
+  "capabilities": [
+    "titan-signal-engine",
+    "signal.emit",
+    "signal.query",
+    "signal.history.query",
+    "signal.correlate",
+    "signal.health",
+    "signal.subscribe",
+    "signal.deliver",
+    "signal.delivery.redrive",
+    "signal.pulse",
+    "signal.anomaly.detect",
+    "signal.anomaly.manage",
+    "signal.lifecycle",
+    "signal.archive",
+    "signal.redact",
+    "signal.console"
+  ],
+  "contributions": [],
+  "permissions": [
+    "signal.retention.manage",
+    "signal.redact",
+    "signal.console.read",
+    "signal.console.manage",
+    "signal.anomaly.manage",
+    "signal.health.read",
+    "signal.system.read",
+    "signal.tenant.read",
+    "signal.tenant.emit",
+    "signal.registry.event.manage",
+    "signal.registry.subscription.manage",
+    "signal.registry.override",
+    "signal.delivery.redrive"
+  ],
+  "external_hosts": [],
+  "routes": [
+    {
+      "profile": "authenticated-user",
+      "prefix": "dashboard/user/titan-signal-engine",
+      "name_prefix": "dashboard.user.titan.signal.engine."
+    },
+    {
+      "profile": "admin",
+      "prefix": "dashboard/admin/titan-signal-engine",
+      "name_prefix": "dashboard.admin.titan.signal.engine."
+    }
+  ],
+  "database": {
+    "migrations": true,
+    "owned_tables": [
+      "titan_signal_events",
+      "titan_signal_types",
+      "titan_signal_idempotency_keys",
+      "titan_signal_causal_edges",
+      "titan_signal_trace_profiles",
+      "titan_signal_subscriptions",
+      "titan_signal_deliveries",
+      "titan_signal_pulse_rollups",
+      "titan_signal_pulse_projected_events",
+      "titan_signal_pulse_trace_metrics",
+      "titan_signal_pulse_trace_event_counts",
+      "titan_signal_pulse_causation_refs",
+      "titan_signal_trace_evaluations",
+      "titan_signal_trace_assignments",
+      "titan_signal_anomalies",
+      "titan_signal_anomaly_scan_state",
+      "titan_signal_event_lifecycle",
+      "titan_signal_event_overlays",
+      "titan_signal_archive_batches",
+      "titan_signal_lifecycle_audit",
+      "titan_signal_type_versions",
+      "titan_signal_subscription_versions",
+      "titan_signal_subscription_runtime",
+      "titan_signal_delivery_redrives",
+      "titan_signal_subscription_registry_state",
+      "titan_signal_archive_catalog",
+      "titan_signal_prune_previews",
+      "titan_signal_pulse_projection_freshness",
+      "titan_signal_pulse_command_receipts",
+      "titan_signal_operational_health_snapshots"
+    ],
+    "shared_tables": [
+      "menus"
+    ],
+    "migration_strategy": "expand-migrate-contract",
+    "migration_lock": true,
+    "chunked_backfills": true,
+    "old_new_worker_compatibility": true,
+    "interrupted_migration_recovery": true
+  },
+  "queues": {
+    "used": true,
+    "queue_names": [
+      "titan-signal-engine"
+    ],
+    "tenant_context_required": true,
+    "delivery_contracts": []
+  },
+  "schedules": [
+    {
+      "key": "signal-delivery-recovery",
+      "frequency": "everyMinute",
+      "on_one_server": true,
+      "without_overlapping": true
+    },
+    {
+      "key": "signal-pulse-projection",
+      "frequency": "everyMinute",
+      "on_one_server": true,
+      "without_overlapping": true
+    },
+    {
+      "key": "signal-health-refresh",
+      "frequency": "everyMinute",
+      "on_one_server": true,
+      "without_overlapping": true
+    },
+    {
+      "key": "signal-trace-evaluation",
+      "frequency": "everyMinute",
+      "on_one_server": true,
+      "without_overlapping": true
+    },
+    {
+      "key": "signal-anomaly-scan",
+      "frequency": "everyMinute",
+      "on_one_server": true,
+      "without_overlapping": true
+    },
+    {
+      "key": "signal-housekeeping",
+      "frequency": "daily 02:30",
+      "on_one_server": true,
+      "without_overlapping": true
+    }
+  ],
+  "webhooks": [],
+  "billing": {
+    "mode": "none",
+    "reservation_required": false,
+    "ledger": ""
+  },
+  "data": {
+    "tenant_key": "company_id",
+    "default_uninstall_policy": "retain",
+    "owned_paths": [
+      "uploads/titan-signal-engine",
+      "storage/app/titan-signal-engine/archive"
+    ],
+    "credential_storage": "none",
+    "classifications": [
+      "INTERNAL",
+      "CONFIDENTIAL"
+    ],
+    "export_supported": true,
+    "retention_policy": "documented per owned entity",
+    "encryption_at_rest": true,
+    "deletion_policy": "follows uninstall policy and tenant retention controls"
+  },
+  "lifecycle": {
+    "register_key": true,
+    "uninstall": true,
+    "idempotent": true,
+    "supports_disable": true,
+    "upgrade_strategy": "forward-only migrations"
+  },
+  "tests": [
+    "unit",
+    "feature",
+    "architecture",
+    "security"
+  ],
+  "support": {
+    "telegram": "",
+    "documentation": "README.md"
+  },
+  "runtime_profile": "titan-governed-engine",
+  "capability_contracts": [
+    {
+      "id": "signal.health",
+      "version": "2.0",
+      "owner": "titan-signal-engine",
+      "input_schema": "schemas/capabilities/health.input.json",
+      "output_schema": "schemas/capabilities/health.output.json",
+      "risk_class": "MINIMAL",
+      "required_assurance": "NONE",
+      "offline_policy": "ONLINE_ONLY",
+      "reversible": true,
+      "compensation_capability": null,
+      "idempotency_scope": "read-only",
+      "timeout_ms": 500,
+      "retry_policy": "bounded retry for transient infrastructure failure; validation/authorization failures are permanent",
+      "required_permissions": [
+        "signal.health.read"
+      ],
+      "required_evidence": [],
+      "emitted_events": [],
+      "schema_version": "2.0",
+      "capability_variant": "standard",
+      "minimum_autonomy_score": 0,
+      "minimum_autonomy_band": "Suggest",
+      "mutation_mode": "read_only",
+      "command_bus_required": false,
+      "fresh_governance_required": false,
+      "tenant_context_key": "company_id",
+      "execution_receipt_schema": null,
+      "idempotency": {
+        "required": true,
+        "scope": "read-only",
+        "ttl_seconds": 86400,
+        "no_expiry_permitted": false,
+        "key_owner": "capability",
+        "duplicate_semantics": "return-original-receipt",
+        "collision_behavior": "reject-conflicting-payload"
+      }
+    },
+    {
+      "id": "signal.query",
+      "version": "1.0",
+      "owner": "titan-signal-engine",
+      "input_schema": "schemas/capabilities/query.input.json",
+      "output_schema": "schemas/capabilities/query.output.json",
+      "risk_class": "LOW",
+      "required_assurance": "NONE",
+      "offline_policy": "ONLINE_ONLY",
+      "reversible": true,
+      "compensation_capability": null,
+      "idempotency_scope": "read-only",
+      "timeout_ms": 1000,
+      "retry_policy": "bounded retry for transient infrastructure failure; validation/authorization failures are permanent",
+      "required_permissions": [
+        "signal.tenant.read"
+      ],
+      "required_evidence": [],
+      "emitted_events": [],
+      "schema_version": "2.0",
+      "capability_variant": "standard",
+      "minimum_autonomy_score": 0,
+      "minimum_autonomy_band": "Suggest",
+      "mutation_mode": "read_only",
+      "command_bus_required": false,
+      "fresh_governance_required": false,
+      "tenant_context_key": "company_id",
+      "execution_receipt_schema": null,
+      "idempotency": {
+        "required": true,
+        "scope": "read-only",
+        "ttl_seconds": 86400,
+        "no_expiry_permitted": false,
+        "key_owner": "capability",
+        "duplicate_semantics": "return-original-receipt",
+        "collision_behavior": "reject-conflicting-payload"
+      }
+    },
+    {
+      "id": "signal.history.query",
+      "version": "1.0",
+      "owner": "titan-signal-engine",
+      "input_schema": "schemas/capabilities/history-query.input.json",
+      "output_schema": "schemas/capabilities/history-query.output.json",
+      "risk_class": "LOW",
+      "required_assurance": "NONE",
+      "offline_policy": "ONLINE_ONLY",
+      "reversible": true,
+      "compensation_capability": null,
+      "idempotency_scope": "read-only",
+      "timeout_ms": 3000,
+      "retry_policy": "bounded retry for transient archive/storage failure; authorization and integrity failures are permanent",
+      "required_permissions": [
+        "signal.tenant.read"
+      ],
+      "required_evidence": [
+        "archive_checksum_verification_for_cold_records"
+      ],
+      "emitted_events": [],
+      "schema_version": "2.0",
+      "capability_variant": "standard",
+      "minimum_autonomy_score": 0,
+      "minimum_autonomy_band": "Suggest",
+      "mutation_mode": "read_only",
+      "command_bus_required": false,
+      "fresh_governance_required": false,
+      "tenant_context_key": "company_id",
+      "execution_receipt_schema": null,
+      "idempotency": {
+        "required": true,
+        "scope": "read-only",
+        "ttl_seconds": 86400,
+        "no_expiry_permitted": false,
+        "key_owner": "capability",
+        "duplicate_semantics": "return-original-receipt",
+        "collision_behavior": "reject-conflicting-payload"
+      }
+    },
+    {
+      "id": "signal.correlate",
+      "version": "2.0",
+      "owner": "titan-signal-engine",
+      "input_schema": "schemas/capabilities/correlate.input.json",
+      "output_schema": "schemas/capabilities/correlate.output.json",
+      "risk_class": "LOW",
+      "required_assurance": "NONE",
+      "offline_policy": "ONLINE_ONLY",
+      "reversible": true,
+      "compensation_capability": null,
+      "idempotency_scope": "read-only",
+      "timeout_ms": 5000,
+      "retry_policy": "bounded retry for transient hot/cold storage failure; authorization and archive-integrity failures are permanent",
+      "required_permissions": [
+        "signal.tenant.read"
+      ],
+      "required_evidence": [
+        "archive_checksum_verification_for_cold_records",
+        "storage_tier_projection"
+      ],
+      "emitted_events": [],
+      "schema_version": "2.0",
+      "capability_variant": "standard",
+      "minimum_autonomy_score": 0,
+      "minimum_autonomy_band": "Suggest",
+      "mutation_mode": "read_only",
+      "command_bus_required": false,
+      "fresh_governance_required": false,
+      "tenant_context_key": "company_id",
+      "execution_receipt_schema": null,
+      "idempotency": {
+        "required": true,
+        "scope": "read-only",
+        "ttl_seconds": 86400,
+        "no_expiry_permitted": false,
+        "key_owner": "capability",
+        "duplicate_semantics": "return-original-receipt",
+        "collision_behavior": "reject-conflicting-payload"
+      }
+    },
+    {
+      "id": "signal.pulse",
+      "version": "1.1",
+      "owner": "titan-signal-engine",
+      "input_schema": "schemas/capabilities/pulse.input.json",
+      "output_schema": "schemas/capabilities/pulse.output.json",
+      "risk_class": "LOW",
+      "required_assurance": "NONE",
+      "offline_policy": "ONLINE_ONLY",
+      "reversible": true,
+      "compensation_capability": null,
+      "idempotency_scope": "read-only",
+      "timeout_ms": 1000,
+      "retry_policy": "bounded retry for transient infrastructure failure; validation/authorization failures are permanent",
+      "required_permissions": [
+        "signal.tenant.read"
+      ],
+      "required_evidence": [],
+      "emitted_events": [],
+      "schema_version": "2.0",
+      "capability_variant": "standard",
+      "minimum_autonomy_score": 0,
+      "minimum_autonomy_band": "Suggest",
+      "mutation_mode": "read_only",
+      "command_bus_required": false,
+      "fresh_governance_required": false,
+      "tenant_context_key": "company_id",
+      "execution_receipt_schema": null,
+      "idempotency": {
+        "required": true,
+        "scope": "read-only",
+        "ttl_seconds": 86400,
+        "no_expiry_permitted": false,
+        "key_owner": "capability",
+        "duplicate_semantics": "return-original-receipt",
+        "collision_behavior": "reject-conflicting-payload"
+      }
+    },
+    {
+      "id": "signal.console",
+      "version": "1.0",
+      "owner": "titan-signal-engine",
+      "input_schema": "schemas/capabilities/console.input.json",
+      "output_schema": "schemas/capabilities/console.output.json",
+      "risk_class": "LOW",
+      "required_assurance": "NONE",
+      "offline_policy": "ONLINE_ONLY",
+      "reversible": true,
+      "compensation_capability": null,
+      "idempotency_scope": "read-only",
+      "timeout_ms": 1500,
+      "retry_policy": "bounded retry for transient infrastructure failure; validation/authorization failures are permanent",
+      "required_permissions": [
+        "signal.console.read"
+      ],
+      "required_evidence": [],
+      "emitted_events": [],
+      "schema_version": "2.0",
+      "capability_variant": "standard",
+      "minimum_autonomy_score": 0,
+      "minimum_autonomy_band": "Suggest",
+      "mutation_mode": "read_only",
+      "command_bus_required": false,
+      "fresh_governance_required": false,
+      "tenant_context_key": "company_id",
+      "execution_receipt_schema": null,
+      "idempotency": {
+        "required": true,
+        "scope": "read-only",
+        "ttl_seconds": 86400,
+        "no_expiry_permitted": false,
+        "key_owner": "capability",
+        "duplicate_semantics": "return-original-receipt",
+        "collision_behavior": "reject-conflicting-payload"
+      }
+    },
+    {
+      "id": "signal.emit",
+      "version": "1.0",
+      "owner": "titan-signal-engine",
+      "input_schema": "schemas/capabilities/emit.input.json",
+      "output_schema": "schemas/capabilities/emit.output.json",
+      "risk_class": "MEDIUM",
+      "required_assurance": "policy",
+      "offline_policy": "OFFLINE_PREPARE_ONLY",
+      "reversible": false,
+      "compensation_capability": null,
+      "idempotency_scope": "tenant+emitter+idempotency_key",
+      "timeout_ms": 1500,
+      "retry_policy": "bounded retry for transient infrastructure failure; validation/authorization failures are permanent",
+      "required_permissions": [
+        "signal.tenant.emit"
+      ],
+      "required_evidence": [
+        "trusted_emitter_identity"
+      ],
+      "emitted_events": [],
+      "schema_version": "2.0",
+      "capability_variant": "standard",
+      "minimum_autonomy_score": 0,
+      "minimum_autonomy_band": "Suggest",
+      "mutation_mode": "command_bus_only",
+      "command_bus_required": true,
+      "fresh_governance_required": true,
+      "tenant_context_key": "company_id",
+      "execution_receipt_schema": "schemas/provider-receipt.schema.json",
+      "idempotency": {
+        "required": true,
+        "scope": "tenant+emitter+idempotency_key",
+        "ttl_seconds": 86400,
+        "no_expiry_permitted": false,
+        "key_owner": "capability",
+        "duplicate_semantics": "return-original-receipt",
+        "collision_behavior": "reject-conflicting-payload"
+      }
+    },
+    {
+      "id": "signal.delivery.redrive",
+      "version": "1.0",
+      "owner": "titan-signal-engine",
+      "input_schema": "schemas/capabilities/redrive.input.json",
+      "output_schema": "schemas/capabilities/redrive.output.json",
+      "risk_class": "HIGH",
+      "required_assurance": "GREEN",
+      "offline_policy": "OFFLINE_BLOCKED",
+      "reversible": false,
+      "compensation_capability": null,
+      "idempotency_scope": "delivery_id+redrive_count",
+      "timeout_ms": 5000,
+      "retry_policy": "operator-governed redrive only; transient queue enqueue failure remains recoverable from retry_wait",
+      "required_permissions": [
+        "signal.delivery.redrive"
+      ],
+      "required_evidence": [
+        "dead_letter_delivery",
+        "governed_reason",
+        "subscriber_available"
+      ],
+      "emitted_events": [
+        "signal.subscription.redriven"
+      ],
+      "schema_version": "2.0",
+      "capability_variant": "standard",
+      "minimum_autonomy_score": 0,
+      "minimum_autonomy_band": "Suggest",
+      "mutation_mode": "command_bus_only",
+      "command_bus_required": true,
+      "fresh_governance_required": true,
+      "tenant_context_key": "company_id",
+      "execution_receipt_schema": "schemas/provider-receipt.schema.json",
+      "idempotency": {
+        "required": true,
+        "scope": "delivery_id+redrive_count",
+        "ttl_seconds": 86400,
+        "no_expiry_permitted": false,
+        "key_owner": "capability",
+        "duplicate_semantics": "return-original-receipt",
+        "collision_behavior": "reject-conflicting-payload"
+      }
+    },
+    {
+      "id": "signal.anomaly.detect",
+      "version": "1.0",
+      "owner": "titan-signal-engine",
+      "input_schema": "schemas/capabilities/anomaly.input.json",
+      "output_schema": "schemas/capabilities/anomaly.output.json",
+      "risk_class": "MEDIUM",
+      "required_assurance": "policy",
+      "offline_policy": "ONLINE_ONLY",
+      "reversible": true,
+      "compensation_capability": null,
+      "idempotency_scope": "scope+scan_window+subject",
+      "timeout_ms": 5000,
+      "retry_policy": "bounded retry for transient infrastructure failure; validation/authorization failures are permanent",
+      "required_permissions": [
+        "signal.anomaly.manage"
+      ],
+      "required_evidence": [
+        "pulse_projection"
+      ],
+      "emitted_events": [
+        "signal.anomaly.detected",
+        "signal.anomaly.reopened",
+        "signal.anomaly.resolved"
+      ],
+      "schema_version": "2.0",
+      "capability_variant": "standard",
+      "minimum_autonomy_score": 0,
+      "minimum_autonomy_band": "Suggest",
+      "mutation_mode": "command_bus_only",
+      "command_bus_required": true,
+      "fresh_governance_required": true,
+      "tenant_context_key": "company_id",
+      "execution_receipt_schema": "schemas/provider-receipt.schema.json",
+      "idempotency": {
+        "required": true,
+        "scope": "scope+scan_window+subject",
+        "ttl_seconds": 86400,
+        "no_expiry_permitted": false,
+        "key_owner": "capability",
+        "duplicate_semantics": "return-original-receipt",
+        "collision_behavior": "reject-conflicting-payload"
+      }
+    },
+    {
+      "id": "signal.anomaly.manage",
+      "version": "1.0",
+      "owner": "titan-signal-engine",
+      "input_schema": "schemas/capabilities/anomaly-manage.input.json",
+      "output_schema": "schemas/capabilities/anomaly-manage.output.json",
+      "risk_class": "MEDIUM",
+      "required_assurance": "policy",
+      "offline_policy": "OFFLINE_BLOCKED",
+      "reversible": true,
+      "compensation_capability": null,
+      "idempotency_scope": "anomaly_id+decision_version",
+      "timeout_ms": 3000,
+      "retry_policy": "transactional retry for transient database failure; authorization/validation failures are permanent",
+      "required_permissions": [
+        "signal.anomaly.manage"
+      ],
+      "required_evidence": [
+        "anomaly_reference",
+        "governed_reason"
+      ],
+      "emitted_events": [
+        "signal.anomaly.acknowledged",
+        "signal.anomaly.suppressed",
+        "signal.anomaly.resolved",
+        "signal.anomaly.reopened"
+      ],
+      "schema_version": "2.0",
+      "capability_variant": "standard",
+      "minimum_autonomy_score": 0,
+      "minimum_autonomy_band": "Suggest",
+      "mutation_mode": "command_bus_only",
+      "command_bus_required": true,
+      "fresh_governance_required": true,
+      "tenant_context_key": "company_id",
+      "execution_receipt_schema": "schemas/provider-receipt.schema.json",
+      "idempotency": {
+        "required": true,
+        "scope": "anomaly_id+decision_version",
+        "ttl_seconds": 86400,
+        "no_expiry_permitted": false,
+        "key_owner": "capability",
+        "duplicate_semantics": "return-original-receipt",
+        "collision_behavior": "reject-conflicting-payload"
+      }
+    },
+    {
+      "id": "signal.lifecycle",
+      "version": "2.0",
+      "owner": "titan-signal-engine",
+      "input_schema": "schemas/capabilities/lifecycle.input.json",
+      "output_schema": "schemas/capabilities/lifecycle.output.json",
+      "risk_class": "HIGH",
+      "required_assurance": "GREEN",
+      "offline_policy": "OFFLINE_BLOCKED",
+      "reversible": false,
+      "compensation_capability": null,
+      "idempotency_scope": "tenant+operation_id",
+      "timeout_ms": 10000,
+      "retry_policy": "bounded retry for transient infrastructure failure; validation/authorization failures are permanent",
+      "required_permissions": [
+        "signal.retention.manage"
+      ],
+      "required_evidence": [
+        "governed_reason",
+        "exact_prune_preview_token_or_target_reference"
+      ],
+      "emitted_events": [],
+      "schema_version": "2.0",
+      "capability_variant": "standard",
+      "minimum_autonomy_score": 0,
+      "minimum_autonomy_band": "Suggest",
+      "mutation_mode": "command_bus_only",
+      "command_bus_required": true,
+      "fresh_governance_required": true,
+      "tenant_context_key": "company_id",
+      "execution_receipt_schema": "schemas/provider-receipt.schema.json",
+      "idempotency": {
+        "required": true,
+        "scope": "tenant+operation_id",
+        "ttl_seconds": 86400,
+        "no_expiry_permitted": false,
+        "key_owner": "capability",
+        "duplicate_semantics": "return-original-receipt",
+        "collision_behavior": "reject-conflicting-payload"
+      }
+    },
+    {
+      "id": "signal.redact",
+      "version": "1.0",
+      "owner": "titan-signal-engine",
+      "input_schema": "schemas/capabilities/redact.input.json",
+      "output_schema": "schemas/capabilities/redact.output.json",
+      "risk_class": "HIGH",
+      "required_assurance": "GREEN",
+      "offline_policy": "OFFLINE_BLOCKED",
+      "reversible": false,
+      "compensation_capability": null,
+      "idempotency_scope": "tenant+event_id+path+operation",
+      "timeout_ms": 5000,
+      "retry_policy": "bounded retry for transient infrastructure failure; validation/authorization failures are permanent",
+      "required_permissions": [
+        "signal.redact"
+      ],
+      "required_evidence": [
+        "event_reference",
+        "governed_reason"
+      ],
+      "emitted_events": [],
+      "schema_version": "2.0",
+      "capability_variant": "standard",
+      "minimum_autonomy_score": 0,
+      "minimum_autonomy_band": "Suggest",
+      "mutation_mode": "command_bus_only",
+      "command_bus_required": true,
+      "fresh_governance_required": true,
+      "tenant_context_key": "company_id",
+      "execution_receipt_schema": "schemas/provider-receipt.schema.json",
+      "idempotency": {
+        "required": true,
+        "scope": "tenant+event_id+path+operation",
+        "ttl_seconds": 86400,
+        "no_expiry_permitted": false,
+        "key_owner": "capability",
+        "duplicate_semantics": "return-original-receipt",
+        "collision_behavior": "reject-conflicting-payload"
+      }
+    },
+    {
+      "id": "signal.archive",
+      "version": "1.0",
+      "owner": "titan-signal-engine",
+      "input_schema": "schemas/capabilities/archive.input.json",
+      "output_schema": "schemas/capabilities/archive.output.json",
+      "risk_class": "HIGH",
+      "required_assurance": "GREEN",
+      "offline_policy": "OFFLINE_BLOCKED",
+      "reversible": false,
+      "compensation_capability": null,
+      "idempotency_scope": "tenant+archive_batch",
+      "timeout_ms": 15000,
+      "retry_policy": "bounded retry for transient infrastructure failure; validation/authorization failures are permanent",
+      "required_permissions": [
+        "signal.retention.manage"
+      ],
+      "required_evidence": [
+        "verified_archive_target"
+      ],
+      "emitted_events": [],
+      "schema_version": "2.0",
+      "capability_variant": "standard",
+      "minimum_autonomy_score": 0,
+      "minimum_autonomy_band": "Suggest",
+      "mutation_mode": "command_bus_only",
+      "command_bus_required": true,
+      "fresh_governance_required": true,
+      "tenant_context_key": "company_id",
+      "execution_receipt_schema": "schemas/provider-receipt.schema.json",
+      "idempotency": {
+        "required": true,
+        "scope": "tenant+archive_batch",
+        "ttl_seconds": 86400,
+        "no_expiry_permitted": false,
+        "key_owner": "capability",
+        "duplicate_semantics": "return-original-receipt",
+        "collision_behavior": "reject-conflicting-payload"
+      }
+    }
+  ],
+  "health": {
+    "liveness": true,
+    "readiness": true,
+    "dependency_checks": [
+      "database",
+      "archive_storage",
+      "delivery_backlog",
+      "pulse_projection",
+      "operational_health_snapshot"
+    ],
+    "degraded_mode": true,
+    "statuses": [
+      "HEALTHY",
+      "DEGRADED",
+      "UNAVAILABLE",
+      "DISABLED",
+      "MAINTENANCE",
+      "DRAINING"
+    ],
+    "operational_health": true,
+    "historical_incidents_separate": true,
+    "scopes": [
+      "platform",
+      "tenant",
+      "source_component"
+    ],
+    "current_pressure": true,
+    "recent_incident_rate": true
+  },
+  "observability": {
+    "structured_logging": true,
+    "metrics": true,
+    "tracing": true,
+    "signal_events": true,
+    "required_context": [
+      "extension_key",
+      "company_id",
+      "trace_id",
+      "correlation_id",
+      "causation_id",
+      "root_causation_id",
+      "emitter_id"
+    ],
+    "redacted_fields": [
+      "authorization",
+      "token",
+      "secret",
+      "password",
+      "signature",
+      "chain_of_thought",
+      "hidden_reasoning",
+      "scratchpad"
+    ]
+  },
+  "resilience": {
+    "timeouts": true,
+    "retries": true,
+    "dead_letter": true,
+    "circuit_breaker": false,
+    "backpressure": true,
+    "terminal_failure_state": "ATTENTION_REQUIRED",
+    "retryable_errors": [
+      "timeout",
+      "rate_limit",
+      "transient_infrastructure_error",
+      "queue_unavailable"
+    ],
+    "permanent_errors": [
+      "authorization_denied",
+      "validation_failed",
+      "integrity_failed",
+      "tenant_boundary_rejected"
+    ]
+  },
+  "authorization": {
+    "policy_enforced": true,
+    "tenant_object_scope": true,
+    "ai_mutations_via_capabilities": true,
+    "authorization_matrix": "docs/AUTHORIZATION-MATRIX.md"
+  },
+  "concurrency": {
+    "strategies": [
+      "unique-constraint",
+      "transactional-outbox",
+      "distributed-lock"
+    ],
+    "idempotency": true,
+    "entity_versioning": true,
+    "race_tests": true,
+    "idempotency_contract": {
+      "required": true,
+      "scope": "company_id+operation_id",
+      "ttl_seconds": 86400,
+      "no_expiry_permitted": false,
+      "key_owner": "capability",
+      "duplicate_semantics": "return-original-receipt",
+      "collision_behavior": "reject-conflicting-payload"
+    },
+    "lease_cas": {
+      "state_machine": "pending->processing->terminal",
+      "lease_token": true,
+      "expiry": true,
+      "worker_identity": true,
+      "stale_worker_protection": true,
+      "claim_generation": true
+    }
+  },
+  "versioning": {
+    "api": "v1",
+    "events": "v1",
+    "capabilities": "v1",
+    "deprecation_window_days": 90,
+    "compatibility_window": "current pre-1.0 contract plus documented migration window"
+  },
+  "performance": {
+    "p95_http_ms": 500,
+    "p95_command_ms": 1000,
+    "max_db_queries": 25,
+    "max_external_timeout_ms": 15000,
+    "max_queue_attempts": 5,
+    "memory_budget_mb": 256
+  },
+  "slos": [
+    {
+      "name": "tenant_isolation",
+      "target": "100%",
+      "measurement": "cross-tenant authorization violations permitted / attempted = 0",
+      "critical": true
+    },
+    {
+      "name": "signal_ingestion_availability",
+      "target": "99.9%",
+      "measurement": "accepted valid signal writes / attempted valid signal writes",
+      "critical": true
+    },
+    {
+      "name": "pulse_projection_freshness",
+      "target": "<300s",
+      "measurement": "age of latest successful Pulse projection for the requested tenant/system scope; platform health uses the maintained platform freshness projection",
+      "critical": false
+    }
+  ],
+  "supply_chain": {
+    "sbom": true,
+    "dependency_audit": true,
+    "provenance": true,
+    "signature_required": true,
+    "signature_method": "openssl-rsa-sha256",
+    "static_analysis": {
+      "required": true,
+      "tool": "larastan",
+      "minimum_level": 8
+    },
+    "release_stage": "development"
+  },
+  "rollout": {
+    "feature_flags": true,
+    "stages": [
+      "DISABLED",
+      "INTERNAL",
+      "CANARY",
+      "TENANT_COHORT",
+      "GENERAL"
+    ],
+    "kill_switch": true,
+    "maintenance_states": [
+      "ACTIVE",
+      "DEGRADED",
+      "MAINTENANCE",
+      "DRAINING",
+      "DISABLED",
+      "UNINSTALLING"
+    ]
+  },
+  "disaster_recovery": {
+    "rpo_minutes": 60,
+    "rto_minutes": 240,
+    "restore_runbook": "docs/DISASTER-RECOVERY.md",
+    "reconciliation_required": true,
+    "backup_scope": "all Signal-owned durable tables plus archive objects/catalog metadata"
+  },
+  "secrets": {
+    "rotation_supported": true,
+    "expiry_monitoring": true,
+    "revocation_supported": true,
+    "connection_test": false,
+    "audit_metadata_only": true
+  },
+  "external_dependencies": [],
+  "titan_governance": {
+    "governed": true,
+    "command_bus": "required",
+    "risk": "optional",
+    "assurance": "optional",
+    "autonomy": "optional",
+    "signal": "required",
+    "rewind": "optional",
+    "wisdom": "optional",
+    "knowledge_authority": "optional",
+    "offline_never_increases_authority": true
+  },
+  "predictive_models": [],
+  "verification": {
+    "tenant_isolation": true,
+    "authorization": true,
+    "concurrency": true,
+    "architecture": true,
+    "performance": true,
+    "fault_injection": true,
+    "upgrade": true,
+    "uninstall": true,
+    "certification_command": "titan:signal:certify",
+    "certification_evidence_contract": "titan.release-certification.v1"
+  },
+  "ui": {
+    "has_ui": true,
+    "responsive": true,
+    "accessibility": true,
+    "localization": true,
+    "wcag_target": "2.2-AA"
+  },
+  "documentation": {
+    "architecture": "docs/ARCHITECTURE.md",
+    "capabilities": "docs/CAPABILITIES.md",
+    "operations": "docs/OPERATIONS.md",
+    "security": "docs/SECURITY.md",
+    "data_ownership": "docs/DATA-OWNERSHIP.md",
+    "upgrade": "docs/UPGRADE.md",
+    "uninstall": "docs/UNINSTALL.md",
+    "troubleshooting": "docs/TROUBLESHOOTING.md",
+    "changelog": "CHANGELOG.md",
+    "integration_contracts": "docs/INTEGRATION-CONTRACTS.md",
+    "signal_events": "docs/SIGNAL-EVENTS.md",
+    "governance": "docs/GOVERNANCE.md",
+    "failure_modes": "docs/FAILURE-MODES.md"
+  },
+  "architecture": {
+    "profile": "system-engine",
+    "modifiers": [
+      "signal-aware",
+      "high-throughput"
+    ],
+    "overlays": [],
+    "production_core": "titan.production.core.v1"
+  },
+  "authority": {
+    "canonical_owner": true,
+    "owns": [
+      "signal.events",
+      "signal.registry",
+      "signal.delivery-state"
+    ],
+    "must_not_own": [
+      "workforce.identity",
+      "workforce.roles",
+      "risk",
+      "assurance",
+      "autonomy"
+    ],
+    "sources_of_truth": [
+      "signal.events",
+      "signal.registry"
+    ],
+    "cross_domain_write_policy": "command-bus-only"
+  },
+  "workforce": {
+    "enabled": false,
+    "source_of_truth": "none",
+    "manifest": null,
+    "discovery_contract": null,
+    "direct_domain_writes": false,
+    "state_writes_via_command_bus": true,
+    "auto_activate": false
+  },
+  "governance": {
+    "command_bus": "required",
+    "risk": "optional",
+    "assurance": "optional",
+    "autonomy": "optional",
+    "signal": "required",
+    "rewind": "optional",
+    "wisdom": "optional",
+    "knowledge_authority": "optional",
+    "shield": "optional",
+    "model_council": "optional",
+    "offline_never_increases_authority": true,
+    "authority_contract": "titan.authority.convergence.v1",
+    "effective_authority_source": "titan-autonomy",
+    "external_constraints_are_upper_bounds": true,
+    "workforce_may_raise_authority": false,
+    "governance_may_raise_earned_authority": false
+  },
+  "predictive": {
+    "enabled": false,
+    "inference_is_authoritative": false,
+    "prepared_actions_mutating": false,
+    "execution_requires_fresh_governance": true,
+    "models": [],
+    "feature_sets": [],
+    "outcome_contracts": [],
+    "drift_controls": [],
+    "intelligence_contract": "titan.intelligence.convergence.v1",
+    "prediction_contract": "titan.prediction.v2",
+    "feature_contract": "titan.feature-vector.v2",
+    "outcome_contract": "titan.prediction-outcome.v2",
+    "drift_contract": "titan.predictive-drift.v1",
+    "model_lifecycle_contract": "titan.predictive-model-lifecycle.v1",
+    "knowledge_provenance_required": false,
+    "wisdom_outcome_feedback_required": false,
+    "training_serving_consistency_required": false,
+    "leakage_controls_required": false,
+    "minimum_sample_required": false,
+    "tenant_coverage_required": false,
+    "prediction_never_grants_authority": true,
+    "cold_start_required": false,
+    "prediction_expiry_required": false
+  },
+  "offline": {
+    "supported": false,
+    "authority_policy": "deny-offline",
+    "can_increase_authority": false,
+    "conflict_resolution": "not-applicable"
+  },
+  "data_governance": {
+    "classifications": [
+      "INTERNAL",
+      "CONFIDENTIAL"
+    ],
+    "tenant_key": "company_id",
+    "retention_policy": "documented per owned entity",
+    "export_supported": true,
+    "deletion_policy": "follows uninstall policy and tenant retention controls",
+    "encryption_at_rest": true,
+    "legal_hold_aware": false,
+    "families": [
+      {
+        "data_family": "extension-owned-state",
+        "retention_class": "business-record",
+        "archive_mode": "archivable_and_queryable",
+        "legal_hold_supported": false,
+        "pruning_allowed": false,
+        "redaction_model": "field-redaction",
+        "cold_read_supported": true,
+        "destructive_prune": {
+          "preview_required": true,
+          "candidate_set_hash_required": true,
+          "confirmation_token_required": true,
+          "atomic_claim_required": true,
+          "archive_verification_required": true,
+          "audit_required": true
+        }
+      }
+    ]
+  },
+  "service_identity": {
+    "schema_version": "1.0",
+    "service_id": "titan-signal-engine",
+    "source": "titan-signal-engine",
+    "component": "TitanSignalEngine",
+    "tenant_authority": "tenant-scoped",
+    "capabilities": [
+      "titan-signal-engine"
+    ],
+    "attestation": {
+      "required": true,
+      "method": "host-service-registry"
+    }
+  },
+  "control_plane": {
+    "authenticated_owner_required": true,
+    "authenticated_registrar_required": true,
+    "immutable_definition_versions": true,
+    "runtime_projection_mutable": true,
+    "runtime_quarantine_separate": true,
+    "definitions": []
+  },
+  "signal": {
+    "integration_contract": "titan.signal.integration.v1",
+    "owner_extension": "titan-signal-engine",
+    "service_identity": "titan-signal-engine",
+    "causal_context": [
+      "trace_id",
+      "correlation_id",
+      "causation_id",
+      "root_causation_id"
+    ],
+    "forbidden_payload_fields": [
+      "password",
+      "token",
+      "secret",
+      "authorization",
+      "signature"
+    ],
+    "emits": [
+      "signal.subscription.redriven",
+      "signal.anomaly.detected",
+      "signal.anomaly.reopened",
+      "signal.anomaly.resolved",
+      "signal.anomaly.acknowledged",
+      "signal.anomaly.suppressed"
+    ],
+    "consumes": []
+  },
+  "navigation": {
+    "user": [],
+    "admin": [
+      {
+        "label": "Signal Engine",
+        "route": "dashboard.admin.titan.signal.engine.index",
+        "permission": "signal.console.read",
+        "icon": "tabler-activity",
+        "order": 995,
+        "enabled": true,
+        "visibility": "platform-admin"
+      }
+    ],
+    "host_sync": true,
+    "preserve_admin_customization": true
+  },
+  "interface_contribution": {
+    "enabled": true,
+    "mode": "declarative",
+    "public_boundary": true,
+    "manifest": "resources/interface/interface-manifest.json",
+    "canonical_surfaces": [
+      "zero",
+      "go",
+      "hub"
+    ]
+  }
+}

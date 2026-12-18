@@ -1,0 +1,3094 @@
+{
+  "spdxVersion": "SPDX-2.3",
+  "dataLicense": "CC0-1.0",
+  "SPDXID": "SPDXRef-DOCUMENT",
+  "name": "Titan-Rewind-v1.0.6",
+  "documentNamespace": "https://titan.local/spdx/titan-rewind/1.0.6/ecdde89f2336147c2396cd7bbe4607e7",
+  "creationInfo": {
+    "created": "2026-08-17T15:26:54Z",
+    "creators": [
+      "Tool: TitanRewind Release Builder"
+    ]
+  },
+  "packages": [
+    {
+      "name": "titan-rewind",
+      "SPDXID": "SPDXRef-Package-TitanRewind",
+      "versionInfo": "1.0.6",
+      "downloadLocation": "NOASSERTION",
+      "filesAnalyzed": true
+    }
+  ],
+  "files": [
+    {
+      "fileName": "BUILD_REPORT.md",
+      "SPDXID": "SPDXRef-File-5fdd18d5656f1224919009f2",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "1868503dc6045c61c52d9c86e1fc46d6f496b2904a7922c6a300c63a4f6b8f27"
+        }
+      ]
+    },
+    {
+      "fileName": "CHANGELOG.md",
+      "SPDXID": "SPDXRef-File-06572a96a58dc510037d5efa",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "ae9d20a97089ee95753e57b8a9bc2bf85597f83d2ca40468adb9d668bbe68c97"
+        }
+      ]
+    },
+    {
+      "fileName": "README.md",
+      "SPDXID": "SPDXRef-File-b335630551682c19a781afeb",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "04300f088e9336bb1db3951bf7ba83ceec824e56a1abbf378109638ad4dc943b"
+        }
+      ]
+    },
+    {
+      "fileName": "System/AI/RewindToolCatalogue.php",
+      "SPDXID": "SPDXRef-File-9706e77f21386dfc6ed7fea2",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "d1769e5a0a1c014263c01fd37b8353809ecb34de0f4d0cfe4bfb47539b8866b5"
+        }
+      ]
+    },
+    {
+      "fileName": "System/Artifacts/RewindHistoricalArtifactArchive.php",
+      "SPDXID": "SPDXRef-File-8acd63363f5c392c4daa7ea0",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "f6f3247ed2f2abb14dcea81d41dc996c737e864e589f28fd8abad0993369120b"
+        }
+      ]
+    },
+    {
+      "fileName": "System/Artifacts/RewindHostArtifactDiscovery.php",
+      "SPDXID": "SPDXRef-File-205926315ed438413b2fd9fa",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "8ee5dd5ebef9d5eed10a5277b42e7d9a00f588d82e125f8661afa46bcbbc81ae"
+        }
+      ]
+    },
+    {
+      "fileName": "System/Artifacts/RewindHostArtifactResolver.php",
+      "SPDXID": "SPDXRef-File-db9d03805ae672e779554a49",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "7347650a5bf377f265c5d81afc0a907b8e2280acb3d7027b7d61406ef0c6dbf3"
+        }
+      ]
+    },
+    {
+      "fileName": "System/Audit/RewindEvidenceAssembler.php",
+      "SPDXID": "SPDXRef-File-48bfcb66f43d53dca18d5a53",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "2e7e48e7041a807ad1ed26864d6452767c901e3edcff12504b7ed9a9e8c1a0d1"
+        }
+      ]
+    },
+    {
+      "fileName": "System/Certification/RewindDisasterRecoveryContract.php",
+      "SPDXID": "SPDXRef-File-e42a27694339ec77f43b1a88",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "9866eee8baeefbafe25abfa165654fba30d69e54b63cc55383d80150459b4e86"
+        }
+      ]
+    },
+    {
+      "fileName": "System/Certification/RewindFaultMatrix.php",
+      "SPDXID": "SPDXRef-File-412e95e53f0d3aaa1e96193f",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "5241eefd6607e42a78dfa281631a6036e4027134317df476232bd6d56c54a278"
+        }
+      ]
+    },
+    {
+      "fileName": "System/Certification/RewindHostReadinessReport.php",
+      "SPDXID": "SPDXRef-File-5e78704145ff1744aeb584e5",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "aacb70920ae5d06fa0c66c53797f07b0efc96282aabbcd00e874728ec5b2b84a"
+        }
+      ]
+    },
+    {
+      "fileName": "System/Certification/RewindPerformanceBudget.php",
+      "SPDXID": "SPDXRef-File-583b79b71b82bf5f0974527c",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "01034a9fdf4d9bb052ed95c24881e8d154cb912894d69611dc3fd707b7f5bbb3"
+        }
+      ]
+    },
+    {
+      "fileName": "System/Console/RunRewindCertificationCommand.php",
+      "SPDXID": "SPDXRef-File-57186d99e79a0dd46661920f",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "96b194d3271e1c7d71c04c77bc0197aa565359607afbff183a0f3eb16843a5e4"
+        }
+      ]
+    },
+    {
+      "fileName": "System/Console/RunRewindRetentionCommand.php",
+      "SPDXID": "SPDXRef-File-8435671f058192c3b1f27233",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "dc3c814f4a745398c375284d65fab9b01da6cb15923a44aea91773264bbc1936"
+        }
+      ]
+    },
+    {
+      "fileName": "System/Contracts/RewindEvidenceKeyringContract.php",
+      "SPDXID": "SPDXRef-File-860f8f7bbba5ecc61ff60b93",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "433355cd1ebcbbf28a37cae4ac7397ff15958cfa2140a7649180a517e4d30024"
+        }
+      ]
+    },
+    {
+      "fileName": "System/Contracts/RewindEvidenceSignerContract.php",
+      "SPDXID": "SPDXRef-File-6b646916248cd55c89b4b3ff",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "54ef3f471d13ccac7f45b477ab11fdc51bf6f5def92958acf2de46182d1e7470"
+        }
+      ]
+    },
+    {
+      "fileName": "System/Contracts/RewindGovernanceGatewayContract.php",
+      "SPDXID": "SPDXRef-File-6882473717c80f179d532758",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "4beb54b778431bdb1ef0ac57a6cff41590fde8138cf16abdbeba485fe8bbc372"
+        }
+      ]
+    },
+    {
+      "fileName": "System/Contracts/RewindHistoricalArtifactResolverContract.php",
+      "SPDXID": "SPDXRef-File-77dcfdd91493c9f20f2fb88f",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "3e9f1e5e729c3c1f1fa7c9b298ce9276581af88c3412b8127b11a3e8fd23ef52"
+        }
+      ]
+    },
+    {
+      "fileName": "System/Contracts/RewindManagerContract.php",
+      "SPDXID": "SPDXRef-File-27336ec05cbd6a485000e1d7",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "ab691f84f24c71fcf86a800876e292ce883d2e2e1303ab88e8bda614e5a88d49"
+        }
+      ]
+    },
+    {
+      "fileName": "System/Contracts/RewindSignalTransportContract.php",
+      "SPDXID": "SPDXRef-File-68a2c0488f3e2f892555ab31",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "13ca1de801de86c61ca204e01df66b816d67f6f87910b20045a403e9d88090dd"
+        }
+      ]
+    },
+    {
+      "fileName": "System/Contracts/RewindSourceAdapterContract.php",
+      "SPDXID": "SPDXRef-File-953244c62e1cb92bf2af0589",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "92d987baf6b6b550341d215695e0326226fcefa8570414780712935ff5d77c47"
+        }
+      ]
+    },
+    {
+      "fileName": "System/Contracts/RewindSourceWatermarkProviderContract.php",
+      "SPDXID": "SPDXRef-File-52da2c1196bd31b8cdf495e5",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "bd764bf401f7be8ee8e800e4e29945a18f4afd516d4f7b2b71700acdcd700612"
+        }
+      ]
+    },
+    {
+      "fileName": "System/Evidence/OpenSslRewindEvidenceSigner.php",
+      "SPDXID": "SPDXRef-File-0601367a2f314033fbfee988",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "0c6e1e9e8bf0359bacf0b74b0fb701c00b4615c434acc4d8d0f5d0c866d235c4"
+        }
+      ]
+    },
+    {
+      "fileName": "System/Evidence/RotatingOpenSslRewindEvidenceSigner.php",
+      "SPDXID": "SPDXRef-File-762678578709cb6fb3c1ac61",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "967f580b5ae4d1e8e2a1798dbe828c0ff8009396eb49e5555e722b49a941af7d"
+        }
+      ]
+    },
+    {
+      "fileName": "System/Forensics/RewindDriftRules.php",
+      "SPDXID": "SPDXRef-File-9581f9b2b1825f24d26eada2",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "8c96d6d2785c5e9c4fd79243fbf55c21f65b66075c635afbf96190e6c9ac44b6"
+        }
+      ]
+    },
+    {
+      "fileName": "System/Forensics/RewindIntegrityHasher.php",
+      "SPDXID": "SPDXRef-File-69f89e1e18ccdbf63c99e44b",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "cdd3bf11b3b62d876734bc41e21cc59ce8ba5a2410c181225b864a9686b02265"
+        }
+      ]
+    },
+    {
+      "fileName": "System/Forensics/RewindRootCauseAnalyzer.php",
+      "SPDXID": "SPDXRef-File-8549dcd3931f2f5e0d9c3f2e",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "b1a1aaeac517e06c94ba5f0c3be1da5542a57ee7159dc2f24749e987a51f0bd0"
+        }
+      ]
+    },
+    {
+      "fileName": "System/Forensics/RewindTemporalDiagnostics.php",
+      "SPDXID": "SPDXRef-File-8c456c125777d4a611e7e155",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "368304de0f09020155ca7a57f3965bdc7110fdc6b08ea3d340afb027a7e08397"
+        }
+      ]
+    },
+    {
+      "fileName": "System/Governance/FailClosedRewindGovernanceGateway.php",
+      "SPDXID": "SPDXRef-File-1a125d16ecdb62f9f0baa4c3",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "8098dc03f3cd6ae83039892cdfa0367c7e847ffe4e45f67b70a1f1b8024eafd3"
+        }
+      ]
+    },
+    {
+      "fileName": "System/Health/RewindHealthCheck.php",
+      "SPDXID": "SPDXRef-File-5d097cf3ecff91d871dc5fee",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "48d0feaab42d6192df4e079177dacee6d03b314934f3f1359e385e7857b1e43f"
+        }
+      ]
+    },
+    {
+      "fileName": "System/Health/RewindHealthSnapshot.php",
+      "SPDXID": "SPDXRef-File-ce69420fb180192f2c58bf58",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "e6b68403d17adb011c240aa6e55eff2da1c8e73c769a7c7fdd81be395591e95e"
+        }
+      ]
+    },
+    {
+      "fileName": "System/Http/Controllers/AdminController.php",
+      "SPDXID": "SPDXRef-File-7b2a9d18b78388761c0e3797",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "b8563eedc9bb94c085524c28a0139a9155630cda47666a71492b97e101389bc0"
+        }
+      ]
+    },
+    {
+      "fileName": "System/Http/Controllers/AssistantController.php",
+      "SPDXID": "SPDXRef-File-de4990e30e85a0dee50b96bb",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "ed7d1cf442f51f7dcdc247382a38abdd7fc67988b8c6ad863d5e8374be3827a5"
+        }
+      ]
+    },
+    {
+      "fileName": "System/Http/Controllers/EvidenceController.php",
+      "SPDXID": "SPDXRef-File-ae7803a5de8f14d421e39885",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "2e7ac3b3e65bf0a5f3e47ab0eef5dc11d6d738eada70f97604c93698e119b2d2"
+        }
+      ]
+    },
+    {
+      "fileName": "System/Http/Controllers/ForensicsController.php",
+      "SPDXID": "SPDXRef-File-011edeef7f2904c753115891",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "dc09443ba5f019a41101b0463e964c1f016a7703885cb9d18436d58c5db82fa3"
+        }
+      ]
+    },
+    {
+      "fileName": "System/Http/Controllers/IndexController.php",
+      "SPDXID": "SPDXRef-File-f814ebcd1268c81efc395705",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "4c9d46c69190866f243a5ff6d74b0bebf7db12731d550e111cb56b3fa82a4516"
+        }
+      ]
+    },
+    {
+      "fileName": "System/Http/Controllers/LegalHoldController.php",
+      "SPDXID": "SPDXRef-File-f65dbc2285ab11334d274561",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "f2fe612599e8ee21c223b70c6929ddb31c66647bf7b1bd3f5cb30ac335c8a5d7"
+        }
+      ]
+    },
+    {
+      "fileName": "System/Http/Controllers/RecoveryController.php",
+      "SPDXID": "SPDXRef-File-83c5b6c5a12d94259749a915",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "3275c7c8ba86387f79fb240fd63d392341797150a5c226137d1ccf0fd4f44cd6"
+        }
+      ]
+    },
+    {
+      "fileName": "System/Http/Controllers/ReplayController.php",
+      "SPDXID": "SPDXRef-File-efd6a982da84ab56623f126f",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "131f4328869b79556056d298898bd3b5cd2ff6c645d38c09205dc25df369decf"
+        }
+      ]
+    },
+    {
+      "fileName": "System/Http/Controllers/RetentionController.php",
+      "SPDXID": "SPDXRef-File-2151f9cc8860577fe0561cc3",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "299ab04c27c7f6b2c5b3b9f29a9fd905a5b29aed3fefc3a6b3a4db16579f22d8"
+        }
+      ]
+    },
+    {
+      "fileName": "System/Http/Controllers/RuntimeController.php",
+      "SPDXID": "SPDXRef-File-c85e673e5240ebdafca098ab",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "9cd4ca415cd98d68d347fc473cc16be936e49171df1597168c7fb970ebcf0797"
+        }
+      ]
+    },
+    {
+      "fileName": "System/Http/Controllers/TraceController.php",
+      "SPDXID": "SPDXRef-File-3560b56f3fa49a61a364d1fb",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "b373d5a69fd0fc1d0a195f4cc6c191e83eada9e885108875615fae52b26397d0"
+        }
+      ]
+    },
+    {
+      "fileName": "System/Http/Middleware/RequireRewindPermission.php",
+      "SPDXID": "SPDXRef-File-0becb637b6f3b68de2e8a66c",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "2e3d110f7b192041ff6faa2c227e787edbc4b70f673b7de9180d7fe8efef320b"
+        }
+      ]
+    },
+    {
+      "fileName": "System/Jobs/PublishRewindSignalJob.php",
+      "SPDXID": "SPDXRef-File-edb2ab941e3fd75371fb84aa",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "50a7e71c0d623e99b1ccbe5d0dee370e19b1e9791a172f1f8b865688a6bea028"
+        }
+      ]
+    },
+    {
+      "fileName": "System/Jobs/RunReplaySimulationJob.php",
+      "SPDXID": "SPDXRef-File-dbb942f8f8b640891fe1ee3a",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "7baf3cb539b404968c10a73990cb247550ed10a350bd4eb111ce2d89fc073a99"
+        }
+      ]
+    },
+    {
+      "fileName": "System/Models/RewindCase.php",
+      "SPDXID": "SPDXRef-File-706ea839a761eab316a325cf",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "f868704a97911794a7c3a4218167465987b8d6992568134b0aba3356652a6136"
+        }
+      ]
+    },
+    {
+      "fileName": "System/Models/RewindCaseTrace.php",
+      "SPDXID": "SPDXRef-File-220c841c5866e04c9f7792df",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "9f5733514edc8b72ba34930254e664b6f81e165a8afdd3d50754809488ee5b73"
+        }
+      ]
+    },
+    {
+      "fileName": "System/Models/RewindCircuitBreakerState.php",
+      "SPDXID": "SPDXRef-File-4c9c0af30ef8a678e590786d",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "7c73f3a3dcbb10af3c60fb956a5e48f01b9f003d44ab689fcb8111aae4fbb7fd"
+        }
+      ]
+    },
+    {
+      "fileName": "System/Models/RewindCustodyEvent.php",
+      "SPDXID": "SPDXRef-File-cc56a0459b390c96a5151029",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "66150db8cfac1ae0846afd58fbd16a0f2880edca6ce4c9a3f7f5713ab997c446"
+        }
+      ]
+    },
+    {
+      "fileName": "System/Models/RewindDeadLetter.php",
+      "SPDXID": "SPDXRef-File-e74d3a5fded5606df60d0f93",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "b70ae046296a496c024e5d414d1c07bb97632a47d086141e0abab7ab993eecfe"
+        }
+      ]
+    },
+    {
+      "fileName": "System/Models/RewindDependency.php",
+      "SPDXID": "SPDXRef-File-6895e8316a6268b528a16110",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "06a77c58bdb209a46d21172ea7b1be9ad5870ae3b4a35bce3b644deef2b6610e"
+        }
+      ]
+    },
+    {
+      "fileName": "System/Models/RewindDriftFinding.php",
+      "SPDXID": "SPDXRef-File-832ff6d5bdf5f5e94eabb4f3",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "32fb915249d428db4ea4b9ad31f19cb8863f92c0b48b3e1193d7479c6029e3f6"
+        }
+      ]
+    },
+    {
+      "fileName": "System/Models/RewindEvidencePackage.php",
+      "SPDXID": "SPDXRef-File-b01d7b1bc1f58e7d60b1f2ef",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "c38ea97b0202e9592acf37b39ff28aee938add2da760945bd7d7c0486388ba1b"
+        }
+      ]
+    },
+    {
+      "fileName": "System/Models/RewindGovernanceReceipt.php",
+      "SPDXID": "SPDXRef-File-7f1b588de87b97955ab7acd7",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "b56cf6720760ce429fff51eb2419891c5830400d7d516392116e9d606bad95ff"
+        }
+      ]
+    },
+    {
+      "fileName": "System/Models/RewindHistoricalArtifact.php",
+      "SPDXID": "SPDXRef-File-eb2451e1d2c055870459a593",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "47c070e8788cc5f67e9f88bfa5c218a1de9ecb091f36e8c6e2fd4fb41f854d02"
+        }
+      ]
+    },
+    {
+      "fileName": "System/Models/RewindIntegrityCheck.php",
+      "SPDXID": "SPDXRef-File-24356f494edd825207658921",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "a9eb3e108eb20c12629d7d5972a2e3dff356656dd9c2b64dde690e12bbb81920"
+        }
+      ]
+    },
+    {
+      "fileName": "System/Models/RewindLegalHold.php",
+      "SPDXID": "SPDXRef-File-dcaf81b5a2a261423d6a1323",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "35245c7d5bce67cbc32c61c9eb6fc0d2f68c11030db6a5e16d352ff1d7e92a74"
+        }
+      ]
+    },
+    {
+      "fileName": "System/Models/RewindObservabilityEvent.php",
+      "SPDXID": "SPDXRef-File-e3e8861f4e7e57cf2385b0b5",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "8ec324bef4e608e5f81e49ecbafd270461d439f043484403d5863f8445a43a14"
+        }
+      ]
+    },
+    {
+      "fileName": "System/Models/RewindPurgeReceipt.php",
+      "SPDXID": "SPDXRef-File-66b88cff808d265e27c83ff7",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "b113c0dc94a0086a59b36fe06bc68bd9594120aebeb9369d71cdcc4c9d5da9b2"
+        }
+      ]
+    },
+    {
+      "fileName": "System/Models/RewindPurgeRun.php",
+      "SPDXID": "SPDXRef-File-99026e42744f0c4ed6054d6f",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "db00f67f1d6987b4ff000a4e409a689bd3dea700b5807884ae0c5a775e669dae"
+        }
+      ]
+    },
+    {
+      "fileName": "System/Models/RewindRecoveryPlan.php",
+      "SPDXID": "SPDXRef-File-8b19de104cc8fc3647bde895",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "32499004b4dbe1213fcc5027c2a61dce23b759792c9d5c250de8c3688400f9c2"
+        }
+      ]
+    },
+    {
+      "fileName": "System/Models/RewindRecoveryStep.php",
+      "SPDXID": "SPDXRef-File-ed3c8873b871e279738b4e22",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "6b5c92eddff24147f39b6c32ec0c376ffd77fd11aae3b6a1c53584047d0279c2"
+        }
+      ]
+    },
+    {
+      "fileName": "System/Models/RewindReplayRun.php",
+      "SPDXID": "SPDXRef-File-6f4384028704c5bd72d457bb",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "d11f20b7f395c77524fcd9b85335aab10f02055112d7ac151f1acb567eb1b452"
+        }
+      ]
+    },
+    {
+      "fileName": "System/Models/RewindRuntimeState.php",
+      "SPDXID": "SPDXRef-File-7181f545cc3f0c4f7333e202",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "01b0b912893919692c675df3b04cb1873fbe7919da92afae36c6aa7359d7a28f"
+        }
+      ]
+    },
+    {
+      "fileName": "System/Models/RewindSignalOutbox.php",
+      "SPDXID": "SPDXRef-File-db4c0487c6f38a8f0f675515",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "f3ea2e3cfeee84a61de1c88721a0df16e69b50a7fc9979cddc56aa09b5cc2448"
+        }
+      ]
+    },
+    {
+      "fileName": "System/Models/RewindSigningKey.php",
+      "SPDXID": "SPDXRef-File-3069181f0747635aec0fae5b",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "b073fbad857fd74dd3d64f23eaca485cbb1b23f54d6cfb7c1daf1fc712b52124"
+        }
+      ]
+    },
+    {
+      "fileName": "System/Models/RewindSnapshot.php",
+      "SPDXID": "SPDXRef-File-5483a1dca73841fada2d2ab2",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "fd70b28be426b459a06d7dd19aaf57187c25c69a7f3157c12b74291cfedd4fc4"
+        }
+      ]
+    },
+    {
+      "fileName": "System/Models/RewindSourceWatermark.php",
+      "SPDXID": "SPDXRef-File-33ba838cd15cb60bb62ba5b0",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "15ddc93cb9f772fea68dbf579b31eca8307e25131717e94029bcfaf138f4574c"
+        }
+      ]
+    },
+    {
+      "fileName": "System/Models/RewindTimelineEntry.php",
+      "SPDXID": "SPDXRef-File-a09e41a7730edbea9bb66cdb",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "e6e1318c792d55733afb2db2cc0aad12d3d603993e3b0da755eab84018c5401d"
+        }
+      ]
+    },
+    {
+      "fileName": "System/Models/RewindTraceEvent.php",
+      "SPDXID": "SPDXRef-File-a703cf78ff961c5d4120562f",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "f8d8146caa1a58f4278139fbcb985ca3a17e95348d55a5a5608963c0cc056035"
+        }
+      ]
+    },
+    {
+      "fileName": "System/Models/RewindTraceIndex.php",
+      "SPDXID": "SPDXRef-File-d296ad0500ce952710f44d99",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "6a15f34005284a1588141616fc29f43d6ab53585597b681d3866fe31f4c1946c"
+        }
+      ]
+    },
+    {
+      "fileName": "System/Navigation/MagicAiMenuSynchronizer.php",
+      "SPDXID": "SPDXRef-File-8fbe42b2a9374497011bdea0",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "e5e80335ff2c1ce7636337b45d70592ec92a17ba588be074ab4640a056d29c66"
+        }
+      ]
+    },
+    {
+      "fileName": "System/Navigation/NavigationRegistrar.php",
+      "SPDXID": "SPDXRef-File-07d337b088ed1cfe42bb5018",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "56b89a0d6d9c7f03d1f0ebe15f8ed8c9872bbce3538bd1dce43bfa814f29dd39"
+        }
+      ]
+    },
+    {
+      "fileName": "System/Navigation/TitanRewindNavigation.php",
+      "SPDXID": "SPDXRef-File-ceb0bf486bacd3070641553c",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "5f112c4393756004e06378001200793bb496bd00fb03bbc4c3117e925489004f"
+        }
+      ]
+    },
+    {
+      "fileName": "System/Observability/RewindTelemetryRecord.php",
+      "SPDXID": "SPDXRef-File-515886752d8cb8a58890fd80",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "461a5870bdfc15d88e4a98e6f69e6c7e1c9a7dba542ad6bfa0ec30c3fe44e441"
+        }
+      ]
+    },
+    {
+      "fileName": "System/Observability/RewindTraceContext.php",
+      "SPDXID": "SPDXRef-File-ba1989dbcfc89dc7df55e10c",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "ce0fe3de3dccde24575259b70c78d04039aacc54e062eaa2f756fd3a7d5a6e6c"
+        }
+      ]
+    },
+    {
+      "fileName": "System/Reconstruction/RewindDependencyExtractor.php",
+      "SPDXID": "SPDXRef-File-9a3e0fcf255192db522d3575",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "d93fe0d35461687a24a74f80f268d3fe4570d11a4408f7e9cb678696b9772b2a"
+        }
+      ]
+    },
+    {
+      "fileName": "System/Reconstruction/RewindDiffService.php",
+      "SPDXID": "SPDXRef-File-29d5feb3eb21257a4b354eed",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "63b5709cb3139bf14b063062fa4e16e7fd0bba4a9c358214d4373f81299c36d3"
+        }
+      ]
+    },
+    {
+      "fileName": "System/Reconstruction/RewindEventRecord.php",
+      "SPDXID": "SPDXRef-File-116f926c601017bb3217f196",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "73c8747a63ec9d44be5f3c613211559d5b0639845d7ebf896ba054b80cb4b910"
+        }
+      ]
+    },
+    {
+      "fileName": "System/Reconstruction/RewindSourceAdapterRegistry.php",
+      "SPDXID": "SPDXRef-File-345f067b85a192863cb6677c",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "5028c663551888464462bdb719b03f97dcfc03d34ad22d06ae60708f100359ce"
+        }
+      ]
+    },
+    {
+      "fileName": "System/Reconstruction/RewindTimelineAssembler.php",
+      "SPDXID": "SPDXRef-File-36146a1a634a386ce52ab7cd",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "ea2b6cd221d136d626473fb1d0c1fd6d2074f38324cba76ea0eb9f84446a1d08"
+        }
+      ]
+    },
+    {
+      "fileName": "System/Reconstruction/RewindTraceQuery.php",
+      "SPDXID": "SPDXRef-File-cd6d790013ad5e9227acc340",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "4f486b4ea4a05e9fc1c9b3fa2ff385baebbeb35b0c6a548c61d5256a64266319"
+        }
+      ]
+    },
+    {
+      "fileName": "System/Recovery/RewindRecoveryPlanner.php",
+      "SPDXID": "SPDXRef-File-09d2f2435021d5a030913a09",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "ef2a6d5fcf565dedfa6573d267f9ddd1c9091719781a0825fb6b756ac8cf4308"
+        }
+      ]
+    },
+    {
+      "fileName": "System/Replay/RejectingReplayCommandGateway.php",
+      "SPDXID": "SPDXRef-File-968d5d02c4b6cde3c6235fdd",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "25d025961a9de128a77eef6dc7881484d61136072db27104feff66285b3f38d7"
+        }
+      ]
+    },
+    {
+      "fileName": "System/Replay/RewindArtifactResolverRegistry.php",
+      "SPDXID": "SPDXRef-File-db1949bfa4db842b29e98ee9",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "86e7a34ad9b557646bbedb76349db9726a036f24e0ad24cb767d29bba31412ae"
+        }
+      ]
+    },
+    {
+      "fileName": "System/Replay/RewindDeterministicSeed.php",
+      "SPDXID": "SPDXRef-File-8121eefc470b9881b8a035e4",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "40c1b83568eeb1c80817265739668ba72d6fd9cb785e9ccdc729756ba8b9a9e9"
+        }
+      ]
+    },
+    {
+      "fileName": "System/Replay/RewindReplayRequest.php",
+      "SPDXID": "SPDXRef-File-74a2c0732f778ff21bc9a232",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "ff8cb9938e7eb866ede30e98755e87d4952c27f78bd176d347c956e3b0e129cd"
+        }
+      ]
+    },
+    {
+      "fileName": "System/Replay/RewindStructuralComparisonEngine.php",
+      "SPDXID": "SPDXRef-File-35e7e64231af8b1ca859c1d4",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "662943b60792862b6ae6c615e43cfebbbf181cde5ff3d09096d693f74ec997cc"
+        }
+      ]
+    },
+    {
+      "fileName": "System/Replay/RewindVirtualClock.php",
+      "SPDXID": "SPDXRef-File-7e427e5a235560809575351c",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "e62ce9a390b95d4be7cd4c7b0b67bc7e20f6c36d08942c84edbe3dc9b066d635"
+        }
+      ]
+    },
+    {
+      "fileName": "System/Resilience/RewindCircuitBreaker.php",
+      "SPDXID": "SPDXRef-File-0a43e8c07052d21fae4303bb",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "6c75fbe82a670564ea842aea8d10f8b28abe881d71be32f8e6c28676a505cf37"
+        }
+      ]
+    },
+    {
+      "fileName": "System/Retention/RewindLegalHoldException.php",
+      "SPDXID": "SPDXRef-File-1c1d1873504ea18cb399a68e",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "454c308b1673d20f0ef0fced0c197fa347097905f65b6525aab9f76371e6f39d"
+        }
+      ]
+    },
+    {
+      "fileName": "System/Retention/RewindLegalHoldGuard.php",
+      "SPDXID": "SPDXRef-File-296e09804b2a8ea108a621a8",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "afae2991012601b222d9747e490abb736d33d11dd7238b1897f1b8f8332a2d13"
+        }
+      ]
+    },
+    {
+      "fileName": "System/Retention/RewindRetentionPolicy.php",
+      "SPDXID": "SPDXRef-File-d266b38388a116f1ad868f3f",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "63c7fb6eec3097f67a2b7d4a482c0b1eb8113cf7c722c412388c29d7e99ea432"
+        }
+      ]
+    },
+    {
+      "fileName": "System/Runtime/RewindFailureClassifier.php",
+      "SPDXID": "SPDXRef-File-ce7ef41d3f5ea7d8b11451a3",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "01906fe6d20c4abdc86bbed0a7cc312a0dc8f85ebe7e1bf17969795a2d3fd89a"
+        }
+      ]
+    },
+    {
+      "fileName": "System/Runtime/RewindOperationalState.php",
+      "SPDXID": "SPDXRef-File-4288de6a13b98f193ba5cab3",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "63c49de1f309047dae9ff3973470b0da6ad88bee3b01c72cfb7217cca0b0082b"
+        }
+      ]
+    },
+    {
+      "fileName": "System/Runtime/RewindQueueAdmission.php",
+      "SPDXID": "SPDXRef-File-06e7358f46eed21022712baf",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "584b97aa912e00d372b1412af4954d79d63ce5f7b1d82a504811275c7d975298"
+        }
+      ]
+    },
+    {
+      "fileName": "System/Security/RewindAuthorization.php",
+      "SPDXID": "SPDXRef-File-50755606dadc346793831454",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "c0b26fcfb01582af28dc1cf414690013ab79f78e75c652dc9a1042b4e1f8a863"
+        }
+      ]
+    },
+    {
+      "fileName": "System/Security/RewindPermissions.php",
+      "SPDXID": "SPDXRef-File-28493d8ce9176c2b3c1ca58e",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "7708de5acc491bce1e75f8bff7055d612f8a0e7787e6ed99f59fdfcfd4bbc8df"
+        }
+      ]
+    },
+    {
+      "fileName": "System/Services/RewindAnalyticsService.php",
+      "SPDXID": "SPDXRef-File-ebe2fe3faebf104e8ea728a8",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "c85b18ffbc929b78ba89e88796c8e738b19b7f38e21c93e9a8f0ee24dcb50484"
+        }
+      ]
+    },
+    {
+      "fileName": "System/Services/RewindAssistantService.php",
+      "SPDXID": "SPDXRef-File-6d70aa8bf3074e1f89173626",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "81e545cabc2617802e64d996001181afff1bb3c14e1de162d57a9f724aed7606"
+        }
+      ]
+    },
+    {
+      "fileName": "System/Services/RewindCaseService.php",
+      "SPDXID": "SPDXRef-File-6eddb416ca74eed2583935aa",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "02e6dea8b95eae1bbd980f6252b7dc57c71ae37adfc63fff5323bbdd929a9ade"
+        }
+      ]
+    },
+    {
+      "fileName": "System/Services/RewindCircuitBreakerService.php",
+      "SPDXID": "SPDXRef-File-03ea81c7d64c7d412dbc3391",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "a39df4d6c233f3f3be1e0d82fe101ce127d35ff4e82654dc747993415b9394d6"
+        }
+      ]
+    },
+    {
+      "fileName": "System/Services/RewindComplianceExportService.php",
+      "SPDXID": "SPDXRef-File-dd23995a03f14ed07ed62861",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "4ea677c5de9fdceb990ba86cc30c27d731bad9486e2f772a5cae80c08265e3fd"
+        }
+      ]
+    },
+    {
+      "fileName": "System/Services/RewindCustodyService.php",
+      "SPDXID": "SPDXRef-File-7f50fe9980259b1a233e0d6a",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "b989bf8c350a0ab0e6934b60ed18985185facb4d4f2de08bba0d5c4907fb905b"
+        }
+      ]
+    },
+    {
+      "fileName": "System/Services/RewindDeadLetterService.php",
+      "SPDXID": "SPDXRef-File-96be5af085f045f759a6be77",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "8c5410bdeab3e5dcec936dfed417cebf5bb1ba51a1d45f7c2eed203093631a44"
+        }
+      ]
+    },
+    {
+      "fileName": "System/Services/RewindDependencyService.php",
+      "SPDXID": "SPDXRef-File-74abdd981afd8d6d0c9d7db4",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "3aeaa67cd03b314cf4030070f27f4acb724be3e2dfacc8d96e10ae5306a9f618"
+        }
+      ]
+    },
+    {
+      "fileName": "System/Services/RewindDriftService.php",
+      "SPDXID": "SPDXRef-File-0559f1bc86e11bf1492a418d",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "53ee884d96396625a0d8af4bb434ffc76f86a345df532cfecadc152d2ea9653d"
+        }
+      ]
+    },
+    {
+      "fileName": "System/Services/RewindEventStore.php",
+      "SPDXID": "SPDXRef-File-edac13ab55e4f7f43e9a64c2",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "69b189e14715e623fe6d447268d789b4d7a0a579fd6b1c0d55e5b0dd365f390c"
+        }
+      ]
+    },
+    {
+      "fileName": "System/Services/RewindEvidencePackageService.php",
+      "SPDXID": "SPDXRef-File-cb6c666cb2dcfdd1db8522cb",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "4d483c768b757b951295a3f9cccfbbbd7581d1bfdc5551071c93a43525f69b6b"
+        }
+      ]
+    },
+    {
+      "fileName": "System/Services/RewindEvidenceStreamService.php",
+      "SPDXID": "SPDXRef-File-b37407cf9a661832c4cd3a96",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "1f6921c6802077d6542da8c1000803e6e4da885cffd3c72f8d50a127c9a9282c"
+        }
+      ]
+    },
+    {
+      "fileName": "System/Services/RewindForensicsService.php",
+      "SPDXID": "SPDXRef-File-7a05dc2a07993b4108c45604",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "f8e94efc95418298f940ef5be04f91c4bc2c674514429d85c186e2fd0541acba"
+        }
+      ]
+    },
+    {
+      "fileName": "System/Services/RewindGovernanceService.php",
+      "SPDXID": "SPDXRef-File-bf158871415e59315baf53de",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "09ce63f84c1a57bc870bca2dafa4129128d0efc7d6d5244b1b9f89fdce084c66"
+        }
+      ]
+    },
+    {
+      "fileName": "System/Services/RewindIntegrityService.php",
+      "SPDXID": "SPDXRef-File-9d14097dbbe4f2f763d1d74d",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "2308fb30b79b91c0177606b37a208d0e295cfbde4a95f40a7f167427f63a3535"
+        }
+      ]
+    },
+    {
+      "fileName": "System/Services/RewindLegalHoldService.php",
+      "SPDXID": "SPDXRef-File-5c04586049a7b0287748120a",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "3cdfedceef1c7dbbed58e54df0c40a8ded95470faf397433173f441e7427acf7"
+        }
+      ]
+    },
+    {
+      "fileName": "System/Services/RewindManager.php",
+      "SPDXID": "SPDXRef-File-66cb5d76ee47c1a8384d680c",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "8d950ed9bf9114e2a1238afb8f8f796ca9fb76b34be63e9f09dafbc8e9921c12"
+        }
+      ]
+    },
+    {
+      "fileName": "System/Services/RewindQueueAdmissionService.php",
+      "SPDXID": "SPDXRef-File-ecaa8900989df29b13241a01",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "d85a9fea1eb6aa2f3ce5782a92b5604539e208feb902a53ad05e4031ffe07488"
+        }
+      ]
+    },
+    {
+      "fileName": "System/Services/RewindReconstructionService.php",
+      "SPDXID": "SPDXRef-File-b55dd14596e9d01a0a90f329",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "00852922cd23960c2d89d923dcda4195de6b3d876793dfe5e552f420e85f8ed3"
+        }
+      ]
+    },
+    {
+      "fileName": "System/Services/RewindRecoveryPlanService.php",
+      "SPDXID": "SPDXRef-File-eeb50c7e6badeb2719b28d51",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "5abd38be8cc8bb3e54167401ab5ed9081d03a9adf5f9bcfce801fff1228f1864"
+        }
+      ]
+    },
+    {
+      "fileName": "System/Services/RewindReplayService.php",
+      "SPDXID": "SPDXRef-File-a3a2632b76a7c35b2e44e658",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "7950125700b7f4eda45ca26cc8f7c024e18756e9a6d94599670796ed07549e13"
+        }
+      ]
+    },
+    {
+      "fileName": "System/Services/RewindRetentionService.php",
+      "SPDXID": "SPDXRef-File-ce33e105fd348c684acdf7cc",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "c7da6bc59f43e6d923ae81c69bff8973cb58054f171f8db30fdb0ddd2908b5c4"
+        }
+      ]
+    },
+    {
+      "fileName": "System/Services/RewindRuntimeStateService.php",
+      "SPDXID": "SPDXRef-File-05fc6f2ae10634d5e15718fa",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "404aa4b7034ba921963bbd7a2e63ebe6b6658038613cd9bd0a62d5f825db9f0a"
+        }
+      ]
+    },
+    {
+      "fileName": "System/Services/RewindSignalOutboxService.php",
+      "SPDXID": "SPDXRef-File-81ff44df291209cb6f68a920",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "daf12b172afd1e170427c229f404a9d4e56eeca710cf5fafcb676588497f7ad2"
+        }
+      ]
+    },
+    {
+      "fileName": "System/Services/RewindSigningKeyService.php",
+      "SPDXID": "SPDXRef-File-83e22529a9502ede0356b712",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "fabb06eb5068f4bb9a55aaf03d73149e59d9114338721b9c86e0da8d8a8817f3"
+        }
+      ]
+    },
+    {
+      "fileName": "System/Services/RewindSnapshotComparisonService.php",
+      "SPDXID": "SPDXRef-File-9a6ff13604dda688b8e36349",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "c4817eedd3b36b8f12b3dc8ce6f9458dc895fe029a08f100c54853812c2927c5"
+        }
+      ]
+    },
+    {
+      "fileName": "System/Services/RewindSnapshotService.php",
+      "SPDXID": "SPDXRef-File-e4fd15a9c396f16eae83e0b0",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "4d24384ebd003f047b98962bc2c97ae90f5f19b38dfe91a56925b9324fa5787a"
+        }
+      ]
+    },
+    {
+      "fileName": "System/Services/RewindSourceWatermarkService.php",
+      "SPDXID": "SPDXRef-File-c5348e2117f6a128536238ae",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "9781c7ec912a1346aa80ed4ac36da6bda72a5e876482b24001a3d9cb718a8983"
+        }
+      ]
+    },
+    {
+      "fileName": "System/Services/RewindTelemetryService.php",
+      "SPDXID": "SPDXRef-File-f6e8db9823780254521c1cdf",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "c6ddec2ca4c4b37163a6ceb32a2df5c6caebca7b840f982d5a12569e77da43e2"
+        }
+      ]
+    },
+    {
+      "fileName": "System/Services/RewindTenantContextResolver.php",
+      "SPDXID": "SPDXRef-File-c0724e3a23f9032a58b93122",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "a144925f8c1e211d7e83bc23e333b0ea07b3f1a06fb8520c21589668b136c6d0"
+        }
+      ]
+    },
+    {
+      "fileName": "System/Services/RewindTimelineService.php",
+      "SPDXID": "SPDXRef-File-483a2a4b5b098cc4e016d48e",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "f3bfadd36b106ef0a75df5ae55ccddcb64f4dc04ae030e8efc035df3f1273c1c"
+        }
+      ]
+    },
+    {
+      "fileName": "System/Services/RewindTraceProjector.php",
+      "SPDXID": "SPDXRef-File-99214ed096e7d5d3780371c0",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "374a4f9adca8f75f34c06215989bdae4b0965fcc45a669f79b2c607dc0d04311"
+        }
+      ]
+    },
+    {
+      "fileName": "System/Signal/RewindSignalEnvelope.php",
+      "SPDXID": "SPDXRef-File-3a4b49dd249f8f4f2cfdd22c",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "4440da4a98c76d6e71f43ce04264d681e776d22a31aa775b5a1f98acc39fbca2"
+        }
+      ]
+    },
+    {
+      "fileName": "System/Signal/UnavailableRewindSignalTransport.php",
+      "SPDXID": "SPDXRef-File-dadfdb8910a28270fca50dbd",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "31d909ee9fa1893f921ba38e260193ac5a0700d5aacabc2cd773aaae1ec237f3"
+        }
+      ]
+    },
+    {
+      "fileName": "System/Sources/RewindHostSourceAdapter.php",
+      "SPDXID": "SPDXRef-File-560a6e346db45f43e951f2d5",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "83ec65681721cf2003485eb69eeeae5037c3fe5bd35c1407a34835c988361c6d"
+        }
+      ]
+    },
+    {
+      "fileName": "System/Sources/RewindHostSourceDiscovery.php",
+      "SPDXID": "SPDXRef-File-14c62af8e688f2a6b8120796",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "69f4438b295ae846a2af84f88d1eb6544aed898288d03c277fdfa1176a7f20fc"
+        }
+      ]
+    },
+    {
+      "fileName": "System/Sources/RewindSourceCompleteness.php",
+      "SPDXID": "SPDXRef-File-1eff3118329f4da12ee65db3",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "235937f9bc38d1ff381033f9048d981170954c9859b48ebffbfa81735318bdae"
+        }
+      ]
+    },
+    {
+      "fileName": "System/Streaming/RewindStreamWindow.php",
+      "SPDXID": "SPDXRef-File-37b1a52446d845c861dcdae4",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "df0c12b6ff3d669367005318296746964d1421881913c3fdf42418c457bdae7a"
+        }
+      ]
+    },
+    {
+      "fileName": "System/Streaming/RewindTraceStream.php",
+      "SPDXID": "SPDXRef-File-054266e2dceaca222fa31f1f",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "32f827ea7abc35bea3647cf92f22a9f50c42083ab7a287808971a1b0d7c4b445"
+        }
+      ]
+    },
+    {
+      "fileName": "System/SupplyChain/RewindBuildProvenance.php",
+      "SPDXID": "SPDXRef-File-14562f2b96d807e8b526dfaf",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "29990364a58f79d3c8611363d7340a6c437f0db98047d9069be29aaa42bba743"
+        }
+      ]
+    },
+    {
+      "fileName": "System/SupplyChain/RewindPackageSignatureVerifier.php",
+      "SPDXID": "SPDXRef-File-1e10b8b752974deadcc6d893",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "d39c14b5676f22ad4f36e88122f1cd182ed72c375b5b67d69dfebe082e560ad4"
+        }
+      ]
+    },
+    {
+      "fileName": "System/SupplyChain/RewindSbomGenerator.php",
+      "SPDXID": "SPDXRef-File-17f7b295c2c2e1d3c8c580de",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "bec7e94d32c65f0871a712f180213633ba3ad9ed64d0192e5fa948067e01f7a7"
+        }
+      ]
+    },
+    {
+      "fileName": "System/Support/CanonicalJson.php",
+      "SPDXID": "SPDXRef-File-d74c2984c746b75333ce6159",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "012904ee527afb391b2304961e1ce9823b828b405c874f8be8bdba80bfad2287"
+        }
+      ]
+    },
+    {
+      "fileName": "System/Support/RewindPayloadSanitizer.php",
+      "SPDXID": "SPDXRef-File-4ddc30fca6cf71e877d41b62",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "42685aacfe625e58d5677a5dd462e235bc49fd204f08427e7af7d09460cfa7c9"
+        }
+      ]
+    },
+    {
+      "fileName": "System/TitanRewindServiceProvider.php",
+      "SPDXID": "SPDXRef-File-c01691b370ac11bf892d61a3",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "75172fda004525b58ecefb8e318a78c25412620263d0f9d6e2cf0e4aa3626dda"
+        }
+      ]
+    },
+    {
+      "fileName": "TITAN-REWIND-UPGRADE-PROMPT.md",
+      "SPDXID": "SPDXRef-File-d1fb53d6539514c2bc37ab1a",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "ef6dd9f9872ad99928104c070aaadc30a98ff5dc20fe01f532857a86a661a50a"
+        }
+      ]
+    },
+    {
+      "fileName": "config/titan-rewind.php",
+      "SPDXID": "SPDXRef-File-4d6863ae37898be22ec3b2cd",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "cf43730ef5be07cad0cbb6904fd589d1c1831794e94a1aea03dd79be73cec9f9"
+        }
+      ]
+    },
+    {
+      "fileName": "database/migrations/2026_08_11_000001_create_titan_rewind_snapshots_table.php",
+      "SPDXID": "SPDXRef-File-4015983d45e2877b987b1f0a",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "c0dca0c12e547692c8cae582a596036db61fae01b9d7ef1e812bc738183ee2ac"
+        }
+      ]
+    },
+    {
+      "fileName": "database/migrations/2026_08_11_000002_add_titan_rewind_foundation.php",
+      "SPDXID": "SPDXRef-File-62df460c3b73264a1670ee76",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "cf8989db16006d8de6d33ae97365d6de0c5dfaffbd504b492790f4ee2a32ad3c"
+        }
+      ]
+    },
+    {
+      "fileName": "database/migrations/2026_08_12_000003_add_titan_rewind_product_core.php",
+      "SPDXID": "SPDXRef-File-995af31067b3ae5ca49df7d4",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "21121d4885d172401f6e50d1c8ff2a7db7057555ec5c6df84658e4f1cd193d5c"
+        }
+      ]
+    },
+    {
+      "fileName": "database/migrations/2026_08_15_000004_add_titan_rewind_forensics.php",
+      "SPDXID": "SPDXRef-File-4066f4fd691016b8aa186bc6",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "b0913d12ab4596766f6d3ddd8b3f1792b0049e7e758ad2004060fe54b57ce957"
+        }
+      ]
+    },
+    {
+      "fileName": "database/migrations/2026_08_15_000005_add_titan_rewind_audit_recovery.php",
+      "SPDXID": "SPDXRef-File-af5c77b446ec0c1428836c94",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "bd85aad746f14a4b543d8a7430195aee8e591f7b001ed3d2548394b16d1b0e47"
+        }
+      ]
+    },
+    {
+      "fileName": "database/migrations/2026_08_16_000006_add_titan_rewind_comparative_replay.php",
+      "SPDXID": "SPDXRef-File-65315862d65afa8bd90c9d39",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "3f5e1c0b1be57f368b99700910b3413f5d45176340b0d712e1a30434ac4beb8d"
+        }
+      ]
+    },
+    {
+      "fileName": "database/migrations/2026_08_16_000007_adopt_blueprint_v41_runtime.php",
+      "SPDXID": "SPDXRef-File-b91fd0c0ef256346992982f9",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "d30dc262b5d2a22a32b56c041c02a92d5eaa568188f5288a622f357b603cd7b1"
+        }
+      ]
+    },
+    {
+      "fileName": "database/migrations/2026_08_16_000008_add_runtime_resilience_observability.php",
+      "SPDXID": "SPDXRef-File-0e3a8d35f0827221dab9c7b2",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "fb11da9cbb32e4750911ba09b31ec190ae45549f3e9c2fc9a6b3c29aa3829dbb"
+        }
+      ]
+    },
+    {
+      "fileName": "database/migrations/2026_08_16_000009_add_forensic_data_governance.php",
+      "SPDXID": "SPDXRef-File-e44fb2a200d9d00c1225eb5c",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "313b354fbcf5f25261031f18e7e929999e71dcddcc26ff6eddb500febe1a54fc"
+        }
+      ]
+    },
+    {
+      "fileName": "docs/ACCESSIBILITY.md",
+      "SPDXID": "SPDXRef-File-5776ebb4cc50d0df8f183da8",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "6e11e0add7f2475f3ccb818a4671f463b82ee48909a39f0c61780fd45219263c"
+        }
+      ]
+    },
+    {
+      "fileName": "docs/ARCHITECTURE.md",
+      "SPDXID": "SPDXRef-File-ff21b6b9a3a33e9d9056ac96",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "1655481d94ed7ee71d66822817828f081eb2d915687fe38f477b3b7849c6d1dc"
+        }
+      ]
+    },
+    {
+      "fileName": "docs/AUTHORIZATION-MATRIX.md",
+      "SPDXID": "SPDXRef-File-ffc2609dc6998d3f01eb6be9",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "3fbbb6179509d48f55c8d485c5bef48f9269bac9234822f9f53fb968d377fe55"
+        }
+      ]
+    },
+    {
+      "fileName": "docs/BLUEPRINT-V4.1-ADOPTION.md",
+      "SPDXID": "SPDXRef-File-1420d87c9f1bbbafa6454e04",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "9b72010c1e317edb0a574a62f50e6afa74ac1ac48847e977cdb3e6a6d3d98d8c"
+        }
+      ]
+    },
+    {
+      "fileName": "docs/BLUEPRINT-V4.1-INSTALLER-COMPATIBILITY.md",
+      "SPDXID": "SPDXRef-File-d1e0a7f6a4f1e309f75f8fbd",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "ec69b93a8d3b3ad43559584d5f735667785df2ac85bb730de18e78004c4d607b"
+        }
+      ]
+    },
+    {
+      "fileName": "docs/BUILD-PROVENANCE.json",
+      "SPDXID": "SPDXRef-File-0421edb0005b782da5d1002f",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "d7644a0c440341755d648b174521e27196a22cf827024cdd28a20895f58c50dc"
+        }
+      ]
+    },
+    {
+      "fileName": "docs/CAPABILITIES.md",
+      "SPDXID": "SPDXRef-File-b1c528d41340945a68e96eef",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "5552ff994b5259dda69f1605278cd9e75dfdc458c60f2a733ad9d4934249897f"
+        }
+      ]
+    },
+    {
+      "fileName": "docs/CERTIFICATION-RESULTS.json",
+      "SPDXID": "SPDXRef-File-4bdc5dbb9a6ff0a7d255f3c3",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "73e417b76fb415aa1a9ce22710276b418265e01dd303b8fe94801517b5b01b68"
+        }
+      ]
+    },
+    {
+      "fileName": "docs/DATA-GOVERNANCE-v0.9.0.md",
+      "SPDXID": "SPDXRef-File-61a93120839e360fa3735486",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "fa48693738bc6b995dbe33eff34bffb0c998759effa0462f3d983e0a3a314a48"
+        }
+      ]
+    },
+    {
+      "fileName": "docs/DATA-OWNERSHIP.md",
+      "SPDXID": "SPDXRef-File-6180b0f7bb4621f16319ae53",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "e53d96f397c917a8428a7dbfae5f728cf80c9e05c7c16b6813a002d89acbd2b7"
+        }
+      ]
+    },
+    {
+      "fileName": "docs/DISASTER-RECOVERY.md",
+      "SPDXID": "SPDXRef-File-d8bc72b40983d6a80288a2c7",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "2ba5cd6580fda504b8ea89b3e56f7383f8f9f7105e07bf444f10566cce171e6b"
+        }
+      ]
+    },
+    {
+      "fileName": "docs/DONOR-TRANSPLANT-v0.3.0.md",
+      "SPDXID": "SPDXRef-File-0d1ab1d272d3b76d96fd4523",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "8658a3bdb41d727009555005b4664573a7c640c3ab5f679bfcdb68153882e018"
+        }
+      ]
+    },
+    {
+      "fileName": "docs/DONOR-TRANSPLANT-v0.4.0.md",
+      "SPDXID": "SPDXRef-File-e7cdf800d7399ac3cb40b53f",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "28d73b85b6096f88116aeaec4cd38e82f7292ff5f7b63dc0b5640f58b77c737a"
+        }
+      ]
+    },
+    {
+      "fileName": "docs/DONOR-TRANSPLANT-v0.5.0.md",
+      "SPDXID": "SPDXRef-File-c298a8c586c2230dc4e4d3d6",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "ac020bdb58e78c18a67c83d247614bd834913668b14ca4271109a152ec9c4d3c"
+        }
+      ]
+    },
+    {
+      "fileName": "docs/DONOR-TRANSPLANT-v0.6.0.md",
+      "SPDXID": "SPDXRef-File-c2a09d03604208427ce07ee1",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "2fc284e047c54547d23b73559be15fc006dede4d81e20cd85316b155ac3226e5"
+        }
+      ]
+    },
+    {
+      "fileName": "docs/EVIDENCE-CUSTODY.md",
+      "SPDXID": "SPDXRef-File-5d3fb718991dde7996cea2e1",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "3f4f6225645d95a51f083d713c548eaaafa203a008e0e7c4523976e2e8553fdd"
+        }
+      ]
+    },
+    {
+      "fileName": "docs/FAILURE-MODES.md",
+      "SPDXID": "SPDXRef-File-f9a036736a5723b8202fa775",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "c8e43dd7fdb9147717fa0decafabfba99f7f25a45d94009555e06326064005e7"
+        }
+      ]
+    },
+    {
+      "fileName": "docs/GOVERNANCE-HANDOFF.md",
+      "SPDXID": "SPDXRef-File-24f3cb5740bb260d9a9d62b3",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "7c014e0a325077016497f829e4871cb479d9ce2e528ffe5ac7579418c616e636"
+        }
+      ]
+    },
+    {
+      "fileName": "docs/GOVERNANCE.md",
+      "SPDXID": "SPDXRef-File-48bbc8ba35fcc52b1081d53a",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "3da4177dab173a24c2eb4393e5feea98a13935704c9ff7ca2d93adf5bb0246e6"
+        }
+      ]
+    },
+    {
+      "fileName": "docs/HISTORICAL-ARTIFACTS.md",
+      "SPDXID": "SPDXRef-File-05a408944ad3db174f1e0d3c",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "22cd9d2256321de8ad5c05083c90225f815c2c2732796792d1ba298a08c40326"
+        }
+      ]
+    },
+    {
+      "fileName": "docs/HOST-AUTHORIZATION-BRIDGE-v1.0.5.md",
+      "SPDXID": "SPDXRef-File-21d0ee77ae3154db3ee9cb53",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "bebf70d4945c2f4c525d74b64d1da58e3e76893cb007f8abae739ed1fe138ab8"
+        }
+      ]
+    },
+    {
+      "fileName": "docs/HOST-CERTIFICATION-STATUS.json",
+      "SPDXID": "SPDXRef-File-9da26ad9122ce46305742591",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "6f3f37f902f9a29fffec5fe6ecd4146cc25fb85a50b51043625636b136a405d6"
+        }
+      ]
+    },
+    {
+      "fileName": "docs/HOST-CERTIFICATION.md",
+      "SPDXID": "SPDXRef-File-0ff74e0ea472729f988a0084",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "b2b9d06627d50794080f0d36b5f23c604df42190831df70ad01ad31b6b8a642f"
+        }
+      ]
+    },
+    {
+      "fileName": "docs/HOST-VIEW-NAVIGATION-v1.0.6.md",
+      "SPDXID": "SPDXRef-File-d8b316dee9e324359948a561",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "bd27356714bb1a86e89fde6f8b12cb4fb5c158bcede183b43bd1c6b2060e749b"
+        }
+      ]
+    },
+    {
+      "fileName": "docs/INTEGRATION-CONTRACTS.md",
+      "SPDXID": "SPDXRef-File-b0b3cf57830f7f0417c1b0d5",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "20e3a8cc65cb86a6fd3243b7082416c61732a18794a7349526474c529b7558ba"
+        }
+      ]
+    },
+    {
+      "fileName": "docs/KEY-ROTATION.md",
+      "SPDXID": "SPDXRef-File-5629895460f5363b61a24fb2",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "a56602a03510cbde4f8f22b48a4524b5a1ce22929d7549f62783f3f908c469c4"
+        }
+      ]
+    },
+    {
+      "fileName": "docs/LEGAL-HOLD.md",
+      "SPDXID": "SPDXRef-File-643e7d26e42bc99287e11014",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "186a9bcaf2f9fa4770daaddd414d0df51bb943d9cc2be61e05fdaabe15c0a6ef"
+        }
+      ]
+    },
+    {
+      "fileName": "docs/LOCALIZATION.md",
+      "SPDXID": "SPDXRef-File-3f988c0920dd8f65a04882b8",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "4ee131d85a85fcc0eb8038c674e541ab475cfc25c650f8372ad85cd2c2c3c9e0"
+        }
+      ]
+    },
+    {
+      "fileName": "docs/MENU-NAVIGATION-v1.0.4.md",
+      "SPDXID": "SPDXRef-File-f2cc3ae83d01bba880f67230",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "5f81c06e6deb92724f374b58e852f79bfa0d6de67cc24828602a3210d4c00905"
+        }
+      ]
+    },
+    {
+      "fileName": "docs/MENU-NAVIGATION-v1.0.5.md",
+      "SPDXID": "SPDXRef-File-3beab3650fd9a12971801083",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "7c1a616d2550587900934395b99b78bbcdf1bdd2fa98248ee3e5ce38a87667d7"
+        }
+      ]
+    },
+    {
+      "fileName": "docs/MYSQL-MICROSECOND-DATETIME-HOTFIX.md",
+      "SPDXID": "SPDXRef-File-9636ca500ce7e7dbe93b2f13",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "94f32103f68c87db4d616c496a80b9f46812e2dd17b1301b7bae64b5be9d5f0e"
+        }
+      ]
+    },
+    {
+      "fileName": "docs/OBSERVABILITY.md",
+      "SPDXID": "SPDXRef-File-3806ad73c39cafe7bbc7c33b",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "c8d3b5c5751b0eeeb3b7a8c148b8c87aa659e000b67677dba2410a3cf43f9fd7"
+        }
+      ]
+    },
+    {
+      "fileName": "docs/OPERATIONS.md",
+      "SPDXID": "SPDXRef-File-3b441db82a6aa05a4005032f",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "c9d1bd8f1929a4d51a1de7cce45bd4e242f873be3f140e621bbffbd1d89d5be8"
+        }
+      ]
+    },
+    {
+      "fileName": "docs/PACKAGE-SIGNING.md",
+      "SPDXID": "SPDXRef-File-621935441c6c42a5884ecd90",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "83e62c827d8d13a4fecf02f4fb405d6daf16a494f8c206f72b6c14a492c039e4"
+        }
+      ]
+    },
+    {
+      "fileName": "docs/PERFORMANCE-RESULTS.json",
+      "SPDXID": "SPDXRef-File-bb56354b35ffb09e4cea195c",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "2083c0bdd901bdb3c210e3358016d1a66dd3aa98e140e0311174c3d24671a0f9"
+        }
+      ]
+    },
+    {
+      "fileName": "docs/PERFORMANCE-SLO.md",
+      "SPDXID": "SPDXRef-File-7e983096a7468e5a14216d65",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "a9785327ed62443a040f4a2adc3ea71ddfc3fa46e0bedff71ab4b6a4662fef8b"
+        }
+      ]
+    },
+    {
+      "fileName": "docs/PRODUCTION-CERTIFICATION-v1.0.3.md",
+      "SPDXID": "SPDXRef-File-9962b604ee98e79bb818d53b",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "7ef5d54dd78755e42b9809b0b2cab43148ee19a945cb547a74d50f6a9d45ddff"
+        }
+      ]
+    },
+    {
+      "fileName": "docs/PRODUCTION-CERTIFICATION-v1.0.4.md",
+      "SPDXID": "SPDXRef-File-275bc63441e695d1510b5231",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "2180fa8247438681fd9e36e9200e4eaad8a40fbd1dedb4ea72392f08032b8651"
+        }
+      ]
+    },
+    {
+      "fileName": "docs/PRODUCTION-CERTIFICATION-v1.0.5.md",
+      "SPDXID": "SPDXRef-File-05867993820523a86639abf1",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "cf5738c148f4c7f00c81d1bf0b28ff1c83f1141508dd61417461ca237f247931"
+        }
+      ]
+    },
+    {
+      "fileName": "docs/PRODUCTION-CERTIFICATION-v1.0.6.md",
+      "SPDXID": "SPDXRef-File-206de7bc1b19a3028e7d502c",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "1c47085f3b07dfe6d8d37303aae36ced9f59d4f44b3e7931eb74447cb8e8363d"
+        }
+      ]
+    },
+    {
+      "fileName": "docs/RELEASE-KEY-FINGERPRINT.txt",
+      "SPDXID": "SPDXRef-File-8a2fda8b8bd3c0ee5b4fd1e9",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "b14773f8aef306b95d0a9e914da0a2d52f0546f00989d4d90fe896c1fcaace73"
+        }
+      ]
+    },
+    {
+      "fileName": "docs/RELEASE-PUBLIC-KEY.txt",
+      "SPDXID": "SPDXRef-File-3503d45cc7b911bf651bf2de",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "2727b89ef36ae29a67a251ccb391b8e1a2096f6a62dc8f170e3307b49cf8b526"
+        }
+      ]
+    },
+    {
+      "fileName": "docs/REPLAY-SANDBOX.md",
+      "SPDXID": "SPDXRef-File-2fb6120522ac9e2af58373ab",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "34740fa4771d289785f6a7c2388e1eed14b04e376480358a6e8cc5ae76f40921"
+        }
+      ]
+    },
+    {
+      "fileName": "docs/RESILIENCE.md",
+      "SPDXID": "SPDXRef-File-761cbfc3d2464fbc0ecc6044",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "bef99c29a3ab5a30d36ec3470bc92592830053b9f14943c474adb2b81ad861d1"
+        }
+      ]
+    },
+    {
+      "fileName": "docs/RETENTION.md",
+      "SPDXID": "SPDXRef-File-94ecdf9cd4243ab44a1ca595",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "1df6b5da473eb6d59f21b469578a75ec6908444df0f67643a4e856df28da1290"
+        }
+      ]
+    },
+    {
+      "fileName": "docs/REWIND-CONTRACTS.md",
+      "SPDXID": "SPDXRef-File-01c9c75d7d809608250c0e2d",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "b3f7eff6e60885d3c2056802fe99ffb55a2601ccf74b1ca53eb7ee4303fb07b4"
+        }
+      ]
+    },
+    {
+      "fileName": "docs/RUNTIME-STATES.md",
+      "SPDXID": "SPDXRef-File-b366400588fde3ecaf2fe7bd",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "0d7e1f191e6fc01bb61c097dd89bd508669b7cc9e269f9a56e50933adf526ce8"
+        }
+      ]
+    },
+    {
+      "fileName": "docs/SECURITY.md",
+      "SPDXID": "SPDXRef-File-2605206b7e64be69186fabc8",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "db01d85d9e3cf432769598a7bc18a0a3a4e974f522cd949519bbaa0d3711f522"
+        }
+      ]
+    },
+    {
+      "fileName": "docs/SIGNAL-EVENTS.md",
+      "SPDXID": "SPDXRef-File-049fcd479260e6f451425f08",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "21be388939275f2490ba4aeafc9e0cae57f07d19b299010f0dd0a8928cab365b"
+        }
+      ]
+    },
+    {
+      "fileName": "docs/SUPPLY-CHAIN.md",
+      "SPDXID": "SPDXRef-File-dc43a2a4cb87989b9e15f5b8",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "298f79dc0b97d30c0705aba75d27d45ec04879c908f5b571eb444f81d5e130e2"
+        }
+      ]
+    },
+    {
+      "fileName": "docs/TITAN-INSTALLER-1.7.8-HOTFIX.md",
+      "SPDXID": "SPDXRef-File-ac465823ac1b608faa580600",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "1390b02f7d02d3e44986aa1c4d4d1da1a12cb91d281a606130276f6ada46bdd1"
+        }
+      ]
+    },
+    {
+      "fileName": "docs/TROUBLESHOOTING.md",
+      "SPDXID": "SPDXRef-File-96160ca341eafe20466fcf7f",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "827c28e5cad4a905de81fd116c7322700a18bb9af090384a8a8ccf6795283e55"
+        }
+      ]
+    },
+    {
+      "fileName": "docs/UNINSTALL.md",
+      "SPDXID": "SPDXRef-File-32f0a27c5074d733eaded721",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "181047ab2e0ca6ef614808998c2f4c63f5aa93ed969d783b1a288f71c7e538b8"
+        }
+      ]
+    },
+    {
+      "fileName": "docs/UPGRADE.md",
+      "SPDXID": "SPDXRef-File-45b0356d9f6da2f5f8c57c1d",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "135714a36803824dd11e1c13fabe89e51fc2056168006e70c2b37f25efb18d61"
+        }
+      ]
+    },
+    {
+      "fileName": "docs/reference/V1.0.1-FILE-SHA256.json",
+      "SPDXID": "SPDXRef-File-7369b9acdf0c5ab1b7722820",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "b342b19e282e696cc1e04b89b5d9161f10e369ca2efe82b0bfdfffaf573b7ff8"
+        }
+      ]
+    },
+    {
+      "fileName": "docs/reference/V1.0.1-extension.json",
+      "SPDXID": "SPDXRef-File-c2413f09f1841da9b0ad326a",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "45955d992ad91db90898653a5dd5343e2d6d58d9c33f9edad43f5b33cac6b2cf"
+        }
+      ]
+    },
+    {
+      "fileName": "docs/reference/extension-v1.0.0-failed-installer-manifest.json",
+      "SPDXID": "SPDXRef-File-ba6bdf7ddca3cf82f9d314e8",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "113dd25d4632d0c48f468cc3749dbacf6303117b2c190f36bef1317c2a5c842a"
+        }
+      ]
+    },
+    {
+      "fileName": "extension.manifest.json",
+      "SPDXID": "SPDXRef-File-0c242849eddd490bfc2f92bb",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "c7d69552dbd4571f8ebe36f248f3665d78e3199dc7ec6ab108cf1392bf68205f"
+        }
+      ]
+    },
+    {
+      "fileName": "resources/lang/en/rewind.php",
+      "SPDXID": "SPDXRef-File-c35c637a1450b6b5d0c00964",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "078da7b3f04d0bdadabe0993efb838853de543d6a1ef50646d2029f05bb548dd"
+        }
+      ]
+    },
+    {
+      "fileName": "resources/views/admin.blade.php",
+      "SPDXID": "SPDXRef-File-d39c7c09b87ddf9d0385806c",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "61f9d4cc2fca8c4b9f392ee5d84c1d56ba51c0a80cb2300018eabf64a41d4c71"
+        }
+      ]
+    },
+    {
+      "fileName": "resources/views/assistant.blade.php",
+      "SPDXID": "SPDXRef-File-14b0582e3520deb6cef2cd32",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "9118d2416f3e65249e87537100fe5e524cf9d0d428d6ab347ecf90abba9cec65"
+        }
+      ]
+    },
+    {
+      "fileName": "resources/views/evidence.blade.php",
+      "SPDXID": "SPDXRef-File-5c1a4eeb570bdb72afd99fc4",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "08108e055b421fdf5595b9eac432600ee2141ae97e78008726722f0ad5f3bd66"
+        }
+      ]
+    },
+    {
+      "fileName": "resources/views/index.blade.php",
+      "SPDXID": "SPDXRef-File-e6a72274bd2be1ba8cf26cb9",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "0c4a8bcee1c6f7f1020a4b34fb1b307b8991270347c8fa99094d26a766039c55"
+        }
+      ]
+    },
+    {
+      "fileName": "resources/views/recovery.blade.php",
+      "SPDXID": "SPDXRef-File-291d860d6629b86ffec911a3",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "c10d5b590216e41ee6b28efd40e0330b8e458a0048eba7a0c0bd4cc8a20cf82b"
+        }
+      ]
+    },
+    {
+      "fileName": "resources/views/replay.blade.php",
+      "SPDXID": "SPDXRef-File-c380d09e74ae161e3d157d93",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "7221952d24fff4ff56c9bb2bb1975efde35447bc7de6fa6cb8f2f114b0db6951"
+        }
+      ]
+    },
+    {
+      "fileName": "resources/views/trace.blade.php",
+      "SPDXID": "SPDXRef-File-fef325b7359d125b63ef0ed1",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "a0e8de557f7cf4223391f69f93d005cd9a5dd5d6774b489ac5e5e80f7d5bcf3b"
+        }
+      ]
+    },
+    {
+      "fileName": "routes/admin.php",
+      "SPDXID": "SPDXRef-File-8e53284cc02e19d2a64c302f",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "4c834fd15cdc32b1eb2caefc2f9a333e667d29c0146fd88faf5e866ba74d6947"
+        }
+      ]
+    },
+    {
+      "fileName": "routes/user.php",
+      "SPDXID": "SPDXRef-File-640e2207cc57a5eee4ca59f5",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "a269f78271864ac8c913c8feaa518d97874f8cd62abb44af6201181edabf6cda"
+        }
+      ]
+    },
+    {
+      "fileName": "schemas/capabilities/compare.input.json",
+      "SPDXID": "SPDXRef-File-9929f0e83ed3396b674b2478",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "ac8827cb41f4b253c996929f5041289c1acb47ce065226108abded0aedc37405"
+        }
+      ]
+    },
+    {
+      "fileName": "schemas/capabilities/compare.output.json",
+      "SPDXID": "SPDXRef-File-6195ccdf4538c8f07dabdc83",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "ba359d5f01ec3945997db0ed6139b65c50a3ab620091de9e6e567f25a8e8a3ac"
+        }
+      ]
+    },
+    {
+      "fileName": "schemas/capabilities/evidence-export.input.json",
+      "SPDXID": "SPDXRef-File-4a96c339412a75106a23def7",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "1d84d13c13ad91fb5c406f4fb460b4ac20caa05917860a72780d970341e8135d"
+        }
+      ]
+    },
+    {
+      "fileName": "schemas/capabilities/evidence-export.output.json",
+      "SPDXID": "SPDXRef-File-66181097648f1ab0e35ce107",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "ebc71eff40515b55520ea4a0950b4aa04bcb01fd5b4e26b36a071eb85e2e2b07"
+        }
+      ]
+    },
+    {
+      "fileName": "schemas/capabilities/evidence-generate.input.json",
+      "SPDXID": "SPDXRef-File-db177f0d13af41a3c6b69068",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "94e6db9d4208cc15f6d9620913900f7c970dbc355036eb3cdee8927ed1c15e58"
+        }
+      ]
+    },
+    {
+      "fileName": "schemas/capabilities/evidence-generate.output.json",
+      "SPDXID": "SPDXRef-File-ce379a8501baace0d328b3aa",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "c960663d0845273161b2c12167b49abc04c5bcc4d8fe9ddeb1c77f3aca4bee3e"
+        }
+      ]
+    },
+    {
+      "fileName": "schemas/capabilities/integrity-verify.input.json",
+      "SPDXID": "SPDXRef-File-ac713aa5b1107d37184a0f8d",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "f84cf2ee3d0b6088f18d03d8b4e35bc9e5bd8af88cbb7b5650f061e0ad74ab8c"
+        }
+      ]
+    },
+    {
+      "fileName": "schemas/capabilities/integrity-verify.output.json",
+      "SPDXID": "SPDXRef-File-c69035ad8594313d6cdcc058",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "6ba18167c46388509432b53587600da9510baff38b23918d0d26c7945ad45b78"
+        }
+      ]
+    },
+    {
+      "fileName": "schemas/capabilities/legal-hold.input.json",
+      "SPDXID": "SPDXRef-File-2590b7d46c344ac5067576c2",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "91bd02fed0b2712cccb06cdf89d16d3d35cc7d3f3d3bbc6bd00d1dc8ea282e4b"
+        }
+      ]
+    },
+    {
+      "fileName": "schemas/capabilities/legal-hold.output.json",
+      "SPDXID": "SPDXRef-File-383c461ba048809c55ea458c",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "efe631702e1dba05700bc21baf7e83937fc67057860229556aef06f5a956ade0"
+        }
+      ]
+    },
+    {
+      "fileName": "schemas/capabilities/reconstruct.input.json",
+      "SPDXID": "SPDXRef-File-8c2838ae42afb5d64f352377",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "f1880e10f9feecef4e1e6f15c38ddb7c98f997078b64a6c3876c90b5ea017c65"
+        }
+      ]
+    },
+    {
+      "fileName": "schemas/capabilities/reconstruct.output.json",
+      "SPDXID": "SPDXRef-File-b63a7adfa52c1b74a71e88fe",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "855426816b60358f0500a277f61e12a29fb85f66e13985b32f0383cd5b6ecb4b"
+        }
+      ]
+    },
+    {
+      "fileName": "schemas/capabilities/recovery-approval.input.json",
+      "SPDXID": "SPDXRef-File-5416399c0cfda0f4bccd36fa",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "d6e127400e1d4461402fa3953af63937e318c4a30e1fd459636209ee4e365e80"
+        }
+      ]
+    },
+    {
+      "fileName": "schemas/capabilities/recovery-approval.output.json",
+      "SPDXID": "SPDXRef-File-2d49d4e4746ab3505489e7e3",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "0a221543d9f8a9a49c08c60783a7ea16305369e26f9b972723e01ac1d2e8c7a2"
+        }
+      ]
+    },
+    {
+      "fileName": "schemas/capabilities/recovery-propose.input.json",
+      "SPDXID": "SPDXRef-File-0a5a2f078378d9170b3fde64",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "19304784461cbd12deac24b88474a2b0af4f8693e967bdf6a0c41b60e7584d03"
+        }
+      ]
+    },
+    {
+      "fileName": "schemas/capabilities/recovery-propose.output.json",
+      "SPDXID": "SPDXRef-File-aef9fdf8f45f7cea8bfc8378",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "0cc1ae281486d284189b515232b1a7e6ef091c489c43b19980bca396b0a0cb3d"
+        }
+      ]
+    },
+    {
+      "fileName": "schemas/capabilities/replay.input.json",
+      "SPDXID": "SPDXRef-File-d5da1883801051235df7adff",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "1de2d926b7753802e55cd91e3c0210fbcd0cbba5c3e549d7843b479a1caa5380"
+        }
+      ]
+    },
+    {
+      "fileName": "schemas/capabilities/replay.output.json",
+      "SPDXID": "SPDXRef-File-bc02742ce994d1ec2bdb1a37",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "8bc87bff09307392c0a564771d319ed583ddb4406e1d1fbc97b37b4672630705"
+        }
+      ]
+    },
+    {
+      "fileName": "schemas/capabilities/trace-read.input.json",
+      "SPDXID": "SPDXRef-File-31f92afe58ceb91b839f6616",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "2a1a4c82fdfba038a6994bfd6e8add77aa1321a5b97756fbc044dffe528b49cd"
+        }
+      ]
+    },
+    {
+      "fileName": "schemas/capabilities/trace-read.output.json",
+      "SPDXID": "SPDXRef-File-40b6667ae734052dbd2fe652",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "8bd822fd143e2aafa660d65b3793f250508f131586906a26a469d44000542f89"
+        }
+      ]
+    },
+    {
+      "fileName": "schemas/health.schema.json",
+      "SPDXID": "SPDXRef-File-6900011349eff8b2c2e787b9",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "73fbe5ce01fb038b895505784d7d779ce4b892a7aacc839ffcdb27313f68a2f2"
+        }
+      ]
+    },
+    {
+      "fileName": "schemas/rewind-case.schema.json",
+      "SPDXID": "SPDXRef-File-22bc8bce6531de67d996a94a",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "65042cf175520551700ac7e7adba9f825216c7f10baef2e14a482ff6a02d8189"
+        }
+      ]
+    },
+    {
+      "fileName": "schemas/rewind-custody-event.schema.json",
+      "SPDXID": "SPDXRef-File-93919d71daea16840da00783",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "b02a3cbbe62de6a4f495c0a2beb73ec396e8e415128db1dbf37e17b3e96b599e"
+        }
+      ]
+    },
+    {
+      "fileName": "schemas/rewind-dependency.schema.json",
+      "SPDXID": "SPDXRef-File-2b05a1d8a95345bbc882acab",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "2b71f7eb332cb9a9d757d7c538099541cdebd9f9c6d87ef7a0a56ec186243992"
+        }
+      ]
+    },
+    {
+      "fileName": "schemas/rewind-drift-finding.schema.json",
+      "SPDXID": "SPDXRef-File-483c1cff15945d23b2a40084",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "aafedb475a3dfbcc748a1dfb9c75d93f1f6d8e81661666424805d63503b32b13"
+        }
+      ]
+    },
+    {
+      "fileName": "schemas/rewind-event.schema.json",
+      "SPDXID": "SPDXRef-File-4c07beaff771e8818ce6fc8b",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "587032500ccd5442841fc484f4e8720422a00e9ac530e227f2eb7bd6bd832348"
+        }
+      ]
+    },
+    {
+      "fileName": "schemas/rewind-evidence-package.schema.json",
+      "SPDXID": "SPDXRef-File-728ab726bdcb54f0bc0d01d2",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "05f3e6369aef07c9a19e6cb1f1d1c1a6620ccfbb88d7611da011e1bd546f5915"
+        }
+      ]
+    },
+    {
+      "fileName": "schemas/rewind-historical-artifact.schema.json",
+      "SPDXID": "SPDXRef-File-4240d33db218975a2d96a72f",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "0ae051f0e69de4e631429ab274bb9c873ee040ea91f10aa931f88dfc716a2474"
+        }
+      ]
+    },
+    {
+      "fileName": "schemas/rewind-integrity-result.schema.json",
+      "SPDXID": "SPDXRef-File-b65f4df267689886310770a4",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "a2a8e8a0eb38a521ab4802854dbdaf9128697c493186e2e984747cfacbf0f3fa"
+        }
+      ]
+    },
+    {
+      "fileName": "schemas/rewind-legal-hold.schema.json",
+      "SPDXID": "SPDXRef-File-15e03637dc11ecdf6260d224",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "95b5d4b7f7f0d3da7ae2d5e1f090a2d9a19a1942c78a3cade9d80780c6d681d8"
+        }
+      ]
+    },
+    {
+      "fileName": "schemas/rewind-purge-receipt.schema.json",
+      "SPDXID": "SPDXRef-File-8a7283a643a92c91c91f6ed6",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "ccd4802f154cdf631e1726dd90c2d71125174699657bdce9b2a3824a89e3c98c"
+        }
+      ]
+    },
+    {
+      "fileName": "schemas/rewind-reconstruction.schema.json",
+      "SPDXID": "SPDXRef-File-fbfd8df85c8279122676bcc2",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "5def644e5f845424dcf2d9cceb86dc208e727698783fba1afa125b79238e285c"
+        }
+      ]
+    },
+    {
+      "fileName": "schemas/rewind-recovery-plan.schema.json",
+      "SPDXID": "SPDXRef-File-04edd5ecd44a679cdb5d5bdc",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "cb8669e869c173a08e4d7670ae1587db47aead7ef95960a334eb6fc5c69d3d72"
+        }
+      ]
+    },
+    {
+      "fileName": "schemas/rewind-replay-request.schema.json",
+      "SPDXID": "SPDXRef-File-afa6d84d821f79cf6be72e5f",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "562c89c5552254ef0b0d3061ee37c218e111676c4d9d0a76210a9fe01beadc59"
+        }
+      ]
+    },
+    {
+      "fileName": "schemas/rewind-replay-result.schema.json",
+      "SPDXID": "SPDXRef-File-41cd938e248c22be3a39854e",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "128b81ef2e3579a495ea8e3d51f3e625709796aac9e69a2da0329b9184d10804"
+        }
+      ]
+    },
+    {
+      "fileName": "schemas/rewind-retention-run.schema.json",
+      "SPDXID": "SPDXRef-File-54002fa983ab08f457f7becc",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "b61d60800aa4ae46cd84a2674bf8c3522e14b0287fd2cf3e22848df2080f8317"
+        }
+      ]
+    },
+    {
+      "fileName": "schemas/rewind-signing-key.schema.json",
+      "SPDXID": "SPDXRef-File-4ab29e5d6330bc394fece029",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "14b21a0b25bb84b0f85111e8753b2ee661474b5c12e9c17aaca40f833f5c3e96"
+        }
+      ]
+    },
+    {
+      "fileName": "schemas/rewind-snapshot.schema.json",
+      "SPDXID": "SPDXRef-File-28b2338526c826f311ab704d",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "1cf443059adaf818fe61a75c1f7cca0af1d99f049991ef29b6770a80bac49199"
+        }
+      ]
+    },
+    {
+      "fileName": "schemas/rewind-source-adapter.schema.json",
+      "SPDXID": "SPDXRef-File-7d089203a7b3b2391852b5c6",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "c6e7912dcf5e73ca751ab5853c48d304e0c894ce75dec21aad94dd20e6b12cad"
+        }
+      ]
+    },
+    {
+      "fileName": "schemas/rewind-source-watermark.schema.json",
+      "SPDXID": "SPDXRef-File-c69323095cb63474d02f5870",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "356153bb2e4f4082b43cc1e4cfdac0ac97168af5514648c889ee4f80e214c551"
+        }
+      ]
+    },
+    {
+      "fileName": "schemas/rewind/rewind-case.schema.json",
+      "SPDXID": "SPDXRef-File-f168617314e85b124c29cf3a",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "65042cf175520551700ac7e7adba9f825216c7f10baef2e14a482ff6a02d8189"
+        }
+      ]
+    },
+    {
+      "fileName": "schemas/rewind/rewind-custody-event.schema.json",
+      "SPDXID": "SPDXRef-File-660a224174cee3d50e3daa71",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "b02a3cbbe62de6a4f495c0a2beb73ec396e8e415128db1dbf37e17b3e96b599e"
+        }
+      ]
+    },
+    {
+      "fileName": "schemas/rewind/rewind-dependency.schema.json",
+      "SPDXID": "SPDXRef-File-2832204436bbe7ec5e1b787a",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "2b71f7eb332cb9a9d757d7c538099541cdebd9f9c6d87ef7a0a56ec186243992"
+        }
+      ]
+    },
+    {
+      "fileName": "schemas/rewind/rewind-drift-finding.schema.json",
+      "SPDXID": "SPDXRef-File-ce61e97343bf06f373a08930",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "aafedb475a3dfbcc748a1dfb9c75d93f1f6d8e81661666424805d63503b32b13"
+        }
+      ]
+    },
+    {
+      "fileName": "schemas/rewind/rewind-event.schema.json",
+      "SPDXID": "SPDXRef-File-9349c6e79925f004a998f29f",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "587032500ccd5442841fc484f4e8720422a00e9ac530e227f2eb7bd6bd832348"
+        }
+      ]
+    },
+    {
+      "fileName": "schemas/rewind/rewind-evidence-package.schema.json",
+      "SPDXID": "SPDXRef-File-42b97fcd4f5c36dc9b0f235e",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "05f3e6369aef07c9a19e6cb1f1d1c1a6620ccfbb88d7611da011e1bd546f5915"
+        }
+      ]
+    },
+    {
+      "fileName": "schemas/rewind/rewind-historical-artifact.schema.json",
+      "SPDXID": "SPDXRef-File-7aea8f9bfa1411a955ce2a95",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "0ae051f0e69de4e631429ab274bb9c873ee040ea91f10aa931f88dfc716a2474"
+        }
+      ]
+    },
+    {
+      "fileName": "schemas/rewind/rewind-integrity-result.schema.json",
+      "SPDXID": "SPDXRef-File-1ca6e7d47bf3adb9ac9c6909",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "a2a8e8a0eb38a521ab4802854dbdaf9128697c493186e2e984747cfacbf0f3fa"
+        }
+      ]
+    },
+    {
+      "fileName": "schemas/rewind/rewind-legal-hold.schema.json",
+      "SPDXID": "SPDXRef-File-7fb5950dced37a507e68a520",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "95b5d4b7f7f0d3da7ae2d5e1f090a2d9a19a1942c78a3cade9d80780c6d681d8"
+        }
+      ]
+    },
+    {
+      "fileName": "schemas/rewind/rewind-reconstruction.schema.json",
+      "SPDXID": "SPDXRef-File-c04fda5e247ab071e46f3625",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "5def644e5f845424dcf2d9cceb86dc208e727698783fba1afa125b79238e285c"
+        }
+      ]
+    },
+    {
+      "fileName": "schemas/rewind/rewind-recovery-plan.schema.json",
+      "SPDXID": "SPDXRef-File-36790117060aa486ea04bce4",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "cb8669e869c173a08e4d7670ae1587db47aead7ef95960a334eb6fc5c69d3d72"
+        }
+      ]
+    },
+    {
+      "fileName": "schemas/rewind/rewind-replay-request.schema.json",
+      "SPDXID": "SPDXRef-File-dc7a106ece1709111d726604",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "562c89c5552254ef0b0d3061ee37c218e111676c4d9d0a76210a9fe01beadc59"
+        }
+      ]
+    },
+    {
+      "fileName": "schemas/rewind/rewind-replay-result.schema.json",
+      "SPDXID": "SPDXRef-File-c6a8805f3e1322bd2ef8c9a6",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "128b81ef2e3579a495ea8e3d51f3e625709796aac9e69a2da0329b9184d10804"
+        }
+      ]
+    },
+    {
+      "fileName": "schemas/rewind/rewind-snapshot.schema.json",
+      "SPDXID": "SPDXRef-File-709d58f4f26dca721160e2ac",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "1cf443059adaf818fe61a75c1f7cca0af1d99f049991ef29b6770a80bac49199"
+        }
+      ]
+    },
+    {
+      "fileName": "schemas/rewind/rewind-source-adapter.schema.json",
+      "SPDXID": "SPDXRef-File-0b29665e3fd5266c5fd6ec88",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "c6e7912dcf5e73ca751ab5853c48d304e0c894ce75dec21aad94dd20e6b12cad"
+        }
+      ]
+    },
+    {
+      "fileName": "schemas/rewind/rewind-source-watermark.schema.json",
+      "SPDXID": "SPDXRef-File-90e9f926f0843d1a943fbbf5",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "356153bb2e4f4082b43cc1e4cfdac0ac97168af5514648c889ee4f80e214c551"
+        }
+      ]
+    },
+    {
+      "fileName": "schemas/signal-event.schema.json",
+      "SPDXID": "SPDXRef-File-887c4b4e47900a8569c02b8d",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "70f21b5de87a2fe77f86ae6d8aa8fb52048f8682d13e1e018449264c27272c26"
+        }
+      ]
+    },
+    {
+      "fileName": "tests/Architecture/BoundaryTest.php",
+      "SPDXID": "SPDXRef-File-0057890e5fbf95c663440c80",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "a08ec43761717bc1d2fd38f738889b5e852598e3625599019c22372935e5a17f"
+        }
+      ]
+    },
+    {
+      "fileName": "tests/Feature/ExtensionBootTest.php",
+      "SPDXID": "SPDXRef-File-53ef046cb1b46e9fd2f8ba98",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "fbb6dfc52b8997212dbbbed518bb5cf4d7db1d66abd813b10f7b6cb1553e78cb"
+        }
+      ]
+    },
+    {
+      "fileName": "tests/Unit/AuditRecoveryContractTest.php",
+      "SPDXID": "SPDXRef-File-86105320c5a63fbb9bf9577d",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "eff58541726ff193c9652952551d67de043192bf44ca6e0b8c2a595b8bde5544"
+        }
+      ]
+    },
+    {
+      "fileName": "tests/Unit/ComparativeReplayContractTest.php",
+      "SPDXID": "SPDXRef-File-4ed3a86811d3500b928bf89a",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "e7dfc017f98300c517f53bbafeac4faa8459bbad509a9a26fd8cefa62d387b8b"
+        }
+      ]
+    },
+    {
+      "fileName": "tests/Unit/ForensicsContractTest.php",
+      "SPDXID": "SPDXRef-File-44bb96b6125dbf3bbbfafd4a",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "c90727d1bb22f4b44e14a43583bb3feda3883c0bdb472c16471595c63d3932b5"
+        }
+      ]
+    },
+    {
+      "fileName": "tests/Unit/FoundationContractTest.php",
+      "SPDXID": "SPDXRef-File-d567cdc87af90e511b4e1832",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "371535f8eb65200dfc2981d5ba13f1f58009565fde366c2bca4db6e9000bee01"
+        }
+      ]
+    },
+    {
+      "fileName": "tests/standalone/verify_accessibility_localization.php",
+      "SPDXID": "SPDXRef-File-e6ac968ab15c19cd56a03c4b",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "a9ea004966d5d12fc8809ad29aed616f09b0dd5a2fda8932a7a334c50124b99d"
+        }
+      ]
+    },
+    {
+      "fileName": "tests/standalone/verify_audit_recovery.php",
+      "SPDXID": "SPDXRef-File-08001740471a622e7ddfa734",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "eca1e4835f0a2fd8aaf606e2d85ea3635905dcee6e679ddbd6ed7c945b2a6762"
+        }
+      ]
+    },
+    {
+      "fileName": "tests/standalone/verify_blueprint_v41_adoption.php",
+      "SPDXID": "SPDXRef-File-034c307cc9582c50bcb50ae3",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "57d047753ad5088baf09f74ae1e81d6a667808a925bc113c469cfb1e9e137f1c"
+        }
+      ]
+    },
+    {
+      "fileName": "tests/standalone/verify_comparative_replay.php",
+      "SPDXID": "SPDXRef-File-e47c4e7e66ec2af2b87256ca",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "2fea2ed3b8e13444016d9071f4bebc8389504edadf361e42a12fa386a10f4663"
+        }
+      ]
+    },
+    {
+      "fileName": "tests/standalone/verify_concurrency.php",
+      "SPDXID": "SPDXRef-File-10c7ab8a4d255b4679e9906b",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "6c529bdfbecad38289e904ecb19d3e6ca8ba51cb9b7b47b8b03c5ef11583b938"
+        }
+      ]
+    },
+    {
+      "fileName": "tests/standalone/verify_disaster_recovery.php",
+      "SPDXID": "SPDXRef-File-c8f6834e2549423919942dfd",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "5ec0b27f8c30531d08ac990f3ea699a60c6025d72a91209bf33da0ed198c44f6"
+        }
+      ]
+    },
+    {
+      "fileName": "tests/standalone/verify_fault_injection.php",
+      "SPDXID": "SPDXRef-File-f2089a62dc28689ce9af7d61",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "bb9abd6906f4a3d57be793fc8b6f9c507626286b19c6b504a3799b76f0ea1c4b"
+        }
+      ]
+    },
+    {
+      "fileName": "tests/standalone/verify_forensic_data_governance.php",
+      "SPDXID": "SPDXRef-File-5a618f603a378fa12a619c8d",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "bdb6ad6466ccc6bb58cdd0933198a4176a5eaa22622a389b3a47de881aea6b92"
+        }
+      ]
+    },
+    {
+      "fileName": "tests/standalone/verify_forensics.php",
+      "SPDXID": "SPDXRef-File-c48aa8e5e2861d374558f444",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "9edafac7cf5fa0ee86f96c674b70615816da6bcb197aecb270d801fac112087e"
+        }
+      ]
+    },
+    {
+      "fileName": "tests/standalone/verify_foundation.php",
+      "SPDXID": "SPDXRef-File-9f6732761022b211afad51c7",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "b3a6e6708399a0ae3d7cbce9600dc6d8415818eb01dfed199847d0d24df8e803"
+        }
+      ]
+    },
+    {
+      "fileName": "tests/standalone/verify_host_authorization_bridge.php",
+      "SPDXID": "SPDXRef-File-caaffa27623cbf6645c3bfd8",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "91aa831f56490f72c056abf24583bd3b25da068c687455a11840bcef9d46a666"
+        }
+      ]
+    },
+    {
+      "fileName": "tests/standalone/verify_host_view_compatibility.php",
+      "SPDXID": "SPDXRef-File-07652f0cf069fbdb8ac599d1",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "491477ea2c9d68067dd792ae55fb46cafcf75ea6b5c818a00a318b25edecc9f0"
+        }
+      ]
+    },
+    {
+      "fileName": "tests/standalone/verify_installer_178_contract.php",
+      "SPDXID": "SPDXRef-File-9e47633aabdc9a5d785b4585",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "9048f6be90c200e7e1b37b5b29dc4693f448e4c20d3d825a318b20ca90322149"
+        }
+      ]
+    },
+    {
+      "fileName": "tests/standalone/verify_large_trace_performance.php",
+      "SPDXID": "SPDXRef-File-21464122eea21b9f1cb10885",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "c72ff3be84f5276f10719d06d643798c5352da4437cd291e73aa4bb6d76abb22"
+        }
+      ]
+    },
+    {
+      "fileName": "tests/standalone/verify_lifecycle_certification.php",
+      "SPDXID": "SPDXRef-File-f4f2b3ac1299b6da2152643b",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "99f43ae780b2d111d08da92750ca301f3f74cda20e04a4d551abd64216f30ec0"
+        }
+      ]
+    },
+    {
+      "fileName": "tests/standalone/verify_menu_self_heal.php",
+      "SPDXID": "SPDXRef-File-cb7bdac4c7ae6f06ac103d34",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "e6209d4e2db3ca5f7540f27748a946fd6ab09a0e14c58f18c6742cf3110daa61"
+        }
+      ]
+    },
+    {
+      "fileName": "tests/standalone/verify_mysql_timestamp_compat.php",
+      "SPDXID": "SPDXRef-File-eddba57c49c7d516c4ee3a7a",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "ee4f4cf9aeb47b4a87087a0fc4ff1a20cb297c10592bbbca3542cb6caefb192b"
+        }
+      ]
+    },
+    {
+      "fileName": "tests/standalone/verify_navigation_hierarchy.php",
+      "SPDXID": "SPDXRef-File-a6297e0695d0f218cebfbac7",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "242e71054086df2c178678d3ef546e0f92c570b1d5f1906bb8bd245442fd816b"
+        }
+      ]
+    },
+    {
+      "fileName": "tests/standalone/verify_product_core.php",
+      "SPDXID": "SPDXRef-File-a42a914005e6133c6fc7110a",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "e3677d94202199da5796a8db795036e5a437ababc1a4e4edc09fc466d9a2a280"
+        }
+      ]
+    },
+    {
+      "fileName": "tests/standalone/verify_production_certification.php",
+      "SPDXID": "SPDXRef-File-0280bfef0ad41158c10c1752",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "6ae7904067bb7f1f94ab05b4d23c8df3c82bef7e50217abab15f517769d675b8"
+        }
+      ]
+    },
+    {
+      "fileName": "tests/standalone/verify_runtime_resilience.php",
+      "SPDXID": "SPDXRef-File-2f9e9a76689f9832a9985e12",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "1319f8533bec0faccb602d18d34d079421e8cc7630760ebf747bb48385252233"
+        }
+      ]
+    },
+    {
+      "fileName": "tests/standalone/verify_supply_chain.php",
+      "SPDXID": "SPDXRef-File-8f88f144af19ab98b204f6c0",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "dd35f4ed87971c49d5bb6326f9b2e850625e2753515d521dadbabd33f8af79e0"
+        }
+      ]
+    }
+  ]
+}

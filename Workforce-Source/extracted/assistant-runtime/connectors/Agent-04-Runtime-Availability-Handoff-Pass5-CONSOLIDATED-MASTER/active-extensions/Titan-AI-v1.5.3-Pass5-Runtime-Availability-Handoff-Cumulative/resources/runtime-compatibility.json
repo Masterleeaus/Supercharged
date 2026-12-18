@@ -1,0 +1,41 @@
+{
+  "schema": "titan-ai-runtime-compatibility-v1",
+  "package": {
+    "slug": "titan-ai",
+    "version": "1.5.3",
+    "source_version": "1.5.2"
+  },
+  "workforce": {
+    "minimum_version": "1.5.3",
+    "agent_runtime_protocol": "titan.agent-runtime/1",
+    "adapter": "App\\Extensions\\TitanAIWorkforce\\System\\Adapters\\LegacyTitanAIRuntimeAdapter"
+  },
+  "runtime": {
+    "contract": "App\\Extensions\\TitanAI\\System\\TitanAI\\Contracts\\TitanAIRuntimeContract",
+    "request": "App\\Extensions\\TitanAI\\System\\TitanAI\\DTO\\TitanAIRequest",
+    "response": "App\\Extensions\\TitanAI\\System\\TitanAI\\DTO\\TitanAIResponse",
+    "implementation": "App\\Extensions\\TitanAI\\System\\TitanAI\\Runtime\\UnifiedTitanAIRuntime",
+    "methods": [
+      "execute",
+      "stream"
+    ]
+  },
+  "provider": {
+    "profiles": "App\\Extensions\\TitanAI\\System\\Providers\\ProviderRegistry",
+    "execution": "App\\Extensions\\TitanAI\\System\\Providers\\ProviderExecutionRegistry",
+    "gateway_contract": "App\\Extensions\\TitanAI\\System\\Providers\\ProviderExecutionGatewayContract"
+  },
+  "model": {
+    "resolver_contract": "App\\Extensions\\TitanAI\\System\\TitanAI\\Contracts\\AssistantDeploymentResolverContract",
+    "resolver": "App\\Extensions\\TitanAI\\System\\TitanAI\\Deployments\\AssistantDeploymentResolver",
+    "provider_field": "provider",
+    "model_field": "model"
+  },
+  "compatibility": {
+    "runtime_php_changed": false,
+    "authority_weakened": false,
+    "provider_model_contract_changed": false,
+    "dependency_floor_lowered": false,
+    "reason": "The supplied 1.5.2 runtime already satisfies the Workforce runtime seam; 1.5.3 is a compatibility/provenance release that preserves runtime behavior."
+  }
+}

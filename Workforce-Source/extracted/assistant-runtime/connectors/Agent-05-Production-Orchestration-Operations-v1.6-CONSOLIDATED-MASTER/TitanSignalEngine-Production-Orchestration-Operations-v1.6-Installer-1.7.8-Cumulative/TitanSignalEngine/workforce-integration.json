@@ -1,0 +1,364 @@
+{
+  "schema_version": "1.1",
+  "contract": "titan.workforce.extension-provider.v1.1",
+  "provider": {
+    "extension_key": "titan-signal-engine",
+    "name": "Titan Signal Engine",
+    "version": "0.20.0-rc.8.1",
+    "manifest_schema_version": "2.2",
+    "provider_class": "App\\Extensions\\TitanSignalEngine\\System\\TitanSignalEngineServiceProvider"
+  },
+  "tenancy": {
+    "canonical_key": "company_id",
+    "legacy_compatibility": {
+      "accepted_legacy_key": "tenant_company_id",
+      "mode": "read/adapter-only where existing persisted/runtime contracts require it",
+      "must_not_be_new_authority_source": true
+    }
+  },
+  "identity_ownership": {
+    "workforce_employee_identity_owner": "titan-ai-workforce",
+    "extension_owns_employees": false,
+    "extension_owns_workforce_roles": false,
+    "extension_role_definitions_active": false
+  },
+  "capabilities": {
+    "reads": [
+      {
+        "capability_id": "signal.query",
+        "version": "1.0",
+        "risk_class": "LOW",
+        "required_assurance": "NONE",
+        "minimum_autonomy": "Suggest",
+        "provider_provenance_required": true
+      },
+      {
+        "capability_id": "signal.history.query",
+        "version": "1.0",
+        "risk_class": "LOW",
+        "required_assurance": "NONE",
+        "minimum_autonomy": "Suggest",
+        "provider_provenance_required": true
+      },
+      {
+        "capability_id": "signal.correlate",
+        "version": "2.0",
+        "risk_class": "LOW",
+        "required_assurance": "NONE",
+        "minimum_autonomy": "Suggest",
+        "provider_provenance_required": true
+      },
+      {
+        "capability_id": "signal.health",
+        "version": "2.0",
+        "risk_class": "MINIMAL",
+        "required_assurance": "NONE",
+        "minimum_autonomy": "Suggest",
+        "provider_provenance_required": true
+      },
+      {
+        "capability_id": "signal.subscribe",
+        "version": "manifest",
+        "risk_class": "UNSPECIFIED",
+        "required_assurance": "UNSPECIFIED",
+        "minimum_autonomy": "UNSPECIFIED",
+        "provider_provenance_required": true
+      },
+      {
+        "capability_id": "signal.deliver",
+        "version": "manifest",
+        "risk_class": "UNSPECIFIED",
+        "required_assurance": "UNSPECIFIED",
+        "minimum_autonomy": "UNSPECIFIED",
+        "provider_provenance_required": true
+      },
+      {
+        "capability_id": "signal.pulse",
+        "version": "1.1",
+        "risk_class": "LOW",
+        "required_assurance": "NONE",
+        "minimum_autonomy": "Suggest",
+        "provider_provenance_required": true
+      },
+      {
+        "capability_id": "signal.anomaly.detect",
+        "version": "1.0",
+        "risk_class": "MEDIUM",
+        "required_assurance": "policy",
+        "minimum_autonomy": "Assist",
+        "provider_provenance_required": true
+      },
+      {
+        "capability_id": "signal.lifecycle",
+        "version": "2.0",
+        "risk_class": "HIGH",
+        "required_assurance": "GREEN",
+        "minimum_autonomy": "policy",
+        "provider_provenance_required": true
+      },
+      {
+        "capability_id": "signal.console",
+        "version": "1.0",
+        "risk_class": "LOW",
+        "required_assurance": "NONE",
+        "minimum_autonomy": "Suggest",
+        "provider_provenance_required": true
+      }
+    ],
+    "commands": [
+      {
+        "capability_id": "signal.emit",
+        "version": "1.0",
+        "risk_class": "MEDIUM",
+        "required_assurance": "policy",
+        "minimum_autonomy": "Assist",
+        "provider_provenance_required": true
+      },
+      {
+        "capability_id": "signal.delivery.redrive",
+        "version": "1.0",
+        "risk_class": "HIGH",
+        "required_assurance": "GREEN",
+        "minimum_autonomy": "policy",
+        "provider_provenance_required": true
+      },
+      {
+        "capability_id": "signal.anomaly.manage",
+        "version": "1.0",
+        "risk_class": "MEDIUM",
+        "required_assurance": "policy",
+        "minimum_autonomy": "Assist",
+        "provider_provenance_required": true
+      },
+      {
+        "capability_id": "signal.archive",
+        "version": "1.0",
+        "risk_class": "HIGH",
+        "required_assurance": "GREEN",
+        "minimum_autonomy": "policy",
+        "provider_provenance_required": true
+      },
+      {
+        "capability_id": "signal.redact",
+        "version": "1.0",
+        "risk_class": "HIGH",
+        "required_assurance": "GREEN",
+        "minimum_autonomy": "policy",
+        "provider_provenance_required": true
+      }
+    ],
+    "all_ids": [
+      "signal.emit",
+      "signal.query",
+      "signal.history.query",
+      "signal.correlate",
+      "signal.health",
+      "signal.subscribe",
+      "signal.deliver",
+      "signal.delivery.redrive",
+      "signal.pulse",
+      "signal.anomaly.detect",
+      "signal.anomaly.manage",
+      "signal.lifecycle",
+      "signal.archive",
+      "signal.redact",
+      "signal.console"
+    ]
+  },
+  "data_sources": [
+    {
+      "id": "titan-signal-engine.read-model",
+      "mode": "read-only",
+      "tenant_scope": "company_id",
+      "provider_provenance_required": true
+    }
+  ],
+  "signals": {
+    "emitted": [
+      "signal.anomaly.acknowledged",
+      "signal.anomaly.detected",
+      "signal.anomaly.reopened",
+      "signal.anomaly.resolved",
+      "signal.anomaly.suppressed",
+      "signal.subscription.redriven"
+    ],
+    "consumed": [],
+    "authority_neutral": true,
+    "signal_observation_is_business_truth": false,
+    "causal_context": [
+      "trace_id",
+      "correlation_id",
+      "causation_id",
+      "root_causation_id"
+    ]
+  },
+  "workforce_bindings": {
+    "work_types": [
+      "signal.observe",
+      "signal.investigate",
+      "signal.anomaly.review",
+      "signal.delivery.recover"
+    ],
+    "responsibilities": [
+      "observe business/system events",
+      "surface anomalies and causal context",
+      "trigger work without granting authority",
+      "maintain delivery and trace evidence"
+    ],
+    "creates_work_items": false,
+    "may_trigger_work_item_creation_by_workforce": true,
+    "may_grant_authority": false
+  },
+  "governance": {
+    "installed_implies_available": false,
+    "available_implies_authorized": false,
+    "authorization_separate": true,
+    "risk_separate": true,
+    "assurance_separate": true,
+    "autonomy_separate": true,
+    "effective_authority_source": "titan-autonomy",
+    "offline_never_increases_authority": true,
+    "side_effects_use_governed_execution_boundary": true
+  },
+  "evidence_outcomes": {
+    "execution_receipts_required_for_commands": true,
+    "provider_provenance_required": true,
+    "outcome_feedback_supported": false,
+    "notes": "Signals are observations/triggers only; they never create authority or business truth."
+  },
+  "availability": {
+    "default": "unavailable",
+    "fail_closed": true,
+    "statuses": [
+      "available",
+      "degraded",
+      "unavailable",
+      "missing_provider",
+      "blocked",
+      "policy_disabled"
+    ],
+    "provider_disable_or_upgrade_must_not_mutate_role_identity": true,
+    "fallback_must_not_grant_authority": true,
+    "multi_provider_execution_requires_pinned_provider": true
+  },
+  "loop_contract": {
+    "role": "observation-source",
+    "produces": [
+      "authority-neutral observations",
+      "anomaly triggers",
+      "causal trace context"
+    ],
+    "consumes": [
+      "governed emission requests"
+    ],
+    "next": [
+      "titan-ai-workforce",
+      "titan-knowledge-authority",
+      "titan-rewind"
+    ],
+    "contract": "titan.observation-knowledge-outcome-loop.v1",
+    "tenant_key": "company_id",
+    "causal_context_required": [
+      "trace_id",
+      "correlation_id",
+      "causation_id",
+      "root_causation_id"
+    ],
+    "authority_neutral_inputs": true,
+    "work_item_owner": "titan-ai-workforce",
+    "extension_may_create_workforce_identity": false,
+    "provider_pin_required_for_executable_work": true,
+    "side_effect_idempotency_required": true,
+    "outcome_must_reference_originating_work_or_trace": true,
+    "missing_context_behavior": "fail_closed",
+    "availability_states": [
+      "available",
+      "degraded",
+      "unavailable",
+      "missing_provider",
+      "blocked",
+      "policy_disabled"
+    ]
+  },
+  "runtime_contract": {
+    "reads_are_non_mutating": true,
+    "commands_require_governed_execution_boundary": true,
+    "commands_require_execution_receipt": true,
+    "provider_version_must_be_recorded": true,
+    "provider_disable_does_not_change_employee_role": true,
+    "fallback_never_raises_authority": true,
+    "legacy_tenant_key_runtime_only": true
+  },
+  "runtime_binding": {
+    "class": "App\\Extensions\\TitanSignalEngine\\System\\Workforce\\WorkforceLoopRuntime",
+    "container_binding": "singleton",
+    "health_discovery": "fail_closed_dependency_aggregation",
+    "handoff_validation": "company_id_plus_full_causal_context",
+    "outcome_validation": "originating_work_or_trace_plus_execution_receipt",
+    "legacy_tenant_key_authoritative": false,
+    "cross_extension_side_effects_direct": false,
+    "workforce_owns_work_items": true,
+    "provider_discovery_class": "App\\Extensions\\TitanSignalEngine\\System\\Workforce\\ProviderDiscovery",
+    "execution_availability": "container_discovery_required_for_execution"
+  },
+  "legacy_compatibility_quarantine": {
+    "raw_menu_database_access": "host-navigation-adapter-only; never used as Workforce/loop authority or data plane"
+  },
+  "provider_discovery": {
+    "mode": "container_bound_fail_closed",
+    "installed_does_not_imply_available": true,
+    "health_method_preference": [
+      "workforceAvailability",
+      "availability"
+    ],
+    "dependencies": [
+      {
+        "provider": "titan-ai-workforce",
+        "required_for": "execution",
+        "bindings": [
+          "titan.workforce.runtime",
+          "titan.workforce.provider-registry",
+          "App\\Extensions\\TitanAIWorkforce\\System\\Workforce\\WorkforceRuntime"
+        ]
+      },
+      {
+        "provider": "titan-knowledge-authority",
+        "required_for": "context",
+        "bindings": [
+          "titan.knowledge.runtime",
+          "App\\Extensions\\TitanKnowledgeAuthority\\System\\Workforce\\WorkforceLoopRuntime"
+        ]
+      },
+      {
+        "provider": "titan-rewind",
+        "required_for": "context",
+        "bindings": [
+          "titan.rewind.runtime",
+          "App\\Extensions\\TitanRewind\\System\\Workforce\\WorkforceLoopRuntime"
+        ]
+      }
+    ]
+  },
+  "persistent_orchestration": {
+    "schema": "titan.orchestration-outbox.v1",
+    "tenant_key": "company_id",
+    "deduplication": [
+      "company_id",
+      "idempotency_key"
+    ],
+    "states": [
+      "pending",
+      "in_flight",
+      "retry",
+      "deferred",
+      "delivered",
+      "dead_letter"
+    ],
+    "lease_recovery": true,
+    "provider_fail_closed": true,
+    "retry_budget_consumed_by_provider_unavailability": false,
+    "dead_letter_redrive_requires_explicit_action": true,
+    "authority_owner": "titan-ai-workforce",
+    "health_schema": "titan.orchestration-health.v1"
+  }
+}

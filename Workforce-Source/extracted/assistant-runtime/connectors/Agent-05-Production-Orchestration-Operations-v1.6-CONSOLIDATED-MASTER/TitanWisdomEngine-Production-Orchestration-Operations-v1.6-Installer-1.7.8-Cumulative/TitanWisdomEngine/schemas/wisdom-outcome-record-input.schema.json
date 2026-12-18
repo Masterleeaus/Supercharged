@@ -1,0 +1,59 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://titan.local/schemas/wisdom-outcome-record-input.schema.json",
+  "title": "Titan Wisdom OutcomeRecord Capability Input v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["execution_context", "governance_decision", "draft"],
+  "properties": {
+    "execution_context": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["tenant_company_id", "trace_id", "correlation_id", "causation_id", "root_causation_id"],
+      "properties": {
+        "tenant_company_id": {"type": "integer", "minimum": 1},
+        "trace_id": {"type": "string", "format": "uuid"},
+        "correlation_id": {"type": "string", "format": "uuid"},
+        "causation_id": {"type": "string", "format": "uuid"},
+        "root_causation_id": {"type": "string", "format": "uuid"}
+      }
+    },
+    "governance_decision": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["decision_id", "tenant_company_id", "operation", "disposition", "policy_version", "evaluated_at", "valid_until", "reason_codes"],
+      "properties": {
+        "decision_id": {"type": "string", "format": "uuid"},
+        "tenant_company_id": {"type": "integer", "minimum": 1},
+        "operation": {"const": "wisdom.outcome.record"},
+        "disposition": {"enum": ["ALLOW", "DENY", "HOLD", "REQUIRE_APPROVAL"]},
+        "policy_version": {"type": "string", "minLength": 1},
+        "evaluated_at": {"type": "string", "format": "date-time"},
+        "valid_until": {"type": "string", "format": "date-time"},
+        "reason_codes": {"type": "array", "items": {"type": "string", "minLength": 1}, "uniqueItems": true}
+      }
+    },
+    "draft": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["operation_id", "intent", "expected_result", "actual_result", "resolution_state", "classification", "confidence", "source_component", "source_record_ref", "context_versions"],
+      "properties": {
+        "operation_id": {"type": "string", "format": "uuid"},
+        "intent": {"type": "object", "minProperties": 1},
+        "expected_result": {"type": "object", "minProperties": 1},
+        "actual_result": {"type": ["object", "null"]},
+        "resolution_state": {"enum": ["pending", "observing", "resolved", "revised", "contradicted"]},
+        "classification": {"enum": ["success", "partial_success", "failure", "inconclusive", "cancelled", "superseded"]},
+        "confidence": {"type": "number", "minimum": 0, "maximum": 1},
+        "source_component": {"type": "string", "minLength": 1},
+        "source_record_ref": {"type": "string", "minLength": 1},
+        "context_versions": {"type": "object", "additionalProperties": {"type": ["string", "number", "integer", "null"]}},
+        "observation_started_at": {"type": ["string", "null"], "format": "date-time"},
+        "expected_resolution_at": {"type": ["string", "null"], "format": "date-time"},
+        "observed_at": {"type": ["string", "null"], "format": "date-time"},
+        "resolved_at": {"type": ["string", "null"], "format": "date-time"},
+        "revises_outcome_id": {"type": ["string", "null"], "format": "uuid"}
+      }
+    }
+  }
+}

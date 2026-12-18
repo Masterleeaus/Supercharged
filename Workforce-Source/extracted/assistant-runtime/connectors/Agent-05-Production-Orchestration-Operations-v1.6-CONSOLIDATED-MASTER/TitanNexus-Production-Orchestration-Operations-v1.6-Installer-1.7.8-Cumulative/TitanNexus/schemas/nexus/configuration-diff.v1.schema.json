@@ -1,0 +1,58 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://titan.local/schemas/nexus/configuration-diff.v1.schema.json",
+  "title": "Titan Nexus Configuration Diff v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "fingerprint",
+    "entries"
+  ],
+  "properties": {
+    "fingerprint": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "entries": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "path",
+          "change_kind",
+          "governance_disposition"
+        ],
+        "properties": {
+          "path": {
+            "type": "string",
+            "minLength": 1
+          },
+          "change_kind": {
+            "enum": [
+              "unchanged",
+              "add",
+              "modify",
+              "deprecate"
+            ]
+          },
+          "governance_disposition": {
+            "enum": [
+              "apply",
+              "requires_approval",
+              "blocked"
+            ]
+          },
+          "before": {},
+          "after": {},
+          "reason": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      }
+    }
+  }
+}

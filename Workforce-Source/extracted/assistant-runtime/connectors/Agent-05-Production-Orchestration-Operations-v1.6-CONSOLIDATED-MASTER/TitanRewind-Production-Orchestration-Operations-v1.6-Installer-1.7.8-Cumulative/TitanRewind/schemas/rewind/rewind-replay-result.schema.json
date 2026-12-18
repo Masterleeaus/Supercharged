@@ -1,0 +1,121 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Titan Rewind Replay Result v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "operation_id",
+    "tenant_company_id",
+    "trace_id",
+    "mode",
+    "status",
+    "mutation_attempted",
+    "reproducibility",
+    "result_hash"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0"
+    },
+    "operation_id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "tenant_company_id": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "trace_id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "mode": {
+      "enum": [
+        "historical",
+        "historical-executable",
+        "current-state",
+        "counterfactual",
+        "model-compare",
+        "policy-compare",
+        "knowledge-compare",
+        "council-compare"
+      ]
+    },
+    "status": {
+      "enum": [
+        "COMPLETED",
+        "PARTIAL",
+        "FAILED",
+        "BOUNDARY_VIOLATION"
+      ]
+    },
+    "mutation_attempted": {
+      "const": false
+    },
+    "reproducibility": {
+      "enum": [
+        "FULLY_REPRODUCIBLE",
+        "PARTIALLY_REPRODUCIBLE",
+        "ARTIFACT_UNAVAILABLE"
+      ]
+    },
+    "baseline": {
+      "$ref": "#/$defs/safeValue"
+    },
+    "candidate": {
+      "$ref": "#/$defs/safeValue"
+    },
+    "diff": {
+      "type": "array",
+      "items": {
+        "type": "object"
+      }
+    },
+    "violations": {
+      "type": "array",
+      "items": {
+        "type": "object"
+      }
+    },
+    "result_hash": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "completed_at": {
+      "type": "string",
+      "format": "date-time"
+    }
+  },
+  "$defs": {
+    "safeValue": {
+      "oneOf": [
+        {
+          "type": [
+            "string",
+            "number",
+            "boolean",
+            "null"
+          ]
+        },
+        {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/safeValue"
+          }
+        },
+        {
+          "type": "object",
+          "propertyNames": {
+            "not": {
+              "pattern": "(?i)^(chain[_-]?of[_-]?thought|cot|hidden[_-]?reasoning|private[_-]?reasoning|reasoning[_-]?content)$"
+            }
+          },
+          "additionalProperties": {
+            "$ref": "#/$defs/safeValue"
+          }
+        }
+      ]
+    }
+  }
+}

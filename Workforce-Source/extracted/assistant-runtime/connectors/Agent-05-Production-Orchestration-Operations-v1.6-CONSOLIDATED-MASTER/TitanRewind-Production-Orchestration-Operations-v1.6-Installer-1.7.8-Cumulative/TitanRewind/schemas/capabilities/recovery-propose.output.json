@@ -1,0 +1,33 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Rewind recovery propose output",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "status",
+    "plan_id",
+    "plan_hash"
+  ],
+  "properties": {
+    "status": {
+      "enum": [
+        "PROPOSED",
+        "BLOCKED"
+      ]
+    },
+    "plan_id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "plan_hash": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "basis": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    }
+  }
+}

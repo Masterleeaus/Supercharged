@@ -1,0 +1,17 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Titan Rewind Evidence Signing Key Metadata v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version","key_id","algorithm","status"],
+  "properties": {
+    "schema_version": {"const":"1.0"},
+    "key_id": {"type":"string","minLength":1},
+    "algorithm": {"const":"openssl-rsa-sha256"},
+    "status": {"enum":["active","verify-only"]},
+    "public_key_fingerprint": {"type":["string","null"],"pattern":"^[a-f0-9]{64}$"},
+    "activated_at": {"type":["string","null"],"format":"date-time"},
+    "retired_at": {"type":["string","null"],"format":"date-time"},
+    "last_used_at": {"type":["string","null"],"format":"date-time"}
+  }
+}

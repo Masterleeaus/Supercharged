@@ -1,0 +1,6 @@
+{
+  "php": "8.3.33",
+  "laravel": "10.50.2",
+  "database": "mysql",
+  "installer": "1.7.6"
+}

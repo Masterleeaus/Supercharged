@@ -1,0 +1,107 @@
+[
+  {
+    "path": "connectors/AI-Agent-Gmail-Workforce-CONSOLIDATED-MASTER.zip",
+    "bytes": 29523,
+    "sha256": "fa41462d4a18799e3118c856d293300c8f59953d0da71040f94b7c8305643613",
+    "archive_entries": 33,
+    "archive_crc": "pass"
+  },
+  {
+    "path": "connectors/AI-Agent-Outlook-Workforce-CONSOLIDATED-MASTER.zip",
+    "bytes": 114647,
+    "sha256": "bc86689c57d0cdcddab073b744e39d718ef27e53c625c053d5a1e772ec9f8ffc",
+    "archive_entries": 12,
+    "archive_crc": "pass"
+  },
+  {
+    "path": "connectors/Agent-04-Runtime-Availability-Handoff-Pass5-CONSOLIDATED-MASTER.zip",
+    "bytes": 1021628,
+    "sha256": "6eb635e7702a1e207b1e5c380db448b680ee4ae9b9d84293e5a188c2157c47ee",
+    "archive_entries": 8,
+    "archive_crc": "pass"
+  },
+  {
+    "path": "connectors/Agent-05-Production-Orchestration-Operations-v1.6-CONSOLIDATED-MASTER.zip",
+    "bytes": 1338574,
+    "sha256": "ce6f9f81524c8dfca008304983384fb4c66b364f8c50ac5a747cbc80e3895c47",
+    "archive_entries": 7,
+    "archive_crc": "pass"
+  },
+  {
+    "path": "connectors/Agent-06-Autonomy-Tools-Vision-Forge-Pass6-CONSOLIDATED-MASTER.zip",
+    "bytes": 788772,
+    "sha256": "c3055c15433383ad1c672e9dc2f7b9692e8ac882bf4de281df31a540f0c7caf7",
+    "archive_entries": 5,
+    "archive_crc": "pass"
+  },
+  {
+    "path": "core/Titan AI Core Master v0.5.0.zip",
+    "bytes": 101475,
+    "sha256": "e47b09932b6aa71d3b87ef497a12e18673b0cb1ee9794b056eb9b5c0d0bbc406",
+    "archive_entries": 121,
+    "archive_crc": "pass"
+  },
+  {
+    "path": "core/Titan AI Master v1.5.4.zip",
+    "bytes": 345721,
+    "sha256": "97c973dd26bb6e41765f7dd3157fe72677294e1afaa016ad01187b4f4504aa02",
+    "archive_entries": 354,
+    "archive_crc": "pass"
+  },
+  {
+    "path": "core/Titan Autonomy Master v1.8.3.zip",
+    "bytes": 198810,
+    "sha256": "2287c743123c55d53d536f4e699749a80cce36baab8ec59db89bc570f3afb958",
+    "archive_entries": 206,
+    "archive_crc": "pass"
+  },
+  {
+    "path": "core/Titan Interaction Engine Master v10.12.0.zip",
+    "bytes": 807309,
+    "sha256": "481c4fce6292a623d1cad265093593a2c0b7a0fd50d049d8a4ce770b818a6219",
+    "archive_entries": 728,
+    "archive_crc": "pass"
+  },
+  {
+    "path": "core/Titan Model Council Master v1.0.0-rc.2.zip",
+    "bytes": 189736,
+    "sha256": "cfb9480cfbbe57fdc9eded5203ef78f4ef3e6d1e8f79fab48ac6863ec385b093",
+    "archive_entries": 154,
+    "archive_crc": "pass"
+  },
+  {
+    "path": "support/AI_Modules_Core4_PASS1-PASS3-Lineage-Recovery.zip",
+    "bytes": 646228,
+    "sha256": "6c1ade35139a4126e36cb139544fbd04b3e588bda83ffe1353e8a5c5d8e2c15d",
+    "archive_entries": 471,
+    "archive_crc": "pass"
+  },
+  {
+    "path": "support/Titan AI Assurance Engine Master v2.3.3.zip",
+    "bytes": 317946,
+    "sha256": "104b828ffefa9fd560c0b10c25a3bc238690811db82759e4bd13b08bcc5d05af",
+    "archive_entries": 269,
+    "archive_crc": "pass"
+  },
+  {
+    "path": "support/Titan Signal Engine Master v0.20.0-rc.8.4.zip",
+    "bytes": 428106,
+    "sha256": "3d3fa53a94186340babf116222bff1725ef5e95a9c362dfef80090091cfc4a4a",
+    "archive_entries": 356,
+    "archive_crc": "pass"
+  },
+  {
+    "path": "support/Titan Trust Master v2.1.0.zip",
+    "bytes": 113388,
+    "sha256": "7eb70047ec8874f0756c3c8883a415b01fc3e1aa1cf3e7c0d7d5c8bf317aeb74",
+    "archive_entries": 93,
+    "archive_crc": "pass"
+  },
+  {
+    "path": "support/Titan Wisdom Engine Master v0.3.2.zip",
+    "bytes": 135440,
+    "sha256": "4abe56611b4418be43f0d3655a23494d3ca610ae872b10467fbe1c7832eda3d7",
+    "archive_entries": 129,
+    "archive_crc": "pass"
+  }
+]

@@ -1,0 +1,7 @@
+{
+  "name": "Titan Forge",
+  "type": "extension",
+  "version": "0.1.0",
+  "description": "Governed system-generation engine for creating Titan extensions, workflows, UI, capabilities and vertical assets.",
+  "support_telegram": ""
+}

@@ -1,0 +1,128 @@
+{
+  "schema": "titan.workforce.integration.v1",
+  "schema_version": "1.0",
+  "provider": {
+    "extension": "titan-ai",
+    "version": "1.5.3",
+    "kind": "ai-runtime"
+  },
+  "tenant_boundary": {
+    "canonical_key": "company_id",
+    "legacy_key_is_authority_source": false
+  },
+  "ownership": {
+    "workforce_owns": [
+      "employee_identity",
+      "organisational_roles",
+      "hierarchy",
+      "teams",
+      "responsibilities",
+      "assignments",
+      "work_items",
+      "orchestration"
+    ],
+    "extension_owns": [
+      "runtime_sessions",
+      "model_routing",
+      "inference",
+      "engine_coordination"
+    ],
+    "active_extension_employee_identity": false
+  },
+  "capabilities": [
+    "ai.runtime.inference",
+    "ai.runtime.executor.atomic",
+    "ai.runtime.context",
+    "ai.runtime.provider-gateway",
+    "ai.runtime.streaming"
+  ],
+  "tools": [
+    "ai.runtime.status",
+    "ai.runtime.resolve-provider",
+    "ai.runtime.resolve-model",
+    "ai.runtime.execute-capability"
+  ],
+  "commands": [
+    "ai.runtime.execute-governed-capability"
+  ],
+  "read_sources": [
+    "ai.runtime.status",
+    "ai.runtime.model-catalog",
+    "ai.runtime.provider-availability"
+  ],
+  "signals": [
+    "ai.runtime.execution.started",
+    "ai.runtime.execution.completed",
+    "ai.runtime.execution.failed",
+    "ai.runtime.provider.degraded"
+  ],
+  "work_types": [
+    "ai.inference",
+    "ai.capability-execution",
+    "ai.context-assembly"
+  ],
+  "governance": {
+    "required_checks": [
+      "authorization",
+      "risk",
+      "assurance",
+      "autonomy",
+      "command_bus"
+    ],
+    "installed_implies_available": false,
+    "available_implies_authorized": false,
+    "side_effects": "command_bus_or_canonical_governed_boundary",
+    "reads_mutating": false,
+    "fail_closed": true
+  },
+  "availability": {
+    "states": [
+      "available",
+      "degraded",
+      "unavailable",
+      "missing_provider",
+      "blocked",
+      "policy_disabled"
+    ],
+    "default_without_verified_provider": "missing_provider",
+    "provider_disable": "unavailable",
+    "policy_disable": "policy_disabled",
+    "degradation_never_increases_authority": true,
+    "provider_change_mutates_employee_identity": false
+  },
+  "provenance": {
+    "provider_version_required": true,
+    "ambiguous_unpinned_execution_allowed": false
+  },
+  "evidence_outcomes": {
+    "execution_receipts": true,
+    "provider_provenance": true,
+    "model_provenance": true,
+    "outcome_surface": true
+  },
+  "legacy_compatibility": "Tier-1 manager and Tier-2 specialist classes are retained as migration/reference code only and removed from the active runtime registry. Tier-3 classes are runtime executors, not Workforce employees.",
+  "unsafe_inference_forbidden": [
+    "licence",
+    "price",
+    "geographic_coverage",
+    "emergency_service",
+    "permission",
+    "authority"
+  ],
+  "runtime_contract": {
+    "availability_field": "workforce_state",
+    "availability_states": [
+      "available",
+      "degraded",
+      "unavailable",
+      "missing_provider",
+      "blocked",
+      "policy_disabled"
+    ],
+    "provider_identity_required_for_execution": true,
+    "provider_version_reported_when_known": true,
+    "unknown_provider_version_must_not_be_invented": true,
+    "ambiguous_unpinned_execution_allowed": false,
+    "provider_removal_never_changes_employee_identity": true
+  }
+}

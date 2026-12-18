@@ -1,0 +1,14 @@
+{
+  "installed_version": "1.0.0-rc.1",
+  "applied_migrations": [
+    "2026_08_11_000001_create_titan_nexus_compilations_table",
+    "2026_08_11_000002_upgrade_titan_nexus_compilations_for_domain_core",
+    "2026_08_17_000003_add_vertical_definition_hash_to_titan_nexus_compilations"
+  ],
+  "compilation_table_exists": true,
+  "lifecycle_table_exists": false,
+  "duplicate_compilation_identities": 0,
+  "duplicate_menu_keys": 0,
+  "duplicate_route_names": 0,
+  "duplicate_service_bindings": 0
+}
