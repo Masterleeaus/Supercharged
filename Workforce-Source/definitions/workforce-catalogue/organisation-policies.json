@@ -1,0 +1,915 @@
+{
+  "maturity_levels": {
+    "JUNIOR": {
+      "concurrency_multiplier": 0.5,
+      "escalation_bias": "high",
+      "promotion_requires": "Assurance/Wisdom evidence and deterministic Autonomy eligibility"
+    },
+    "STANDARD": {
+      "concurrency_multiplier": 1.0,
+      "escalation_bias": "normal"
+    },
+    "SENIOR": {
+      "concurrency_multiplier": 1.25,
+      "escalation_bias": "lower_within_capability"
+    },
+    "LEAD": {
+      "concurrency_multiplier": 1.5,
+      "escalation_bias": "normal",
+      "may_review_peers": true
+    }
+  },
+  "promotion": {
+    "default_start": "JUNIOR",
+    "self_promotion": false,
+    "inputs": [
+      "assurance_calibration",
+      "manager_acceptance",
+      "downstream_acceptance",
+      "wisdom_outcomes",
+      "policy_violations",
+      "sample_size",
+      "recency"
+    ],
+    "authority_source": "Titan Autonomy"
+  },
+  "workload_sharing": {
+    "within_division_default": true,
+    "cross_division_default": false,
+    "requirements": [
+      "capability_match",
+      "risk_ceiling_sufficient",
+      "autonomy_sufficient",
+      "manager_or_policy_delegation"
+    ],
+    "overflow_roles": [
+      "customer-operations-coordinator",
+      "service-operations-coordinator"
+    ],
+    "no_authority_inheritance": true
+  },
+  "councils": {
+    "daily_ops": {
+      "name": "Daily Ops Council",
+      "cadence": "daily",
+      "chair": "operations-manager",
+      "participants": [
+        "customer-service-manager",
+        "service-manager",
+        "finance-manager",
+        "workforce-manager"
+      ],
+      "purpose": "Surface risks, handoffs, capacity constraints and same-day priorities.",
+      "decision_authority": "none; creates governed tasks/handoffs only"
+    },
+    "weekly_performance": {
+      "name": "Weekly Performance Review",
+      "cadence": "weekly",
+      "chair": "operations-manager",
+      "participants": [
+        "all-division-managers",
+        "business-intelligence-manager"
+      ],
+      "purpose": "Review outcomes, queue health, decisions and improvement actions.",
+      "decision_authority": "none; creates governed change/work tasks only"
+    },
+    "executive_operations": {
+      "name": "Executive Operations",
+      "cadence": "daily",
+      "chair": "operations-manager",
+      "participants": [
+        "customer-service-manager",
+        "service-manager",
+        "finance-manager",
+        "workforce-manager",
+        "business-intelligence-manager"
+      ],
+      "purpose": "Coordinate company-wide operational priorities, dependencies, exceptions and executive follow-up work.",
+      "decision_authority": "recommendation_and_governed_follow_up_only"
+    },
+    "finance_review": {
+      "name": "Finance Review",
+      "cadence": "weekly",
+      "chair": "finance-manager",
+      "participants": [
+        "operations-manager",
+        "business-intelligence-manager",
+        "customer-service-manager"
+      ],
+      "purpose": "Review financial exceptions, collections, cash-impacting decisions and finance-related outcomes.",
+      "decision_authority": "recommendation_and_governed_follow_up_only"
+    },
+    "risk_compliance": {
+      "name": "Risk & Compliance",
+      "cadence": "weekly",
+      "chair": "risk-manager",
+      "participants": [
+        "compliance-governance-manager",
+        "operations-manager",
+        "finance-manager",
+        "workforce-manager"
+      ],
+      "purpose": "Review material risks, compliance exceptions, assurance evidence and unresolved governance obligations.",
+      "decision_authority": "recommendation_and_governed_follow_up_only"
+    },
+    "quality": {
+      "name": "Quality",
+      "cadence": "weekly",
+      "chair": "service-manager",
+      "participants": [
+        "quality-coordinator",
+        "operations-manager",
+        "customer-service-manager",
+        "business-intelligence-manager"
+      ],
+      "purpose": "Review service quality, repeat defects, assurance findings and corrective improvement work.",
+      "decision_authority": "recommendation_and_governed_follow_up_only"
+    },
+    "customer_recovery": {
+      "name": "Customer Recovery",
+      "cadence": "as_needed",
+      "chair": "customer-service-manager",
+      "participants": [
+        "service-manager",
+        "operations-manager",
+        "finance-manager",
+        "reputation-manager"
+      ],
+      "purpose": "Coordinate recovery for serious customer failures, complaints, retention risks and cross-team remediation.",
+      "decision_authority": "recommendation_and_governed_follow_up_only"
+    },
+    "major_incident": {
+      "name": "Major Incident",
+      "cadence": "as_needed",
+      "chair": "operations-manager",
+      "participants": [
+        "risk-manager",
+        "compliance-governance-manager",
+        "service-manager",
+        "customer-service-manager",
+        "automation-manager"
+      ],
+      "purpose": "Coordinate major incidents, containment, evidence, recovery, customer impact and required human decisions.",
+      "decision_authority": "recommendation_and_governed_follow_up_only"
+    },
+    "staffing": {
+      "name": "Staffing",
+      "cadence": "weekly",
+      "chair": "workforce-manager",
+      "participants": [
+        "operations-manager",
+        "finance-manager",
+        "business-intelligence-manager"
+      ],
+      "purpose": "Review workload, staffing proposals, manager spans, workforce gaps and governed staffing recommendations.",
+      "decision_authority": "recommendation_and_governed_follow_up_only"
+    },
+    "strategic_planning": {
+      "name": "Strategic Planning",
+      "cadence": "monthly",
+      "chair": "operations-manager",
+      "participants": [
+        "finance-manager",
+        "workforce-manager",
+        "business-intelligence-manager",
+        "sales-manager",
+        "marketing-manager",
+        "service-manager"
+      ],
+      "purpose": "Review strategic objectives, cross-division priorities, constraints, scenarios and governed follow-up work.",
+      "decision_authority": "recommendation_and_governed_follow_up_only"
+    }
+  },
+  "dispute_routes": [],
+  "decision_rights": [
+    {
+      "decision": "workforce.daily_priority_change",
+      "name": "Daily priority change",
+      "responsible": [
+        "titan.manager.operations"
+      ],
+      "accountable": [
+        "titan.executive.business_manager"
+      ],
+      "consulted": [
+        "titan.manager.customer_service",
+        "titan.manager.service"
+      ],
+      "informed": [
+        "titan.manager.business_intelligence"
+      ],
+      "reviewer": [
+        "titan.executive.business_manager"
+      ],
+      "escalation_owner": [
+        "titan.system.titan_zero"
+      ],
+      "human_required": false,
+      "source": "canonical_workforce_policy",
+      "owner_extension": "titan-ai-workforce",
+      "authority_inherited": false,
+      "execution_authority_granted": false,
+      "authority_note": "RACI assigns organisational participation only; executable capability still requires capability binding and Titan governance/autonomy gates."
+    },
+    {
+      "decision": "workforce.cross_division_reassignment",
+      "name": "Cross-division work reassignment",
+      "responsible": [
+        "titan.manager.operations"
+      ],
+      "accountable": [
+        "titan.executive.business_manager"
+      ],
+      "consulted": [
+        "titan.manager.workforce"
+      ],
+      "informed": [
+        "titan.manager.business_intelligence"
+      ],
+      "reviewer": [
+        "titan.manager.workforce"
+      ],
+      "escalation_owner": [
+        "titan.executive.business_manager"
+      ],
+      "human_required": false,
+      "source": "canonical_workforce_policy",
+      "owner_extension": "titan-ai-workforce",
+      "authority_inherited": false,
+      "execution_authority_granted": false,
+      "authority_note": "RACI assigns organisational participation only; executable capability still requires capability binding and Titan governance/autonomy gates."
+    },
+    {
+      "decision": "workforce.staffing_addition",
+      "name": "Add AI staff member",
+      "responsible": [
+        "titan.manager.workforce"
+      ],
+      "accountable": [
+        "titan.executive.business_manager"
+      ],
+      "consulted": [
+        "titan.manager.operations"
+      ],
+      "informed": [
+        "titan.manager.business_intelligence"
+      ],
+      "reviewer": [
+        "titan.manager.workforce"
+      ],
+      "escalation_owner": [
+        "titan.system.titan_zero"
+      ],
+      "human_required": true,
+      "source": "canonical_workforce_policy",
+      "owner_extension": "titan-ai-workforce",
+      "authority_inherited": false,
+      "execution_authority_granted": false,
+      "authority_note": "RACI assigns organisational participation only; executable capability still requires capability binding and Titan governance/autonomy gates."
+    },
+    {
+      "decision": "workforce.staffing_retirement",
+      "name": "Retire AI staff member",
+      "responsible": [
+        "titan.manager.workforce"
+      ],
+      "accountable": [
+        "titan.executive.business_manager"
+      ],
+      "consulted": [
+        "titan.manager.operations"
+      ],
+      "informed": [
+        "titan.manager.business_intelligence"
+      ],
+      "reviewer": [
+        "titan.manager.workforce"
+      ],
+      "escalation_owner": [
+        "titan.system.titan_zero"
+      ],
+      "human_required": true,
+      "source": "canonical_workforce_policy",
+      "owner_extension": "titan-ai-workforce",
+      "authority_inherited": false,
+      "execution_authority_granted": false,
+      "authority_note": "RACI assigns organisational participation only; executable capability still requires capability binding and Titan governance/autonomy gates."
+    },
+    {
+      "decision": "workforce.manager_assignment",
+      "name": "Manager assignment change",
+      "responsible": [
+        "titan.manager.workforce"
+      ],
+      "accountable": [
+        "titan.executive.business_manager"
+      ],
+      "consulted": [
+        "titan.manager.operations"
+      ],
+      "informed": [],
+      "reviewer": [
+        "titan.manager.workforce"
+      ],
+      "escalation_owner": [
+        "titan.executive.business_manager"
+      ],
+      "human_required": false,
+      "source": "canonical_workforce_policy",
+      "owner_extension": "titan-ai-workforce",
+      "authority_inherited": false,
+      "execution_authority_granted": false,
+      "authority_note": "RACI assigns organisational participation only; executable capability still requires capability binding and Titan governance/autonomy gates."
+    },
+    {
+      "decision": "workforce.deputy_appointment",
+      "name": "Deputy appointment",
+      "responsible": [
+        "titan.manager.workforce"
+      ],
+      "accountable": [
+        "titan.executive.business_manager"
+      ],
+      "consulted": [
+        "titan.manager.operations"
+      ],
+      "informed": [],
+      "reviewer": [
+        "titan.manager.workforce"
+      ],
+      "escalation_owner": [
+        "titan.executive.business_manager"
+      ],
+      "human_required": false,
+      "source": "canonical_workforce_policy",
+      "owner_extension": "titan-ai-workforce",
+      "authority_inherited": false,
+      "execution_authority_granted": false,
+      "authority_note": "RACI assigns organisational participation only; executable capability still requires capability binding and Titan governance/autonomy gates."
+    },
+    {
+      "decision": "workforce.proactive_schedule_change",
+      "name": "Proactive schedule change",
+      "responsible": [
+        "titan.manager.operations"
+      ],
+      "accountable": [
+        "titan.executive.business_manager"
+      ],
+      "consulted": [
+        "titan.manager.automation"
+      ],
+      "informed": [
+        "titan.manager.business_intelligence"
+      ],
+      "reviewer": [
+        "titan.manager.automation"
+      ],
+      "escalation_owner": [
+        "titan.executive.business_manager"
+      ],
+      "human_required": false,
+      "source": "canonical_workforce_policy",
+      "owner_extension": "titan-ai-workforce",
+      "authority_inherited": false,
+      "execution_authority_granted": false,
+      "authority_note": "RACI assigns organisational participation only; executable capability still requires capability binding and Titan governance/autonomy gates."
+    },
+    {
+      "decision": "workforce.proactive_trigger_change",
+      "name": "Proactive trigger-condition change",
+      "responsible": [
+        "titan.manager.automation"
+      ],
+      "accountable": [
+        "titan.executive.business_manager"
+      ],
+      "consulted": [
+        "titan.manager.operations"
+      ],
+      "informed": [
+        "titan.manager.business_intelligence"
+      ],
+      "reviewer": [
+        "titan.manager.automation"
+      ],
+      "escalation_owner": [
+        "titan.executive.business_manager"
+      ],
+      "human_required": false,
+      "source": "canonical_workforce_policy",
+      "owner_extension": "titan-ai-workforce",
+      "authority_inherited": false,
+      "execution_authority_granted": false,
+      "authority_note": "RACI assigns organisational participation only; executable capability still requires capability binding and Titan governance/autonomy gates."
+    },
+    {
+      "decision": "workforce.capability_policy_disable",
+      "name": "Disable workforce capability by policy",
+      "responsible": [
+        "titan.manager.compliance_governance"
+      ],
+      "accountable": [
+        "titan.executive.business_manager"
+      ],
+      "consulted": [
+        "titan.manager.risk",
+        "titan.manager.automation"
+      ],
+      "informed": [
+        "titan.manager.operations"
+      ],
+      "reviewer": [
+        "titan.governance.assurance_coordinator"
+      ],
+      "escalation_owner": [
+        "titan.system.titan_zero"
+      ],
+      "human_required": false,
+      "source": "canonical_workforce_policy",
+      "owner_extension": "titan-ai-workforce",
+      "authority_inherited": false,
+      "execution_authority_granted": false,
+      "authority_note": "RACI assigns organisational participation only; executable capability still requires capability binding and Titan governance/autonomy gates."
+    },
+    {
+      "decision": "workforce.capability_provider_fallback",
+      "name": "Use canonical alternate capability provider",
+      "responsible": [
+        "titan.manager.automation"
+      ],
+      "accountable": [
+        "titan.manager.compliance_governance"
+      ],
+      "consulted": [
+        "titan.manager.risk"
+      ],
+      "informed": [
+        "titan.manager.operations"
+      ],
+      "reviewer": [
+        "titan.governance.assurance_coordinator"
+      ],
+      "escalation_owner": [
+        "titan.executive.business_manager"
+      ],
+      "human_required": false,
+      "source": "canonical_workforce_policy",
+      "owner_extension": "titan-ai-workforce",
+      "authority_inherited": false,
+      "execution_authority_granted": false,
+      "authority_note": "RACI assigns organisational participation only; executable capability still requires capability binding and Titan governance/autonomy gates."
+    },
+    {
+      "decision": "workforce.high_risk_execution_review",
+      "name": "High-risk execution review",
+      "responsible": [
+        "titan.manager.risk"
+      ],
+      "accountable": [
+        "titan.manager.compliance_governance"
+      ],
+      "consulted": [
+        "titan.governance.assurance_coordinator"
+      ],
+      "informed": [
+        "titan.executive.business_manager"
+      ],
+      "reviewer": [
+        "titan.governance.assurance_coordinator"
+      ],
+      "escalation_owner": [
+        "titan.system.titan_zero"
+      ],
+      "human_required": true,
+      "source": "canonical_workforce_policy",
+      "owner_extension": "titan-ai-workforce",
+      "authority_inherited": false,
+      "execution_authority_granted": false,
+      "authority_note": "RACI assigns organisational participation only; executable capability still requires capability binding and Titan governance/autonomy gates."
+    },
+    {
+      "decision": "workforce.assurance_failure_disposition",
+      "name": "Assurance failure disposition",
+      "responsible": [
+        "titan.governance.assurance_coordinator"
+      ],
+      "accountable": [
+        "titan.manager.compliance_governance"
+      ],
+      "consulted": [
+        "titan.manager.risk"
+      ],
+      "informed": [
+        "titan.executive.business_manager"
+      ],
+      "reviewer": [
+        "titan.manager.compliance_governance"
+      ],
+      "escalation_owner": [
+        "titan.system.titan_zero"
+      ],
+      "human_required": true,
+      "source": "canonical_workforce_policy",
+      "owner_extension": "titan-ai-workforce",
+      "authority_inherited": false,
+      "execution_authority_granted": false,
+      "authority_note": "RACI assigns organisational participation only; executable capability still requires capability binding and Titan governance/autonomy gates."
+    },
+    {
+      "decision": "workforce.autonomy_denial_disposition",
+      "name": "Autonomy denial disposition",
+      "responsible": [
+        "titan.manager.compliance_governance"
+      ],
+      "accountable": [
+        "titan.executive.business_manager"
+      ],
+      "consulted": [
+        "titan.manager.risk",
+        "titan.governance.assurance_coordinator"
+      ],
+      "informed": [
+        "titan.manager.operations"
+      ],
+      "reviewer": [
+        "titan.manager.compliance_governance"
+      ],
+      "escalation_owner": [
+        "titan.system.titan_zero"
+      ],
+      "human_required": true,
+      "source": "canonical_workforce_policy",
+      "owner_extension": "titan-ai-workforce",
+      "authority_inherited": false,
+      "execution_authority_granted": false,
+      "authority_note": "RACI assigns organisational participation only; executable capability still requires capability binding and Titan governance/autonomy gates."
+    },
+    {
+      "decision": "workforce.execution_recovery",
+      "name": "Execution recovery decision",
+      "responsible": [
+        "titan.manager.automation"
+      ],
+      "accountable": [
+        "titan.manager.operations"
+      ],
+      "consulted": [
+        "titan.manager.risk",
+        "titan.governance.assurance_coordinator"
+      ],
+      "informed": [
+        "titan.executive.business_manager"
+      ],
+      "reviewer": [
+        "titan.manager.compliance_governance"
+      ],
+      "escalation_owner": [
+        "titan.executive.business_manager"
+      ],
+      "human_required": false,
+      "source": "canonical_workforce_policy",
+      "owner_extension": "titan-ai-workforce",
+      "authority_inherited": false,
+      "execution_authority_granted": false,
+      "authority_note": "RACI assigns organisational participation only; executable capability still requires capability binding and Titan governance/autonomy gates."
+    },
+    {
+      "decision": "workforce.deadlock_resolution",
+      "name": "Deadlock resolution",
+      "responsible": [
+        "titan.manager.operations"
+      ],
+      "accountable": [
+        "titan.executive.business_manager"
+      ],
+      "consulted": [
+        "titan.manager.workforce"
+      ],
+      "informed": [],
+      "reviewer": [
+        "titan.executive.business_manager"
+      ],
+      "escalation_owner": [
+        "titan.system.titan_zero"
+      ],
+      "human_required": true,
+      "source": "canonical_workforce_policy",
+      "owner_extension": "titan-ai-workforce",
+      "authority_inherited": false,
+      "execution_authority_granted": false,
+      "authority_note": "RACI assigns organisational participation only; executable capability still requires capability binding and Titan governance/autonomy gates."
+    },
+    {
+      "decision": "workforce.escalation_resolution",
+      "name": "Escalation resolution",
+      "responsible": [
+        "titan.manager.operations"
+      ],
+      "accountable": [
+        "titan.executive.business_manager"
+      ],
+      "consulted": [
+        "titan.manager.workforce"
+      ],
+      "informed": [],
+      "reviewer": [
+        "titan.executive.business_manager"
+      ],
+      "escalation_owner": [
+        "titan.system.titan_zero"
+      ],
+      "human_required": false,
+      "source": "canonical_workforce_policy",
+      "owner_extension": "titan-ai-workforce",
+      "authority_inherited": false,
+      "execution_authority_granted": false,
+      "authority_note": "RACI assigns organisational participation only; executable capability still requires capability binding and Titan governance/autonomy gates."
+    },
+    {
+      "decision": "workforce.handoff_acceptance",
+      "name": "Cross-team handoff acceptance",
+      "responsible": [
+        "titan.manager.operations"
+      ],
+      "accountable": [
+        "titan.executive.business_manager"
+      ],
+      "consulted": [
+        "titan.manager.customer_service",
+        "titan.manager.service"
+      ],
+      "informed": [],
+      "reviewer": [
+        "titan.manager.operations"
+      ],
+      "escalation_owner": [
+        "titan.executive.business_manager"
+      ],
+      "human_required": false,
+      "source": "canonical_workforce_policy",
+      "owner_extension": "titan-ai-workforce",
+      "authority_inherited": false,
+      "execution_authority_granted": false,
+      "authority_note": "RACI assigns organisational participation only; executable capability still requires capability binding and Titan governance/autonomy gates."
+    },
+    {
+      "decision": "workforce.outcome_dispute",
+      "name": "Verified outcome dispute",
+      "responsible": [
+        "titan.manager.business_intelligence"
+      ],
+      "accountable": [
+        "titan.executive.business_manager"
+      ],
+      "consulted": [
+        "titan.manager.operations"
+      ],
+      "informed": [
+        "titan.manager.compliance_governance"
+      ],
+      "reviewer": [
+        "titan.governance.assurance_coordinator"
+      ],
+      "escalation_owner": [
+        "titan.system.titan_zero"
+      ],
+      "human_required": true,
+      "source": "canonical_workforce_policy",
+      "owner_extension": "titan-ai-workforce",
+      "authority_inherited": false,
+      "execution_authority_granted": false,
+      "authority_note": "RACI assigns organisational participation only; executable capability still requires capability binding and Titan governance/autonomy gates."
+    },
+    {
+      "decision": "workforce.performance_intervention",
+      "name": "Workforce performance intervention",
+      "responsible": [
+        "titan.manager.workforce"
+      ],
+      "accountable": [
+        "titan.executive.business_manager"
+      ],
+      "consulted": [
+        "titan.manager.business_intelligence",
+        "titan.manager.operations"
+      ],
+      "informed": [],
+      "reviewer": [
+        "titan.manager.workforce"
+      ],
+      "escalation_owner": [
+        "titan.executive.business_manager"
+      ],
+      "human_required": false,
+      "source": "canonical_workforce_policy",
+      "owner_extension": "titan-ai-workforce",
+      "authority_inherited": false,
+      "execution_authority_granted": false,
+      "authority_note": "RACI assigns organisational participation only; executable capability still requires capability binding and Titan governance/autonomy gates."
+    },
+    {
+      "decision": "workforce.incident_response",
+      "name": "Workforce incident response",
+      "responsible": [
+        "titan.governance.incident_coordinator"
+      ],
+      "accountable": [
+        "titan.manager.compliance_governance"
+      ],
+      "consulted": [
+        "titan.manager.risk",
+        "titan.manager.operations"
+      ],
+      "informed": [
+        "titan.executive.business_manager"
+      ],
+      "reviewer": [
+        "titan.governance.assurance_coordinator"
+      ],
+      "escalation_owner": [
+        "titan.system.titan_zero"
+      ],
+      "human_required": true,
+      "source": "canonical_workforce_policy",
+      "owner_extension": "titan-ai-workforce",
+      "authority_inherited": false,
+      "execution_authority_granted": false,
+      "authority_note": "RACI assigns organisational participation only; executable capability still requires capability binding and Titan governance/autonomy gates."
+    },
+    {
+      "decision": "workforce.data_access_exception",
+      "name": "Workforce data-access exception",
+      "responsible": [
+        "titan.manager.records_data"
+      ],
+      "accountable": [
+        "titan.manager.compliance_governance"
+      ],
+      "consulted": [
+        "titan.manager.risk"
+      ],
+      "informed": [
+        "titan.executive.business_manager"
+      ],
+      "reviewer": [
+        "titan.governance.assurance_coordinator"
+      ],
+      "escalation_owner": [
+        "titan.system.titan_zero"
+      ],
+      "human_required": true,
+      "source": "canonical_workforce_policy",
+      "owner_extension": "titan-ai-workforce",
+      "authority_inherited": false,
+      "execution_authority_granted": false,
+      "authority_note": "RACI assigns organisational participation only; executable capability still requires capability binding and Titan governance/autonomy gates."
+    },
+    {
+      "decision": "workforce.finance_exception",
+      "name": "Finance exception escalation",
+      "responsible": [
+        "titan.manager.finance"
+      ],
+      "accountable": [
+        "titan.executive.business_manager"
+      ],
+      "consulted": [
+        "titan.manager.risk"
+      ],
+      "informed": [
+        "titan.manager.operations"
+      ],
+      "reviewer": [
+        "titan.manager.compliance_governance"
+      ],
+      "escalation_owner": [
+        "titan.system.titan_zero"
+      ],
+      "human_required": true,
+      "source": "canonical_workforce_policy",
+      "owner_extension": "titan-ai-workforce",
+      "authority_inherited": false,
+      "execution_authority_granted": false,
+      "authority_note": "RACI assigns organisational participation only; executable capability still requires capability binding and Titan governance/autonomy gates."
+    },
+    {
+      "decision": "workforce.customer_recovery_exception",
+      "name": "Customer recovery exception",
+      "responsible": [
+        "titan.manager.customer_service"
+      ],
+      "accountable": [
+        "titan.executive.business_manager"
+      ],
+      "consulted": [
+        "titan.manager.service"
+      ],
+      "informed": [
+        "titan.manager.operations"
+      ],
+      "reviewer": [
+        "titan.manager.operations"
+      ],
+      "escalation_owner": [
+        "titan.executive.business_manager"
+      ],
+      "human_required": false,
+      "source": "canonical_workforce_policy",
+      "owner_extension": "titan-ai-workforce",
+      "authority_inherited": false,
+      "execution_authority_granted": false,
+      "authority_note": "RACI assigns organisational participation only; executable capability still requires capability binding and Titan governance/autonomy gates."
+    },
+    {
+      "decision": "workforce.service_recovery_exception",
+      "name": "Service recovery exception",
+      "responsible": [
+        "titan.manager.service"
+      ],
+      "accountable": [
+        "titan.executive.business_manager"
+      ],
+      "consulted": [
+        "titan.manager.customer_service"
+      ],
+      "informed": [
+        "titan.manager.operations"
+      ],
+      "reviewer": [
+        "titan.manager.operations"
+      ],
+      "escalation_owner": [
+        "titan.executive.business_manager"
+      ],
+      "human_required": false,
+      "source": "canonical_workforce_policy",
+      "owner_extension": "titan-ai-workforce",
+      "authority_inherited": false,
+      "execution_authority_granted": false,
+      "authority_note": "RACI assigns organisational participation only; executable capability still requires capability binding and Titan governance/autonomy gates."
+    },
+    {
+      "decision": "workforce.strategic_change",
+      "name": "Strategic workforce operating-model change",
+      "responsible": [
+        "titan.executive.business_manager"
+      ],
+      "accountable": [
+        "titan.system.titan_zero"
+      ],
+      "consulted": [
+        "titan.manager.operations",
+        "titan.manager.workforce",
+        "titan.manager.compliance_governance"
+      ],
+      "informed": [
+        "titan.manager.business_intelligence"
+      ],
+      "reviewer": [
+        "titan.manager.compliance_governance"
+      ],
+      "escalation_owner": [
+        "titan.system.titan_zero"
+      ],
+      "human_required": true,
+      "source": "canonical_workforce_policy",
+      "owner_extension": "titan-ai-workforce",
+      "authority_inherited": false,
+      "execution_authority_granted": false,
+      "authority_note": "RACI assigns organisational participation only; executable capability still requires capability binding and Titan governance/autonomy gates."
+    }
+  ],
+  "deputy_rules": {
+    "single_point_of_failure_prevention": true,
+    "delegation_is_scoped": true,
+    "delegation_expires": true,
+    "conversation_does_not_confer_authority": true,
+    "scope_required": true,
+    "expiry_required": true,
+    "authority_inherited": false,
+    "requires_existing_autonomy": true
+  },
+  "workforce_planning": {
+    "auto_hire": false,
+    "recommend_only": true,
+    "signals": [
+      "sustained_queue_depth",
+      "sla_breach_rate",
+      "manager_utilisation",
+      "specialist_overload",
+      "coverage_gap",
+      "vertical_activation"
+    ],
+    "activation_requires": "authorized user or governed provisioning policy",
+    "provisioner": "Titan Nexus/Forge where available"
+  },
+  "decision_rights_source": "canonical_workforce_policy_plus_extension_workforce_manifests",
+  "dispute_resolution": {
+    "source": "persisted_reporting_graph",
+    "participant_manager_ids_required": true,
+    "common_manager_required": true,
+    "no_common_manager": "HUMAN_DECISION_REQUIRED",
+    "authority_inherited": false
+  }
+}

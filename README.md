@@ -19,6 +19,8 @@ Titan Zero is a unified business operations and AI workforce platform for servic
 
 These are modules of one application, not separate products. The full product catalogue is broader than the launch scope.
 
+**Readiness:** The presence of a UI, route, dependency, agent definition or provider adapter does not certify a working end-to-end capability. See [release gate #473](https://github.com/Masterleeaus/Titan-Zero/issues/473) for the mounted and staging acceptance still required.
+
 ## Launch scope
 
 The release journey is **sign in → onboarding → customer/service → booking → quote → job → staff assignment → completion → invoice → payment status**.

@@ -1,0 +1,31 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "signal.subscription.failed payload v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "delivery_id",
+    "event_id",
+    "subscriber_key",
+    "attempt_count",
+    "error_class"
+  ],
+  "properties": {
+    "delivery_id": {
+      "type": "string"
+    },
+    "event_id": {
+      "type": "string"
+    },
+    "subscriber_key": {
+      "type": "string"
+    },
+    "attempt_count": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "error_class": {
+      "type": "string"
+    }
+  }
+}

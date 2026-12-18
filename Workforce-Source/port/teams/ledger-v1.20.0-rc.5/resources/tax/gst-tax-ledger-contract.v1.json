@@ -1,0 +1,15 @@
+{
+  "schema_version": 1,
+  "owner": "titan-ledger",
+  "binding": "titan.ledger.gst-tax-ledger.v1",
+  "reporting_method": "simpler_bas",
+  "supported_accounting_basis": ["accrual"],
+  "currency": "AUD",
+  "bas_labels": ["G1", "1A", "1B"],
+  "source_tables": ["titan_ledger_crm_invoice_postings", "titan_ledger_spend_postings"],
+  "commands": ["ledger.tax.gst_snapshot.prepare", "ledger.tax.gst_snapshot.finalize", "ledger.tax.gst_snapshot.supersede"],
+  "ato_lodgement_authority": false,
+  "cash_basis_supported": false,
+  "negative_label_policy": "review_required",
+  "evidence_policy": "immutable_versioned_snapshot"
+}

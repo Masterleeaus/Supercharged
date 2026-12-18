@@ -1,0 +1,16 @@
+<?php
+
+declare(strict_types=1);
+$root=dirname(__DIR__);$errors=[];
+foreach([
+ 'System/Domains/Forecasting/CashflowForecastCalculator.php','System/Domains/Forecasting/ProfitabilityCalculator.php','System/Domains/Forecasting/CashflowForecastService.php','System/Domains/Forecasting/ProfitabilityService.php','System/Domains/Forecasting/ForecastSnapshotPolicy.php','System/Domains/Forecasting/ForecastVarianceCalculator.php','System/Domains/Forecasting/ForecastSnapshotService.php','System/Integrations/Forecasting/CashflowForecastingReadPort.php','System/Http/Controllers/ForecastingController.php','database/migrations/2026_08_20_000015_create_titan_ledger_forecast_snapshots.php','resources/forecasting/cashflow-forecasting-contract.v1.json'
+] as $p)if(!is_file($root.'/'.$p))$errors[]='missing '.$p;
+$defs=@file_get_contents($root.'/System/CommandBus/LedgerCommandDefinitionRegistry.php')?:'';foreach(['ledger.forecast.snapshot.prepare','ledger.forecast.snapshot.finalize','ledger.forecast.snapshot.supersede'] as $n)if(!str_contains($defs,$n))$errors[]='command missing '.$n;
+$events=@file_get_contents($root.'/System/Signal/LedgerFinancialEventCatalog.php')?:'';foreach(['ledger.forecast.snapshot.prepared','ledger.forecast.snapshot.finalized','ledger.forecast.snapshot.superseded'] as $n)if(!str_contains($events,$n))$errors[]='signal missing '.$n;
+$cash=@file_get_contents($root.'/System/Domains/Forecasting/CashflowForecastService.php')?:'';foreach(['titan_ledger_journals','titan_ledger_journal_lines','titan_ledger_accounts','titan_ledger_receivables','titan_ledger_payables'] as $n)if(!str_contains($cash,$n))$errors[]='forecast source missing '.$n;foreach(['crm_','zeropay_','stripe_','paypal_'] as $n)if(str_contains($cash,$n))$errors[]='forecast service must use Ledger-owned evidence only: '.$n;
+$provider=@file_get_contents($root.'/System/TitanLedgerServiceProvider.php')?:'';if(!str_contains($provider,'titan.ledger.cashflow-forecasting.v1'))$errors[]='cashflow forecasting read port binding missing';
+$mig=@file_get_contents($root.'/database/migrations/2026_08_20_000015_create_titan_ledger_forecast_snapshots.php')?:'';foreach(['snapshot_type','as_of_date','horizon_days','evidence_coverage_bps','forecast_payload','source_fingerprint','forecast_hash','supersedes_public_id'] as $n)if(!str_contains($mig,$n))$errors[]='forecast migration missing '.$n;
+$nav=@file_get_contents($root.'/System/Navigation/TitanLedgerNavigation.php')?:'';foreach(['Cashflow and Forecasts','Forecasting and Profitability'] as $n)if(!str_contains($nav,$n))$errors[]='navigation missing '.$n;
+$ext=json_decode((string)@file_get_contents($root.'/extension.json'),true);if(($ext['cumulative_pass']??($ext['upgrade']['pass']??0))<15)$errors[]='extension pass not advanced';if(version_compare((string)($ext['version']??'0'),'1.15.0-alpha.16','<'))$errors[]='version predates Pass 15';
+$rich=json_decode((string)@file_get_contents($root.'/extension.manifest.json'),true);if(($rich['command_bus']['command_count']??0)<39)$errors[]='command count below Pass15 baseline';if(($rich['signal']['event_count']??0)<39)$errors[]='event count below Pass15 baseline';
+if($errors){foreach($errors as $e)fwrite(STDERR,"FAIL: $e\n");exit(1);}echo "Pass 15 source contract: PASS\n";

@@ -1,0 +1,10 @@
+{
+  "schema_version": 1,
+  "binding": "titan.ledger.multi-account-banking.v1",
+  "tenant_key": "company_id",
+  "account_kinds": ["bank", "credit_card", "clearing"],
+  "mutations": ["ledger.banking.account.register", "ledger.banking.transfer.post", "ledger.banking.clearing.settle", "ledger.banking.credit_card.payment.post"],
+  "clearing_semantics": "provider capture may debit clearing; payout later debits bank and credits clearing",
+  "credit_card_statement_balance": "signed Ledger debit-minus-credit convention; liabilities are normally negative",
+  "authority": "Titan Ledger accounting only; no payment initiation authority"
+}

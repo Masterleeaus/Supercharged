@@ -1,0 +1,37 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://titanzero.io/schemas/workforce/goal-work-item-engine-v1.schema.json",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "tenant_key",
+    "model",
+    "goal",
+    "work_item",
+    "verification",
+    "safety"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0"
+    },
+    "tenant_key": {
+      "const": "company_id"
+    },
+    "model": {
+      "const": "business-goal-to-verified-work-item"
+    },
+    "goal": {
+      "type": "object"
+    },
+    "work_item": {
+      "type": "object"
+    },
+    "verification": {
+      "type": "object"
+    },
+    "safety": {
+      "type": "object"
+    }
+  }
+}

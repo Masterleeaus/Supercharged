@@ -1,0 +1,16 @@
+<?php
+
+declare(strict_types=1);
+$root=dirname(__DIR__);$errors=[];
+foreach([
+ 'System/Integrations/Banking/BankStatementFact.php','System/Domains/Reconciliation/ReconciliationMatcher.php','System/Domains/Reconciliation/ReconciliationBalanceVerifier.php','System/Domains/Reconciliation/BankReconciliationService.php','System/Integrations/Banking/BankReconciliationPort.php','System/Http/Controllers/ReconciliationController.php','database/migrations/2026_08_20_000012_create_titan_ledger_bank_reconciliation.php','resources/banking/bank-reconciliation-contract.v1.json'
+] as $p)if(!is_file($root.'/'.$p))$errors[]='missing '.$p;
+$defs=@file_get_contents($root.'/System/CommandBus/LedgerCommandDefinitionRegistry.php')?:'';foreach(['ledger.bank.statement.import','ledger.bank.reconciliation.match','ledger.bank.reconciliation.reject_match','ledger.bank.reconciliation.close'] as $n)if(!str_contains($defs,$n))$errors[]='command missing '.$n;
+$events=@file_get_contents($root.'/System/Signal/LedgerFinancialEventCatalog.php')?:'';foreach(['ledger.bank.statement.imported','ledger.bank.reconciliation.matched','ledger.bank.reconciliation.match_rejected','ledger.bank.reconciliation.closed'] as $n)if(!str_contains($events,$n))$errors[]='signal missing '.$n;
+$svc=@file_get_contents($root.'/System/Domains/Reconciliation/BankReconciliationService.php')?:'';if(str_contains($svc,'JournalService')||str_contains($svc,'postAuthoritativeSourceJournal'))$errors[]='bank statement/reconciliation service must not create journals';foreach(['plaid_transactions','basiq_transactions','bank_feed_transactions'] as $foreign)if(str_contains($svc,$foreign))$errors[]='direct external bank provider table coupling detected';
+$migration=@file_get_contents($root.'/database/migrations/2026_08_20_000012_create_titan_ledger_bank_reconciliation.php')?:'';foreach(['titan_ledger_bank_statements','titan_ledger_bank_transactions','titan_ledger_reconciliation_sessions','titan_ledger_reconciliation_match_events','reference_hash'] as $n)if(!str_contains($migration,$n))$errors[]='migration contract missing '.$n;if(str_contains($migration,"string('reference'"))$errors[]='raw bank reference persistence forbidden';
+$provider=@file_get_contents($root.'/System/TitanLedgerServiceProvider.php')?:'';if(!str_contains($provider,'titan.ledger.bank-reconciliation.v1'))$errors[]='bank reconciliation port binding missing';
+$nav=@file_get_contents($root.'/System/Navigation/TitanLedgerNavigation.php')?:'';foreach(['Bank Reconciliation','Banking and Reconciliation'] as $n)if(!str_contains($nav,$n))$errors[]='navigation missing '.$n;
+$ext=json_decode((string)@file_get_contents($root.'/extension.json'),true);if(($ext['cumulative_pass']??($ext['upgrade']['pass']??0))<12)$errors[]='extension pass not advanced';if(version_compare((string)($ext['version']??'0'),'1.12.0-alpha.13','<'))$errors[]='version earlier than Pass 12';
+$rich=json_decode((string)@file_get_contents($root.'/extension.manifest.json'),true);if(($rich['command_bus']['command_count']??0)<30)$errors[]='command count earlier than Pass 12';if(($rich['signal']['event_count']??0)<30)$errors[]='event count earlier than Pass 12';
+if($errors){foreach($errors as $e)fwrite(STDERR,"FAIL: $e\n");exit(1);}echo "Pass 12 source contract: PASS\n";

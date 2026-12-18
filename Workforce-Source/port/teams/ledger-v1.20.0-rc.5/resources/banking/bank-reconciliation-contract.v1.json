@@ -1,0 +1,26 @@
+{
+  "schema_version": 1,
+  "binding": "titan.ledger.bank-reconciliation.v1",
+  "owner": "titan-ledger",
+  "tenant_key": "company_id",
+  "authority": {
+    "bank_feed": "external statement/fact authority",
+    "payment_execution": "external payment authority",
+    "accounting": "titan-ledger",
+    "reconciliation": "titan-ledger"
+  },
+  "commands": [
+    "ledger.bank.statement.import",
+    "ledger.bank.reconciliation.match",
+    "ledger.bank.reconciliation.reject_match",
+    "ledger.bank.reconciliation.close"
+  ],
+  "rules": [
+    "statement import never creates a financial journal",
+    "raw bank narrative is not retained; bounded reference hashes are used",
+    "matching is company and ledger-account scoped",
+    "confirmed matches require exact signed amount and bounded date proximity",
+    "closed sessions require every statement transaction matched",
+    "closed sessions prove ledger opening and closing account balances against the statement"
+  ]
+}

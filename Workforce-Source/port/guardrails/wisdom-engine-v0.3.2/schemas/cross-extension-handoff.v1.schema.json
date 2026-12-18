@@ -1,0 +1,95 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://titan.local/schemas/cross-extension-handoff.v1.schema.json",
+  "title": "Titan Cross Extension Handoff v1",
+  "type": "object",
+  "required": [
+    "schema",
+    "handoff_id",
+    "idempotency_key",
+    "company_id",
+    "trace_id",
+    "correlation_id",
+    "causation_id",
+    "root_causation_id",
+    "source_extension",
+    "target_provider",
+    "work_type",
+    "hop",
+    "payload",
+    "authority"
+  ],
+  "properties": {
+    "schema": {
+      "const": "titan.cross-extension-handoff.v1"
+    },
+    "company_id": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "hop": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "handoff_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "idempotency_key": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "trace_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "correlation_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "causation_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "root_causation_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "source_extension": {
+      "type": "string"
+    },
+    "target_provider": {
+      "type": "string"
+    },
+    "work_type": {
+      "type": "string"
+    },
+    "payload": {
+      "type": "object"
+    },
+    "authority": {
+      "type": "object",
+      "required": [
+        "owner",
+        "authority_neutral",
+        "authorization_required",
+        "may_increase_authority"
+      ],
+      "properties": {
+        "owner": {
+          "const": "titan-ai-workforce"
+        },
+        "authority_neutral": {
+          "const": true
+        },
+        "authorization_required": {
+          "const": true
+        },
+        "may_increase_authority": {
+          "const": false
+        }
+      }
+    }
+  },
+  "additionalProperties": true
+}

@@ -1,0 +1,25 @@
+{
+  "schema": "titan-zero-workforce-coverage-closure/v1",
+  "status": "PASS_06_COMPLETE",
+  "agents_before": 146,
+  "agents_after": 146,
+  "new_agents": 0,
+  "refund": {
+    "decision": "EXTEND_EXISTING_AGENT_AND_CAPABILITY",
+    "owner_agent_id": "TZAG-FIN-RECONCILIATION-INTEGRITY-SPC",
+    "execution_agent_id": "TZAG-FIN-PAYMENT-RECONCILIATION-WRK",
+    "reason": "Refunds are financial reconciliation exceptions plus a bounded payment-provider mutation; a separate Refund Agent would duplicate durable ownership."
+  },
+  "payroll": {
+    "decision": "EXTEND_EXISTING_FINANCIAL_OBLIGATION_OWNERSHIP; KEEP_PAYROLL_ENGINE/PROVIDER_AS_CAPABILITY",
+    "owner_agent_id": "TZAG-FIN-OBLIGATIONS-CASH-POSITION-SPC",
+    "execution_agent_id": "TZAG-FIN-OBLIGATION-POSITION-WRK",
+    "reason": "For the cross-vertical base, payroll calculation/statutory compliance/payment is provider-specific. The durable Titan pain is obligation/cash-position integrity, already owned. Do not create a Payroll Agent merely to mirror an org chart."
+  },
+  "validation": {
+    "duplicate_agent_ids": 0,
+    "broken_parent_links": [],
+    "company_boundary": "company_id",
+    "authority_from_identity": false
+  }
+}

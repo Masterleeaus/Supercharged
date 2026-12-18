@@ -1,0 +1,68 @@
+{
+  "bomFormat": "CycloneDX",
+  "specVersion": "1.5",
+  "serialNumber": "urn:uuid:00000000-0000-4000-8000-000000000001",
+  "version": 1,
+  "metadata": {
+    "timestamp": "2026-08-22T09:12:00+10:00",
+    "component": {
+      "type": "application",
+      "name": "Titan Command Bus",
+      "version": "0.2.0-alpha.7",
+      "bom-ref": "pkg:titan/titan-command-bus@0.2.0-alpha.7"
+    }
+  },
+  "components": [
+    {
+      "type": "framework",
+      "name": "PHP",
+      "version": ">=8.2"
+    },
+    {
+      "type": "framework",
+      "name": "Laravel",
+      "version": "^10.0"
+    },
+    {
+      "type": "application",
+      "name": "MagicAI",
+      "version": ">=10.91"
+    },
+    {
+      "type": "application",
+      "name": "Titan Signal",
+      "version": ">=1.0",
+      "scope": "required"
+    },
+    {
+      "type": "application",
+      "name": "Titan Risk",
+      "version": ">=0.1",
+      "scope": "optional",
+      "properties": [
+        {
+          "name": "titan.runtime.command_dispatch_required",
+          "value": "true"
+        }
+      ]
+    },
+    {
+      "type": "application",
+      "name": "Titan Assurance",
+      "version": ">=0.1",
+      "scope": "optional"
+    },
+    {
+      "type": "application",
+      "name": "Titan Autonomy",
+      "version": ">=0.1",
+      "scope": "optional"
+    },
+    {
+      "type": "application",
+      "name": "Titan Governance",
+      "version": ">=0.1",
+      "scope": "optional"
+    }
+  ]
+}
