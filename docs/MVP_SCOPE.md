@@ -1,17 +1,19 @@
-# Supercharged MVP scope
+# Titan Zero — technical MVP scope
 
-**Decision date:** 15 December 2026  
-**Authority:** Master roadmap [#615](https://github.com/Masterleeaus/Supercharged/issues/615)  
-**Deferred work register:** [#637](https://github.com/Masterleeaus/Supercharged/issues/637)
+**Decision date:** 18 December 2026  
+**Authority:** Master roadmap [#615](https://github.com/Masterleeaus/Titan-Zero/issues/615)  
+**Deferred work register:** [#637](https://github.com/Masterleeaus/Titan-Zero/issues/637)
+
+The [final product architecture](FINAL_PRODUCT_ARCHITECTURE.md) governs the commercial flagship. Technical MVP, standalone Free plugin certification and paid flagship are separate release gates. Free has zero Titan-hosted processing; paid AI and optional communications use customer-owned credentials and direct billing, no bundled consumption.
 
 ## Product boundary
 
-- **One application:** Supercharged.
+- **One application:** Titan Zero.
 - **Public website:** `titanzero.io`.
 - **Platform/login:** `titanzero.pro`.
 - **Sorted, Scheduled and Skilled:** donor source repositories only; migrate only capabilities required for this MVP.
-- **Central and Logto:** not part of the target architecture. Supercharged owns native identity and tenancy.
-- **Front Desk:** one WordPress plugin. Its Free local booking remains independent of Supercharged.
+- **Central and Logto:** not part of the target architecture. Titan Zero owns native identity and tenancy.
+- **Front Desk:** one WordPress plugin. Its Free local booking remains independent of Titan Zero.
 
 ## Architecture directive
 
@@ -19,7 +21,7 @@
 
 ## MVP outcome
 
-A service business can sign in to Supercharged, manage its customers and services, take a booking, turn it into a quote and job, assign staff, record completion, issue an invoice and track payment status — all in one tenant-safe workspace.
+A service business can sign in to Titan Zero, manage its customers and services, take a booking, turn it into a quote and job, assign staff, record completion, issue an invoice and track payment status — all in one tenant-safe workspace.
 
 ## In scope
 
@@ -41,10 +43,10 @@ A service business can sign in to Supercharged, manage its customers and service
 3. **Front Desk boundary**
    - Preserve disconnected Free local booking.
    - Implement only the minimal signed, tenant-bound pairing and booking handoff needed for connected mode.
-   - Connected mode uses Supercharged as authority; disconnected mode uses the plugin's local authority.
+   - Connected mode uses Titan Zero as authority; disconnected mode uses the plugin's local authority.
 
 4. **AI (added to MVP on 14 December 2026)**
-   - One connected model behind the shared workforce runtime, with per-company budgets, redaction and graceful unavailability (#710).
+   - One customer-funded BYOK connected model behind the shared workforce runtime, with paid entitlement, per-company budgets, redaction and graceful unavailability (#710).
    - A reactive, user-directed Assistant that helps, drafts and summarises within the user's existing permissions (#474).
    - Smart Tasks with shared storage, approvals, simple outcome settings and AI-assisted free-text additions (#613/#732). Three original templates (booking reminder, quote follow-up, overdue invoice reminder) plus safe Job Completion core (#722); optional missing dependencies remain disabled. No visual workflow editor.
    - Three Agent Teams working on core workflow records: Sales, Operations and Finance Administration (#489).
@@ -59,7 +61,7 @@ A service business can sign in to Supercharged, manage its customers and service
 
 - The Growth and Customer Service Agent Teams, and capability domains the three MVP teams do not use.
 - Grouped Smart Task extensions #720/#721/#723/#724 beyond the three original templates and safe Job Completion core, advanced workflow editors, unverified timesheet/provider integrations, adaptive learning/watches #738, autonomous agents acting without approval, and always-on monitoring.
-- Hosted AI voice receptionist, telephony, call recording, missed-call automation and provider failover.
+- Hosted AI voice receptionist, telephony, call recording, missed-call automation and provider failover are commercial flagship extensions, not technical MVP blockers.
 - Customer chatbot builder, advanced RAG/knowledge ingestion, multilingual evaluation and human inbox.
 - Campaigns, bulk outbound messaging, reviews, reactivation and attribution.
 - General-purpose connector marketplace, broad OAuth provider catalogue, two-way sync and third-party field-service/accounting/calendar integrations.
@@ -67,7 +69,7 @@ A service business can sign in to Supercharged, manage its customers and service
 - Website/page builder, advanced publishing, templates and marketing automation.
 - Advanced analytics, optimisation and non-release-blocking repository cleanup.
 
-Track these in [#637](https://github.com/Masterleeaus/Supercharged/issues/637). They must not remain P0 or block MVP.
+Track these in [#637](https://github.com/Masterleeaus/Titan-Zero/issues/637). They must not remain P0 or block MVP.
 
 ## Release acceptance
 
@@ -77,7 +79,7 @@ Track these in [#637](https://github.com/Masterleeaus/Supercharged/issues/637). 
 - Two-company negative tests prove no cross-tenant reads, writes, background jobs or connector access.
 - The end-to-end business flow passes: customer → service → booking → quote → job → staff assignment → completion → invoice → payment status.
 - Booking creation and key transitions are concurrency-safe and idempotent.
-- Front Desk Free local booking still works with Supercharged unavailable; connected pairing rejects replay and wrong-tenant requests.
+- Front Desk Free local booking still works with Titan Zero unavailable; connected pairing rejects replay and wrong-tenant requests.
 - A fresh disposable PostgreSQL database can bootstrap and migrate cleanly; rollback/recovery procedures are tested.
 - No production auth, business workflow or schema migration depends on Central/Logto.
 - The Assistant, four launch Smart Task outcomes and Sales, Operations and Finance Administration teams operate on real records; supported deterministic paths prove zero model calls and core business works without a provider. Exercise bounded real-model fallback, budgets, approvals, two-company denial and #732/#733 onboarding/settings on staging; #737 records measured evidence.

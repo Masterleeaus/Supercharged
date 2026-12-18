@@ -9,9 +9,11 @@ Titan Zero is one application, one identity, one shared business data model and 
 - Design preview: [Titan Zero Site](https://titan-zero.titan-zero.chatgpt.site)
 - Repository: [Masterleeaus/Titan-Zero](https://github.com/Masterleeaus/Titan-Zero)
 
-The former Supercharged, Sorted, Scheduled, Skilled, Synced, Titan Go, Hub, Command, Solo and Academy names refer to historical products, capabilities, source donors or design experiences, not separate target applications. Preserve their useful behaviour within Titan Zero. Front Desk remains an independently usable WordPress Free plugin with an optional signed, tenant-bound connection to Titan Zero.
+The former Titan Zero, Sorted, Scheduled, Skilled, Synced, Titan Go, Hub, Command, Solo and Academy names refer to historical products, capabilities, source donors or design experiences, not separate target applications. Preserve their useful behaviour within Titan Zero. Front Desk remains an independently usable WordPress Free plugin with an optional signed, tenant-bound connection to Titan Zero.
 
 ## 1. Product purpose
+
+The controlling [final product architecture](docs/FINAL_PRODUCT_ARCHITECTURE.md) defines the enquiry-to-payment flagship, pricing boundaries, Service DNA and Asset Passports, reciprocal-value variation and three reasoning orientations. The customer widget is expandable to a full-page embedded/hosted experience and optional PWA; customer link actions do not require installation. Provider usage is BYOK, direct billed; optional phone/voice only when configured and verified.
 
 A person should be able to ask, see, decide and act in one continuous interaction. Chat is a primary interface alongside conventional dashboards and forms, not a replacement for every screen. The same business record, permissions and workflow apply whether an action starts in the PWA, website widget, native dashboard, staff device or supported messaging channel.
 
@@ -45,7 +47,7 @@ The customer-facing chatbot should behave like a competent virtual receptionist 
 
 1. **Enquiry:** identify the service, location, timing, urgency and requirements; capture consent and verified contact details as needed; create or match a canonical enquiry/customer record without duplicate creation.
 2. **Service catalogue:** show approved descriptions, inclusions, exclusions, service areas, available options, pricing and policies. Ask targeted follow-up questions if information is missing; escalate unusual work.
-3. **Quote:** use canonical pricing and estimation; where appropriate present Budget, Standard and Premium/Professional alternatives with explicit scope, price, exclusions and validity. Optional photo/evidence-based estimate must disclose uncertainty and obtain review when required. Do not invent prices or discounts.
+3. **Quote:** use canonical pricing and estimation; where appropriate present Budget, Standard and Professional alternatives with explicit scope, price, exclusions and validity. Optional photo/evidence-based estimate must disclose uncertainty and obtain review when required. Do not invent prices or discounts.
 4. **Booking:** display genuinely available capacity. Offer flexible, standard or priority appointments when configured. Flexible bookings may allow route optimisation in exchange for an approved lower price; priority may provide a defined earlier service window where capacity permits. Confirm timezone, service location, policy and selected option before submitting.
 5. **Service:** send consented confirmations, reminders and status updates; make reschedule/cancel requests through the native booking rules; provide customer-authorised tracking and human help.
 6. **Completion:** show approved completion evidence, record issues, request feedback and offer rebooking or recurring service when relevant.
