@@ -1,0 +1,53 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://titan.local/schemas/wisdom-evidence-attach-input.schema.json",
+  "title": "Titan Wisdom Evidence Attach Capability Input v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["execution_context", "governance_decision", "outcome_id", "relationship", "evidence"],
+  "properties": {
+    "execution_context": {
+      "type": "object", "additionalProperties": false,
+      "required": ["company_id", "trace_id", "correlation_id", "causation_id", "root_causation_id"],
+      "properties": {
+        "company_id": {"type": "integer", "minimum": 1},
+        "trace_id": {"type": "string", "format": "uuid"},
+        "correlation_id": {"type": "string", "format": "uuid"},
+        "causation_id": {"type": "string", "format": "uuid"},
+        "root_causation_id": {"type": "string", "format": "uuid"}
+      }
+    },
+    "governance_decision": {
+      "type": "object", "additionalProperties": false,
+      "required": ["decision_id", "company_id", "operation", "disposition", "policy_version", "evaluated_at", "valid_until", "reason_codes"],
+      "properties": {
+        "decision_id": {"type": "string", "format": "uuid"},
+        "company_id": {"type": "integer", "minimum": 1},
+        "operation": {"const": "wisdom.evidence.attach"},
+        "disposition": {"enum": ["ALLOW", "DENY", "HOLD", "REQUIRE_APPROVAL"]},
+        "policy_version": {"type": "string", "minLength": 1},
+        "evaluated_at": {"type": "string", "format": "date-time"},
+        "valid_until": {"type": "string", "format": "date-time"},
+        "reason_codes": {"type": "array", "items": {"type": "string", "minLength": 1}, "uniqueItems": true}
+      }
+    },
+    "outcome_id": {"type": "string", "format": "uuid"},
+    "relationship": {"enum": ["supports", "contradicts", "context"]},
+    "evidence": {
+      "type": "object", "additionalProperties": false,
+      "required": ["evidence_ref", "source_engine", "source_type", "source_record_ref", "validation_state", "authoritative_for_fact", "observed_at"],
+      "properties": {
+        "evidence_ref": {"type": "string", "minLength": 1},
+        "source_engine": {"type": "string", "minLength": 1},
+        "source_type": {"type": "string", "minLength": 1},
+        "source_record_ref": {"type": "string", "minLength": 1},
+        "content_hash": {"type": ["string", "null"], "pattern": "^[a-f0-9]{64}$"},
+        "validation_state": {"enum": ["claimed", "observed", "validated", "rejected", "superseded"]},
+        "authoritative_for_fact": {"type": "boolean"},
+        "observed_at": {"type": "string", "format": "date-time"},
+        "validated_at": {"type": ["string", "null"], "format": "date-time"},
+        "validator_ref": {"type": ["string", "null"]}
+      }
+    }
+  }
+}

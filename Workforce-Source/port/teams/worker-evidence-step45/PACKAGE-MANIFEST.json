@@ -1,0 +1,92 @@
+{
+  "files": {
+    "CODEE_STEP.txt": {
+      "bytes": 112,
+      "sha256": "05e9cdc2f5021bbec7e5b23179b161d3ec4cbfd6b265ab55f376e51922d2a18a"
+    },
+    "README.md": {
+      "bytes": 474,
+      "sha256": "1382b8b1a85100d98f7a80a391c738f762247f13495a00412e7db12cbdfb11b0"
+    },
+    "contracts/WorkerDecisionPacket.schema.json": {
+      "bytes": 1427,
+      "sha256": "95bd8958043e8e85280cf238f6d4251b49c6f0d07bcc69dced555a3b5d6264a0"
+    },
+    "contracts/WorkerEvidenceRef.schema.json": {
+      "bytes": 1187,
+      "sha256": "e1d3284b41b423015fd579d67f96b32106fd73009c3ee35af5c3ae44a795c40e"
+    },
+    "contracts/WorkerExecutionReceiptRef.schema.json": {
+      "bytes": 889,
+      "sha256": "8903960e7df633b00189904c7b3f3e274626bce68a859996e40915f6f314958b"
+    },
+    "contracts/WorkerHandoffPacket.schema.json": {
+      "bytes": 1085,
+      "sha256": "a24d8cd7204833a5812341b3e402d9bf6b4e462e05c5aa428be633e51038cc85"
+    },
+    "contracts/WorkerMaterialActionEnvelope.schema.json": {
+      "bytes": 1780,
+      "sha256": "d641f68e88c9e192a84ada6c3d19b88a00fbb56ed247fd4c3af52271c7167248"
+    },
+    "contracts/WorkerPostActionVerification.schema.json": {
+      "bytes": 783,
+      "sha256": "54b365069c29772150ed6d11bc87ded1e29fb333c697a3ccfc152ecbbec19536"
+    },
+    "contracts/WorkerRecommendationEnvelope.schema.json": {
+      "bytes": 2119,
+      "sha256": "47ec61252adf9f50fbd0c87580c362326d5db548e5efb315e6af76fee5fe6e3e"
+    },
+    "docs/ARCHITECTURE.md": {
+      "bytes": 3015,
+      "sha256": "5e074809b3dbf80c335ec72af4f49524d61c26cfc7a28d1b6763af320f7facca"
+    },
+    "examples/material-recommendation.example.json": {
+      "bytes": 1394,
+      "sha256": "0365e7da9a481222d5be04c462260fde7317e5a448ef2483a1879b4b368f9989"
+    },
+    "policies/worker-evidence-provenance-policy.json": {
+      "bytes": 2220,
+      "sha256": "858f3c25af0d758b2b58bc43e17c1f50367eda26c3b16fb234d4a06b5d9922bb"
+    },
+    "recovery/STEP45-VERIFICATION.json": {
+      "bytes": 2245,
+      "sha256": "6753eab4c08f43aeca29da8823e0e3ad3f745368c6af1bfc190e094ceb50a6ca"
+    },
+    "runtime/EvidenceEnvelopeValidator.php": {
+      "bytes": 1427,
+      "sha256": "64a92b47aec6e742ed9a3342c0b0f9e7a057ac364c29c98d42cd617f4217001e"
+    },
+    "runtime/ExpectedEffectGuard.php": {
+      "bytes": 874,
+      "sha256": "aa8443be0611f98a8db9c17aad42dbfd328554b9d9201494ca9598577f4e568c"
+    },
+    "runtime/MaterialActionCompletionGuard.php": {
+      "bytes": 1298,
+      "sha256": "3e23ce820eaa4c6e5a1f0bde48290c7efd7724faa054606ae28033df8c165599"
+    },
+    "runtime/WorkerHandoffBuilder.php": {
+      "bytes": 1620,
+      "sha256": "95ba49cf8be5d235958e624d1bd51e91d0e87cee9ab5c0d98bd3da2e889b9884"
+    },
+    "source-lineage/recovered-certifications/Titan-AI-Workforce-v0.18.0-alpha.18-Pass12-Certification.md": {
+      "bytes": 4199,
+      "sha256": "9eec92fc5a3f3c5d9f624e49839f75c8a902363f1b7c164454389885b6637991"
+    },
+    "source-lineage/recovered-certifications/Titan-AI-Workforce-v0.19.0-alpha.19-Pass13-Certification.md": {
+      "bytes": 3837,
+      "sha256": "b5306cf9ff6df87c4eeb1efb021fb9769c7422fbb20e9799266dd78cc9c9e4f2"
+    },
+    "source-lineage/recovered-certifications/Titan-AI-Workforce-v0.20.0-alpha.20-Pass14-Certification.md": {
+      "bytes": 4532,
+      "sha256": "ba794739f300ad9d7365cff702b0e7dbf133490fce1674945bc3b621b73fb7c3"
+    },
+    "tests/runtime.php": {
+      "bytes": 3371,
+      "sha256": "d8a512d84d0566f986d257f133c5cd8549931fef3b29d8783e8ab33b128b0fd2"
+    },
+    "tests/verify.py": {
+      "bytes": 1323,
+      "sha256": "256d86936dec61a1f8ff6c15f501adcb18debe668ef844a4b8603b4ff84224c2"
+    }
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "contract": "titan-ledger.payment-settlement.v1",
+  "authority": {"settlement": "titan-pay", "accounting_posting": "titan-ledger", "mutation_boundary": "titan-command-bus"},
+  "tenant_key": "company_id",
+  "rails": ["payid", "bank_transfer", "cash", "stripe", "paypal"],
+  "fee_free_rails": ["payid", "bank_transfer", "cash"],
+  "commands": ["ledger.payment.settlement.post", "ledger.payment.refund.post"],
+  "payment_posting": ["debit bank net cash", "debit merchant fees when applicable", "credit accounts receivable up to outstanding", "credit customer overpayments for excess"],
+  "refund_posting": ["debit customer overpayments first when available", "debit accounts receivable for allocated refund", "debit refund fee when applicable", "credit bank for refund plus fee"],
+  "money_representation": "integer_minor_units",
+  "direct_payment_table_reads": false,
+  "legacy_zeropay_alias": "titan.ledger.zeropay-settlement.v1"
+}

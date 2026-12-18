@@ -1,0 +1,23 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Titan AI Workforce Intrinsic Team Definition",
+  "type": "object",
+  "required": ["team_definition_id","key","name","division_definition_id","division_key","purpose","boundaries","role_definition_ids","applicability","activation_rules","definition_scope","definition_version","status"],
+  "properties": {
+    "team_definition_id": {"type":"string","pattern":"^titan\\.team\\.[a-z0-9-]+$"},
+    "key": {"type":"string","minLength":1},
+    "name": {"type":"string","minLength":1},
+    "division_definition_id": {"type":"string","pattern":"^titan\\.division\\.[a-z0-9-]+$"},
+    "division_key": {"type":"string","minLength":1},
+    "purpose": {"type":"string","minLength":1},
+    "boundaries": {"type":"array","minItems":1,"items":{"type":"string","minLength":1}},
+    "role_definition_ids": {"type":"array","minItems":1,"items":{"type":"string","minLength":1},"uniqueItems":true},
+    "applicability": {"type":"object"},
+    "activation_rules": {"type":"object"},
+    "definition_scope": {"const":"INTRINSIC"},
+    "definition_version": {"type":"string"},
+    "status": {"type":"string"},
+    "metadata": {"type":"object"}
+  },
+  "additionalProperties": false
+}

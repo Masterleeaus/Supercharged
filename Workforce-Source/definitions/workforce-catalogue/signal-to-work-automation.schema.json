@@ -1,0 +1,36 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "tenant_key",
+    "model",
+    "ingress",
+    "routing",
+    "replay",
+    "safety"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0"
+    },
+    "tenant_key": {
+      "const": "company_id"
+    },
+    "model": {
+      "const": "signal-to-governed-work"
+    },
+    "ingress": {
+      "type": "object"
+    },
+    "routing": {
+      "type": "object"
+    },
+    "replay": {
+      "type": "object"
+    },
+    "safety": {
+      "type": "object"
+    }
+  }
+}

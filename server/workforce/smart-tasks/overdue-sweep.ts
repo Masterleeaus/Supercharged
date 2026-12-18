@@ -9,9 +9,10 @@ import type { SqlExecutor } from '../runtime/pg-store.ts';
 import type { CalendarRecoveryResult } from './calendar-recovery.ts';
 import { tickTenantOverdueSchedule } from './tenant-overdue-schedule.ts';
 import type { TenantOverdueRunnerDeps } from './tenant-overdue-runner.ts';
+import { OVERDUE_REVIEW_SPEC, type ReviewTaskSpec } from './review-task-spec.ts';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
-export const OVERDUE_SWEEP_JOB_ID = 'smart-task-overdue-sweep';
+export const OVERDUE_SWEEP_JOB_ID = OVERDUE_REVIEW_SPEC.sweepJobId;
 export const OVERDUE_SWEEP_OWNER = 'workforce-system';
 export const OVERDUE_SWEEP_INTERVAL_MS = 15 * 60_000;
 export const OVERDUE_SWEEP_PAGE_SIZE = 64;
@@ -36,6 +37,8 @@ export interface OverdueSweepOptions {
   tick(companyId: string): Promise<CalendarRecoveryResult>;
   /** Aggregate counts only; no tenant IDs or dependency error messages. */
   report(result: OverdueSweepReport): void;
+  /** Scheduler job id; defaults to the overdue sweep. */
+  jobId?: string;
 }
 function validId(id: unknown): id is string {
   return typeof id === 'string' && UUID.test(id);
@@ -124,7 +127,7 @@ export function scheduleOverdueSweep(options: OverdueSweepOptions) {
     return result;
   }
   options.schedule({
-    id:OVERDUE_SWEEP_JOB_ID,companyId:OVERDUE_SWEEP_OWNER,agentId:'smart-tasks',
+    id:options.jobId ?? OVERDUE_SWEEP_JOB_ID,companyId:OVERDUE_SWEEP_OWNER,agentId:'smart-tasks',
     kind:'recurring',intervalMs:OVERDUE_SWEEP_INTERVAL_MS,runAt:start,workKind:'scheduled',
     work:async()=>{await runNow();},
   });
@@ -139,7 +142,9 @@ export function scheduleTenantOverdueSweep(options: {
   deps: TenantOverdueRunnerDeps;
   enabled(): boolean;
   report(result: OverdueSweepReport): void;
+  spec?: ReviewTaskSpec;
 }) {
+  const spec = options?.spec ?? OVERDUE_REVIEW_SPEC;
   if (!options || !options.deps || typeof options.deps.authorize !== 'function' || typeof options.enabled !== 'function') throw Error('overdue_sweep_policy_required');
   const deps: TenantOverdueRunnerDeps = {
     ...options.deps,
@@ -148,7 +153,7 @@ export function scheduleTenantOverdueSweep(options: {
   return scheduleOverdueSweep({
     schedule:options.schedule,now:deps.now,enabled:options.enabled,
     page:createOverdueCompanyPage(options.companyDb),
-    tick:companyId=>tickTenantOverdueSchedule(companyId,deps),
-    report:options.report,
+    tick:companyId=>tickTenantOverdueSchedule(companyId,deps,spec),
+    report:options.report,jobId:spec.sweepJobId,
   });
 }

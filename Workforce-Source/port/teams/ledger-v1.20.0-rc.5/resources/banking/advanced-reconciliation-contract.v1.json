@@ -1,0 +1,39 @@
+{
+  "schema_version": 1,
+  "owner": "titan-ledger",
+  "binding": "titan.ledger.advanced-reconciliation.v1",
+  "tenant_key": "company_id",
+  "authority": {
+    "bank_statement_import": "evidence_only",
+    "group_matching": "command_bus_only",
+    "group_rejection": "command_bus_only",
+    "adjustment_posting": "command_bus_only",
+    "payment_authority": "none"
+  },
+  "matching": {
+    "supported_shapes": ["one_to_one", "one_to_many", "many_to_one"],
+    "many_to_many": false,
+    "max_group_members_per_side": 10,
+    "max_date_distance_days": 3,
+    "exact_amount_required": true,
+    "ambiguous_matches_remain_unconfirmed": true
+  },
+  "adjustments": {
+    "supported": ["bank_fee", "interest_income", "interest_expense"],
+    "gst_treatment": "gst_free",
+    "creates_journal": true,
+    "journal_source_type": "bank_reconciliation_adjustment"
+  },
+  "duplicate_statement_policy": {
+    "fingerprint": "sha256_canonical_economic_statement_v1",
+    "provider_statement_id_excluded": true,
+    "provider_transaction_ids_excluded": true,
+    "duplicate_economic_statement": "fail_closed"
+  },
+  "forensic_policy": {
+    "group_evidence": "immutable",
+    "group_event_evidence": "append_only",
+    "active_members": "derived_mutable_index",
+    "raw_bank_narrative_persisted": false
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "schema_version": 1,
+  "extension": "titan-ledger",
+  "version": "1.20.0-rc.5",
+  "status": "NOT_EXECUTED",
+  "host_certified": false,
+  "reason": "The artifact build environment does not contain the real Titan Laravel/MySQL host. Live-host PASS must not be inferred from static or fresh-ZIP verification.",
+  "required_database_driver": "mysql",
+  "canonical_tenant_key": "company_id",
+  "required_mysql_trigger_count": 63,
+  "required_command": "php artisan titan-ledger:production-certify --repair --json=storage/app/titan-ledger-production-certification.json",
+  "pass_condition": "Generated report status=PASS and host_certified=true with no required_failures.",
+  "artifact_static_gate": "verified separately by bin/verify-step5.php",
+  "created_at": "2026-08-21T12:36:00+10:00"
+}

@@ -1,0 +1,190 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://titan.local/schemas/titan-ledger/financial-event.v1.json",
+  "title": "Titan Ledger Financial Event v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "signal_id",
+    "event_id",
+    "event_type",
+    "schema_version",
+    "source_extension",
+    "source_capability",
+    "company_id",
+    "actor_user_id",
+    "command_id",
+    "command_name",
+    "domain_receipt_reference",
+    "write_fingerprint",
+    "subject_type",
+    "trace_id",
+    "correlation_id",
+    "causation_id",
+    "occurred_at",
+    "payload_hash",
+    "payload"
+  ],
+  "properties": {
+    "signal_id": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "event_id": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "event_type": {
+      "type": "string",
+      "pattern": "^ledger\\.[a-z0-9_.]+$",
+      "maxLength": 120
+    },
+    "schema_version": {
+      "const": 1
+    },
+    "source_extension": {
+      "const": "titan-ledger"
+    },
+    "source_capability": {
+      "const": "ledger.financial_events"
+    },
+    "company_id": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "actor_user_id": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "caller_extension": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "maxLength": 100
+    },
+    "command_id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 191
+    },
+    "command_name": {
+      "type": "string",
+      "pattern": "^ledger\\.",
+      "maxLength": 120
+    },
+    "governance_reference": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "maxLength": 191
+    },
+    "domain_receipt_reference": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 191
+    },
+    "write_fingerprint": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 191
+    },
+    "subject_type": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 80
+    },
+    "subject_public_id": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "maxLength": 191
+    },
+    "trace_id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 120
+    },
+    "correlation_id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 120
+    },
+    "causation_id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 120
+    },
+    "occurred_at": {
+      "type": "string",
+      "minLength": 1
+    },
+    "payload_hash": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "payload": {
+      "type": "object"
+    },
+    "risk_reference": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "maxLength": 191
+    },
+    "risk_class": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "maxLength": 30
+    },
+    "risk_score": {
+      "type": [
+        "number",
+        "null"
+      ],
+      "minimum": 0,
+      "maximum": 1
+    },
+    "risk_ruleset_version": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "maxLength": 100
+    },
+    "assurance_reference": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "maxLength": 191
+    },
+    "assurance_class": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "maxLength": 30
+    },
+    "assurance_score": {
+      "type": [
+        "number",
+        "null"
+      ],
+      "minimum": 0,
+      "maximum": 1
+    },
+    "assurance_ruleset_version": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "maxLength": 100
+    }
+  }
+}

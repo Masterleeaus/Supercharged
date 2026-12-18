@@ -1,0 +1,15 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "titan://signal/capabilities/redrive.output.v1",
+  "type": "object",
+  "properties": {
+    "delivery_id": {"type": "string"},
+    "status": {"type": "string"},
+    "attempt_count": {"type": "integer", "minimum": 0},
+    "selected": {"type": "integer", "minimum": 0},
+    "redriven": {"type": "integer", "minimum": 0},
+    "skipped": {"type": "integer", "minimum": 0},
+    "delivery_ids": {"type": "array", "items": {"type": "string"}}
+  },
+  "additionalProperties": true
+}

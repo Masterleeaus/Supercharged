@@ -1,0 +1,179 @@
+{
+  "schema": "titan-zero-agent-tier-definition-contract/v2-hierarchy-trust",
+  "status": "ACTIVE",
+  "priority": "P0",
+  "created_at_utc": "2026-09-14T16:40:53.104674+00:00",
+  "principle": "Titan workforce hierarchy defines distinct responsibility classes and their maximum autonomy envelopes: Worker → Specialist → Manager → Orchestrator. Every class starts reactive. Verified trust cycles progressively make class-specific behaviours system-ready; activation remains gated by plan entitlement, explicit user delegation, recursive participant acceptance, governance, assurance, risk and context. Trust never promotes one agent identity into another hierarchy class.",
+  "tiers": {
+    "free_reactive": "complete workforce available reactively within governance",
+    "specialist_plan": "permits earned proactive Specialist behaviours",
+    "manager_plan": "permits earned autonomous Manager behaviours plus subordinate earned modes",
+    "orchestrator_plan": "permits earned high-autonomy orchestration plus subordinate earned modes",
+    "titan_zero_pro": "permits earned predictive autonomous orchestration/optimisation plus subordinate modes"
+  },
+  "mandatory_plan_dimensions": [
+    {
+      "id": 1,
+      "name": "shared_domain_capability",
+      "requirement": "Complete underlying tools, knowledge, workflows and integrations used by every tier."
+    },
+    {
+      "id": 2,
+      "name": "worker_mode",
+      "requirement": "Permitted commands, validation, receipts, retries/failure handling and explicit execution boundaries."
+    },
+    {
+      "id": 3,
+      "name": "supervisor_mode",
+      "requirement": "Signals, issue/opportunity detection logic, recommendations, confidence/evidence and explanations."
+    },
+    {
+      "id": 4,
+      "name": "manager_mode",
+      "requirement": "Goals, prioritisation, delegation, monitoring, service levels, correction and recovery."
+    },
+    {
+      "id": 5,
+      "name": "orchestrator_mode",
+      "requirement": "Cross-agent plans, autonomy limits, reconciliation, compensation, escalation and recovery."
+    },
+    {
+      "id": 6,
+      "name": "pro_intelligence",
+      "requirement": "Forecasting, anomaly detection, opportunity discovery, predictive intervention and continuous optimisation."
+    },
+    {
+      "id": 7,
+      "name": "authority_matrix",
+      "requirement": "Explicit read/prepare/recommend/approve/execute permissions and transitions for every tier."
+    },
+    {
+      "id": 8,
+      "name": "surface_matrix",
+      "requirement": "Exposure and behaviour in Titan Go, Hub, Command and every model/plugin surface."
+    },
+    {
+      "id": 9,
+      "name": "outcome_metrics",
+      "requirement": "Time saved, revenue gained/protected, risk reduced, quality and customer/business outcomes."
+    },
+    {
+      "id": 10,
+      "name": "upgrade_behaviour",
+      "requirement": "Tier upgrade unlocks initiative/authority/intelligence in the same agent; no duplicate agent installation or fork."
+    }
+  ],
+  "definition_shape": {
+    "TitanAgentDefinition": [
+      "identity",
+      "painPoints[]",
+      "capabilities[]",
+      "tools[]",
+      "signals[]",
+      "workflows[]",
+      "tiers.worker",
+      "tiers.supervisor",
+      "tiers.manager",
+      "tiers.orchestrator",
+      "tiers.pro",
+      "authority",
+      "surfaces",
+      "escalations[]",
+      "safeguards[]",
+      "outcomes[]",
+      "learning"
+    ]
+  },
+  "quality_rules": [
+    "domain capabilities must be genuinely complete at every tier",
+    "Manager and Orchestrator are behaviours, not labels",
+    "same agent identity and domain model across tiers",
+    "tier transition may never silently widen authority beyond policy",
+    "identity does not grant authority",
+    "company_id remains company boundary unless newer certified contract supersedes it"
+  ],
+  "acceptance_gate": "INCOMPLETE unless hierarchy role is correct, common reactive start and class ceiling are enforced, trust cycles and recursive handshakes work, earned-but-plan-locked/upgrade/downgrade states work, authority remains governed, surfaces/failure/recovery/outcomes are tested, and anti-role-leakage tests pass.",
+  "required_tests": [
+    "worker explicit-command execution",
+    "supervisor signal/recommendation precision and explanation",
+    "manager goal/delegation/monitor/correct loop",
+    "orchestrator multi-agent plan/reconcile/recover",
+    "pro predictive intervention and optimisation",
+    "tier upgrade/downgrade authority boundary",
+    "cross-surface parity",
+    "failure/rollback/escalation",
+    "company isolation",
+    "outcome metric instrumentation"
+  ],
+  "example_reception": {
+    "worker": "answers a call or sends a requested message",
+    "supervisor": "identifies missed enquiries and recommends follow-up",
+    "manager": "manages queues, bookings, handoffs and service levels",
+    "orchestrator": "coordinates reception, scheduling, dispatch, sales and customer care",
+    "pro": "predicts demand, prevents lost bookings and optimises conversion/capacity automatically"
+  },
+  "hierarchy": {
+    "worker": {
+      "mature_maximum": "reactive_bounded_execution",
+      "responsibility": "Execute focused bounded tasks from valid user or upstream signals; no downward delegation."
+    },
+    "specialist": {
+      "mature_maximum": "proactive_domain_discovery_delegation_verification",
+      "responsibility": "Monitor/understand a narrow domain, discover work, construct focused assignments, delegate to AI Workers or humans, verify/retry/escalate; normally does not perform Worker actions."
+    },
+    "manager": {
+      "mature_maximum": "autonomous_outcome_ownership",
+      "responsibility": "Own measurable business outcomes, plan/prioritise, delegate to Specialists, monitor/correct/recover; normally does not perform Specialist/Worker work."
+    },
+    "orchestrator": {
+      "mature_maximum": "predictive_autonomous_cross_domain_coordination",
+      "responsibility": "Predict future conditions, set cross-domain objectives, coordinate Managers, resolve conflicts and optimise; delegates almost all operational work downward."
+    }
+  },
+  "common_starting_state": "REACTIVE",
+  "trust_rule": "Interaction and verified outcomes move an agent only within its hierarchy-specific maximum envelope. Higher hierarchy means a higher possible autonomy ceiling, not higher starting authority.",
+  "recursive_unlock": {
+    "foundation": "SYSTEM_READY + USER_APPROVAL/DELEGATION + WORKER_ACCEPTANCE",
+    "specialist_proactive": "system + user + required worker chain",
+    "manager_autonomous": "system + user + worker + specialist + manager acceptance as applicable",
+    "orchestrator_predictive": "system + user + worker + specialist + manager + orchestrator acceptance (six-gate target where the complete path is implicated)",
+    "plan_rule": "Plan entitlement can unlock an earned capability but cannot create trust. Earned capability above plan is EARNED_BUT_PLAN_LOCKED."
+  },
+  "free_rule": "Free may expose the complete workforce and hierarchy reactively. The user initiates work; real delegation chains may execute. Proactive Specialist, autonomous Manager and predictive Orchestrator behaviours remain unavailable until earned and entitled/unlocked.",
+  "anti_role_leakage": [
+    "Workers do bounded execution and do not delegate",
+    "Specialists delegate/verify and normally do not perform Worker actions",
+    "Managers own outcomes and normally delegate domain work to Specialists",
+    "Orchestrators predict/coordinate and normally delegate autonomous operational work to Managers"
+  ],
+  "legacy_five_tier_model": {
+    "status": "SUPERSEDED_BY_HIERARCHY_TRUST_MODEL",
+    "prior": {
+      "worker": {
+        "behaviour": "Executes explicit, bounded instructions",
+        "initiative": "reactive",
+        "cross_agent_scope": "minimal/tool-bound"
+      },
+      "supervisor": {
+        "behaviour": "Detects issues and recommends actions",
+        "initiative": "proactive_recommendation",
+        "cross_agent_scope": "observes related workers"
+      },
+      "manager": {
+        "behaviour": "Proactively plans and coordinates related workers",
+        "initiative": "active_goal_ownership",
+        "cross_agent_scope": "functional-team coordination"
+      },
+      "orchestrator": {
+        "behaviour": "Executes multi-agent workflows autonomously within policy",
+        "initiative": "autonomous_multi-agent",
+        "cross_agent_scope": "cross-function"
+      },
+      "pro": {
+        "behaviour": "Predictive, cross-team and continuously optimising",
+        "initiative": "predictive_continuous",
+        "cross_agent_scope": "whole-business within policy"
+      }
+    }
+  }
+}

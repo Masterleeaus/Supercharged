@@ -1,0 +1,20 @@
+{
+  "schema_version": "1.0",
+  "channel": "rewind.source",
+  "key": "titan-ledger.rewind-source",
+  "owner": "titan-ledger",
+  "source_version": "1.0",
+  "binding": "titan.ledger.rewind-source",
+  "tenant_key": "company_id",
+  "scope": ["company_id", "trace_id"],
+  "authority_neutral": true,
+  "write_policy": "read-only",
+  "historical_retrieval": true,
+  "supports_as_of": true,
+  "ordering": ["occurred_at", "source", "source_id"],
+  "watermarks": true,
+  "completeness": "COMPLETE_for_immutable_ledger_receipts_and_signal_outbox",
+  "authenticity": "sha256-canonical-json-v1",
+  "data_classification": "financial-audit-evidence",
+  "excluded": ["result_payload", "signal_payload", "memo", "metadata", "chain_of_thought", "private_reasoning"]
+}

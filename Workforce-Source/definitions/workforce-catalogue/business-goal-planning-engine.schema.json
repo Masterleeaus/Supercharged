@@ -1,0 +1,40 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "tenant_key",
+    "model",
+    "lifecycle",
+    "objective",
+    "plan",
+    "execution",
+    "safety"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0"
+    },
+    "tenant_key": {
+      "const": "company_id"
+    },
+    "model": {
+      "const": "manager-goal-planning"
+    },
+    "lifecycle": {
+      "type": "array"
+    },
+    "objective": {
+      "type": "object"
+    },
+    "plan": {
+      "type": "object"
+    },
+    "execution": {
+      "type": "object"
+    },
+    "safety": {
+      "type": "object"
+    }
+  }
+}
