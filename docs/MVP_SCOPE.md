@@ -1,17 +1,15 @@
-# Supercharged MVP scope
+# Titan Zero MVP scope
 
-**Decision date:** 15 December 2026  
-**Authority:** Master roadmap [#615](https://github.com/Masterleeaus/Supercharged/issues/615)  
-**Deferred work register:** [#637](https://github.com/Masterleeaus/Supercharged/issues/637)
+**Authority:** Master roadmap [#615](https://github.com/Masterleeaus/Titan-Zero/issues/615)  
+**Deferred work register:** [#637](https://github.com/Masterleeaus/Titan-Zero/issues/637)
 
 ## Product boundary
 
-- **One application:** Supercharged.
+- **One application:** Titan Zero.
 - **Public website:** `titanzero.io`.
 - **Platform/login:** `titanzero.pro`.
-- **Sorted, Scheduled and Skilled:** donor source repositories only; migrate only capabilities required for this MVP.
-- **Central and Logto:** not part of the target architecture. Supercharged owns native identity and tenancy.
-- **Front Desk:** one WordPress plugin. Its Free local booking remains independent of Supercharged.
+- **Identity and tenancy:** Titan Zero owns native authentication, company membership and permissions.
+- **Front Desk:** one WordPress plugin. Its Free local booking remains independent of Titan Zero.
 
 ## Architecture directive
 
@@ -19,7 +17,7 @@
 
 ## MVP outcome
 
-A service business can sign in to Supercharged, manage its customers and services, take a booking, turn it into a quote and job, assign staff, record completion, issue an invoice and track payment status — all in one tenant-safe workspace.
+A service business can sign in to Titan Zero, manage its customers and services, take a booking, turn it into a quote and job, assign staff, record completion, issue an invoice and track payment status — all in one tenant-safe workspace.
 
 ## In scope
 
@@ -41,9 +39,9 @@ A service business can sign in to Supercharged, manage its customers and service
 3. **Front Desk boundary**
    - Preserve disconnected Free local booking.
    - Implement only the minimal signed, tenant-bound pairing and booking handoff needed for connected mode.
-   - Connected mode uses Supercharged as authority; disconnected mode uses the plugin's local authority.
+   - Connected mode uses Titan Zero as authority; disconnected mode uses the plugin's local authority.
 
-4. **AI (added to MVP on 14 December 2026)**
+4. **AI workforce**
    - One connected model behind the shared workforce runtime, with per-company budgets, redaction and graceful unavailability (#710).
    - A reactive, user-directed Assistant that helps, drafts and summarises within the user's existing permissions (#474).
    - Smart Tasks with shared storage, approvals, simple outcome settings and AI-assisted free-text additions (#613/#732). Three original templates (booking reminder, quote follow-up, overdue invoice reminder) plus safe Job Completion core (#722); optional missing dependencies remain disabled. No visual workflow editor.
@@ -67,7 +65,7 @@ A service business can sign in to Supercharged, manage its customers and service
 - Website/page builder, advanced publishing, templates and marketing automation.
 - Advanced analytics, optimisation and non-release-blocking repository cleanup.
 
-Track these in [#637](https://github.com/Masterleeaus/Supercharged/issues/637). They must not remain P0 or block MVP.
+Track these in [#637](https://github.com/Masterleeaus/Titan-Zero/issues/637). They must not remain P0 or block MVP.
 
 ## Release acceptance
 
@@ -77,9 +75,9 @@ Track these in [#637](https://github.com/Masterleeaus/Supercharged/issues/637). 
 - Two-company negative tests prove no cross-tenant reads, writes, background jobs or connector access.
 - The end-to-end business flow passes: customer → service → booking → quote → job → staff assignment → completion → invoice → payment status.
 - Booking creation and key transitions are concurrency-safe and idempotent.
-- Front Desk Free local booking still works with Supercharged unavailable; connected pairing rejects replay and wrong-tenant requests.
+- Front Desk Free local booking still works with Titan Zero unavailable; connected pairing rejects replay and wrong-tenant requests.
 - A fresh disposable PostgreSQL database can bootstrap and migrate cleanly; rollback/recovery procedures are tested.
-- No production auth, business workflow or schema migration depends on Central/Logto.
+- Production auth, business workflows and schema migrations are self-contained in Titan Zero.
 - The Assistant, four launch Smart Task outcomes and Sales, Operations and Finance Administration teams operate on real records; supported deterministic paths prove zero model calls and core business works without a provider. Exercise bounded real-model fallback, budgets, approvals, two-company denial and #732/#733 onboarding/settings on staging; #737 records measured evidence.
 - No feature is called live based only on a UI, stub, issue, README or unverified PR.
 
@@ -89,7 +87,7 @@ Track these in [#637](https://github.com/Masterleeaus/Supercharged/issues/637). 
 - Database/schema/tenant enforcement: #51 and #250–#254.
 - Unified workspace and core workflow: #614, #629, #630.
 - Front Desk contract: #477.
-- Central/Logto dependency retirement: #632.
+- Native-only dependency verification: #632.
 - AI: #735 intelligence contracts, #736 deterministic routing, #737 benchmarks, model #710, Assistant #474, Smart Tasks #613/#722/#732, teams #489; plug-and-play onboarding #733.
 - CI/release and coordinated execution: #473, #636.
 - All deferred work: #637.

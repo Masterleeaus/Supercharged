@@ -1,35 +1,16 @@
-# Supercharged — documentation index
+# Titan Zero documentation
 
-> **Updated 14 December 2026.** Read the [repository overview](../README.md) and [master roadmap #615](https://github.com/Masterleeaus/Supercharged/issues/615) first. Supercharged is the only business application; Central/Logto are retired from the target architecture. This index is navigation, not a production-readiness certificate.
+Start with the [product README](../README.md). These documents describe the current product and its engineering contracts; release claims require current evidence.
 
-## Product responsibility
+| Topic | Reference |
+| --- | --- |
+| Product and platform architecture | [Unified workspace](UNIFIED_WORKSPACE_ARCHITECTURE.md) |
+| Launch requirements | [MVP scope](MVP_SCOPE.md) |
+| Delivery roadmap | [Roadmap](ROADMAP.md) |
+| AI | [Workforce architecture](AI_WORKFORCE_ARCHITECTURE.md), [intelligence](UNIFIED_INTELLIGENCE_ARCHITECTURE.md), [Smart Tasks](SMART_TASKS.md), [runtime](WORKFORCE_RUNTIME.md) |
+| WordPress connection | [Front Desk](FRONT_DESK_CONNECTION.md), [Free AI budget](FRONT_DESK_FREE_AI_BUDGET.md) |
+| Data and security | [Tenancy](TENANCY.md), [service tokens](INTERNAL_SERVICE_TOKENS.md), [route authorization](ROUTE_AUTH_AUDIT.md) |
+| Development and release | [Installation](../INSTALLATION.md), [start here](../START_HERE.md), [status](../STATUS.md), [AI work coordination](AI_EXECUTION/README.md) |
+| Component docs | [README directory](README_DIRECTORY.md) |
 
-AI workforce, communications, connectors, audited workflow execution and automation.
-
-## Key references
-
-- [AI workforce architecture](AI_WORKFORCE_ARCHITECTURE.md): agent execution policy, connectors, communications and security gates.
-
-- [Repository README](../README.md): scope, implemented versus planned capabilities, current blockers and developer entry point.
-- [MVP scope](MVP_SCOPE.md): minimum first-release workflow, acceptance gates and explicit Post-MVP exclusions.
-- [Unified workspace architecture](UNIFIED_WORKSPACE_ARCHITECTURE.md): current one-app target, native identity, donor migration workstreams and Front Desk boundary.
-- [Open issues](https://github.com/Masterleeaus/Supercharged/issues?q=is%3Aissue+is%3Aopen): active work and evidence-backed checklists.
-- [Installation](../INSTALLATION.md), [mode guide](modes/README.md) and [source provenance](../source/README.md).
-
-## Documentation maintenance
-
-Keep operational facts in the nearest component documentation and current task status in GitHub issues. The root README and Supercharged #615 are the architecture authority; Central documents are historical donor references only. Do not rewrite vendor documentation or mistake historical pass notes for current deployment instructions.
-
-
-## Current product architecture
-- [Unified Supercharged workspace](UNIFIED_WORKSPACE_ARCHITECTURE.md) — one customer-facing application, Supercharged-native identity/tenancy and explicit Sorted, Scheduled, Skilled and Central migration workstreams.
-- [AI workforce architecture](AI_WORKFORCE_ARCHITECTURE.md) — reactive Assistant, proactive Agent Teams, Smart Tasks, five functional teams and nine reusable capability domains.
-
-
-## Parallel AI execution
-
-- [AI execution operating model](AI_EXECUTION/README.md) — coordination protocol and shared rules.
-- [ChatGPT operating guide](AI_EXECUTION/CHATGPT.md)
-- [Claude account 1 operating guide](AI_EXECUTION/CLAUDE_ACCOUNT_1.md)
-- [Claude account 2 operating guide](AI_EXECUTION/CLAUDE_ACCOUNT_2.md)
-- [30-day execution programme #636](https://github.com/Masterleeaus/Supercharged/issues/636)
+Current issue owners maintain delivery evidence. Keep architecture and interface requirements in their canonical documents, not copied into historical status reports. Preserve licence/provenance records and exact machine contracts. Do not promote proposed or unverified features to released status.
