@@ -82,7 +82,7 @@ function ReadComposer({ companyId, actorId, administrator }: { companyId: string
   return <Card className="space-y-3 p-4 md:p-6" data-testid="workspace-assistant-read">
     <div>
       <h2 className="text-lg font-semibold">Assistant</h2>
-      <p className="text-sm text-muted-foreground">Ask for verified business counts or explicitly request a draft, rewrite or summary of text you supply. Paid-plan drafting uses an AI provider; do not include private customer details. No changes are made to your records.</p>
+      <p className="text-sm text-muted-foreground">Ask for verified business counts, request a draft, rewrite or summary of text you supply, or ask any other question. On paid plans, drafts and answers to other questions use an AI provider that sees only what you type here, never your records; do not include private customer details. No changes are made to your records.</p>
       {administrator && <p className="text-sm text-muted-foreground">Business overview uses live records without AI. The optional paid AI business review shares only these three aggregate counts with the provider.</p>}
       {administrator && <p className="text-sm text-muted-foreground">With an active team coordinator, request a text draft using “Sales team: draft …”, “Operations team: draft …” or “Finance Administration team: draft …”. No team actions are performed.</p>}
     </div>
@@ -100,8 +100,10 @@ function ReadComposer({ companyId, actorId, administrator }: { companyId: string
     {valid && result?.kind === "answer" && <p role="status" className="rounded-md border p-3 text-sm">{result.text}</p>}
     {valid && (result?.kind === "overview" || result?.kind === "review") && <div role="status" className="rounded-md border p-3 text-sm space-y-3"><Overview facts={result.kind === "overview" ? result : result.overview} />{result.kind === "review" ? <div><p className="font-medium">AI suggestions — review before use</p><p className="whitespace-pre-wrap">{result.text}</p></div> : administrator && <Button type="button" variant="outline" size="sm" disabled={busy} onClick={() => { setText("AI business review"); setResult(null); setError(""); }}>Prepare AI review request</Button>}</div>}
     {valid && result?.kind === "draft" && <div role="status" className="rounded-md border p-3 text-sm"><p className="font-medium">AI draft — review before use</p><p className="whitespace-pre-wrap">{result.text}</p></div>}
+    {valid && result?.kind === "reply" && <div role="status" className="rounded-md border p-3 text-sm"><p className="font-medium">AI answer: general guidance, it can't see your records</p><p className="whitespace-pre-wrap">{result.text}</p></div>}
+    {valid && result?.kind === "limit" && <p role="status" className="rounded-md border p-3 text-sm">Your business has used today's AI allowance. Verified counts and the business overview still work. AI answers come back when the daily allowance resets.</p>}
     {valid && result?.kind === "clarify" && <p role="status" className="rounded-md border p-3 text-sm">Which count do you need? {administrator ? "Choose customer count, job count or overdue invoice count above. Total invoice count is not supported." : "Choose customer count above. Other business counts require additional access."} No records were changed.</p>}
-    {valid && result?.kind === "unsupported" && <p role="status" className="text-sm text-muted-foreground">This question is not supported by the verified read tools. Try one of the suggested questions.</p>}
+    {valid && result?.kind === "unsupported" && <p role="status" className="text-sm text-muted-foreground">This question isn't covered by the verified read tools, and AI answers aren't available for your business right now (they need a paid plan with AI set up). Try one of the suggested questions.</p>}
     {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
     {!valid && <p role="alert" className="text-sm text-destructive">Your company session changed. Reload the workspace.</p>}
   </Card>;

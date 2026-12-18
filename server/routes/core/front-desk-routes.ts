@@ -24,7 +24,8 @@ import { authenticateToken, type AuthRequest } from "../../middleware/auth";
 import { requireCompanyScope, getCompanyScope } from "../../middleware/company-scope.ts";
 import { apiRateLimiter, createRateLimiter } from "../../middleware/rateLimiter";
 import { decryptCredentialValue, encryptCredentialValue } from "../../utils/credential-crypto";
-import { createFrontDeskService, type HttpAnswer } from "../../infrastructure/front-desk/service.ts";
+import { createFrontDeskService } from "../../infrastructure/front-desk/service.ts";
+import { createFrontDeskPluginHandlers } from "./front-desk-plugin-handlers.ts";
 import { createPostgresFrontDeskPlanStore, createPostgresFrontDeskStore, type PgPool, type PgQuery } from "../../infrastructure/front-desk/store-pg.ts";
 import { checkAdminOrTeamMember, requireAdminPermission, type AdminRequest } from "../../middleware/admin-auth";
 import { withTenant, type TenantPool } from "../../infrastructure/database/tenant-context.ts";
@@ -76,17 +77,6 @@ function createSiteBudget(clock: () => number = Date.now) {
     w.count += 1;
     return w.count <= SITE_REQUESTS_PER_MINUTE;
   };
-}
-
-function send(res: Response, answer: HttpAnswer): void {
-  for (const [name, value] of Object.entries(answer.headers)) res.setHeader(name, value);
-  // The signature covers these exact bytes, so they are sent as-is (no JSON re-encoding).
-  res.status(answer.status).send(answer.body);
-}
-
-function rawBodyOf(req: Request): string | null {
-  const raw = (req as Request & { rawBody?: unknown }).rawBody;
-  return Buffer.isBuffer(raw) ? raw.toString("utf8") : null;
 }
 
 export function registerFrontDeskRoutes(app: Express): void {
@@ -141,36 +131,12 @@ export function registerFrontDeskRoutes(app: Express): void {
     db, decrypt: decryptCredentialValue, rateLimiter: aiLimiter,
   });
 
-  app.post(TZFD_PAIR_PATH, pairLimiter, async (req: Request, res: Response) => {
-    try {
-      const raw = rawBodyOf(req);
-      if (raw === null) return send(res, { status: 400, headers: { "Content-Type": "application/json" }, body: '{"error":"bad_request"}' });
-      send(res, await service.pair(raw, req.headers as Record<string, unknown>));
-    } catch (error) {
-      logger.error("Front Desk pairing failed", error, "FrontDesk");
-      res.status(503).json({ error: "unavailable" });
-    }
-  });
-
-  app.post(TZFD_AI_PATH, aiLimiter, async (req: Request, res: Response) => {
-    try {
-      const raw = rawBodyOf(req);
-      if (raw === null) return send(res, { status: 400, headers: { "Content-Type": "application/json" }, body: '{"error":"bad_request"}' });
-      send(res, await service.handleAi(raw, req.headers as Record<string, unknown>));
-    } catch (error) {
-      logger.error("Front Desk AI request failed", error, "FrontDesk");
-      res.status(503).json({ error: "unavailable" });
-    }
-  });
-
-  app.get(TZFD_ENTITLEMENTS_PATH, plansLimiter, async (req: Request, res: Response) => {
-    try {
-      send(res, await service.entitlements(req.headers as Record<string, unknown>));
-    } catch (error) {
-      logger.error("Front Desk plan check failed", error, "FrontDesk");
-      res.status(503).json({ error: "unavailable" });
-    }
-  });
+  // Plugin-facing: no user session. Each handler passes the exact bytes to the service, which checks the
+  // site HMAC or bearer secret, timestamp, single-use nonce and live binding (front-desk-plugin-handlers.ts).
+  const plugin = createFrontDeskPluginHandlers(service, (message, error) => logger.error(message, error, "FrontDesk"));
+  app.post(TZFD_PAIR_PATH, pairLimiter, plugin.pair);
+  app.post(TZFD_AI_PATH, aiLimiter, plugin.ai);
+  app.get(TZFD_ENTITLEMENTS_PATH, plansLimiter, plugin.entitlements);
 
   app.get(`${FRONT_DESK_PLANS_PATH}/:companyId`, checkAdminOrTeamMember, requireAdminPermission("billing", "plans", "read"), apiRateLimiter, async (req: Request, res: Response) => {
     try {
