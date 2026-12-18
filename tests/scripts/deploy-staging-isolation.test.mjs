@@ -173,7 +173,7 @@ test('staging: migrates only the staging database and restarts only the staging 
   assert.ok(r.calls.includes(`migrate-url ${STAGING_DB}`), r.calls.join('\n'));
   assert.ok(!r.calls.some((c) => c.includes(PROD_DB)), 'production URL must not reach any command');
   assert.ok(!r.calls.some((c) => /pm2 (restart|start)(?: npm --name)? agentlabs(?: |$)/.test(c)), r.calls.join('\n'));
-  assert.ok(r.calls.includes('pm2 start npm --name agentlabs-staging -- run start'), r.calls.join('\n'));
+  assert.ok(r.calls.some(l => /^pm2 start \/.+\/npm --name agentlabs-staging --cwd \/.+ --execute-command --interpreter \/.+ --node-args  -- run start$/.test(l)), r.calls.join('\n'));
 });
 
 test('staging: the staging database URL is what the migration runner receives', { skip }, () => {

@@ -56,7 +56,14 @@ case "$DEPLOY_ENV" in
       exit 1
     fi
     source ./scripts/staging-deployment-env.sh
-    require_staging_config "$(pwd -P)"
+    STAGING_PM2_CWD="$(pwd -P)"
+    require_staging_config "$STAGING_PM2_CWD"
+    STAGING_PM2_NPM="$(command -v npm || true)"
+    STAGING_PM2_NODE="$(node -p 'require("node:fs").realpathSync(process.execPath)')"
+    if [[ "$STAGING_PM2_NPM" != /* || "$STAGING_PM2_NODE" != /* ]]; then
+      echo "Stopped: cannot resolve staging npm and Node executable paths." >&2
+      exit 1
+    fi
     APP_PORT="$STAGING_PORT"
     ;;
   *) echo "Stopped: DEPLOY_ENV must be 'production' or 'staging'." >&2; exit 1 ;;
@@ -70,7 +77,7 @@ node -e 'const [major, minor] = process.versions.node.split(".").map(Number); if
 # Inspect PM2 locally without logging environment variables. A staging name alone
 # does not establish that the registered process belongs to the staging checkout.
 pm2_presence() {
-  pm2 jlist | APP_NAME="$APP_NAME" TARGET_ENV="$DEPLOY_ENV" EXPECTED_CWD="$(pwd -P)" EXPECTED_NPM="$(command -v npm || true)" node -e '
+  pm2 jlist | APP_NAME="$APP_NAME" TARGET_ENV="$DEPLOY_ENV" EXPECTED_CWD="$(pwd -P)" EXPECTED_NPM="${STAGING_PM2_NPM:-$(command -v npm || true)}" node -e '
     try {
       const fs = require("fs"), path = require("path");
       const rows = JSON.parse(fs.readFileSync(0, "utf8"));
@@ -228,7 +235,15 @@ if [ "$presence" = "present" ]; then
     exit 1
   fi
 else
-  if ! pm2 start npm --name "$APP_NAME" -- run start; then
+  started=false
+  if [ "$DEPLOY_ENV" = staging ]; then
+    # Pin the same fork configuration that every subsequent staging inspection verifies.
+    if pm2 start "$STAGING_PM2_NPM" --name "$APP_NAME" --cwd "$STAGING_PM2_CWD" \
+      --execute-command --interpreter "$STAGING_PM2_NODE" --node-args "" -- run start; then started=true; fi
+  elif pm2 start npm --name "$APP_NAME" -- run start; then
+    started=true
+  fi
+  if [ "$started" != true ]; then
     echo "Stopped: PM2 initial start failed. Inspect PM2 and the backup." >&2
     exit 1
   fi
