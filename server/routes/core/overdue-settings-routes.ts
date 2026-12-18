@@ -1,5 +1,5 @@
 import type { Express, RequestHandler, Response } from 'express';
-import { exactOverdueMinimum, inferOverdueMinimum, overdueDefinition } from '../../workforce/smart-tasks/overdue-configuration.ts';
+import { exactOverdueMinimum, inferOverdueMinimum, overdueDefinition, reviewDefinition } from '../../workforce/smart-tasks/overdue-configuration.ts';
 import { matchExactIntent } from '../../intelligence/exact-intent-match.ts';
 import { previewOutcomeSettings } from '../../workforce/smart-tasks/outcome-preview.ts';
 import { getTenantJobCompletionSettings, changeTenantJobCompletionSettings, configureTenantJobCompletionMode, JobCompletionReviewError } from '../../workforce/smart-tasks/job-completion-runner.ts';
@@ -7,7 +7,6 @@ import type { AuthRequest } from '../../middleware/auth';
 import { getCompanyScope, CompanyScopeError } from '../../middleware/company-scope.ts';
 import { createOverdueSettings, OverdueSettingsError, type OverdueSettingsDeps, type OverdueSettingsChange } from '../../workforce/smart-tasks/overdue-settings.ts';
 import { OVERDUE_REVIEW_SPEC, QUOTE_REVIEW_SPEC, type ReviewTaskSpec } from '../../workforce/smart-tasks/review-task-spec.ts';
-import { reviewDefinition } from '../../workforce/smart-tasks/overdue-configuration.ts';
 
 /** Live rollout and policy for the quote follow-up review, separate from overdue. */
 export interface QuoteReviewRouteDeps { enabled:()=>boolean; authorize:OverdueSettingsDeps['authorize']; }
