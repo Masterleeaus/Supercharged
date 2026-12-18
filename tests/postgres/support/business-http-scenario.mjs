@@ -281,8 +281,8 @@ try{
  const receipts=(await db.query("SELECT action,count(*)::int AS n FROM audit_logs WHERE company_id=$1 AND ((action='business.quote.create' AND resource_id=$2) OR (action='business.job.create' AND resource_id=$3)) GROUP BY action",[A,bq.quote.id,bj.id])).rows;
  assert.deepEqual(Object.fromEntries(receipts.map(r=>[r.action,r.n])),{'business.quote.create':1,'business.job.create':1});
  const bookingUrl='http://127.0.0.1:'+server.address().port+'/booking-test/bookings/'+booking;
- async function changeBooking(method,path,key,body,expected,auth=owner){
-  const result=await fetch(bookingUrl+path,{method,headers:{authorization:'Bearer '+auth,
+ async function changeBooking(method,path,key,body,expected,auth=owner,targetUrl=bookingUrl){
+  const result=await fetch(targetUrl+path,{method,headers:{authorization:'Bearer '+auth,
     'content-type':'application/json','idempotency-key':key},body:JSON.stringify(body)});
   const type=result.headers.get('content-type')??'';
   assert.match(type,/application\/json/i,method+' '+path+' returned HTTP '+result.status+' (expected JSON)');
@@ -491,6 +491,43 @@ try{
  await assert.rejects(db.query('UPDATE chatbot_booking_staff_hours SET generation=gen_random_uuid() WHERE company_id=$1 AND staff_user_id=$2',[A,U]),{code:'23514'});
  assert.deepEqual(await call('DELETE',hoursPath,owner,{expectedVersion:1,expectedGeneration:recreated.generation}),{removed:true});
  assert.deepEqual(await snapshot(),prior);
+ // #614/#630: exercise reissue/uncertain response on the actual HTTP routes,
+ // after count/fact snapshots above so this separate synthetic row cannot skew them.
+ await db.query(readMigration('0072_booking_quote_reissue'));
+ const recoveryBooking=(await db.query("INSERT INTO chatbot_appointments(company_id,calendar_id,customer_name,starts_at,ends_at,staff_user_id,price_cents,currency,service_id,service_version) VALUES($1,$2,'Synthetic stale quote',$3,$4,$5,30000,'AUD',$6,2) RETURNING id",
+  [A,calendar,'2027-01-09T00:00:00Z','2027-01-09T01:30:00Z',U,s.id])).rows[0].id;
+ const recoveryBookingPath='/bookings/'+recoveryBooking;
+ await call('POST',recoveryBookingPath+'/customer-binding',owner,binding);
+ const initial=(await call('POST',recoveryBookingPath+'/quote',owner,bookingQuote)).quote;
+ const initialPath='/quotes/'+initial.id;
+ await call('PATCH',initialPath+'/status',owner,{status:'sent'});
+ await call('PATCH',initialPath+'/status',owner,{status:'approved'});
+ const savedPredecessor=async()=> (await db.query('SELECT to_jsonb(e) AS row FROM estimates e WHERE id=$1',[initial.id])).rows[0].row;
+ const approved=await savedPredecessor();
+ const recoveryUrl='http://127.0.0.1:'+server.address().port+'/booking-test/bookings/'+recoveryBooking;
+ const rescheduled=await changeBooking('PATCH','','move-recovery-0001',{
+  startsAt:'2027-01-09T02:00:00Z',endsAt:'2027-01-09T03:30:00Z',expectedVersion:1,
+ },200,owner,recoveryUrl);
+ assert.equal(rescheduled.version,2);
+ await call('POST',initialPath+'/job',owner,{title:'Must not use stale approval'},409);
+ const preview=await call('GET',initialPath+'/reissue',owner);
+ assert.equal(preview.eligible,true);assert.equal(preview.bookingVersion,2);
+ await call('POST',initialPath+'/reissue',owner,{expectedVersion:1,confirmed:true},409);
+ const action={expectedVersion:preview.bookingVersion,confirmed:true};
+ await call('POST',initialPath+'/reissue',other,action,404);
+ // Disregard the successful response, as if the client lost it on reload.
+ await call('POST',initialPath+'/reissue',owner,action);
+ const retry=await call('POST',initialPath+'/reissue',owner,action);
+ assert.equal(retry.created,false);
+ assert.equal(retry.quote.bookingVersion,2);
+ assert.equal(retry.quote.status,'draft');
+ assert.equal(retry.quote.supersedesQuoteId,initial.id);
+ assert.equal(retry.quote.subtotalCents,preview.priceCents);
+ assert.deepEqual(await savedPredecessor(),approved);
+ const successorCount=(await db.query('SELECT count(*)::int AS n FROM estimates WHERE company_id=$1 AND supersedes_quote_id=$2',[A,initial.id])).rows[0].n;
+ assert.equal(successorCount,1);
+ const auditCount=(await db.query("SELECT count(*)::int AS n FROM audit_logs WHERE company_id=$1 AND action='business.quote.create' AND resource_id=$2",[A,retry.quote.id])).rows[0].n;
+ assert.equal(auditCount,1);
  console.log('BUSINESS_HTTP_ACCEPTANCE_OK');
 }finally{
  if(server)await new Promise(resolve=>{server.close(resolve);server.closeAllConnections();});
