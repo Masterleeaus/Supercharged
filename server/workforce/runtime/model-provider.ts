@@ -6,6 +6,17 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const MAX_INPUT_BYTES = 12000;
 const MAX_OUTPUT_TOKENS = 2048;
 const MAX_ATTEMPTS = 2;
+// Optional reasoning effort for reasoning models (for example gpt-6-luna). Their hidden
+// reasoning tokens count against max_completion_tokens, so a lower effort keeps short
+// drafts from ending with finish_reason "length". Unset sends nothing, which keeps
+// non-reasoning models unchanged; an unknown value keeps the adapter off.
+const REASONING_EFFORTS = new Set(['none', 'minimal', 'low', 'medium', 'high', 'xhigh']);
+/** Reads WORKFORCE_MODEL_REASONING_EFFORT: undefined when unset, null when not an allowed value. */
+export function readReasoningEffort(env: Record<string, string | undefined>): string | undefined | null {
+  const value = env.WORKFORCE_MODEL_REASONING_EFFORT?.trim().toLowerCase();
+  if (!value) return undefined;
+  return REASONING_EFFORTS.has(value) ? value : null;
+}
 export type Usage = { inputTokens: number; outputTokens: number; totalTokens: number };
 // The trusted runtime persists one callId per logical model turn before dispatch.
 export type ModelRequest = { companyId: string; runId: string; callId: string; system: string; prompt: string; maxOutputTokens: number };
@@ -47,6 +58,8 @@ export function createOpenAIModelProvider(env: Record<string, string | undefined
   if (env.WORKFORCE_MODEL_ENABLED !== 'true') return null;
   const key = env.WORKFORCE_OPENAI_API_KEY?.trim(), model = env.WORKFORCE_OPENAI_MODEL?.trim();
   const timeoutMs = Number(env.WORKFORCE_MODEL_TIMEOUT_MS ?? '10000');
+  const reasoningEffort = readReasoningEffort(env);
+  if (reasoningEffort === null) return null;
   if (!key || !model || !/^[A-Za-z0-9._:-]{1,128}$/.test(model) || !Number.isInteger(timeoutMs) || timeoutMs < 100 || timeoutMs > 30000 || typeof deps?.budget?.reserve !== 'function' || typeof deps?.redact !== 'function') return null;
   const transport = deps.fetch ?? fetch;
   const sleep = deps.sleep ?? (ms => new Promise<void>(resolve => setTimeout(resolve, ms)));
@@ -89,7 +102,7 @@ export function createOpenAIModelProvider(env: Record<string, string | undefined
         try {
           const deadline = new Promise<never>((_, reject) => { timer = setTimeout(() => { controller.abort(); reject(new Error('deadline')); }, timeoutMs); });
           const call = async () => {
-            const response = await transport(ENDPOINT, { method: 'POST', redirect: 'error', signal: controller.signal, headers: { Authorization: 'Bearer ' + key, 'Content-Type': 'application/json' }, body: JSON.stringify({ model, store: false, messages: [{ role: 'system', content: system }, { role: 'user', content: prompt }], max_completion_tokens: maxOutputTokens }) });
+            const response = await transport(ENDPOINT, { method: 'POST', redirect: 'error', signal: controller.signal, headers: { Authorization: 'Bearer ' + key, 'Content-Type': 'application/json' }, body: JSON.stringify({ model, store: false, messages: [{ role: 'system', content: system }, { role: 'user', content: prompt }], max_completion_tokens: maxOutputTokens, ...(reasoningEffort ? { reasoning_effort: reasoningEffort } : {}) }) });
             if (response.status === 429) return { outcome: 'rate_limited' as const, body: null };
             if (!response.ok) return { outcome: 'unavailable' as const, body: null };
             try { return { outcome: 'success' as const, body: await response.json() as unknown }; }

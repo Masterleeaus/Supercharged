@@ -35,21 +35,22 @@ OPENAI_API_KEY=<key>                 # without it, AI calls answer service_error
 CREDENTIAL_ENCRYPTION_KEY=<base64 32 bytes>   # already used elsewhere
 # optional model
 TZFD_AI_MODEL=gpt-4o-mini
-# canonical target, only after the client compatibility preflight below
+# defaults are titanzero.pro; set these only to point at another exact host
 TZFD_FEATURE_ENDPOINT=https://titanzero.pro/api/tzfd/v1/ai
 TZFD_PAIRING_ENDPOINT=https://titanzero.pro/api/tzfd/pair
 ```
 
 ## Canonical domain cutover preflight (#477, #615)
 
-The sole application host is `titanzero.pro`; `titanzero.io` is the public website, not a pairing or hosted API origin. The legacy server default in `server/routes/core/front-desk-routes.ts` still advertises `superchargedat.work` unless the endpoint settings above are supplied. Do not change the default independently of the WordPress client: the plugin's pairing URL already defaults to `titanzero.pro`, but `TZSEM_AI_Pairing::feature_hosts()` currently defaults to `superchargedat.work` and `app.superchargedat.work`. The signed `feature_endpoint` returned by pairing must pass that exact-host check. Consequently a canonical server response is rejected by an unmodified older client.
+The sole application host is `titanzero.pro`; `titanzero.io` is the public website, not a pairing or hosted API origin. Since #477 the server default in `server/routes/core/front-desk-routes.ts` advertises `https://titanzero.pro/api/tzfd/v1/ai` (pairing at `/api/tzfd/pair` on the same host). `TZFD_FEATURE_ENDPOINT` and `TZFD_PAIRING_ENDPOINT` still override both.
 
-Before enabling the canonical endpoints:
+The signed `feature_endpoint` returned by pairing must pass the plugin's exact-host check. Front Desk main (`TZSEM_AI_Pairing::feature_hosts()`, plugin test K0) allows `titanzero.pro`, `superchargedat.work` and `app.superchargedat.work`, and its pairing URL already defaults to `titanzero.pro`, so current clients accept the canonical default. A plugin build older than that allowlist rejects it: release the current plugin, or set the two endpoint settings to a legacy host for such a site until it is updated.
 
-1. Update the plugin's default exact-host allowlist to include `titanzero.pro` or, on an administered staging site, explicitly append that host via the **`tzsem_ai_feature_hosts`** filter. Preserve the existing trusted entries until migration is verified; never allow arbitrary hosts or wildcards. The `tzfd_ai_feature_hosts` name is not the filter used by the current plugin class.
-2. Configure both server URLs above together and verify HTTPS routing at `titanzero.pro`. Do not use the public marketing host. Keep the existing secret, wire contract names and site binding; do not create another tenant or booking writer.
-3. Pair a disposable WordPress site using a new single-use code. Verify the signed assertion names the canonical feature endpoint, valid hosted calls work, replay and wrong-site/tenant requests fail, revocation works, and Free local booking remains usable with the hosted endpoint unavailable. Test both updated and legacy-client paths before release.
-4. Record plugin and server commit IDs, the staging URL and test evidence in #477/#473. Only then change the server's legacy fallback and remove retired host compatibility when all supported clients have migrated.
+Before release:
+
+1. Verify HTTPS routing for both paths at `titanzero.pro`. Do not use the public marketing host. Keep the existing secret, wire contract names and site binding; do not create another tenant or booking writer.
+2. Pair a disposable WordPress site using a new single-use code. Verify the signed assertion names the canonical feature endpoint, valid hosted calls work, replay and wrong-site/tenant requests fail, revocation works, and Free local booking remains usable with the hosted endpoint unavailable.
+3. Record plugin and server commit IDs, the staging URL and test evidence in #477/#473. Remove the retired hosts from the plugin allowlist only when all supported clients have migrated.
 
 For an administered staging site running the existing plugin, a temporary exact-host addition (not a substitute for releasing the compatible plugin) is:
 

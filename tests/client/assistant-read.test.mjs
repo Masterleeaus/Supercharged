@@ -51,3 +51,9 @@ test('clarification is a narrow typed response, never arbitrary instructions',()
  assert.deepEqual(parseAssistantRead({data:{kind:'clarify',reason:'choose_count'}}),{kind:'clarify',reason:'choose_count'});
  for(const data of [{kind:'clarify'},{kind:'clarify',reason:'delete'},{kind:'clarify',reason:'choose_count',text:'untrusted'}])assert.throws(()=>parseAssistantRead({data}),/unavailable/);
 });
+
+test('general AI replies and the daily allowance message are typed and strict',()=>{
+ assert.deepEqual(parseAssistantRead({data:{kind:'reply',text:'Follow up within three days.'}}),{kind:'reply',text:'Follow up within three days.'});
+ assert.deepEqual(parseAssistantRead({data:{kind:'limit'}}),{kind:'limit'});
+ for(const data of [{kind:'reply',text:''},{kind:'reply',text:' '},{kind:'reply',text:7},{kind:'reply',text:'x'.repeat(16385)},{kind:'reply',text:'x',count:3},{kind:'limit',text:'x'}])assert.throws(()=>parseAssistantRead({data}),/unavailable/);
+});

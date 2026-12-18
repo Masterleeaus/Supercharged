@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { verifyInvoiceCreation, readPaymentJournal, persistPaymentJournal, clearPaymentJournal, executePaymentAttempt, requireFreshPaymentInvoice, invoiceListPath, invoiceDetailPath, verifiedInvoice, invoiceExport, invoicePath, quoteInvoicePath, invoiceCandidates, duePayload, invoiceBalance, invoiceActions, canRecordPayment, paymentPayload, pendingPayment, paymentStorageKey, paymentReceipt } from "../../client/src/lib/business-invoice-form.ts";
+import { verifyInvoiceCreation, readPaymentJournal, persistPaymentJournal, clearPaymentJournal, executePaymentAttempt, requireFreshPaymentInvoice, verifiedInvoiceReceipts, invoiceListPath, invoiceDetailPath, verifiedInvoice, invoiceExport, invoicePath, quoteInvoicePath, invoiceCandidates, duePayload, invoiceBalance, invoiceActions, canRecordPayment, paymentPayload, pendingPayment, paymentStorageKey, paymentReceipt } from "../../client/src/lib/business-invoice-form.ts";
 const co="10000000-0000-4000-8000-000000000001", id="10000000-0000-4000-8000-000000000002", q="10000000-0000-4000-8000-000000000003", job="10000000-0000-4000-8000-000000000004", customer="10000000-0000-4000-8000-000000000005";
 const invoice={id,companyId:co,quoteId:q,workOrderId:job,clientId:customer,status:"sent",currency:"AUD",subtotalCents:10000,taxCents:1000,totalCents:11000,paidCents:0,dueAt:null,issuedAt:null,paidAt:null};
 test("invoice routes reject arbitrary path segments",()=>{assert.equal(invoicePath(id,"payments"),"/api/desk/business/invoices/"+id+"/payments");assert.equal(quoteInvoicePath(q),"/api/desk/business/quotes/"+q+"/invoice");assert.throws(()=>invoicePath("../x","status"));});
@@ -182,4 +182,35 @@ test("mounted invoice creation pins selected quote, prevents duplicate clicks an
  assert.ok(page.includes("creating.current=true;create.mutate({quote,body})"));
  assert.ok(page.includes("onSettled:()=>{creating.current=false;}"));
  assert.ok(page.includes('queryKey:["business-job-financial",companyId,actorId]'));
+});
+
+test("receipt history is checked against the invoice on screen and listed once",()=>{
+ const r1="10000000-0000-4000-8000-000000000006", r2="10000000-0000-4000-8000-000000000007";
+ const paid={...invoice,status:"paid",paidCents:11000};
+ const receipt=(id,amountCents,extra={})=>({id,amountCents,currency:"AUD",method:"payid",recordedAt:"2026-12-17T00:00:00.000Z",...extra});
+ const body=(i,receipts,extra={})=>({invoiceId:i.id,companyId:i.companyId,currency:i.currency,totalCents:i.totalCents,paidCents:i.paidCents,evidence:"recorded",receiptCount:receipts.length,receipts,...extra});
+ const ok=verifiedInvoiceReceipts(body(paid,[receipt(r1,6000),receipt(r2,5000,{method:"cash"})]),paid);
+ assert.equal(ok.evidence,"recorded");assert.deepEqual(ok.receipts.map(r=>r.id),[r1,r2]);
+ assert.deepEqual(verifiedInvoiceReceipts(body(invoice,[]),invoice),{evidence:"recorded",receipts:[]});
+ assert.deepEqual(verifiedInvoiceReceipts(body(paid,[],{evidence:"unverified",receiptCount:null,receipts:null}),paid),{evidence:"unverified",receipts:null});
+ // A balance or scope that differs from the invoice on screen asks for a refresh, never a partial list.
+ assert.throws(()=>verifiedInvoiceReceipts(body(paid,[receipt(r1,11000)],{paidCents:6000}),paid),/balance changed/);
+ assert.throws(()=>verifiedInvoiceReceipts(body(paid,[receipt(r1,6000)]),paid),/balance changed/);
+ assert.throws(()=>verifiedInvoiceReceipts(body(paid,[receipt(r1,11000)],{companyId:job}),paid),/company changed/);
+ assert.throws(()=>verifiedInvoiceReceipts(body(paid,[receipt(r1,11000)],{invoiceId:q}),paid),/company changed/);
+ for(const bad of [[receipt(r1,5500),receipt(r1,5500)],[receipt(r1,11000,{currency:"USD"})],[receipt(r1,11000,{method:"crypto"})],[receipt(r1,11000,{recordedAt:"bad"})],[receipt("../x",11000)],[receipt(r1,0),receipt(r2,11000)]])
+  assert.throws(()=>verifiedInvoiceReceipts(body(paid,bad),paid),/unavailable/);
+ assert.throws(()=>verifiedInvoiceReceipts(body(paid,[receipt(r1,11000)],{receiptCount:2}),paid),/unavailable/);
+ assert.throws(()=>verifiedInvoiceReceipts(body(paid,[],{evidence:"unverified",receiptCount:null,receipts:[]}),paid),/unavailable/);
+ assert.throws(()=>verifiedInvoiceReceipts(null,paid),/unavailable/);
+});
+test("printable export lists verified receipts only when they match the paid balance",()=>{
+ const r1="10000000-0000-4000-8000-000000000006";
+ const client={id:customer,companyId:co,name:"Example Customer"};
+ const paid={...invoice,status:"paid",paidCents:11000,issuedAt:"2026-12-01T00:00:00.000Z",paidAt:"2026-12-17T00:00:00.000Z"};
+ const receipts=[{id:r1,amountCents:11000,currency:"AUD",method:"bank_transfer",recordedAt:"2026-12-17T00:00:00.000Z"}];
+ assert.match(invoiceExport(paid,client,new Date("2027-01-01T00:00:00Z"),receipts),/- 2026-12-17T00:00:00\.000Z · bank transfer · AUD 110\.00 · 10000000-0000-4000-8000-000000000006/);
+ assert.match(invoiceExport(invoice,client,new Date("2027-01-01T00:00:00Z"),[]),/Recorded receipts: none/);
+ assert.match(invoiceExport(paid,client,new Date("2027-01-01T00:00:00Z")),/Recorded receipts: not included/);
+ assert.throws(()=>invoiceExport(paid,client,new Date(),[{...receipts[0],amountCents:6000}]),/does not match/);
 });
