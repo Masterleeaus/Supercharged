@@ -1,0 +1,14 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://titan.local/schemas/wisdom-evidence-attach-receipt.schema.json",
+  "title": "Titan Wisdom Evidence Attach Receipt v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["evidence", "outcome_id", "relationship", "duplicate"],
+  "properties": {
+    "evidence": {"$ref": "wisdom-evidence-reference.schema.json"},
+    "outcome_id": {"type": "string", "format": "uuid"},
+    "relationship": {"enum": ["supports", "contradicts", "context"]},
+    "duplicate": {"type": "boolean"}
+  }
+}

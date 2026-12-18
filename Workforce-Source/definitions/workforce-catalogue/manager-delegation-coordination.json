@@ -1,0 +1,25 @@
+{
+  "schema_version": "1.0",
+  "tenant_key": "company_id",
+  "model": "manager-delegation-team-coordination",
+  "delegation": {
+    "management_chain_required": true,
+    "same_responsibility_role_required": true,
+    "deterministic_provider_route_required": true,
+    "max_chain_depth": 5,
+    "review_supported": true
+  },
+  "workload": {
+    "member_snapshots": true,
+    "team_snapshots": true,
+    "load_score": true,
+    "overload_detection": true,
+    "rebalance_supported": true
+  },
+  "safety": {
+    "delegation_grants_authority": false,
+    "review_grants_authority": false,
+    "cross_company_delegation_allowed": false,
+    "cross_management_chain_delegation_allowed": false
+  }
+}

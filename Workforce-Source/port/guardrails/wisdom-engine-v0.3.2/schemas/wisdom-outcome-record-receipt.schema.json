@@ -1,0 +1,12 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://titan.local/schemas/wisdom-outcome-record-receipt.schema.json",
+  "title": "Titan Wisdom OutcomeRecord Capability Receipt v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["duplicate", "record"],
+  "properties": {
+    "duplicate": {"type": "boolean"},
+    "record": {"$ref": "wisdom-outcome-record.schema.json"}
+  }
+}

@@ -1,0 +1,28 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://titan.local/schemas/workforce-capability-state.schema.json",
+  "title": "Titan Workforce Live Capability State",
+  "type": "object",
+  "required": [
+    "role_definition_id",
+    "role_identity_immutable",
+    "state",
+    "authority_inherited",
+    "fallback_authority_granted",
+    "execution_authority_granted"
+  ],
+  "properties": {
+    "role_definition_id": {"type": "string", "minLength": 1},
+    "role_identity_immutable": {"const": true},
+    "state": {
+      "type": "string",
+      "enum": ["available", "unavailable", "degraded", "blocked", "missing_provider", "policy_disabled"]
+    },
+    "provider_bindings": {"type": "array"},
+    "effective_access": {"type": "object"},
+    "authority_inherited": {"const": false},
+    "fallback_authority_granted": {"const": false},
+    "execution_authority_granted": {"const": false}
+  },
+  "additionalProperties": true
+}

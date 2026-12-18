@@ -1,0 +1,14 @@
+{
+  "schema_version": 2,
+  "authority": "titan-ledger",
+  "tenant_key": "company_id",
+  "reporting_methods": ["simpler_bas", "full_bas"],
+  "accounting_basis": ["accrual"],
+  "currency": "AUD",
+  "full_bas_labels": ["G1", "G2", "G3", "G10", "G11", "1A", "1B"],
+  "adjustment_types": ["bad_debt_writeoff", "bad_debt_recovery", "mixed_acquisition", "input_taxed_adjustment", "export_sales_classification", "gst_free_sales_classification", "capital_purchase_classification", "noncapital_purchase_classification", "other_gst_adjustment"],
+  "review_states": ["pending", "approved", "rejected"],
+  "mutation_authority": "command_bus_only",
+  "ato_lodgement_authority": "none",
+  "finalization_guards": ["no_pending_adjustments", "source_fingerprint_unchanged", "review_reasons_empty", "aud_normalized", "accrual_only"]
+}

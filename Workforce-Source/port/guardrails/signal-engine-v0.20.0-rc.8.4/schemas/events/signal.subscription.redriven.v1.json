@@ -1,0 +1,15 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "titan://signal/events/signal.subscription.redriven.v1",
+  "title": "Signal subscription delivery redriven",
+  "type": "object",
+  "required": ["delivery_id", "event_id", "subscriber_key", "redrive_count", "reason_hash"],
+  "properties": {
+    "delivery_id": {"type": "string"},
+    "event_id": {"type": "string"},
+    "subscriber_key": {"type": "string"},
+    "redrive_count": {"type": "integer", "minimum": 1},
+    "reason_hash": {"type": "string", "pattern": "^[0-9a-f]{64}$"}
+  },
+  "additionalProperties": false
+}

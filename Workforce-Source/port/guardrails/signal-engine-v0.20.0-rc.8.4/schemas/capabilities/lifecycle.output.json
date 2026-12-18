@@ -1,0 +1,16 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": true,
+  "properties": {
+    "status": {"type": "string"},
+    "candidate_count": {"type": "integer", "minimum": 0},
+    "candidate_hash": {"type": "string"},
+    "preview_id": {"type": ["string", "null"]},
+    "preview_token": {"type": ["string", "null"]},
+    "expires_at": {"type": ["string", "null"]},
+    "batch_id": {"type": ["string", "null"]},
+    "pruned": {"type": "integer", "minimum": 0},
+    "archived": {"type": "integer", "minimum": 0}
+  }
+}
