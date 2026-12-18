@@ -1,0 +1,134 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://titan.local/schemas/workforce/control-plane-integration-registry.schema.json",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "organisation_owner",
+    "tenant_key",
+    "authority_model",
+    "lifecycle_order",
+    "execution_gate_keys",
+    "safety",
+    "integrations"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0"
+    },
+    "organisation_owner": {
+      "const": "titan-ai-workforce"
+    },
+    "tenant_key": {
+      "const": "company_id"
+    },
+    "authority_model": {
+      "const": "non_inheriting"
+    },
+    "lifecycle_order": {
+      "type": "array",
+      "minItems": 12,
+      "maxItems": 12,
+      "uniqueItems": true,
+      "items": {
+        "type": "string"
+      }
+    },
+    "execution_gate_keys": {
+      "type": "array",
+      "minItems": 5,
+      "uniqueItems": true,
+      "items": {
+        "type": "string"
+      }
+    },
+    "safety": {
+      "type": "object"
+    },
+    "integrations": {
+      "type": "array",
+      "minItems": 12,
+      "maxItems": 12,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "key",
+          "provider",
+          "stage",
+          "order",
+          "required",
+          "failure",
+          "bindings",
+          "methods",
+          "responsibility",
+          "required_for_execution",
+          "authority_inherited",
+          "input_contract",
+          "output_contract"
+        ],
+        "properties": {
+          "key": {
+            "type": "string",
+            "minLength": 1
+          },
+          "provider": {
+            "type": "string",
+            "minLength": 1
+          },
+          "stage": {
+            "type": "string",
+            "minLength": 1
+          },
+          "order": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "required": {
+            "type": "string",
+            "minLength": 1
+          },
+          "failure": {
+            "type": "string",
+            "minLength": 1
+          },
+          "bindings": {
+            "type": "array",
+            "minItems": 1,
+            "uniqueItems": true,
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "methods": {
+            "type": "array",
+            "minItems": 1,
+            "uniqueItems": true,
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "responsibility": {
+            "type": "string",
+            "minLength": 1
+          },
+          "required_for_execution": {
+            "type": "boolean"
+          },
+          "authority_inherited": {
+            "const": false
+          },
+          "input_contract": {
+            "type": "object"
+          },
+          "output_contract": {
+            "type": "object"
+          }
+        }
+      }
+    }
+  }
+}

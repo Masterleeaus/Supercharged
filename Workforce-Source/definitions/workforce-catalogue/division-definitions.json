@@ -1,0 +1,1196 @@
+[
+  {
+    "division_definition_id": "titan.division.operations",
+    "key": "operations",
+    "name": "Operations",
+    "purpose": "Coordinate the business, managers, queues, exceptions and cross-division work.",
+    "manager_role_definition_id": "titan.manager.operations",
+    "team_boundaries": [
+      {
+        "key": "executive-operations",
+        "team_definition_id": "titan.team.executive-operations",
+        "name": "Executive Operations",
+        "scope": [
+          "executive coordination",
+          "division management",
+          "cross-division operating priorities"
+        ],
+        "status": "definition_only"
+      },
+      {
+        "key": "office",
+        "team_definition_id": "titan.team.office",
+        "name": "Office",
+        "scope": [
+          "office administration",
+          "executive support",
+          "internal coordination"
+        ],
+        "status": "definition_only"
+      },
+      {
+        "key": "process-strategy",
+        "team_definition_id": "titan.team.process-strategy",
+        "name": "Process & Strategy",
+        "scope": [
+          "process coordination",
+          "strategy coordination",
+          "operating design"
+        ],
+        "status": "definition_only"
+      },
+      {
+        "key": "change-risk",
+        "team_definition_id": "titan.team.change-risk",
+        "name": "Change & Risk Liaison",
+        "scope": [
+          "change coordination",
+          "risk liaison",
+          "assurance liaison"
+        ],
+        "status": "definition_only"
+      }
+    ],
+    "applicability": {
+      "business_tiers": [
+        "SOLO",
+        "GROWING",
+        "SMALL",
+        "ENTERPRISE"
+      ],
+      "verticals": [
+        "all"
+      ],
+      "core_business_division": true
+    },
+    "activation_rules": {
+      "auto_activate": false,
+      "available": true,
+      "recommended_by_default": true,
+      "activation_strategy": "team-template-or-user",
+      "requires_role_catalogue": true,
+      "pass3_definition_only": true
+    },
+    "definition_version": "1",
+    "status": "ACTIVE",
+    "metadata": {
+      "source": "v0.5 intrinsic division catalogue",
+      "source_key": "operations",
+      "ownership": "titan-ai-workforce"
+    }
+  },
+  {
+    "division_definition_id": "titan.division.customer",
+    "key": "customer",
+    "name": "Customer",
+    "purpose": "Own customer communication, bookings, care and retention.",
+    "manager_role_definition_id": "titan.manager.customer_service",
+    "team_boundaries": [
+      {
+        "key": "reception",
+        "team_definition_id": "titan.team.reception",
+        "name": "Reception",
+        "scope": [
+          "enquiry intake",
+          "first contact",
+          "triage and routing"
+        ],
+        "status": "definition_only"
+      },
+      {
+        "key": "booking",
+        "team_definition_id": "titan.team.booking",
+        "name": "Booking",
+        "scope": [
+          "booking intake",
+          "booking confirmation",
+          "booking changes"
+        ],
+        "status": "definition_only"
+      },
+      {
+        "key": "customer-service",
+        "team_definition_id": "titan.team.customer-service",
+        "name": "Customer Service",
+        "scope": [
+          "customer service leadership",
+          "customer operations",
+          "after-hours continuity"
+        ],
+        "status": "definition_only"
+      },
+      {
+        "key": "customer-care",
+        "team_definition_id": "titan.team.customer-care",
+        "name": "Customer Care & Retention",
+        "scope": [
+          "customer care",
+          "retention",
+          "relationship continuity"
+        ],
+        "status": "definition_only"
+      },
+      {
+        "key": "service-recovery",
+        "team_definition_id": "titan.team.service-recovery",
+        "name": "Service Recovery",
+        "scope": [
+          "service recovery",
+          "complaint coordination",
+          "remediation follow-up"
+        ],
+        "status": "definition_only"
+      }
+    ],
+    "applicability": {
+      "business_tiers": [
+        "SOLO",
+        "GROWING",
+        "SMALL",
+        "ENTERPRISE"
+      ],
+      "verticals": [
+        "all"
+      ],
+      "core_business_division": true
+    },
+    "activation_rules": {
+      "auto_activate": false,
+      "available": true,
+      "recommended_by_default": true,
+      "activation_strategy": "team-template-or-user",
+      "requires_role_catalogue": true,
+      "pass3_definition_only": true
+    },
+    "definition_version": "1",
+    "status": "ACTIVE",
+    "metadata": {
+      "source": "v0.5 intrinsic division catalogue",
+      "source_key": "customer",
+      "ownership": "titan-ai-workforce"
+    }
+  },
+  {
+    "division_definition_id": "titan.division.sales",
+    "key": "sales",
+    "name": "Sales",
+    "purpose": "Own leads, estimating, quotes, tenders and business development.",
+    "manager_role_definition_id": "titan.manager.sales",
+    "team_boundaries": [
+      {
+        "key": "sales",
+        "team_definition_id": "titan.team.sales",
+        "name": "Sales",
+        "scope": [
+          "sales leadership",
+          "pipeline coordination",
+          "direct sales"
+        ],
+        "status": "definition_only"
+      },
+      {
+        "key": "estimating-quotes",
+        "team_definition_id": "titan.team.estimating-quotes",
+        "name": "Estimating & Quotes",
+        "scope": [
+          "estimating",
+          "quote preparation",
+          "quote coordination"
+        ],
+        "status": "definition_only"
+      },
+      {
+        "key": "business-development",
+        "team_definition_id": "titan.team.business-development",
+        "name": "Business Development",
+        "scope": [
+          "business development",
+          "commercial accounts",
+          "opportunity development"
+        ],
+        "status": "definition_only"
+      },
+      {
+        "key": "tenders",
+        "team_definition_id": "titan.team.tenders",
+        "name": "Tenders & Bids",
+        "scope": [
+          "tender preparation",
+          "bid coordination",
+          "submission readiness"
+        ],
+        "status": "definition_only"
+      }
+    ],
+    "applicability": {
+      "business_tiers": [
+        "SOLO",
+        "GROWING",
+        "SMALL",
+        "ENTERPRISE"
+      ],
+      "verticals": [
+        "all"
+      ],
+      "core_business_division": true
+    },
+    "activation_rules": {
+      "auto_activate": false,
+      "available": true,
+      "recommended_by_default": true,
+      "activation_strategy": "team-template-or-user",
+      "requires_role_catalogue": true,
+      "pass3_definition_only": true
+    },
+    "definition_version": "1",
+    "status": "ACTIVE",
+    "metadata": {
+      "source": "v0.5 intrinsic division catalogue",
+      "source_key": "sales",
+      "ownership": "titan-ai-workforce"
+    }
+  },
+  {
+    "division_definition_id": "titan.division.marketing",
+    "key": "marketing",
+    "name": "Marketing & Reputation",
+    "purpose": "Own campaigns, reputation, referrals and reactivation.",
+    "manager_role_definition_id": "titan.manager.marketing",
+    "team_boundaries": [
+      {
+        "key": "campaigns",
+        "team_definition_id": "titan.team.campaigns",
+        "name": "Campaigns",
+        "scope": [
+          "campaign coordination",
+          "marketing priorities",
+          "campaign handoffs"
+        ],
+        "status": "definition_only"
+      },
+      {
+        "key": "reputation",
+        "team_definition_id": "titan.team.reputation",
+        "name": "Reputation & Referrals",
+        "scope": [
+          "reputation oversight",
+          "reviews",
+          "referrals"
+        ],
+        "status": "definition_only"
+      },
+      {
+        "key": "reactivation",
+        "team_definition_id": "titan.team.reactivation",
+        "name": "Reactivation",
+        "scope": [
+          "customer reactivation",
+          "dormant customer opportunities"
+        ],
+        "status": "definition_only"
+      }
+    ],
+    "applicability": {
+      "business_tiers": [
+        "SOLO",
+        "GROWING",
+        "SMALL",
+        "ENTERPRISE"
+      ],
+      "verticals": [
+        "all"
+      ],
+      "core_business_division": true
+    },
+    "activation_rules": {
+      "auto_activate": false,
+      "available": true,
+      "recommended_by_default": true,
+      "activation_strategy": "team-template-or-user",
+      "requires_role_catalogue": true,
+      "pass3_definition_only": true
+    },
+    "definition_version": "1",
+    "status": "ACTIVE",
+    "metadata": {
+      "source": "v0.5 intrinsic division catalogue",
+      "source_key": "marketing",
+      "ownership": "titan-ai-workforce"
+    }
+  },
+  {
+    "division_definition_id": "titan.division.work",
+    "key": "work",
+    "name": "Work & Service Operations",
+    "purpose": "Own jobs, projects, scheduling, dispatch, field coordination and completion.",
+    "manager_role_definition_id": "titan.manager.service",
+    "team_boundaries": [
+      {
+        "key": "service-management",
+        "team_definition_id": "titan.team.service-management",
+        "name": "Service Management",
+        "scope": [
+          "service leadership",
+          "service operations",
+          "operational oversight"
+        ],
+        "status": "definition_only"
+      },
+      {
+        "key": "job-planning",
+        "team_definition_id": "titan.team.job-planning",
+        "name": "Job Planning",
+        "scope": [
+          "job coordination",
+          "work planning",
+          "job readiness"
+        ],
+        "status": "definition_only"
+      },
+      {
+        "key": "scheduling",
+        "team_definition_id": "titan.team.scheduling",
+        "name": "Scheduling",
+        "scope": [
+          "scheduling",
+          "calendar conflicts",
+          "sequence planning"
+        ],
+        "status": "definition_only"
+      },
+      {
+        "key": "dispatch",
+        "team_definition_id": "titan.team.dispatch",
+        "name": "Dispatch",
+        "scope": [
+          "dispatch",
+          "active allocation",
+          "same-day recovery"
+        ],
+        "status": "definition_only"
+      },
+      {
+        "key": "field-operations",
+        "team_definition_id": "titan.team.field-operations",
+        "name": "Field Operations",
+        "scope": [
+          "field coordination",
+          "site coordination",
+          "emergency service coordination"
+        ],
+        "status": "definition_only"
+      },
+      {
+        "key": "quality",
+        "team_definition_id": "titan.team.quality",
+        "name": "Completion & Quality",
+        "scope": [
+          "job completion",
+          "quality review",
+          "completion evidence"
+        ],
+        "status": "definition_only"
+      },
+      {
+        "key": "maintenance-projects",
+        "team_definition_id": "titan.team.maintenance-projects",
+        "name": "Maintenance, Recurring & Projects",
+        "scope": [
+          "maintenance",
+          "recurring services",
+          "projects and handover"
+        ],
+        "status": "definition_only"
+      }
+    ],
+    "applicability": {
+      "business_tiers": [
+        "SOLO",
+        "GROWING",
+        "SMALL",
+        "ENTERPRISE"
+      ],
+      "verticals": [
+        "all"
+      ],
+      "core_business_division": true
+    },
+    "activation_rules": {
+      "auto_activate": false,
+      "available": true,
+      "recommended_by_default": true,
+      "activation_strategy": "team-template-or-user",
+      "requires_role_catalogue": true,
+      "pass3_definition_only": true
+    },
+    "definition_version": "1",
+    "status": "ACTIVE",
+    "metadata": {
+      "source": "v0.5 intrinsic division catalogue",
+      "source_key": "work",
+      "ownership": "titan-ai-workforce"
+    }
+  },
+  {
+    "division_definition_id": "titan.division.money",
+    "key": "money",
+    "name": "Money & Finance",
+    "purpose": "Own billing, receivables, payables, bookkeeping and cost control.",
+    "manager_role_definition_id": "titan.manager.finance",
+    "team_boundaries": [
+      {
+        "key": "billing",
+        "team_definition_id": "titan.team.billing",
+        "name": "Billing",
+        "scope": [
+          "billing readiness",
+          "invoice coordination"
+        ],
+        "status": "definition_only"
+      },
+      {
+        "key": "receivables",
+        "team_definition_id": "titan.team.receivables",
+        "name": "Receivables & Credit",
+        "scope": [
+          "accounts receivable",
+          "credit control",
+          "billing disputes"
+        ],
+        "status": "definition_only"
+      },
+      {
+        "key": "payables",
+        "team_definition_id": "titan.team.payables",
+        "name": "Payables",
+        "scope": [
+          "accounts payable",
+          "supplier invoice processing"
+        ],
+        "status": "definition_only"
+      },
+      {
+        "key": "finance-control",
+        "team_definition_id": "titan.team.finance-control",
+        "name": "Finance Control",
+        "scope": [
+          "finance leadership",
+          "bookkeeping",
+          "cost control"
+        ],
+        "status": "definition_only"
+      }
+    ],
+    "applicability": {
+      "business_tiers": [
+        "SOLO",
+        "GROWING",
+        "SMALL",
+        "ENTERPRISE"
+      ],
+      "verticals": [
+        "all"
+      ],
+      "core_business_division": true
+    },
+    "activation_rules": {
+      "auto_activate": false,
+      "available": true,
+      "recommended_by_default": true,
+      "activation_strategy": "team-template-or-user",
+      "requires_role_catalogue": true,
+      "pass3_definition_only": true
+    },
+    "definition_version": "1",
+    "status": "ACTIVE",
+    "metadata": {
+      "source": "v0.5 intrinsic division catalogue",
+      "source_key": "money",
+      "ownership": "titan-ai-workforce"
+    }
+  },
+  {
+    "division_definition_id": "titan.division.people",
+    "key": "people",
+    "name": "People & Workforce",
+    "purpose": "Own rosters, crews, training, licensing, compliance and safety coordination.",
+    "manager_role_definition_id": "titan.manager.workforce",
+    "team_boundaries": [
+      {
+        "key": "workforce-operations",
+        "team_definition_id": "titan.team.workforce-operations",
+        "name": "Workforce Operations",
+        "scope": [
+          "workforce leadership",
+          "rostering",
+          "crew coverage"
+        ],
+        "status": "definition_only"
+      },
+      {
+        "key": "training",
+        "team_definition_id": "titan.team.training",
+        "name": "Training",
+        "scope": [
+          "training coordination",
+          "competency development"
+        ],
+        "status": "definition_only"
+      },
+      {
+        "key": "compliance",
+        "team_definition_id": "titan.team.compliance",
+        "name": "Compliance & Licensing",
+        "scope": [
+          "workforce compliance",
+          "licensing",
+          "accreditation"
+        ],
+        "status": "definition_only"
+      },
+      {
+        "key": "safety",
+        "team_definition_id": "titan.team.safety",
+        "name": "Health & Safety",
+        "scope": [
+          "health and safety",
+          "safety coordination"
+        ],
+        "status": "definition_only"
+      }
+    ],
+    "applicability": {
+      "business_tiers": [
+        "SOLO",
+        "GROWING",
+        "SMALL",
+        "ENTERPRISE"
+      ],
+      "verticals": [
+        "all"
+      ],
+      "core_business_division": true
+    },
+    "activation_rules": {
+      "auto_activate": false,
+      "available": true,
+      "recommended_by_default": true,
+      "activation_strategy": "team-template-or-user",
+      "requires_role_catalogue": true,
+      "pass3_definition_only": true
+    },
+    "definition_version": "1",
+    "status": "ACTIVE",
+    "metadata": {
+      "source": "v0.5 intrinsic division catalogue",
+      "source_key": "people",
+      "ownership": "titan-ai-workforce"
+    }
+  },
+  {
+    "division_definition_id": "titan.division.assets",
+    "key": "assets",
+    "name": "Assets, Stock & Fleet",
+    "purpose": "Own inventory, equipment, fleet and asset maintenance.",
+    "manager_role_definition_id": "titan.manager.assets",
+    "team_boundaries": [
+      {
+        "key": "asset-management",
+        "team_definition_id": "titan.team.asset-management",
+        "name": "Asset Management",
+        "scope": [
+          "asset leadership",
+          "asset maintenance oversight"
+        ],
+        "status": "definition_only"
+      },
+      {
+        "key": "inventory",
+        "team_definition_id": "titan.team.inventory",
+        "name": "Inventory",
+        "scope": [
+          "inventory control",
+          "stock thresholds",
+          "replenishment requirements"
+        ],
+        "status": "definition_only"
+      },
+      {
+        "key": "asset-purchasing",
+        "team_definition_id": "titan.team.asset-purchasing",
+        "name": "Asset Purchasing",
+        "scope": [
+          "asset purchasing",
+          "stock purchasing coordination"
+        ],
+        "status": "definition_only"
+      },
+      {
+        "key": "equipment",
+        "team_definition_id": "titan.team.equipment",
+        "name": "Equipment",
+        "scope": [
+          "equipment coordination",
+          "equipment availability"
+        ],
+        "status": "definition_only"
+      },
+      {
+        "key": "fleet",
+        "team_definition_id": "titan.team.fleet",
+        "name": "Fleet",
+        "scope": [
+          "fleet coordination",
+          "vehicle readiness"
+        ],
+        "status": "definition_only"
+      }
+    ],
+    "applicability": {
+      "business_tiers": [
+        "SOLO",
+        "GROWING",
+        "SMALL",
+        "ENTERPRISE"
+      ],
+      "verticals": [
+        "all"
+      ],
+      "core_business_division": true
+    },
+    "activation_rules": {
+      "auto_activate": false,
+      "available": true,
+      "recommended_by_default": true,
+      "activation_strategy": "team-template-or-user",
+      "requires_role_catalogue": true,
+      "pass3_definition_only": true
+    },
+    "definition_version": "1",
+    "status": "ACTIVE",
+    "metadata": {
+      "source": "v0.5 intrinsic division catalogue",
+      "source_key": "assets",
+      "ownership": "titan-ai-workforce"
+    }
+  },
+  {
+    "division_definition_id": "titan.division.procurement",
+    "key": "procurement",
+    "name": "Procurement & Supply",
+    "purpose": "Own suppliers, purchasing, subcontractors and materials planning.",
+    "manager_role_definition_id": "titan.manager.procurement_supply",
+    "team_boundaries": [
+      {
+        "key": "procurement",
+        "team_definition_id": "titan.team.procurement",
+        "name": "Procurement",
+        "scope": [
+          "procurement leadership",
+          "purchase coordination"
+        ],
+        "status": "definition_only"
+      },
+      {
+        "key": "supplier-relations",
+        "team_definition_id": "titan.team.supplier-relations",
+        "name": "Supplier Relations",
+        "scope": [
+          "supplier relations",
+          "supplier performance"
+        ],
+        "status": "definition_only"
+      },
+      {
+        "key": "subcontractors",
+        "team_definition_id": "titan.team.subcontractors",
+        "name": "Subcontractors",
+        "scope": [
+          "subcontractor coordination",
+          "subcontractor readiness"
+        ],
+        "status": "definition_only"
+      },
+      {
+        "key": "materials",
+        "team_definition_id": "titan.team.materials",
+        "name": "Materials Planning",
+        "scope": [
+          "materials planning",
+          "materials forecasting"
+        ],
+        "status": "definition_only"
+      }
+    ],
+    "applicability": {
+      "business_tiers": [
+        "SOLO",
+        "GROWING",
+        "SMALL",
+        "ENTERPRISE"
+      ],
+      "verticals": [
+        "all"
+      ],
+      "core_business_division": true
+    },
+    "activation_rules": {
+      "auto_activate": false,
+      "available": true,
+      "recommended_by_default": true,
+      "activation_strategy": "team-template-or-user",
+      "requires_role_catalogue": true,
+      "pass3_definition_only": true
+    },
+    "definition_version": "1",
+    "status": "ACTIVE",
+    "metadata": {
+      "source": "v0.5 intrinsic division catalogue",
+      "source_key": "procurement",
+      "ownership": "titan-ai-workforce"
+    }
+  },
+  {
+    "division_definition_id": "titan.division.records",
+    "key": "records",
+    "name": "Records & Data",
+    "purpose": "Own document control, data governance and scheduled reporting.",
+    "manager_role_definition_id": "titan.manager.records_data",
+    "team_boundaries": [
+      {
+        "key": "records",
+        "team_definition_id": "titan.team.records",
+        "name": "Records & Documents",
+        "scope": [
+          "records leadership",
+          "document control"
+        ],
+        "status": "definition_only"
+      },
+      {
+        "key": "data-governance",
+        "team_definition_id": "titan.team.data-governance",
+        "name": "Data Governance",
+        "scope": [
+          "data governance",
+          "data stewardship"
+        ],
+        "status": "definition_only"
+      },
+      {
+        "key": "reporting",
+        "team_definition_id": "titan.team.reporting",
+        "name": "Reporting",
+        "scope": [
+          "scheduled reporting",
+          "report coordination"
+        ],
+        "status": "definition_only"
+      }
+    ],
+    "applicability": {
+      "business_tiers": [
+        "SOLO",
+        "GROWING",
+        "SMALL",
+        "ENTERPRISE"
+      ],
+      "verticals": [
+        "all"
+      ],
+      "core_business_division": true
+    },
+    "activation_rules": {
+      "auto_activate": false,
+      "available": true,
+      "recommended_by_default": true,
+      "activation_strategy": "team-template-or-user",
+      "requires_role_catalogue": true,
+      "pass3_definition_only": true
+    },
+    "definition_version": "1",
+    "status": "ACTIVE",
+    "metadata": {
+      "source": "v0.5 intrinsic division catalogue",
+      "source_key": "records",
+      "ownership": "titan-ai-workforce"
+    }
+  },
+  {
+    "division_definition_id": "titan.division.insights",
+    "key": "insights",
+    "name": "Business Intelligence",
+    "purpose": "Own business, operational, performance, revenue and customer analysis.",
+    "manager_role_definition_id": "titan.manager.business_intelligence",
+    "team_boundaries": [
+      {
+        "key": "business-intelligence",
+        "team_definition_id": "titan.team.business-intelligence",
+        "name": "Business Intelligence",
+        "scope": [
+          "business intelligence",
+          "business analysis"
+        ],
+        "status": "definition_only"
+      },
+      {
+        "key": "operations-performance",
+        "team_definition_id": "titan.team.operations-performance",
+        "name": "Operations & Performance Insights",
+        "scope": [
+          "operations analysis",
+          "performance analysis"
+        ],
+        "status": "definition_only"
+      },
+      {
+        "key": "commercial-insights",
+        "team_definition_id": "titan.team.commercial-insights",
+        "name": "Revenue & Customer Insights",
+        "scope": [
+          "revenue analysis",
+          "customer insights"
+        ],
+        "status": "definition_only"
+      }
+    ],
+    "applicability": {
+      "business_tiers": [
+        "SOLO",
+        "GROWING",
+        "SMALL",
+        "ENTERPRISE"
+      ],
+      "verticals": [
+        "all"
+      ],
+      "core_business_division": true
+    },
+    "activation_rules": {
+      "auto_activate": false,
+      "available": true,
+      "recommended_by_default": true,
+      "activation_strategy": "team-template-or-user",
+      "requires_role_catalogue": true,
+      "pass3_definition_only": true
+    },
+    "definition_version": "1",
+    "status": "ACTIVE",
+    "metadata": {
+      "source": "v0.5 intrinsic division catalogue",
+      "source_key": "insights",
+      "ownership": "titan-ai-workforce"
+    }
+  },
+  {
+    "division_definition_id": "titan.division.automation",
+    "key": "automation",
+    "name": "Automation & Systems",
+    "purpose": "Own workflows, integrations, automation quality and process improvement.",
+    "manager_role_definition_id": "titan.manager.automation",
+    "team_boundaries": [
+      {
+        "key": "automation-management",
+        "team_definition_id": "titan.team.automation-management",
+        "name": "Automation Management",
+        "scope": [
+          "automation leadership",
+          "automation standards",
+          "process improvement"
+        ],
+        "status": "definition_only"
+      },
+      {
+        "key": "workflows",
+        "team_definition_id": "titan.team.workflows",
+        "name": "Workflow Operations",
+        "scope": [
+          "workflow coordination",
+          "workflow performance"
+        ],
+        "status": "definition_only"
+      },
+      {
+        "key": "integrations",
+        "team_definition_id": "titan.team.integrations",
+        "name": "Systems Integration",
+        "scope": [
+          "systems integration",
+          "integration coordination"
+        ],
+        "status": "definition_only"
+      },
+      {
+        "key": "automation-quality",
+        "team_definition_id": "titan.team.automation-quality",
+        "name": "Automation Quality",
+        "scope": [
+          "automation quality",
+          "workflow assurance"
+        ],
+        "status": "definition_only"
+      }
+    ],
+    "applicability": {
+      "business_tiers": [
+        "SOLO",
+        "GROWING",
+        "SMALL",
+        "ENTERPRISE"
+      ],
+      "verticals": [
+        "all"
+      ],
+      "core_business_division": true
+    },
+    "activation_rules": {
+      "auto_activate": false,
+      "available": true,
+      "recommended_by_default": true,
+      "activation_strategy": "team-template-or-user",
+      "requires_role_catalogue": true,
+      "pass3_definition_only": true
+    },
+    "definition_version": "1",
+    "status": "ACTIVE",
+    "metadata": {
+      "source": "v0.5 intrinsic division catalogue",
+      "source_key": "automation",
+      "ownership": "titan-ai-workforce"
+    }
+  },
+  {
+    "division_definition_id": "titan.division.governance",
+    "key": "governance",
+    "name": "Governance & Incidents",
+    "purpose": "Coordinate visibility of governance and incident outputs without replacing Titan engines.",
+    "manager_role_definition_id": "titan.manager.compliance_governance",
+    "team_boundaries": [
+      {
+        "key": "risk-governance",
+        "team_definition_id": "titan.team.risk-governance",
+        "name": "Risk & Governance",
+        "scope": [
+          "governance leadership",
+          "risk oversight",
+          "policy coordination"
+        ],
+        "status": "definition_only"
+      },
+      {
+        "key": "assurance",
+        "team_definition_id": "titan.team.assurance",
+        "name": "Assurance",
+        "scope": [
+          "assurance coordination",
+          "evidence sufficiency"
+        ],
+        "status": "definition_only"
+      },
+      {
+        "key": "incidents",
+        "team_definition_id": "titan.team.incidents",
+        "name": "Incidents",
+        "scope": [
+          "incident coordination",
+          "incident follow-up"
+        ],
+        "status": "definition_only"
+      }
+    ],
+    "applicability": {
+      "business_tiers": [
+        "SOLO",
+        "GROWING",
+        "SMALL",
+        "ENTERPRISE"
+      ],
+      "verticals": [
+        "all"
+      ],
+      "core_business_division": true
+    },
+    "activation_rules": {
+      "auto_activate": false,
+      "available": true,
+      "recommended_by_default": true,
+      "activation_strategy": "team-template-or-user",
+      "requires_role_catalogue": true,
+      "pass3_definition_only": true
+    },
+    "definition_version": "1",
+    "status": "ACTIVE",
+    "metadata": {
+      "source": "v0.5 intrinsic division catalogue",
+      "source_key": "governance",
+      "ownership": "titan-ai-workforce"
+    }
+  },
+  {
+    "division_definition_id": "titan.division.hospitality-realestate",
+    "key": "hospitality-realestate",
+    "name": "Hospitality & Real Estate",
+    "purpose": "Own guest, tenant, property, premises and real-estate operational workflows.",
+    "manager_role_definition_id": "titan.manager.hospitality_realestate",
+    "team_boundaries": [
+      {
+        "key": "guest-services",
+        "team_definition_id": "titan.team.guest-services",
+        "name": "Guest & Concierge Services",
+        "scope": [
+          "guest experience",
+          "concierge communications",
+          "division leadership"
+        ],
+        "status": "definition_only"
+      },
+      {
+        "key": "property-operations",
+        "team_definition_id": "titan.team.property-operations",
+        "name": "Property Operations",
+        "scope": [
+          "housekeeping",
+          "turnover",
+          "facilities and premises"
+        ],
+        "status": "definition_only"
+      },
+      {
+        "key": "leasing-viewings",
+        "team_definition_id": "titan.team.leasing-viewings",
+        "name": "Leasing & Viewings",
+        "scope": [
+          "leasing",
+          "tenant relations",
+          "viewings"
+        ],
+        "status": "definition_only"
+      },
+      {
+        "key": "settlement-handover",
+        "team_definition_id": "titan.team.settlement-handover",
+        "name": "Settlement & Handover",
+        "scope": [
+          "settlement",
+          "contracts",
+          "property handover"
+        ],
+        "status": "definition_only"
+      }
+    ],
+    "applicability": {
+      "business_tiers": [
+        "SOLO",
+        "GROWING",
+        "SMALL",
+        "ENTERPRISE"
+      ],
+      "verticals": [
+        "hospitality",
+        "real-estate",
+        "property-management",
+        "accommodation"
+      ],
+      "core_business_division": false
+    },
+    "activation_rules": {
+      "auto_activate": false,
+      "available": true,
+      "recommended_by_default": false,
+      "activation_strategy": "vertical-pack-or-user",
+      "requires_role_catalogue": true,
+      "pass3_definition_only": true
+    },
+    "definition_version": "1",
+    "status": "ACTIVE",
+    "metadata": {
+      "source": "v0.5 intrinsic division catalogue",
+      "source_key": "hospitality-realestate",
+      "ownership": "titan-ai-workforce"
+    }
+  },
+  {
+    "division_definition_id": "titan.division.retail-rental",
+    "key": "retail-rental",
+    "name": "Retail, Rental & Fulfilment",
+    "purpose": "Own fulfilment, reverse logistics, hire availability, turnaround and appointment resource allocation.",
+    "manager_role_definition_id": "titan.manager.retail_rental",
+    "team_boundaries": [
+      {
+        "key": "fulfilment",
+        "team_definition_id": "titan.team.fulfilment",
+        "name": "Fulfilment & Shipping",
+        "scope": [
+          "fulfilment leadership",
+          "order fulfilment",
+          "shipping"
+        ],
+        "status": "definition_only"
+      },
+      {
+        "key": "returns",
+        "team_definition_id": "titan.team.returns",
+        "name": "Returns & Condition",
+        "scope": [
+          "returns",
+          "reverse logistics",
+          "condition assessment"
+        ],
+        "status": "definition_only"
+      },
+      {
+        "key": "rental-operations",
+        "team_definition_id": "titan.team.rental-operations",
+        "name": "Rental Operations",
+        "scope": [
+          "hire availability",
+          "resource planning",
+          "fleet turnaround"
+        ],
+        "status": "definition_only"
+      },
+      {
+        "key": "appointments-membership",
+        "team_definition_id": "titan.team.appointments-membership",
+        "name": "Appointments & Membership",
+        "scope": [
+          "appointment allocation",
+          "membership",
+          "packages"
+        ],
+        "status": "definition_only"
+      }
+    ],
+    "applicability": {
+      "business_tiers": [
+        "SOLO",
+        "GROWING",
+        "SMALL",
+        "ENTERPRISE"
+      ],
+      "verticals": [
+        "retail",
+        "rental",
+        "hire",
+        "fulfilment",
+        "commerce"
+      ],
+      "core_business_division": false
+    },
+    "activation_rules": {
+      "auto_activate": false,
+      "available": true,
+      "recommended_by_default": false,
+      "activation_strategy": "vertical-pack-or-user",
+      "requires_role_catalogue": true,
+      "pass3_definition_only": true
+    },
+    "definition_version": "1",
+    "status": "ACTIVE",
+    "metadata": {
+      "source": "v0.5 intrinsic division catalogue",
+      "source_key": "retail-rental",
+      "ownership": "titan-ai-workforce"
+    }
+  }
+]

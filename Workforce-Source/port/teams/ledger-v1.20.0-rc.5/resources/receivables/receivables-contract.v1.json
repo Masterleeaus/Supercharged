@@ -1,0 +1,45 @@
+{
+  "contract": "titan-ledger.receivables.v1",
+  "owner": "titan-ledger",
+  "tenant_key": "company_id",
+  "money": "integer_minor_units",
+  "source_truth": [
+    "titan_ledger_crm_invoice_postings",
+    "titan_ledger_payment_settlements"
+  ],
+  "read_model": "titan_ledger_receivables",
+  "collection_events": "titan_ledger_collection_events",
+  "aging_buckets": [
+    "current",
+    "1_30",
+    "31_60",
+    "61_90",
+    "91_plus",
+    "unknown_due_date",
+    "settled"
+  ],
+  "collection_states": [
+    "normal",
+    "attention",
+    "dunning",
+    "promise_to_pay",
+    "disputed",
+    "hold",
+    "collections",
+    "closed"
+  ],
+  "commands": [
+    "ledger.receivable.collection.transition",
+    "ledger.receivable.follow_up.record"
+  ],
+  "outbound_communication_authority": false,
+  "balances": [
+    "invoice_total_minor",
+    "credits_minor",
+    "payments_minor",
+    "refunds_minor",
+    "outstanding_minor",
+    "receivable_credit_minor",
+    "customer_credit_minor"
+  ]
+}

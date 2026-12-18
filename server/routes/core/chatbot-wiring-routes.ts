@@ -12,7 +12,10 @@ import { resolveAgentStaffIdentity } from "../../modules/chatbot/agent-routes/st
 import { CONTRACT_FLAGS, readFlag } from "../../modules/chatbot/contracts/flags.ts";
 import { createSecretBox } from "../../modules/chatbot/secrets/secret-box.ts";
 import { createChatbotReplyStack } from "../../modules/chatbot/wiring/reply-stack.ts";
-import { startChatbotWorkersFromEnv } from "../../modules/chatbot/workers/boot.ts";
+import { startChatbotWorkersFromEnv, REMINDER_BOOT_LEAD_MINUTES } from "../../modules/chatbot/workers/boot.ts";
+import { CHATBOT_WORKERS_FLAG } from "../../modules/chatbot/workers/run.ts";
+import { isBookingReminderActive } from "../../workforce/smart-tasks/booking-reminder-settings.ts";
+import { registerBookingReminderSettingsRoutes } from "./booking-reminder-settings-routes.ts";
 import { captureChatbotWebhookRawBody } from "../../middleware/raw-body.ts";
 import { registerApprovalModule } from "../../modules/approvals/index.ts";
 import { requireCompanyScope } from "../../middleware/company-scope";
@@ -83,7 +86,15 @@ export function registerChatbotWiringRoutes(app: Express, deps: { routeContext: 
   // Chatbot background workers. Off unless CHATBOT_WORKERS_ENABLED is exactly "true"; then only the services whose own
   // flag is on are built and passed in (see workers/boot.ts). The voice-call service is built with fail-closed ports
   // (no provider or ledger yet), and takes its demo options from the mount result.
-  startChatbotWorkersFromEnv({ db, env: process.env, secretBox: chatbotSecretBox, voiceCall: chatbotWiring.voiceCall, reminderGate: commsGate });
+  // Booking reminders send per company only while its owner has the booking reminder Smart Task switched on (#613).
+  const reminderActivation = (companyId: string) => isBookingReminderActive(pool as unknown as TenantPool, companyId);
+  startChatbotWorkersFromEnv({ db, env: process.env, secretBox: chatbotSecretBox, voiceCall: chatbotWiring.voiceCall, reminderGate: commsGate, reminderActivation });
+  registerBookingReminderSettingsRoutes(app, {
+    pool: pool as unknown as TenantPool,
+    authenticate: authenticateToken as RequestHandler,
+    delivery: { channel: "email", leadMinutes: REMINDER_BOOT_LEAD_MINUTES },
+    available: () => readFlag(CHATBOT_WORKERS_FLAG, process.env) && readFlag(CONTRACT_FLAGS.REMINDERS_ENABLED, process.env),
+  });
   // Chatbot module (port of the Clean-Hub Chatbot extension). Authenticated, company-scoped.
   // Tables are DRAFT (migrations/DRAFT_chatbot.sql); requests fail until the draft is applied.
   // A request that matches no route mounted above falls through to this core route unchanged.

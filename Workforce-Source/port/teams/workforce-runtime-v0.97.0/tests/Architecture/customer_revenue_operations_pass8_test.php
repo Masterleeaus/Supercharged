@@ -1,0 +1,25 @@
+<?php
+declare(strict_types=1);
+$root=dirname(__DIR__,2);
+$fail=static function(string $m):never{fwrite(STDERR,"FAIL: {$m}\n");exit(1);};
+$read=static function(string $r)use($root,$fail):string{$p=$root.'/'.$r;if(!is_file($p))$fail("missing {$r}");return(string)file_get_contents($p);};
+$json=static function(string $r)use($root,$fail):array{$p=$root.'/'.$r;if(!is_file($p))$fail("missing {$r}");$d=json_decode((string)file_get_contents($p),true);if(!is_array($d))$fail("invalid {$r}");return$d;};
+$c=$json('resources/workforce/customer-revenue-operations.json');
+if(($c['tenant_key']??null)!=='company_id')$fail('tenant');
+if(count($c['workflows']??[])!==4)$fail('workflow count');
+foreach(['goal_planning_engine','work_item_graph','manager_chain_enforced','deterministic_provider_routes'] as $k)if(($c['coordination'][$k]??null)!==true)$fail("coord {$k}");
+foreach(['quote_approval_is_explicit','booking_is_explicit','customer_decision_is_evidence_backed','service_recovery_is_verified'] as $k)if(($c['commercial'][$k]??null)!==true)$fail("commercial {$k}");
+foreach(['workflow_grants_authority','cross_company_operations_allowed','commit_dispatches_work'] as $k)if(($c['safety'][$k]??null)!==false)$fail("safety {$k}");
+if(($c['safety']['provider_domain_ownership_preserved']??null)!==true)$fail('provider ownership');
+$w=$json('resources/workforce/customer-revenue-operations-workflows.json');
+if(count($w['workflows']??[])!==4)$fail('templates');
+$steps=0;foreach($w['workflows'] as $workflow)$steps+=count($workflow['steps']??[]);
+if($steps!==19)$fail('expected 19 workflow stages');
+$s=$read('System/Services/WorkforceCustomerRevenueOperationsService.php');
+foreach(['readiness(','prepare(','commit(','responsibilityFor(','assertExecutableRoute','quote_approval_is_explicit','booking_is_explicit','dispatch_required_separately'] as $n)if(!str_contains($s,$n))$fail("service {$n}");
+if(str_contains($s,'tenant'.'_company_id'))$fail('legacy tenant');
+$m=$read('database/migrations/2026_08_24_000031_workforce_customer_revenue_operations.php');
+foreach(['ext_titan_ai_workforce_customer_revenue_cycles','company_id','customer_ref','lead_ref','quote_ref','booking_ref','readiness_report'] as $n)if(!str_contains($m,$n))$fail("migration {$n}");
+$sp=$read('System/TitanAIWorkforceServiceProvider.php');
+if(!str_contains($sp,'WorkforceCustomerRevenueOperationsService::class'))$fail('registration');
+echo "PASS: customer and revenue workforce operations\n";

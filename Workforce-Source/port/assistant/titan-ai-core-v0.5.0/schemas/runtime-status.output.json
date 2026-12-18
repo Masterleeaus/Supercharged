@@ -1,0 +1,1 @@
+{"$schema":"https://json-schema.org/draft/2020-12/schema","type":"object","additionalProperties":true,"required":["extension","version","status"],"properties":{"extension":{"const":"titan-ai-core"},"version":{"type":"string"},"status":{"type":"string"}}}
