@@ -1,0 +1,62 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "titan-ai-workforce-intrinsic-responsibility-definition-v1",
+  "title": "Titan AI Workforce Intrinsic ResponsibilityDefinition",
+  "type": "object",
+  "required": [
+    "responsibility_id",
+    "key",
+    "name",
+    "description",
+    "category",
+    "division_definition_id",
+    "division_key",
+    "team_definition_id",
+    "team_key",
+    "definition_scope",
+    "definition_version",
+    "status",
+    "accountability_class",
+    "is_executable",
+    "capability_authority",
+    "vertical_applicability",
+    "recommended_business_maturity",
+    "metadata"
+  ],
+  "properties": {
+    "responsibility_id": {"type": "string", "pattern": "^titan\\.responsibility\\."},
+    "key": {"type": "string", "minLength": 1, "maxLength": 120},
+    "name": {"type": "string", "minLength": 1, "maxLength": 180},
+    "description": {"type": "string", "minLength": 1},
+    "category": {"type": "string", "minLength": 1, "maxLength": 80},
+    "division_definition_id": {"type": "string", "pattern": "^titan\\.division\\."},
+    "division_key": {"type": "string", "minLength": 1},
+    "team_definition_id": {"type": "string", "pattern": "^titan\\.team\\."},
+    "team_key": {"type": "string", "minLength": 1},
+    "definition_scope": {"const": "INTRINSIC"},
+    "definition_version": {"type": "string", "minLength": 1},
+    "status": {"const": "ACTIVE"},
+    "accountability_class": {"const": "ROLE_ACCOUNTABILITY"},
+    "is_executable": {"const": false},
+    "capability_authority": {"const": "NONE"},
+    "vertical_applicability": {
+      "type": "array",
+      "minItems": 1,
+      "items": {"type": "string"}
+    },
+    "recommended_business_maturity": {
+      "type": "object",
+      "required": ["min", "max"],
+      "properties": {
+        "min": {"enum": ["SOLO", "SMALL", "GROWING", "ENTERPRISE"]},
+        "max": {"enum": ["SOLO", "SMALL", "GROWING", "ENTERPRISE"]}
+      },
+      "additionalProperties": false
+    },
+    "metadata": {
+      "type": "object",
+      "required": ["source", "source_text", "source_role_key", "source_role_definition_id", "source_sequence", "ownership", "execution_semantics", "scheduled_event_routines"]
+    }
+  },
+  "additionalProperties": false
+}

@@ -1,0 +1,24 @@
+{
+  "generated_at_utc": "2026-09-02T10:35:23.690331+00:00",
+  "library_first": true,
+  "recovered_certifications": [
+    "Titan-AI-Workforce-v0.19.0-alpha.19-Pass13-Certification.md",
+    "Titan-AI-Workforce-v0.18.0-alpha.18-Pass12-Certification.md",
+    "Titan-AI-Workforce-v0.20.0-alpha.20-Pass14-Certification.md"
+  ],
+  "contracts": 7,
+  "php_lint": {
+    "passed": 5,
+    "total": 5
+  },
+  "python_test": {
+    "returncode": 0,
+    "stdout": "PASS evidence/provenance required for material recommendations\nPASS confidence separated from evidence state\nPASS structured explanation / no hidden chain-of-thought\nPASS authoritative receipt + post-action verification boundary\nPASS immutable handoff evidence continuity\nPASS recovered certified Workforce lineage preserved\n",
+    "stderr": "Spreadsheet runtime warmup failed during python startup\nTraceback (most recent call last):\n  File \"/tmp/tmp.L2TH2Y5coc/artifact_tool_v2-2.8.22/artifact_tool/patches/warm_spreadsheet_runtime_on_startup.py\", line 26, in warm_spreadsheet_runtime_on_startup\n  File \"/tmp/tmp.L2TH2Y5coc/artifact_tool_v2-2.8.22/artifact_tool/spreadsheet_warmup.py\", line 785, in warm_spreadsheet_runtime\n  File \"/tmp/tmp.L2TH2Y5coc/artifact_tool_v2-2.8.22/artifact_tool/spreadsheet_warmup.py\", line 720, in _warm_feature_flows\n  File \"/tmp/tmp.L2TH2Y5coc/artifact_tool_v2-2.8.22/artifact_tool/spreadsheet_warmup.py\", line 704, in _warm_collaboration_flows\n  File \"/tmp/tmp.L2TH2Y5coc/artifact_tool_v2-2.8.22/artifact_tool/generated/interface/models.py\", line 32317, in hydrate_crdt_from_proto\n  File \"/tmp/tmp.L2TH2Y5coc/artifact_tool_v2-2.8.22/artifact_tool/rpc/remote.py\", line 749, in __call__\n  File \"/tmp/tmp.L2TH2Y5coc/artifact_tool_v2-2.8.22/artifact_tool/rpc/client.py\", line 150, in call\nartifact_tool.rpc.client.RemoteError: hydrateCrdtFromProto requires an empty collaborative document.\n"
+  },
+  "php_test": {
+    "returncode": 0,
+    "stdout": "PASS recommendation evidence validation\nPASS missing evidence rejection\nPASS material action evidence validation\nPASS receipt required\nPASS post-action verification enforced\nPASS immutable evidence handoff\nPASS expected effect separated from actual outcome\n",
+    "stderr": ""
+  }
+}

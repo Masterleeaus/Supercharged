@@ -1,0 +1,99 @@
+{
+  "schema_version": "titan-capabilities.v1",
+  "owning_extension": "TitanAssurance",
+  "product_name": "Titan Assurance Engine",
+  "capabilities": [
+    {
+      "name": "assurance.evaluate",
+      "owning_extension": "TitanAssurance",
+      "input_contract": "assurance.evidence_assessment.request.v2",
+      "output_contract": "assurance.evidence_assessment.result.v2",
+      "risk_profile": "read/evaluate only; does not authorize or execute mutations",
+      "autonomy_requirement": "none for evaluation; consumers must obtain Titan Autonomy decision before autonomous execution",
+      "evidence_requirements": "caller-defined structured requirements plus canonical evidence records",
+      "offline_policy": "OFFLINE_PREPARE_ONLY unless a signed/versioned local policy bundle explicitly permits local evaluation",
+      "reversibility": "assessment is append-only; supersede with a new assessment rather than mutating history",
+      "idempotency_strategy": "company_id + idempotency_key"
+    },
+    {
+      "name": "assurance.feedback.record",
+      "owning_extension": "TitanAssurance",
+      "input_contract": "assurance.feedback.request.v2",
+      "output_contract": "assurance.feedback.receipt.v2",
+      "risk_profile": "calibration metadata only; cannot mutate domain state or autonomy policy directly",
+      "autonomy_requirement": "not applicable",
+      "evidence_requirements": "downstream decision/outcome reference and accepted boolean",
+      "offline_policy": "OFFLINE_PREPARE_ONLY",
+      "reversibility": "append-only feedback record; corrections are additional records",
+      "idempotency_strategy": "company_id + explicit idempotency_key, or deterministic key derived from assessment + feedback_type + source_ref"
+    },
+    {
+      "name": "assurance.evidence.collect.request",
+      "owning_extension": "TitanAssurance",
+      "input_contract": "assurance.evidence_collection.request.v2",
+      "output_contract": "assurance.evidence_collection.dispatch_receipt.v2",
+      "risk_profile": "workflow request only; no authoritative domain mutation",
+      "autonomy_requirement": "Interaction Engine workflow policy controls execution",
+      "evidence_requirements": "missing/stale evidence descriptors",
+      "offline_policy": "OFFLINE_PREPARE_ONLY",
+      "reversibility": "request can be superseded/cancelled by workflow runtime",
+      "idempotency_strategy": "deterministic request_id derived from tenant + assessment + evidence gap"
+    }
+  ],
+  "integrations": {
+    "titan_autonomy": {
+      "mode": "live_optional_bridge",
+      "contracts": [
+        "App\\Extensions\\TitanAutonomy\\System\\Contracts\\AssuranceBridgeContract",
+        "App\\Extensions\\TitanAutonomy\\System\\Contracts\\TenantAssuranceBridgeContract"
+      ],
+      "source": "assurance_assessments",
+      "authority_owner": "Titan Autonomy",
+      "notes": "Projects evidence-native GREEN/AMBER/RED into Autonomy v1.10 without granting execution authority."
+    },
+    "titan_signal": {
+      "mode": "live_receiver_adapter",
+      "certified_receiver_version": "0.20.0-rc.3",
+      "contracts": [
+        "App\\Extensions\\TitanSignalEngine\\System\\Contracts\\SignalEmitterAuthorityContract",
+        "App\\Extensions\\TitanSignalEngine\\System\\Contracts\\SignalRegistryAuthorityContract",
+        "App\\Extensions\\TitanSignalEngine\\System\\Contracts\\EventTypeRegistryContract",
+        "App\\Extensions\\TitanSignalEngine\\System\\Contracts\\SignalManagerContract"
+      ],
+      "emitter_service_id": "titan-assurance:runtime",
+      "registry_service_id": "titan-assurance:registry",
+      "event_type_pattern": "assurance.*",
+      "events": [
+        "assurance.assessment.completed",
+        "assurance.evidence.recollection.requested",
+        "assurance.feedback.recorded",
+        "assurance.miscalibration.detected"
+      ],
+      "tenant_scoped": true,
+      "receipt_persistence": true,
+      "idempotency": "stable per Assurance lifecycle transition",
+      "notes": "Uses Signal trusted emitter and registry authority; receiver failures are recorded explicitly and never reported as successful dispatch."
+    },
+    "titan_rewind": {
+      "mode": "structured_sink_contract",
+      "current_receiver_status": "scaffold_health_only"
+    },
+    "titan_wisdom": {
+      "mode": "structured_sink_contract",
+      "current_receiver_status": "v0.1.2 readiness/health only; outcome domain explicitly not implemented"
+    },
+    "titan_knowledge_authority": {
+      "mode": "versioned_reference_validation",
+      "current_receiver_status": "v0.2.0-alpha.1 health contract only; no live knowledge query/resolve API yet"
+    },
+    "titan_ai_core": {
+      "mode": "miscalibration_notification_contract",
+      "current_receiver_status": "no_miscalibration_ingest_contract_in_v0.2"
+    },
+    "interaction_engine": {
+      "mode": "evidence_collection_event_contract",
+      "current_receiver_status": "package_not_present_in_this_build_context",
+      "workflow_key": "assurance.evidence.collect"
+    }
+  }
+}

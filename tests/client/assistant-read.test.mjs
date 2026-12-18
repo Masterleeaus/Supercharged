@@ -51,3 +51,28 @@ test('clarification is a narrow typed response, never arbitrary instructions',()
  assert.deepEqual(parseAssistantRead({data:{kind:'clarify',reason:'choose_count'}}),{kind:'clarify',reason:'choose_count'});
  for(const data of [{kind:'clarify'},{kind:'clarify',reason:'delete'},{kind:'clarify',reason:'choose_count',text:'untrusted'}])assert.throws(()=>parseAssistantRead({data}),/unavailable/);
 });
+
+test('general AI replies and the daily allowance message are typed and strict',()=>{
+ assert.deepEqual(parseAssistantRead({data:{kind:'reply',text:'Follow up within three days.'}}),{kind:'reply',text:'Follow up within three days.'});
+ assert.deepEqual(parseAssistantRead({data:{kind:'limit'}}),{kind:'limit'});
+ for(const data of [{kind:'reply',text:''},{kind:'reply',text:' '},{kind:'reply',text:7},{kind:'reply',text:'x'.repeat(16385)},{kind:'reply',text:'x',count:3},{kind:'limit',text:'x'}])assert.throws(()=>parseAssistantRead({data}),/unavailable/);
+});
+
+test('conversation keeps the last six turns on screen and sends back only earlier general AI answers',async()=>{
+ const {addTurn,conversationHistory,MAX_SCREEN_TURNS}=await import('../../client/src/lib/assistant-read.ts');
+ let turns=[];
+ const overview={kind:'overview',customers:3,jobs:2,overdueInvoices:1,recommendation:'review_overdue'};
+ turns=addTurn(turns,{question:'business overview',result:overview});
+ turns=addTurn(turns,{question:'customer count',result:{kind:'answer',text:'Your company has 3 customers.',source:'clients'}});
+ turns=addTurn(turns,{question:'draft a reply',result:{kind:'draft',text:'Thanks.'}});
+ assert.deepEqual(conversationHistory(turns),[]);
+ for(let i=1;i<=5;i++)turns=addTurn(turns,{question:'q'+i,result:{kind:'reply',text:'a'+i}});
+ assert.equal(turns.length,MAX_SCREEN_TURNS);
+ turns=addTurn(turns,{question:'long',result:{kind:'reply',text:'x'.repeat(1001)}});
+ assert.deepEqual(conversationHistory(turns),[{question:'q3',answer:'a3'},{question:'q4',answer:'a4'},{question:'q5',answer:'a5'}]);
+ const history=conversationHistory(turns);
+ assert.deepEqual(assistantQuestion('make that shorter',null,history),{text:'make that shorter',history});
+ assert.deepEqual(assistantQuestion('customer count',null,[]),{text:'customer count'});
+ const prior={text:'Thanks.',teamPrefix:''};
+ assert.deepEqual(assistantQuestion('revise previous draft: warmer',prior,history),{text:'revise previous draft: warmer',previousDraft:'Thanks.'});
+});

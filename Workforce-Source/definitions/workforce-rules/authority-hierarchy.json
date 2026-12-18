@@ -1,0 +1,113 @@
+{
+  "schema": "titan-authority-hierarchy-v1",
+  "status": "frozen",
+  "created_at_utc": "2026-09-02T06:20:38+00:00",
+  "highest_authority": "titan.god_mode",
+  "company_boundary": "company_id",
+  "roles": [
+    {
+      "rank": 1,
+      "id": "titan.god_mode",
+      "name": "Titan God Mode",
+      "scope": "builder_control_plane",
+      "tenant_scoped": false,
+      "delegable": false,
+      "assignable": false,
+      "promotable_into": false,
+      "impersonatable": false,
+      "cross_company": "explicit_scoped_audited"
+    },
+    {
+      "rank": 2,
+      "id": "titan.platform_admin",
+      "name": "Platform Administration / Operations",
+      "scope": "platform_operations",
+      "tenant_scoped": false,
+      "delegable": true,
+      "promotable_into": true,
+      "may_grant_god_mode": false
+    },
+    {
+      "rank": 3,
+      "id": "company.owner",
+      "name": "Client Business Owner",
+      "scope": "company",
+      "tenant_scoped": true,
+      "company_key": "company_id",
+      "may_grant_god_mode": false
+    },
+    {
+      "rank": 4,
+      "id": "company.admin",
+      "name": "Client Administrator",
+      "scope": "company",
+      "tenant_scoped": true,
+      "company_key": "company_id"
+    },
+    {
+      "rank": 5,
+      "id": "company.manager",
+      "name": "Client Manager / Supervisor",
+      "scope": "company_team",
+      "tenant_scoped": true,
+      "company_key": "company_id"
+    },
+    {
+      "rank": 6,
+      "id": "company.worker",
+      "name": "Staff / Human Worker",
+      "scope": "company_work",
+      "tenant_scoped": true,
+      "company_key": "company_id"
+    },
+    {
+      "rank": 7,
+      "id": "customer.user",
+      "name": "Customer User",
+      "scope": "customer_projection",
+      "tenant_scoped": true,
+      "company_key": "company_id"
+    },
+    {
+      "rank": 8,
+      "id": "workforce.manager",
+      "name": "AI Workforce Manager",
+      "scope": "company_workforce",
+      "tenant_scoped": true,
+      "company_key": "company_id",
+      "authority_increase_via_promotion": false
+    },
+    {
+      "rank": 9,
+      "id": "workforce.specialist",
+      "name": "AI Workforce Specialist / Action Worker",
+      "scope": "capability_task",
+      "tenant_scoped": true,
+      "company_key": "company_id",
+      "authority_increase_via_promotion": false
+    },
+    {
+      "rank": 10,
+      "id": "service.identity",
+      "name": "Automation / Service / Integration Identity",
+      "scope": "explicit_technical",
+      "tenant_scoped": "where_applicable",
+      "company_key": "company_id"
+    }
+  ],
+  "invariants": [
+    "titan.god_mode is singular",
+    "titan.god_mode is non-tenant",
+    "titan.god_mode is non-delegable",
+    "titan.god_mode is non-assignable",
+    "titan.god_mode cannot be acquired by promotion",
+    "titan.god_mode cannot be granted by platform admins",
+    "titan.god_mode cannot be granted by client owners",
+    "titan.god_mode cannot be granted by AI",
+    "titan.god_mode cannot be impersonated",
+    "company_id is the sole canonical company boundary",
+    "AI organisational promotion cannot increase autonomy",
+    "capability possession does not imply authority",
+    "consequential mutation requires governed execution and authoritative receipt"
+  ]
+}

@@ -1,0 +1,68 @@
+{
+  "schema_version": "titan-apps-provider-contributions-v1",
+  "owner_extension": "titan-wisdom",
+  "ownership_boundary": "provider owns domain semantics; Titan Apps owns composition and rendering",
+  "canonical_surfaces": [
+    "zero",
+    "go",
+    "hub"
+  ],
+  "contributions": [
+    {
+      "contribution_id": "titan-wisdom.recommendation",
+      "semantic_type": "Recommendation",
+      "owner_extension": "titan-wisdom",
+      "supported_surfaces": [
+        "zero"
+      ],
+      "journey": null,
+      "variants": [
+        "summary",
+        "detail"
+      ],
+      "capability_ids": [],
+      "projection_ids": [
+        "wisdom.recommend"
+      ],
+      "action_ids": [],
+      "permissions": [
+        "company-scoped"
+      ],
+      "sensitivity": "internal",
+      "risk_classification": "read_only",
+      "offline_availability": "cached_projection_only",
+      "data_freshness": "provider_defined",
+      "fallback_behavior": "semantic_text_summary",
+      "authority_neutral": true,
+      "executable_ui": false
+    },
+    {
+      "contribution_id": "titan-wisdom.outcome-learning",
+      "semantic_type": "OutcomeLearning",
+      "owner_extension": "titan-wisdom",
+      "supported_surfaces": [
+        "zero"
+      ],
+      "journey": null,
+      "variants": [
+        "summary",
+        "detail"
+      ],
+      "capability_ids": [],
+      "projection_ids": [
+        "wisdom.outcome.read"
+      ],
+      "action_ids": [],
+      "permissions": [
+        "company-scoped"
+      ],
+      "sensitivity": "internal",
+      "risk_classification": "read_only",
+      "offline_availability": "cached_projection_only",
+      "data_freshness": "provider_defined",
+      "fallback_behavior": "semantic_text_summary",
+      "authority_neutral": true,
+      "executable_ui": false
+    }
+  ]
+}

@@ -54,6 +54,8 @@ export interface InvoiceRow {
   companyId: CompanyId;
   id: string;
   invoiceNumber: string;
+  /** The customer record the invoice belongs to, when the source links one (canonical service invoices do). */
+  clientId?: string;
   customerName: string;
   total: string;
   /** Unpaid balance, when the source records one (canonical service invoices do). */
@@ -202,6 +204,7 @@ function invoiceShape(row: InvoiceRow) {
   return {
     id: row.id,
     invoiceNumber: row.invoiceNumber,
+    ...(row.clientId !== undefined ? { clientId: row.clientId } : {}),
     customerName: row.customerName,
     total: row.total,
     ...(row.outstanding !== undefined ? { outstanding: row.outstanding } : {}),

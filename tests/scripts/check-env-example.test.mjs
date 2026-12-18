@@ -1,4 +1,4 @@
-// Issue #1051: the .env.example drift check. Uses node:test and built-ins only.
+// Issue #1051: the .env.example drift check. Uses node:test and the repo's pinned TypeScript parser.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -174,4 +174,31 @@ test('the repository allowlist is valid and has no stale entries', () => {
   const result = checkEnvExample();
   assert.deepEqual(result.stale, []);
   assert.deepEqual([...allowed.keys()].filter((n) => !result.allowlisted.includes(n)), []);
+});
+
+test('ignores mentions in comments and strings but scans template interpolations', () => {
+  const source = [
+    '// process.env.COMMENT_ONLY',
+    '/* import.meta.env.VITE_BLOCK_COMMENT */',
+    'const prose = "process.env.QUOTED_PROSE";',
+    'const templated = `process.env.TEMPLATE_PROSE ${process.env.INSIDE_TEMPLATE}`;',
+    'let shorthand = wrapper.process.env.NOT_GLOBAL;',
+    'const x = process /* whitespace and comment */ . env . MULTILINE;',
+    'process.env.WRITE_ONLY = "set by this module";',
+  ].join('\n');
+  assert.deepEqual(extractReadNames(source), [
+    { name: 'INSIDE_TEMPLATE', line: 4 },
+    { name: 'MULTILINE', line: 6 },
+  ]);
+});
+
+test('reads static destructuring and optional access without counting dynamic keys', () => {
+  const source = [
+    'const { DATABASE_URL: url, "HTTP_PORT": port, [dynamic]: ignored, ...rest } = process.env;',
+    'const { VITE_PUBLIC_ORIGIN, MODE } = import.meta.env;',
+    'const x = process.env?.OPTIONAL_SETTING;',
+    "const y = process.env[`STATIC_TEMPLATE_KEY`];",
+    'const z = process.env[unknownKey];',
+  ].join('\n');
+  assert.deepEqual(names(source), ['DATABASE_URL', 'HTTP_PORT', 'VITE_PUBLIC_ORIGIN', 'OPTIONAL_SETTING', 'STATIC_TEMPLATE_KEY']);
 });

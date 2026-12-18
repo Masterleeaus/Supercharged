@@ -15,10 +15,11 @@ const {
 const A = '11111111-1111-4111-8111-111111111111';
 const B = '22222222-2222-4222-8222-222222222222';
 const INV = '33333333-3333-4333-8333-333333333333';
+const CLIENT = '44444444-4444-4444-8444-444444444444';
 
 function invoiceDb(over = {}) {
   return {
-    tenant: A, company_id: A, id: INV, customer_name: 'Synthetic', total_cents: 12345, paid_cents: 2345, currency: 'AUD',
+    tenant: A, company_id: A, id: INV, client_id: CLIENT, customer_name: 'Synthetic', total_cents: 12345, paid_cents: 2345, currency: 'AUD',
     status: 'partial', issued_at: new Date('2026-12-01T00:00:00Z'), due_at: new Date('2026-12-10T00:00:00Z'), paid_at: null,
     created_at: new Date('2026-11-30T00:00:00Z'), ...over,
   };
@@ -82,7 +83,7 @@ test('invoice list reads canonical service_invoices pinned to the company and ma
   assert.doesNotMatch(text, /FROM (public\.)?invoices\b|payment_transactions/);
   assert.deepEqual(values, [A, 51]);
   assert.deepEqual(rows, [{
-    companyId: A, id: INV, invoiceNumber: INV, customerName: 'Synthetic', total: '123.45', outstanding: '100.00',
+    companyId: A, id: INV, invoiceNumber: INV, clientId: CLIENT, customerName: 'Synthetic', total: '123.45', outstanding: '100.00',
     currency: 'AUD', status: 'partial', issuedAt: '2026-12-01T00:00:00.000Z', dueAt: '2026-12-10T00:00:00.000Z', paidAt: null,
   }]);
 });

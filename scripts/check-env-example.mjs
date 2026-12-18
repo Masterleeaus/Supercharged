@@ -8,7 +8,9 @@
  * Names read in code:
  *   process.env.NAME, process.env['NAME'], process.env["NAME"]
  *   import.meta.env.VITE_NAME, import.meta.env['VITE_NAME'] (Vite exposes only VITE_ names)
- * Dynamic reads (process.env[someVar]) and destructuring (const { X } = process.env) are not seen.
+ *   Static destructured keys directly bound from either env object
+ * Comments, plain strings, write-only assignments, aliases, computed keys and whole-object
+ * forwarding are not counted. This is syntactic coverage, not runtime or deploy verification.
  * Test files (*.test.*, *.spec.*, __tests__) are skipped.
  *
  * A name counts as documented when `.env.example` has a line `NAME=` or a commented `# NAME=`.
@@ -17,14 +19,15 @@
  * scripts/env-example-allowlist.json, each with a reason. An allowlist entry must still be read in
  * code and must still be missing from the template; otherwise it is stale and the check fails.
  *
- * Usage:
+ * Standalone diagnostic (requires the repo's locked developer dependencies; not a CI gate):
  *   node scripts/check-env-example.mjs
  * Exit 0 when the template covers every name read in code and the allowlist is accurate, 1 when it
  * does not, 2 when the allowlist file is invalid.
  */
-import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { dirname, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import ts from 'typescript';
 
 export const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 export const DEFAULT_SCAN_DIRS = ['server', 'client', 'shared'];
@@ -35,27 +38,61 @@ const SOURCE_EXT = new Set(['.ts', '.tsx', '.js', '.jsx', '.mjs', '.cjs', '.mts'
 const SKIP_DIRS = new Set(['node_modules', 'dist', 'build', '.git', '__tests__']);
 const NAME_RE = /^[A-Z][A-Z0-9_]*$/;
 
-const READ_PATTERNS = [
-  /\bprocess\.env\.([A-Za-z_][A-Za-z0-9_]*)\b/g,
-  /\bprocess\.env\[\s*(['"`])([A-Za-z_][A-Za-z0-9_]*)\1\s*\]/g,
-  /\bimport\.meta\.env\.(VITE_[A-Za-z0-9_]+)\b/g,
-  /\bimport\.meta\.env\[\s*(['"`])(VITE_[A-Za-z0-9_]+)\1\s*\]/g,
-];
-
-/**
- * Returns each env name read in one source text with its 1-based line number, first occurrence first.
- * @returns {Array<{name: string, line: number}>}
- */
-export function extractReadNames(source) {
-  const found = [];
-  for (const pattern of READ_PATTERNS) {
-    for (const match of source.matchAll(pattern)) {
-      const name = match[2] ?? match[1];
-      const line = source.slice(0, match.index).split('\n').length;
-      found.push({ name, line });
-    }
+function staticKey(node) {
+  if (!node) return undefined;
+  if (ts.isIdentifier(node) || ts.isStringLiteralLike(node)) return node.text;
+  if (ts.isComputedPropertyName(node) && ts.isStringLiteralLike(node.expression)) {
+    return node.expression.text;
   }
-  return found.sort((a, b) => a.line - b.line);
+  return undefined;
+}
+
+function accessKey(node) {
+  if (ts.isPropertyAccessExpression(node)) return node.name.text;
+  if (ts.isElementAccessExpression(node) && node.argumentExpression && ts.isStringLiteralLike(node.argumentExpression)) {
+    return node.argumentExpression.text;
+  }
+  return undefined;
+}
+
+function accessBase(node) {
+  if (ts.isPropertyAccessExpression(node) || ts.isElementAccessExpression(node)) return node.expression;
+  return undefined;
+}
+
+function envKind(node) {
+  if (!node || accessKey(node) !== 'env') return undefined;
+  const base = accessBase(node);
+  if (!base) return undefined;
+  if (ts.isIdentifier(base) && base.text === 'process') return 'server';
+  if (ts.isMetaProperty(base) && base.keywordToken === ts.SyntaxKind.ImportKeyword && base.name.text === 'meta') return 'vite';
+  return undefined;
+}
+
+/** Return statically named environment reads with 1-based lines, ordered by source position. */
+export function extractReadNames(source, filename = 'source.ts') {
+  const tree = ts.createSourceFile(filename, source, ts.ScriptTarget.Latest, true);
+  const found = [];
+  function record(kind, name, node) {
+    if (!kind || !name || !NAME_RE.test(name) || (kind === 'vite' && !name.startsWith('VITE_'))) return;
+    const position = node.getStart(tree);
+    found.push({ name, position, line: tree.getLineAndCharacterOfPosition(position).line + 1 });
+  }
+  function visit(node) {
+    const parent = node.parent;
+    const writeOnly = parent && ts.isBinaryExpression(parent) && parent.left === node &&
+      parent.operatorToken.kind === ts.SyntaxKind.EqualsToken;
+    if (!writeOnly) record(envKind(accessBase(node)), accessKey(node), node);
+    if (ts.isVariableDeclaration(node) && ts.isObjectBindingPattern(node.name)) {
+      const kind = envKind(node.initializer);
+      for (const item of node.name.elements) {
+        if (!item.dotDotDotToken) record(kind, staticKey(item.propertyName ?? item.name), item);
+      }
+    }
+    ts.forEachChild(node, visit);
+  }
+  visit(tree);
+  return found.sort((a, b) => a.position - b.position).map(({ name, line }) => ({ name, line }));
 }
 
 /** Names documented in the template, set or commented out (`NAME=` or `# NAME=`). */
@@ -95,13 +132,15 @@ export function parseAllowlist(text) {
 }
 
 function walk(dir, files = []) {
-  for (const entry of readdirSync(dir)) {
+  for (const item of readdirSync(dir, { withFileTypes: true })) {
+    const entry = item.name;
     if (SKIP_DIRS.has(entry)) continue;
     const full = join(dir, entry);
-    if (statSync(full).isDirectory()) {
+    if (item.isDirectory()) {
       walk(full, files);
       continue;
     }
+    if (!item.isFile()) continue;
     const dot = entry.lastIndexOf('.');
     if (dot < 0 || !SOURCE_EXT.has(entry.slice(dot))) continue;
     if (/\.(test|spec)\./.test(entry)) continue;
@@ -124,7 +163,7 @@ export function collectReadNames(root = ROOT, scanDirs = DEFAULT_SCAN_DIRS) {
   files.sort();
   for (const file of files) {
     const rel = relative(root, file).split(sep).join('/');
-    for (const { name, line } of extractReadNames(readFileSync(file, 'utf8'))) {
+    for (const { name, line } of extractReadNames(readFileSync(file, 'utf8'), file)) {
       if (!locations.has(name)) locations.set(name, `${rel}:${line}`);
     }
   }

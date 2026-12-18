@@ -1,0 +1,64 @@
+{
+  "schema": "titan.ai.runtime.topology.v1",
+  "current_extensions": {
+    "titan-ai": "1.5.4",
+    "titan-ai-core": "0.5.0",
+    "titan-model-council": "1.0.0-rc.1",
+    "titan-prime": "0.4.0"
+  },
+  "identity_rules": {
+    "workforce_is_employee_identity_authority": true,
+    "runtime_extensions_are_subordinate_providers": true,
+    "installation_never_grants_authority": true,
+    "company_boundary": "company_id"
+  },
+  "handoffs": [
+    {
+      "from": "titan-ai-workforce",
+      "to": "titan-ai",
+      "purpose": "governed inference/capability execution",
+      "provider_pin_required": true
+    },
+    {
+      "from": "titan-ai-workforce",
+      "to": "titan-ai-core",
+      "purpose": "planning/model routing/preflight",
+      "provider_pin_required": true
+    },
+    {
+      "from": "titan-ai-workforce",
+      "to": "titan-model-council",
+      "purpose": "governed deliberation/verification",
+      "provider_pin_required": true
+    },
+    {
+      "from": "titan-ai-workforce",
+      "to": "titan-prime",
+      "purpose": "strategic mission coordination/delegation intent",
+      "provider_pin_required": true
+    },
+    {
+      "from": "titan-model-council",
+      "to": "titan-ai-core",
+      "purpose": "optional provider execution runtime",
+      "provider_pin_required": true
+    },
+    {
+      "from": "titan-prime",
+      "to": "titan-ai-core",
+      "purpose": "optional AI Core engine gateway",
+      "provider_pin_required": true
+    },
+    {
+      "from": "titan-prime",
+      "to": "titan-model-council",
+      "purpose": "optional council engine gateway",
+      "provider_pin_required": true
+    }
+  ],
+  "required_dependency_cycle": false,
+  "coinstall_identity_collision": false,
+  "superseded_identity": {
+    "titan-ai": "1.5.2"
+  }
+}
