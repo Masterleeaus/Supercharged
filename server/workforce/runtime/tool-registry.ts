@@ -56,6 +56,11 @@ export const TOOL_POLICY_VERSION = 'policy-evaluator/v1';
 const FAIL_CLOSED_TIER: RiskTier = RISK_TIERS[RISK_TIERS.length - 1];
 
 export const DEFAULT_MAX_OUTPUT_BYTES = 16_384;
+/**
+ * Largest tool input accepted, measured as UTF-8 bytes of its JSON. A call over the limit is refused before the
+ * gate, approval or handler, so an agent cannot push a very large payload into a tool, an approval or the audit.
+ */
+export const DEFAULT_MAX_INPUT_BYTES = 32_768;
 /** Total attempts (first try included) for a write that carries an idempotency key. Unkeyed writes get one attempt. */
 export const KEYED_WRITE_MAX_ATTEMPTS = 3;
 export const DEFAULT_APPROVAL_TTL_MS = 15 * 60 * 1000;
@@ -206,6 +211,8 @@ export interface ToolRegistryOptions {
   redact: Redactor;
   audit: AuditSink;
   maxOutputBytes?: number;
+  /** Largest accepted input in UTF-8 bytes of its JSON. Defaults to DEFAULT_MAX_INPUT_BYTES. */
+  maxInputBytes?: number;
   /** Fallback timeout for a call whose tool declares no timeoutMs of its own. */
   timeoutMs?: number;
   approvalTtlMs?: number;
@@ -245,6 +252,7 @@ export type RefusalReason =
   | 'tool_unknown'
   | 'input_invalid'
   | 'tenant_override'
+  | 'input_too_large'
   | 'authority_denied'
   | 'gate_error'
   | 'approval_unknown'
@@ -394,6 +402,16 @@ function matchesType(type: ToolFieldType, value: unknown): boolean {
 }
 
 /** Returns issue strings naming fields only. Values are never echoed back. */
+/** UTF-8 bytes of the input's JSON. Input that cannot be serialised counts as too large, so it fails closed. */
+function inputBytes(params: Record<string, unknown>): number {
+  try {
+    const serialized = JSON.stringify(params);
+    return typeof serialized === 'string' ? Buffer.byteLength(serialized, 'utf8') : Number.POSITIVE_INFINITY;
+  } catch {
+    return Number.POSITIVE_INFINITY;
+  }
+}
+
 export function validateToolParams(schema: ToolSchema, params: Record<string, unknown>): string[] {
   const issues: string[] = [];
   for (const key of Object.keys(params)) {
@@ -539,10 +557,12 @@ export function createToolRegistry(options: ToolRegistryOptions): ToolRegistry {
   if (!options.audit || typeof options.audit.record !== 'function') throw new AiRuntimeError('config_invalid', 'tool registry needs an audit sink');
 
   const maxOutputBytes = options.maxOutputBytes ?? DEFAULT_MAX_OUTPUT_BYTES;
+  const maxInputBytes = options.maxInputBytes ?? DEFAULT_MAX_INPUT_BYTES;
   const timeoutMs = options.timeoutMs ?? DEFAULT_TOOL_TIMEOUT_MS;
   const approvalTtlMs = options.approvalTtlMs ?? DEFAULT_APPROVAL_TTL_MS;
   const idempotencyTtlMs = options.idempotencyTtlMs ?? DEFAULT_APPROVAL_TTL_MS;
   if (!Number.isInteger(maxOutputBytes) || maxOutputBytes < 1) throw new AiRuntimeError('config_invalid', 'maxOutputBytes must be a positive integer');
+  if (!Number.isInteger(maxInputBytes) || maxInputBytes < 1) throw new AiRuntimeError('config_invalid', 'maxInputBytes must be a positive integer');
   if (!Number.isInteger(timeoutMs) || timeoutMs < 1) throw new AiRuntimeError('config_invalid', 'timeoutMs must be a positive integer');
   if (!Number.isFinite(approvalTtlMs) || approvalTtlMs <= 0) throw new AiRuntimeError('config_invalid', 'approvalTtlMs must be positive');
   if (!Number.isFinite(idempotencyTtlMs) || idempotencyTtlMs <= 0) throw new AiRuntimeError('config_invalid', 'idempotencyTtlMs must be positive');
@@ -958,6 +978,9 @@ export function createToolRegistry(options: ToolRegistryOptions): ToolRegistry {
       const params = invocation.params === undefined ? {} : invocation.params;
       if (!isPlainObject(params)) return refuse(companyId, base, 'input_invalid', 'Input must be an object.');
       if (hasTenantOverride(params)) return refuse(companyId, base, 'tenant_override', 'Input may not name a company or tenant.');
+      if (inputBytes(params) > maxInputBytes) {
+        return refuse(companyId, base, 'input_too_large', `Input is larger than ${maxInputBytes} bytes.`);
+      }
 
       const issues = validateToolParams(definition.schema, params);
       if (issues.length > 0) return refuse(companyId, base, 'input_invalid', `Input is invalid: ${issues.join('; ')}`);

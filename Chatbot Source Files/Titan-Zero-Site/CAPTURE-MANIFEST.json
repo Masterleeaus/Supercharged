@@ -1,0 +1,115 @@
+{
+  "source_url": "https://titan-zero.titan-zero.chatgpt.site",
+  "capture_type": "public deployment browser assets only; NOT original editable project",
+  "captured_utc": "2026-12-17T23:56:11.152648+00:00",
+  "files": [
+    {
+      "url": "https://titan-zero.titan-zero.chatgpt.site/",
+      "path": "published-assets/index.html",
+      "bytes": 43888,
+      "sha256": "077b1e42b3bef27b49ea52ceb7868848752feaba7e6e050e4758f458a3e2de81",
+      "mime": "text/html"
+    },
+    {
+      "url": "https://titan-zero.titan-zero.chatgpt.site/brand/titan-zero-metal-mark.png",
+      "path": "published-assets/brand/titan-zero-metal-mark.png",
+      "bytes": 389995,
+      "sha256": "f5d4c8d0bbb31f6bccb304fcae126bc860625f45b6060049fca306fa54ae1848",
+      "mime": "image/png"
+    },
+    {
+      "url": "https://titan-zero.titan-zero.chatgpt.site/brand/titan-zero-metal-wordmark.png",
+      "path": "published-assets/brand/titan-zero-metal-wordmark.png",
+      "bytes": 95610,
+      "sha256": "0f65f5395359ba3513b8099eafdaaf529e8c8869fd72d2f3a2ae3affe6bd9096",
+      "mime": "image/png"
+    },
+    {
+      "url": "https://titan-zero.titan-zero.chatgpt.site/main-graphics/navigation/notifications.svg",
+      "path": "published-assets/main-graphics/navigation/notifications.svg",
+      "bytes": 2976,
+      "sha256": "bdf4e42fb3126bf813c74ac6ced7b4243f71700c7ed6fe8005bbf48fafbae733",
+      "mime": "image/svg+xml"
+    },
+    {
+      "url": "https://titan-zero.titan-zero.chatgpt.site/assets/index-AP8gguzz.css",
+      "path": "published-assets/assets/index-AP8gguzz.css",
+      "bytes": 345387,
+      "sha256": "2e9a55f012545745644ae1e5d985c8f3fc9cbbe1e444fee6bb2d6213e09c9789",
+      "mime": "text/css"
+    },
+    {
+      "url": "https://titan-zero.titan-zero.chatgpt.site/assets/layout-segment-context-DTkvZ5j3.js",
+      "path": "published-assets/assets/layout-segment-context-DTkvZ5j3.js",
+      "bytes": 288,
+      "sha256": "09b88e82e27601554c58d3ef5ec57e84642440bb3833c74243a861ac9fc6fbf0",
+      "mime": "text/javascript"
+    },
+    {
+      "url": "https://titan-zero.titan-zero.chatgpt.site/assets/rolldown-runtime-S-ySWqyJ.js",
+      "path": "published-assets/assets/rolldown-runtime-S-ySWqyJ.js",
+      "bytes": 694,
+      "sha256": "5db5ba82eef00d1dee7e86e663098c9427d01183a88d357437daff295aec3e75",
+      "mime": "text/javascript"
+    },
+    {
+      "url": "https://titan-zero.titan-zero.chatgpt.site/assets/index-CrPpyFjQ.js",
+      "path": "published-assets/assets/index-CrPpyFjQ.js",
+      "bytes": 80747,
+      "sha256": "5e86cbe01addaef8d944ce1d471193a48c8433341ea7c8b12a2bfc36d2fd527d",
+      "mime": "text/javascript"
+    },
+    {
+      "url": "https://titan-zero.titan-zero.chatgpt.site/assets/framework-CXnKph_e.js",
+      "path": "published-assets/assets/framework-CXnKph_e.js",
+      "bytes": 189805,
+      "sha256": "73b45b606448e4dc310fbe851d8089ee752f3eb081980b3a6fec88988820ee12",
+      "mime": "text/javascript"
+    },
+    {
+      "url": "https://titan-zero.titan-zero.chatgpt.site/assets/titan-zero-app-BeNZT05m.js",
+      "path": "published-assets/assets/titan-zero-app-BeNZT05m.js",
+      "bytes": 255413,
+      "sha256": "0205ca8fcbbe84f8c076414fc164eed48c757e713d748d5e9a3bad71cddccfd2",
+      "mime": "text/javascript"
+    },
+    {
+      "url": "https://titan-zero.titan-zero.chatgpt.site/favicon.svg",
+      "path": "published-assets/favicon.svg",
+      "bytes": 712,
+      "sha256": "e6d2e59b7b5bbb0342e0fb496dfc262decbfe4426bbb7b047aec8d467d1dc6f7",
+      "mime": "image/svg+xml"
+    },
+    {
+      "url": "https://titan-zero.titan-zero.chatgpt.site/manifest.webmanifest",
+      "path": "published-assets/manifest.webmanifest",
+      "bytes": 565,
+      "sha256": "f6e432f791da2ee888a1bc97dd7119d32c35c149db8a7ac37d4a5474b046f1b9",
+      "mime": "application/manifest+json"
+    },
+    {
+      "url": "https://titan-zero.titan-zero.chatgpt.site/brand/titan-zero-wordmark.png",
+      "path": "published-assets/brand/titan-zero-wordmark.png",
+      "bytes": 220906,
+      "sha256": "5db61d81ba0170de55a08610e49dff02a28210ad9d864b8c3e4a5e4c3fed86af",
+      "mime": "image/png"
+    },
+    {
+      "url": "https://titan-zero.titan-zero.chatgpt.site/icon-192.png",
+      "path": "published-assets/icon-192.png",
+      "bytes": 658,
+      "sha256": "2cf6f3e70e71dd435eb8369e1746b9a5157188844dd3b4f3f83a71413b4de70a",
+      "mime": "image/png"
+    },
+    {
+      "url": "https://titan-zero.titan-zero.chatgpt.site/icon-512.png",
+      "path": "published-assets/icon-512.png",
+      "bytes": 2721,
+      "sha256": "cbd30ec1c715186b01deece4ad4f160fc7b5f713a5a31a8f2bb2da94170918d6",
+      "mime": "image/png"
+    }
+  ],
+  "errors": [],
+  "unvisited": [],
+  "total_bytes": 1630365
+}

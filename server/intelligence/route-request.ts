@@ -65,7 +65,8 @@ export function routeRequest(
   }
 }
 
-/** Receipt fields for audit: whether this request avoided a model call and which route answered. */
+/** Planning receipt only. `modelCallAvoided: false` identifies a fallback candidate; it does not
+ * record a provider call, permission, usage or cost. The existing runtime owns execution receipts. */
 export function routeReceipt(decision: RouteDecision): { readonly route: RouteDecision['kind']; readonly modelCallAvoided: boolean } {
   return Object.freeze({ route: decision.kind, modelCallAvoided: decision.modelCallAvoided });
 }

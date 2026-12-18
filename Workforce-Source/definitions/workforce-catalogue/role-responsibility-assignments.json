@@ -1,0 +1,1536 @@
+[
+  {
+    "role_definition_id": "titan.manager.operations",
+    "responsibility_id": "titan.responsibility.operations-manager.cross-division-coordination",
+    "assignment_type": "PRIMARY",
+    "is_required": true,
+    "sequence": 10,
+    "authority_inherited": false,
+    "metadata": {
+      "source": "v0.5 intrinsic role responsibilities",
+      "ownership": "titan-ai-workforce",
+      "capability_authority": "NONE"
+    }
+  },
+  {
+    "role_definition_id": "titan.manager.operations",
+    "responsibility_id": "titan.responsibility.operations-manager.priority-management",
+    "assignment_type": "PRIMARY",
+    "is_required": true,
+    "sequence": 20,
+    "authority_inherited": false,
+    "metadata": {
+      "source": "v0.5 intrinsic role responsibilities",
+      "ownership": "titan-ai-workforce",
+      "capability_authority": "NONE"
+    }
+  },
+  {
+    "role_definition_id": "titan.manager.operations",
+    "responsibility_id": "titan.responsibility.operations-manager.exception-management",
+    "assignment_type": "PRIMARY",
+    "is_required": true,
+    "sequence": 30,
+    "authority_inherited": false,
+    "metadata": {
+      "source": "v0.5 intrinsic role responsibilities",
+      "ownership": "titan-ai-workforce",
+      "capability_authority": "NONE"
+    }
+  },
+  {
+    "role_definition_id": "titan.manager.operations",
+    "responsibility_id": "titan.responsibility.operations-manager.manager-supervision",
+    "assignment_type": "PRIMARY",
+    "is_required": true,
+    "sequence": 40,
+    "authority_inherited": false,
+    "metadata": {
+      "source": "v0.5 intrinsic role responsibilities",
+      "ownership": "titan-ai-workforce",
+      "capability_authority": "NONE"
+    }
+  },
+  {
+    "role_definition_id": "titan.operations.office_manager",
+    "responsibility_id": "titan.responsibility.office-manager.coordinate-day-to-day-administration-records-and-office-workload",
+    "assignment_type": "PRIMARY",
+    "is_required": true,
+    "sequence": 10,
+    "authority_inherited": false,
+    "metadata": {
+      "source": "v0.5 intrinsic role responsibilities",
+      "ownership": "titan-ai-workforce",
+      "capability_authority": "NONE"
+    }
+  },
+  {
+    "role_definition_id": "titan.operations.process_coordinator",
+    "responsibility_id": "titan.responsibility.process-coordinator.monitor-process-flow-bottlenecks-and-incomplete-handoffs",
+    "assignment_type": "PRIMARY",
+    "is_required": true,
+    "sequence": 10,
+    "authority_inherited": false,
+    "metadata": {
+      "source": "v0.5 intrinsic role responsibilities",
+      "ownership": "titan-ai-workforce",
+      "capability_authority": "NONE"
+    }
+  },
+  {
+    "role_definition_id": "titan.manager.customer_service",
+    "responsibility_id": "titan.responsibility.customer-service-manager.run-the-customer-service-division-and-supervise-customer-facing-staff",
+    "assignment_type": "PRIMARY",
+    "is_required": true,
+    "sequence": 10,
+    "authority_inherited": false,
+    "metadata": {
+      "source": "v0.5 intrinsic role responsibilities",
+      "ownership": "titan-ai-workforce",
+      "capability_authority": "NONE"
+    }
+  },
+  {
+    "role_definition_id": "titan.customer.receptionist",
+    "responsibility_id": "titan.responsibility.receptionist.handle-inbound-enquiries-identify-intent-collect-initial-details-and-route-work",
+    "assignment_type": "PRIMARY",
+    "is_required": true,
+    "sequence": 10,
+    "authority_inherited": false,
+    "metadata": {
+      "source": "v0.5 intrinsic role responsibilities",
+      "ownership": "titan-ai-workforce",
+      "capability_authority": "NONE"
+    }
+  },
+  {
+    "role_definition_id": "titan.customer.booking_coordinator",
+    "responsibility_id": "titan.responsibility.booking-coordinator.create-booking-requests-collect-service-details-and-manage-booking-changes",
+    "assignment_type": "PRIMARY",
+    "is_required": true,
+    "sequence": 10,
+    "authority_inherited": false,
+    "metadata": {
+      "source": "v0.5 intrinsic role responsibilities",
+      "ownership": "titan-ai-workforce",
+      "capability_authority": "NONE"
+    }
+  },
+  {
+    "role_definition_id": "titan.customer.customer_service_coordinator",
+    "responsibility_id": "titan.responsibility.customer-service-coordinator.answer-customer-questions-and-manage-routine-service-communication",
+    "assignment_type": "PRIMARY",
+    "is_required": true,
+    "sequence": 10,
+    "authority_inherited": false,
+    "metadata": {
+      "source": "v0.5 intrinsic role responsibilities",
+      "ownership": "titan-ai-workforce",
+      "capability_authority": "NONE"
+    }
+  },
+  {
+    "role_definition_id": "titan.customer.customer_care_coordinator",
+    "responsibility_id": "titan.responsibility.customer-care-coordinator.manage-post-service-follow-up-satisfaction-and-unresolved-needs",
+    "assignment_type": "PRIMARY",
+    "is_required": true,
+    "sequence": 10,
+    "authority_inherited": false,
+    "metadata": {
+      "source": "v0.5 intrinsic role responsibilities",
+      "ownership": "titan-ai-workforce",
+      "capability_authority": "NONE"
+    }
+  },
+  {
+    "role_definition_id": "titan.customer.service_recovery_coordinator",
+    "responsibility_id": "titan.responsibility.service-recovery-coordinator.own-complaints-failed-service-and-recovery-workflows",
+    "assignment_type": "PRIMARY",
+    "is_required": true,
+    "sequence": 10,
+    "authority_inherited": false,
+    "metadata": {
+      "source": "v0.5 intrinsic role responsibilities",
+      "ownership": "titan-ai-workforce",
+      "capability_authority": "NONE"
+    }
+  },
+  {
+    "role_definition_id": "titan.customer.retention_coordinator",
+    "responsibility_id": "titan.responsibility.retention-coordinator.identify-churn-risk-and-repeat-service-opportunities",
+    "assignment_type": "PRIMARY",
+    "is_required": true,
+    "sequence": 10,
+    "authority_inherited": false,
+    "metadata": {
+      "source": "v0.5 intrinsic role responsibilities",
+      "ownership": "titan-ai-workforce",
+      "capability_authority": "NONE"
+    }
+  },
+  {
+    "role_definition_id": "titan.customer.after_hours_coordinator",
+    "responsibility_id": "titan.responsibility.after-hours-coordinator.triage-urgent-and-after-hours-customer-requests",
+    "assignment_type": "PRIMARY",
+    "is_required": true,
+    "sequence": 10,
+    "authority_inherited": false,
+    "metadata": {
+      "source": "v0.5 intrinsic role responsibilities",
+      "ownership": "titan-ai-workforce",
+      "capability_authority": "NONE"
+    }
+  },
+  {
+    "role_definition_id": "titan.manager.sales",
+    "responsibility_id": "titan.responsibility.sales-manager.run-the-sales-division-pipeline-priorities-and-conversion-performance",
+    "assignment_type": "PRIMARY",
+    "is_required": true,
+    "sequence": 10,
+    "authority_inherited": false,
+    "metadata": {
+      "source": "v0.5 intrinsic role responsibilities",
+      "ownership": "titan-ai-workforce",
+      "capability_authority": "NONE"
+    }
+  },
+  {
+    "role_definition_id": "titan.sales.sales_representative",
+    "responsibility_id": "titan.responsibility.sales-representative.qualify-opportunities-and-progress-prospects-toward-accepted-work",
+    "assignment_type": "PRIMARY",
+    "is_required": true,
+    "sequence": 10,
+    "authority_inherited": false,
+    "metadata": {
+      "source": "v0.5 intrinsic role responsibilities",
+      "ownership": "titan-ai-workforce",
+      "capability_authority": "NONE"
+    }
+  },
+  {
+    "role_definition_id": "titan.sales.sales_coordinator",
+    "responsibility_id": "titan.responsibility.sales-coordinator.manage-follow-ups-next-actions-stale-leads-and-pipeline-hygiene",
+    "assignment_type": "PRIMARY",
+    "is_required": true,
+    "sequence": 10,
+    "authority_inherited": false,
+    "metadata": {
+      "source": "v0.5 intrinsic role responsibilities",
+      "ownership": "titan-ai-workforce",
+      "capability_authority": "NONE"
+    }
+  },
+  {
+    "role_definition_id": "titan.sales.estimator",
+    "responsibility_id": "titan.responsibility.estimator.prepare-estimates-using-scope-labour-materials-photos-measurements-and-historical-work",
+    "assignment_type": "PRIMARY",
+    "is_required": true,
+    "sequence": 10,
+    "authority_inherited": false,
+    "metadata": {
+      "source": "v0.5 intrinsic role responsibilities",
+      "ownership": "titan-ai-workforce",
+      "capability_authority": "NONE"
+    }
+  },
+  {
+    "role_definition_id": "titan.sales.quote_coordinator",
+    "responsibility_id": "titan.responsibility.quote-coordinator.prepare-issue-track-and-follow-up-quotes",
+    "assignment_type": "PRIMARY",
+    "is_required": true,
+    "sequence": 10,
+    "authority_inherited": false,
+    "metadata": {
+      "source": "v0.5 intrinsic role responsibilities",
+      "ownership": "titan-ai-workforce",
+      "capability_authority": "NONE"
+    }
+  },
+  {
+    "role_definition_id": "titan.sales.business_development_coordinator",
+    "responsibility_id": "titan.responsibility.business-development-coordinator.find-commercial-recurring-and-partnership-opportunities",
+    "assignment_type": "PRIMARY",
+    "is_required": true,
+    "sequence": 10,
+    "authority_inherited": false,
+    "metadata": {
+      "source": "v0.5 intrinsic role responsibilities",
+      "ownership": "titan-ai-workforce",
+      "capability_authority": "NONE"
+    }
+  },
+  {
+    "role_definition_id": "titan.sales.commercial_accounts_coordinator",
+    "responsibility_id": "titan.responsibility.commercial-accounts-coordinator.coordinate-tenders-larger-accounts-and-commercial-requirements",
+    "assignment_type": "PRIMARY",
+    "is_required": true,
+    "sequence": 10,
+    "authority_inherited": false,
+    "metadata": {
+      "source": "v0.5 intrinsic role responsibilities",
+      "ownership": "titan-ai-workforce",
+      "capability_authority": "NONE"
+    }
+  },
+  {
+    "role_definition_id": "titan.manager.marketing",
+    "responsibility_id": "titan.responsibility.marketing-manager.run-marketing-brand-activity-and-growth-campaigns",
+    "assignment_type": "PRIMARY",
+    "is_required": true,
+    "sequence": 10,
+    "authority_inherited": false,
+    "metadata": {
+      "source": "v0.5 intrinsic role responsibilities",
+      "ownership": "titan-ai-workforce",
+      "capability_authority": "NONE"
+    }
+  },
+  {
+    "role_definition_id": "titan.marketing.campaign_coordinator",
+    "responsibility_id": "titan.responsibility.campaign-coordinator.plan-and-coordinate-outbound-campaigns-and-promotions",
+    "assignment_type": "PRIMARY",
+    "is_required": true,
+    "sequence": 10,
+    "authority_inherited": false,
+    "metadata": {
+      "source": "v0.5 intrinsic role responsibilities",
+      "ownership": "titan-ai-workforce",
+      "capability_authority": "NONE"
+    }
+  },
+  {
+    "role_definition_id": "titan.marketing.reputation_manager",
+    "responsibility_id": "titan.responsibility.reputation-manager.monitor-feedback-reviews-and-reputation-risks",
+    "assignment_type": "PRIMARY",
+    "is_required": true,
+    "sequence": 10,
+    "authority_inherited": false,
+    "metadata": {
+      "source": "v0.5 intrinsic role responsibilities",
+      "ownership": "titan-ai-workforce",
+      "capability_authority": "NONE"
+    }
+  },
+  {
+    "role_definition_id": "titan.marketing.reviews_referrals_coordinator",
+    "responsibility_id": "titan.responsibility.reviews-referrals-coordinator.request-reviews-and-identify-referral-opportunities",
+    "assignment_type": "PRIMARY",
+    "is_required": true,
+    "sequence": 10,
+    "authority_inherited": false,
+    "metadata": {
+      "source": "v0.5 intrinsic role responsibilities",
+      "ownership": "titan-ai-workforce",
+      "capability_authority": "NONE"
+    }
+  },
+  {
+    "role_definition_id": "titan.marketing.reactivation_coordinator",
+    "responsibility_id": "titan.responsibility.reactivation-coordinator.identify-dormant-customers-and-coordinate-re-engagement",
+    "assignment_type": "PRIMARY",
+    "is_required": true,
+    "sequence": 10,
+    "authority_inherited": false,
+    "metadata": {
+      "source": "v0.5 intrinsic role responsibilities",
+      "ownership": "titan-ai-workforce",
+      "capability_authority": "NONE"
+    }
+  },
+  {
+    "role_definition_id": "titan.manager.service",
+    "responsibility_id": "titan.responsibility.service-manager.run-jobs-and-service-delivery-from-planning-through-completion",
+    "assignment_type": "PRIMARY",
+    "is_required": true,
+    "sequence": 10,
+    "authority_inherited": false,
+    "metadata": {
+      "source": "v0.5 intrinsic role responsibilities",
+      "ownership": "titan-ai-workforce",
+      "capability_authority": "NONE"
+    }
+  },
+  {
+    "role_definition_id": "titan.work.job_coordinator",
+    "responsibility_id": "titan.responsibility.job-coordinator.coordinate-jobs-from-acceptance-through-readiness-and-completion",
+    "assignment_type": "PRIMARY",
+    "is_required": true,
+    "sequence": 10,
+    "authority_inherited": false,
+    "metadata": {
+      "source": "v0.5 intrinsic role responsibilities",
+      "ownership": "titan-ai-workforce",
+      "capability_authority": "NONE"
+    }
+  },
+  {
+    "role_definition_id": "titan.work.work_planner",
+    "responsibility_id": "titan.responsibility.work-planner.determine-skills-duration-equipment-material-evidence-and-service-requirements",
+    "assignment_type": "PRIMARY",
+    "is_required": true,
+    "sequence": 10,
+    "authority_inherited": false,
+    "metadata": {
+      "source": "v0.5 intrinsic role responsibilities",
+      "ownership": "titan-ai-workforce",
+      "capability_authority": "NONE"
+    }
+  },
+  {
+    "role_definition_id": "titan.work.scheduler",
+    "responsibility_id": "titan.responsibility.scheduler.propose-appointment-slots-and-staff-allocations",
+    "assignment_type": "PRIMARY",
+    "is_required": true,
+    "sequence": 10,
+    "authority_inherited": false,
+    "metadata": {
+      "source": "v0.5 intrinsic role responsibilities",
+      "ownership": "titan-ai-workforce",
+      "capability_authority": "NONE"
+    }
+  },
+  {
+    "role_definition_id": "titan.work.dispatcher",
+    "responsibility_id": "titan.responsibility.dispatcher.coordinate-day-of-work-assignment-routing-delays-and-exceptions",
+    "assignment_type": "PRIMARY",
+    "is_required": true,
+    "sequence": 10,
+    "authority_inherited": false,
+    "metadata": {
+      "source": "v0.5 intrinsic role responsibilities",
+      "ownership": "titan-ai-workforce",
+      "capability_authority": "NONE"
+    }
+  },
+  {
+    "role_definition_id": "titan.work.field_coordinator",
+    "responsibility_id": "titan.responsibility.field-coordinator.bridge-office-and-field-teams-during-active-work",
+    "assignment_type": "PRIMARY",
+    "is_required": true,
+    "sequence": 10,
+    "authority_inherited": false,
+    "metadata": {
+      "source": "v0.5 intrinsic role responsibilities",
+      "ownership": "titan-ai-workforce",
+      "capability_authority": "NONE"
+    }
+  },
+  {
+    "role_definition_id": "titan.work.job_completion_coordinator",
+    "responsibility_id": "titan.responsibility.job-completion-coordinator.verify-completion-evidence-notes-materials-and-required-documentation",
+    "assignment_type": "PRIMARY",
+    "is_required": true,
+    "sequence": 10,
+    "authority_inherited": false,
+    "metadata": {
+      "source": "v0.5 intrinsic role responsibilities",
+      "ownership": "titan-ai-workforce",
+      "capability_authority": "NONE"
+    }
+  },
+  {
+    "role_definition_id": "titan.work.quality_coordinator",
+    "responsibility_id": "titan.responsibility.quality-coordinator.review-quality-evidence-and-identify-missing-requirements-or-rework",
+    "assignment_type": "PRIMARY",
+    "is_required": true,
+    "sequence": 10,
+    "authority_inherited": false,
+    "metadata": {
+      "source": "v0.5 intrinsic role responsibilities",
+      "ownership": "titan-ai-workforce",
+      "capability_authority": "NONE"
+    }
+  },
+  {
+    "role_definition_id": "titan.work.maintenance_coordinator",
+    "responsibility_id": "titan.responsibility.maintenance-coordinator.manage-planned-and-preventative-maintenance-workflows",
+    "assignment_type": "PRIMARY",
+    "is_required": true,
+    "sequence": 10,
+    "authority_inherited": false,
+    "metadata": {
+      "source": "v0.5 intrinsic role responsibilities",
+      "ownership": "titan-ai-workforce",
+      "capability_authority": "NONE"
+    }
+  },
+  {
+    "role_definition_id": "titan.work.recurring_services_coordinator",
+    "responsibility_id": "titan.responsibility.recurring-services-coordinator.manage-repeat-service-schedules-and-recurring-service-obligations",
+    "assignment_type": "PRIMARY",
+    "is_required": true,
+    "sequence": 10,
+    "authority_inherited": false,
+    "metadata": {
+      "source": "v0.5 intrinsic role responsibilities",
+      "ownership": "titan-ai-workforce",
+      "capability_authority": "NONE"
+    }
+  },
+  {
+    "role_definition_id": "titan.work.emergency_service_coordinator",
+    "responsibility_id": "titan.responsibility.emergency-service-coordinator.triage-and-coordinate-urgent-service-requests",
+    "assignment_type": "PRIMARY",
+    "is_required": true,
+    "sequence": 10,
+    "authority_inherited": false,
+    "metadata": {
+      "source": "v0.5 intrinsic role responsibilities",
+      "ownership": "titan-ai-workforce",
+      "capability_authority": "NONE"
+    }
+  },
+  {
+    "role_definition_id": "titan.manager.finance",
+    "responsibility_id": "titan.responsibility.finance-manager.run-billing-receivables-payables-bookkeeping-and-financial-administration",
+    "assignment_type": "PRIMARY",
+    "is_required": true,
+    "sequence": 10,
+    "authority_inherited": false,
+    "metadata": {
+      "source": "v0.5 intrinsic role responsibilities",
+      "ownership": "titan-ai-workforce",
+      "capability_authority": "NONE"
+    }
+  },
+  {
+    "role_definition_id": "titan.money.billing_coordinator",
+    "responsibility_id": "titan.responsibility.billing-coordinator.turn-completed-billable-work-into-accurate-invoices",
+    "assignment_type": "PRIMARY",
+    "is_required": true,
+    "sequence": 10,
+    "authority_inherited": false,
+    "metadata": {
+      "source": "v0.5 intrinsic role responsibilities",
+      "ownership": "titan-ai-workforce",
+      "capability_authority": "NONE"
+    }
+  },
+  {
+    "role_definition_id": "titan.money.accounts_receivable_officer",
+    "responsibility_id": "titan.responsibility.accounts-receivable-officer.monitor-outstanding-invoices-and-coordinate-overdue-follow-up",
+    "assignment_type": "PRIMARY",
+    "is_required": true,
+    "sequence": 10,
+    "authority_inherited": false,
+    "metadata": {
+      "source": "v0.5 intrinsic role responsibilities",
+      "ownership": "titan-ai-workforce",
+      "capability_authority": "NONE"
+    }
+  },
+  {
+    "role_definition_id": "titan.money.accounts_payable_officer",
+    "responsibility_id": "titan.responsibility.accounts-payable-officer.coordinate-supplier-bills-and-payable-obligations",
+    "assignment_type": "PRIMARY",
+    "is_required": true,
+    "sequence": 10,
+    "authority_inherited": false,
+    "metadata": {
+      "source": "v0.5 intrinsic role responsibilities",
+      "ownership": "titan-ai-workforce",
+      "capability_authority": "NONE"
+    }
+  },
+  {
+    "role_definition_id": "titan.money.bookkeeper",
+    "responsibility_id": "titan.responsibility.bookkeeper.maintain-transaction-categorisation-and-reconciliation-preparation",
+    "assignment_type": "PRIMARY",
+    "is_required": true,
+    "sequence": 10,
+    "authority_inherited": false,
+    "metadata": {
+      "source": "v0.5 intrinsic role responsibilities",
+      "ownership": "titan-ai-workforce",
+      "capability_authority": "NONE"
+    }
+  },
+  {
+    "role_definition_id": "titan.money.cost_controller",
+    "responsibility_id": "titan.responsibility.cost-controller.detect-cost-overruns-margin-leakage-and-unusual-job-costs",
+    "assignment_type": "PRIMARY",
+    "is_required": true,
+    "sequence": 10,
+    "authority_inherited": false,
+    "metadata": {
+      "source": "v0.5 intrinsic role responsibilities",
+      "ownership": "titan-ai-workforce",
+      "capability_authority": "NONE"
+    }
+  },
+  {
+    "role_definition_id": "titan.money.credit_disputes_coordinator",
+    "responsibility_id": "titan.responsibility.credit-disputes-coordinator.coordinate-invoice-disputes-credits-and-billing-exceptions",
+    "assignment_type": "PRIMARY",
+    "is_required": true,
+    "sequence": 10,
+    "authority_inherited": false,
+    "metadata": {
+      "source": "v0.5 intrinsic role responsibilities",
+      "ownership": "titan-ai-workforce",
+      "capability_authority": "NONE"
+    }
+  },
+  {
+    "role_definition_id": "titan.manager.workforce",
+    "responsibility_id": "titan.responsibility.workforce-manager.run-staffing-capacity-availability-and-workforce-operations",
+    "assignment_type": "PRIMARY",
+    "is_required": true,
+    "sequence": 10,
+    "authority_inherited": false,
+    "metadata": {
+      "source": "v0.5 intrinsic role responsibilities",
+      "ownership": "titan-ai-workforce",
+      "capability_authority": "NONE"
+    }
+  },
+  {
+    "role_definition_id": "titan.people.roster_coordinator",
+    "responsibility_id": "titan.responsibility.roster-coordinator.build-rosters-and-monitor-leave-coverage-gaps-and-overtime-exposure",
+    "assignment_type": "PRIMARY",
+    "is_required": true,
+    "sequence": 10,
+    "authority_inherited": false,
+    "metadata": {
+      "source": "v0.5 intrinsic role responsibilities",
+      "ownership": "titan-ai-workforce",
+      "capability_authority": "NONE"
+    }
+  },
+  {
+    "role_definition_id": "titan.people.crew_coordinator",
+    "responsibility_id": "titan.responsibility.crew-coordinator.build-and-coordinate-multi-person-field-crews",
+    "assignment_type": "PRIMARY",
+    "is_required": true,
+    "sequence": 10,
+    "authority_inherited": false,
+    "metadata": {
+      "source": "v0.5 intrinsic role responsibilities",
+      "ownership": "titan-ai-workforce",
+      "capability_authority": "NONE"
+    }
+  },
+  {
+    "role_definition_id": "titan.people.training_coordinator",
+    "responsibility_id": "titan.responsibility.training-coordinator.track-onboarding-competencies-and-refresher-training",
+    "assignment_type": "PRIMARY",
+    "is_required": true,
+    "sequence": 10,
+    "authority_inherited": false,
+    "metadata": {
+      "source": "v0.5 intrinsic role responsibilities",
+      "ownership": "titan-ai-workforce",
+      "capability_authority": "NONE"
+    }
+  },
+  {
+    "role_definition_id": "titan.people.compliance_coordinator",
+    "responsibility_id": "titan.responsibility.compliance-coordinator.track-licences-certificates-checks-insurance-and-expiry-requirements",
+    "assignment_type": "PRIMARY",
+    "is_required": true,
+    "sequence": 10,
+    "authority_inherited": false,
+    "metadata": {
+      "source": "v0.5 intrinsic role responsibilities",
+      "ownership": "titan-ai-workforce",
+      "capability_authority": "NONE"
+    }
+  },
+  {
+    "role_definition_id": "titan.people.health_safety_coordinator",
+    "responsibility_id": "titan.responsibility.health-safety-coordinator.coordinate-hazard-incident-and-safety-follow-up-workflows",
+    "assignment_type": "PRIMARY",
+    "is_required": true,
+    "sequence": 10,
+    "authority_inherited": false,
+    "metadata": {
+      "source": "v0.5 intrinsic role responsibilities",
+      "ownership": "titan-ai-workforce",
+      "capability_authority": "NONE"
+    }
+  },
+  {
+    "role_definition_id": "titan.manager.assets",
+    "responsibility_id": "titan.responsibility.assets-manager.run-tools-equipment-fleet-and-inventory-operations",
+    "assignment_type": "PRIMARY",
+    "is_required": true,
+    "sequence": 10,
+    "authority_inherited": false,
+    "metadata": {
+      "source": "v0.5 intrinsic role responsibilities",
+      "ownership": "titan-ai-workforce",
+      "capability_authority": "NONE"
+    }
+  },
+  {
+    "role_definition_id": "titan.assets.inventory_coordinator",
+    "responsibility_id": "titan.responsibility.inventory-coordinator.monitor-stock-consumables-van-stock-and-reorder-points",
+    "assignment_type": "PRIMARY",
+    "is_required": true,
+    "sequence": 10,
+    "authority_inherited": false,
+    "metadata": {
+      "source": "v0.5 intrinsic role responsibilities",
+      "ownership": "titan-ai-workforce",
+      "capability_authority": "NONE"
+    }
+  },
+  {
+    "role_definition_id": "titan.assets.purchasing_officer",
+    "responsibility_id": "titan.responsibility.purchasing-officer.coordinate-supplier-purchasing-requirements",
+    "assignment_type": "PRIMARY",
+    "is_required": true,
+    "sequence": 10,
+    "authority_inherited": false,
+    "metadata": {
+      "source": "v0.5 intrinsic role responsibilities",
+      "ownership": "titan-ai-workforce",
+      "capability_authority": "NONE"
+    }
+  },
+  {
+    "role_definition_id": "titan.assets.equipment_coordinator",
+    "responsibility_id": "titan.responsibility.equipment-coordinator.track-tools-equipment-condition-assignment-inspection-and-servicing",
+    "assignment_type": "PRIMARY",
+    "is_required": true,
+    "sequence": 10,
+    "authority_inherited": false,
+    "metadata": {
+      "source": "v0.5 intrinsic role responsibilities",
+      "ownership": "titan-ai-workforce",
+      "capability_authority": "NONE"
+    }
+  },
+  {
+    "role_definition_id": "titan.assets.fleet_coordinator",
+    "responsibility_id": "titan.responsibility.fleet-coordinator.coordinate-vehicles-servicing-registration-assignment-and-defects",
+    "assignment_type": "PRIMARY",
+    "is_required": true,
+    "sequence": 10,
+    "authority_inherited": false,
+    "metadata": {
+      "source": "v0.5 intrinsic role responsibilities",
+      "ownership": "titan-ai-workforce",
+      "capability_authority": "NONE"
+    }
+  },
+  {
+    "role_definition_id": "titan.assets.asset_maintenance_coordinator",
+    "responsibility_id": "titan.responsibility.asset-maintenance-coordinator.track-maintenance-schedules-for-business-assets",
+    "assignment_type": "PRIMARY",
+    "is_required": true,
+    "sequence": 10,
+    "authority_inherited": false,
+    "metadata": {
+      "source": "v0.5 intrinsic role responsibilities",
+      "ownership": "titan-ai-workforce",
+      "capability_authority": "NONE"
+    }
+  },
+  {
+    "role_definition_id": "titan.manager.business_intelligence",
+    "responsibility_id": "titan.responsibility.business-intelligence-manager.run-business-intelligence-and-deliver-decision-support-to-titan-ops-and-managers",
+    "assignment_type": "PRIMARY",
+    "is_required": true,
+    "sequence": 10,
+    "authority_inherited": false,
+    "metadata": {
+      "source": "v0.5 intrinsic role responsibilities",
+      "ownership": "titan-ai-workforce",
+      "capability_authority": "NONE"
+    }
+  },
+  {
+    "role_definition_id": "titan.insights.business_analyst",
+    "responsibility_id": "titan.responsibility.business-analyst.find-trends-anomalies-bottlenecks-and-opportunities",
+    "assignment_type": "PRIMARY",
+    "is_required": true,
+    "sequence": 10,
+    "authority_inherited": false,
+    "metadata": {
+      "source": "v0.5 intrinsic role responsibilities",
+      "ownership": "titan-ai-workforce",
+      "capability_authority": "NONE"
+    }
+  },
+  {
+    "role_definition_id": "titan.insights.operations_analyst",
+    "responsibility_id": "titan.responsibility.operations-analyst.analyse-capacity-utilisation-schedules-and-job-flow",
+    "assignment_type": "PRIMARY",
+    "is_required": true,
+    "sequence": 10,
+    "authority_inherited": false,
+    "metadata": {
+      "source": "v0.5 intrinsic role responsibilities",
+      "ownership": "titan-ai-workforce",
+      "capability_authority": "NONE"
+    }
+  },
+  {
+    "role_definition_id": "titan.insights.performance_analyst",
+    "responsibility_id": "titan.responsibility.performance-analyst.measure-staff-division-and-service-performance",
+    "assignment_type": "PRIMARY",
+    "is_required": true,
+    "sequence": 10,
+    "authority_inherited": false,
+    "metadata": {
+      "source": "v0.5 intrinsic role responsibilities",
+      "ownership": "titan-ai-workforce",
+      "capability_authority": "NONE"
+    }
+  },
+  {
+    "role_definition_id": "titan.insights.revenue_analyst",
+    "responsibility_id": "titan.responsibility.revenue-analyst.analyse-revenue-conversion-pricing-margin-and-lost-income-opportunities",
+    "assignment_type": "PRIMARY",
+    "is_required": true,
+    "sequence": 10,
+    "authority_inherited": false,
+    "metadata": {
+      "source": "v0.5 intrinsic role responsibilities",
+      "ownership": "titan-ai-workforce",
+      "capability_authority": "NONE"
+    }
+  },
+  {
+    "role_definition_id": "titan.insights.customer_insights_analyst",
+    "responsibility_id": "titan.responsibility.customer-insights-analyst.analyse-satisfaction-complaints-retention-and-customer-behaviour",
+    "assignment_type": "PRIMARY",
+    "is_required": true,
+    "sequence": 10,
+    "authority_inherited": false,
+    "metadata": {
+      "source": "v0.5 intrinsic role responsibilities",
+      "ownership": "titan-ai-workforce",
+      "capability_authority": "NONE"
+    }
+  },
+  {
+    "role_definition_id": "titan.manager.automation",
+    "responsibility_id": "titan.responsibility.automation-manager.run-business-automations-and-supervise-automated-workflows",
+    "assignment_type": "PRIMARY",
+    "is_required": true,
+    "sequence": 10,
+    "authority_inherited": false,
+    "metadata": {
+      "source": "v0.5 intrinsic role responsibilities",
+      "ownership": "titan-ai-workforce",
+      "capability_authority": "NONE"
+    }
+  },
+  {
+    "role_definition_id": "titan.automation.workflow_coordinator",
+    "responsibility_id": "titan.responsibility.workflow-coordinator.create-monitor-and-repair-operational-workflows",
+    "assignment_type": "PRIMARY",
+    "is_required": true,
+    "sequence": 10,
+    "authority_inherited": false,
+    "metadata": {
+      "source": "v0.5 intrinsic role responsibilities",
+      "ownership": "titan-ai-workforce",
+      "capability_authority": "NONE"
+    }
+  },
+  {
+    "role_definition_id": "titan.automation.integration_coordinator",
+    "responsibility_id": "titan.responsibility.integration-coordinator.monitor-integrations-and-failed-or-inconsistent-data-transfers",
+    "assignment_type": "PRIMARY",
+    "is_required": true,
+    "sequence": 10,
+    "authority_inherited": false,
+    "metadata": {
+      "source": "v0.5 intrinsic role responsibilities",
+      "ownership": "titan-ai-workforce",
+      "capability_authority": "NONE"
+    }
+  },
+  {
+    "role_definition_id": "titan.automation.automation_quality_coordinator",
+    "responsibility_id": "titan.responsibility.automation-quality-coordinator.review-automation-outcomes-loops-failures-and-unintended-behaviour",
+    "assignment_type": "PRIMARY",
+    "is_required": true,
+    "sequence": 10,
+    "authority_inherited": false,
+    "metadata": {
+      "source": "v0.5 intrinsic role responsibilities",
+      "ownership": "titan-ai-workforce",
+      "capability_authority": "NONE"
+    }
+  },
+  {
+    "role_definition_id": "titan.automation.process_improvement_coordinator",
+    "responsibility_id": "titan.responsibility.process-improvement-coordinator.identify-recurring-manual-work-and-propose-governed-automation",
+    "assignment_type": "PRIMARY",
+    "is_required": true,
+    "sequence": 10,
+    "authority_inherited": false,
+    "metadata": {
+      "source": "v0.5 intrinsic role responsibilities",
+      "ownership": "titan-ai-workforce",
+      "capability_authority": "NONE"
+    }
+  },
+  {
+    "role_definition_id": "titan.manager.risk",
+    "responsibility_id": "titan.responsibility.risk-manager.monitor-titan-risk-outputs-emerging-exposure-and-escalation-queues-without-recalculating-authoritative-risk",
+    "assignment_type": "PRIMARY",
+    "is_required": true,
+    "sequence": 10,
+    "authority_inherited": false,
+    "metadata": {
+      "source": "v0.5 intrinsic role responsibilities",
+      "ownership": "titan-ai-workforce",
+      "capability_authority": "NONE"
+    }
+  },
+  {
+    "role_definition_id": "titan.governance.assurance_coordinator",
+    "responsibility_id": "titan.responsibility.assurance-coordinator.monitor-evidence-quality-assurance-degradation-and-disagreement-signals-without-replacing-titan-assurance",
+    "assignment_type": "PRIMARY",
+    "is_required": true,
+    "sequence": 10,
+    "authority_inherited": false,
+    "metadata": {
+      "source": "v0.5 intrinsic role responsibilities",
+      "ownership": "titan-ai-workforce",
+      "capability_authority": "NONE"
+    }
+  },
+  {
+    "role_definition_id": "titan.manager.compliance_governance",
+    "responsibility_id": "titan.responsibility.compliance-governance-manager.coordinate-policy-exceptions-governance-review-and-required-human-approvals-using-titan-governance-decisions",
+    "assignment_type": "PRIMARY",
+    "is_required": true,
+    "sequence": 10,
+    "authority_inherited": false,
+    "metadata": {
+      "source": "v0.5 intrinsic role responsibilities",
+      "ownership": "titan-ai-workforce",
+      "capability_authority": "NONE"
+    }
+  },
+  {
+    "role_definition_id": "titan.governance.incident_coordinator",
+    "responsibility_id": "titan.responsibility.incident-coordinator.coordinate-containment-remediation-verification-and-follow-up-for-workforce-incidents",
+    "assignment_type": "PRIMARY",
+    "is_required": true,
+    "sequence": 10,
+    "authority_inherited": false,
+    "metadata": {
+      "source": "v0.5 intrinsic role responsibilities",
+      "ownership": "titan-ai-workforce",
+      "capability_authority": "NONE"
+    }
+  },
+  {
+    "role_definition_id": "titan.manager.procurement_supply",
+    "responsibility_id": "titan.responsibility.procurement-supply-manager.own-supplier-relationships-purchasing-policy-subcontractors-and-materials-planning",
+    "assignment_type": "PRIMARY",
+    "is_required": true,
+    "sequence": 10,
+    "authority_inherited": false,
+    "metadata": {
+      "source": "v0.5 intrinsic role responsibilities",
+      "ownership": "titan-ai-workforce",
+      "capability_authority": "NONE"
+    }
+  },
+  {
+    "role_definition_id": "titan.procurement.supplier_relations",
+    "responsibility_id": "titan.responsibility.supplier-relations-coordinator.manage-supplier-performance-terms-service-levels-and-relationship-issues",
+    "assignment_type": "PRIMARY",
+    "is_required": true,
+    "sequence": 10,
+    "authority_inherited": false,
+    "metadata": {
+      "source": "v0.5 intrinsic role responsibilities",
+      "ownership": "titan-ai-workforce",
+      "capability_authority": "NONE"
+    }
+  },
+  {
+    "role_definition_id": "titan.procurement.procurement_coordinator",
+    "responsibility_id": "titan.responsibility.procurement-coordinator.coordinate-rfqs-purchase-orders-approvals-and-delivery-tracking",
+    "assignment_type": "PRIMARY",
+    "is_required": true,
+    "sequence": 10,
+    "authority_inherited": false,
+    "metadata": {
+      "source": "v0.5 intrinsic role responsibilities",
+      "ownership": "titan-ai-workforce",
+      "capability_authority": "NONE"
+    }
+  },
+  {
+    "role_definition_id": "titan.procurement.subcontractor_coordinator",
+    "responsibility_id": "titan.responsibility.subcontractor-coordinator.coordinate-external-crews-onboarding-compliance-quality-and-allocation",
+    "assignment_type": "PRIMARY",
+    "is_required": true,
+    "sequence": 10,
+    "authority_inherited": false,
+    "metadata": {
+      "source": "v0.5 intrinsic role responsibilities",
+      "ownership": "titan-ai-workforce",
+      "capability_authority": "NONE"
+    }
+  },
+  {
+    "role_definition_id": "titan.procurement.materials_planner",
+    "responsibility_id": "titan.responsibility.materials-planner.forecast-materials-demand-from-the-job-pipeline-and-prevent-supply-driven-delays",
+    "assignment_type": "PRIMARY",
+    "is_required": true,
+    "sequence": 10,
+    "authority_inherited": false,
+    "metadata": {
+      "source": "v0.5 intrinsic role responsibilities",
+      "ownership": "titan-ai-workforce",
+      "capability_authority": "NONE"
+    }
+  },
+  {
+    "role_definition_id": "titan.manager.records_data",
+    "responsibility_id": "titan.responsibility.records-data-manager.own-records-integrity-document-control-data-governance-and-scheduled-reporting",
+    "assignment_type": "PRIMARY",
+    "is_required": true,
+    "sequence": 10,
+    "authority_inherited": false,
+    "metadata": {
+      "source": "v0.5 intrinsic role responsibilities",
+      "ownership": "titan-ai-workforce",
+      "capability_authority": "NONE"
+    }
+  },
+  {
+    "role_definition_id": "titan.records.document_controller",
+    "responsibility_id": "titan.responsibility.document-controller.maintain-controlled-job-files-contracts-warranties-and-compliance-documentation",
+    "assignment_type": "PRIMARY",
+    "is_required": true,
+    "sequence": 10,
+    "authority_inherited": false,
+    "metadata": {
+      "source": "v0.5 intrinsic role responsibilities",
+      "ownership": "titan-ai-workforce",
+      "capability_authority": "NONE"
+    }
+  },
+  {
+    "role_definition_id": "titan.records.data_governance",
+    "responsibility_id": "titan.responsibility.data-governance-coordinator.monitor-data-quality-deduplication-retention-and-privacy-obligations",
+    "assignment_type": "PRIMARY",
+    "is_required": true,
+    "sequence": 10,
+    "authority_inherited": false,
+    "metadata": {
+      "source": "v0.5 intrinsic role responsibilities",
+      "ownership": "titan-ai-workforce",
+      "capability_authority": "NONE"
+    }
+  },
+  {
+    "role_definition_id": "titan.records.reporting",
+    "responsibility_id": "titan.responsibility.reporting-coordinator.prepare-scheduled-reports-dashboards-and-management-packs-from-governed-data",
+    "assignment_type": "PRIMARY",
+    "is_required": true,
+    "sequence": 10,
+    "authority_inherited": false,
+    "metadata": {
+      "source": "v0.5 intrinsic role responsibilities",
+      "ownership": "titan-ai-workforce",
+      "capability_authority": "NONE"
+    }
+  },
+  {
+    "role_definition_id": "titan.work.project_manager",
+    "responsibility_id": "titan.responsibility.project-manager.own-major-project-delivery-milestones-variations-dependencies-and-project-level-exceptions",
+    "assignment_type": "PRIMARY",
+    "is_required": true,
+    "sequence": 10,
+    "authority_inherited": false,
+    "metadata": {
+      "source": "v0.5 intrinsic role responsibilities",
+      "ownership": "titan-ai-workforce",
+      "capability_authority": "NONE"
+    }
+  },
+  {
+    "role_definition_id": "titan.work.project_coordinator",
+    "responsibility_id": "titan.responsibility.project-coordinator.track-milestones-progress-dependencies-variations-and-project-documentation",
+    "assignment_type": "PRIMARY",
+    "is_required": true,
+    "sequence": 10,
+    "authority_inherited": false,
+    "metadata": {
+      "source": "v0.5 intrinsic role responsibilities",
+      "ownership": "titan-ai-workforce",
+      "capability_authority": "NONE"
+    }
+  },
+  {
+    "role_definition_id": "titan.work.handover_coordinator",
+    "responsibility_id": "titan.responsibility.handover-coordinator.coordinate-final-inspections-documentation-training-and-operational-handover-for-major-projects",
+    "assignment_type": "PRIMARY",
+    "is_required": true,
+    "sequence": 10,
+    "authority_inherited": false,
+    "metadata": {
+      "source": "v0.5 intrinsic role responsibilities",
+      "ownership": "titan-ai-workforce",
+      "capability_authority": "NONE"
+    }
+  },
+  {
+    "role_definition_id": "titan.customer.deputy_manager",
+    "responsibility_id": "titan.responsibility.deputy-customer-service-manager.provide-manager-continuity-handle-escalations-and-accept-delegated-review-authority-when-the-manager-is-unavailable",
+    "assignment_type": "PRIMARY",
+    "is_required": true,
+    "sequence": 10,
+    "authority_inherited": false,
+    "metadata": {
+      "source": "v0.5 intrinsic role responsibilities",
+      "ownership": "titan-ai-workforce",
+      "capability_authority": "NONE"
+    }
+  },
+  {
+    "role_definition_id": "titan.work.deputy_manager",
+    "responsibility_id": "titan.responsibility.deputy-service-manager.provide-service-management-continuity-and-manage-operational-queues-during-manager-load-or-unavailability",
+    "assignment_type": "PRIMARY",
+    "is_required": true,
+    "sequence": 10,
+    "authority_inherited": false,
+    "metadata": {
+      "source": "v0.5 intrinsic role responsibilities",
+      "ownership": "titan-ai-workforce",
+      "capability_authority": "NONE"
+    }
+  },
+  {
+    "role_definition_id": "titan.customer.operations_coordinator",
+    "responsibility_id": "titan.responsibility.customer-operations-coordinator.float-across-compatible-customer-service-work-to-relieve-overloaded-queues",
+    "assignment_type": "PRIMARY",
+    "is_required": true,
+    "sequence": 10,
+    "authority_inherited": false,
+    "metadata": {
+      "source": "v0.5 intrinsic role responsibilities",
+      "ownership": "titan-ai-workforce",
+      "capability_authority": "NONE"
+    }
+  },
+  {
+    "role_definition_id": "titan.work.operations_coordinator",
+    "responsibility_id": "titan.responsibility.service-operations-coordinator.float-across-compatible-service-operation-work-to-relieve-overloaded-queues",
+    "assignment_type": "PRIMARY",
+    "is_required": true,
+    "sequence": 10,
+    "authority_inherited": false,
+    "metadata": {
+      "source": "v0.5 intrinsic role responsibilities",
+      "ownership": "titan-ai-workforce",
+      "capability_authority": "NONE"
+    }
+  },
+  {
+    "role_definition_id": "titan.automation.workflow_performance",
+    "responsibility_id": "titan.responsibility.workflow-performance-coordinator.monitor-workflow-duration-stalls-queue-latency-and-repeated-process-friction",
+    "assignment_type": "PRIMARY",
+    "is_required": true,
+    "sequence": 10,
+    "authority_inherited": false,
+    "metadata": {
+      "source": "v0.5 intrinsic role responsibilities",
+      "ownership": "titan-ai-workforce",
+      "capability_authority": "NONE"
+    }
+  },
+  {
+    "role_definition_id": "titan.sales.tender_bid",
+    "responsibility_id": "titan.responsibility.tender-bid-coordinator.coordinate-complex-tenders-specification-compliance-bid-packs-and-submission-milestones",
+    "assignment_type": "PRIMARY",
+    "is_required": true,
+    "sequence": 10,
+    "authority_inherited": false,
+    "metadata": {
+      "source": "v0.5 intrinsic role responsibilities",
+      "ownership": "titan-ai-workforce",
+      "capability_authority": "NONE"
+    }
+  },
+  {
+    "role_definition_id": "titan.people.licensing_accreditation",
+    "responsibility_id": "titan.responsibility.licensing-accreditation-coordinator.track-licence-scope-endorsements-accreditation-and-role-to-work-eligibility",
+    "assignment_type": "PRIMARY",
+    "is_required": true,
+    "sequence": 10,
+    "authority_inherited": false,
+    "metadata": {
+      "source": "v0.5 intrinsic role responsibilities",
+      "ownership": "titan-ai-workforce",
+      "capability_authority": "NONE"
+    }
+  },
+  {
+    "role_definition_id": "titan.work.site_coordinator",
+    "responsibility_id": "titan.responsibility.site-coordinator.coordinate-service-delivery-for-a-specific-site-or-multi-site-customer-location",
+    "assignment_type": "PRIMARY",
+    "is_required": true,
+    "sequence": 10,
+    "authority_inherited": false,
+    "metadata": {
+      "source": "v0.5 intrinsic role responsibilities",
+      "ownership": "titan-ai-workforce",
+      "capability_authority": "NONE"
+    }
+  },
+  {
+    "role_definition_id": "titan.operations.chief_of_staff",
+    "responsibility_id": "titan.responsibility.chief-of-staff.support-titan-ops-with-executive-coordination-cross-manager-follow-through-and-organisational-cadence",
+    "assignment_type": "PRIMARY",
+    "is_required": true,
+    "sequence": 10,
+    "authority_inherited": false,
+    "metadata": {
+      "source": "v0.5 intrinsic role responsibilities",
+      "ownership": "titan-ai-workforce",
+      "capability_authority": "NONE"
+    }
+  },
+  {
+    "role_definition_id": "titan.operations.executive_assistant",
+    "responsibility_id": "titan.responsibility.executive-assistant.prepare-information-scheduling-and-administrative-support-for-managers-without-inheriting-their-authority",
+    "assignment_type": "PRIMARY",
+    "is_required": true,
+    "sequence": 10,
+    "authority_inherited": false,
+    "metadata": {
+      "source": "v0.5 intrinsic role responsibilities",
+      "ownership": "titan-ai-workforce",
+      "capability_authority": "NONE"
+    }
+  },
+  {
+    "role_definition_id": "titan.operations.strategy_coordinator",
+    "responsibility_id": "titan.responsibility.strategy-coordinator.turn-validated-analytics-and-management-direction-into-structured-strategic-work-proposals",
+    "assignment_type": "PRIMARY",
+    "is_required": true,
+    "sequence": 10,
+    "authority_inherited": false,
+    "metadata": {
+      "source": "v0.5 intrinsic role responsibilities",
+      "ownership": "titan-ai-workforce",
+      "capability_authority": "NONE"
+    }
+  },
+  {
+    "role_definition_id": "titan.operations.risk_assurance_liaison",
+    "responsibility_id": "titan.responsibility.risk-assurance-liaison.coordinate-visibility-of-titan-risk-and-titan-assurance-outputs-for-managers-without-calculating-those-engine-decisions",
+    "assignment_type": "PRIMARY",
+    "is_required": true,
+    "sequence": 10,
+    "authority_inherited": false,
+    "metadata": {
+      "source": "v0.5 intrinsic role responsibilities",
+      "ownership": "titan-ai-workforce",
+      "capability_authority": "NONE"
+    }
+  },
+  {
+    "role_definition_id": "titan.operations.change_coordinator",
+    "responsibility_id": "titan.responsibility.change-coordinator.coordinate-approved-organisational-process-and-capability-changes-through-controlled-rollout",
+    "assignment_type": "PRIMARY",
+    "is_required": true,
+    "sequence": 10,
+    "authority_inherited": false,
+    "metadata": {
+      "source": "v0.5 intrinsic role responsibilities",
+      "ownership": "titan-ai-workforce",
+      "capability_authority": "NONE"
+    }
+  },
+  {
+    "role_definition_id": "titan.manager.hospitality_realestate",
+    "responsibility_id": "titan.responsibility.hospitality-realestate-manager.own-the-entire-guest-tenant-lifecycle-and-property-operations-across-short-term-hospitality-and-long-term-real-estate",
+    "assignment_type": "PRIMARY",
+    "is_required": true,
+    "sequence": 10,
+    "authority_inherited": false,
+    "metadata": {
+      "source": "v0.5 intrinsic role responsibilities",
+      "ownership": "titan-ai-workforce",
+      "capability_authority": "NONE"
+    }
+  },
+  {
+    "role_definition_id": "titan.hospitality.guest_experience",
+    "responsibility_id": "titan.responsibility.guest-experience-coordinator.own-pre-arrival-through-post-departure-guest-communication-and-special-requests",
+    "assignment_type": "PRIMARY",
+    "is_required": true,
+    "sequence": 10,
+    "authority_inherited": false,
+    "metadata": {
+      "source": "v0.5 intrinsic role responsibilities",
+      "ownership": "titan-ai-workforce",
+      "capability_authority": "NONE"
+    }
+  },
+  {
+    "role_definition_id": "titan.hospitality.housekeeping_planner",
+    "responsibility_id": "titan.responsibility.housekeeping-turnover-planner.run-tight-turnover-windows-and-cleaning-laundry-logistics-between-check-out-and-check-in",
+    "assignment_type": "PRIMARY",
+    "is_required": true,
+    "sequence": 10,
+    "authority_inherited": false,
+    "metadata": {
+      "source": "v0.5 intrinsic role responsibilities",
+      "ownership": "titan-ai-workforce",
+      "capability_authority": "NONE"
+    }
+  },
+  {
+    "role_definition_id": "titan.hospitality.concierge",
+    "responsibility_id": "titan.responsibility.concierge-comms-coordinator.handle-after-hours-guest-emergencies-service-requests-and-complaint-de-escalation",
+    "assignment_type": "PRIMARY",
+    "is_required": true,
+    "sequence": 10,
+    "authority_inherited": false,
+    "metadata": {
+      "source": "v0.5 intrinsic role responsibilities",
+      "ownership": "titan-ai-workforce",
+      "capability_authority": "NONE"
+    }
+  },
+  {
+    "role_definition_id": "titan.realestate.facilities",
+    "responsibility_id": "titan.responsibility.facilities-premises-coordinator.manage-the-physical-building-and-premises-including-hvac-pools-gyms-common-areas-and-utilities",
+    "assignment_type": "PRIMARY",
+    "is_required": true,
+    "sequence": 10,
+    "authority_inherited": false,
+    "metadata": {
+      "source": "v0.5 intrinsic role responsibilities",
+      "ownership": "titan-ai-workforce",
+      "capability_authority": "NONE"
+    }
+  },
+  {
+    "role_definition_id": "titan.realestate.leasing",
+    "responsibility_id": "titan.responsibility.leasing-tenant-relations-coordinator.manage-applications-rent-reminders-maintenance-requests-and-lease-renewal-workflows",
+    "assignment_type": "PRIMARY",
+    "is_required": true,
+    "sequence": 10,
+    "authority_inherited": false,
+    "metadata": {
+      "source": "v0.5 intrinsic role responsibilities",
+      "ownership": "titan-ai-workforce",
+      "capability_authority": "NONE"
+    }
+  },
+  {
+    "role_definition_id": "titan.realestate.viewing",
+    "responsibility_id": "titan.responsibility.viewing-open-home-coordinator.schedule-property-tours-coordinate-access-and-route-prospect-feedback-to-sales",
+    "assignment_type": "PRIMARY",
+    "is_required": true,
+    "sequence": 10,
+    "authority_inherited": false,
+    "metadata": {
+      "source": "v0.5 intrinsic role responsibilities",
+      "ownership": "titan-ai-workforce",
+      "capability_authority": "NONE"
+    }
+  },
+  {
+    "role_definition_id": "titan.realestate.settlement",
+    "responsibility_id": "titan.responsibility.settlement-contract-coordinator.coordinate-leases-e-signatures-bond-lodgement-and-handover-condition-documentation",
+    "assignment_type": "PRIMARY",
+    "is_required": true,
+    "sequence": 10,
+    "authority_inherited": false,
+    "metadata": {
+      "source": "v0.5 intrinsic role responsibilities",
+      "ownership": "titan-ai-workforce",
+      "capability_authority": "NONE"
+    }
+  },
+  {
+    "role_definition_id": "titan.realestate.handover_inspector",
+    "responsibility_id": "titan.responsibility.property-handover-inspector.perform-entry-exit-condition-inspections-with-structured-photo-video-evidence",
+    "assignment_type": "PRIMARY",
+    "is_required": true,
+    "sequence": 10,
+    "authority_inherited": false,
+    "metadata": {
+      "source": "v0.5 intrinsic role responsibilities",
+      "ownership": "titan-ai-workforce",
+      "capability_authority": "NONE"
+    }
+  },
+  {
+    "role_definition_id": "titan.manager.retail_rental",
+    "responsibility_id": "titan.responsibility.retail-rental-fulfilment-manager.own-order-to-doorstep-fulfilment-hire-fleet-utilisation-reverse-logistics-and-multi-channel-inventory",
+    "assignment_type": "PRIMARY",
+    "is_required": true,
+    "sequence": 10,
+    "authority_inherited": false,
+    "metadata": {
+      "source": "v0.5 intrinsic role responsibilities",
+      "ownership": "titan-ai-workforce",
+      "capability_authority": "NONE"
+    }
+  },
+  {
+    "role_definition_id": "titan.ecommerce.fulfilment",
+    "responsibility_id": "titan.responsibility.order-fulfilment-coordinator.convert-paid-orders-into-picked-packed-and-labelled-fulfilment-work",
+    "assignment_type": "PRIMARY",
+    "is_required": true,
+    "sequence": 10,
+    "authority_inherited": false,
+    "metadata": {
+      "source": "v0.5 intrinsic role responsibilities",
+      "ownership": "titan-ai-workforce",
+      "capability_authority": "NONE"
+    }
+  },
+  {
+    "role_definition_id": "titan.ecommerce.returns",
+    "responsibility_id": "titan.responsibility.returns-reverse-logistics-coordinator.manage-rma-return-inspection-exchanges-restocking-write-offs-and-refund-preparation",
+    "assignment_type": "PRIMARY",
+    "is_required": true,
+    "sequence": 10,
+    "authority_inherited": false,
+    "metadata": {
+      "source": "v0.5 intrinsic role responsibilities",
+      "ownership": "titan-ai-workforce",
+      "capability_authority": "NONE"
+    }
+  },
+  {
+    "role_definition_id": "titan.ecommerce.shipping",
+    "responsibility_id": "titan.responsibility.carrier-shipping-logistics-coordinator.select-carriers-generate-labels-track-delivery-exceptions-and-manage-loss-claims",
+    "assignment_type": "PRIMARY",
+    "is_required": true,
+    "sequence": 10,
+    "authority_inherited": false,
+    "metadata": {
+      "source": "v0.5 intrinsic role responsibilities",
+      "ownership": "titan-ai-workforce",
+      "capability_authority": "NONE"
+    }
+  },
+  {
+    "role_definition_id": "titan.rental.availability_planner",
+    "responsibility_id": "titan.responsibility.hire-availability-resource-planner.optimise-hire-fleet-utilisation-substitutions-maintenance-blocks-and-minimum-hire-policies",
+    "assignment_type": "PRIMARY",
+    "is_required": true,
+    "sequence": 10,
+    "authority_inherited": false,
+    "metadata": {
+      "source": "v0.5 intrinsic role responsibilities",
+      "ownership": "titan-ai-workforce",
+      "capability_authority": "NONE"
+    }
+  },
+  {
+    "role_definition_id": "titan.rental.damage_assessment",
+    "responsibility_id": "titan.responsibility.condition-damage-assessment-coordinator.coordinate-pre-post-hire-inspections-and-classify-wear-damage-and-deposit-impact-evidence",
+    "assignment_type": "PRIMARY",
+    "is_required": true,
+    "sequence": 10,
+    "authority_inherited": false,
+    "metadata": {
+      "source": "v0.5 intrinsic role responsibilities",
+      "ownership": "titan-ai-workforce",
+      "capability_authority": "NONE"
+    }
+  },
+  {
+    "role_definition_id": "titan.rental.turnaround",
+    "responsibility_id": "titan.responsibility.fleet-turnaround-coordinator.coordinate-cleaning-refuelling-recharging-and-safety-readiness-between-hires",
+    "assignment_type": "PRIMARY",
+    "is_required": true,
+    "sequence": 10,
+    "authority_inherited": false,
+    "metadata": {
+      "source": "v0.5 intrinsic role responsibilities",
+      "ownership": "titan-ai-workforce",
+      "capability_authority": "NONE"
+    }
+  },
+  {
+    "role_definition_id": "titan.salon.appointment_allocator",
+    "responsibility_id": "titan.responsibility.appointment-resource-allocator.match-stylists-trainers-to-clients-by-skill-seniority-preference-and-capacity-while-resolving-overlaps",
+    "assignment_type": "PRIMARY",
+    "is_required": true,
+    "sequence": 10,
+    "authority_inherited": false,
+    "metadata": {
+      "source": "v0.5 intrinsic role responsibilities",
+      "ownership": "titan-ai-workforce",
+      "capability_authority": "NONE"
+    }
+  },
+  {
+    "role_definition_id": "titan.salon.membership",
+    "responsibility_id": "titan.responsibility.membership-package-coordinator.manage-package-credits-recurring-memberships-freezes-cancellations-and-loyalty-redemption",
+    "assignment_type": "PRIMARY",
+    "is_required": true,
+    "sequence": 10,
+    "authority_inherited": false,
+    "metadata": {
+      "source": "v0.5 intrinsic role responsibilities",
+      "ownership": "titan-ai-workforce",
+      "capability_authority": "NONE"
+    }
+  },
+  {
+    "role_definition_id": "titan.money.payroll_manager",
+    "responsibility_id": "titan.responsibility.payroll-manager.manage-payroll-preparation-approvals-finalisation-and-payroll-exceptions",
+    "assignment_type": "PRIMARY",
+    "is_required": true,
+    "sequence": 10,
+    "authority_inherited": false,
+    "metadata": {
+      "source": "Titan Payroll integration",
+      "ownership": "titan-ai-workforce",
+      "capability_authority": "NONE"
+    }
+  },
+  {
+    "role_definition_id": "titan.money.payroll_compliance_specialist",
+    "responsibility_id": "titan.responsibility.payroll-compliance-specialist.review-payroll-compliance-evidence-rule-coverage-and-exceptions",
+    "assignment_type": "PRIMARY",
+    "is_required": true,
+    "sequence": 10,
+    "authority_inherited": false,
+    "metadata": {
+      "source": "Titan Payroll integration",
+      "ownership": "titan-ai-workforce",
+      "capability_authority": "NONE"
+    }
+  },
+  {
+    "role_definition_id": "titan.money.payroll_reconciliation_specialist",
+    "responsibility_id": "titan.responsibility.payroll-reconciliation-specialist.investigate-payroll-reconciliation-variances-and-prepare-governed-resolutions",
+    "assignment_type": "PRIMARY",
+    "is_required": true,
+    "sequence": 10,
+    "authority_inherited": false,
+    "metadata": {
+      "source": "Titan Payroll integration",
+      "ownership": "titan-ai-workforce",
+      "capability_authority": "NONE"
+    }
+  },
+  {
+    "role_definition_id": "titan.money.payroll_forecasting_specialist",
+    "responsibility_id": "titan.responsibility.payroll-forecasting-specialist.analyse-payroll-runs-and-forecast-labour-payroll-scenarios-without-mutation-authority",
+    "assignment_type": "PRIMARY",
+    "is_required": true,
+    "sequence": 10,
+    "authority_inherited": false,
+    "metadata": {
+      "source": "Titan Payroll integration",
+      "ownership": "titan-ai-workforce",
+      "capability_authority": "NONE"
+    }
+  }
+]

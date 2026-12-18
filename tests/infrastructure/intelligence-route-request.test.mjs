@@ -47,6 +47,14 @@ test("only unmatched text may reach the bounded model fallback", () => {
   assert.ok(Object.isFrozen(decision.fallback));
 });
 
+test("fallback is only a planning candidate at the exact text limit", () => {
+  const decision = route("x".repeat(MAX_FALLBACK_TEXT));
+  assert.equal(decision.kind, "model_fallback");
+  assert.deepEqual(routeReceipt(decision), { route: "model_fallback", modelCallAvoided: false });
+  assert.equal(Object.hasOwn(decision, "text"), false);
+  assert.equal(Object.hasOwn(decision, "facts"), false);
+});
+
 test("oversized unmatched text is rejected rather than forwarded", () => {
   assert.deepEqual(route("x".repeat(MAX_FALLBACK_TEXT + 1)), { kind: "reject", modelCallAvoided: true });
 });

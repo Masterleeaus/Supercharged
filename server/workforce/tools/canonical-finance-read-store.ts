@@ -31,6 +31,7 @@ interface InvoiceDbRow {
   tenant: string;
   company_id: string;
   id: string;
+  client_id: string;
   customer_name: string;
   total_cents: number;
   paid_cents: number;
@@ -85,6 +86,7 @@ function invoiceRow(companyId: string, row: InvoiceDbRow): InvoiceRow {
     id: row.id,
     // Canonical service invoices have no separate number; the id is the reference staff see in the workspace.
     invoiceNumber: row.id,
+    clientId: row.client_id,
     customerName: row.customer_name,
     total: centsToAmount(row.total_cents),
     outstanding: centsToAmount(row.total_cents - row.paid_cents),
@@ -115,7 +117,7 @@ function paymentRow(companyId: string, row: PaymentDbRow): PaymentRow {
 }
 
 const INVOICE_COLUMNS = `current_setting('app.company_id',true) AS tenant, i.company_id::text AS company_id, i.id::text AS id,
-  c.name AS customer_name, i.total_cents, i.paid_cents, i.currency, i.status, i.issued_at, i.due_at, i.paid_at, i.created_at`;
+  i.client_id::text AS client_id, c.name AS customer_name, i.total_cents, i.paid_cents, i.currency, i.status, i.issued_at, i.due_at, i.paid_at, i.created_at`;
 const INVOICE_FROM = `FROM public.service_invoices i
   JOIN public.clients c ON c.company_id=i.company_id AND c.id=i.client_id
  WHERE i.company_id=$1::uuid AND i.company_id=nullif(current_setting('app.company_id',true),'')::uuid`;

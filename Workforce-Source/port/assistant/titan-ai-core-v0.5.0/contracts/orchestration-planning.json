@@ -1,0 +1,51 @@
+{
+  "contract": "titan.orchestration-planning.v1",
+  "plan_schema_version": "1.0",
+  "execution_enabled": false,
+  "implementation_state": "contract-only",
+  "deterministic_dag": true,
+  "explicit_dependencies": true,
+  "explicit_data_flow": true,
+  "cycle_rejection": true,
+  "unreachable_step_rejection": true,
+  "topological_ordering": true,
+  "constructive_validation_report": true,
+  "trusted_tenant_context": true,
+  "trusted_actor_context": true,
+  "idempotency_required": true,
+  "causal_context_required": [
+    "trace_id",
+    "correlation_id",
+    "causation_id",
+    "root_causation_id"
+  ],
+  "simulation": {
+    "side_effect_free": true,
+    "command_bus_mutations_allowed": false
+  },
+  "governance_preflight": {
+    "risk": true,
+    "assurance": true,
+    "autonomy": true,
+    "human_approval_state": true
+  },
+  "mutation_boundary": "command-bus-only",
+  "denial_state": "PENDING_REVIEW",
+  "model_routing_policy": {
+    "bounded_fallback_chain": true,
+    "privacy_boundary_aware": true
+  },
+  "chain_of_thought_persistence": "forbidden",
+  "implementation_evidence": {
+    "typed_plan_contract": true,
+    "explicit_dependency_schema": true,
+    "explicit_data_flow_schema": true,
+    "constructive_validation_report": true,
+    "deterministic_dag_validation": false,
+    "topological_sort": false,
+    "simulation": false,
+    "governance_preflight": true,
+    "model_routing": false,
+    "governed_execution": false
+  }
+}

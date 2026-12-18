@@ -1,0 +1,28 @@
+{
+  "contract": "titan.ledger.cashflow-forecasting.v1",
+  "version": 1,
+  "owner": "titan-ledger",
+  "authority": "read-only-advisory",
+  "currency": "AUD",
+  "sources": [
+    "posted-ledger-journals",
+    "ledger-receivables-projection",
+    "ledger-payables-projection",
+    "canonical-chart-of-accounts"
+  ],
+  "capabilities": [
+    "actual-cashflow",
+    "nominal-due-date-cash-forecast",
+    "cash-runway",
+    "profitability-summary",
+    "account-category-profitability",
+    "versioned-forecast-snapshots",
+    "forecast-vs-actual-variance"
+  ],
+  "forecast_semantics": {
+    "probability_weighting": false,
+    "confidence_meaning": "evidence-coverage-not-payment-probability",
+    "accounting_mutation": false,
+    "customer_job_profitability": "foundation-only-until-authoritative-dimension-mapping-is-bound"
+  }
+}

@@ -1,0 +1,375 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://titan.local/schemas/command-execution-receipt.v1.schema.json",
+  "title": "Titan Command Execution Receipt v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "operation_id",
+    "idempotency_key",
+    "request_hash",
+    "company_id",
+    "service_id",
+    "actor_type",
+    "capability",
+    "status",
+    "trace_id",
+    "correlation_id",
+    "causation_id",
+    "root_causation_id",
+    "fresh_governance",
+    "occurred_at"
+  ],
+  "properties": {
+    "operation_id": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "idempotency_key": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 191
+    },
+    "request_hash": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "company_id": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "tenant_company_id": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "Deprecated v1 compatibility alias; company_id is authoritative."
+    },
+    "service_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "actor_type": {
+      "type": "string",
+      "minLength": 1
+    },
+    "actor_id": {
+      "type": [
+        "integer",
+        "string",
+        "null"
+      ]
+    },
+    "capability": {
+      "type": "string",
+      "pattern": "^[a-z0-9]+(?:[._-][a-z0-9]+)*$"
+    },
+    "status": {
+      "enum": [
+        "applied",
+        "already_applied",
+        "blocked",
+        "failed",
+        "skipped"
+      ]
+    },
+    "trace_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "correlation_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "causation_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "root_causation_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "fresh_governance": {
+      "type": "boolean"
+    },
+    "governance_reference": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "risk_class": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "approval_reference": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "adapter": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "domain_receipt_reference": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "write_verified": {
+      "type": [
+        "boolean",
+        "null"
+      ]
+    },
+    "original_receipt_reference": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "expected_entity_version": {
+      "type": [
+        "integer",
+        "string",
+        "null"
+      ]
+    },
+    "result_entity_type": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "result_entity_id": {
+      "type": [
+        "integer",
+        "string",
+        "null"
+      ]
+    },
+    "result_entity_version": {
+      "type": [
+        "integer",
+        "string",
+        "null"
+      ]
+    },
+    "reason_code": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "replayed": {
+      "type": "boolean"
+    },
+    "occurred_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "metadata": {
+      "type": "object"
+    },
+    "risk_reference": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "risk_score": {
+      "type": [
+        "number",
+        "null"
+      ],
+      "minimum": 0,
+      "maximum": 1
+    },
+    "assurance_reference": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "assurance_level": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "assurance_evidence": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "uniqueItems": true
+    },
+    "autonomy_reference": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "autonomy_level": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "enum": [
+        "SUGGEST",
+        "ASSIST",
+        "SEMI_AUTO",
+        "AUTO",
+        "TRUSTED_AUTO",
+        null
+      ]
+    },
+    "autonomy_workflow": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "autonomy_evidence": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "uniqueItems": true
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "status": {
+            "const": "applied"
+          }
+        },
+        "required": [
+          "status"
+        ]
+      },
+      "then": {
+        "required": [
+          "adapter",
+          "domain_receipt_reference",
+          "write_verified",
+          "governance_reference",
+          "risk_reference",
+          "risk_class",
+          "assurance_reference",
+          "assurance_level",
+          "autonomy_reference",
+          "autonomy_level"
+        ],
+        "properties": {
+          "adapter": {
+            "type": "string",
+            "minLength": 1
+          },
+          "domain_receipt_reference": {
+            "type": "string",
+            "minLength": 1
+          },
+          "write_verified": {
+            "const": true
+          },
+          "fresh_governance": {
+            "const": true
+          },
+          "governance_reference": {
+            "type": "string",
+            "minLength": 1
+          },
+          "risk_reference": {
+            "type": "string",
+            "minLength": 1
+          },
+          "risk_class": {
+            "type": "string",
+            "minLength": 1
+          },
+          "assurance_reference": {
+            "type": "string",
+            "minLength": 1
+          },
+          "assurance_level": {
+            "type": "string",
+            "minLength": 1
+          },
+          "autonomy_reference": {
+            "type": "string",
+            "minLength": 1
+          },
+          "autonomy_level": {
+            "type": "string",
+            "enum": [
+              "SUGGEST",
+              "ASSIST",
+              "SEMI_AUTO",
+              "AUTO",
+              "TRUSTED_AUTO"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "status": {
+            "const": "already_applied"
+          }
+        },
+        "required": [
+          "status"
+        ]
+      },
+      "then": {
+        "required": [
+          "original_receipt_reference"
+        ],
+        "properties": {
+          "original_receipt_reference": {
+            "type": "string",
+            "minLength": 1
+          },
+          "replayed": {
+            "const": true
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "status": {
+            "enum": [
+              "blocked",
+              "failed"
+            ]
+          }
+        },
+        "required": [
+          "status"
+        ]
+      },
+      "then": {
+        "required": [
+          "reason_code"
+        ],
+        "properties": {
+          "reason_code": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    }
+  ]
+}

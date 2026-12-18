@@ -1,0 +1,26 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "required": [
+    "feedback_id",
+    "recorded",
+    "calibration_updated"
+  ],
+  "properties": {
+    "feedback_id": {
+      "type": [
+        "integer",
+        "string"
+      ]
+    },
+    "recorded": {
+      "const": true
+    },
+    "calibration_updated": {
+      "type": "boolean"
+    },
+    "miscalibration_detected": {
+      "type": "boolean"
+    }
+  }
+}

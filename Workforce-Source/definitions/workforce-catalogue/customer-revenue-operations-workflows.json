@@ -1,0 +1,444 @@
+{
+  "schema_version": "1.0",
+  "tenant_key": "company_id",
+  "workflows": [
+    {
+      "key": "enquiry-to-booked-service",
+      "name": "Enquiry to Booked Service",
+      "objective_template": {
+        "title": "Convert qualified customer enquiry into a booked service",
+        "outcome_target": {
+          "state": "service_booked"
+        },
+        "success_criteria": [
+          {
+            "metric": "booking_created",
+            "operator": "=",
+            "value": true
+          }
+        ]
+      },
+      "steps": [
+        {
+          "key": "capture-enquiry",
+          "role_definition_id": "titan.customer.receptionist",
+          "provider": "crm",
+          "capability": "crm.lead.create",
+          "title": "Capture customer enquiry",
+          "expected_outcome": {
+            "lead": "created"
+          },
+          "evidence_requirements": [
+            {
+              "type": "lead_record"
+            }
+          ]
+        },
+        {
+          "key": "qualify-lead",
+          "role_definition_id": "titan.sales.sales_coordinator",
+          "provider": "crm",
+          "capability": "crm.lead.qualify",
+          "title": "Qualify customer need",
+          "expected_outcome": {
+            "lead": "qualified"
+          },
+          "evidence_requirements": [
+            {
+              "type": "qualification_record"
+            }
+          ]
+        },
+        {
+          "key": "prepare-quote",
+          "role_definition_id": "titan.sales.sales_coordinator",
+          "provider": "crm",
+          "capability": "crm.quote.prepare",
+          "title": "Prepare quote",
+          "expected_outcome": {
+            "quote": "prepared"
+          },
+          "evidence_requirements": [
+            {
+              "type": "quote_draft"
+            }
+          ]
+        },
+        {
+          "key": "approve-quote",
+          "role_definition_id": "titan.manager.sales",
+          "provider": "crm",
+          "capability": "crm.quote.approve",
+          "title": "Approve quote where required",
+          "expected_outcome": {
+            "quote": "approved"
+          },
+          "evidence_requirements": [
+            {
+              "type": "quote_approval"
+            }
+          ]
+        },
+        {
+          "key": "send-quote",
+          "role_definition_id": "titan.sales.sales_coordinator",
+          "provider": "titan-connect",
+          "capability": "communications.external.send",
+          "title": "Send approved quote",
+          "expected_outcome": {
+            "quote": "sent"
+          },
+          "evidence_requirements": [
+            {
+              "type": "communication_receipt"
+            }
+          ]
+        },
+        {
+          "key": "book-service",
+          "role_definition_id": "titan.work.recurring_services_coordinator",
+          "provider": "crm",
+          "capability": "crm.appointment.create",
+          "title": "Create service booking",
+          "expected_outcome": {
+            "booking": "created"
+          },
+          "evidence_requirements": [
+            {
+              "type": "appointment_record"
+            }
+          ]
+        }
+      ],
+      "dependencies": [
+        {
+          "from": "capture-enquiry",
+          "to": "qualify-lead"
+        },
+        {
+          "from": "qualify-lead",
+          "to": "prepare-quote"
+        },
+        {
+          "from": "prepare-quote",
+          "to": "approve-quote"
+        },
+        {
+          "from": "approve-quote",
+          "to": "send-quote"
+        },
+        {
+          "from": "send-quote",
+          "to": "book-service"
+        }
+      ]
+    },
+    {
+      "key": "quote-followup-to-decision",
+      "name": "Quote Follow-up to Decision",
+      "objective_template": {
+        "title": "Move an outstanding quote to a verified customer decision",
+        "outcome_target": {
+          "state": "quote_decision_recorded"
+        },
+        "success_criteria": [
+          {
+            "metric": "quote_decision_recorded",
+            "operator": "=",
+            "value": true
+          }
+        ]
+      },
+      "steps": [
+        {
+          "key": "read-quote",
+          "role_definition_id": "titan.sales.sales_coordinator",
+          "provider": "crm",
+          "capability": "crm.quote.read",
+          "title": "Review outstanding quote",
+          "expected_outcome": {
+            "quote": "reviewed"
+          },
+          "evidence_requirements": [
+            {
+              "type": "quote_snapshot"
+            }
+          ]
+        },
+        {
+          "key": "follow-up",
+          "role_definition_id": "titan.sales.sales_coordinator",
+          "provider": "titan-connect",
+          "capability": "communications.external.send",
+          "title": "Follow up with customer",
+          "expected_outcome": {
+            "follow_up": "sent"
+          },
+          "evidence_requirements": [
+            {
+              "type": "communication_receipt"
+            }
+          ]
+        },
+        {
+          "key": "record-decision",
+          "role_definition_id": "titan.sales.sales_coordinator",
+          "provider": "crm",
+          "capability": "crm.quote.transition",
+          "title": "Record customer quote decision",
+          "expected_outcome": {
+            "decision": "recorded"
+          },
+          "evidence_requirements": [
+            {
+              "type": "quote_transition"
+            }
+          ]
+        },
+        {
+          "key": "update-deal",
+          "role_definition_id": "titan.sales.sales_coordinator",
+          "provider": "crm",
+          "capability": "crm.deal.update",
+          "title": "Update commercial opportunity",
+          "expected_outcome": {
+            "deal": "updated"
+          },
+          "evidence_requirements": [
+            {
+              "type": "deal_record"
+            }
+          ]
+        }
+      ],
+      "dependencies": [
+        {
+          "from": "read-quote",
+          "to": "follow-up"
+        },
+        {
+          "from": "follow-up",
+          "to": "record-decision"
+        },
+        {
+          "from": "record-decision",
+          "to": "update-deal"
+        }
+      ]
+    },
+    {
+      "key": "complaint-to-service-recovery",
+      "name": "Complaint to Service Recovery",
+      "objective_template": {
+        "title": "Resolve customer complaint and verify service recovery",
+        "outcome_target": {
+          "state": "complaint_resolved"
+        },
+        "success_criteria": [
+          {
+            "metric": "complaint_resolution_verified",
+            "operator": "=",
+            "value": true
+          }
+        ]
+      },
+      "steps": [
+        {
+          "key": "record-complaint",
+          "role_definition_id": "titan.customer.customer_care_coordinator",
+          "provider": "crm",
+          "capability": "crm.activity.create",
+          "title": "Record complaint",
+          "expected_outcome": {
+            "complaint": "recorded"
+          },
+          "evidence_requirements": [
+            {
+              "type": "customer_activity"
+            }
+          ]
+        },
+        {
+          "key": "investigate",
+          "role_definition_id": "titan.customer.service_recovery_coordinator",
+          "provider": "titan-field",
+          "capability": "titan.field.exceptions",
+          "title": "Investigate operational exception",
+          "expected_outcome": {
+            "cause": "identified"
+          },
+          "evidence_requirements": [
+            {
+              "type": "exception_triage"
+            }
+          ]
+        },
+        {
+          "key": "prepare-recovery",
+          "role_definition_id": "titan.customer.service_recovery_coordinator",
+          "provider": "crm",
+          "capability": "crm.customer.update",
+          "title": "Prepare customer recovery action",
+          "expected_outcome": {
+            "recovery": "prepared"
+          },
+          "evidence_requirements": [
+            {
+              "type": "customer_recovery_record"
+            }
+          ]
+        },
+        {
+          "key": "communicate-recovery",
+          "role_definition_id": "titan.customer.service_recovery_coordinator",
+          "provider": "titan-connect",
+          "capability": "communications.external.send",
+          "title": "Communicate recovery action",
+          "expected_outcome": {
+            "recovery": "communicated"
+          },
+          "evidence_requirements": [
+            {
+              "type": "communication_receipt"
+            }
+          ]
+        },
+        {
+          "key": "verify-resolution",
+          "role_definition_id": "titan.customer.customer_care_coordinator",
+          "provider": "crm",
+          "capability": "crm.activity.create",
+          "title": "Verify complaint resolution",
+          "expected_outcome": {
+            "resolution": "verified"
+          },
+          "evidence_requirements": [
+            {
+              "type": "resolution_confirmation"
+            }
+          ]
+        }
+      ],
+      "dependencies": [
+        {
+          "from": "record-complaint",
+          "to": "investigate"
+        },
+        {
+          "from": "investigate",
+          "to": "prepare-recovery"
+        },
+        {
+          "from": "prepare-recovery",
+          "to": "communicate-recovery"
+        },
+        {
+          "from": "communicate-recovery",
+          "to": "verify-resolution"
+        }
+      ]
+    },
+    {
+      "key": "retention-reactivation",
+      "name": "Retention and Reactivation",
+      "objective_template": {
+        "title": "Recover or retain an at-risk customer",
+        "outcome_target": {
+          "state": "retained_or_reactivated"
+        },
+        "success_criteria": [
+          {
+            "metric": "retention_outcome_recorded",
+            "operator": "=",
+            "value": true
+          }
+        ]
+      },
+      "steps": [
+        {
+          "key": "analyse-customer",
+          "role_definition_id": "titan.customer.retention_coordinator",
+          "provider": "crm",
+          "capability": "crm.ai.context.read",
+          "title": "Analyse customer context",
+          "expected_outcome": {
+            "customer_context": "analysed"
+          },
+          "evidence_requirements": [
+            {
+              "type": "customer_context"
+            }
+          ]
+        },
+        {
+          "key": "prepare-retention",
+          "role_definition_id": "titan.customer.retention_coordinator",
+          "provider": "crm",
+          "capability": "crm.customer.update",
+          "title": "Prepare retention action",
+          "expected_outcome": {
+            "retention": "prepared"
+          },
+          "evidence_requirements": [
+            {
+              "type": "retention_record"
+            }
+          ]
+        },
+        {
+          "key": "contact-customer",
+          "role_definition_id": "titan.marketing.reactivation_coordinator",
+          "provider": "titan-connect",
+          "capability": "communications.external.send",
+          "title": "Contact customer",
+          "expected_outcome": {
+            "contact": "sent"
+          },
+          "evidence_requirements": [
+            {
+              "type": "communication_receipt"
+            }
+          ]
+        },
+        {
+          "key": "record-outcome",
+          "role_definition_id": "titan.marketing.reactivation_coordinator",
+          "provider": "crm",
+          "capability": "crm.activity.create",
+          "title": "Record retention or reactivation outcome",
+          "expected_outcome": {
+            "outcome": "recorded"
+          },
+          "evidence_requirements": [
+            {
+              "type": "crm_activity"
+            }
+          ]
+        }
+      ],
+      "dependencies": [
+        {
+          "from": "analyse-customer",
+          "to": "prepare-retention"
+        },
+        {
+          "from": "prepare-retention",
+          "to": "contact-customer"
+        },
+        {
+          "from": "contact-customer",
+          "to": "record-outcome"
+        }
+      ]
+    }
+  ],
+  "safety": {
+    "provider_owns_domain_mutation": true,
+    "workforce_owns_coordination": true,
+    "workflow_grants_authority": false,
+    "external_communications_require_governed_provider_route": true,
+    "quote_approval_not_implied_by_preparation": true,
+    "booking_not_implied_by_quote": true,
+    "cross_company_operations_allowed": false
+  }
+}
