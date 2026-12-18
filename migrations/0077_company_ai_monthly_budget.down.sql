@@ -8,6 +8,7 @@ DO $guard$ BEGIN
   END IF;
  END IF;
 END $guard$;
+DROP FUNCTION IF EXISTS public.company_ai_commercial_grants(uuid);
 DROP FUNCTION IF EXISTS public.set_company_ai_monthly_budget(uuid,text,bigint,bigint,integer);
 DROP TABLE IF EXISTS public.company_ai_monthly_budgets;
 COMMIT;

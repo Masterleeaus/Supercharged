@@ -13,6 +13,8 @@ test('monthly company budgets: owner-only revisions, isolation, audit and shared
   await db.query(`CREATE TABLE companies(id uuid PRIMARY KEY,name text NOT NULL);
    CREATE TABLE users(id varchar PRIMARY KEY,name text NOT NULL DEFAULT '',is_active boolean NOT NULL DEFAULT true,is_deleted boolean NOT NULL DEFAULT false);
    CREATE TABLE user_company_memberships(user_id varchar NOT NULL REFERENCES users(id),company_id uuid NOT NULL REFERENCES companies(id),role text NOT NULL,PRIMARY KEY(user_id,company_id));
+   CREATE TABLE plans(id varchar PRIMARY KEY,name text NOT NULL,monthly_price numeric NOT NULL,yearly_price numeric,is_active boolean NOT NULL,features jsonb);
+   CREATE TABLE user_subscriptions(id varchar PRIMARY KEY,user_id varchar,company_id uuid,plan_id varchar,status text,current_period_start timestamp,current_period_end timestamp);
    CREATE TABLE audit_logs(id varchar PRIMARY KEY DEFAULT gen_random_uuid()::text,user_id varchar,company_id uuid,action text NOT NULL,resource_type text,resource_id varchar,metadata jsonb,severity text NOT NULL DEFAULT 'info',created_at timestamp NOT NULL DEFAULT now());
    GRANT USAGE ON SCHEMA public TO desk_app;`);
   await db.query("INSERT INTO companies VALUES($1,'A'),($2,'B')",[A,B]);
@@ -29,6 +31,19 @@ test('monthly company budgets: owner-only revisions, isolation, audit and shared
   await assert.rejects(store.set(A,'owner-a',change(null,null,null)),/Invalid AI budget/);
   assert.deepEqual(await store.set(A,'owner-a',change(100,500, null)),{companyMonthlyTokens:100,companyMonthlyAudMicros:500,revision:1});
   assert.equal(await scope(B,c=>readCompanyAiBudget(c,B)),null);
+  const metadata={titan_zero_commercial:{catalogue_version:'2026-12-19',tier:'assistant',funding:'byok',origin:'native',currency:'AUD'},private_other:'not returned'};
+  await db.query("INSERT INTO plans VALUES('p','paid',1,null,true,$1)",[metadata]);
+  await db.query("INSERT INTO user_subscriptions VALUES('s','owner-a',$1,'p','active',now()-interval '1 day',now()+interval '1 day')",[A]);
+  const grants=co=>scope(co,c=>c.query('SELECT * FROM public.company_ai_commercial_grants($1::uuid)',[co]));
+  const result=(await grants(A)).rows;
+  assert.equal(result.length,1);assert.equal(result[0].company_id,A);assert.equal(result[0].subscription_id,'s');
+  assert.deepEqual(result[0].features,{titan_zero_commercial:metadata.titan_zero_commercial});
+  assert.deepEqual((await grants(B)).rows,[]);
+  await assert.rejects(scope(A,c=>c.query('SELECT * FROM public.company_ai_commercial_grants($1::uuid)',[B])),{code:'42501'});
+  await assert.rejects(scope(A,c=>c.query('SELECT * FROM public.user_subscriptions')),{code:'42501'});
+  await db.query("UPDATE user_subscriptions SET status='cancelled' WHERE id='s'");
+  assert.deepEqual((await grants(A)).rows,[]);
+  await db.query("UPDATE user_subscriptions SET status='active' WHERE id='s'");
   await assert.rejects(scope(A,c=>c.query('UPDATE public.company_ai_monthly_budgets SET monthly_tokens=999')),{code:'42501'});
   await assert.rejects(store.set(A,'owner-a',change(200,null,null)),{code:'40001'});
   const raced=await Promise.allSettled([store.set(A,'owner-a',change(70,null,1)),store.set(A,'owner-a',change(80,null,1))]);

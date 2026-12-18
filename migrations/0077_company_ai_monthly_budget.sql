@@ -60,4 +60,30 @@ BEGIN
 END $fn$;
 REVOKE ALL ON FUNCTION public.set_company_ai_monthly_budget(uuid,text,bigint,bigint,integer) FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION public.set_company_ai_monthly_budget(uuid,text,bigint,bigint,integer) TO desk_app;
+
+-- Internal commercial admission read. Do not grant desk_app access to account or subscription tables.
+-- Expose only the company-bound active grant and the approved catalogue metadata, never billing secrets.
+CREATE OR REPLACE FUNCTION public.company_ai_commercial_grants(p_company uuid)
+RETURNS TABLE(subscription_id text,plan_id text,company_id text,features jsonb)
+LANGUAGE plpgsql SECURITY DEFINER SET search_path=pg_catalog AS $grant$
+BEGIN
+ IF p_company IS NULL OR p_company IS DISTINCT FROM nullif(current_setting('app.company_id',true),'')::uuid
+ OR current_setting('transaction_isolation') <> 'read committed'
+ THEN RAISE EXCEPTION 'AI commercial scope denied' USING ERRCODE='42501'; END IF;
+ PERFORM pg_advisory_xact_lock(hashtextextended(p_company::text,710));
+ RETURN QUERY SELECT DISTINCT s.id::text,p.id::text,s.company_id::text,
+  jsonb_build_object('titan_zero_commercial',p.features->'titan_zero_commercial')
+ FROM public.user_company_memberships m
+ JOIN public.users u ON u.id=m.user_id AND u.is_active=true AND u.is_deleted=false
+ JOIN public.user_subscriptions s ON s.user_id=m.user_id AND s.company_id=m.company_id
+ JOIN public.plans p ON p.id=s.plan_id
+ WHERE m.company_id=p_company AND m.role='owner'
+ AND s.status='active' AND s.current_period_start <= (clock_timestamp() AT TIME ZONE 'UTC')
+ AND s.current_period_end > (clock_timestamp() AT TIME ZONE 'UTC')
+ AND p.is_active=true AND lower(p.name)<>'free'
+ AND (p.monthly_price>0 OR COALESCE(p.yearly_price,0)>0)
+ LIMIT 2;
+END $grant$;
+REVOKE ALL ON FUNCTION public.company_ai_commercial_grants(uuid) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION public.company_ai_commercial_grants(uuid) TO desk_app;
 COMMIT;
