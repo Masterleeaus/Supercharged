@@ -171,11 +171,13 @@ function amount(value: unknown): number | null {
   return Math.round(Number(value) * 100);
 }
 
-function invoiceDrafts(list: Rows, cap: number): DutyOutcome {
+function invoiceDrafts(list: Rows, now: number, cap: number): DutyOutcome {
   const overdue = list.rows.filter((i) => {
     const balance = amount(i.outstanding);
-    return i.status === 'overdue' && str(i.id) !== null && typeof i.clientId === 'string' && UUID.test(i.clientId) &&
-      balance !== null && balance > 0 && time(i.dueAt) !== null;
+    const due = time(i.dueAt);
+    // Canonical reads return the stored label, even when sent/partial invoices are past due.
+    return (i.status === 'sent' || i.status === 'partial' || i.status === 'overdue') && str(i.id) !== null && typeof i.clientId === 'string' && UUID.test(i.clientId) &&
+      balance !== null && balance > 0 && due !== null && due < now;
   });
   overdue.sort((a, b) => (time(a.dueAt) as number) - (time(b.dueAt) as number) || String(a.id).localeCompare(String(b.id)));
   const drafts = overdue.slice(0, cap).map((i) => {
@@ -226,7 +228,7 @@ export function dutyOutcome(id: TeamDutyId, outputs: readonly unknown[], now: Da
   const [first, second, third] = lists as Rows[];
   const cap = TEAM_DUTY_RUNS[id].maxDrafts;
   if (id === 'quiet-quote-follow-up') return lists.length === 1 ? quoteDrafts(first, now.getTime(), cap) : null;
-  if (id === 'overdue-reminders') return lists.length === 1 ? invoiceDrafts(first, cap) : null;
+  if (id === 'overdue-reminders') return lists.length === 1 ? invoiceDrafts(first, now.getTime(), cap) : null;
   return lists.length === 3 ? scheduleBrief(first, second, third) : null;
 }
 

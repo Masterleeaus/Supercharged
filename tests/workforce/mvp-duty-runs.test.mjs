@@ -6,7 +6,7 @@ import {createControlState,seedControls,pauseAgent,stopRun} from '../../server/w
 import {role as quoteFollowUp} from '../../server/workforce/catalogue/roles/quote-follow-up.ts';
 import {role as scheduleBrief} from '../../server/workforce/catalogue/roles/field-daily-schedule-brief.ts';
 import {role as paymentReminder} from '../../server/workforce/catalogue/roles/payment-reminder.ts';
-import {dutyAgent,dutyReads,dutyTools,decodeDutyReceipt,encodeDutyReceipt,MAX_DUTY_DRAFTS} from '../../server/workforce/capabilities/mvp-duty-runs.ts';
+import {dutyAgent,dutyReads,dutyTools,dutyOutcome,decodeDutyReceipt,encodeDutyReceipt,MAX_DUTY_DRAFTS} from '../../server/workforce/capabilities/mvp-duty-runs.ts';
 
 const A='11111111-1111-4111-8111-111111111111', B='22222222-2222-4222-8222-222222222222';
 const C1='33333333-3333-4333-8333-333333333333', C2='44444444-4444-4444-8444-444444444444';
@@ -46,7 +46,7 @@ function fixture(overrides={}){
   workOrders:[{company_id:A,id:'wo-cancelled',client_id:C1,property_id:null,title:'Clean',status:'cancelled',total_cents:1,completed_at:null}],
   staff:[{company_id:A,id:'u-active',name:'Staff',is_active:true}],
   invoices:[
-   {companyId:A,id:'inv-late',invoiceNumber:'INV-7',clientId:C2,customerName:'Synthetic',total:'250.00',outstanding:'200.00',currency:'AUD',status:'overdue',issuedAt:daysAgo(40),dueAt:daysAgo(10),paidAt:null},
+   {companyId:A,id:'inv-late',invoiceNumber:'INV-7',clientId:C2,customerName:'Synthetic',total:'250.00',outstanding:'200.00',currency:'AUD',status:'partial',issuedAt:daysAgo(40),dueAt:daysAgo(10),paidAt:null},
    {companyId:A,id:'inv-zero',invoiceNumber:'INV-8',clientId:C2,customerName:'Synthetic',total:'250.00',outstanding:'0.00',currency:'AUD',status:'overdue',issuedAt:daysAgo(40),dueAt:daysAgo(10),paidAt:null},
    {companyId:A,id:'inv-noclient',invoiceNumber:'INV-9',customerName:'Synthetic',total:'250.00',outstanding:'50.00',currency:'AUD',status:'overdue',issuedAt:daysAgo(40),dueAt:daysAgo(10),paidAt:null},
    {companyId:B,id:'inv-foreign',invoiceNumber:'X',clientId:C1,customerName:'Foreign',total:'1.00',outstanding:'1.00',currency:'AUD',status:'overdue',issuedAt:daysAgo(40),dueAt:daysAgo(10),paidAt:null},
@@ -245,4 +245,13 @@ test('a stop from the controls ends the duty before drafts are staged',async()=>
  const [run]=await f.store.listRuns(A);
  assert.equal(run.status,'cancelled');
  assert.ok(!(await f.store.listAudit(A,run.id)).some(e=>e.data?.outcome==='staged'));
+});
+
+test('finance duty agrees with canonical overdue status and date rules',()=>{
+ const row={id:'due',clientId:C2,invoiceNumber:'INV-1',outstanding:'20.00',currency:'AUD',dueAt:daysAgo(1)};
+ const drafts=(input)=>dutyOutcome('overdue-reminders',[{rows:[input],truncated:false}],NOW).drafts;
+ for(const status of ['sent','partial','overdue']) assert.equal(drafts({...row,status}).length,1,status);
+ for(const status of ['draft','paid','void']) assert.equal(drafts({...row,status}).length,0,status);
+ for(const dueAt of [daysAgo(-1),daysAgo(0),null]) assert.equal(drafts({...row,status:'overdue',dueAt}).length,0);
+ assert.equal(drafts({...row,status:'partial',outstanding:'0.00'}).length,0);
 });
