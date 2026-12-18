@@ -1,3 +1,4 @@
+import { requiresTransactionOwnerApproval } from './always-approval.ts';
 /**
  * One tool registry shared by every agent. Each call is checked in this order, and the first failure refuses it:
  *   1. companyId (tryCompanyId, from ai-runtime)
@@ -204,6 +205,8 @@ export interface ApprovalGate {
   gateAction(request: ApprovalRequest): Promise<{ status: string; approval: { id: string } }>;
   readApproval(companyId: CompanyId, approvalId: string): Promise<ApprovalRecord | null>;
   claimApproval(companyId: CompanyId, approvalId: string, actorId: string | null): Promise<boolean>;
+  /** Owner-only exact-action, live-role, unexpired, atomic claim. No generic fallback. */
+  claimOwnerTransferApproval?(companyId:CompanyId,approvalId:string,actorId:string|null,action:string,paramsSha256:string,teamId:string|null):Promise<boolean>;
 }
 
 export interface ToolRegistryOptions {
@@ -1166,7 +1169,11 @@ export function createToolRegistry(options: ToolRegistryOptions): ToolRegistry {
         // Claim before running, so a second call with the same approval cannot run the handler again.
         let claimed: boolean;
         try {
-          claimed = await gate.claimApproval(companyId, approvalUsed, actor.kind === 'human' ? actor.userId : null);
+          const actorId=actor.kind==='human'?actor.userId:null;
+          if(requiresTransactionOwnerApproval(toolId)) {
+            if(typeof gate.claimOwnerTransferApproval!=='function')return refuse(companyId,base,'gate_error','Owner transfer claim unavailable. Nothing ran.');
+            claimed=await gate.claimOwnerTransferApproval(companyId,approvalUsed,actorId,toolId,paramsSha256,teamId);
+          } else claimed = await gate.claimApproval(companyId, approvalUsed, actorId);
         } catch {
           return refuse(companyId, base, 'gate_error', 'Approval claim failed. Nothing ran.');
         }

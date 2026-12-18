@@ -40,6 +40,11 @@ function fakeGate() {
       a.executed = true;
       return true;
     },
+    async claimOwnerTransferApproval(companyId,id,actorId,action,paramsSha256,teamId){
+      const a=approvals.get(id);
+      if(!a||a.decidedBy!=='dashboard:owner'||a.action!==action||a.paramsSha256!==paramsSha256||teamId!==null)return false;
+      return this.claimApproval(companyId,id,actorId);
+    },
     decide(id, status, decidedBy = 'dashboard:owner') {
       const a = approvals.get(id);
       a.status = status;
@@ -193,4 +198,17 @@ test('a tool with an unknown category is refused at registration', () => {
     () => registry.register({ id: 'bad.tool', risk: 'low', access: 'read', category: 'payments', schema: {}, handler: () => ({}) }),
     /unknown category/,
   );
+});
+
+test('a generic human approval or missing strict claim cannot dispatch a transfer',async()=>{
+ const {registry,gate,calls}=setup({tools:[{id:'payments.refund',risk:'low',access:'write',category:'money',schema:{}}]});
+ const input={companyId:CO,toolId:'payments.refund',params:{},actor:agent('auto')};
+ const first=await registry.invoke(input);
+ gate.decide(first.approvalId,'approved','dashboard:admin');
+ assert.equal((await registry.invoke({...input,approvalId:first.approvalId})).outcome,'refused');
+ assert.equal(calls['payments.refund'],0);
+ gate.decide(first.approvalId,'approved','dashboard:owner');
+ delete gate.claimOwnerTransferApproval;
+ assert.equal((await registry.invoke({...input,approvalId:first.approvalId})).outcome,'refused');
+ assert.equal(calls['payments.refund'],0);
 });

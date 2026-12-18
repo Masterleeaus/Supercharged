@@ -49,6 +49,7 @@ import type {
   PolicyScope,
 } from './types';
 import { logger } from '../../utils/logger.ts';
+import { requiresTransactionOwnerApproval } from '../../workforce/runtime/always-approval.ts';
 
 /** Drizzle handle passed to queries. Typed loosely so the module does not import server/db. */
 export type ApprovalDb = PgDatabase<any, any, any>;
@@ -908,6 +909,37 @@ export class ApprovalService {
     if (tx) return view;
 
     await this.recordExecuted(companyId, view, actorId);
+    return view;
+  }
+
+  /**
+   * #927: claim an exact transfer approval once, only while its authenticated
+   * dashboard decider is still a business owner. Uses the existing approval
+   * row and tenant-scoped SQL authority (migration 0050), not a parallel grant.
+   * The role check locks the live membership in the same claim transaction.
+   * This covers registered transfer-shaped tools; domain payment handlers
+   * must also enforce the invariant for direct routes and actual effects.
+   */
+  async markOwnerTransferExecuted(
+    companyId:string,id:string,actorId:string|null,action:string,paramsSha256:string,teamId:string|null
+  ):Promise<ApprovalView|null> {
+    if(!companyId||!requiresTransactionOwnerApproval(action)||!/^[0-9a-f]{64}$/.test(paramsSha256))return null;
+    const now=this.now();
+    const row=await this.scoped(companyId,async db=>{
+      const rows=await db.update(approvals).set({executedAt:now,updatedAt:now}).where(and(
+        eq(approvals.companyId,companyId),eq(approvals.id,id),eq(approvals.action,action),
+        eq(approvals.status,'approved'),isNull(approvals.executedAt),gt(approvals.expiresAt,now),
+        sql`${approvals.context}->>'paramsSha256' = ${paramsSha256}`,
+        sql`(${approvals.context}->>'teamId') IS NOT DISTINCT FROM ${teamId}::text`,
+        sql`CASE WHEN ${approvals.decidedBy} ~ '^dashboard:[A-Za-z0-9][A-Za-z0-9_.@:-]{0,254}$'
+          THEN public.business_actor_role(${companyId}::uuid,substring(${approvals.decidedBy} from 11)) = 'owner'
+          ELSE false END`
+      )).returning();
+      return rows[0]??null;
+    });
+    if(!row)return null;
+    const view=this.toView(row);
+    await this.recordExecuted(companyId,view,actorId);
     return view;
   }
 
