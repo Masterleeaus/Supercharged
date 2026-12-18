@@ -1,5 +1,4 @@
-// Issue 710: which AI features need a paid plan. Owner decisions 16 December 2026: the Assistant and the Agent
-// Teams are paid plan only; free plans keep Smart Tasks and the low-token AI features the repo defines.
+// #1089: all hosted AI requires paid admission; legacy feature identifiers remain recognized.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
@@ -32,13 +31,15 @@ test('the Assistant, the Agent Teams and their shared runtime need a paid plan',
   }
 });
 
-test('free plans keep Smart Task AI steps and setup and Front Desk Free answers, without asking the plan', async () => {
+test('legacy low-token hosted features require paid admission too', async () => {
   assert.deepEqual([...FREE_AI_FEATURES].sort(), ['front_desk_faq', 'smart_task_setup', 'smart_task_step']);
   for (const feature of FREE_AI_FEATURES) {
-    assert.equal(aiFeatureNeedsPaidPlan(feature), false);
+    assert.equal(aiFeatureNeedsPaidPlan(feature), true);
     const free = entitlementOf(false);
-    assert.equal(await createAiFeatureAccess({ entitlement: free }).allowed(CO, feature), true);
-    assert.deepEqual(free.asked, []);
+    assert.equal(await createAiFeatureAccess({ entitlement: free }).allowed(CO, feature), false);
+    assert.deepEqual(free.asked, [CO]);
+    const paid = entitlementOf(true);
+    assert.equal(await createAiFeatureAccess({ entitlement: paid }).allowed(CO, feature), true);
   }
 });
 
@@ -54,5 +55,5 @@ test('unknown features, bad business ids and errors are refused', async () => {
   assert.deepEqual(paid.asked, []);
   const broken = createAiFeatureAccess({ entitlement: entitlementOf(new Error('db down')) });
   assert.equal(await broken.allowed(CO, 'agent_team'), false);
-  assert.equal(await broken.allowed(CO, 'smart_task_step'), true);
+  for (const feature of [...PAID_AI_FEATURES, ...FREE_AI_FEATURES]) assert.equal(await broken.allowed(CO, feature), false);
 });
