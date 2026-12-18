@@ -109,7 +109,16 @@ export function dutyAgent(companyId: string, rows: readonly RosterAgent[], id: T
   return { agentId: specialist.agentId, leadId: leads[0].agentId, autonomy };
 }
 
-export interface DutyDraft { sourceId: string; clientId: string; channel: 'email'; body: string }
+export interface DutyDraft { sourceId: string; clientId: string; channel: 'email'; subject: string; body: string }
+
+/**
+ * Owner decision, 18 December 2026: every output carries a note that it is subject to a site viewing or staff
+ * confirmation. Each customer message a team drafts ends its text with the note for its kind.
+ */
+export const QUOTE_SITE_VIEWING_NOTE = 'This quote is subject to a site viewing or staff confirmation.';
+export const REMINDER_CONFIRMATION_NOTE = 'This reminder is subject to staff confirmation.';
+export const QUOTE_FOLLOW_UP_SUBJECT = 'Following up on your quote';
+export const INVOICE_REMINDER_SUBJECT = 'Invoice reminder';
 export type DutyFindingKind = 'unassigned' | 'off_roster' | 'job_cancelled';
 export interface DutyFinding { visitId: string; projectId: string | null; scheduledStart: string | null; kinds: DutyFindingKind[] }
 export interface DutyOutcome { drafts: DutyDraft[]; findings: DutyFinding[]; truncated: boolean }
@@ -159,9 +168,10 @@ function quoteDrafts(list: Rows, now: number, cap: number): DutyOutcome {
       '',
       `I'm following up on the quote we sent you on ${day(time(q.sentAt) as number)} for ${money(q.totalCents as number)}.`,
       expires !== null ? `It's valid until ${day(expires)}.` : null,
+      QUOTE_SITE_VIEWING_NOTE,
       'If you have any questions about it, just reply to this message.',
     ].filter((line): line is string => line !== null).join('\n');
-    return { sourceId: q.id as string, clientId: q.clientId as string, channel: 'email' as const, body };
+    return { sourceId: q.id as string, clientId: q.clientId as string, channel: 'email' as const, subject: QUOTE_FOLLOW_UP_SUBJECT, body };
   });
   return { drafts, findings: [], truncated: list.truncated || quiet.length > cap };
 }
@@ -189,8 +199,9 @@ function invoiceDrafts(list: Rows, now: number, cap: number): DutyOutcome {
       '',
       `This is a reminder that invoice ${number ?? ''}`.trimEnd() + ` was due on ${day(time(i.dueAt) as number)} and ${balance} is still outstanding.`,
       'If you have already paid, please ignore this message. If you have any questions, just reply to this message.',
+      REMINDER_CONFIRMATION_NOTE,
     ].join('\n');
-    return { sourceId: i.id as string, clientId: i.clientId as string, channel: 'email' as const, body };
+    return { sourceId: i.id as string, clientId: i.clientId as string, channel: 'email' as const, subject: INVOICE_REMINDER_SUBJECT, body };
   });
   return { drafts, findings: [], truncated: list.truncated || overdue.length > cap };
 }

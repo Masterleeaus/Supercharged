@@ -576,7 +576,7 @@ export function composeWorkforceRuntime(deps: WorkforceRuntimeDeps): WorkforceRu
     const staged:DutyDraft[]=[];
     for(const draft of drafts) {
       const result=await engineCore.callTool(company,runId,{toolId:DUTY_DRAFT_TOOL,
-        params:{clientId:draft.clientId,channel:draft.channel,body:draft.body},actor});
+        params:{clientId:draft.clientId,channel:draft.channel,subject:draft.subject,body:draft.body},actor});
       if(!(await allowed())) return withdrawn(result.run);
       // The team rule asks before a Finance Administration change: the run waits, nothing is staged yet.
       if(result.ok && result.tool?.outcome==='awaiting_approval' && result.run.status==='awaiting_approval')
@@ -684,7 +684,7 @@ export function composeWorkforceRuntime(deps: WorkforceRuntimeDeps): WorkforceRu
       const actor={kind:'agent' as const,agentId:assignment.agentId,roleId:def.role};
       // The engine binds the resume to the waiting call: same agent, same tool, same draft text, approved by a person.
       const result=await engineCore.resumeAfterApproval(company,runId,{toolId:DUTY_DRAFT_TOOL,
-        params:{clientId:draft.clientId,channel:draft.channel,body:draft.body},actor});
+        params:{clientId:draft.clientId,channel:draft.channel,subject:draft.subject,body:draft.body},actor});
       if(!(await allowed())) return withdrawn(result.run);
       if(!result.ok || result.tool?.outcome!=='staged' || result.run.status!=='running') {
         if(result.run?.status==='running') await engineCore.fail(company,runId,'team_duty_draft_refused');
