@@ -6,93 +6,66 @@
 #   3. back up the database (pg_dump), then apply the migrations (npm run db:migrate);
 #   4. restart the app only after every migration succeeded.
 # Any failed step stops the deploy, and the running app keeps running on the old code.
+#
+# Same-host staging (#473) requires explicit DEPLOY_ENV=staging and isolated STAGING_* values.
+# Name-only staging is refused; unset DEPLOY_ENV keeps the production default.
 set -euo pipefail
 
 cd "$(dirname "$0")"
 
-echo "Deploying the code already in $(pwd). This script does not pull code."
+# Reads one setting from .env the same way the migration runner does. Prints nothing when absent.
+read_env_file() {
+  [ -f .env ] || return 0
+  ENV_KEY="$1" node -e '
+    const fs = require("fs");
+    for (const line of fs.readFileSync(".env", "utf8").split("\n")) {
+      const t = line.trim();
+      if (!t || t.startsWith("#")) continue;
+      const i = t.indexOf("=");
+      if (i !== -1 && t.slice(0, i).trim() === process.env.ENV_KEY) {
+        process.stdout.write(t.slice(i + 1).trim().replace(/^["\x27]|["\x27]$/g, ""));
+        break;
+      }
+    }'
+}
+
+PRODUCTION_APP_NAME="agentlabs"
+PRODUCTION_PORT="5000"
+DEPLOY_ENV="${DEPLOY_ENV:-production}"
+case "$DEPLOY_ENV" in
+  production)
+    APP_NAME="${DEPLOY_PM2_NAME:-$PRODUCTION_APP_NAME}"
+    if ! [[ "$APP_NAME" =~ ^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$ ]]; then
+      echo "Stopped: DEPLOY_PM2_NAME may only use letters, digits, dot, dash and underscore." >&2
+      exit 1
+    fi
+    if [ "$APP_NAME" != "$PRODUCTION_APP_NAME" ]; then
+      echo "Stopped: named staging requires explicit DEPLOY_ENV=staging." >&2
+      exit 1
+    fi
+    APP_PORT="${PORT:-$(read_env_file PORT)}"
+    ;;
+  staging)
+    APP_NAME="${STAGING_PM2_NAME:-}"
+    if ! [[ "$APP_NAME" =~ ^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$ ]] || [ "$APP_NAME" = agentlabs ]; then
+      echo "Stopped: STAGING_PM2_NAME must be a separate valid name, not agentlabs." >&2
+      exit 1
+    fi
+    if [ -n "${DEPLOY_PM2_NAME:-}" ] && [ "$DEPLOY_PM2_NAME" != "$APP_NAME" ]; then
+      echo "Stopped: conflicting PM2 names." >&2
+      exit 1
+    fi
+    source ./scripts/staging-deployment-env.sh
+    require_staging_config "$(pwd -P)"
+    APP_PORT="$STAGING_PORT"
+    ;;
+  *) echo "Stopped: DEPLOY_ENV must be 'production' or 'staging'." >&2; exit 1 ;;
+esac
+
+echo "Deploying the code already in $(pwd) as PM2 app \"$APP_NAME\". This script does not pull code."
 
 echo "Checking Node version (Node 22.13+ required)..."
 node -e 'const [major, minor] = process.versions.node.split(".").map(Number); if (major !== 22 || minor < 13) { console.error("Node 22.13+ is required, found " + process.versions.node); process.exit(1); }'
-
-# Target selection (issue #473). Unset DEPLOY_ENV means production, exactly as before: PM2 name agentlabs,
-# port 5000, DATABASE_URL from the environment or .env. DEPLOY_ENV=staging uses only STAGING_* variables,
-# never the production name, port, .env or DATABASE_URL, so a staging run on the production host can't
-# restart production or migrate its database.
-DEPLOY_ENV="${DEPLOY_ENV:-production}"
-PRODUCTION_PM2_NAME="agentlabs"
-PRODUCTION_PORT="5000"
-case "$DEPLOY_ENV" in
-  production)
-    PM2_APP_NAME="$PRODUCTION_PM2_NAME"
-    APP_PORT="$PRODUCTION_PORT"
-    ;;
-  staging)
-    PM2_APP_NAME="${STAGING_PM2_NAME:-}"
-    APP_PORT="${STAGING_PORT:-}"
-    if [ -z "$PM2_APP_NAME" ] || [ -z "$APP_PORT" ] || [ -z "${STAGING_DATABASE_URL:-}" ]; then
-      echo "Stopped: a staging deploy needs STAGING_PM2_NAME, STAGING_PORT and STAGING_DATABASE_URL. Nothing was installed, migrated or restarted." >&2
-      exit 1
-    fi
-    if ! [[ "$PM2_APP_NAME" =~ ^[A-Za-z0-9_-]+$ ]]; then
-      echo "Stopped: STAGING_PM2_NAME may contain only letters, digits, '_' and '-'." >&2
-      exit 1
-    fi
-    if ! [[ "$APP_PORT" =~ ^[0-9]+$ ]] || [ "$APP_PORT" -lt 1 ] || [ "$APP_PORT" -gt 65535 ]; then
-      echo "Stopped: STAGING_PORT must be a TCP port number." >&2
-      exit 1
-    fi
-    if [ "$PM2_APP_NAME" = "$PRODUCTION_PM2_NAME" ]; then
-      echo "Stopped: STAGING_PM2_NAME must not be the production PM2 name ($PRODUCTION_PM2_NAME)." >&2
-      exit 1
-    fi
-    if [ "$APP_PORT" = "$PRODUCTION_PORT" ]; then
-      echo "Stopped: STAGING_PORT must not be the production port ($PRODUCTION_PORT)." >&2
-      exit 1
-    fi
-    ;;
-  *)
-    echo "Stopped: DEPLOY_ENV must be 'production' (default) or 'staging', found '$DEPLOY_ENV'." >&2
-    exit 1
-    ;;
-esac
-export PM2_APP_NAME
-
-# Host, port and database name of a postgres URL. Credentials and the URL itself are never printed.
-db_fingerprint() {
-  DB_URL_TO_CHECK="$1" node -e '
-    try {
-      const u = new URL(process.env.DB_URL_TO_CHECK);
-      if (!/^postgres(ql)?:$/.test(u.protocol)) process.exit(1);
-      const db = decodeURIComponent(u.pathname.replace(/^\/+/, "")).toLowerCase();
-      if (!u.hostname || !db) process.exit(1);
-      process.stdout.write([u.hostname.toLowerCase(), u.port || "5432", db].join("|"));
-    } catch { process.exit(1); }'
-}
-
-if [ "$DEPLOY_ENV" = "staging" ]; then
-  # Staging uses only STAGING_DATABASE_URL. It must differ from the production database, which the operator
-  # names explicitly with PRODUCTION_DATABASE_URL. .env is not used for staging because it may hold production.
-  if [ -z "${PRODUCTION_DATABASE_URL:-}" ]; then
-    echo "Stopped: staging needs PRODUCTION_DATABASE_URL so the staging database can be checked against production. Nothing was installed, migrated or restarted." >&2
-    exit 1
-  fi
-  if ! STAGING_DB_FINGERPRINT="$(db_fingerprint "$STAGING_DATABASE_URL")"; then
-    echo "Stopped: STAGING_DATABASE_URL is not a valid postgres URL with a database name." >&2
-    exit 1
-  fi
-  if ! PRODUCTION_DB_FINGERPRINT="$(db_fingerprint "$PRODUCTION_DATABASE_URL")"; then
-    echo "Stopped: PRODUCTION_DATABASE_URL is not a valid postgres URL with a database name." >&2
-    exit 1
-  fi
-  if [ "$STAGING_DB_FINGERPRINT" = "$PRODUCTION_DB_FINGERPRINT" ] || [ "$STAGING_DATABASE_URL" = "$PRODUCTION_DATABASE_URL" ]; then
-    echo "Stopped: STAGING_DATABASE_URL points at the production database (same host, port and database name). Nothing was migrated." >&2
-    exit 1
-  fi
-  export DATABASE_URL="$STAGING_DATABASE_URL"
-  export PORT="$APP_PORT"
-  export APP_PORT
-fi
 
 echo "Checking the lockfile..."
 if [ ! -f package-lock.json ]; then
@@ -114,18 +87,8 @@ echo "Building the plugin backend..."
 node scripts/build-plugin-backend.js
 
 # DATABASE_URL comes from the environment, or from .env the same way the migration runner reads it.
-if [ -z "${DATABASE_URL:-}" ] && [ -f .env ]; then
-  DATABASE_URL="$(node -e '
-    const fs = require("fs");
-    for (const line of fs.readFileSync(".env", "utf8").split("\n")) {
-      const t = line.trim();
-      if (!t || t.startsWith("#")) continue;
-      const i = t.indexOf("=");
-      if (i !== -1 && t.slice(0, i).trim() === "DATABASE_URL") {
-        process.stdout.write(t.slice(i + 1).trim().replace(/^["\x27]|["\x27]$/g, ""));
-        break;
-      }
-    }')"
+if [ -z "${DATABASE_URL:-}" ]; then
+  DATABASE_URL="$(read_env_file DATABASE_URL)"
   export DATABASE_URL
 fi
 if [ -z "${DATABASE_URL:-}" ]; then
@@ -136,11 +99,11 @@ fi
 # Never interpret a PM2 inspection failure as evidence that the application is absent.
 # jlist can contain environment variables: parse locally without logging its contents.
 pm2_presence() {
-  pm2 jlist | node -e '
+  pm2 jlist | APP_NAME="$APP_NAME" node -e '
     try {
       const rows = JSON.parse(require("fs").readFileSync(0, "utf8"));
       if (!Array.isArray(rows) || rows.some(row => !row || typeof row.name !== "string")) process.exit(1);
-      const count = rows.filter(row => row.name === process.env.PM2_APP_NAME).length;
+      const count = rows.filter(row => row.name === process.env.APP_NAME).length;
       if (count > 1) process.exit(1);
       process.stdout.write(count === 1 ? "present" : "absent");
     } catch { process.exit(1); }'
@@ -151,7 +114,11 @@ if ! pm2_presence >/dev/null; then
   exit 1
 fi
 
-BACKUP_DIR="${DEPLOY_BACKUP_DIR:-$HOME/supercharged-backups}"
+if [ "$APP_NAME" = "$PRODUCTION_APP_NAME" ]; then
+  BACKUP_DIR="${DEPLOY_BACKUP_DIR:-$HOME/supercharged-backups}"
+else
+  BACKUP_DIR="${DEPLOY_BACKUP_DIR:-$HOME/supercharged-backups-$APP_NAME}"
+fi
 if ! command -v pg_dump >/dev/null 2>&1 || ! command -v pg_restore >/dev/null 2>&1; then
   echo "Stopped: pg_dump and pg_restore are needed for the backup before migrations. Install the PostgreSQL client tools." >&2
   exit 1
@@ -182,23 +149,20 @@ if ! npm run db:migrate; then
   exit 1
 fi
 
-echo "Restarting PM2 $PM2_APP_NAME (app listens on port $APP_PORT)..."
+echo "Restarting PM2 app \"$APP_NAME\" (app listens on port ${APP_PORT:-$PRODUCTION_PORT})..."
 if ! presence="$(pm2_presence)"; then
   echo "Stopped: cannot verify PM2 registration after migration. Do not start a second process; inspect PM2 and the backup." >&2
   exit 1
 fi
-# --update-env is used only for staging, so the restarted process picks up STAGING_* values; production is unchanged.
-RESTART_FLAGS=()
-if [ "$DEPLOY_ENV" = "staging" ]; then
-  RESTART_FLAGS=(--update-env)
-fi
 if [ "$presence" = "present" ]; then
-  if ! pm2 restart "$PM2_APP_NAME" ${RESTART_FLAGS[@]+"${RESTART_FLAGS[@]}"}; then
+  restart_args=()
+  if [ "$DEPLOY_ENV" = staging ]; then restart_args=(--update-env); fi
+  if ! pm2 restart "$APP_NAME" "${restart_args[@]}"; then
     echo "Stopped: PM2 restart failed. No fallback start attempted; inspect PM2 and the backup." >&2
     exit 1
   fi
 else
-  if ! pm2 start npm --name "$PM2_APP_NAME" -- run start; then
+  if ! pm2 start npm --name "$APP_NAME" -- run start; then
     echo "Stopped: PM2 initial start failed. Inspect PM2 and the backup." >&2
     exit 1
   fi

@@ -1,0 +1,20 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": true,
+  "properties": {
+    "records": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["event", "storage_tier", "integrity"],
+        "properties": {
+          "event": {"type": "object"},
+          "storage_tier": {"enum": ["hot", "cold"]},
+          "integrity": {"type": "object"},
+          "archive": {"type": ["object", "null"]}
+        }
+      }
+    }
+  }
+}

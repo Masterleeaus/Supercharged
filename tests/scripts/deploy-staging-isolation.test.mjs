@@ -11,6 +11,7 @@ import { join } from 'node:path';
 
 const DEPLOY = new URL('../../deploy.sh', import.meta.url);
 const START = new URL('../../start-production.sh', import.meta.url);
+const HELPER = new URL('../../scripts/staging-deployment-env.sh', import.meta.url);
 const [major, minor] = process.versions.node.split('.').map(Number);
 const nodeIs22 = major === 22 && minor >= 13;
 const skip = process.platform === 'win32' ? 'needs bash' : nodeIs22 ? false : 'deploy.sh requires Node 22.13+';
@@ -33,6 +34,7 @@ function deploy({ env = {}, envFile = null } = {}) {
     mkdirSync(join(app, 'scripts'), { recursive: true });
     mkdirSync(bin);
     copyFileSync(DEPLOY, join(app, 'deploy.sh'));
+    copyFileSync(HELPER, join(app, 'scripts', 'staging-deployment-env.sh'));
     writeFileSync(join(app, 'package-lock.json'), '{}');
     if (envFile !== null) writeFileSync(join(app, '.env'), envFile);
     writeFileSync(join(app, 'scripts', 'build-plugin-backend.js'), '');
@@ -52,7 +54,7 @@ esac`);
     stub(bin, 'pg_dump', `for a in "$@"; do case "$a" in --file=*) echo dump > "\${a#--file=}" ;; esac; done; exit 0`);
     stub(bin, 'pg_restore', 'exit 0');
     const base = { PATH: `${bin}:${process.env.PATH}`, HOME: dir, DEPLOY_TEST_LOG: log, DEPLOY_BACKUP_DIR: join(dir, 'backups') };
-    const result = spawnSync('bash', [join(app, 'deploy.sh')], { env: { ...base, ...env }, encoding: 'utf8' });
+    const result = spawnSync('bash', [join(app, 'deploy.sh')], { env: { ...base, STAGING_APP_DIR: app, ...env }, encoding: 'utf8' });
     const calls = readFileSync(log, 'utf8').trim().split('\n').filter(Boolean)
       .map((line) => line.replace(/(pg_dump .*?--file=)\S+/, '$1<backup>').replace(/(pg_restore (?:--list|--file=\/dev\/null)) \S+/, '$1 <backup>'));
     return { status: result.status, stderr: result.stderr, stdout: result.stdout, calls };
@@ -67,6 +69,8 @@ const stagingEnv = (over = {}) => ({
   STAGING_PORT: '5050',
   STAGING_DATABASE_URL: STAGING_DB,
   PRODUCTION_DATABASE_URL: PROD_DB,
+  STAGING_AUTH_DATABASE_URL: '',
+  PRODUCTION_AUTH_DATABASE_URL: '',
   ...over,
 });
 
@@ -76,25 +80,25 @@ const refusedBeforeAnyChange = (r) => {
 };
 
 test('staging: refuses when a required variable is missing, with no install, backup, migration or restart', { skip }, () => {
-  for (const drop of ['STAGING_PM2_NAME', 'STAGING_PORT', 'STAGING_DATABASE_URL']) {
+  for (const drop of ['STAGING_PM2_NAME', 'STAGING_PORT', 'STAGING_DATABASE_URL', 'STAGING_AUTH_DATABASE_URL', 'PRODUCTION_AUTH_DATABASE_URL']) {
     const env = stagingEnv();
     delete env[drop];
     const r = deploy({ env });
     refusedBeforeAnyChange(r);
-    assert.match(r.stderr, /needs STAGING_PM2_NAME, STAGING_PORT and STAGING_DATABASE_URL/, drop);
+    assert.match(r.stderr, /staging needs STAGING_APP_DIR|STAGING_PM2_NAME/, drop);
   }
 });
 
 test('staging: refuses the production PM2 name agentlabs', { skip }, () => {
   const r = deploy({ env: stagingEnv({ STAGING_PM2_NAME: 'agentlabs' }) });
   refusedBeforeAnyChange(r);
-  assert.match(r.stderr, /must not be the production PM2 name/);
+  assert.match(r.stderr, /not agentlabs/);
 });
 
 test('staging: refuses the production port 5000', { skip }, () => {
   const r = deploy({ env: stagingEnv({ STAGING_PORT: '5000' }) });
   refusedBeforeAnyChange(r);
-  assert.match(r.stderr, /must not be the production port/);
+  assert.match(r.stderr, /other than production port 5000/);
 });
 
 test('staging: refuses a non-numeric port or an unsafe PM2 name', { skip }, () => {
@@ -105,12 +109,12 @@ test('staging: refuses a non-numeric port or an unsafe PM2 name', { skip }, () =
 test('staging: refuses when the staging database is the production database', { skip }, () => {
   const sameURL = deploy({ env: stagingEnv({ STAGING_DATABASE_URL: PROD_DB }) });
   refusedBeforeAnyChange(sameURL);
-  assert.match(sameURL.stderr, /points at the production database/);
+  assert.match(sameURL.stderr, /database name matches production/);
 
   // Same host, port and database name with a different user or password is still the production database.
   const otherCreds = deploy({ env: stagingEnv({ STAGING_DATABASE_URL: 'postgres://other:pw@DB.prod.internal:5432/supercharged' }) });
   refusedBeforeAnyChange(otherCreds);
-  assert.match(otherCreds.stderr, /points at the production database/);
+  assert.match(otherCreds.stderr, /database name matches production/);
 });
 
 test('staging: refuses when PRODUCTION_DATABASE_URL is missing, so the comparison cannot be made', { skip }, () => {
@@ -118,7 +122,7 @@ test('staging: refuses when PRODUCTION_DATABASE_URL is missing, so the compariso
   delete env.PRODUCTION_DATABASE_URL;
   const r = deploy({ env });
   refusedBeforeAnyChange(r);
-  assert.match(r.stderr, /needs PRODUCTION_DATABASE_URL/);
+  assert.match(r.stderr, /PRODUCTION_DATABASE_URL/);
 });
 
 test('staging: refuses an unknown DEPLOY_ENV value', { skip }, () => {
@@ -135,7 +139,7 @@ test('staging: migrates only the staging database and restarts only the staging 
   assert.equal(r.status, 0, r.stderr);
   assert.ok(r.calls.includes(`migrate-url ${STAGING_DB}`), r.calls.join('\n'));
   assert.ok(!r.calls.some((c) => c.includes(PROD_DB)), 'production URL must not reach any command');
-  assert.ok(!r.calls.some((c) => /pm2 (restart|start) agentlabs\b/.test(c)), r.calls.join('\n'));
+  assert.ok(!r.calls.some((c) => /pm2 (restart|start)(?: npm --name)? agentlabs(?: |$)/.test(c)), r.calls.join('\n'));
   assert.ok(r.calls.includes('pm2 start npm --name agentlabs-staging -- run start'), r.calls.join('\n'));
 });
 
@@ -145,15 +149,34 @@ test('staging: the staging database URL is what the migration runner receives', 
   assert.ok(!r.calls.some((c) => c.includes('prod-secret')), 'production credentials must not reach any command');
 });
 
-test('start-production.sh: staging needs its own folder and port, and refuses production values', { skip: process.platform === 'win32' ? 'needs bash' : false }, () => {
-  const run = (env) => spawnSync('bash', [START.pathname], { env: { PATH: process.env.PATH, ...env }, encoding: 'utf8' });
-  const missing = run({ DEPLOY_ENV: 'staging', STAGING_PORT: '5050' });
-  assert.notEqual(missing.status, 0);
-  assert.match(missing.stderr, /needs STAGING_APP_DIR and STAGING_PORT/);
-  const prodDir = run({ DEPLOY_ENV: 'staging', STAGING_APP_DIR: '/home/admin/apps/desk', STAGING_PORT: '5050' });
-  assert.notEqual(prodDir.status, 0);
-  assert.match(prodDir.stderr, /must not be the production folder/);
-  const prodPort = run({ DEPLOY_ENV: 'staging', STAGING_APP_DIR: '/tmp/stg-app-does-not-exist', STAGING_PORT: '5000' });
-  assert.notEqual(prodPort.status, 0);
-  assert.match(prodPort.stderr, /must not be the production port/);
+test('staging refuses ambiguous port, checkout, database aliases and production auth before mutation', { skip }, () => {
+  for (const over of [
+    { STAGING_PORT: '05000' },
+    { STAGING_APP_DIR: '/home/admin/apps/desk/.' },
+    { STAGING_DATABASE_URL: 'postgres://alias/supercharged' },
+    { STAGING_DATABASE_URL: 'postgres://host/staging?dbname=supercharged' },
+    { STAGING_AUTH_DATABASE_URL: PROD_DB },
+    { PRODUCTION_AUTH_DATABASE_URL: 'postgres://auth/supercharged_staging' },
+  ]) refusedBeforeAnyChange(deploy({ env: stagingEnv(over) }));
+});
+test('direct staging start refuses missing database settings before Node launch', { skip }, () => {
+  const r = spawnSync('bash', [START.pathname], { env: { PATH: process.env.PATH, DEPLOY_ENV: 'staging', STAGING_PORT: '5050' }, encoding: 'utf8' });
+  assert.notEqual(r.status, 0);
+  assert.match(r.stderr, /staging needs STAGING_APP_DIR/);
+});
+test('direct staging start overrides inherited main and auth database values', { skip }, () => {
+  const dir = mkdtempSync(join(tmpdir(), 'staging-start-'));
+  try {
+    mkdirSync(join(dir, 'scripts'));
+    copyFileSync(START, join(dir, 'start-production.sh'));
+    copyFileSync(HELPER, join(dir, 'scripts', 'staging-deployment-env.sh'));
+    const fake = join(dir, 'node-bin');
+    writeFileSync(fake, '#!/bin/bash\nif [ "$1" = "-p" ]; then echo 22; else printf "%s\\n" "$DATABASE_URL" "$AUTH_DATABASE_URL" "$PORT"; fi\n', { mode: 0o755 });
+    const r = spawnSync('bash', [join(dir, 'start-production.sh')], { env: {
+      PATH: process.env.PATH, NODE_BIN: fake, DATABASE_URL: PROD_DB, AUTH_DATABASE_URL: PROD_DB,
+      ...stagingEnv({ STAGING_APP_DIR: dir }),
+    }, encoding: 'utf8' });
+    assert.equal(r.status, 0, r.stderr);
+    assert.equal(r.stdout, STAGING_DB + '\n\n5050\n');
+  } finally { rmSync(dir, { recursive: true, force: true }); }
 });

@@ -1,20 +1,23 @@
-# Supercharged — AI workforce and communications architecture
+# Titan Zero — shared AI workforce architecture
 
-**Current target architecture — 14 December 2026.** This document is governed by the root [README](../README.md) and master roadmap [#615](https://github.com/Masterleeaus/Supercharged/issues/615). It defines intended architecture, not a claim that every route, handler, provider or workflow is deployed and live.
+**Current target architecture — 14 December 2026.** This document is governed by the root [README](../README.md) and master roadmap [#615](https://github.com/Masterleeaus/Titan-Zero/issues/615). It defines intended architecture, not a claim that every route, handler, provider or workflow is deployed and live.
+
+## Product contract
+See [final product architecture](FINAL_PRODUCT_ARCHITECTURE.md). Zero constructs, Infinity challenges and offers an alternative, Unity synthesises both; Variation creates validated choices. These are shared reasoning orientations within operational teams, not separate products. Free is local deterministic; paid BYOK and owner-controlled budgets, consent/approval and receipts. Technical MVP and flagship have separate gates.
 
 ## Product boundary and authority
 
-Supercharged is the **only Titan Zero business application**. The public website is [titanzero.io](https://titanzero.io); the registration, login and authenticated workspace entry point is [titanzero.pro](https://titanzero.pro).
+Titan Zero is the **only Titan Zero business application**. The public website is [titanzero.io](https://titanzero.io); the registration, login and authenticated workspace entry point is [titanzero.pro](https://titanzero.pro).
 
-Supercharged owns native user authentication, sessions, recovery, companies, memberships, roles, permissions, entitlements, audit, the target application database and its ordered migration registry. Central and Logto are retired from the target architecture. Do not build Central OIDC, Logto, Central-issued entitlements or a separate identity/control plane.
+Titan Zero owns native user authentication, sessions, recovery, companies, memberships, roles, permissions, entitlements, audit, the target application database and its ordered migration registry. Central and Logto are retired from the target architecture. Do not build Central OIDC, Logto, Central-issued entitlements or a separate identity/control plane.
 
-Sorted, Scheduled and Skilled are donor repositories only. Required capabilities are migrated into Supercharged modules under:
-- Sorted Business Management — [#629](https://github.com/Masterleeaus/Supercharged/issues/629), [donor source](https://github.com/Masterleeaus/Sorted).
-- Scheduled Scheduling & Dispatch — [#630](https://github.com/Masterleeaus/Supercharged/issues/630), [donor source](https://github.com/Masterleeaus/Scheduled).
-- Skilled Workforce/Learning/Competency — [#631](https://github.com/Masterleeaus/Supercharged/issues/631), [donor source](https://github.com/Masterleeaus/Skilled).
-- Central capability extraction and dependency retirement — [#632](https://github.com/Masterleeaus/Supercharged/issues/632), [donor source](https://github.com/Masterleeaus/Central).
+Sorted, Scheduled and Skilled are donor repositories only. Required capabilities are migrated into Titan Zero modules under:
+- Sorted Business Management — [#629](https://github.com/Masterleeaus/Titan-Zero/issues/629), [donor source](https://github.com/Masterleeaus/Sorted).
+- Scheduled Scheduling & Dispatch — [#630](https://github.com/Masterleeaus/Titan-Zero/issues/630), [donor source](https://github.com/Masterleeaus/Scheduled).
+- Skilled Workforce/Learning/Competency — [#631](https://github.com/Masterleeaus/Titan-Zero/issues/631), [donor source](https://github.com/Masterleeaus/Skilled).
+- Central capability extraction and dependency retirement — [#632](https://github.com/Masterleeaus/Titan-Zero/issues/632), [donor source](https://github.com/Masterleeaus/Central).
 
-Front Desk remains the WordPress plugin and distribution channel. Its standalone Free local booking must continue to work without Supercharged. Connected/hosted functionality uses signed, authenticated and tenant-scoped Supercharged APIs. External provider OAuth (Google, Microsoft, Xero, calendars, messaging, etc.) is per-company in Supercharged's encrypted connector credential vault and is separate from user authentication.
+Front Desk remains the WordPress plugin and distribution channel. Its standalone Free local booking must continue to work without Titan Zero. Connected/hosted functionality uses signed, authenticated and tenant-scoped Titan Zero APIs. External provider OAuth (Google, Microsoft, Xero, calendars, messaging, etc.) is per-company in Titan Zero's encrypted connector credential vault and is separate from user authentication.
 
 During staged migration, donor APIs may exist as temporary adapters only. They are not permanent authorities. Do not create duplicate canonical records, dual writers or direct cross-product database writes. Do not retire donor code/data until migration, reconciliation, rollback, licensing/provenance and staging acceptance are evidenced.
 
@@ -39,10 +42,10 @@ The nine reusable capability domains are shared skill/tool packs used by these t
 ## Agent execution contract
 
 1. **Trigger:** inbound message, voice event, approved workflow, schedule or human instruction, with recorded origin and consent.
-2. **Context:** verified Supercharged identity, active company membership, roles, entitlements and bounded knowledge sources. Reject untrusted tenant IDs and prompt-injected tool instructions.
+2. **Context:** verified Titan Zero identity, active company membership, roles, entitlements and bounded knowledge sources. Reject untrusted tenant IDs and prompt-injected tool instructions.
 3. **Plan:** model output can classify, draft or recommend. A plan itself has no authority to mutate business records.
 4. **Policy:** deterministic engine checks tool allowlist, schema, risk, company/object scope, consent, spend limits and human approval requirements.
-5. **Execute:** approved tool calls a Supercharged module through its typed internal contract; mutating calls carry idempotency keys.
+5. **Execute:** approved tool calls a Titan Zero module through its typed internal contract; mutating calls carry idempotency keys.
 6. **Receipt:** store outcome, correlation, redacted audit trail, retries and errors; communicate pending/failed/completed truthfully.
 7. **Recover:** timeout, duplicate webhook, revoked authorization, human takeover and provider outage fail closed or reconcile safely.
 
@@ -56,7 +59,7 @@ The nine reusable capability domains are shared skill/tool packs used by these t
 
 ## Connector lifecycle
 
-Discover manifest → verify licensing/provenance → register allowed capabilities → company-scoped OAuth/secret provisioning → test least-privilege API access → initial sync → incremental replay/idempotency → revocation and credential rotation → audit and deprovision. External systems may be synced where the customer owns them; Titan donor modules are internal Supercharged capabilities, not third-party SaaS connectors.
+Discover manifest → verify licensing/provenance → register allowed capabilities → company-scoped OAuth/secret provisioning → test least-privilege API access → initial sync → incremental replay/idempotency → revocation and credential rotation → audit and deprovision. External systems may be synced where the customer owns them; Titan donor modules are internal Titan Zero capabilities, not third-party SaaS connectors.
 
 ## Validation matrix
 
@@ -66,7 +69,7 @@ Discover manifest → verify licensing/provenance → register allowed capabilit
 | Identity | Cross-company denial, revoked access, expired entitlements and service-audience checks |
 | Voice | Real sandbox call/webhook, signature verification, replay and outage tests |
 | Messaging | Consent, suppression, opt-out, delivery receipts and retry behaviour |
-| Booking | Supercharged booking authority, conflict and timeout recovery |
+| Booking | Titan Zero booking authority, conflict and timeout recovery |
 | Integrations | Per-company credential isolation, rotation, webhook replay and provider sandbox |
 | Operations | Observability, rate/abuse controls, redaction, rollback and escalation |
 
@@ -76,10 +79,10 @@ Prefer deterministic rules, event handlers and templates. Invoke AI only where r
 
 ## Delivery records
 
-- [#474 shared AI runtime](https://github.com/Masterleeaus/Supercharged/issues/474)
-- [#489 five Agent Teams and nine capability domains](https://github.com/Masterleeaus/Supercharged/issues/489)
-- [#613 Smart Tasks](https://github.com/Masterleeaus/Supercharged/issues/613)
-- [#364 real permissioned tool handlers](https://github.com/Masterleeaus/Supercharged/issues/364)
-- [#365 platform epic](https://github.com/Masterleeaus/Supercharged/issues/365)
+- [#474 shared AI runtime](https://github.com/Masterleeaus/Titan-Zero/issues/474)
+- [#489 five Agent Teams and nine capability domains](https://github.com/Masterleeaus/Titan-Zero/issues/489)
+- [#613 Smart Tasks](https://github.com/Masterleeaus/Titan-Zero/issues/613)
+- [#364 real permissioned tool handlers](https://github.com/Masterleeaus/Titan-Zero/issues/364)
+- [#365 platform epic](https://github.com/Masterleeaus/Titan-Zero/issues/365)
 
 A patch README, issue checklist, prompt, registry entry or passing static test is not proof that a production handler or provider integration is live. Track implementation and acceptance evidence in the owning issue.

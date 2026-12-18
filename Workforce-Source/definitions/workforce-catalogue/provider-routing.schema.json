@@ -1,0 +1,60 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://titanzero.io/schemas/workforce/provider-routing-v1.schema.json",
+  "title": "Titan AI Workforce Provider Routing Contract",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "tenant_key",
+    "selection",
+    "safety"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0"
+    },
+    "tenant_key": {
+      "const": "company_id"
+    },
+    "selection": {
+      "type": "object",
+      "required": [
+        "exact_provider_version_pin_for_execution",
+        "ambiguous_provider_behavior"
+      ],
+      "properties": {
+        "exact_provider_version_pin_for_execution": {
+          "const": true
+        },
+        "ambiguous_provider_behavior": {
+          "const": "fail_closed"
+        },
+        "explicit_provider_request_supported": {
+          "const": true
+        },
+        "company_preference_supported": {
+          "const": true
+        }
+      }
+    },
+    "safety": {
+      "type": "object",
+      "required": [
+        "authority_inherited",
+        "fallback_authority_granted",
+        "execution_authority_granted_by_routing"
+      ],
+      "properties": {
+        "authority_inherited": {
+          "const": false
+        },
+        "fallback_authority_granted": {
+          "const": false
+        },
+        "execution_authority_granted_by_routing": {
+          "const": false
+        }
+      }
+    }
+  }
+}

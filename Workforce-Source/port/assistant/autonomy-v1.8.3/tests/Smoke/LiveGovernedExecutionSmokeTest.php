@@ -1,0 +1,28 @@
+<?php
+declare(strict_types=1);
+spl_autoload_register(function(string $class):void{ $p='App\\Extensions\\TitanAutonomy\\'; if(!str_starts_with($class,$p))return; $path=dirname(__DIR__,2).'/'.str_replace('\\','/',substr($class,strlen($p))).'.php'; if(is_file($path))require_once $path; });
+use App\Extensions\TitanAutonomy\System\Contracts\{AssuranceBridgeContract,CommandBusBridgeContract,ExecutionReconciliationContract,HostContextBridgeContract,InteractionEngineBridgeContract};
+use App\Extensions\TitanAutonomy\System\DTOs\{CapabilityState,GovernedCapabilityCommand};
+use App\Extensions\TitanAutonomy\System\Enums\{AutonomyLevel,RiskClass};
+use App\Extensions\TitanAutonomy\System\Services\{DelegatedAuthorityEnvelopeService,ExecutionAuthorityGuard,GovernedHostExecutionService,LiveGovernedCapabilityRegistry};
+$host=new class implements HostContextBridgeContract {public function companyId():int{return 42;}public function userId():int{return 7;}public function can(string $p):bool{return true;}public function isSuperAdmin():bool{return false;}};
+$interaction=new class implements InteractionEngineBridgeContract {public bool $validated=true;public function prepareJourney(string $c,?string $w,array $x):array{return ['ready'=>true,'available'=>true,'correlation_id'=>'c1','session_validated'=>$this->validated,'mapped_command'=>$this->validated?['capability'=>$c,'payload'=>['total'=>500],'metadata'=>['correlation_id'=>'c1','idempotency_key'=>'idem-1','session_id'=>'sess-1']]:null];}};
+$assurance=new class implements AssuranceBridgeContract {public string $status='GREEN';public function evaluate(string $c,?string $w,array $x):array{return ['status'=>$this->status,'decision'=>$this->status==='GREEN'?'approved':'denied','confidence'=>.95,'reason_codes'=>[]];}};
+$bus=new class implements CommandBusBridgeContract {public int $calls=0;public array $authority=[];public function dispatch(object $c,array $a):mixed{$this->calls++;$this->authority=$a;return ['status'=>'executed'];}};
+$reconciliation=new class implements ExecutionReconciliationContract {public int $captures=0;public function capture(CapabilityState $state,GovernedCapabilityCommand $command,array $context,array $commandResult,array $assuranceAtExecution,?int $userId):array{$this->captures++;return ['receipt_id'=>'E1','observation_status'=>'observing'];}public function finalizeDue(int $limit=100):int{return 0;}};
+$tokens=new DelegatedAuthorityEnvelopeService('base64:unit-test-application-key-1234567890','titan-autonomy-1.5.0-test',90);
+$svc=new GovernedHostExecutionService($host,new LiveGovernedCapabilityRegistry(),new ExecutionAuthorityGuard(),$interaction,$bus,$assurance,delegation:$tokens,reconciliation:$reconciliation);
+$state=new CapabilityState(42,'crm.invoice.issue','completed_job_invoice',RiskClass::Medium,AutonomyLevel::Auto,2,2,2,10,0,0,0,0,true,['workflow'=>'completed_job_invoice','max_total'=>1500]);
+$cmd=new GovernedCapabilityCommand('crm.invoice.issue',['total'=>999999],'completed_job_invoice','c1',null,'sess-1');
+$r=$svc->execute($state,$cmd,['workflow'=>'completed_job_invoice','total'=>500]);
+if(($r['executed']??false)!==true||$bus->calls!==1||$reconciliation->captures!==1)throw new RuntimeException('approved governed execution must dispatch once and capture an outcome receipt');
+if(($bus->authority['delegated_authority']['capability']??null)!=='crm.invoice.issue')throw new RuntimeException('Auto execution must carry a server-issued delegated authority envelope');
+if(($bus->authority['workflow_key']??null)!=='completed_job_invoice')throw new RuntimeException('delegated authority context must bind workflow');
+$assurance->status='RED';$r=$svc->execute($state,$cmd,['workflow'=>'completed_job_invoice','total'=>500]);
+if(($r['executed']??true)!==false||$bus->calls!==1)throw new RuntimeException('Assurance RED must block without dispatch');
+$assurance->status='GREEN';$interaction->validated=false;$r=$svc->execute($state,$cmd,['workflow'=>'completed_job_invoice','total'=>500]);
+if(($r['executed']??true)!==false||$bus->calls!==1)throw new RuntimeException('unvalidated Interaction session must block without dispatch');
+$interaction->validated=true;
+$bad=new GovernedCapabilityCommand('crm.customer.create',[],'completed_job_invoice','c2');$r=$svc->execute($state,$bad,['workflow'=>'completed_job_invoice']);
+if(($r['executed']??true)!==false||$bus->calls!==1)throw new RuntimeException('capability mismatch must block without dispatch');
+echo "OK: LiveGovernedExecutionSmokeTest\n";

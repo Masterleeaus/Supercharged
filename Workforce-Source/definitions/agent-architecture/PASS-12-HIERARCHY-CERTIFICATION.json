@@ -1,0 +1,24 @@
+{
+  "status": "CERTIFIED_WORKFORCE_HIERARCHY",
+  "agent_count": 146,
+  "duplicate_ids": 0,
+  "tiers": {
+    "Orchestrator": 11,
+    "Manager": 12,
+    "Specialist": 51,
+    "Worker": 72
+  },
+  "broken_parent_refs": [],
+  "field_quality_fix": {
+    "before": {
+      "parent_agent_id": null,
+      "parent_binding_status": "RESOLVED_CANONICAL_ORCHESTRATOR"
+    },
+    "after": {
+      "parent_agent_id": null,
+      "parent_binding_status": "INTENTIONAL_ROOT_CROSS_DOMAIN_MANAGER"
+    },
+    "invented_parent": false
+  },
+  "sha256": "ac648142ee4a08853ee160fbd8d6bb51d3b84eeddc15645e869eeeb620186198"
+}

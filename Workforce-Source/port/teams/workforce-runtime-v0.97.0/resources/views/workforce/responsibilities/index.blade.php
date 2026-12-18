@@ -1,0 +1,61 @@
+@extends('panel.layout.app', ['disable_tblr' => true, 'layout_wide' => true])
+@section('title', __('Responsibilities Center'))
+@section('titlebar_subtitle', __('Manage canonical Workforce accountability without creating or widening execution authority.'))
+@section('titlebar_actions') @include('titan-ai-workforce::components.titlebar-actions') @endsection
+@section('content')
+@php($rows = collect($center['rows'] ?? []))
+<div class="px-5 py-8 space-y-6" data-responsibilities-center>
+    <section class="rounded-2xl border bg-card p-5">
+        <div class="flex flex-wrap items-start justify-between gap-5">
+            <div><div class="text-xs font-semibold uppercase tracking-[.16em] text-foreground/45">{{ __('Accountability control plane') }}</div><h1 class="mt-1 text-2xl font-semibold">{{ __('Responsibilities Center') }}</h1><p class="mt-2 max-w-3xl text-sm text-foreground/60">{{ __('All 114 intrinsic responsibilities remain canonical. Company overrides can change activation, timing, trigger conditions and the eligible employee assignment only. Capability and execution authority are resolved separately and cannot be created here.') }}</p></div>
+            <div class="grid grid-cols-2 gap-2 sm:grid-cols-4">@foreach([[__('Total'),$center['total']],[__('Enabled'),$center['enabled']],[__('Disabled'),$center['disabled']],[__('Degraded'),$center['degraded']]] as [$label,$value])<div class="min-w-24 rounded-xl border px-3 py-2 text-center"><div class="text-lg font-semibold">{{ $value }}</div><div class="text-[10px] uppercase tracking-wide text-foreground/45">{{ $label }}</div></div>@endforeach</div>
+        </div>
+        <div class="mt-4 rounded-xl border border-amber-500/20 bg-amber-500/5 p-3 text-xs text-foreground/65"><strong>{{ __('Authority boundary:') }}</strong> {{ __('responsibility assignment, provider availability, schedules and triggers never grant authority. Governance and Titan Autonomy make task-scoped execution decisions later.') }}</div>
+    </section>
+
+    <section class="rounded-2xl border bg-card p-5">
+        <div class="grid gap-3 md:grid-cols-2 xl:grid-cols-5">
+            <label class="text-xs text-foreground/55">{{ __('Search') }}<input type="search" class="mt-1 w-full rounded-lg border bg-transparent px-3 py-2 text-sm" placeholder="{{ __('Responsibility or role') }}" data-resp-search></label>
+            <label class="text-xs text-foreground/55">{{ __('Status') }}<select class="mt-1 w-full rounded-lg border bg-transparent px-3 py-2 text-sm" data-resp-status><option value="">{{ __('All') }}</option><option value="enabled">{{ __('Enabled') }}</option><option value="disabled">{{ __('Disabled') }}</option></select></label>
+            <label class="text-xs text-foreground/55">{{ __('Capability health') }}<select class="mt-1 w-full rounded-lg border bg-transparent px-3 py-2 text-sm" data-resp-health><option value="">{{ __('Any') }}</option><option value="available">{{ __('Available') }}</option><option value="degraded">{{ __('Degraded / unavailable') }}</option></select></label>
+            <label class="text-xs text-foreground/55">{{ __('Division') }}<select class="mt-1 w-full rounded-lg border bg-transparent px-3 py-2 text-sm" data-resp-division><option value="">{{ __('All') }}</option>@foreach($rows->pluck('division')->filter()->unique('id')->sortBy('name') as $division)<option value="{{ $division->id }}">{{ $division->name }}</option>@endforeach</select></label>
+            <div class="flex items-end"><button type="button" class="w-full rounded-lg border px-3 py-2 text-sm" data-resp-reset>{{ __('Reset filters') }}</button></div>
+        </div>
+    </section>
+
+    <div class="space-y-4" data-resp-list>
+    @foreach($rows as $row)
+<a class="text-xs underline" href="{{ route('dashboard.user.titan-workforce.contextual-chat',['type'=>'responsibility','id'=>$row['id'] ?? $row['key']]) }}">{{ __('Ask Workforce') }}</a>
+        @php($d=$row['definition']; $assigned=$row['assigned_employee']; $health=$row['capability_state']; $bad=in_array($health,['degraded','blocked','missing_provider','unavailable']))
+        <article class="rounded-2xl border bg-card p-5" data-resp-card data-enabled="{{ $row['is_enabled']?'enabled':'disabled' }}" data-health="{{ $bad?'degraded':'available' }}" data-division="{{ $assigned?->division_id }}" data-search="{{ strtolower($d->name.' '.implode(' ',$row['owner_role_ids']).' '.$d->description) }}">
+            <div class="flex flex-wrap items-start justify-between gap-4">
+                <div class="min-w-0"><div class="flex flex-wrap items-center gap-2"><span class="rounded-full px-2 py-1 text-[10px] font-semibold {{ $row['is_enabled']?'bg-emerald-500/10 text-emerald-700':'bg-foreground/5 text-foreground/50' }}">{{ $row['is_enabled']?__('Enabled'):__('Disabled') }}</span><span class="rounded-full px-2 py-1 text-[10px] font-semibold {{ $bad?'bg-amber-500/10 text-amber-700':'bg-emerald-500/10 text-emerald-700' }}">{{ ucfirst(str_replace('_',' ',$health)) }}</span></div><h2 class="mt-2 text-lg font-semibold">{{ $d->name }}</h2><p class="mt-1 max-w-4xl text-sm text-foreground/60">{{ $row['purpose'] }}</p><div class="mt-2 text-xs text-foreground/45">{{ __('Owner role') }}: {{ implode(', ',$row['owner_role_ids']) ?: '—' }} · {{ __('Division / team') }}: {{ $assigned?->division?->name ?: '—' }} / {{ $assigned?->team?->name ?: '—' }}</div></div>
+                <div class="text-right text-xs text-foreground/50"><div>{{ __('Assigned employee') }}</div>@if($assigned)<a class="font-semibold hover:underline" href="{{ route('dashboard.user.titan-workforce.staff.show',$assigned->id) }}">{{ $assigned->name }}</a>@else<span>—</span>@endif</div>
+            </div>
+
+            <div class="mt-5 grid gap-4 xl:grid-cols-3">
+                <div class="rounded-xl border p-4"><div class="text-xs font-semibold uppercase tracking-wide text-foreground/45">{{ __('Required capabilities & provider health') }}</div><div class="mt-3 flex flex-wrap gap-2">@forelse($row['required_capabilities'] as $cap)<span class="rounded-full border px-2 py-1 text-[10px]">{{ $cap }}</span>@empty<span class="text-xs text-foreground/45">{{ __('No role capability requirements published.') }}</span>@endforelse</div><div class="mt-3 space-y-1">@foreach($row['provider_health'] as $provider)<div class="flex justify-between gap-3 text-xs"><span>{{ $provider['provider'] }}</span><span class="{{ $provider['state']==='available'?'text-emerald-600':'text-amber-600' }}">{{ $provider['state'] }}</span></div>@endforeach</div></div>
+                <div class="rounded-xl border p-4"><div class="text-xs font-semibold uppercase tracking-wide text-foreground/45">{{ __('Triggers & schedule') }}</div><div class="mt-3 text-xs"><strong>{{ __('Schedule') }}:</strong><pre class="mt-1 overflow-auto whitespace-pre-wrap text-[10px] text-foreground/55">{{ json_encode($row['schedule'], JSON_PRETTY_PRINT|JSON_UNESCAPED_SLASHES) ?: '—' }}</pre><strong>{{ __('Trigger conditions') }}:</strong><pre class="mt-1 overflow-auto whitespace-pre-wrap text-[10px] text-foreground/55">{{ json_encode($row['trigger_conditions'], JSON_PRETTY_PRINT|JSON_UNESCAPED_SLASHES) ?: '—' }}</pre></div></div>
+                <div class="rounded-xl border p-4"><div class="text-xs font-semibold uppercase tracking-wide text-foreground/45">{{ __('Authority requirements') }}</div><div class="mt-3 space-y-1 text-xs"><div class="flex justify-between"><span>{{ __('Capability authority') }}</span><strong>{{ $row['authority_requirements']['capability_authority'] }}</strong></div><div class="flex justify-between"><span>{{ __('Authority inherited') }}</span><strong>{{ __('No') }}</strong></div><div class="flex justify-between"><span>{{ __('Execution authority granted here') }}</span><strong>{{ __('No') }}</strong></div><p class="mt-2 text-foreground/50">{{ $row['authority_requirements']['policy'] }}</p></div></div>
+            </div>
+
+            <div class="mt-4 grid gap-4 xl:grid-cols-2">
+                <div class="rounded-xl border p-4"><div class="text-xs font-semibold uppercase tracking-wide text-foreground/45">{{ __('Recent work generated') }}</div><div class="mt-2 space-y-2">@forelse($row['recent_work'] as $task)<div class="flex justify-between gap-3 text-xs"><a class="font-medium hover:underline" href="{{ route('dashboard.user.titan-workforce.tasks.show',$task->id) }}">{{ $task->title }}</a><span>{{ (string)($task->status?->value ?? $task->status) }}</span></div>@empty<p class="text-xs text-foreground/45">{{ __('No recent linked work.') }}</p>@endforelse</div></div>
+                <div class="rounded-xl border p-4"><div class="text-xs font-semibold uppercase tracking-wide text-foreground/45">{{ __('Recent outcomes') }}</div><div class="mt-2 space-y-2">@forelse($row['recent_outcomes'] as $outcome)<div class="text-xs"><span class="font-medium">#{{ $outcome->task_id }}</span> · {{ $outcome->verified_at?__('Verified'):__('Observed') }} · {{ $outcome->success===null?'—':($outcome->success?__('Success'):__('Not successful')) }}</div>@empty<p class="text-xs text-foreground/45">{{ __('No recent linked outcomes.') }}</p>@endforelse</div></div>
+            </div>
+
+            <details class="mt-4 rounded-xl border p-4"><summary class="cursor-pointer text-sm font-semibold">{{ __('Manage responsibility') }}</summary><form method="POST" action="{{ route('dashboard.user.titan-workforce.responsibilities.update',$d->responsibility_id) }}" class="mt-4 grid gap-4 xl:grid-cols-2">@csrf
+                <label class="inline-flex items-center gap-2 text-sm"><input type="checkbox" name="is_enabled" value="1" @checked($row['is_enabled'])> {{ __('Enabled for this company') }}</label>
+                <label class="text-xs text-foreground/55">{{ __('Assigned employee') }}<select name="assigned_member_id" class="mt-1 w-full rounded-lg border bg-transparent px-3 py-2 text-sm"><option value="">{{ __('Auto-select active employee in canonical owner role') }}</option>@foreach($row['eligible_members'] as $member)<option value="{{ $member->id }}" @selected($assigned && $assigned->id===$member->id)>{{ $member->name }} — {{ $member->role_name ?? $member->role_key }}</option>@endforeach</select></label>
+                <label class="text-xs text-foreground/55">{{ __('Schedule JSON') }}<textarea name="schedule_json" rows="6" class="mt-1 w-full rounded-lg border bg-transparent px-3 py-2 font-mono text-xs">{{ $row['schedule'] ? json_encode($row['schedule'],JSON_PRETTY_PRINT|JSON_UNESCAPED_SLASHES) : '' }}</textarea></label>
+                <label class="text-xs text-foreground/55">{{ __('Trigger conditions JSON') }}<textarea name="trigger_conditions_json" rows="6" class="mt-1 w-full rounded-lg border bg-transparent px-3 py-2 font-mono text-xs">{{ $row['trigger_conditions'] ? json_encode($row['trigger_conditions'],JSON_PRETTY_PRINT|JSON_UNESCAPED_SLASHES) : '' }}</textarea></label>
+                <div class="xl:col-span-2 flex flex-wrap items-center justify-between gap-3"><p class="text-xs text-foreground/45">{{ __('Reassignment is restricted to employees holding the canonical owner role. No capability or authority fields are editable.') }}</p><button class="rounded-lg border px-4 py-2 text-sm font-semibold">{{ __('Save responsibility settings') }}</button></div>
+            </form></details>
+        </article>
+    @endforeach
+    </div>
+</div>
+<script>
+(() => { const root=document.querySelector('[data-responsibilities-center]'); if(!root)return; const cards=[...root.querySelectorAll('[data-resp-card]')]; const search=root.querySelector('[data-resp-search]'), status=root.querySelector('[data-resp-status]'), health=root.querySelector('[data-resp-health]'), division=root.querySelector('[data-resp-division]'); const apply=()=>{const q=(search.value||'').toLowerCase(); cards.forEach(c=>{c.hidden=!!((q&&!c.dataset.search.includes(q))||(status.value&&c.dataset.enabled!==status.value)||(health.value&&c.dataset.health!==health.value)||(division.value&&c.dataset.division!==division.value));});}; [search,status,health,division].forEach(el=>el.addEventListener(el===search?'input':'change',apply)); root.querySelector('[data-resp-reset]').addEventListener('click',()=>{search.value='';status.value='';health.value='';division.value='';apply();}); })();
+</script>
+@endsection

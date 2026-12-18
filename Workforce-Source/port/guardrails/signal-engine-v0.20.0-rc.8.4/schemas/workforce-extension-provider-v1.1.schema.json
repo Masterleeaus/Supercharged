@@ -1,0 +1,94 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://titan.local/schemas/workforce-extension-provider-v1.1.schema.json",
+  "type": "object",
+  "additionalProperties": true,
+  "required": [
+    "schema_version",
+    "contract",
+    "provider",
+    "tenancy",
+    "identity_ownership",
+    "capabilities",
+    "workforce_bindings",
+    "governance",
+    "availability",
+    "loop_contract",
+    "runtime_contract"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.1"
+    },
+    "contract": {
+      "const": "titan.workforce.extension-provider.v1.1"
+    },
+    "tenancy": {
+      "type": "object",
+      "required": [
+        "canonical_key"
+      ],
+      "properties": {
+        "canonical_key": {
+          "const": "company_id"
+        }
+      }
+    },
+    "loop_contract": {
+      "type": "object",
+      "required": [
+        "contract",
+        "role",
+        "tenant_key",
+        "causal_context_required",
+        "authority_neutral_inputs",
+        "work_item_owner",
+        "provider_pin_required_for_executable_work",
+        "missing_context_behavior"
+      ],
+      "properties": {
+        "contract": {
+          "const": "titan.observation-knowledge-outcome-loop.v1"
+        },
+        "tenant_key": {
+          "const": "company_id"
+        },
+        "authority_neutral_inputs": {
+          "const": true
+        },
+        "work_item_owner": {
+          "const": "titan-ai-workforce"
+        },
+        "provider_pin_required_for_executable_work": {
+          "const": true
+        },
+        "missing_context_behavior": {
+          "const": "fail_closed"
+        }
+      }
+    },
+    "runtime_contract": {
+      "type": "object",
+      "required": [
+        "reads_are_non_mutating",
+        "commands_require_governed_execution_boundary",
+        "commands_require_execution_receipt",
+        "fallback_never_raises_authority"
+      ],
+      "properties": {
+        "reads_are_non_mutating": {
+          "const": true
+        },
+        "commands_require_governed_execution_boundary": {
+          "const": true
+        },
+        "commands_require_execution_receipt": {
+          "const": true
+        },
+        "fallback_never_raises_authority": {
+          "const": true
+        }
+      }
+    }
+  }
+}

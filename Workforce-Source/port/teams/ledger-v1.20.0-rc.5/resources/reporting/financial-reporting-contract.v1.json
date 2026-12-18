@@ -1,0 +1,16 @@
+{
+  "schema_version": 1,
+  "binding": "titan.ledger.financial-reporting.v1",
+  "owner": "titan-ledger",
+  "authority": "read-only-financial-reporting",
+  "tenant_boundary": "company_id",
+  "source_of_truth": ["titan_ledger_journals", "titan_ledger_journal_lines", "titan_ledger_accounts"],
+  "reports": ["trial_balance", "profit_loss", "balance_sheet", "retained_earnings_roll_forward", "management_pack", "account_drilldown"],
+  "comparatives": ["previous_period", "prior_year"],
+  "snapshot_types": ["trial_balance", "profit_loss", "balance_sheet", "management_pack"],
+  "snapshot_mutation_boundary": "titan-command-bus",
+  "currency_policy": "per-currency-read; finalized snapshots require AUD-complete evidence",
+  "direct_crm_reads": false,
+  "direct_payment_reads": false,
+  "direct_spend_reads": false
+}

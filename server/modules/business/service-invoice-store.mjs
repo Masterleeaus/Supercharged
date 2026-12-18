@@ -117,3 +117,46 @@ export async function readCustomerJobInvoiceEvidence(client,companyId,clientId,j
       balanceCents:row.totalCents-row.paidCents,recordedReceiptCount:Number(row.receiptCount)})});
  });
 }
+
+const RECEIPT_LIMIT=500;
+const receiptMethods=new Set(['cash','payid','bank_transfer','card','other']);
+/**
+ * Recorded receipts for one invoice, read in one SQL snapshot with its balance.
+ * Read only: no writer, no idempotency keys, never a transfer or settlement confirmation.
+ * Returns null when the invoice is not in this company. Inconsistent evidence is
+ * reported as unverified with no receipts, so nobody relies on a partial ledger.
+ */
+export async function listServiceInvoiceReceipts(client,companyId,invoiceId) {
+ ids(companyId,invoiceId);
+ const rows=(await client.query(`SELECT i.id AS "invoiceId",i.company_id AS "companyId",i.status,i.currency AS "invoiceCurrency",
+   i.subtotal_cents AS "subtotalCents",i.tax_cents AS "taxCents",i.total_cents AS "totalCents",i.paid_cents AS "paidCents",
+   statement_timestamp() AS "readAt",p.id AS "receiptId",p.company_id AS "receiptCompanyId",p.invoice_id AS "receiptInvoiceId",
+   p.amount_cents AS "amountCents",p.currency,p.method,p.recorded_at AS "recordedAt"
+ FROM public.service_invoices i
+ LEFT JOIN public.service_invoice_payments p ON p.company_id=i.company_id AND p.invoice_id=i.id
+ WHERE i.company_id=$1 AND i.id=$2 ORDER BY p.recorded_at,p.id LIMIT $3`,[companyId,invoiceId,RECEIPT_LIMIT+1])).rows;
+ if(!Array.isArray(rows)||rows.length===0)return null;
+ const head=rows[0];
+ if(head.companyId!==companyId||head.invoiceId!==invoiceId)throw Error('Invalid receipt snapshot');
+ const base={invoiceId,companyId,currency:head.invoiceCurrency,totalCents:head.totalCents,paidCents:head.paidCents};
+ const unverified=()=>Object.freeze({...base,evidence:'unverified',receiptCount:null,receipts:null});
+ if(rows.length>RECEIPT_LIMIT)return unverified();
+ try{invoiceRecord(companyId,{id:invoiceId,companyId,status:head.status,currency:head.invoiceCurrency,
+  subtotalCents:head.subtotalCents,taxCents:head.taxCents,totalCents:head.totalCents,paidCents:head.paidCents});}catch{return unverified();}
+ const readAt=head.readAt;
+ if(!(readAt instanceof Date)||!Number.isFinite(readAt.getTime()))return unverified();
+ const receipts=[],seen=new Set();
+ let sum=0;
+ for(const r of rows){
+  if(r.companyId!==companyId||r.invoiceId!==invoiceId)throw Error('Invalid receipt snapshot');
+  if(r.receiptId===null){if(rows.length!==1)return unverified();continue;}
+  if(typeof r.receiptId!=='string'||!UUID.test(r.receiptId)||seen.has(r.receiptId)||r.receiptCompanyId!==companyId||r.receiptInvoiceId!==invoiceId||
+    !Number.isSafeInteger(r.amountCents)||r.amountCents<=0||r.currency!==head.invoiceCurrency||!receiptMethods.has(r.method)||
+    !(r.recordedAt instanceof Date)||!Number.isFinite(r.recordedAt.getTime())||r.recordedAt>readAt)return unverified();
+  seen.add(r.receiptId);sum+=r.amountCents;
+  receipts.push(Object.freeze({id:r.receiptId,amountCents:r.amountCents,currency:r.currency,method:r.method,recordedAt:r.recordedAt}));
+ }
+ // The database trigger keeps paid_cents equal to the ledger; refuse any snapshot where it is not.
+ if(sum!==head.paidCents||(head.paidCents===0)!==(receipts.length===0))return unverified();
+ return Object.freeze({...base,evidence:'recorded',receiptCount:receipts.length,receipts:Object.freeze(receipts)});
+}
