@@ -229,7 +229,7 @@ test('monthly allowances are separate per business and pool, and a waiter across
 // Commercial policy uses the same restricted ledger and advisory lock, but one total
 // managed allowance rather than the legacy pool caps. Price fixtures are deliberately
 // large so only a few reservations reach the actual AUD commercial ceilings.
-test('commercial reservations atomically pool managed AUD costs; BYOK remains uncapped by plan', { skip: enabled ? false : 'requires disposable PostgreSQL' }, async () => {
+test('commercial reservations atomically share owner budget across funding modes', { skip: enabled ? false : 'requires disposable PostgreSQL' }, async () => {
   const scratch = await createScratchDatabase();
   const admin = new pg.Client({ connectionString: scratch.url });
   const pool = new pg.Pool({ connectionString: scratch.url, max: 6 });
@@ -244,17 +244,19 @@ test('commercial reservations atomically pool managed AUD costs; BYOK remains un
     const port = (co, lane, funding='managed', tier='agent_team') => createModelBudgetPort(
       co, fn => withTenant(pool, co, fn, { appRole: 'desk_app' }),
       { model:'approved', inputMicrosPerMillion:500000000000, outputMicrosPerMillion:500000000000,
-        maxRunTokens:1000, pool:lane, commercial:{ funding, tier, priceCurrency:'AUD', priceRevision:'fixture-v1' } });
+        maxRunTokens:1000, pool:lane, commercial:{ funding, tier, priceCurrency:'AUD', priceRevision:'fixture-v1', companyMonthlyAudMicros:60000000, ...(funding==='managed'?{managedMonthlyAudMicros:tier==='assistant'?20000000:50000000}:{}) } });
     let n=300;
     const next = co => { n++; return request(co, 'commercial-'+n, call(n)); };
     // 20 AUD each. Exactly two of three concurrent requests fit Team's 50 AUD.
     const admitted = await Promise.all(['assistant','team','smart_task'].map(lane => port(A,lane).reserve(next(A))));
     assert.equal(admitted.filter(Boolean).length, 2);
     assert.equal(await port(A,'assistant').reserve(next(A)),null);
-    // Seven BYOK requests exceed the managed allowance but do not consume it.
-    for (let i=0;i<7;i++) assert.ok(await port(A,'team','byok').reserve(next(A)));
+    // Only one BYOK reservation fits the remaining shared company budget.
+    const byok = await Promise.all(['assistant','team','smart_task'].map(lane => port(A,lane,'byok').reserve(next(A))));
+    assert.equal(byok.filter(Boolean).length,1);
+    assert.equal(await port(A,'team','byok').reserve(next(A)),null);
     const totals = await admin.query("SELECT funding_mode,sum(accounted_micros)::text AS micros FROM public.workforce_model_budget WHERE company_id=$1 GROUP BY funding_mode ORDER BY funding_mode",[A]);
-    assert.deepEqual(totals.rows,[{funding_mode:'byok',micros:'140000000'},{funding_mode:'managed',micros:'40000000'}]);
+    assert.deepEqual(totals.rows,[{funding_mode:'byok',micros:'20000000'},{funding_mode:'managed',micros:'40000000'}]);
     assert.equal(await port(A,'team').reserve(next(A)),null);
     // Another tenant's Assistant has its own 20 AUD total, not a share of A's.
     assert.ok(await port(B,'assistant','managed','assistant').reserve(next(B)));

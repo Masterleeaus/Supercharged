@@ -18,7 +18,7 @@ export type ModelBudgetPolicy = ModelBudgetBase & ({
   maxPeriodTokens: number;
   maxPeriodMicros: number;
 } | {
-  commercial: Readonly<{ funding: 'managed' | 'byok'; tier: 'assistant' | 'agent_team'; priceCurrency: string; priceRevision: string }>;
+  commercial: Readonly<{ funding: 'managed' | 'byok'; tier: 'assistant' | 'agent_team'; priceCurrency: string; priceRevision: string; companyMonthlyTokens?: number; companyMonthlyAudMicros?: number; managedMonthlyAudMicros?: number }>;
 });
 
 export function createModelBudgetPort(

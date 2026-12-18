@@ -12,13 +12,17 @@ export function createModelBudgetPort(companyId, transact, policy) {
   const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
   const integer = (n, min = 0) => Number.isSafeInteger(n) && n >= min;
   const commercial = policy?.commercial;
+  const optionalCap = n => n === undefined || integer(n,1);
   const hasCommercial = commercial !== undefined;
   const commercialValid = !hasCommercial || (commercial &&
     (commercial.funding === "managed" || commercial.funding === "byok") &&
     (commercial.tier === "assistant" || commercial.tier === "agent_team") &&
     (commercial.tier === "agent_team" || policy.pool !== "team") &&
     typeof commercial.priceCurrency === "string" && /^[A-Z]{3}$/.test(commercial.priceCurrency) &&
-    (commercial.funding !== "managed" || commercial.priceCurrency === "AUD") &&
+    optionalCap(commercial.companyMonthlyTokens) && optionalCap(commercial.companyMonthlyAudMicros) &&
+    (commercial.companyMonthlyTokens !== undefined || commercial.companyMonthlyAudMicros !== undefined) &&
+    (commercial.companyMonthlyAudMicros === undefined || commercial.priceCurrency === "AUD") &&
+    (commercial.funding === "managed" ? integer(commercial.managedMonthlyAudMicros,1) && commercial.priceCurrency === "AUD" : commercial.managedMonthlyAudMicros === undefined) &&
     typeof commercial.priceRevision === "string" && /^[A-Za-z0-9._:-]{1,128}$/.test(commercial.priceRevision));
   const outcomes = new Set(["success","rate_limited","unavailable","invalid_response","usage_exceeded","incomplete"]);
   if (typeof companyId !== "string" || !uuid.test(companyId) || typeof transact !== "function" || !policy ||
@@ -29,7 +33,7 @@ export function createModelBudgetPort(companyId, transact, policy) {
       !integer(policy.maxPeriodTokens,1) || !integer(policy.maxPeriodMicros,1)))) throw new TypeError("invalid model budget configuration");
   const cfg = Object.freeze({...policy, ...(hasCommercial ? {commercial:Object.freeze({...commercial})} : {})});
   const funding = cfg.commercial?.funding;
-  const managedLimit = cfg.commercial?.tier === "assistant" ? 20000000n : 50000000n;
+  // No default allowances. Commercial callers must supply trusted explicit caps.
   const charge = (input, output) => (BigInt(input)*BigInt(cfg.inputMicrosPerMillion)+BigInt(output)*BigInt(cfg.outputMicrosPerMillion)+999999n)/1000000n;
   const decode = value => {
     if (typeof value !== "string" || !/^(0|[1-9][0-9]*)$/.test(value)) throw new Error("invalid persisted budget total");
@@ -68,14 +72,19 @@ export function createModelBudgetPort(companyId, transact, policy) {
         let result;
         if (hasCommercial) {
           const from = day.slice(0,8) + "01";
-          // One lock, one UTC month, all managed pools. Legacy/unclassified current-month
-          // spend is not assumed to be AUD. Reconcile before managed admission; BYOK is independent.
-          const sum = await db.query("SELECT COALESCE(SUM(accounted_tokens) FILTER (WHERE run_id=$2),0)::text AS run_tokens, COALESCE(SUM(accounted_micros) FILTER (WHERE funding_mode='managed' AND price_currency='AUD' AND budget_day BETWEEN $4::date AND $3::date),0)::text AS managed_micros, COUNT(*) FILTER (WHERE (funding_mode='legacy' OR (funding_mode='managed' AND price_currency IS DISTINCT FROM 'AUD')) AND budget_day BETWEEN $4::date AND $3::date)::text AS unresolved FROM public.workforce_model_budget WHERE company_id=$1 AND (run_id=$2 OR budget_day BETWEEN $4::date AND $3::date)",[companyId,runId,day,from]);
+          // One lock and UTC month across all funding modes and pools for the owner budget.
+          // Unknown/non-AUD costs require reconciliation before applying an AUD cost cap.
+          const sum = await db.query("SELECT COALESCE(SUM(accounted_tokens) FILTER (WHERE run_id=$2),0)::text AS run_tokens, COALESCE(SUM(accounted_tokens) FILTER (WHERE budget_day BETWEEN $4::date AND $3::date),0)::text AS month_tokens, COALESCE(SUM(accounted_micros) FILTER (WHERE price_currency='AUD' AND budget_day BETWEEN $4::date AND $3::date),0)::text AS month_aud_micros, COUNT(*) FILTER (WHERE price_currency IS DISTINCT FROM 'AUD' AND budget_day BETWEEN $4::date AND $3::date)::text AS unresolved_company, COALESCE(SUM(accounted_micros) FILTER (WHERE funding_mode='managed' AND price_currency='AUD' AND budget_day BETWEEN $4::date AND $3::date),0)::text AS managed_micros, COUNT(*) FILTER (WHERE (funding_mode='legacy' OR (funding_mode='managed' AND price_currency IS DISTINCT FROM 'AUD')) AND budget_day BETWEEN $4::date AND $3::date)::text AS unresolved FROM public.workforce_model_budget WHERE company_id=$1 AND (run_id=$2 OR budget_day BETWEEN $4::date AND $3::date)",[companyId,runId,day,from]);
           if (sum.rows.length !== 1) throw new Error("missing commercial budget totals");
           const totals = sum.rows[0];
-          // Bounded per-run work protects the runtime; BYOK has no monthly token or spend cap.
+          // Both configured owner caps apply independently; funding switches cannot reset them.
           if (decode(totals.run_tokens)+tokens > BigInt(cfg.maxRunTokens)) return false;
-          if (funding === "managed" && (decode(totals.unresolved) !== 0n || decode(totals.managed_micros)+micros > managedLimit)) return false;
+          if (cfg.commercial.companyMonthlyTokens !== undefined &&
+              decode(totals.month_tokens)+tokens > BigInt(cfg.commercial.companyMonthlyTokens)) return false;
+          if (cfg.commercial.companyMonthlyAudMicros !== undefined &&
+              (decode(totals.unresolved_company) !== 0n || decode(totals.month_aud_micros)+micros > BigInt(cfg.commercial.companyMonthlyAudMicros))) return false;
+          if (funding === "managed" && (decode(totals.unresolved) !== 0n ||
+              decode(totals.managed_micros)+micros > BigInt(cfg.commercial.managedMonthlyAudMicros))) return false;
           result = await db.query("INSERT INTO public.workforce_model_budget(company_id,run_id,call_id,attempt,model,max_input_tokens,max_output_tokens,input_price_micros,output_price_micros,accounted_tokens,accounted_micros,budget_day,pool,funding_mode,price_currency,price_revision) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12::date,$13,$14,$15,$16) ON CONFLICT(company_id,run_id,call_id,attempt) DO NOTHING RETURNING call_id",[...key,cfg.model,maxInputTokens,maxOutputTokens,String(cfg.inputMicrosPerMillion),String(cfg.outputMicrosPerMillion),String(tokens),String(micros),day,cfg.pool,funding,cfg.commercial.priceCurrency,cfg.commercial.priceRevision]);
         } else {
           const from = cfg.period === "month" ? day.slice(0,8) + "01" : day;

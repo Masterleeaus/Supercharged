@@ -12,9 +12,12 @@ test('managed allowances are single business totals; BYOK receives no managed al
   const assistant = decodeCommercialGrant(A, [row()]);
   assert.equal(assistant?.tier, 'assistant');
   assert.equal(assistant?.origin, 'plugin');
-  assert.equal(managedMonthlyAllowanceAudMicros(assistant), 20_000_000);
-  assert.equal(managedMonthlyAllowanceAudMicros(decodeCommercialGrant(A, [row({ tier: 'agent_team' })])), 50_000_000);
-  assert.equal(managedMonthlyAllowanceAudMicros(decodeCommercialGrant(A, [row({ tier: 'agent_team', funding: 'byok' })])), 0);
+  assert.equal(managedMonthlyAllowanceAudMicros(assistant), 0);
+  const approved = { assistant: 20_000_000, agent_team: 50_000_000 }; // fixtures only
+  assert.equal(managedMonthlyAllowanceAudMicros(assistant, approved), 20_000_000);
+  assert.equal(managedMonthlyAllowanceAudMicros(assistant, { assistant: -1 }), 0);
+  assert.equal(managedMonthlyAllowanceAudMicros(decodeCommercialGrant(A, [row({ tier: 'agent_team' })]), approved), 50_000_000);
+  assert.equal(managedMonthlyAllowanceAudMicros(decodeCommercialGrant(A, [row({ tier: 'agent_team', funding: 'byok' })]), approved), 0);
   assert.equal(managedMonthlyAllowanceAudMicros(null), 0);
   assert.ok(Object.isFrozen(assistant));
 });

@@ -73,11 +73,13 @@ export function createCommercialEntitlementReader(deps: { db: EntitlementQuery; 
   });
 }
 
-/** Included provider-cost allowance, not a logical quota or a provider price.
+/** Explicit internal Titan cost ceiling; no approved default or advertised allowance.
  * BYOK never receives Titan-funded spend. Team includes Assistant, not an additive allowance.
  * This value alone is not a ledger, provider-currency conversion or dispatch permission.
  */
-export function managedMonthlyAllowanceAudMicros(grant: CommercialGrant | null): number {
+export function managedMonthlyAllowanceAudMicros(grant: CommercialGrant | null, approved?: Readonly<Partial<Record<CommercialTier, number>>>): number {
   if (!grant || grant.currency !== 'AUD' || grant.catalogueVersion !== COMMERCIAL_CATALOGUE_VERSION || grant.funding !== 'managed') return 0;
-  return grant.tier === 'assistant' ? 20_000_000 : grant.tier === 'agent_team' ? 50_000_000 : 0;
+  if (grant.tier !== 'assistant' && grant.tier !== 'agent_team') return 0;
+  const cap = approved?.[grant.tier];
+  return typeof cap === 'number' && Number.isSafeInteger(cap) && cap > 0 ? cap : 0;
 }

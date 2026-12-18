@@ -4,7 +4,7 @@ The native runtime mounts the authenticated reactive Assistant and explicit Sale
 
 ## Current commercial gate — draft implementation, not release-ready
 
-#707/#1089 supersede older independent $8/$25 pools below. A$20 Assistant and A$50 Team are aggregate managed provider-cost caps per business per month, across every hosted AI workload. Team includes Assistant; BYOK is separate and Free has no hosted inference. The existing ledger sub-pool configuration is transitional and cannot be used for activation until tier/funding resolution and aggregate spend admission are implemented and verified. All hosted feature access and direct Smart Task setup now require paid admission; upstream signed site-origin checks and company-bound plan/funding gates remain required.
+#707/#1089 require explicit owner-configured monthly company caps for both funding modes plus an approved internal managed ceiling. No default amounts are approved. All hosted work must share the business ledger across funding switches and pools. Free has no hosted inference. Legacy policy must not be used for commercial activation.
 
 ## Configuration (disabled unless explicitly configured)
 
@@ -71,4 +71,4 @@ Run `node --experimental-transform-types --test tests/workforce/model-provider.t
 
 
 ## Commercial ledger foundation (draft, not mounted)
-The same priced ledger now accepts an explicit commercial funding policy with workload attribution, funding mode, price currency and price revision. Managed reservations use the company lock and aggregate all managed AUD pools over the UTC month (A$20 Assistant, A$50 Team). BYOK reservations do not check a plan monthly token or provider-spend limit, and do not consume the managed allowance. Bounded per-run work still applies. Unknown current-month legacy receipts block managed admission until reconciled; no implicit USD/AUD conversion or relabelling. Existing legacy policy remains for pre-commercial callers/tests and must not be used for activated subscriptions. Wire verified live grant, provider price/FX revision, credential selection, customer budget preference and all hosted callers before activation; this is not proof of end-to-end enforcement.
+The commercial ledger accepts trusted monthly company token and/or AUD cost caps; both apply independently. Reservations share the existing lock across funding modes and pools, with a separate explicit internal managed ceiling. Missing budgets fail closed; unresolved non-AUD costs block AUD cost admission. Live owner policy persistence and lock-coordinated refresh, verified grants, credential selection, currency normalization and all mounted callers remain required before activation.
