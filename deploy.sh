@@ -70,7 +70,7 @@ node -e 'const [major, minor] = process.versions.node.split(".").map(Number); if
 # Inspect PM2 locally without logging environment variables. A staging name alone
 # does not establish that the registered process belongs to the staging checkout.
 pm2_presence() {
-  pm2 jlist | APP_NAME="$APP_NAME" TARGET_ENV="$DEPLOY_ENV" EXPECTED_CWD="$(pwd -P)" node -e '
+  pm2 jlist | APP_NAME="$APP_NAME" TARGET_ENV="$DEPLOY_ENV" EXPECTED_CWD="$(pwd -P)" EXPECTED_NPM="$(command -v npm || true)" node -e '
     try {
       const fs = require("fs"), path = require("path");
       const rows = JSON.parse(fs.readFileSync(0, "utf8"));
@@ -78,9 +78,20 @@ pm2_presence() {
       const matches = rows.filter(row => row.name === process.env.APP_NAME);
       if (matches.length > 1) process.exit(1);
       if (matches.length === 1 && process.env.TARGET_ENV === "staging") {
-        const cwd = matches[0].pm2_env?.pm_cwd;
+        const config = matches[0].pm2_env;
+        const cwd = config?.pm_cwd, executable = config?.pm_exec_path;
+        const expected = process.env.EXPECTED_CWD;
         if (typeof cwd !== "string" || !path.isAbsolute(cwd) ||
-            fs.realpathSync(cwd) !== process.env.EXPECTED_CWD) process.exit(1);
+            fs.realpathSync(cwd) !== expected ||
+            typeof executable !== "string" || !path.isAbsolute(executable)) process.exit(1);
+        const entry = fs.realpathSync(executable), npm = process.env.EXPECTED_NPM;
+        const args = config.args;
+        const npmStart = args === "run start" ||
+          (Array.isArray(args) && args.length === 2 && args[0] === "run" && args[1] === "start");
+        const noArgs = args == null || args === "" || (Array.isArray(args) && args.length === 0);
+        const direct = entry === path.join(expected, "dist/index.js");
+        if (!(direct && noArgs) &&
+            !(npmStart && npm && path.isAbsolute(npm) && entry === fs.realpathSync(npm))) process.exit(1);
       }
       process.stdout.write(matches.length === 1 ? "present" : "absent");
     } catch { process.exit(1); }'

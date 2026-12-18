@@ -44,7 +44,20 @@ function deploy({ env = {}, envFile = null, registered = 'absent', backup = 'saf
   "run db:migrate") echo "migrate-url $DATABASE_URL" >> "$DEPLOY_TEST_LOG" ;;
 esac
 exit 0`);
-    const row = registered === 'absent' ? [] : [{name:'agentlabs-staging',pm2_env:registered === 'missing' ? {} : {pm_cwd:registered === 'wrong' ? dir : app}}];
+    for (const path of ['start-production.sh', 'dist/index.js']) {
+      if (path.startsWith('dist/')) mkdirSync(join(app, 'dist'));
+      writeFileSync(join(app, path), '# synthetic registered entry only\n');
+    }
+    const config = {
+      pm_cwd: registered === 'wrong' ? dir : app,
+      pm_exec_path: registered === 'entry-wrong' ? join(bin,'pm2') :
+        registered === 'entry-direct' ? join(app,'start-production.sh') :
+        registered === 'entry-dist' ? join(app,'dist/index.js') : join(bin,'npm'),
+      args: registered === 'entry-direct' || registered === 'entry-dist' ? [] :
+        registered === 'entry-args' ? ['run','build'] : ['run','start'],
+    };
+    if (registered === 'entry-missing') delete config.pm_exec_path;
+    const row = registered === 'absent' ? [] : [{name:'agentlabs-staging',pm2_env:registered === 'missing' ? {} : config}];
     const wrongRow = [{name:'agentlabs-staging',pm2_env:{pm_cwd:dir}}];
     stub(bin, 'pm2', `case "$1" in
   jlist)
@@ -194,13 +207,21 @@ test('direct staging start overrides inherited main and auth database values', {
 });
 
 test('staging refuses registered wrong or missing cwd before installation', { skip }, () => {
-  for (const registered of ['wrong','missing']) {
+  for (const registered of ['wrong','missing','entry-wrong','entry-args','entry-missing','entry-direct']) {
     const r=deploy({env:stagingEnv(),registered});
     assert.notEqual(r.status,0);
     assert.deepEqual(r.calls,['pm2 jlist']);
     assert.match(r.stderr,/cannot verify staging PM2 registration and checkout/);
   }
 });
+test('staging accepts physically local explicitly registered direct entrypoints', { skip }, () => {
+  for (const registered of ['entry-dist']) {
+    const r=deploy({env:stagingEnv(),registered});
+    assert.equal(r.status,0,r.stderr);
+    assert.ok(r.calls.includes('pm2 restart agentlabs-staging --update-env'));
+  }
+});
+
 test('staging checks registered cwd again immediately before restart', { skip }, () => {
   const r=deploy({env:stagingEnv(),registered:'changed'});
   assert.notEqual(r.status,0);
