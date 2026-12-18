@@ -1,0 +1,136 @@
+{
+  "schema": "titan.workforce.integration.v1",
+  "schema_version": "1.0",
+  "provider": {
+    "extension": "titan-model-council",
+    "version": "1.0.0-rc.2",
+    "kind": "model-deliberation"
+  },
+  "tenant_boundary": {
+    "canonical_key": "company_id",
+    "legacy_compatibility_key": "tenant_company_id",
+    "legacy_key_is_authority_source": false
+  },
+  "ownership": {
+    "workforce_owns": [
+      "employee_identity",
+      "organisational_roles",
+      "hierarchy",
+      "teams",
+      "responsibilities",
+      "assignments",
+      "work_items",
+      "orchestration"
+    ],
+    "extension_owns": [
+      "runtime_sessions",
+      "model_routing",
+      "inference",
+      "engine_coordination"
+    ],
+    "active_extension_employee_identity": false
+  },
+  "capabilities": [
+    "model.council.plan",
+    "model.council.deliberate",
+    "model.council.consensus",
+    "model.council.verify",
+    "model.council.arbitrate"
+  ],
+  "tools": [
+    "model.council.status",
+    "model.council.participant.read",
+    "model.council.receipt.read"
+  ],
+  "commands": [
+    "model.council.deliberate-governed"
+  ],
+  "read_sources": [
+    "model.council.status",
+    "model.council.receipt.read"
+  ],
+  "signals": [
+    "model.council.started",
+    "model.council.completed",
+    "model.council.degraded",
+    "model.council.blocked"
+  ],
+  "work_types": [
+    "model.deliberation",
+    "model.consensus",
+    "model.verification"
+  ],
+  "governance": {
+    "required_checks": [
+      "authorization",
+      "risk",
+      "assurance",
+      "autonomy"
+    ],
+    "installed_implies_available": false,
+    "available_implies_authorized": false,
+    "side_effects": "command_bus_or_canonical_governed_boundary",
+    "reads_mutating": false,
+    "fail_closed": true
+  },
+  "availability": {
+    "states": [
+      "available",
+      "degraded",
+      "unavailable",
+      "missing_provider",
+      "blocked",
+      "policy_disabled"
+    ],
+    "default_without_verified_provider": "missing_provider",
+    "provider_disable": "unavailable",
+    "policy_disable": "policy_disabled",
+    "degradation_never_increases_authority": true,
+    "provider_change_mutates_employee_identity": false
+  },
+  "provenance": {
+    "provider_version_required": true,
+    "ambiguous_unpinned_execution_allowed": false
+  },
+  "evidence_outcomes": {
+    "execution_receipts": true,
+    "provider_provenance": true,
+    "model_provenance": true,
+    "outcome_surface": true
+  },
+  "legacy_compatibility": "Council proposer/critic/verifier/arbiter are deliberation roles, not organisational roles or Workforce employee identities. Existing company_id persistence is compatibility-only.",
+  "unsafe_inference_forbidden": [
+    "licence",
+    "price",
+    "geographic_coverage",
+    "emergency_service",
+    "permission",
+    "authority"
+  ],
+  "runtime_contract": {
+    "availability_field": "workforce_state",
+    "availability_states": [
+      "available",
+      "degraded",
+      "unavailable",
+      "missing_provider",
+      "blocked",
+      "policy_disabled"
+    ],
+    "provider_identity_required_for_execution": true,
+    "provider_version_reported_when_known": true,
+    "unknown_provider_version_must_not_be_invented": true,
+    "ambiguous_unpinned_execution_allowed": false,
+    "provider_removal_never_changes_employee_identity": true
+  },
+  "identity_isolation": {
+    "install_folder": "TitanModelCouncil",
+    "runtime_namespace": "App\\Extensions\\TitanModelCouncil",
+    "provider_id": "titan-model-council",
+    "must_not_alias": [
+      "titan-assurance",
+      "App\\Extensions\\TitanAssurance",
+      "App\\Extensions\\ModelCouncil"
+    ]
+  }
+}

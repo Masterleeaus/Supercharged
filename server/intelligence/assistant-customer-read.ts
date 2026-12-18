@@ -10,7 +10,7 @@ import type { ToolRegistry, ToolDefinition } from '../workforce/runtime/tool-reg
 import type { TenantQueryClient } from '../infrastructure/database/tenant-context.ts';
 
 export const CUSTOMER_COUNT_TOOL = 'workspace.customers.count';
-const aliases = Object.freeze(['customer count', 'count customers', 'how many customers', 'how many customers do i have', 'how many customers do i have?']);
+const aliases = Object.freeze(['customer count', 'count customers', 'how many customers', 'how many customers do i have', 'how many customers do i have?', 'how many customers?', 'number of customers', 'total customers']);
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const validCount = (value: unknown): value is number => typeof value === 'number' && Number.isSafeInteger(value) && value >= 0;
 const validActor = (value: unknown): value is string => typeof value === 'string' && value.length > 0 && value.length <= 255 && value.trim() === value;

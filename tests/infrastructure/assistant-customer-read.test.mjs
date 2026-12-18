@@ -179,3 +179,117 @@ test('underspecified counts clarify rather than selecting the only registered to
  assert.equal((await answerCustomerRead(registry,context,'customer count')).count,3);
  assert.deepEqual(reads,[A]);
 });
+
+test('other questions get one bounded general reply with only the question text, and keep deterministic reads model-free', async () => {
+  const { registry, reads } = setup();
+  const { GENERAL_REPLY_SYSTEM } = await import('../../server/routes/core/assistant-read-routes.ts');
+  const calls = [];
+  let outcome = { ok: true, detail: { draft: 'Send quotes within a day and follow up after three days.' } };
+  setActiveWorkforceRuntime({
+    async draftForActor(company, actor, input) { calls.push({ company, actor, input }); return outcome; },
+    draftForTeam() { assert.fail('General questions never use a team'); },
+    draftForBusiness() { assert.fail('General questions never receive business context'); },
+  });
+  const app = express(); app.use(express.json());
+  registerAssistantReadRoutes(app, { registry,
+    authenticate(req, _res, next) { req.userId = context.actorId; req.user = { id: context.actorId, companyId: A }; next(); },
+    requireMember(_req, _res, next) { next(); },
+  });
+  const server = app.listen(0, '127.0.0.1');
+  await new Promise(resolve => server.once('listening', resolve));
+  try {
+    const url = 'http://127.0.0.1:' + server.address().port + '/api/desk/assistant/read';
+    const send = text => fetch(url, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ text }) });
+    const question = '  How quickly should I follow up a quote?  ';
+    const ok = await send(question);
+    assert.equal(ok.status, 200); assert.equal(ok.headers.get('cache-control'), 'no-store');
+    assert.deepEqual((await ok.json()).data, { kind: 'reply', text: 'Send quotes within a day and follow up after three days.' });
+    assert.deepEqual(calls, [{ company: A, actor: context.actorId, input: { system: GENERAL_REPLY_SYSTEM, prompt: question.trim(), maxOutputTokens: 256 } }]);
+    assert.match(GENERAL_REPLY_SYSTEM, /cannot see or change any business records/);
+    assert.deepEqual(reads, []);
+    // Verified and vague counts never reach the model.
+    assert.equal((await (await send('How many customers?')).json()).data.count, 3);
+    assert.equal((await (await send('number of customers')).json()).data.count, 3);
+    assert.deepEqual((await (await send('how many')).json()).data, { kind: 'clarify', reason: 'choose_count' });
+    // Record questions and commands abstain without a model call.
+    for (const text of ['count jobs and delete them', 'How many jobs did we finish last week?', 'Send the overdue invoices', 'please delete my customers', 'List my bookings']) {
+      assert.deepEqual((await (await send(text)).json()).data, { kind: 'unsupported' }, text);
+    }
+    // Team-prefixed text without a draft request stays unsupported.
+    assert.deepEqual((await (await send('Sales team: what should we do?')).json()).data, { kind: 'unsupported' });
+    assert.equal(calls.length, 1);
+    // Free plan, revoked or unconfigured model keeps the deterministic answer.
+    for (const reason of ['model_authorization_denied', 'model_not_configured']) {
+      outcome = { ok: false, reason, run: null };
+      const res = await send('What is a deposit?');
+      assert.equal(res.status, 200); assert.deepEqual((await res.json()).data, { kind: 'unsupported' });
+    }
+    outcome = { ok: false, reason: 'budget_exhausted', run: null };
+    assert.deepEqual((await (await send('What is a deposit?')).json()).data, { kind: 'limit' });
+    for (const failure of [{ ok: false, reason: 'unavailable', run: null }, { ok: false, reason: 'outcome_uncertain', run: null }, { ok: true, detail: { draft: ' ' } }, { ok: true, detail: {} }]) {
+      outcome = failure;
+      assert.equal((await send('What is a deposit?')).status, 503);
+    }
+    assert.deepEqual(reads, [A, A]);
+    setActiveWorkforceRuntime(null);
+    const off = await send('What is a deposit?');
+    assert.equal(off.status, 200); assert.deepEqual((await off.json()).data, { kind: 'unsupported' });
+  } finally {
+    setActiveWorkforceRuntime(null);
+    await new Promise((resolve, reject) => server.close(err => err ? reject(err) : resolve()));
+  }
+});
+
+test('plain count phrasings stay within the alias limit and resolve to their verified tool', async () => {
+  const { businessCountBindings, JOB_COUNT_TOOL, OVERDUE_COUNT_TOOL } = await import('../../server/intelligence/assistant-business-read.ts');
+  const { matchExactIntent } = await import('../../server/intelligence/exact-intent-match.ts');
+  for (const binding of businessCountBindings) assert.ok(binding.aliases.length <= 16);
+  assert.deepEqual(matchExactIntent('How many jobs?', businessCountBindings), { kind: 'matched', name: JOB_COUNT_TOOL });
+  assert.deepEqual(matchExactIntent('overdue invoices', businessCountBindings), { kind: 'matched', name: OVERDUE_COUNT_TOOL });
+  assert.equal(matchExactIntent('how many invoices', businessCountBindings).kind, 'unmatched');
+});
+
+test('follow-up history is bounded, strict, never stored and reaches only the general reply', async () => {
+  const { registry, reads } = setup();
+  const calls = [];
+  setActiveWorkforceRuntime({
+    async draftForActor(company, actor, input) { calls.push(input.prompt); return { ok: true, detail: { draft: 'Shorter: follow up in three days.' } }; },
+  });
+  const app = express(); app.use(express.json());
+  registerAssistantReadRoutes(app, { registry,
+    authenticate(req, _res, next) { req.userId = context.actorId; req.user = { id: context.actorId, companyId: A }; next(); },
+    requireMember(_req, _res, next) { next(); },
+  });
+  const server = app.listen(0, '127.0.0.1');
+  await new Promise(resolve => server.once('listening', resolve));
+  try {
+    const url = 'http://127.0.0.1:' + server.address().port + '/api/desk/assistant/read';
+    const send = body => fetch(url, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
+    const earlier = [{ question: 'How quickly should I follow up a quote?', answer: 'Within a day, then again after three days.' }];
+    const ok = await send({ text: 'Make that shorter', history: earlier });
+    assert.equal(ok.status, 200);
+    assert.deepEqual((await ok.json()).data, { kind: 'reply', text: 'Shorter: follow up in three days.' });
+    assert.deepEqual(JSON.parse(calls[0]), { earlier, question: 'Make that shorter' });
+    // In a follow-up, editing words reach the general reply; record questions still abstain.
+    assert.equal((await (await send({ text: 'Change that to sound friendlier', history: earlier })).json()).data.kind, 'reply');
+    assert.deepEqual((await (await send({ text: 'Count jobs and delete them', history: earlier })).json()).data, { kind: 'unsupported' });
+    assert.deepEqual((await (await send({ text: 'Change my prices' })).json()).data, { kind: 'unsupported' });
+    calls.splice(1);
+    // Empty history keeps the plain question prompt.
+    await send({ text: 'What is a deposit?', history: [] });
+    assert.equal(calls[1], 'What is a deposit?');
+    // Deterministic reads ignore history and never call the model.
+    assert.equal((await (await send({ text: 'customer count', history: earlier })).json()).data.count, 3);
+    assert.equal(calls.length, 2);
+    const turn = { question: 'q', answer: 'a' };
+    for (const history of [null, 'x', {}, [turn, turn, turn, turn], [{ question: 'q' }], [{ ...turn, companyId: B }], [{ question: ' ', answer: 'a' }], [{ question: 'q', answer: 'x'.repeat(1001) }], [{ question: 'x'.repeat(257), answer: 'a' }], [{ question: 1, answer: 'a' }], [[]]]) {
+      assert.equal((await send({ text: 'What is a deposit?', history })).status, 400);
+    }
+    assert.equal((await send({ text: 'revise previous draft: shorter', previousDraft: 'Hi', history: earlier })).status, 400);
+    assert.equal(calls.length, 2);
+    assert.deepEqual(reads, [A]);
+  } finally {
+    setActiveWorkforceRuntime(null);
+    await new Promise((resolve, reject) => server.close(err => err ? reject(err) : resolve()));
+  }
+});

@@ -1,0 +1,47 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": true,
+  "properties": {
+    "events": {
+      "type": "array"
+    },
+    "edges": {
+      "type": "array"
+    },
+    "analysis": {
+      "type": "object"
+    },
+    "truncated": {
+      "type": "boolean"
+    },
+    "storage_tier": {
+      "enum": [
+        "hot",
+        "cold",
+        "mixed"
+      ]
+    },
+    "hot_event_count": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "cold_event_count": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "cold_history_complete": {
+      "type": "boolean"
+    },
+    "cold_failure_count": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "event_storage": {
+      "type": "object"
+    },
+    "rewind": {
+      "type": "object"
+    }
+  }
+}

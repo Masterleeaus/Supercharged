@@ -1,0 +1,22 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Command Health Output",
+  "type": "object",
+  "additionalProperties": true,
+  "required": [
+    "liveness",
+    "readiness",
+    "operational_status"
+  ],
+  "properties": {
+    "liveness": {
+      "type": "boolean"
+    },
+    "readiness": {
+      "type": "boolean"
+    },
+    "operational_status": {
+      "type": "string"
+    }
+  }
+}

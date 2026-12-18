@@ -1,0 +1,24 @@
+{
+  "release": "Chain of Command Step 20",
+  "workforce_version": "0.95.0-alpha.68",
+  "status": "release_candidate_verified",
+  "canonical_company_boundary": "company_id",
+  "passes_completed": 20,
+  "mandatory_three_checks": true,
+  "admin_force_approve": false,
+  "standalone_contracts_expected": 22,
+  "architecture_contracts_expected_runnable": 72,
+  "architecture_phpunit_only_syntax_checked": 1,
+  "php_files_expected": 444,
+  "adversarial_fixes": [
+    "removed duplicate provider service/alias registrations",
+    "updated stale regression tests to current authority loci",
+    "updated intermediate-version-pinned architecture tests to validate version presence rather than historical exact versions"
+  ],
+  "known_verification_environment_limitations": [
+    "KnowledgeAuthorityPreflightArchitectureTest is PHPUnit class-based; PHPUnit runtime is not installed in the bare verification container, so syntax is checked and equivalent Knowledge Authority invariants are covered by standalone/static tests"
+  ],
+  "converged_into_version": "0.97.0-alpha.72",
+  "convergence_parent": "Titan-AI-Workforce-v0.91.0-alpha.64-Omnichannel-Bookings-38-Provider-Converged-Cumulative.zip",
+  "convergence_delta_sha256": "e705db2689758d14b25642e5fd392f5eab9b5d041f798649759fc22ebb4e2c34"
+}

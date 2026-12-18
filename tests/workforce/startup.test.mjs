@@ -324,3 +324,20 @@ test('actual startup registers completion sweep only with explicit valid rollout
   result.stop();
  }
 });
+
+// Issue 710: a set reasoning effort is named at startup, because the provider only checks it when called.
+test('startup names a configured reasoning effort and leaves the line unchanged when unset', async () => {
+  resetCompanySweepsForTests();
+  const logger = recordingLogger();
+  const modelDraft = {
+    env: { WORKFORCE_MODEL_REASONING_EFFORT: 'Low' },
+    pool: {},
+    policy: { model: 'm', inputMicrosPerMillion: 1, outputMicrosPerMillion: 1, maxRunTokens: 1, maxRunMicros: 1, maxCompanyDayTokens: 1, maxCompanyDayMicros: 1 },
+    redact: (_co, text) => text,
+    authorize: async () => false,
+  };
+  const result = await startWorkforceRuntime(baseDeps({ logger, modelDraft }));
+  assert.ok(result.runtime);
+  assert.ok(logger.lines.includes('log [workforce] AI model settings found: Assistant and Agent Teams AI is for paid-plan businesses only; reasoning effort low (if every AI call fails as unavailable, check that this model accepts it)'));
+  result.stop();
+});

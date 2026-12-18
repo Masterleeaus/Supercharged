@@ -1,0 +1,136 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "command.failed",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "event_id",
+    "type",
+    "company_id",
+    "trace_id",
+    "correlation_id",
+    "causation_id",
+    "root_causation_id",
+    "occurred_at"
+  ],
+  "properties": {
+    "event_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "type": {
+      "const": "command.failed"
+    },
+    "company_id": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "tenant_company_id": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "Deprecated compatibility alias; company_id is authoritative."
+    },
+    "trace_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "correlation_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "causation_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "root_causation_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "occurred_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "command_id": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "capability": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "status": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "reason_code": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "risk_reference": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "risk_class": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "risk_score": {
+      "type": [
+        "number",
+        "null"
+      ],
+      "minimum": 0,
+      "maximum": 1
+    },
+    "assurance_reference": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "assurance_level": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "autonomy_reference": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "autonomy_level": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "enum": [
+        "SUGGEST",
+        "ASSIST",
+        "SEMI_AUTO",
+        "AUTO",
+        "TRUSTED_AUTO",
+        null
+      ]
+    },
+    "autonomy_workflow": {
+      "type": [
+        "string",
+        "null"
+      ]
+    }
+  }
+}

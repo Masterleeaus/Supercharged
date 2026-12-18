@@ -1,0 +1,44 @@
+{
+  "schema_version": "1.0",
+  "policy_id": "titan.wave2d.mandatory-intelligence-preflight",
+  "tenant_key": "company_id",
+  "surfaces": [
+    "chat",
+    "voice",
+    "vision",
+    "autonomous",
+    "predictive"
+  ],
+  "execution_order": [
+    "knowledge_authority_preflight",
+    "risk",
+    "independent_assurance",
+    "model_council_if_required",
+    "governance",
+    "autonomy",
+    "command_bus"
+  ],
+  "knowledge": {
+    "mandatory_for_consequential": true,
+    "missing_authority": "deny",
+    "high_risk_stale": "deny",
+    "medium_plus_contradiction": "deny_until_resolved",
+    "receipt_required": true
+  },
+  "review_tiers": {
+    "minimal_low": "deterministic_assurance",
+    "medium": "independent_assurance",
+    "high_extreme": "independent_assurance_plus_model_council",
+    "predictive": "at_least_independent_assurance"
+  },
+  "separation": {
+    "originating_agent_may_self_certify": false,
+    "reviewer_separation_required": true,
+    "authority_may_not_expand": true
+  },
+  "receipts": {
+    "knowledge_context_receipt_id": true,
+    "provenance_refs": true,
+    "independent_review_reference": true
+  }
+}

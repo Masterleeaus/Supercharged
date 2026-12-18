@@ -1,0 +1,25 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "tenant_key",
+    "model",
+    "required_for_consequential_ai_work",
+    "failure_mode",
+    "uncertainty_taxonomy",
+    "privacy_classes",
+    "safety"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0"
+    },
+    "tenant_key": {
+      "const": "company_id"
+    },
+    "model": {
+      "const": "knowledge-authority-runtime-control-plane"
+    }
+  }
+}

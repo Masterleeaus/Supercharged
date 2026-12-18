@@ -40,6 +40,7 @@ import { runtimeHealth } from './health.ts';
 import {COMPLETION_SWEEP_JOB_ID,completionRollout,scheduleCompletionSweep} from '../smart-tasks/completion-sweep.ts';
 import { OVERDUE_SWEEP_JOB_ID, scheduleTenantOverdueSweep } from '../smart-tasks/overdue-sweep.ts';
 import { buildModelDraft, describeModelDraftProblem, type ModelDraftConfig, type ModelDraftResult } from './model-draft-config.ts';
+import { readReasoningEffort } from './model-provider.ts';
 import { createPaidPlanEntitlement } from './paid-plan-entitlement.ts';
 import { CUSTOMER_MEMBERSHIP_SQL } from '../../routes/core/customer-access.ts';
 import { isCompanyRole } from '../../routes/company-invitations.ts';
@@ -319,6 +320,10 @@ export async function startWorkforceRuntime(deps: WorkforceStartupDeps = {}): Pr
           modelLine = 'AI model settings found: Assistant and Agent Teams AI is for paid-plan businesses only';
         }
       }
+      // The provider checks the effort only when called, so name it here: a value this model does not take
+      // makes every call fail as unavailable even though startup reports the model as configured.
+      const effort = modelDraft?.env ? readReasoningEffort(modelDraft.env) : undefined;
+      if (effort) modelLine += `; reasoning effort ${effort} (if every AI call fails as unavailable, check that this model accepts it)`;
       runtime = composeWorkforceRuntime({
         store,
         catalogue,
