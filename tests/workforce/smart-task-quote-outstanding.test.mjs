@@ -17,7 +17,7 @@ function request(patch = {}) {
     action: 'quotes.outstanding_summary', input: {}, idempotencyKey: 'run#outstanding', approved: false, ...patch };
 }
 
-test('quote count is pinned to the company, reads only sent unexpired estimates and writes nothing', async () => {
+test('quote count is pinned to the company, reads only sent unexpired estimates at least three days old and writes nothing', async () => {
   const store = db([{ companyId, count: '3' }]);
   assert.deepEqual(await countOutstandingQuotes(store, companyId), { count: 3 });
   assert.equal(store.calls.length, 1);
@@ -28,6 +28,7 @@ test('quote count is pinned to the company, reads only sent unexpired estimates 
   assert.match(sql, /current_setting\('app\.company_id',true\)/);
   assert.match(sql, /q\.status='sent'/);
   assert.match(sql, /q\.expires_at IS NULL OR q\.expires_at>now\(\)/);
+  assert.match(sql, /coalesce\(q\.sent_at,q\.updated_at\)<=now\(\)-make_interval\(days=>3\)/);
   assert.doesNotMatch(sql, /\b(?:INSERT|UPDATE|DELETE)\b/);
 });
 

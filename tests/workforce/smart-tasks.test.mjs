@@ -196,7 +196,7 @@ test('stop_if ends the run early', async () => {
   assert.deepEqual(d.actions.calls.map((c) => c.action), ['invoices.overdue_summary']);
 });
 
-test('quote follow-up stops when nothing is waiting, and otherwise only saves an internal draft', async () => {
+test('quote follow-up stops when nothing is waiting, and otherwise only raises one internal review task', async () => {
   const none = deps({ actions: fakeActions({ outstanding: { count: 0 } }) });
   const r0 = await runSmartTask(active('quote-follow-up'), { kind: 'schedule', ref: 'day-1', facts: {} }, none);
   assert.equal(r0.receipt.outcome, 'completed');
@@ -205,8 +205,8 @@ test('quote follow-up stops when nothing is waiting, and otherwise only saves an
 
   const some = deps({ actions: fakeActions({ outstanding: { count: 3 } }) });
   await runSmartTask(active('quote-follow-up'), { kind: 'schedule', ref: 'day-2', facts: {} }, some);
-  assert.deepEqual(some.actions.calls.map((c) => c.action), ['quotes.outstanding_summary', 'messages.draft']);
-  assert.deepEqual(some.actions.calls[1].input, { kind: 'quote-follow-up-draft', count: 3 });
+  assert.deepEqual(some.actions.calls.map((c) => c.action), ['quotes.outstanding_summary', 'staff_tasks.create']);
+  assert.deepEqual(some.actions.calls[1].input, { title: 'Quotes awaiting a customer answer', count: 3 });
   assert.ok(some.actions.calls.every((c) => c.companyId === 'c1'));
   assert.ok(!some.actions.calls.some((c) => c.action === 'messages.send'), 'no customer send from this template');
 });

@@ -1,9 +1,11 @@
 // Canonical outstanding-quote count for Smart Tasks (#613, quotes.outstanding_summary).
 // Caller must establish a live authorized withTenant transaction (app.company_id pinned).
-// Counts only canonical estimates in status 'sent' whose expiry, if any, has not passed.
+// Counts only canonical estimates in status 'sent', sent at least QUOTE_FOLLOW_UP_AGE_DAYS ago,
+// whose expiry, if any, has not passed. A quote sent today is not yet due a follow-up.
 // Read-only: no customer contact data, no state changes, no model call.
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const MAX_COUNT = Number.MAX_SAFE_INTEGER;
+export const QUOTE_FOLLOW_UP_AGE_DAYS = 3;
 
 function safeCount(value) {
   if (typeof value !== 'string' || !/^(0|[1-9][0-9]*)$/.test(value)) throw Error('Invalid outstanding quote count');
@@ -24,6 +26,7 @@ export async function countOutstandingQuotes(client, companyId) {
     FROM scope LEFT JOIN public.estimates q
       ON q.company_id=$1 AND q.company_id=scope.company_id
      AND q.status='sent'
+     AND coalesce(q.sent_at,q.updated_at)<=now()-make_interval(days=>${QUOTE_FOLLOW_UP_AGE_DAYS})
      AND (q.expires_at IS NULL OR q.expires_at>now())
    GROUP BY scope.company_id`, [companyId]);
   if (!Array.isArray(result.rows) || result.rows.length !== 1) throw Error('Invalid outstanding quote summary');
