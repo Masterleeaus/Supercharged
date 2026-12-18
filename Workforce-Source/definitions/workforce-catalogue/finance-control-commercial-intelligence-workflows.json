@@ -1,0 +1,347 @@
+{
+  "schema_version": "1.0",
+  "tenant_key": "company_id",
+  "workflows": [
+    {
+      "key": "invoice-to-receivable-recovery",
+      "name": "Invoice to Receivable Recovery",
+      "objective_template": {
+        "title": "Recover overdue receivables while preserving customer relationship",
+        "outcome_target": {
+          "state": "receivable_resolved"
+        },
+        "success_criteria": [
+          {
+            "metric": "receivable_resolution_recorded",
+            "operator": "=",
+            "value": true
+          }
+        ]
+      },
+      "steps": [
+        {
+          "key": "read-invoice",
+          "role_definition_id": "titan.money.accounts_receivable_officer",
+          "provider": "crm",
+          "capability": "crm.invoice.read",
+          "title": "Review invoice state",
+          "expected_outcome": {
+            "invoice": "reviewed"
+          },
+          "evidence_requirements": [
+            {
+              "type": "invoice_snapshot"
+            }
+          ]
+        },
+        {
+          "key": "age-receivable",
+          "role_definition_id": "titan.money.accounts_receivable_officer",
+          "provider": "titan-ledger",
+          "capability": "ledger.receivables_aging",
+          "title": "Assess receivable age and exposure",
+          "expected_outcome": {
+            "receivable": "aged"
+          },
+          "evidence_requirements": [
+            {
+              "type": "receivables_aging"
+            }
+          ]
+        },
+        {
+          "key": "forecast-impact",
+          "role_definition_id": "titan.money.accounts_receivable_officer",
+          "provider": "titan-financial-engine",
+          "capability": "financial.calculate.forecast.cash.flow",
+          "title": "Estimate cash-flow impact",
+          "expected_outcome": {
+            "cash_impact": "calculated"
+          },
+          "evidence_requirements": [
+            {
+              "type": "cashflow_calculation"
+            }
+          ]
+        },
+        {
+          "key": "send-reminder",
+          "role_definition_id": "titan.money.accounts_receivable_officer",
+          "provider": "crm",
+          "capability": "crm.invoice.reminder.send",
+          "title": "Send governed payment reminder",
+          "expected_outcome": {
+            "reminder": "sent"
+          },
+          "evidence_requirements": [
+            {
+              "type": "reminder_receipt"
+            }
+          ]
+        }
+      ],
+      "dependencies": [
+        {
+          "from": "read-invoice",
+          "to": "age-receivable"
+        },
+        {
+          "from": "age-receivable",
+          "to": "forecast-impact"
+        },
+        {
+          "from": "forecast-impact",
+          "to": "send-reminder"
+        }
+      ]
+    },
+    {
+      "key": "cashflow-profitability-review",
+      "name": "Cashflow and Profitability Review",
+      "objective_template": {
+        "title": "Review cash runway and profitability and produce a finance action recommendation",
+        "outcome_target": {
+          "state": "finance_action_recommended"
+        },
+        "success_criteria": [
+          {
+            "metric": "finance_review_verified",
+            "operator": "=",
+            "value": true
+          }
+        ]
+      },
+      "steps": [
+        {
+          "key": "cash-runway",
+          "role_definition_id": "titan.manager.finance",
+          "provider": "titan-ledger",
+          "capability": "ledger.cash_runway",
+          "title": "Review cash runway",
+          "expected_outcome": {
+            "cash_runway": "known"
+          },
+          "evidence_requirements": [
+            {
+              "type": "cash_runway"
+            }
+          ]
+        },
+        {
+          "key": "profitability-read",
+          "role_definition_id": "titan.manager.finance",
+          "provider": "titan-ledger",
+          "capability": "ledger.profitability",
+          "title": "Review actual profitability",
+          "expected_outcome": {
+            "profitability": "reviewed"
+          },
+          "evidence_requirements": [
+            {
+              "type": "profitability_report"
+            }
+          ]
+        },
+        {
+          "key": "margin-calc",
+          "role_definition_id": "titan.manager.finance",
+          "provider": "titan-financial-engine",
+          "capability": "financial.calculate.margin.profitability",
+          "title": "Calculate margin scenario",
+          "expected_outcome": {
+            "margin": "calculated"
+          },
+          "evidence_requirements": [
+            {
+              "type": "margin_calculation"
+            }
+          ]
+        },
+        {
+          "key": "cash-forecast",
+          "role_definition_id": "titan.manager.finance",
+          "provider": "titan-financial-engine",
+          "capability": "financial.calculate.forecast.cash.flow",
+          "title": "Calculate forward cash scenario",
+          "expected_outcome": {
+            "cash_forecast": "calculated"
+          },
+          "evidence_requirements": [
+            {
+              "type": "cashflow_forecast"
+            }
+          ]
+        }
+      ],
+      "dependencies": [
+        {
+          "from": "cash-runway",
+          "to": "profitability-read"
+        },
+        {
+          "from": "profitability-read",
+          "to": "margin-calc"
+        },
+        {
+          "from": "margin-calc",
+          "to": "cash-forecast"
+        }
+      ]
+    },
+    {
+      "key": "payables-to-reconciliation",
+      "name": "Payables to Reconciliation",
+      "objective_template": {
+        "title": "Review payables and maintain reconciled financial records",
+        "outcome_target": {
+          "state": "payables_reconciled"
+        },
+        "success_criteria": [
+          {
+            "metric": "payables_review_reconciled",
+            "operator": "=",
+            "value": true
+          }
+        ]
+      },
+      "steps": [
+        {
+          "key": "age-payables",
+          "role_definition_id": "titan.money.accounts_payable_officer",
+          "provider": "titan-ledger",
+          "capability": "ledger.payables_aging",
+          "title": "Review payable obligations",
+          "expected_outcome": {
+            "payables": "reviewed"
+          },
+          "evidence_requirements": [
+            {
+              "type": "payables_aging"
+            }
+          ]
+        },
+        {
+          "key": "spend-accounting",
+          "role_definition_id": "titan.money.accounts_payable_officer",
+          "provider": "titan-ledger",
+          "capability": "ledger.spend_actual_accounting",
+          "title": "Review spend accounting",
+          "expected_outcome": {
+            "spend": "reviewed"
+          },
+          "evidence_requirements": [
+            {
+              "type": "spend_accounting"
+            }
+          ]
+        },
+        {
+          "key": "bank-reconcile",
+          "role_definition_id": "titan.money.bookkeeper",
+          "provider": "titan-ledger",
+          "capability": "ledger.bank_reconciliation",
+          "title": "Prepare bank reconciliation",
+          "expected_outcome": {
+            "reconciliation": "prepared"
+          },
+          "evidence_requirements": [
+            {
+              "type": "bank_reconciliation"
+            }
+          ]
+        }
+      ],
+      "dependencies": [
+        {
+          "from": "age-payables",
+          "to": "spend-accounting"
+        },
+        {
+          "from": "spend-accounting",
+          "to": "bank-reconcile"
+        }
+      ]
+    },
+    {
+      "key": "labour-cost-forecast",
+      "name": "Labour Cost Forecast",
+      "objective_template": {
+        "title": "Forecast labour and payroll exposure for operating decisions",
+        "outcome_target": {
+          "state": "labour_cost_forecast_ready"
+        },
+        "success_criteria": [
+          {
+            "metric": "labour_cost_forecast_verified",
+            "operator": "=",
+            "value": true
+          }
+        ]
+      },
+      "steps": [
+        {
+          "key": "payroll-read",
+          "role_definition_id": "titan.money.payroll_forecasting_specialist",
+          "provider": "titan-payroll",
+          "capability": "payroll.read",
+          "title": "Review payroll run history",
+          "expected_outcome": {
+            "payroll_history": "reviewed"
+          },
+          "evidence_requirements": [
+            {
+              "type": "payroll_snapshot"
+            }
+          ]
+        },
+        {
+          "key": "cash-forecast",
+          "role_definition_id": "titan.manager.finance",
+          "provider": "titan-financial-engine",
+          "capability": "financial.calculate.forecast.cash.flow",
+          "title": "Model payroll cash impact",
+          "expected_outcome": {
+            "payroll_cash_impact": "calculated"
+          },
+          "evidence_requirements": [
+            {
+              "type": "cashflow_calculation"
+            }
+          ]
+        },
+        {
+          "key": "profitability",
+          "role_definition_id": "titan.manager.finance",
+          "provider": "titan-financial-engine",
+          "capability": "financial.calculate.margin.profitability",
+          "title": "Model labour margin impact",
+          "expected_outcome": {
+            "labour_margin": "calculated"
+          },
+          "evidence_requirements": [
+            {
+              "type": "margin_calculation"
+            }
+          ]
+        }
+      ],
+      "dependencies": [
+        {
+          "from": "payroll-read",
+          "to": "cash-forecast"
+        },
+        {
+          "from": "cash-forecast",
+          "to": "profitability"
+        }
+      ]
+    }
+  ],
+  "safety": {
+    "workflow_grants_authority": false,
+    "provider_domain_ownership_preserved": true,
+    "financial_calculations_do_not_post_ledger_entries": true,
+    "receivable_reminders_are_explicit_actions": true,
+    "cross_company_operations_allowed": false
+  }
+}

@@ -1,0 +1,53 @@
+{
+  "packet_id": "packet_demo",
+  "worker_actor_id": "actor_ai_42",
+  "company_id": "company_demo",
+  "domain": "revenue",
+  "subject": {
+    "type": "customer",
+    "ref": "cust_1"
+  },
+  "observation": "Completed work has no linked invoice.",
+  "significance": "Possible revenue leakage.",
+  "evidence": [
+    {
+      "evidence_id": "ev_1",
+      "company_id": "company_demo",
+      "source_provider": "jobs",
+      "source_record_type": "job",
+      "source_record_id": "job_1",
+      "source_revision": "17",
+      "evidence_state": "verified",
+      "observed_at": "2026-09-02T00:00:00Z"
+    }
+  ],
+  "evidence_state": "verified",
+  "confidence": 0.98,
+  "explanation": {
+    "summary": "The job is completed and invoice linkage is absent.",
+    "limitations": []
+  },
+  "recommended_actions": [
+    {
+      "capability": "crm.invoice.prepare",
+      "mode": "approval_required"
+    }
+  ],
+  "expected_effect": {
+    "description": "Create an invoice draft for review",
+    "effect_state": "expected_not_observed",
+    "is_actual_outcome": false
+  },
+  "risk": "medium",
+  "urgency": "urgent",
+  "authority_required": {
+    "capability": "crm.invoice.prepare",
+    "approval_required": true
+  },
+  "source_provider": "titan-ai-workforce",
+  "source_revision": "step45",
+  "generated_at": "2026-09-02T00:00:00Z",
+  "expires_at": null,
+  "trace_id": "trace_1",
+  "correlation_id": "corr_1"
+}

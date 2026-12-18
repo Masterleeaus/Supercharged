@@ -1,0 +1,77 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Extensions\TitanLedger\System\Certification;
+
+final class ProductionTriggerCatalog
+{
+    public static function names(): array
+    {
+        return [
+            'titan_ledger_journal_no_direct_post_insert',
+            'titan_ledger_journal_posted_no_update',
+            'titan_ledger_journal_posted_no_delete',
+            'titan_ledger_journal_line_no_insert_after_post',
+            'titan_ledger_journal_line_no_update_after_post',
+            'titan_ledger_journal_line_no_delete_after_post',
+            'titan_ledger_journal_period_guard_before_post',
+            'titan_ledger_period_event_no_update',
+            'titan_ledger_period_event_no_delete',
+            'titan_ledger_command_receipts_guard_insert',
+            'titan_ledger_command_receipts_guard_update',
+            'titan_ledger_command_receipts_guard_delete',
+            'titan_ledger_signal_outbox_guard_update',
+            'titan_ledger_signal_outbox_guard_delete',
+            'titan_ledger_governance_receipt_guard',
+            'titan_ledger_governance_signal_guard',
+            'titan_ledger_crm_posting_no_update',
+            'titan_ledger_crm_posting_no_delete',
+            'titan_ledger_payment_settlement_no_update',
+            'titan_ledger_payment_settlement_no_delete',
+            'titan_ledger_collection_event_no_update',
+            'titan_ledger_collection_event_no_delete',
+            'titan_ledger_spend_posting_no_update',
+            'titan_ledger_spend_posting_no_delete',
+            'tl_bank_statements_no_update',
+            'tl_bank_statements_no_delete',
+            'tl_bank_transactions_no_update',
+            'tl_bank_transactions_no_delete',
+            'tl_reconciliation_match_events_no_update',
+            'tl_reconciliation_match_events_no_delete',
+            'tl_recon_session_guard_update',
+            'tl_recon_session_no_delete',
+            'tl_gst_snapshot_no_final_insert',
+            'tl_gst_snapshot_guard_update',
+            'tl_gst_snapshot_no_delete',
+            'tl_report_snapshot_no_final_insert',
+            'tl_report_snapshot_guard_update',
+            'tl_report_snapshot_no_delete',
+            'tl_forecast_snapshot_no_final_insert',
+            'tl_forecast_snapshot_guard_update',
+            'tl_forecast_snapshot_no_delete',
+            'tl_fy_close_guard_update',
+            'tl_fy_close_no_delete',
+            'tl_fy_close_event_no_update',
+            'tl_fy_close_event_no_delete',
+            'tl_gst_adjustment_no_update',
+            'tl_gst_adjustment_no_delete',
+            'tl_gst_review_no_update',
+            'tl_gst_review_no_delete',
+            'tl_gst_detail_no_update',
+            'tl_gst_detail_no_delete',
+            'tl_financial_account_no_update',
+            'tl_financial_account_no_delete',
+            'tl_banking_movement_no_update',
+            'tl_banking_movement_no_delete',
+            'tl_recon_group_no_update',
+            'tl_recon_group_no_delete',
+            'tl_recon_group_event_no_update',
+            'tl_recon_group_event_no_delete',
+            'tl_recon_group_bank_no_update',
+            'tl_recon_group_bank_no_delete',
+            'tl_recon_group_ledger_no_update',
+            'tl_recon_group_ledger_no_delete',
+        ];
+    }
+}

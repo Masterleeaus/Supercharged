@@ -1,0 +1,14 @@
+@extends('panel.layout.app', ['disable_tblr' => true])
+@section('title', __('Titan Financial Engine · Margin Policies'))
+@section('titlebar_subtitle', __('Control quote approvals, hard margin floors and discretionary discounts.'))
+@section('content')
+@php($financialRouteBase = request()->routeIs('dashboard.admin.titan-financial-engine.*') ? 'dashboard.admin.titan-financial-engine' : 'dashboard.titan-financial-engine')
+<div class="py-10">
+    @include('titan-financial-engine::financial.partials.nav', ['companyId'=>$companyId])
+    @if ($errors->any()) <div class="mb-5 rounded-xl border border-red-300 p-4 text-sm text-red-600">{{ $errors->first() }}</div> @endif
+    <div class="grid gap-6 lg:grid-cols-2">
+        <div class="rounded-xl border p-5"><h2 class="mb-4 text-lg font-semibold">{{ __('New margin policy') }}</h2><form method="POST" action="{{ route($financialRouteBase . '.margin-policies.store') }}" class="space-y-3">@csrf<input type="hidden" name="company_id" value="{{ $companyId }}"><input class="form-control" name="name" placeholder="{{ __('Standard commercial policy') }}" required><label class="block text-sm">{{ __('Approval required below %') }}<input class="form-control mt-1" type="number" step="0.000001" min="0" max="99.999999" name="approval_below_percent" value="25" required></label><label class="block text-sm">{{ __('Block quote below %') }}<input class="form-control mt-1" type="number" step="0.000001" min="0" max="99.999999" name="block_below_percent" value="15" required></label><label class="block text-sm">{{ __('Maximum discount without policy escalation %') }}<input class="form-control mt-1" type="number" step="0.000001" min="0" max="100" name="maximum_discount_percent" value="10"></label><x-button type="submit" variant="primary">{{ __('Save Policy') }}</x-button></form></div>
+        <div class="space-y-3">@forelse($policies as $policy)<div class="rounded-xl border p-5"><div class="flex justify-between gap-4"><div><h3 class="font-semibold">{{ $policy->name }}</h3><p class="mt-2 text-sm">{{ __('Approval below') }} <strong>{{ number_format((float)$policy->approval_below_percent,2) }}%</strong> · {{ __('Block below') }} <strong>{{ number_format((float)$policy->block_below_percent,2) }}%</strong></p><p class="text-xs opacity-60">{{ __('Maximum discount') }}: {{ $policy->maximum_discount_percent !== null ? number_format((float)$policy->maximum_discount_percent,2).'%' : __('Not set') }}</p></div><form method="POST" action="{{ route($financialRouteBase . '.margin-policies.destroy',['policy'=>$policy->id]) }}">@csrf @method('DELETE')<input type="hidden" name="company_id" value="{{ $companyId }}"><button class="text-xs text-red-600">{{ __('Delete') }}</button></form></div></div>@empty<div class="rounded-xl border p-8 text-center opacity-60">{{ __('No policies yet. Default engine thresholds are 25% approval / 15% block until one is created.') }}</div>@endforelse</div>
+    </div>
+</div>
+@endsection

@@ -1,0 +1,307 @@
+{
+  "schema_version": 1,
+  "owner": "titan-ledger",
+  "source_capability": "ledger.financial_events",
+  "events": [
+    {
+      "command": "ledger.account.create",
+      "event_type": "ledger.account.created",
+      "subject_type": "ledger_account",
+      "schema_version": 1
+    },
+    {
+      "command": "ledger.account.update",
+      "event_type": "ledger.account.updated",
+      "subject_type": "ledger_account",
+      "schema_version": 1
+    },
+    {
+      "command": "ledger.journal.create",
+      "event_type": "ledger.journal.created",
+      "subject_type": "ledger_journal",
+      "schema_version": 1
+    },
+    {
+      "command": "ledger.journal.lines.replace",
+      "event_type": "ledger.journal.lines_replaced",
+      "subject_type": "ledger_journal",
+      "schema_version": 1
+    },
+    {
+      "command": "ledger.journal.validate",
+      "event_type": "ledger.journal.validated",
+      "subject_type": "ledger_journal",
+      "schema_version": 1
+    },
+    {
+      "command": "ledger.journal.post",
+      "event_type": "ledger.journal.posted",
+      "subject_type": "ledger_journal",
+      "schema_version": 1
+    },
+    {
+      "command": "ledger.journal.reverse",
+      "event_type": "ledger.journal.reversed",
+      "subject_type": "ledger_journal",
+      "schema_version": 1
+    },
+    {
+      "command": "ledger.journal.correction.create",
+      "event_type": "ledger.journal.correction_created",
+      "subject_type": "ledger_journal",
+      "schema_version": 1
+    },
+    {
+      "command": "ledger.financial_year.create",
+      "event_type": "ledger.financial_year.created",
+      "subject_type": "ledger_financial_year",
+      "schema_version": 1
+    },
+    {
+      "command": "ledger.financial_year.close.prepare",
+      "event_type": "ledger.financial_year.close_prepared",
+      "subject_type": "ledger_financial_year_close",
+      "schema_version": 1
+    },
+    {
+      "command": "ledger.financial_year.close",
+      "event_type": "ledger.financial_year.closed",
+      "subject_type": "ledger_financial_year_close",
+      "schema_version": 1
+    },
+    {
+      "command": "ledger.financial_year.reopen",
+      "event_type": "ledger.financial_year.reopened",
+      "subject_type": "ledger_financial_year_close",
+      "schema_version": 1
+    },
+    {
+      "command": "ledger.accounting_period.transition",
+      "event_type": "ledger.accounting_period.transitioned",
+      "subject_type": "ledger_accounting_period",
+      "schema_version": 1
+    },
+    {
+      "command": "ledger.bookkeeping.transaction.create",
+      "event_type": "ledger.bookkeeping.transaction.created",
+      "subject_type": "bookkeeping_transaction",
+      "schema_version": 1
+    },
+    {
+      "command": "ledger.bookkeeping.transaction.update",
+      "event_type": "ledger.bookkeeping.transaction.updated",
+      "subject_type": "bookkeeping_transaction",
+      "schema_version": 1
+    },
+    {
+      "command": "ledger.bookkeeping.transaction.delete",
+      "event_type": "ledger.bookkeeping.transaction.deleted",
+      "subject_type": "bookkeeping_transaction",
+      "schema_version": 1
+    },
+    {
+      "command": "ledger.bookkeeping.category.create",
+      "event_type": "ledger.bookkeeping.category.created",
+      "subject_type": "bookkeeping_category",
+      "schema_version": 1
+    },
+    {
+      "command": "ledger.crm.invoice.post",
+      "event_type": "ledger.crm.invoice.posted",
+      "subject_type": "crm_invoice_accounting",
+      "schema_version": 1
+    },
+    {
+      "command": "ledger.crm.credit_note.post",
+      "event_type": "ledger.crm.credit_note.posted",
+      "subject_type": "crm_invoice_accounting",
+      "schema_version": 1
+    },
+    {
+      "command": "ledger.payment.settlement.post",
+      "event_type": "ledger.payment.settlement.posted",
+      "subject_type": "payment_settlement",
+      "schema_version": 1
+    },
+    {
+      "command": "ledger.payment.refund.post",
+      "event_type": "ledger.payment.refund.posted",
+      "subject_type": "payment_settlement",
+      "schema_version": 1
+    },
+    {
+      "command": "ledger.receivable.collection.transition",
+      "event_type": "ledger.receivable.collection.transitioned",
+      "subject_type": "receivable",
+      "schema_version": 1
+    },
+    {
+      "command": "ledger.receivable.follow_up.record",
+      "event_type": "ledger.receivable.follow_up.recorded",
+      "subject_type": "receivable",
+      "schema_version": 1
+    },
+    {
+      "command": "ledger.payable.bill.post",
+      "event_type": "ledger.payable.bill.posted",
+      "subject_type": "payable_spend",
+      "schema_version": 1
+    },
+    {
+      "command": "ledger.payable.credit_note.post",
+      "event_type": "ledger.payable.credit_note.posted",
+      "subject_type": "payable_spend",
+      "schema_version": 1
+    },
+    {
+      "command": "ledger.payable.payment.post",
+      "event_type": "ledger.payable.payment.posted",
+      "subject_type": "payable_spend",
+      "schema_version": 1
+    },
+    {
+      "command": "ledger.spend.actual.post",
+      "event_type": "ledger.spend.actual.posted",
+      "subject_type": "payable_spend",
+      "schema_version": 1
+    },
+    {
+      "command": "ledger.bank.statement.import",
+      "event_type": "ledger.bank.statement.imported",
+      "subject_type": "bank_statement",
+      "schema_version": 1
+    },
+    {
+      "command": "ledger.bank.reconciliation.match",
+      "event_type": "ledger.bank.reconciliation.matched",
+      "subject_type": "bank_reconciliation",
+      "schema_version": 1
+    },
+    {
+      "command": "ledger.bank.reconciliation.reject_match",
+      "event_type": "ledger.bank.reconciliation.match_rejected",
+      "subject_type": "bank_reconciliation",
+      "schema_version": 1
+    },
+    {
+      "command": "ledger.bank.reconciliation.close",
+      "event_type": "ledger.bank.reconciliation.closed",
+      "subject_type": "bank_reconciliation",
+      "schema_version": 1
+    },
+    {
+      "command": "ledger.tax.gst_snapshot.prepare",
+      "event_type": "ledger.tax.gst_snapshot.prepared",
+      "subject_type": "gst_tax_snapshot",
+      "schema_version": 1
+    },
+    {
+      "command": "ledger.tax.gst_snapshot.finalize",
+      "event_type": "ledger.tax.gst_snapshot.finalized",
+      "subject_type": "gst_tax_snapshot",
+      "schema_version": 1
+    },
+    {
+      "command": "ledger.tax.gst_snapshot.supersede",
+      "event_type": "ledger.tax.gst_snapshot.superseded",
+      "subject_type": "gst_tax_snapshot",
+      "schema_version": 1
+    },
+    {
+      "command": "ledger.reporting.snapshot.prepare",
+      "event_type": "ledger.reporting.snapshot.prepared",
+      "subject_type": "financial_report_snapshot",
+      "schema_version": 1
+    },
+    {
+      "command": "ledger.reporting.snapshot.finalize",
+      "event_type": "ledger.reporting.snapshot.finalized",
+      "subject_type": "financial_report_snapshot",
+      "schema_version": 1
+    },
+    {
+      "command": "ledger.reporting.snapshot.supersede",
+      "event_type": "ledger.reporting.snapshot.superseded",
+      "subject_type": "financial_report_snapshot",
+      "schema_version": 1
+    },
+    {
+      "command": "ledger.forecast.snapshot.prepare",
+      "event_type": "ledger.forecast.snapshot.prepared",
+      "subject_type": "forecast_snapshot",
+      "schema_version": 1
+    },
+    {
+      "command": "ledger.forecast.snapshot.finalize",
+      "event_type": "ledger.forecast.snapshot.finalized",
+      "subject_type": "forecast_snapshot",
+      "schema_version": 1
+    },
+    {
+      "command": "ledger.forecast.snapshot.supersede",
+      "event_type": "ledger.forecast.snapshot.superseded",
+      "subject_type": "forecast_snapshot",
+      "schema_version": 1
+    },
+    {
+      "command": "ledger.tax.gst_adjustment.record",
+      "event_type": "ledger.tax.gst_adjustment.recorded",
+      "subject_type": "gst_tax_adjustment",
+      "schema_version": 1
+    },
+    {
+      "command": "ledger.tax.gst_adjustment.review",
+      "event_type": "ledger.tax.gst_adjustment.reviewed",
+      "subject_type": "gst_tax_adjustment_review",
+      "schema_version": 1
+    },
+    {
+      "command": "ledger.tax.gst_snapshot.amend",
+      "event_type": "ledger.tax.gst_snapshot.amended",
+      "subject_type": "gst_tax_snapshot",
+      "schema_version": 1
+    },
+    {
+      "command": "ledger.banking.account.register",
+      "event_type": "ledger.banking.account.registered",
+      "subject_type": "financial_account",
+      "schema_version": 1
+    },
+    {
+      "command": "ledger.banking.transfer.post",
+      "event_type": "ledger.banking.transfer.posted",
+      "subject_type": "banking_movement",
+      "schema_version": 1
+    },
+    {
+      "command": "ledger.banking.clearing.settle",
+      "event_type": "ledger.banking.clearing.settled",
+      "subject_type": "banking_movement",
+      "schema_version": 1
+    },
+    {
+      "command": "ledger.banking.credit_card.payment.post",
+      "event_type": "ledger.banking.credit_card.payment_posted",
+      "subject_type": "banking_movement",
+      "schema_version": 1
+    },
+    {
+      "command": "ledger.bank.reconciliation.group_match",
+      "event_type": "ledger.bank.reconciliation.group_matched",
+      "subject_type": "reconciliation_group",
+      "schema_version": 1
+    },
+    {
+      "command": "ledger.bank.reconciliation.group_reject",
+      "event_type": "ledger.bank.reconciliation.group_rejected",
+      "subject_type": "reconciliation_group",
+      "schema_version": 1
+    },
+    {
+      "command": "ledger.bank.reconciliation.adjustment.post",
+      "event_type": "ledger.bank.reconciliation.adjustment_posted",
+      "subject_type": "bank_reconciliation_adjustment",
+      "schema_version": 1
+    }
+  ]
+}

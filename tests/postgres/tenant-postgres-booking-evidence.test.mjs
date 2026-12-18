@@ -13,6 +13,7 @@ import { createBookingService } from '../../server/modules/chatbot/bookings/book
 import { createDrizzleBookingStorage } from '../../server/modules/chatbot/bookings/drizzle-booking-storage.ts';
 
 const NOW = new Date('2026-12-14T00:00:00Z');
+const DST_NOW = new Date('2026-10-01T00:00:00Z');
 const EVERY_DAY = Object.fromEntries(
   ['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday'].map((d) => [
     d,
@@ -29,10 +30,10 @@ const body = (calendarId, start, end) => ({
   calendar_id: calendarId, customer_name: 'Sam', customer_email: 'sam@example.com', starts_at: start, ends_at: end,
 });
 
-async function setup() {
+async function setup(clock = NOW) {
   const pool = new pg.Pool({ connectionString: process.env.TENANT_PG_INTEGRATION_URL, max: 6 });
-  const storage = createDrizzleBookingStorage({ db: drizzle(pool), now: () => NOW });
-  const service = createBookingService({ storage, now: () => NOW, enabled: true });
+  const storage = createDrizzleBookingStorage({ db: drizzle(pool), now: () => clock });
+  const service = createBookingService({ storage, now: () => clock, enabled: true });
   return { pool, service, close: () => pool.end() };
 }
 
@@ -121,7 +122,7 @@ test('#630 stale version: a reschedule or cancel with an old expectedVersion is 
     const row = await rowOf(f.pool, booked.id);
     assert.equal(row.status, 'confirmed');
     assert.equal(row.version, 2);
-    assert.equal(new Date(row.starts_at).toISOString(), T2);
+    assert.equal(new Date(row.starts_at).getTime(), Date.parse(T2));
   } finally {
     await f.close();
   }
@@ -146,7 +147,7 @@ test('#630 stale version: two concurrent reschedules from the same version - onl
 });
 
 test('#630 DST gap: a Melbourne reschedule into the 2026-10-04 02:xx gap is refused and changes nothing', { skip: !enabled }, async () => {
-  const f = await setup();
+  const f = await setup(DST_NOW);
   try {
     // Melbourne clocks jump from 02:00 AEST to 03:00 AEDT on 2026-10-04, so 02:30 local does not exist that day.
     const cal = await calendar(f.service, 'DST');
@@ -162,7 +163,7 @@ test('#630 DST gap: a Melbourne reschedule into the 2026-10-04 02:xx gap is refu
 });
 
 test('#630 DST control: a Melbourne reschedule to a real local time after the gap is accepted', { skip: !enabled }, async () => {
-  const f = await setup();
+  const f = await setup(DST_NOW);
   try {
     const cal = await calendar(f.service, 'DSTControl');
     const booked = await f.service.book(A, body(cal.id, '2026-10-03T00:00:00Z', '2026-10-03T01:00:00Z'));

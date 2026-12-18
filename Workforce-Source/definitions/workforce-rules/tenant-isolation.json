@@ -1,0 +1,51 @@
+{
+  "schema": "titan-tenant-isolation-v1",
+  "status": "frozen",
+  "canonical_boundary": "company_id",
+  "applies_below": "Titan God Mode",
+  "legacy_identifiers": [
+    "tenant_id",
+    "tenant_company_id",
+    "organisation_id",
+    "organization_id",
+    "account_id",
+    "business_id"
+  ],
+  "legacy_policy": "compatibility_input_only",
+  "normalization": {
+    "must_occur_before": [
+      "authorization",
+      "data_access",
+      "projection",
+      "execution",
+      "queue_dispatch",
+      "offline_replay",
+      "integration_processing"
+    ],
+    "ambiguous_mapping": "reject",
+    "unknown_mapping": "reject",
+    "canonical_legacy_mismatch": "reject",
+    "output": "company_id_only"
+  },
+  "god_mode": {
+    "tenant_scoped": false,
+    "company_touch_requires_explicit_target_company_id": true,
+    "cross_company_access": "explicit_scoped_audited"
+  },
+  "required_context": [
+    "actor_id",
+    "actor_type",
+    "company_id",
+    "role",
+    "surface",
+    "capability",
+    "permission"
+  ],
+  "required_for_consequential_execution": [
+    "company_id",
+    "trace_id",
+    "correlation_id",
+    "idempotency_key",
+    "receipt"
+  ]
+}

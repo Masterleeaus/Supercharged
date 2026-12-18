@@ -1,0 +1,40 @@
+{
+  "schema_version": "1.0",
+  "tenant_key": "company_id",
+  "model": "business-goal-to-verified-work-item",
+  "goal": {
+    "requires_outcome_target": true,
+    "requires_success_criteria": true,
+    "company_scoped": true,
+    "idempotent_create_supported": true
+  },
+  "work_item": {
+    "task_substrate": "ext_titan_ai_workforce_tasks",
+    "requires_goal": true,
+    "requires_responsibility": true,
+    "requires_capability_from_responsibility_contract": true,
+    "requires_expected_outcome": true,
+    "requires_evidence_requirements": true,
+    "requires_provider_version_route": true,
+    "completion_requires_verified_outcome": true
+  },
+  "verification": {
+    "states": [
+      "PENDING",
+      "EVIDENCE_PENDING",
+      "READY",
+      "VERIFIED",
+      "FAILED",
+      "REMEDIATION_REQUIRED"
+    ],
+    "failed_verified_outcome_creates_remediation_state": true,
+    "task_completion_gate": "VERIFIED"
+  },
+  "safety": {
+    "role_identity_immutable": true,
+    "authority_inherited": false,
+    "fallback_authority_granted": false,
+    "execution_authority_granted_by_goal": false,
+    "goal_assignment_grants_authority": false
+  }
+}

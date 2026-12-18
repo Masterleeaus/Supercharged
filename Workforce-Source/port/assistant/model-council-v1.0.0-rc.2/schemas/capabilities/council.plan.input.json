@@ -1,0 +1,36 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Council Plan Input",
+  "type": "object",
+  "additionalProperties": true,
+  "properties": {
+    "prompt": {
+      "type": "string",
+      "minLength": 1
+    },
+    "company_id": {
+      "type": "integer"
+    },
+    "operation_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "risk_level": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "manual_strategy": {
+      "type": [
+        "string",
+        "null"
+      ]
+    }
+  },
+  "required": [
+    "prompt",
+    "company_id",
+    "operation_id"
+  ]
+}

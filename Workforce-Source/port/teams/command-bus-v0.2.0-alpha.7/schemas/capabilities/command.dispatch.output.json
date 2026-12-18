@@ -1,0 +1,42 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Command Dispatch Output",
+  "type": "object",
+  "additionalProperties": true,
+  "required": [
+    "operation_id",
+    "status",
+    "capability",
+    "company_id",
+    "request_hash"
+  ],
+  "properties": {
+    "operation_id": {
+      "type": "string"
+    },
+    "status": {
+      "enum": [
+        "applied",
+        "already_applied",
+        "blocked",
+        "failed",
+        "skipped"
+      ]
+    },
+    "capability": {
+      "type": "string"
+    },
+    "company_id": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "tenant_company_id": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "Deprecated compatibility alias; company_id is authoritative."
+    },
+    "request_hash": {
+      "type": "string"
+    }
+  }
+}

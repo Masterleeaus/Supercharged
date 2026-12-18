@@ -1,0 +1,8 @@
+@extends('panel.layout.app')
+@section('title', 'Model Council — Providers & Models')
+@section('content')
+<div class="container-fluid py-6"><div class="mb-4"><h1>Providers & Models</h1><p class="text-muted">Provider execution remains host-managed; Model Council controls Council-specific selection limits and synthesis preference.</p></div>@include('titan-model-council::admin._tabs')
+<div class="row g-4"><div class="col-12 col-lg-6"><div class="card h-100"><div class="card-body"><h3 class="h5">Council model controls</h3><dl class="row"><dt class="col-7">Max Council models</dt><dd class="col-5">{{ $settings['max_models'] }}</dd><dt class="col-7">Preferred synthesis model</dt><dd class="col-5"><code>{{ $settings['preferred_synthesis_model'] ?: 'host/default' }}</code></dd><dt class="col-7">Host legacy max</dt><dd class="col-5">{{ $hostMaxModels ?? 'not exposed' }}</dd><dt class="col-7">Host synthesis model</dt><dd class="col-5"><code>{{ $hostSynthesisModel ?: 'not set' }}</code></dd></dl><a class="btn btn-sm btn-primary" href="{{ route('dashboard.admin.titan.model.council.settings') }}">Modify Council model controls</a></div></div></div>
+<div class="col-12 col-lg-6"><div class="card h-100"><div class="card-body"><h3 class="h5">AI Core boundary</h3><pre class="small mb-0" style="white-space:pre-wrap">{{ json_encode($aiCore, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES) }}</pre></div></div></div></div>
+<div class="card mt-4"><div class="card-body"><h3 class="h5">Runtime health</h3><pre class="small mb-0" style="white-space:pre-wrap">{{ json_encode($health, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES) }}</pre></div></div></div>
+@endsection
