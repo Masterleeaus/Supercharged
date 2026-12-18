@@ -15,6 +15,7 @@ export const SMART_TASK_ACTIONS: Readonly<Record<string, ActionSpec>> = Object.f
   'competencies.expiring': { risk: 'read', owner: 'workforce-capability', description: 'Ask the training module for verified credentials that expire soon.' },
   'jobs.completion_review': { risk: 'write', owner: 'business-management', description: 'Review recorded job completion and create deduplicated internal review tasks only.' },
   'invoices.overdue_summary': { risk: 'read', owner: 'business-management', description: 'Ask the business management module for overdue invoice counts and totals.' },
+  'quotes.outstanding_summary': { risk: 'read', owner: 'business-management', description: 'Ask the business management module how many quotes are still waiting for a customer answer.' },
   'messages.send': { risk: 'approval', owner: 'platform', description: 'Send a customer message through the consent gate.' },
   'reminders.schedule': { risk: 'approval', owner: 'platform', description: 'Schedule a customer reminder through the consent gate.' },
   'invoices.prepare': { risk: 'approval', owner: 'business-management', description: 'Ask the business management module to prepare an invoice for approval.' },

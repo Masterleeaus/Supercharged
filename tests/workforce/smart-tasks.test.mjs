@@ -57,7 +57,7 @@ const enquiry = (message, ref = 'msg-1') => ({ kind: 'event', ref, facts: { mess
 // ---------- schema ----------
 
 test('every built-in template is a valid Smart Task', () => {
-  assert.equal(SMART_TASK_TEMPLATES.length, 7);
+  assert.equal(SMART_TASK_TEMPLATES.length, 8);
   for (const t of SMART_TASK_TEMPLATES) assert.deepEqual(validateSmartTask(t).errors, [], t.id);
 });
 
@@ -194,6 +194,21 @@ test('stop_if ends the run early', async () => {
   assert.equal(receipt.outcome, 'completed');
   assert.equal(receipt.reason, 'stopped_at_stop-none');
   assert.deepEqual(d.actions.calls.map((c) => c.action), ['invoices.overdue_summary']);
+});
+
+test('quote follow-up stops when nothing is waiting, and otherwise only saves an internal draft', async () => {
+  const none = deps({ actions: fakeActions({ outstanding: { count: 0 } }) });
+  const r0 = await runSmartTask(active('quote-follow-up'), { kind: 'schedule', ref: 'day-1', facts: {} }, none);
+  assert.equal(r0.receipt.outcome, 'completed');
+  assert.equal(r0.receipt.reason, 'stopped_at_stop-none');
+  assert.deepEqual(none.actions.calls.map((c) => c.action), ['quotes.outstanding_summary']);
+
+  const some = deps({ actions: fakeActions({ outstanding: { count: 3 } }) });
+  await runSmartTask(active('quote-follow-up'), { kind: 'schedule', ref: 'day-2', facts: {} }, some);
+  assert.deepEqual(some.actions.calls.map((c) => c.action), ['quotes.outstanding_summary', 'messages.draft']);
+  assert.deepEqual(some.actions.calls[1].input, { kind: 'quote-follow-up-draft', count: 3 });
+  assert.ok(some.actions.calls.every((c) => c.companyId === 'c1'));
+  assert.ok(!some.actions.calls.some((c) => c.action === 'messages.send'), 'no customer send from this template');
 });
 
 test('a replayed trigger is a duplicate and does nothing; a new reference runs', async () => {

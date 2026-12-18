@@ -96,6 +96,25 @@ const TEMPLATES: SmartTaskDefinition[] = [
   },
   {
     ...BASE,
+    id: 'quote-follow-up',
+    name: 'Quote follow-up review',
+    objective: 'Each morning, count quotes still waiting for a customer answer and save one internal draft for a person to check. It never contacts customers and calls no model.',
+    team: 'sales',
+    trigger: { type: 'schedule', every: '1d', at: '09:30' },
+    escalation: { action: 'staff_tasks.create' },
+    steps: [
+      { id: 'outstanding', kind: 'action', action: 'quotes.outstanding_summary' },
+      { id: 'stop-none', kind: 'stop_if', when: [{ field: 'steps.outstanding.count', op: 'lte', value: 0 }], outcome: 'completed' },
+      {
+        id: 'draft',
+        kind: 'action',
+        action: 'messages.draft',
+        input: { kind: { literal: 'quote-follow-up-draft' }, count: { fact: 'steps.outstanding.count' } },
+      },
+    ],
+  },
+  {
+    ...BASE,
     id: 'job-completion',
     name: 'Job completion review',
     objective: 'Review canonical completion evidence and invoice readiness; record internal visit and missing-invoice review tasks without sending messages or creating invoices.',
