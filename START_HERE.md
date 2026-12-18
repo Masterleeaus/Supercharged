@@ -6,6 +6,17 @@
 2. **Pick the next open issue:** Work on a small, testable slice of the remaining MVP first. No provider or account has a fixed lane. An authorized session may choose any ready, non-overlapping slice without waiting for Zero, a roster update or an allocation.
 3. **Finish the loop:** Claim the slice on its issue or PR, implement and test it, open your PR and hand it off. Before starting another issue, take an existing open PR from another agent through verification and merge if eligible. If blocked, publish the blocker and move to the next useful, safe slice instead of waiting.
 
+## The four active repositories
+
+| Repository | What belongs here |
+| --- | --- |
+| [Titan Zero](https://github.com/Masterleeaus/Titan-Zero) | The single business application at [titanzero.pro](https://titanzero.pro). Owns identity, tenancy, canonical business records, workflows from enquiry to payment, the Business/Field/Customer views, Customer Manager/PWA, and the shared Smart Tasks, Assistant and Team runtime. Start with the [final product architecture](docs/FINAL_PRODUCT_ARCHITECTURE.md) and [roadmap #615](https://github.com/Masterleeaus/Titan-Zero/issues/615). |
+| [Scheduling & Enquiries Manager](https://github.com/Masterleeaus/Scheduling-Enquiries-Manager) | The WordPress plugin. Owns standalone Free local bookings, enquiries, customer records, FAQs and deterministic Smart Tasks, without depending on Titan Zero hosting. Also owns the WordPress side of secure pairing and connected features. Hosted Assistant/Team and advanced quoting, invoicing and payments stay in Titan Zero; don't implement a second finance or AI engine in WordPress. |
+| [Titan Website](https://github.com/Masterleeaus/Titan-zero-website) | The public website at [titanzero.io](https://titanzero.io). Owns marketing pages, product and pricing information, plugin discovery, public docs and support. It does not run business workflows. Publish only verified capabilities and approved commercial terms. |
+| [Titan Nexus](https://github.com/Masterleeaus/Titan-Nexus) | The governed project knowledge and developer coordination workspace. Owns project knowledge, decisions and release evidence, with links back to the owning issues and commits. It is not a customer app, customer database or production workforce runtime. |
+
+For work that crosses repos, put implementation in the repository that owns it and link the counterpart issue or PR. Keep one source of truth for each workflow, business record and product decision.
+
 ## 1. Select by outcome, not by account
 
 - **A named task:** Read the owning issue, acceptance criteria, linked PR and immediate dependencies. Fetch current main and the actual branch/head before editing. Don't scan the whole repository or reread the entire roadmap for a local fix.
