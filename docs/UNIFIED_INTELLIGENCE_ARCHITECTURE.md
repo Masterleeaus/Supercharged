@@ -1,6 +1,9 @@
-# Unified intelligence architecture — owner decision 15 December 2026
+# Titan Zero — unified intelligence architecture
 
-Roadmap #615; implementation #735–#737, deferred #738; existing owners #613/#722/#732/#733/#474/#489/#710/#196; release #473. One Supercharged application at titanzero.pro; titanzero.io public site. Both donor engines owner-authored and authorised for adaptation; preserve applicable third-party notices. Decision Engine MIT at reviewed pin; Interaction Engine proprietary at reviewed pin. No second PHP runtime, identity, database authority, scheduler, tool registry or AI provider layer.
+Roadmap #615; implementation #735–#737, deferred #738; existing owners #613/#722/#732/#733/#474/#489/#710/#196; release #473. One Titan Zero application at titanzero.pro; titanzero.io public site. Both donor engines owner-authored and authorised for adaptation; preserve applicable third-party notices. Decision Engine MIT at reviewed pin; Interaction Engine proprietary at reviewed pin. No second PHP runtime, identity, database authority, scheduler, tool registry or AI provider layer.
+
+## Shared reasoning roles
+Zero constructs; Infinity adversarially tests assumptions and produces an alternative; Unity receives both complete proposals and synthesises a third path. Variation creates viable options; measured outcomes calibrate learning. These capabilities are selectively routed within native departmental teams; no additional provider runtime, agent swarm or compulsory model calls. Free is deterministic local only. Paid BYOK and logical quotas #707/#1089, explicit approvals, cost/receipt controls and graceful no-provider operation. See [final architecture](FINAL_PRODUCT_ARCHITECTURE.md).
 
 ## Design and selection
 1. Structured UI/event -> trusted tenant/actor -> canonical facts and revision -> deterministic resolver -> only if needed, evidence/options/objective/preference/constraint evaluation -> recommendation or abstain -> fresh native capability/permission/consent/approval checks -> canonical transaction -> receipt and verified outcome.
