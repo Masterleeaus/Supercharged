@@ -1,0 +1,10 @@
+{
+  "plan_id": "6bb234ac-d390-4a3f-8be2-666f5dec8a81",
+  "coordinated_pass": 7,
+  "component": "ai-chat-pro",
+  "ai_chat_pro_role": "advanced_conversation_surface",
+  "business_trigger_authority": "titan_signal_workforce",
+  "direct_trigger_execution_authority": false,
+  "channel_conversation_path": "secondary_workspace",
+  "consequential_execution_path": "workforce_governance_command_bus"
+}

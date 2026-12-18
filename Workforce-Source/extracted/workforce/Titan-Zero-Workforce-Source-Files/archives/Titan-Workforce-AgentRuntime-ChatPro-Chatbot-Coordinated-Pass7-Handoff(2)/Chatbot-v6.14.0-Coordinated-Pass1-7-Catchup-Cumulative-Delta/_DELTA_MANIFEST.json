@@ -1,0 +1,198 @@
+{
+  "schema": "titan-source-overlay-delta/v1",
+  "plan_id": "6bb234ac-d390-4a3f-8be2-666f5dec8a81",
+  "component": "chatbot",
+  "component_version": "6.14.0",
+  "coordinated_pass": 7,
+  "name": "Coordinated Pass 1\u20137 Catch-up \u2014 Primary UI + Runtime Foundation + Trigger Authority",
+  "cumulative": true,
+  "apply_mode": "overlay-root-relative",
+  "base_tree_sha256": "cee4b3d8d4932a9d275c1aecf7faf9c9f969336b237b5f8b00cb5fae03869e5c",
+  "result_tree_sha256": "b1744b6c6483c2b69d15bec165f9445d1056f123add5cd18f382506f99473459",
+  "tree_hash_algorithm": "sha256(sorted relative_path + NUL + raw_file_sha256_bytes + LF)",
+  "changed_files": [
+    {
+      "path": "System/Capabilities/ChatbotPlatformCapabilities.php",
+      "sha256": "e7351bdd9ee5a5becc4a7fffa01ffc32dc76a36764b993081fe254e15b9de5e5",
+      "bytes": 1390
+    },
+    {
+      "path": "System/ChatbotServiceProvider.php",
+      "sha256": "e4fd19157a9cb3203e139faf6a1a8322118e5e8f314d19cbce58a7678c2aa5bc",
+      "bytes": 24852
+    },
+    {
+      "path": "System/Contracts/ChatbotRuntimeIdentityResolver.php",
+      "sha256": "e6df0d6c5e720ff3e343522799d15589ebcab218b4339492967d6a3062d7e405",
+      "bytes": 507
+    },
+    {
+      "path": "System/Contracts/ChatbotSurfaceProfileResolver.php",
+      "sha256": "0dc8652f7d5241e406a61019c62cb17d00937644878dc9e388e7d50700c41268",
+      "bytes": 323
+    },
+    {
+      "path": "System/Services/AgentRuntimeDiscoveryService.php",
+      "sha256": "1d2f3b0bce50ceaf54ab36b78b17a258df0273a446b76dd4409fbcf83e4496f9",
+      "bytes": 1250
+    },
+    {
+      "path": "System/Services/ChatbotPlatformStatusService.php",
+      "sha256": "efb9b7dd0425995a17e5b95bdb95023cfe4d4a4ee4586f5cb07d9da36cd299a9",
+      "bytes": 5848
+    },
+    {
+      "path": "System/Services/ChatbotRuntimeIdentityService.php",
+      "sha256": "f126e818fddda04e2d05e4204ccb325ca190fec56e5d58d722142913cb4540ff",
+      "bytes": 2667
+    },
+    {
+      "path": "System/Services/ChatbotSurfaceProfileService.php",
+      "sha256": "9cea849f3bf71c54ac61664add12f115392db079d6305bbc9277f333946b9619",
+      "bytes": 2161
+    },
+    {
+      "path": "System/Support/AgentRuntimeProtocol.php",
+      "sha256": "830e39ee29acabfec452831e461a8604b18216d8c263b80a2270c5d6c0825bf6",
+      "bytes": 1208
+    },
+    {
+      "path": "System/ValueObjects/ChatbotRuntimeIdentity.php",
+      "sha256": "976e3bc021f8bdff5d6024caf5bf1887032262ca76a7f87a4d88fc1e123622f8",
+      "bytes": 2430
+    },
+    {
+      "path": "System/ValueObjects/ChatbotSurfaceProfile.php",
+      "sha256": "930c13b418288cd94982a384428f8c09a03768ab6909f14ce3601f6dc2e34d84",
+      "bytes": 1510
+    },
+    {
+      "path": "TITAN-COORDINATED-UPGRADE/PASS01-CHATBOT-PRIMARY-UI-ARCHITECTURE-FREEZE.md",
+      "sha256": "f09a8180527c6a7d0416e1169ea451e9a5878be063068f83b626a431590f8e9c",
+      "bytes": 1028
+    },
+    {
+      "path": "TITAN-COORDINATED-UPGRADE/PASS02-CHATBOT-CANONICAL-COMPANY-RUNTIME-IDENTITY.md",
+      "sha256": "eb978beb3b13b9c9f7f048224dd4ef9f26d7d338ef7866b64c01c2360f88eaf4",
+      "bytes": 633
+    },
+    {
+      "path": "TITAN-COORDINATED-UPGRADE/PASS03-CHATBOT-AGENT-RUNTIME-CONTRACT-AWARENESS.md",
+      "sha256": "fc28e0f2612bd72c82f3aa1a89952cb0a92e76e2b69bbda51ab760adad816931",
+      "bytes": 530
+    },
+    {
+      "path": "TITAN-COORDINATED-UPGRADE/PASS04-CHATBOT-AGENT-RUNTIME-DISCOVERY.md",
+      "sha256": "944305e1f91b5e1c05d65f30af598065fd631d39662bbfeb5bafeb3bed8c1a8e",
+      "bytes": 582
+    },
+    {
+      "path": "TITAN-COORDINATED-UPGRADE/PASS05-CHATBOT-SURFACE-RUNTIME-PROFILE-BINDING.md",
+      "sha256": "cb74349e160894432e15bb4f85dff30a7b3a9845f1dc2725e7db8e889db6ba6f",
+      "bytes": 604
+    },
+    {
+      "path": "TITAN-COORDINATED-UPGRADE/PASS06-LEGACY-AGENTS-WORKFLOW-SUBORDINATION.md",
+      "sha256": "f6623faad9a9229e741a02ddd841cafcb39f9641f897725d52a80ddeadbdc424",
+      "bytes": 341
+    },
+    {
+      "path": "TITAN-COORDINATED-UPGRADE/PASS07-CHATBOT-TRIGGER-AUTHORITY-MIGRATION.md",
+      "sha256": "fe04533bdc22cd34c9058b365f80c18dd5d8888f3b8b37d601d860dd442e5309",
+      "bytes": 355
+    },
+    {
+      "path": "TITAN-COORDINATED-UPGRADE/TITAN-FOUR-SYSTEM-PASS01-ARCHITECTURE-FREEZE.json",
+      "sha256": "15800c7c63e33ae8ff7034ec86ae66f6fdf72270e56bf6f1ed5a48dba4bb4d04",
+      "bytes": 900
+    },
+    {
+      "path": "TITAN-COORDINATED-UPGRADE/TITAN-FOUR-SYSTEM-PASS02-RUNTIME-IDENTITY.json",
+      "sha256": "c4b42d9c58e2ac8fee21281a1ecd7158aeee5c327d5c35300aebbc42822635e4",
+      "bytes": 807
+    },
+    {
+      "path": "TITAN-COORDINATED-UPGRADE/TITAN-FOUR-SYSTEM-PASS03-AGENT-RUNTIME-CONTRACT.json",
+      "sha256": "09dc9407e539a0f28a1f3628e0c6a80b7f41026d97277fc82ff1545d92020448",
+      "bytes": 577
+    },
+    {
+      "path": "TITAN-COORDINATED-UPGRADE/TITAN-FOUR-SYSTEM-PASS04-AGENT-RUNTIME-DISCOVERY.json",
+      "sha256": "d48f0ac4c87dd79e86ad82e4c1b7175971d60c15e6691218eef5896db268dcd6",
+      "bytes": 610
+    },
+    {
+      "path": "TITAN-COORDINATED-UPGRADE/TITAN-FOUR-SYSTEM-PASS05-RUNTIME-PROFILE-BINDING.json",
+      "sha256": "b390ba90587ffe3c013a44c6c01a52098eb802e81ce8323a7c3f8797e636438c",
+      "bytes": 466
+    },
+    {
+      "path": "TITAN-COORDINATED-UPGRADE/TITAN-FOUR-SYSTEM-PASS06-WORKFLOW-SUBORDINATION.json",
+      "sha256": "431cd9123b654b4e009b7c55eff75a2f5403037babfe07bab15e3911634c59e7",
+      "bytes": 824
+    },
+    {
+      "path": "TITAN-COORDINATED-UPGRADE/TITAN-FOUR-SYSTEM-PASS07-TRIGGER-AUTHORITY-MIGRATION.json",
+      "sha256": "09fda54c0905554c7eea580bfb58d33973b4d8c0dcefb81a135e80c57084580a",
+      "bytes": 441
+    },
+    {
+      "path": "config/chatbot.php",
+      "sha256": "8cc12c0bd6a01a0a5fbec993c6673d1755876dd32e5bb9af04a058d48c65f530",
+      "bytes": 6730
+    },
+    {
+      "path": "extension.json",
+      "sha256": "10a702f644f8acac1a06c0676709dd6a66a0cfc626b0d436694bb88b5f86a3ad",
+      "bytes": 50525
+    },
+    {
+      "path": "schemas/titan-agent-runtime-v1.schema.json",
+      "sha256": "94c0caab21826e2c63acb7171f7efba7e21cf21498e5729b5dab7f4deffa23eb",
+      "bytes": 6578
+    },
+    {
+      "path": "schemas/titan-runtime-identity.schema.json",
+      "sha256": "5d1334846d3499d67a6af1701f414de26cc6d39e33be05698d964c874fa43bbc",
+      "bytes": 1365
+    },
+    {
+      "path": "tools/verify_coordinated_pass1_primary_ui.py",
+      "sha256": "7173347417e03a958f8ff6a1db309d6eb3fbd2d760839c0b5da03a0f0ed56b5e",
+      "bytes": 924
+    },
+    {
+      "path": "tools/verify_coordinated_pass2_runtime_identity.py",
+      "sha256": "9852daa98e78fb743112fdf018fdf6c95ecad4c7888393ab31fef9467694fe80",
+      "bytes": 1012
+    },
+    {
+      "path": "tools/verify_coordinated_pass3_runtime_contract.py",
+      "sha256": "65dc1a2054c1d8fb2ec437408559e74d3ee174b78b08a9273ff2ba50e1b3ae19",
+      "bytes": 894
+    },
+    {
+      "path": "tools/verify_coordinated_pass4_runtime_discovery.py",
+      "sha256": "bb7a0a2bb118724829594d1e37d2026b05188f84224867bc6a3e82664235a9c5",
+      "bytes": 1011
+    },
+    {
+      "path": "tools/verify_coordinated_pass5_surface_profiles.py",
+      "sha256": "3a2c53299a70db950e05a326d9c7ff09575832d973f315cc92f12ff1662f7894",
+      "bytes": 2016
+    },
+    {
+      "path": "tools/verify_coordinated_pass6_workflow_subordination.py",
+      "sha256": "4c8c1a63476ac03c17a10dee6393df2b1be21c4f4be5967d5bfe1ceaa4e3cb12",
+      "bytes": 930
+    },
+    {
+      "path": "tools/verify_coordinated_pass7_trigger_authority.py",
+      "sha256": "a9a7b58452ad0278a0818d7b33eb0e9ab8fb1d7a96a82935655b8eebf6d05825",
+      "bytes": 1069
+    }
+  ],
+  "deleted_files": [],
+  "database_changes": false,
+  "installer_note": "Source overlay only. Apply to the exact expected base tree, then repack/verify the merged extension."
+}

@@ -1,0 +1,330 @@
+{
+  "schema": "titan-workforce-public-compatibility-invariants-v1",
+  "baseline_version": "0.6.1-alpha.6",
+  "pass_version": "0.16.0-alpha.16",
+  "locked_at_pass": 1,
+  "routes": [
+    {
+      "method": "GET",
+      "path": "dashboard/user/titan-workforce",
+      "name": "dashboard.user.titan-workforce.index"
+    },
+    {
+      "method": "GET",
+      "path": "dashboard/user/titan-workforce/team",
+      "name": "dashboard.user.titan-workforce.team"
+    },
+    {
+      "method": "GET",
+      "path": "dashboard/user/titan-workforce/staff/create",
+      "name": "dashboard.user.titan-workforce.create"
+    },
+    {
+      "method": "POST",
+      "path": "dashboard/user/titan-workforce/staff",
+      "name": "dashboard.user.titan-workforce.store"
+    },
+    {
+      "method": "GET",
+      "path": "dashboard/user/titan-workforce/tasks",
+      "name": "dashboard.user.titan-workforce.tasks"
+    },
+    {
+      "method": "GET",
+      "path": "dashboard/user/titan-workforce/calendar",
+      "name": "dashboard.user.titan-workforce.calendar"
+    },
+    {
+      "method": "GET",
+      "path": "dashboard/user/titan-workforce/analytics",
+      "name": "dashboard.user.titan-workforce.analytics"
+    },
+    {
+      "method": "GET",
+      "path": "dashboard/user/titan-workforce/control-room",
+      "name": "dashboard.user.titan-workforce.control-room"
+    },
+    {
+      "method": "POST",
+      "path": "dashboard/user/titan-workforce/staffing/refresh",
+      "name": "dashboard.user.titan-workforce.staffing.refresh"
+    },
+    {
+      "method": "POST",
+      "path": "dashboard/user/titan-workforce/staffing/{proposal}/approve",
+      "name": "dashboard.user.titan-workforce.staffing.approve"
+    },
+    {
+      "method": "POST",
+      "path": "dashboard/user/titan-workforce/staffing/{proposal}/reject",
+      "name": "dashboard.user.titan-workforce.staffing.reject"
+    },
+    {
+      "method": "GET",
+      "path": "dashboard/user/titan-workforce/api/tasks",
+      "name": "dashboard.user.titan-workforce.api.tasks"
+    },
+    {
+      "method": "GET",
+      "path": "dashboard/user/titan-workforce/api/roles",
+      "name": "dashboard.user.titan-workforce.api.roles"
+    },
+    {
+      "method": "GET",
+      "path": "dashboard/user/titan-workforce/api/workforce-plan",
+      "name": "dashboard.user.titan-workforce.api.workforce-plan"
+    },
+    {
+      "method": "GET",
+      "path": "dashboard/user/titan-workforce/api/manager-queue",
+      "name": "dashboard.user.titan-workforce.api.manager-queue"
+    },
+    {
+      "method": "GET",
+      "path": "dashboard/user/titan-workforce/api/proactive-responsibilities",
+      "name": "dashboard.user.titan-workforce.api.proactive-responsibilities"
+    },
+    {
+      "method": "GET",
+      "path": "dashboard/user/titan-workforce/api/queue-health",
+      "name": "dashboard.user.titan-workforce.api.queue-health"
+    },
+    {
+      "method": "GET",
+      "path": "dashboard/user/titan-workforce/api/trust-health",
+      "name": "dashboard.user.titan-workforce.api.trust-health"
+    },
+    {
+      "method": "GET",
+      "path": "dashboard/user/titan-workforce/api/control-room",
+      "name": "dashboard.user.titan-workforce.api.control-room"
+    },
+    {
+      "method": "GET",
+      "path": "dashboard/user/titan-workforce/api/vertical-overlay",
+      "name": "dashboard.user.titan-workforce.api.vertical-overlay"
+    },
+    {
+      "method": "POST",
+      "path": "dashboard/user/titan-workforce/api/councils/convene",
+      "name": "dashboard.user.titan-workforce.api.councils.convene"
+    },
+    {
+      "method": "POST",
+      "path": "dashboard/user/titan-workforce/api/disputes",
+      "name": "dashboard.user.titan-workforce.api.disputes"
+    },
+    {
+      "method": "POST",
+      "path": "dashboard/user/titan-workforce/tasks/{task}/submit",
+      "name": "dashboard.user.titan-workforce.tasks.submit"
+    },
+    {
+      "method": "POST",
+      "path": "dashboard/user/titan-workforce/tasks/{task}/decompose",
+      "name": "dashboard.user.titan-workforce.tasks.decompose"
+    },
+    {
+      "method": "POST",
+      "path": "dashboard/user/titan-workforce/tasks/{task}/reassign",
+      "name": "dashboard.user.titan-workforce.tasks.reassign"
+    },
+    {
+      "method": "POST",
+      "path": "dashboard/user/titan-workforce/tasks/{task}/review",
+      "name": "dashboard.user.titan-workforce.tasks.review"
+    },
+    {
+      "method": "POST",
+      "path": "dashboard/user/titan-workforce/tasks/{task}/handoff",
+      "name": "dashboard.user.titan-workforce.tasks.handoff"
+    },
+    {
+      "method": "POST",
+      "path": "dashboard/user/titan-workforce/tasks/{task}/delegate-action",
+      "name": "dashboard.user.titan-workforce.tasks.delegate-action"
+    },
+    {
+      "method": "POST",
+      "path": "dashboard/user/titan-workforce/handoffs/{handoff}/review",
+      "name": "dashboard.user.titan-workforce.handoffs.review"
+    },
+    {
+      "method": "POST",
+      "path": "dashboard/user/titan-workforce/tasks/{task}/deadlock",
+      "name": "dashboard.user.titan-workforce.tasks.deadlock"
+    },
+    {
+      "method": "GET",
+      "path": "dashboard/user/blogpilot/agent/{any?}",
+      "name": "dashboard.user.blogpilot.agent.compat",
+      "compatibility": true
+    },
+    {
+      "method": "POST",
+      "path": "dashboard/user/titan-workforce/staff/{member}/suspend",
+      "name": "dashboard.user.titan-workforce.staff.suspend"
+    },
+    {
+      "method": "POST",
+      "path": "dashboard/user/titan-workforce/staff/{member}/resume",
+      "name": "dashboard.user.titan-workforce.staff.resume"
+    },
+    {
+      "method": "POST",
+      "path": "dashboard/user/titan-workforce/staff/{member}/retire",
+      "name": "dashboard.user.titan-workforce.staff.retire"
+    },
+    {
+      "method": "POST",
+      "path": "dashboard/user/titan-workforce/staff/{member}/manager",
+      "name": "dashboard.user.titan-workforce.staff.manager"
+    },
+    {
+      "method": "POST",
+      "path": "dashboard/user/titan-workforce/staff/{member}/deputy",
+      "name": "dashboard.user.titan-workforce.staff.deputy"
+    },
+    {
+      "method": "GET",
+      "path": "dashboard/user/titan-workforce/api/organisation-graph",
+      "name": "dashboard.user.titan-workforce.api.organisation-graph"
+    },
+    {
+      "method": "GET",
+      "path": "dashboard/user/titan-workforce/api/decision-rights",
+      "name": "dashboard.user.titan-workforce.api.decision-rights"
+    },
+    {
+      "method": "GET",
+      "path": "dashboard/user/titan-workforce/api/chain-integrity",
+      "name": "dashboard.user.titan-workforce.api.chain-integrity"
+    }
+  ],
+  "owned_tables": [
+    "ext_titan_ai_workforce_divisions",
+    "ext_titan_ai_workforce_teams",
+    "ext_titan_ai_workforce_members",
+    "ext_titan_ai_workforce_relationships",
+    "ext_titan_ai_workforce_tasks",
+    "ext_titan_ai_workforce_task_dependencies",
+    "ext_titan_ai_workforce_handoffs",
+    "ext_titan_ai_workforce_task_history",
+    "ext_titan_ai_workforce_schedules",
+    "ext_titan_ai_workforce_signal_outbox",
+    "ext_titan_ai_workforce_staffing_proposals"
+  ],
+  "shared_legacy_tables": [
+    "ext_blogpilot",
+    "ext_blogpilot_posts"
+  ],
+  "queue_names": [
+    "titan-workforce"
+  ],
+  "schedules": [
+    {
+      "key": "titan-workforce:dispatch-due",
+      "frequency": "everyMinute"
+    },
+    {
+      "key": "titan-workforce:retry-signals",
+      "frequency": "everyFiveMinutes"
+    },
+    {
+      "key": "titan-workforce:proactive-management",
+      "frequency": "everyFiveMinutes"
+    },
+    {
+      "key": "titan-workforce:sync-responsibilities",
+      "frequency": "hourlyAt:07"
+    }
+  ],
+  "commands": [
+    "titan-workforce:dispatch-due",
+    "titan-workforce:proactive-management",
+    "titan-workforce:retry-signals",
+    "titan-workforce:sync-responsibilities"
+  ],
+  "capabilities": [
+    "titan-workforce.organisation",
+    "titan-workforce.staff",
+    "titan-workforce.tasks",
+    "titan-workforce.handoffs",
+    "titan-workforce.schedules",
+    "titan-workforce.proactive",
+    "titan-workforce.queue-intelligence",
+    "titan-workforce.objective-ingress",
+    "titan-workforce.action-workers",
+    "titan-workforce.manifest-registry",
+    "titan-workforce.role-registry",
+    "titan-workforce.workforce-planning",
+    "titan-workforce.workload-sharing",
+    "titan-workforce.decision-rights",
+    "titan-workforce.maturity",
+    "titan-workforce.manager-operations",
+    "titan-workforce.councils",
+    "titan-workforce.disputes",
+    "titan-workforce.deputy-failover",
+    "titan-workforce.dependency-graph",
+    "titan-workforce.workload-rebalancing",
+    "titan-workforce.proactive-responsibilities",
+    "titan-workforce.queue-health",
+    "titan-workforce.proactive-management",
+    "titan-workforce.outcome-feedback",
+    "titan-workforce.trust-health",
+    "titan-workforce.vertical-overlays",
+    "titan-workforce.control-room",
+    "titan-workforce.performance-evidence",
+    "titan-workforce.staffing-proposals",
+    "titan-workforce.member-lifecycle",
+    "titan-workforce.organisation-graph-v2",
+    "titan-workforce.decision-rights-v2",
+    "titan-workforce.deputy-scope-v2",
+    "titan-workforce.chain-of-command-v2",
+    "titan-workforce.chain-integrity"
+  ],
+  "contributions": [
+    {
+      "registry": "titan-ai.conversation-sources",
+      "key": "titan-workforce",
+      "priority": 100,
+      "class": "App\\Extensions\\TitanAIWorkforce\\System\\TitanAI\\WorkforceConversationSourceAdapter"
+    },
+    {
+      "registry": "navigation.user",
+      "key": "titan-workforce",
+      "priority": 5,
+      "class": "App\\Extensions\\TitanAIWorkforce\\System\\Navigation\\WorkforceNavigation"
+    }
+  ],
+  "tenant_key": "company_id",
+  "compatibility_rules": [
+    "Preserve route names unless a later pass supplies an explicit compatibility redirect or migration.",
+    "Preserve current owned tables through expand/migrate/contract upgrades; do not destructive-rename in place.",
+    "Preserve titan-workforce queue identity and scheduled command keys unless an upgrade shim is provided.",
+    "Preserve public capability names; new capability versions must be additive or explicitly versioned."
+  ],
+  "authorization": {
+    "adapter": "System/Host/TitanHostAuthorizationAdapter.php",
+    "super_admin_bypass": true,
+    "delegated_admin_bounded": true,
+    "ordinary_user_requires_explicit_permission": true,
+    "permissions": [
+      "titan-workforce.read",
+      "titan-workforce.staff.add",
+      "titan-workforce.staff.manage",
+      "titan-workforce.tasks.review",
+      "titan-workforce.tasks.reassign",
+      "titan-workforce.staffing.approve",
+      "titan-workforce.deadlocks.resolve",
+      "titan-workforce.control-room",
+      "titan-workforce.organisation.manage"
+    ],
+    "tenant_key": "company_id",
+    "forbidden_tenant_fallbacks": [
+      "company_id",
+      "team_id",
+      "user_id"
+    ]
+  }
+}

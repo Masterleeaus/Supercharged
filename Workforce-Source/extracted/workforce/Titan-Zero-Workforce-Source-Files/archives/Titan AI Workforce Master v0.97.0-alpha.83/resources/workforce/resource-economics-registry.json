@@ -1,0 +1,187 @@
+{
+  "schema_version": "1.0",
+  "canonical_priority": [
+    "device",
+    "local",
+    "byo_api",
+    "customer_service",
+    "titan_entitled",
+    "titan_metered"
+  ],
+  "invariants": {
+    "device_first": true,
+    "privacy_first": true,
+    "byo_first_class": true,
+    "no_hidden_titan_cost_on_free": true,
+    "commercial_entitlement_does_not_grant_authority": true,
+    "predictive_never_bypasses_budget": true,
+    "titan_paid_fallback_requires_explicit_entitlement": true,
+    "credentials_must_be_secret_references": true
+  },
+  "provider_defaults": {
+    "titan-ai": {
+      "resource_type": "ai",
+      "routes": [
+        "device",
+        "local",
+        "byo_api",
+        "titan_entitled",
+        "titan_metered"
+      ]
+    },
+    "titan-ai-core": {
+      "resource_type": "ai",
+      "routes": [
+        "device",
+        "local",
+        "byo_api",
+        "titan_entitled",
+        "titan_metered"
+      ]
+    },
+    "titan-model-council": {
+      "resource_type": "ai",
+      "routes": [
+        "local",
+        "byo_api",
+        "titan_entitled",
+        "titan_metered"
+      ]
+    },
+    "titan-assurance": {
+      "resource_type": "ai",
+      "routes": [
+        "local",
+        "byo_api",
+        "titan_entitled",
+        "titan_metered"
+      ]
+    },
+    "titan-ai-vision": {
+      "resource_type": "vision",
+      "routes": [
+        "device",
+        "local",
+        "byo_api",
+        "titan_entitled",
+        "titan_metered"
+      ]
+    },
+    "titan-phone": {
+      "resource_type": "phone",
+      "routes": [
+        "customer_service",
+        "titan_entitled",
+        "titan_metered"
+      ]
+    },
+    "titan-connect": {
+      "resource_type": "messaging",
+      "routes": [
+        "device",
+        "customer_service",
+        "byo_api",
+        "titan_entitled",
+        "titan_metered"
+      ]
+    },
+    "titan-maps-intelligence": {
+      "resource_type": "maps",
+      "routes": [
+        "device",
+        "byo_api",
+        "customer_service",
+        "titan_entitled",
+        "titan_metered"
+      ]
+    },
+    "titan-knowledge-authority": {
+      "resource_type": "research",
+      "routes": [
+        "device",
+        "local",
+        "byo_api",
+        "customer_service",
+        "titan_entitled",
+        "titan_metered"
+      ]
+    },
+    "titan-reach": {
+      "resource_type": "reach",
+      "routes": [
+        "customer_service",
+        "byo_api",
+        "titan_entitled",
+        "titan_metered"
+      ]
+    },
+    "titan-locker": {
+      "resource_type": "storage",
+      "routes": [
+        "device",
+        "customer_service",
+        "byo_api",
+        "titan_entitled",
+        "titan_metered"
+      ]
+    },
+    "chatbot": {
+      "resource_type": "ai",
+      "routes": [
+        "device",
+        "local",
+        "byo_api",
+        "titan_entitled",
+        "titan_metered"
+      ]
+    }
+  },
+  "route_kinds": {
+    "device": {
+      "execution_location": "device",
+      "cost_owner": "none",
+      "cost_type": "none",
+      "requires_entitlement": null
+    },
+    "local": {
+      "execution_location": "local_network",
+      "cost_owner": "customer",
+      "cost_type": "fixed",
+      "requires_entitlement": null
+    },
+    "byo_api": {
+      "execution_location": "byo_provider",
+      "cost_owner": "customer",
+      "cost_type": "passthrough",
+      "requires_entitlement": null
+    },
+    "customer_service": {
+      "execution_location": "customer_cloud",
+      "cost_owner": "customer",
+      "cost_type": "passthrough",
+      "requires_entitlement": null
+    },
+    "titan_entitled": {
+      "execution_location": "titan_cloud",
+      "cost_owner": "titan",
+      "cost_type": "metered",
+      "requires_entitlement": "resource-specific"
+    },
+    "titan_metered": {
+      "execution_location": "titan_cloud",
+      "cost_owner": "titan",
+      "cost_type": "metered",
+      "requires_entitlement": "resource-specific"
+    }
+  },
+  "managed_entitlements": {
+    "ai": "titan.system_ai.standard",
+    "phone": "titan.phone.managed",
+    "storage": "titan.storage.cloud",
+    "vision": "titan.vision.cloud",
+    "maps": "titan.maps.managed",
+    "messaging": "titan.messaging.managed",
+    "research": "titan.research.managed",
+    "reach": "titan.reach.managed"
+  }
+}

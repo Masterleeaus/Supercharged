@@ -1,0 +1,74 @@
+{
+  "schema": "titan-three-system-coordinated/v1",
+  "plan_id": "6bb234ac-d390-4a3f-8be2-666f5dec8a81",
+  "pass": 2,
+  "name": "Canonical Company + Runtime Identity",
+  "canonical_company_boundary": "company_id",
+  "legacy_company_key": "tenant_company_id",
+  "legacy_key_policy": "compatibility_migration_only",
+  "runtime_identity_fields": [
+    "company_id",
+    "user_id",
+    "workforce_member_id",
+    "workforce_role_id",
+    "workforce_task_id",
+    "runtime_profile_id",
+    "conversation_id",
+    "channel_id",
+    "source_extension",
+    "capability",
+    "capability_variant",
+    "vertical",
+    "workflow_ref",
+    "trace_id",
+    "correlation_id",
+    "causation_id"
+  ],
+  "authority_invariants": [
+    "company_id is the sole canonical tenant/company boundary",
+    "user_id is an actor/interface identity and never substitutes for company_id",
+    "runtime identity propagation cannot increase Workforce authority",
+    "unknown legacy rows remain unbound rather than inheriting a guessed company",
+    "cross-company runtime-context reuse fails closed"
+  ],
+  "workforce": {
+    "version": "0.22.0-alpha.22",
+    "changes": [
+      "active schema/runtime references use company_id",
+      "legacy tenant_company_id is handled only by upgrade migration rename",
+      "RuntimeIdentity envelope added",
+      "workforce members receive runtime_profile_id",
+      "tasks receive runtime/conversation/channel/source/vertical/workflow lineage"
+    ]
+  },
+  "agents": {
+    "version": "1.3",
+    "target_role": "Titan Agent Runtime donor",
+    "changes": [
+      "company_id added to user-owned runtime configuration",
+      "Workforce and trace lineage added to conversations/messages/workflow runs",
+      "authenticated queries get canonical company global scope",
+      "new records inherit company/runtime identity from explicit context or authenticated actor",
+      "legacy data backfills company_id only from authoritative users/parent rows"
+    ]
+  },
+  "ai_chat_pro": {
+    "version": "3.9",
+    "target_role": "human conversational surface",
+    "changes": [
+      "connectors bound to company_id as well as user_id",
+      "runtime context sidecar binds host chats to one company",
+      "existing authenticated chats backfill from users.company_id",
+      "new host-created chats receive runtime context through an observer",
+      "connector policy requires actor and company match"
+    ]
+  },
+  "deferred_to_later_passes": [
+    "Agents business WorkflowEngine authority removal",
+    "Agents business scheduler/trigger authority removal",
+    "consequential tool proposal firewall",
+    "AI Chat Pro direct tool interception",
+    "channel add-on convergence"
+  ],
+  "next_pass": "Pass 3 \u2014 Runtime Contract Layer"
+}

@@ -1,0 +1,128 @@
+{
+  "schema_version": "1.0",
+  "business_capability_tiers": [
+    "free",
+    "team",
+    "business",
+    "autonomous",
+    "predictive"
+  ],
+  "intelligence_sources": [
+    "DEVICE",
+    "LOCAL",
+    "BYO",
+    "TITAN_SYSTEM_AI",
+    "HYBRID"
+  ],
+  "autonomy_levels": [
+    "manual",
+    "assist",
+    "semi_autonomous",
+    "autonomous",
+    "predictive"
+  ],
+  "entitlements": [
+    {
+      "key": "titan.system_ai.light",
+      "resource": "ai",
+      "independent_add_on": true
+    },
+    {
+      "key": "titan.system_ai.standard",
+      "resource": "ai",
+      "independent_add_on": true
+    },
+    {
+      "key": "titan.system_ai.heavy",
+      "resource": "ai",
+      "independent_add_on": true
+    },
+    {
+      "key": "titan.system_ai.enterprise",
+      "resource": "ai",
+      "independent_add_on": true
+    },
+    {
+      "key": "titan.phone.managed",
+      "resource": "phone",
+      "independent_add_on": true
+    },
+    {
+      "key": "titan.storage.cloud",
+      "resource": "storage",
+      "independent_add_on": true
+    },
+    {
+      "key": "titan.messaging.managed",
+      "resource": "messaging",
+      "independent_add_on": true
+    },
+    {
+      "key": "titan.maps.managed",
+      "resource": "maps",
+      "independent_add_on": true
+    },
+    {
+      "key": "titan.vision.cloud",
+      "resource": "vision",
+      "independent_add_on": true
+    },
+    {
+      "key": "titan.research.managed",
+      "resource": "research",
+      "independent_add_on": true
+    },
+    {
+      "key": "titan.reach.managed",
+      "resource": "reach",
+      "independent_add_on": true
+    },
+    {
+      "key": "titan.reach.autopilot",
+      "resource": "reach",
+      "independent_add_on": true
+    },
+    {
+      "key": "titan.reach.performance",
+      "resource": "reach",
+      "independent_add_on": true
+    },
+    {
+      "key": "workforce.autonomy.semi_auto",
+      "resource": "workforce",
+      "independent_add_on": false
+    },
+    {
+      "key": "workforce.autonomy.auto",
+      "resource": "workforce",
+      "independent_add_on": false
+    },
+    {
+      "key": "workforce.predictive",
+      "resource": "workforce",
+      "independent_add_on": false
+    }
+  ],
+  "free_tier": {
+    "autonomy_ceiling": "assist",
+    "external_side_effects_default": "approval_required",
+    "titan_funded_variable_cost": "deny_without_explicit_entitlement",
+    "allowed_sources": [
+      "DEVICE",
+      "LOCAL",
+      "BYO"
+    ],
+    "allowed_behaviours": [
+      "inspect",
+      "analyse",
+      "recommend",
+      "explain",
+      "classify",
+      "draft",
+      "simulate",
+      "prepare",
+      "show_consequences",
+      "request_approval"
+    ]
+  }
+}

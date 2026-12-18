@@ -1,0 +1,328 @@
+{
+  "schema_version": "1.0",
+  "tenant_key": "company_id",
+  "workflows": [
+    {
+      "key": "growth-signal-to-campaign-plan",
+      "name": "Growth Signal to Campaign Plan",
+      "objective_template": {
+        "title": "Turn a verified growth opportunity into an approved campaign plan",
+        "outcome_target": {
+          "state": "campaign_plan_approved"
+        },
+        "success_criteria": [
+          {
+            "metric": "campaign_plan_ready",
+            "operator": "=",
+            "value": true
+          }
+        ]
+      },
+      "steps": [
+        {
+          "key": "analyse",
+          "role_definition_id": "titan.manager.marketing",
+          "provider": "titan-reach-agent",
+          "capability": "reach.agent.analysis.read",
+          "title": "Analyse growth opportunity",
+          "expected_outcome": {
+            "opportunity": "analysed"
+          },
+          "evidence_requirements": [
+            {
+              "type": "growth_analysis"
+            }
+          ]
+        },
+        {
+          "key": "playbook",
+          "role_definition_id": "titan.marketing.campaign_coordinator",
+          "provider": "titan-reach-campaigns",
+          "capability": "reach.campaigns.playbook.prepare",
+          "title": "Prepare campaign playbook",
+          "expected_outcome": {
+            "playbook": "prepared"
+          },
+          "evidence_requirements": [
+            {
+              "type": "campaign_playbook"
+            }
+          ]
+        },
+        {
+          "key": "campaign",
+          "role_definition_id": "titan.marketing.campaign_coordinator",
+          "provider": "titan-reach-pro",
+          "capability": "reach.pro.campaign.prepare",
+          "title": "Prepare governed campaign",
+          "expected_outcome": {
+            "campaign": "prepared"
+          },
+          "evidence_requirements": [
+            {
+              "type": "campaign_draft"
+            }
+          ]
+        }
+      ],
+      "dependencies": [
+        {
+          "from": "analyse",
+          "to": "playbook"
+        },
+        {
+          "from": "playbook",
+          "to": "campaign"
+        }
+      ]
+    },
+    {
+      "key": "campaign-to-published-content",
+      "name": "Campaign to Published Content",
+      "objective_template": {
+        "title": "Create, approve and publish campaign content",
+        "outcome_target": {
+          "state": "content_published"
+        },
+        "success_criteria": [
+          {
+            "metric": "publish_receipt_verified",
+            "operator": "=",
+            "value": true
+          }
+        ]
+      },
+      "steps": [
+        {
+          "key": "generate",
+          "role_definition_id": "titan.marketing.campaign_coordinator",
+          "provider": "titan-reach-agent",
+          "capability": "reach.agent.content.generate",
+          "title": "Generate campaign content",
+          "expected_outcome": {
+            "content": "generated"
+          },
+          "evidence_requirements": [
+            {
+              "type": "content_draft"
+            }
+          ]
+        },
+        {
+          "key": "approve",
+          "role_definition_id": "titan.manager.marketing",
+          "provider": "titan-reach-agent",
+          "capability": "reach.agent.post.approve",
+          "title": "Approve content",
+          "expected_outcome": {
+            "content": "approved"
+          },
+          "evidence_requirements": [
+            {
+              "type": "approval_receipt"
+            }
+          ]
+        },
+        {
+          "key": "prepare-post",
+          "role_definition_id": "titan.marketing.campaign_coordinator",
+          "provider": "titan-reach-pro",
+          "capability": "reach.pro.post.prepare",
+          "title": "Prepare distribution post",
+          "expected_outcome": {
+            "post": "prepared"
+          },
+          "evidence_requirements": [
+            {
+              "type": "distribution_post"
+            }
+          ]
+        },
+        {
+          "key": "publish",
+          "role_definition_id": "titan.marketing.campaign_coordinator",
+          "provider": "titan-reach-pro",
+          "capability": "reach.pro.publish.execute",
+          "title": "Publish approved content",
+          "expected_outcome": {
+            "publish": "executed"
+          },
+          "evidence_requirements": [
+            {
+              "type": "publish_receipt"
+            }
+          ]
+        }
+      ],
+      "dependencies": [
+        {
+          "from": "generate",
+          "to": "approve"
+        },
+        {
+          "from": "approve",
+          "to": "prepare-post"
+        },
+        {
+          "from": "prepare-post",
+          "to": "publish"
+        }
+      ]
+    },
+    {
+      "key": "social-lead-to-reactivation",
+      "name": "Social Lead to Reactivation",
+      "objective_template": {
+        "title": "Turn social engagement into a governed customer reactivation action",
+        "outcome_target": {
+          "state": "reactivation_outcome_recorded"
+        },
+        "success_criteria": [
+          {
+            "metric": "reactivation_outcome_recorded",
+            "operator": "=",
+            "value": true
+          }
+        ]
+      },
+      "steps": [
+        {
+          "key": "lead-read",
+          "role_definition_id": "titan.marketing.reactivation_coordinator",
+          "provider": "titan-reach-flow",
+          "capability": "reach.flow.social-leads.read",
+          "title": "Review social lead",
+          "expected_outcome": {
+            "lead": "reviewed"
+          },
+          "evidence_requirements": [
+            {
+              "type": "social_lead"
+            }
+          ]
+        },
+        {
+          "key": "analyse",
+          "role_definition_id": "titan.marketing.reactivation_coordinator",
+          "provider": "titan-reach-agent",
+          "capability": "reach.agent.analysis.read",
+          "title": "Analyse reactivation opportunity",
+          "expected_outcome": {
+            "opportunity": "analysed"
+          },
+          "evidence_requirements": [
+            {
+              "type": "reactivation_analysis"
+            }
+          ]
+        },
+        {
+          "key": "update-lead",
+          "role_definition_id": "titan.marketing.reactivation_coordinator",
+          "provider": "titan-reach-flow",
+          "capability": "reach.flow.social-leads.update",
+          "title": "Update lead state",
+          "expected_outcome": {
+            "lead": "updated"
+          },
+          "evidence_requirements": [
+            {
+              "type": "lead_state_receipt"
+            }
+          ]
+        }
+      ],
+      "dependencies": [
+        {
+          "from": "lead-read",
+          "to": "analyse"
+        },
+        {
+          "from": "analyse",
+          "to": "update-lead"
+        }
+      ]
+    },
+    {
+      "key": "campaign-performance-optimisation",
+      "name": "Campaign Performance Optimisation",
+      "objective_template": {
+        "title": "Review campaign performance and prepare governed optimisation",
+        "outcome_target": {
+          "state": "optimisation_prepared"
+        },
+        "success_criteria": [
+          {
+            "metric": "optimisation_evidence_ready",
+            "operator": "=",
+            "value": true
+          }
+        ]
+      },
+      "steps": [
+        {
+          "key": "analytics",
+          "role_definition_id": "titan.manager.marketing",
+          "provider": "titan-reach-pro",
+          "capability": "reach.pro.analytics.read",
+          "title": "Review campaign analytics",
+          "expected_outcome": {
+            "analytics": "reviewed"
+          },
+          "evidence_requirements": [
+            {
+              "type": "campaign_analytics"
+            }
+          ]
+        },
+        {
+          "key": "agent-analysis",
+          "role_definition_id": "titan.manager.marketing",
+          "provider": "titan-reach-agent",
+          "capability": "reach.agent.analysis.read",
+          "title": "Analyse performance signals",
+          "expected_outcome": {
+            "performance": "analysed"
+          },
+          "evidence_requirements": [
+            {
+              "type": "agent_analysis"
+            }
+          ]
+        },
+        {
+          "key": "automation",
+          "role_definition_id": "titan.marketing.campaign_coordinator",
+          "provider": "titan-reach-flow",
+          "capability": "reach.flow.automation.prepare",
+          "title": "Prepare optimisation automation",
+          "expected_outcome": {
+            "automation": "prepared"
+          },
+          "evidence_requirements": [
+            {
+              "type": "automation_plan"
+            }
+          ]
+        }
+      ],
+      "dependencies": [
+        {
+          "from": "analytics",
+          "to": "agent-analysis"
+        },
+        {
+          "from": "agent-analysis",
+          "to": "automation"
+        }
+      ]
+    }
+  ],
+  "safety": {
+    "workflow_grants_authority": false,
+    "knowledge_preflight_required_for_generation": true,
+    "publish_is_explicit": true,
+    "provider_domain_ownership_preserved": true,
+    "cross_company_operations_allowed": false
+  }
+}

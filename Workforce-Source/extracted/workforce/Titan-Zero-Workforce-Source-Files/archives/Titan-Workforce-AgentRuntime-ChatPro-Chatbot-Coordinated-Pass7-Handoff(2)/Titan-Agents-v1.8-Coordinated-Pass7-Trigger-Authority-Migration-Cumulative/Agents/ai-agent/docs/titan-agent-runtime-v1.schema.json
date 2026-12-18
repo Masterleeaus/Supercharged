@@ -1,0 +1,322 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://titanzero.io/schemas/titan-agent-runtime-v1.schema.json",
+  "title": "Titan Agent Runtime Protocol v1",
+  "type": "object",
+  "$defs": {
+    "identity": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "company_id"
+      ],
+      "properties": {
+        "company_id": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "user_id": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 1
+        },
+        "workforce_member_id": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 1
+        },
+        "workforce_role_id": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "workforce_task_id": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 1
+        },
+        "runtime_profile_id": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "conversation_id": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "channel_id": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "source_extension": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "capability": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "capability_variant": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "vertical": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "workflow_ref": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "trace_id": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "correlation_id": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "causation_id": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      }
+    },
+    "toolProposal": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "capability",
+        "arguments",
+        "evidence_refs",
+        "requires_governance",
+        "execution_claimed"
+      ],
+      "properties": {
+        "capability": {
+          "type": "string",
+          "minLength": 1
+        },
+        "capability_variant": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "arguments": {
+          "type": "object"
+        },
+        "confidence": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0,
+          "maximum": 1
+        },
+        "evidence_refs": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "requires_governance": {
+          "const": true
+        },
+        "execution_claimed": {
+          "const": false
+        }
+      }
+    },
+    "failure": {
+      "type": "object",
+      "required": [
+        "code",
+        "message",
+        "retryable",
+        "details"
+      ],
+      "properties": {
+        "code": {
+          "type": "string",
+          "minLength": 1
+        },
+        "message": {
+          "type": "string",
+          "minLength": 1
+        },
+        "retryable": {
+          "type": "boolean"
+        },
+        "details": {
+          "type": "object"
+        }
+      }
+    },
+    "request": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "protocol",
+        "identity",
+        "instruction",
+        "payload",
+        "tool_permissions",
+        "metadata",
+        "response_mode",
+        "idempotency_key"
+      ],
+      "properties": {
+        "protocol": {
+          "const": "titan.agent-runtime/1"
+        },
+        "identity": {
+          "allOf": [
+            {
+              "$ref": "#/$defs/identity"
+            },
+            {
+              "type": "object",
+              "required": [
+                "workforce_member_id",
+                "workforce_task_id"
+              ],
+              "properties": {
+                "workforce_member_id": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "workforce_task_id": {
+                  "type": "integer",
+                  "minimum": 1
+                }
+              }
+            }
+          ]
+        },
+        "instruction": {
+          "type": "string",
+          "minLength": 1
+        },
+        "payload": {
+          "type": "object"
+        },
+        "tool_permissions": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "uniqueItems": true
+        },
+        "metadata": {
+          "type": "object"
+        },
+        "response_mode": {
+          "type": "string",
+          "minLength": 1
+        },
+        "idempotency_key": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      }
+    },
+    "response": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "protocol",
+        "status",
+        "run_uuid",
+        "output",
+        "tool_proposals",
+        "failure",
+        "metadata",
+        "authoritative_business_execution"
+      ],
+      "properties": {
+        "protocol": {
+          "const": "titan.agent-runtime/1"
+        },
+        "status": {
+          "enum": [
+            "completed",
+            "needs_input",
+            "tool_proposal",
+            "unavailable",
+            "failed"
+          ]
+        },
+        "run_uuid": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "output": {
+          "type": "object"
+        },
+        "tool_proposals": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/toolProposal"
+          }
+        },
+        "failure": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/failure"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "metadata": {
+          "type": "object"
+        },
+        "authoritative_business_execution": {
+          "const": false
+        }
+      }
+    }
+  },
+  "oneOf": [
+    {
+      "$ref": "#/$defs/request"
+    },
+    {
+      "$ref": "#/$defs/response"
+    }
+  ]
+}

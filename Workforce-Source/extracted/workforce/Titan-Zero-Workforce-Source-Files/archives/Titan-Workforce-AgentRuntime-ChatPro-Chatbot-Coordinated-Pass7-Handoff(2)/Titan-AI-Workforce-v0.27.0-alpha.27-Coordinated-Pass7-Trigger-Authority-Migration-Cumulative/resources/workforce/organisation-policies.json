@@ -1,0 +1,111 @@
+{
+  "maturity_levels": {
+    "JUNIOR": {
+      "concurrency_multiplier": 0.5,
+      "escalation_bias": "high",
+      "promotion_requires": "Assurance/Wisdom evidence and deterministic Autonomy eligibility"
+    },
+    "STANDARD": {
+      "concurrency_multiplier": 1.0,
+      "escalation_bias": "normal"
+    },
+    "SENIOR": {
+      "concurrency_multiplier": 1.25,
+      "escalation_bias": "lower_within_capability"
+    },
+    "LEAD": {
+      "concurrency_multiplier": 1.5,
+      "escalation_bias": "normal",
+      "may_review_peers": true
+    }
+  },
+  "promotion": {
+    "default_start": "JUNIOR",
+    "self_promotion": false,
+    "inputs": [
+      "assurance_calibration",
+      "manager_acceptance",
+      "downstream_acceptance",
+      "wisdom_outcomes",
+      "policy_violations",
+      "sample_size",
+      "recency"
+    ],
+    "authority_source": "Titan Autonomy"
+  },
+  "workload_sharing": {
+    "within_division_default": true,
+    "cross_division_default": false,
+    "requirements": [
+      "capability_match",
+      "risk_ceiling_sufficient",
+      "autonomy_sufficient",
+      "manager_or_policy_delegation"
+    ],
+    "overflow_roles": [
+      "customer-operations-coordinator",
+      "service-operations-coordinator"
+    ],
+    "no_authority_inheritance": true
+  },
+  "councils": {
+    "daily_ops": {
+      "name": "Daily Ops Council",
+      "cadence": "daily",
+      "chair": "operations-manager",
+      "participants": [
+        "customer-service-manager",
+        "service-manager",
+        "finance-manager",
+        "workforce-manager"
+      ],
+      "purpose": "Surface risks, handoffs, capacity constraints and same-day priorities.",
+      "decision_authority": "none; creates governed tasks/handoffs only"
+    },
+    "weekly_performance": {
+      "name": "Weekly Performance Review",
+      "cadence": "weekly",
+      "chair": "operations-manager",
+      "participants": [
+        "all-division-managers",
+        "business-intelligence-manager"
+      ],
+      "purpose": "Review outcomes, queue health, decisions and improvement actions.",
+      "decision_authority": "none; creates governed change/work tasks only"
+    }
+  },
+  "dispute_routes": [],
+  "decision_rights": [],
+  "deputy_rules": {
+    "single_point_of_failure_prevention": true,
+    "delegation_is_scoped": true,
+    "delegation_expires": true,
+    "conversation_does_not_confer_authority": true,
+    "scope_required": true,
+    "expiry_required": true,
+    "authority_inherited": false,
+    "requires_existing_autonomy": true
+  },
+  "workforce_planning": {
+    "auto_hire": false,
+    "recommend_only": true,
+    "signals": [
+      "sustained_queue_depth",
+      "sla_breach_rate",
+      "manager_utilisation",
+      "specialist_overload",
+      "coverage_gap",
+      "vertical_activation"
+    ],
+    "activation_requires": "authorized user or governed provisioning policy",
+    "provisioner": "Titan Nexus/Forge where available"
+  },
+  "decision_rights_source": "extension_workforce_manifests",
+  "dispute_resolution": {
+    "source": "persisted_reporting_graph",
+    "participant_manager_ids_required": true,
+    "common_manager_required": true,
+    "no_common_manager": "HUMAN_DECISION_REQUIRED",
+    "authority_inherited": false
+  }
+}

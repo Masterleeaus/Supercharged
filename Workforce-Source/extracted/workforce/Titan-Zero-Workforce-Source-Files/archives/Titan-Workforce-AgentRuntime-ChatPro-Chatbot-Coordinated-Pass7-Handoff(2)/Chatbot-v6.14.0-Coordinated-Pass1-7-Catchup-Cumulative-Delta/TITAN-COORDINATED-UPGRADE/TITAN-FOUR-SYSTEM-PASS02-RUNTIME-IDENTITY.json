@@ -1,0 +1,31 @@
+{
+  "schema": "titan-four-system-coordinated/v1",
+  "plan_id": "6bb234ac-d390-4a3f-8be2-666f5dec8a81",
+  "pass": 2,
+  "name": "Chatbot Canonical Company + Runtime Identity",
+  "canonical_company_boundary": "company_id",
+  "runtime_identity_fields": [
+    "company_id",
+    "user_id",
+    "workforce_member_id",
+    "workforce_role_id",
+    "workforce_task_id",
+    "runtime_profile_id",
+    "conversation_id",
+    "channel_id",
+    "source_extension",
+    "capability",
+    "capability_variant",
+    "vertical",
+    "workflow_ref",
+    "trace_id",
+    "correlation_id",
+    "causation_id"
+  ],
+  "chatbot_policy": [
+    "company_id already canonical",
+    "user_id actor only",
+    "surface must not invent workforce_member_id/workforce_task_id",
+    "cross-company conversation context fails closed"
+  ]
+}

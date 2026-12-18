@@ -1,0 +1,55 @@
+{
+  "plan_id": "6bb234ac-d390-4a3f-8be2-666f5dec8a81",
+  "pass": 4,
+  "name": "Extract Titan Agent Runtime",
+  "protocol": "titan.agent-runtime/1",
+  "transport": "titan.agent-runtime.transport/1",
+  "canonical_company_boundary": "company_id",
+  "versions": {
+    "workforce": "0.24.0-alpha.24",
+    "agents": "1.5",
+    "chat_pro": "4.1"
+  },
+  "protocol_schema_sha256": "94c0caab21826e2c63acb7171f7efba7e21cf21498e5729b5dab7f4deffa23eb",
+  "runtime": {
+    "implementation": "App\\Extensions\\AIAgent\\System\\Runtime\\TitanAgentRuntime",
+    "facade_role": "shared-intelligence-runtime",
+    "execution_authority": "none",
+    "tool_mode": "proposal-only",
+    "features": [
+      "model-provider-resolution",
+      "persona-system-prompt",
+      "conversation-session-state",
+      "scoped-runtime-memory",
+      "llm-invocation",
+      "streaming-surface",
+      "tool-call-parsing"
+    ]
+  },
+  "workforce": {
+    "binding": "AgentRuntimeGateway",
+    "late_bound_transport": true,
+    "legacy_titan_ai_fallback": true,
+    "fail_closed_fallback": true,
+    "imports_agent_implementation": false
+  },
+  "chat_pro": {
+    "role": "conversation-surface",
+    "runtime_discovery_only": true,
+    "direct_runtime_invocation": false,
+    "connector_interception_deferred_to_pass": 12
+  },
+  "deferred": {
+    "workflow_subordination_pass": 6,
+    "scheduling_trigger_authority_pass": 7,
+    "governed_tool_pipeline_pass": 8,
+    "runtime_profile_persistence_pass": 5
+  },
+  "invariants": [
+    "no-consequential-tool-execution",
+    "no-action-dispatcher-from-runtime",
+    "no-workflow-engine-from-runtime",
+    "company-member-task-identity-required",
+    "runtime-response-never-authoritative"
+  ]
+}

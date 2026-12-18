@@ -1,0 +1,38 @@
+{
+  "schema": "titan.workforce.canonical-domain/v1",
+  "tenant_boundary": "company_id",
+  "owner": "titan-ai-workforce",
+  "objects": [
+    "organisation",
+    "division",
+    "team",
+    "role",
+    "responsibility",
+    "member",
+    "work_item",
+    "action",
+    "trigger",
+    "council",
+    "delegation",
+    "handoff",
+    "escalation",
+    "evidence",
+    "outcome",
+    "performance"
+  ],
+  "identity": {
+    "role": "role_definition_id",
+    "member": "workforce_member_id",
+    "work_item": "task_uuid",
+    "human_actor": "user_id",
+    "vertical": "task.vertical",
+    "workflow": "task.workflow_ref",
+    "division": "division_definition_id"
+  },
+  "legacy_aliases": {
+    "task": "work_item",
+    "schedule": "trigger",
+    "performance_history": "performance"
+  },
+  "capability_boundary": "external extensions contribute capabilities, tools, signals and execution surfaces; Workforce owns organisational meaning and assignment"
+}

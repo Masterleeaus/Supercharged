@@ -1,0 +1,154 @@
+{
+  "source": "ChatGPT Library",
+  "agent_counts": {
+    "agents": 146,
+    "positions": {
+      "Orchestrator": 11,
+      "Manager": 12,
+      "Specialist": 51,
+      "Worker": 72
+    }
+  },
+  "files": [
+    {
+      "path": "architecture/AGENT-CAPABILITY-BINDINGS.json",
+      "bytes": 448435,
+      "sha256": "f57c5df60f2af91fddff263c22c7021eae789247408fe6202897e7b4a029a7d3"
+    },
+    {
+      "path": "architecture/CAPABILITY-REGISTRY.json",
+      "bytes": 449200,
+      "sha256": "ceb100563844415874631dd0030a7e1a02455a67041b70699afc196d87081a97"
+    },
+    {
+      "path": "architecture/PASS-06-COVERAGE-CLOSURE.json",
+      "bytes": 1193,
+      "sha256": "3ba79c13785ef5b78614ec01aceb3ce9878a565e3553a756ed2b9df6c1eb75ee"
+    },
+    {
+      "path": "architecture/PASS-12-HIERARCHY-CERTIFICATION.json",
+      "bytes": 601,
+      "sha256": "61d49c4a8929de9b128227a495c21b1432a2ae468c2ecfe9ddef30e009b30795"
+    },
+    {
+      "path": "architecture/WORKFORCE-ARCHITECTURE.json",
+      "bytes": 1182998,
+      "sha256": "ac648142ee4a08853ee160fbd8d6bb51d3b84eeddc15645e869eeeb620186198"
+    },
+    {
+      "path": "archives/Titan AI Workforce Master v0.97.0-alpha.83.zip",
+      "bytes": 1359244,
+      "sha256": "5bf464a6bbc7c949ae1e4bacd22c4e73be15d58c85540d19e19cc77e3e9b1c72"
+    },
+    {
+      "path": "archives/Titan Workforce Management Master Step 45.zip",
+      "bytes": 23002,
+      "sha256": "d55a73fc49031b3f93b37646c1fd3e9c6c877d5162014e89597f749be9f9fcfd"
+    },
+    {
+      "path": "archives/Titan-Workforce-AgentRuntime-ChatPro-Chatbot-Coordinated-Pass7-Handoff(2).zip",
+      "bytes": 2015922,
+      "sha256": "b2f37a5cf0e82b13f892ecce741db8fffdd172f45bcc38d9e1756e7201866998"
+    },
+    {
+      "path": "contracts/AGENT-TIER-DEFINITION-CONTRACT.json",
+      "bytes": 8697,
+      "sha256": "cc55c275d9b750f2734ba14d71f444eed514bd5d49c90cd3f4ef344f06bd82ce"
+    },
+    {
+      "path": "contracts/PASS-05-RECEIPT.json",
+      "bytes": 682,
+      "sha256": "4a8066c78cd6437a5ce9a2f55526420171b3bfdac57de3b2191e800bec31ac5c"
+    },
+    {
+      "path": "contracts/Pasted markdown(20260905-070358).md",
+      "bytes": 30185,
+      "sha256": "1d79bf7b5301d0cf9c0de9ee375c26f4358bc5bade3addc08a7f4a43e20c74ec"
+    },
+    {
+      "path": "contracts/Titan Zero Operations merged plan.docx",
+      "bytes": 92182,
+      "sha256": "5e815142b78a80897f4847bb8d2794658a85a9d261fa76ef52e7d8a0df13d24b"
+    },
+    {
+      "path": "project-records/installation/MASTER-STATUS.json",
+      "bytes": 1554,
+      "sha256": "6591b8e8234eb69d66c9006b9f71dbe9b8fdda4e31e61d7f4ac48d3f39f73ff0"
+    },
+    {
+      "path": "project-records/installation/MASTER-WORK-PLAN.md",
+      "bytes": 1803,
+      "sha256": "45a1283c22865dc37ff6768cf447ce9c6ac6af848da38b6412d22e9aec0866fc"
+    },
+    {
+      "path": "project-records/installed-client/MASTER-STATUS.json",
+      "bytes": 1318,
+      "sha256": "cb77c8def9b2582836a019af15d426340bb1e5aa3325b7e90a202238ecc5f675"
+    },
+    {
+      "path": "project-records/installed-client/MASTER-WORK-PLAN.md",
+      "bytes": 776,
+      "sha256": "23134d319188ec7ed920ae69b752ddaf22672aaf4fd98a3227294e73e0a304f1"
+    },
+    {
+      "path": "project-records/investigation/MASTER-STATUS.json",
+      "bytes": 1918,
+      "sha256": "740f4dacfcf6322efb3e5a01fb5c1a5a7625762c2be386b749888512df367ac9"
+    },
+    {
+      "path": "project-records/investigation/MASTER-WORK-PLAN.md",
+      "bytes": 1805,
+      "sha256": "2521f8ec31466abbdeb358aec1b45c220fe1e311a4f118171cb9fa37ce2b11af"
+    },
+    {
+      "path": "project-records/solution-engineering/MASTER-STATUS.json",
+      "bytes": 1618,
+      "sha256": "d0e70e732a579e2d874e59b606e072ddc7b934715c0463d8eb34ce85b9be7633"
+    },
+    {
+      "path": "project-records/solution-engineering/MASTER-WORK-PLAN.md",
+      "bytes": 1819,
+      "sha256": "655b5fe14691cebad872ef88a16399c3793b90016f147bbc6309695d380c8b35"
+    },
+    {
+      "path": "project-records/workforce-management/MASTER-STATUS.json",
+      "bytes": 1282,
+      "sha256": "06740258e64410867f18c220ea889ca24d4e008fd6447f3032d0a2ed7bc43e6e"
+    },
+    {
+      "path": "project-records/workforce-management/MASTER-WORK-PLAN.md",
+      "bytes": 764,
+      "sha256": "dea6f406ac1cd074017671d9684011b50165eae2cd75ce488710a481c783c92b"
+    },
+    {
+      "path": "project-records/workforce-manager/MASTER-STATUS.json",
+      "bytes": 1264,
+      "sha256": "a4f55b619793b5fbdde697b1c92c0ec130cf4b639fbab031806c132114a88c50"
+    },
+    {
+      "path": "project-records/workforce-manager/MASTER-WORK-PLAN.md",
+      "bytes": 758,
+      "sha256": "022b11e4794e2d7e84d668539cc8938a3bbfc17d536547e07d2a80e9ab747c42"
+    },
+    {
+      "path": "reference/ARCHITECTURE-ROADMAP.pre-goal41-embedded-workforce-2026-09-15.json",
+      "bytes": 783974,
+      "sha256": "673bdc2eb8d33637f497246053944855524ee3b9cb3e4c0ea57edd3dd05ca8cd"
+    },
+    {
+      "path": "reference/CODE-DISCOVERY-LEDGER.json",
+      "bytes": 718757,
+      "sha256": "1f40ae2815bd2b8593d6feaddff76d1674af6eb1a850ecd58b1c48058e69835e"
+    },
+    {
+      "path": "reference/SUBGOAL-CODE-MAP.json",
+      "bytes": 5285943,
+      "sha256": "6454b05b9e6a78857205a17eff64c0fe875753beff8ed975bf5776f72d2fa0dd"
+    },
+    {
+      "path": "reference/WORKFORCE-CONVERGENCE-AUDIT.md",
+      "bytes": 5889,
+      "sha256": "7ad326b842e614408b5d5e917f894d375201394e62c77a1c9e7e4a8b1f3704fa"
+    }
+  ]
+}

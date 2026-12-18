@@ -1,0 +1,522 @@
+[
+  {
+    "file": "ai-chat-pro-deep-research.zip",
+    "sha256": "133ae7ad195de60520cf16d5fcdbc4bc68bccaff0a725fa4faefc72f2636bfd2",
+    "entries": 18,
+    "backslash_entries": 16,
+    "macosx_entries": 0,
+    "extension": {
+      "name": "AI Chat Pro Deep Research",
+      "type": "extension",
+      "version": "1.3",
+      "description": "Deep Research extension for AI Chat Pro using OpenAI and Gemini deep research APIs \u2014 TG: @heew_support",
+      "support_telegram": "heew_support"
+    },
+    "hits": {
+      "tenant_company_id": 0,
+      "company_id": 0,
+      "user_id": 15,
+      "team_id": 0,
+      "schedule": 0,
+      "webhook": 0,
+      "execute": 4,
+      "tool_call": 0,
+      "memory": 0,
+      "knowledge": 0
+    }
+  },
+  {
+    "file": "ai-chat-pro-entity-highlight.zip",
+    "sha256": "46f23bc1eaeb4124bb715a311a6d5ef3ab76cf3e1958e928983bea3a68b230f6",
+    "entries": 16,
+    "backslash_entries": 14,
+    "macosx_entries": 0,
+    "extension": {
+      "name": "AI Chat Pro Entity Highlight",
+      "type": "extension",
+      "version": "1.3",
+      "description": "Clickable entity highlights in AI Chat Pro responses with side drawer details \u2014 TG: @heew_support",
+      "support_telegram": "heew_support"
+    },
+    "hits": {
+      "tenant_company_id": 0,
+      "company_id": 0,
+      "user_id": 4,
+      "team_id": 0,
+      "schedule": 0,
+      "webhook": 0,
+      "execute": 0,
+      "tool_call": 0,
+      "memory": 0,
+      "knowledge": 1
+    }
+  },
+  {
+    "file": "ai-chat-pro-file-chat.zip",
+    "sha256": "b098b6cb154b25d67e3559eb5d6d85f1802d84e34a698c594e64d55a5a758459",
+    "entries": 9,
+    "backslash_entries": 7,
+    "macosx_entries": 0,
+    "extension": {
+      "name": "AIChatProFileChat",
+      "type": "extension",
+      "version": "1.4",
+      "description": "AIChatProFileChat extension for MagicAI \u2014 TG: @heew_support",
+      "support_telegram": "heew_support"
+    },
+    "hits": {
+      "tenant_company_id": 0,
+      "company_id": 0,
+      "user_id": 0,
+      "team_id": 0,
+      "schedule": 0,
+      "webhook": 0,
+      "execute": 0,
+      "tool_call": 0,
+      "memory": 0,
+      "knowledge": 0
+    }
+  },
+  {
+    "file": "ai-chat-pro-folders.zip",
+    "sha256": "85af6ced64c370564ed2569a7491953c27b63f40524663e7fd98645bda768dae",
+    "entries": 12,
+    "backslash_entries": 10,
+    "macosx_entries": 0,
+    "extension": {
+      "name": "AI Chat Pro Folders",
+      "type": "extension",
+      "version": "1.4",
+      "description": "AI Chat Pro Folders extension for MagicAI \u2014 TG: @heew_support",
+      "support_telegram": "heew_support"
+    },
+    "hits": {
+      "tenant_company_id": 0,
+      "company_id": 0,
+      "user_id": 2,
+      "team_id": 0,
+      "schedule": 0,
+      "webhook": 0,
+      "execute": 0,
+      "tool_call": 0,
+      "memory": 0,
+      "knowledge": 0
+    }
+  },
+  {
+    "file": "ai-chat-pro-gmail.zip",
+    "sha256": "6108a6f1a7af97b84f5472f307e5c31c8b3acab4228548c5a8442516b70a3b9f",
+    "entries": 12,
+    "backslash_entries": 10,
+    "macosx_entries": 0,
+    "extension": {
+      "name": "AI Chat Pro Gmail Connector",
+      "type": "extension",
+      "version": "1.0",
+      "description": "Adds a Gmail connector to AI Chat Pro so the AI can search and read the user's Gmail during conversations. \u2014 TG: @heew_support",
+      "support_telegram": "heew_support"
+    },
+    "hits": {
+      "tenant_company_id": 0,
+      "company_id": 0,
+      "user_id": 4,
+      "team_id": 0,
+      "schedule": 0,
+      "webhook": 0,
+      "execute": 5,
+      "tool_call": 1,
+      "memory": 0,
+      "knowledge": 0
+    }
+  },
+  {
+    "file": "ai-chat-pro-google-calendar.zip",
+    "sha256": "352654122f6d9045122a354ba8f679e04ad84aa16563b741114732a73fdea46e",
+    "entries": 12,
+    "backslash_entries": 10,
+    "macosx_entries": 0,
+    "extension": {
+      "name": "AI Chat Pro Google Calendar Connector",
+      "type": "extension",
+      "version": "1.0",
+      "description": "Adds a Google Calendar connector to AI Chat Pro so the AI can read the user's upcoming events during conversations. \u2014 TG: @heew_support",
+      "support_telegram": "heew_support"
+    },
+    "hits": {
+      "tenant_company_id": 0,
+      "company_id": 0,
+      "user_id": 4,
+      "team_id": 0,
+      "schedule": 1,
+      "webhook": 0,
+      "execute": 5,
+      "tool_call": 1,
+      "memory": 0,
+      "knowledge": 0
+    }
+  },
+  {
+    "file": "ai-chat-pro-google-drive.zip",
+    "sha256": "2422db3d389dfdce067bef56f6fffb13a763b366af3ca2d11bf8db6186ad7229",
+    "entries": 12,
+    "backslash_entries": 10,
+    "macosx_entries": 0,
+    "extension": {
+      "name": "AI Chat Pro Google Drive Connector",
+      "type": "extension",
+      "version": "1.0",
+      "description": "Adds a Google Drive connector to AI Chat Pro so the AI can search and read the user's Drive files during conversations. \u2014 TG: @heew_support",
+      "support_telegram": "heew_support"
+    },
+    "hits": {
+      "tenant_company_id": 0,
+      "company_id": 0,
+      "user_id": 4,
+      "team_id": 0,
+      "schedule": 0,
+      "webhook": 0,
+      "execute": 5,
+      "tool_call": 1,
+      "memory": 1,
+      "knowledge": 0
+    }
+  },
+  {
+    "file": "ai-chat-pro-highlight-to-ask.zip",
+    "sha256": "fb473b0963af140d066e051e0d1f668a984ecf80722bd64b59280d89b4d7bc48",
+    "entries": 12,
+    "backslash_entries": 10,
+    "macosx_entries": 0,
+    "extension": {
+      "name": "AI Chat Pro Highlight to Ask",
+      "type": "extension",
+      "version": "1.1",
+      "description": "Highlight any text in AI Chat Pro to quickly ask follow-up questions about it \u2014 TG: @heew_support",
+      "support_telegram": "heew_support"
+    },
+    "hits": {
+      "tenant_company_id": 0,
+      "company_id": 0,
+      "user_id": 0,
+      "team_id": 0,
+      "schedule": 0,
+      "webhook": 0,
+      "execute": 0,
+      "tool_call": 0,
+      "memory": 0,
+      "knowledge": 0
+    }
+  },
+  {
+    "file": "ai-chat-pro-memory.zip",
+    "sha256": "17c7c455f63eb779b1cd346c0b51c09edb7de4ef944c7b1273fb2f8fc2c3cc04",
+    "entries": 12,
+    "backslash_entries": 10,
+    "macosx_entries": 0,
+    "extension": {
+      "name": "AI Chat Pro Memory",
+      "type": "extension",
+      "version": "1.5",
+      "description": "AIChatProMemory extension for MagicAI \u2014 TG: @heew_support",
+      "support_telegram": "heew_support"
+    },
+    "hits": {
+      "tenant_company_id": 0,
+      "company_id": 0,
+      "user_id": 13,
+      "team_id": 0,
+      "schedule": 0,
+      "webhook": 0,
+      "execute": 0,
+      "tool_call": 0,
+      "memory": 37,
+      "knowledge": 0
+    }
+  },
+  {
+    "file": "ai-chat-pro-notion.zip",
+    "sha256": "0ecc52278877b56058ae1ed0a2917d3fe99bc5f29701bc4085c8c73e15a87cbb",
+    "entries": 11,
+    "backslash_entries": 9,
+    "macosx_entries": 0,
+    "extension": {
+      "name": "AI Chat Pro Notion Connector",
+      "type": "extension",
+      "version": "1.0",
+      "description": "Adds a Notion connector to AI Chat Pro so the AI can search and read the user's Notion workspace during conversations. \u2014 TG: @heew_support",
+      "support_telegram": "heew_support"
+    },
+    "hits": {
+      "tenant_company_id": 0,
+      "company_id": 0,
+      "user_id": 4,
+      "team_id": 0,
+      "schedule": 0,
+      "webhook": 0,
+      "execute": 4,
+      "tool_call": 1,
+      "memory": 0,
+      "knowledge": 1
+    }
+  },
+  {
+    "file": "ai-chat-pro-outlook.zip",
+    "sha256": "65702f02b718e9a52717010774de51c5ccddb9607385866f906e774f6bc82674",
+    "entries": 12,
+    "backslash_entries": 10,
+    "macosx_entries": 0,
+    "extension": {
+      "name": "AI Chat Pro Outlook Connector",
+      "type": "extension",
+      "version": "1.0",
+      "description": "Adds an Outlook connector to AI Chat Pro so the AI can search and read the user's Outlook mail during conversations. \u2014 TG: @heew_support",
+      "support_telegram": "heew_support"
+    },
+    "hits": {
+      "tenant_company_id": 0,
+      "company_id": 0,
+      "user_id": 4,
+      "team_id": 0,
+      "schedule": 0,
+      "webhook": 0,
+      "execute": 5,
+      "tool_call": 1,
+      "memory": 0,
+      "knowledge": 0
+    }
+  },
+  {
+    "file": "ai-chat-pro-skills.zip",
+    "sha256": "1144d374495302bbad43cb47760338d1988ae173cb4bcfd35d3bebec2ae1e6e2",
+    "entries": 23,
+    "backslash_entries": 21,
+    "macosx_entries": 0,
+    "extension": {
+      "name": "AI Chat Pro Skills",
+      "type": "extension",
+      "version": "1.1",
+      "description": "AI Chat Pro Skills extension for MagicAI - Add reusable AI skills to chat \u2014 TG: @heew_support",
+      "support_telegram": "heew_support"
+    },
+    "hits": {
+      "tenant_company_id": 0,
+      "company_id": 0,
+      "user_id": 30,
+      "team_id": 0,
+      "schedule": 0,
+      "webhook": 0,
+      "execute": 3,
+      "tool_call": 1,
+      "memory": 0,
+      "knowledge": 0
+    }
+  },
+  {
+    "file": "ai-chat-pro-smart-image.zip",
+    "sha256": "54b12f1e7f8d549454750b6661ee0d4380ffa6f8ebb79d3f1cae5b3061a237ea",
+    "entries": 13,
+    "backslash_entries": 11,
+    "macosx_entries": 0,
+    "extension": {
+      "name": "AI Chat Pro Smart Image",
+      "type": "extension",
+      "version": "1.2",
+      "description": "AI Chat Pro Smart Image extension for MagicAI \u2014 TG: @heew_support",
+      "support_telegram": "heew_support"
+    },
+    "hits": {
+      "tenant_company_id": 0,
+      "company_id": 0,
+      "user_id": 4,
+      "team_id": 0,
+      "schedule": 0,
+      "webhook": 0,
+      "execute": 0,
+      "tool_call": 1,
+      "memory": 0,
+      "knowledge": 0
+    }
+  },
+  {
+    "file": "ai-chat-pro.zip",
+    "sha256": "85e52ecf2fc511f14eb01d82668bdf5131a594d0b654a61c20d8df02513b20a2",
+    "entries": 47,
+    "backslash_entries": 45,
+    "macosx_entries": 0,
+    "extension": {
+      "name": "AIChatPro",
+      "type": "extension",
+      "version": "3.7",
+      "description": "AIChatPro extension for MagicAI \u2014 TG: @heew_support",
+      "support_telegram": "heew_support"
+    },
+    "hits": {
+      "tenant_company_id": 0,
+      "company_id": 0,
+      "user_id": 25,
+      "team_id": 5,
+      "schedule": 0,
+      "webhook": 0,
+      "execute": 12,
+      "tool_call": 4,
+      "memory": 2,
+      "knowledge": 1
+    }
+  },
+  {
+    "file": "canvas.zip",
+    "sha256": "a75bbdb961a38657ac84106323c9ee93d5e715a1a73800bc0dd891d4d2d16cbb",
+    "entries": 10,
+    "backslash_entries": 8,
+    "macosx_entries": 0,
+    "extension": {
+      "name": "AI Chat Pro canvas",
+      "type": "extension",
+      "version": "1.11",
+      "description": "AI Chat Pro canvas extension for magicai \u2014 TG: @heew_support",
+      "support_telegram": "heew_support"
+    },
+    "hits": {
+      "tenant_company_id": 0,
+      "company_id": 0,
+      "user_id": 4,
+      "team_id": 0,
+      "schedule": 0,
+      "webhook": 0,
+      "execute": 2,
+      "tool_call": 0,
+      "memory": 0,
+      "knowledge": 0
+    }
+  },
+  {
+    "file": "chat-pro-temp-chat.zip",
+    "sha256": "f7e984b39a3fa40bd3fe0386d4a1a9f52f227da603e1df0b508b2f84ae337485",
+    "entries": 12,
+    "backslash_entries": 10,
+    "macosx_entries": 0,
+    "extension": {
+      "name": "ChatProTempChat",
+      "type": "extension",
+      "version": "1.4",
+      "description": "ChatProTempChat extension for MagicAI \u2014 TG: @heew_support",
+      "support_telegram": "heew_support"
+    },
+    "hits": {
+      "tenant_company_id": 0,
+      "company_id": 0,
+      "user_id": 0,
+      "team_id": 0,
+      "schedule": 0,
+      "webhook": 0,
+      "execute": 0,
+      "tool_call": 0,
+      "memory": 0,
+      "knowledge": 0
+    }
+  },
+  {
+    "file": "chat-setting.zip",
+    "sha256": "f32988d01f7842ccf8c0b92e157957ae1b6d6a16f1fd193c68f2e449ef06d670",
+    "entries": 24,
+    "backslash_entries": 22,
+    "macosx_entries": 0,
+    "extension": {
+      "name": "Chat Setting",
+      "type": "extension",
+      "version": "3.3",
+      "description": "Chat Setting extension for magicai \u2014 TG: @heew_support",
+      "support_telegram": "heew_support"
+    },
+    "hits": {
+      "tenant_company_id": 0,
+      "company_id": 0,
+      "user_id": 15,
+      "team_id": 0,
+      "schedule": 0,
+      "webhook": 0,
+      "execute": 0,
+      "tool_call": 0,
+      "memory": 0,
+      "knowledge": 0
+    }
+  },
+  {
+    "file": "chat-share.zip",
+    "sha256": "135e024286c656e097f1c7222d9c34d530dbd1355890877c5bf75a2ecbd45328",
+    "entries": 9,
+    "backslash_entries": 6,
+    "macosx_entries": 0,
+    "extension": {
+      "name": "Chat share",
+      "type": "extension",
+      "version": "2.7",
+      "description": "Chat share extension for magicai \u2014 TG: @heew_support",
+      "support_telegram": "heew_support"
+    },
+    "hits": {
+      "tenant_company_id": 0,
+      "company_id": 0,
+      "user_id": 0,
+      "team_id": 0,
+      "schedule": 0,
+      "webhook": 0,
+      "execute": 0,
+      "tool_call": 0,
+      "memory": 0,
+      "knowledge": 0
+    }
+  },
+  {
+    "file": "voice-isolator.zip",
+    "sha256": "376eaea4e4525b40486e3066248ecc49546e801e410098f1e4fef37644553c60",
+    "entries": 4,
+    "backslash_entries": 2,
+    "macosx_entries": 0,
+    "extension": {
+      "name": "AI Voice Isolator",
+      "type": "extension",
+      "version": "2.3",
+      "description": "AI Voice Isolator extension for magicai \u2014 TG: @heew_support",
+      "support_telegram": "heew_support"
+    },
+    "hits": {
+      "tenant_company_id": 0,
+      "company_id": 0,
+      "user_id": 0,
+      "team_id": 0,
+      "schedule": 0,
+      "webhook": 0,
+      "execute": 1,
+      "tool_call": 0,
+      "memory": 0,
+      "knowledge": 0
+    }
+  },
+  {
+    "file": "webchat.zip",
+    "sha256": "ece015bafb2991a7ef776e032f9aa54d28c134cc1c9d61f38067b86325e63a44",
+    "entries": 19,
+    "backslash_entries": 16,
+    "macosx_entries": 0,
+    "extension": {
+      "name": "AI Web Chat",
+      "type": "extension",
+      "version": "2.9",
+      "description": "AI Web Chat extension for magicai \u2014 TG: @heew_support",
+      "support_telegram": "heew_support"
+    },
+    "hits": {
+      "tenant_company_id": 0,
+      "company_id": 0,
+      "user_id": 8,
+      "team_id": 2,
+      "schedule": 0,
+      "webhook": 0,
+      "execute": 0,
+      "tool_call": 0,
+      "memory": 0,
+      "knowledge": 0
+    }
+  }
+]

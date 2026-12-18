@@ -1,0 +1,22 @@
+{
+  "schema": "titan.four-system.coordinated-pass/1",
+  "plan_id": "6bb234ac-d390-4a3f-8be2-666f5dec8a81",
+  "coordinated_pass": 6,
+  "name": "Legacy Agents WorkflowEngine Subordination",
+  "legacy_agents_workflow_authority": "subordinate_interaction_only",
+  "interaction_safe_steps": [
+    "ai_call",
+    "generate_report",
+    "path"
+  ],
+  "governed_steps": [
+    "send_message",
+    "memory",
+    "workflow",
+    "unknown_or_addon"
+  ],
+  "proposal_protocol": "titan.agent-workflow-proposal/1",
+  "workforce_receiver": "titan.ai-workforce.workflow-proposal/1",
+  "business_completion_authority": false,
+  "consequential_execution_path": "workforce_governance_command_bus"
+}

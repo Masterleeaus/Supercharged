@@ -1,0 +1,141 @@
+{
+  "schema": "titan-workforce-runtime-dependency-classification-v1",
+  "baseline_version": "0.6.1-alpha.6",
+  "required": [
+    {
+      "key": "titan-ai",
+      "version": ">=1.5.3",
+      "capabilities": [
+        "titan-ai.runtime",
+        "titan-ai.governance"
+      ],
+      "degraded_mode": null,
+      "reason": "Core model/runtime orchestration used by Workforce reasoning and conversation-source integration."
+    }
+  ],
+  "optional": [
+    {
+      "key": "titan-signal",
+      "capabilities": [
+        "titan-signal.events"
+      ],
+      "degraded_mode": "durable_local_outbox_and_laravel_event_fallback",
+      "consequential_effect": "Cross-system delivery may be delayed; trace remains local."
+    },
+    {
+      "key": "titan-risk",
+      "capabilities": [
+        "titan-risk.evaluate"
+      ],
+      "degraded_mode": "fail_closed_for_consequential_execution",
+      "consequential_effect": "Consequential actions remain blocked."
+    },
+    {
+      "key": "titan-assurance",
+      "capabilities": [
+        "titan-assurance.evaluate"
+      ],
+      "degraded_mode": "fail_closed_for_consequential_execution",
+      "consequential_effect": "Consequential actions remain blocked."
+    },
+    {
+      "key": "titan-model-council",
+      "capabilities": [
+        "titan-model-council.evaluate"
+      ],
+      "degraded_mode": "allowed_when_not_required; fail_closed_when_risk_or_policy_requires_council",
+      "consequential_effect": "Tasks that require Model Council cannot execute until a valid council policy decision is available."
+    },
+    {
+      "key": "titan-autonomy",
+      "capabilities": [
+        "titan-autonomy.decide"
+      ],
+      "degraded_mode": "fail_closed_for_consequential_execution",
+      "consequential_effect": "No authority is inferred or increased."
+    },
+    {
+      "key": "titan-interaction-engine",
+      "capabilities": [
+        "titan-interaction.workflows"
+      ],
+      "degraded_mode": "workflow_preparation_unavailable",
+      "consequential_effect": "Workflow-bound work waits or blocks; Workforce does not improvise procedures."
+    },
+    {
+      "key": "titan-command-bus",
+      "capabilities": [
+        "titan-command-bus.execute"
+      ],
+      "degraded_mode": "business_mutation_blocked",
+      "consequential_effect": "Work may be prepared/reviewed but cannot mutate authoritative domain state."
+    },
+    {
+      "key": "titan-wisdom",
+      "capabilities": [
+        "titan-wisdom.outcomes"
+      ],
+      "degraded_mode": "local_outcome_refs_only",
+      "consequential_effect": "Outcome learning is deferred; task/receipt history remains."
+    },
+    {
+      "key": "titan-rewind",
+      "capabilities": [
+        "titan-rewind.receipts"
+      ],
+      "degraded_mode": "local_trace_and_receipt_refs_only",
+      "consequential_effect": "External replay service unavailable; Workforce preserves references."
+    },
+    {
+      "key": "titan-vertical-engine",
+      "capabilities": [
+        "titan-vertical.roles"
+      ],
+      "degraded_mode": "base_extension_owned_role_definition_only",
+      "consequential_effect": "No vertical overlay is applied; no authority is increased."
+    },
+    {
+      "key": "titan-governance",
+      "capabilities": [],
+      "degraded_mode": "local_control_room_health_only",
+      "consequential_effect": "Central governance aggregation unavailable; Workforce enforcement boundaries remain."
+    }
+  ],
+  "host_required": [
+    {
+      "key": "magicai",
+      "version": ">=10.91"
+    },
+    {
+      "key": "php",
+      "version": ">=8.2"
+    },
+    {
+      "key": "laravel",
+      "version": "^10.0 || ^11.0 || ^12.0"
+    },
+    {
+      "key": "laravel.auth",
+      "reason": "Authenticated user routes and tenant-scoped route binding."
+    },
+    {
+      "key": "laravel.scheduler",
+      "reason": "Four proactive/signal maintenance commands."
+    },
+    {
+      "key": "laravel.events",
+      "reason": "Signal fallback and host event integration."
+    }
+  ],
+  "host_optional": [
+    {
+      "key": "MenuContributionRegistry",
+      "degraded_mode": "current HostNavigationRegistrar compatibility path; Step 5 adds Step-10 menus-table self-heal."
+    },
+    {
+      "key": "TitanAI ConversationSourceRegistry",
+      "degraded_mode": "Workforce UI/task runtime remains available; Titan AI conversation-source registration omitted."
+    }
+  ],
+  "undocumented_runtime_dependencies_remaining": 0
+}

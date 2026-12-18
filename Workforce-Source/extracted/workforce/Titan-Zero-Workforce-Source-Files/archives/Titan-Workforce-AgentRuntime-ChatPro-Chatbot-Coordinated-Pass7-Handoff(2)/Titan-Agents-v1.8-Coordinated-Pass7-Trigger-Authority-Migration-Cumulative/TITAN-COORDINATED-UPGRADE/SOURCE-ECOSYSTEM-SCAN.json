@@ -1,0 +1,236 @@
+[
+  {
+    "file": "ai-agent-gmail.zip",
+    "sha256": "fa41462d4a18799e3118c856d293300c8f59953d0da71040f94b7c8305643613",
+    "entries": 33,
+    "backslash_entries": 31,
+    "macosx_entries": 0,
+    "extension": {
+      "name": "AI Agent: Gmail",
+      "type": "extension",
+      "version": "1.0",
+      "description": "Integrates Gmail with AIAgent: email reading, composing, and management via Google Gmail API. \u2014 TG: @heew_support",
+      "support_telegram": "heew_support"
+    },
+    "hits": {
+      "tenant_company_id": 0,
+      "company_id": 0,
+      "user_id": 26,
+      "team_id": 0,
+      "schedule": 0,
+      "webhook": 0,
+      "execute": 25,
+      "tool_call": 0,
+      "memory": 0,
+      "knowledge": 0
+    }
+  },
+  {
+    "file": "ai-agent-outlook.zip",
+    "sha256": "bc86689c57d0cdcddab073b744e39d718ef27e53c625c053d5a1e772ec9f8ffc",
+    "entries": 12,
+    "backslash_entries": 10,
+    "macosx_entries": 0,
+    "extension": {
+      "name": "AI Chat Pro Outlook Connector",
+      "type": "extension",
+      "version": "1.0",
+      "description": "Adds an Outlook connector to AI Chat Pro so the AI can search and read the user's Outlook mail during conversations. \u2014 TG: @heew_support",
+      "support_telegram": "heew_support"
+    },
+    "hits": {
+      "tenant_company_id": 0,
+      "company_id": 0,
+      "user_id": 4,
+      "team_id": 0,
+      "schedule": 0,
+      "webhook": 0,
+      "execute": 5,
+      "tool_call": 1,
+      "memory": 0,
+      "knowledge": 0
+    }
+  },
+  {
+    "file": "ai-agent-slack-channel.zip",
+    "sha256": "6907e5ca0873fcb7583d16e572558ed71f4d4d585b0ff556378fdbd9f8db25a1",
+    "entries": 7,
+    "backslash_entries": 4,
+    "macosx_entries": 0,
+    "extension": {
+      "name": "AI Agent: Slack Channel",
+      "type": "extension",
+      "version": "1.0",
+      "description": "Adds Slack channel support to AI Agent via Slack Web API. Requires the AI Agent extension. \u2014 TG: @heew_support",
+      "support_telegram": "heew_support"
+    },
+    "hits": {
+      "tenant_company_id": 0,
+      "company_id": 0,
+      "user_id": 0,
+      "team_id": 0,
+      "schedule": 0,
+      "webhook": 21,
+      "execute": 1,
+      "tool_call": 0,
+      "memory": 0,
+      "knowledge": 0
+    }
+  },
+  {
+    "file": "ai-agent-tool-chatbot.zip",
+    "sha256": "126026be1f7fef2c7212a24ca6059236138788650499dbc413d7b7fe87f111d6",
+    "entries": 12,
+    "backslash_entries": 10,
+    "macosx_entries": 0,
+    "extension": {
+      "name": "AI Agent Tool: Chatbot",
+      "type": "extension",
+      "version": "1.0",
+      "description": "Bridges AIAgent and Chatbot: enhanced reporting and Auto Tool Calling tools for chatbot and conversation management. \u2014 TG: @heew_support",
+      "support_telegram": "heew_support"
+    },
+    "hits": {
+      "tenant_company_id": 0,
+      "company_id": 0,
+      "user_id": 14,
+      "team_id": 0,
+      "schedule": 0,
+      "webhook": 0,
+      "execute": 15,
+      "tool_call": 1,
+      "memory": 0,
+      "knowledge": 0
+    }
+  },
+  {
+    "file": "ai-agent-tool-marketing-bot.zip",
+    "sha256": "5ae77463a72025491f0931dc2b9663a0f789eca7274ab8d47870c9189cffb5df",
+    "entries": 11,
+    "backslash_entries": 9,
+    "macosx_entries": 0,
+    "extension": {
+      "name": "AI Agent Tool: Marketing Bot",
+      "type": "extension",
+      "version": "1.0",
+      "description": "Bridges AIAgent and MarketingBot: enhanced reporting and Auto Tool Calling tools for campaign and conversation management. \u2014 TG: @heew_support",
+      "support_telegram": "heew_support"
+    },
+    "hits": {
+      "tenant_company_id": 0,
+      "company_id": 0,
+      "user_id": 19,
+      "team_id": 0,
+      "schedule": 66,
+      "webhook": 0,
+      "execute": 13,
+      "tool_call": 1,
+      "memory": 0,
+      "knowledge": 0
+    }
+  },
+  {
+    "file": "ai-agent-tool-social-media.zip",
+    "sha256": "a39c679e0911c51294212d1b9d5d4a03a283928776b3882b7983e848580c2dec",
+    "entries": 12,
+    "backslash_entries": 10,
+    "macosx_entries": 0,
+    "extension": {
+      "name": "AI Agent Tool: Social Media Agent",
+      "type": "extension",
+      "version": "1.0",
+      "description": "Bridges AIAgent and SocialMediaAgent: enhanced reporting and Auto Tool Calling tools for social media management. \u2014 TG: @heew_support",
+      "support_telegram": "heew_support"
+    },
+    "hits": {
+      "tenant_company_id": 0,
+      "company_id": 0,
+      "user_id": 14,
+      "team_id": 0,
+      "schedule": 29,
+      "webhook": 0,
+      "execute": 15,
+      "tool_call": 1,
+      "memory": 0,
+      "knowledge": 0
+    }
+  },
+  {
+    "file": "ai-agent-whatsapp-channel.zip",
+    "sha256": "92eac1382153413e2a87d72c5caf5067e29f3c402d30784c9cc112f6e9bc9fcd",
+    "entries": 6,
+    "backslash_entries": 4,
+    "macosx_entries": 0,
+    "extension": {
+      "name": "AI Agent: WhatsApp Channel",
+      "type": "extension",
+      "version": "1.0",
+      "description": "Adds WhatsApp channel support to AI Agent via Meta Cloud API. Requires the AI Agent extension. \u2014 TG: @heew_support",
+      "support_telegram": "heew_support"
+    },
+    "hits": {
+      "tenant_company_id": 0,
+      "company_id": 0,
+      "user_id": 0,
+      "team_id": 0,
+      "schedule": 0,
+      "webhook": 19,
+      "execute": 0,
+      "tool_call": 0,
+      "memory": 0,
+      "knowledge": 0
+    }
+  },
+  {
+    "file": "ai-agent.zip",
+    "sha256": "7f64f3204f556ed6ba81e390a6f09cdd597863102a85ea6dbdf059a70c7f721d",
+    "entries": 169,
+    "backslash_entries": 167,
+    "macosx_entries": 0,
+    "extension": {
+      "name": "AI Agent",
+      "type": "extension",
+      "version": "1.1",
+      "description": "Autonomous AI agent with multi-channel messaging, workflow automation, and user memory \u2014 TG: @heew_support",
+      "support_telegram": "heew_support"
+    },
+    "hits": {
+      "tenant_company_id": 0,
+      "company_id": 0,
+      "user_id": 116,
+      "team_id": 0,
+      "schedule": 146,
+      "webhook": 135,
+      "execute": 32,
+      "tool_call": 116,
+      "memory": 254,
+      "knowledge": 136
+    }
+  },
+  {
+    "file": "phone-call-agent.zip",
+    "sha256": "2a046c46f9865de6821ddc744f4f9a9bc1fd8236c01367e8b058604cf815323e",
+    "entries": 83,
+    "backslash_entries": 81,
+    "macosx_entries": 0,
+    "extension": {
+      "name": "Phone Call Agent",
+      "type": "extension",
+      "version": "1.0",
+      "description": "Inbound AI phone call agent using Twilio or ElevenLabs \u2014 TG: @heew_support",
+      "support_telegram": "heew_support"
+    },
+    "hits": {
+      "tenant_company_id": 0,
+      "company_id": 0,
+      "user_id": 39,
+      "team_id": 0,
+      "schedule": 54,
+      "webhook": 74,
+      "execute": 6,
+      "tool_call": 18,
+      "memory": 13,
+      "knowledge": 34
+    }
+  }
+]

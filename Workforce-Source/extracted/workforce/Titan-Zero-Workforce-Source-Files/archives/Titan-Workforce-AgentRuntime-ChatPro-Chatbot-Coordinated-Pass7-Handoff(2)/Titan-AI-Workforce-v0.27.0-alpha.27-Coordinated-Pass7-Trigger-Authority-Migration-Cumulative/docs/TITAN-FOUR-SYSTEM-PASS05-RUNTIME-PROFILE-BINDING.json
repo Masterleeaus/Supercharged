@@ -1,0 +1,13 @@
+{
+  "plan_id": "6bb234ac-d390-4a3f-8be2-666f5dec8a81",
+  "pass": 5,
+  "component": "titan-ai-workforce",
+  "role": "runtime-profile-authority",
+  "canonical_company_boundary": "company_id",
+  "binding": "workforce_member -> runtime_profile_id -> titan.agent-runtime/1",
+  "profile_authority": "titan-ai-workforce",
+  "surface_profile_authority": "presentation-routing-only",
+  "task_profile_override": false,
+  "default_profile_execution_authority": "none",
+  "consequential_execution_authority": "command-bus-only"
+}

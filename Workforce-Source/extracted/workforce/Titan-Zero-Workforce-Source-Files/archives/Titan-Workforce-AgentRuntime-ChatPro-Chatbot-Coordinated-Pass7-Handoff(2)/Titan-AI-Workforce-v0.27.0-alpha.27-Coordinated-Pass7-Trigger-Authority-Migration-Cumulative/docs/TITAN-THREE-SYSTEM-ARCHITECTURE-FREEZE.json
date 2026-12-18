@@ -1,0 +1,530 @@
+{
+  "schema": "titan-three-system-architecture-freeze/v1",
+  "plan_id": "6bb234ac-d390-4a3f-8be2-666f5dec8a81",
+  "pass": 1,
+  "pass_name": "Three-Bundle Baseline & Architecture Freeze",
+  "generated_at": "2026-08-21T10:10:22.448538+10:00",
+  "runtime_behavior_changed": false,
+  "canonical_target_identity": {
+    "company_boundary": "company_id",
+    "human_actor": "user_id",
+    "workforce_actor": "workforce_member_id",
+    "runtime_profile": "runtime_profile_id",
+    "task": "workforce_task_id",
+    "conversation": "conversation_id",
+    "trace": [
+      "trace_id",
+      "correlation_id",
+      "causation_id"
+    ],
+    "note": "Pass 1 freezes the target only. Existing legacy tenant/user scoped persistence is migrated in Pass 2; no authority increase is permitted during migration."
+  },
+  "permanent_invariant": "No Agent Runtime, AI Chat Pro tool, chatbot, phone agent, connector, workflow, schedule, webhook or model response may independently mutate consequential business state on behalf of a Workforce employee. Consequential mutations must route Workforce -> governance -> Command Bus -> authoritative domain extension -> verified outcome.",
+  "authority_matrix": [
+    {
+      "capability": "organisation_and_staff",
+      "current_owner": "titan-ai-workforce",
+      "target_owner": "titan-ai-workforce",
+      "status": "locked"
+    },
+    {
+      "capability": "business_tasks_and_queues",
+      "current_owner": "titan-ai-workforce",
+      "target_owner": "titan-ai-workforce",
+      "status": "locked"
+    },
+    {
+      "capability": "raci_chain_of_command_handoffs",
+      "current_owner": "titan-ai-workforce",
+      "target_owner": "titan-ai-workforce",
+      "status": "locked"
+    },
+    {
+      "capability": "business_scheduling_and_proactive_responsibilities",
+      "current_owner": "mixed:workforce+agents",
+      "target_owner": "titan-ai-workforce",
+      "status": "migration_required"
+    },
+    {
+      "capability": "external_event_trigger_routing",
+      "current_owner": "mixed:agents+workforce",
+      "target_owner": "titan-signal->titan-ai-workforce",
+      "status": "migration_required"
+    },
+    {
+      "capability": "model_provider_invocation",
+      "current_owner": "agents+ai-chat-pro",
+      "target_owner": "titan-agent-runtime",
+      "status": "consolidate"
+    },
+    {
+      "capability": "persona_session_conversation",
+      "current_owner": "agents+ai-chat-pro",
+      "target_owner": "titan-agent-runtime with surface projections",
+      "status": "consolidate"
+    },
+    {
+      "capability": "tool_call_generation",
+      "current_owner": "agents+ai-chat-pro",
+      "target_owner": "titan-agent-runtime",
+      "status": "consolidate"
+    },
+    {
+      "capability": "consequential_tool_execution",
+      "current_owner": "mixed direct execution paths",
+      "target_owner": "titan-command-bus",
+      "status": "must_subordinate"
+    },
+    {
+      "capability": "risk_decision",
+      "current_owner": "titan-risk via workforce bridge",
+      "target_owner": "titan-risk",
+      "status": "locked"
+    },
+    {
+      "capability": "assurance_evidence_confidence",
+      "current_owner": "titan-assurance via workforce bridge",
+      "target_owner": "titan-assurance",
+      "status": "locked"
+    },
+    {
+      "capability": "autonomy_decision",
+      "current_owner": "titan-autonomy via workforce bridge",
+      "target_owner": "titan-autonomy",
+      "status": "locked"
+    },
+    {
+      "capability": "human_approval_interaction",
+      "current_owner": "titan-interaction via workforce bridge",
+      "target_owner": "titan-interaction",
+      "status": "locked"
+    },
+    {
+      "capability": "authoritative_domain_state",
+      "current_owner": "domain_extensions",
+      "target_owner": "domain_extensions",
+      "status": "locked"
+    },
+    {
+      "capability": "forensic_history",
+      "current_owner": "titan-rewind via workforce bridge",
+      "target_owner": "titan-rewind",
+      "status": "locked"
+    },
+    {
+      "capability": "outcome_learning",
+      "current_owner": "titan-wisdom via workforce bridge",
+      "target_owner": "titan-wisdom",
+      "status": "locked"
+    },
+    {
+      "capability": "human_conversational_surface",
+      "current_owner": "ai-chat-pro+chatbots+channels",
+      "target_owner": "ai-chat-pro+purpose_surfaces",
+      "status": "locked"
+    }
+  ],
+  "verified_current_seams": [
+    {
+      "system": "agents",
+      "file": "System/Engine/WorkflowEngine.php",
+      "finding": "processScheduledWorkflows selects active schedule workflows and calls run(); run resolves actions through ActionDispatcher, executes them sequentially, and marks AIAgentWorkflowRun completed."
+    },
+    {
+      "system": "agents",
+      "file": "System/Engine/WorkflowEngine.php",
+      "finding": "fireWebhookTrigger and channel-message trigger paths call the same authoritative run() path."
+    },
+    {
+      "system": "agents",
+      "file": "System/AIAgentServiceProvider.php",
+      "finding": "ai-agent:process-triggers is scheduled every minute."
+    },
+    {
+      "system": "agents",
+      "file": "System/Http/Controllers/Webhook/GenericWebhookController.php",
+      "finding": "webhook payload is passed directly to WorkflowEngine::fireWebhookTrigger."
+    },
+    {
+      "system": "agents",
+      "file": "System/Jobs/ExecuteDelayedActionJob.php",
+      "finding": "delayed jobs resolve WorkflowEngine and continue workflow execution."
+    },
+    {
+      "system": "ai-chat-pro",
+      "file": "System/Connectors/ConnectorToolService.php",
+      "finding": "handle() resolves a connector definition then directly invokes ConnectorDefinition::handleToolCall()."
+    },
+    {
+      "system": "ai-chat-pro",
+      "file": "System/Connectors/ConnectorDefinition.php",
+      "finding": "connector contract explicitly exposes handleToolCall() as executable tool dispatch."
+    },
+    {
+      "system": "workforce",
+      "file": "database/migrations/2026_08_11_000001_create_titan_ai_workforce_core.php",
+      "finding": "current persisted tenant key is company_id; target canonical company boundary is company_id and migration is deferred to Pass 2."
+    }
+  ],
+  "scan_summary": {
+    "workforce": {
+      "company_id_occurrences": 253,
+      "company_id_files": 72,
+      "company_id_occurrences": 262,
+      "company_id_files": 73,
+      "risk_files": 24,
+      "assurance_files": 22,
+      "autonomy_files": 41,
+      "rewind_files": 13,
+      "wisdom_files": 11,
+      "signal_files": 25
+    },
+    "agents": {
+      "packages": 9,
+      "packages_detail": [
+        {
+          "package": "ai-agent-gmail.zip",
+          "version": "1.0",
+          "legacy_zip_backslash_entries": 31,
+          "user_id_hits": 26,
+          "company_id_hits": 0,
+          "schedule_hits": 0,
+          "webhook_hits": 0,
+          "execute_or_dispatch_hits": 25,
+          "tool_call_hits": 0
+        },
+        {
+          "package": "ai-agent-outlook.zip",
+          "version": "1.0",
+          "legacy_zip_backslash_entries": 10,
+          "user_id_hits": 4,
+          "company_id_hits": 0,
+          "schedule_hits": 0,
+          "webhook_hits": 0,
+          "execute_or_dispatch_hits": 5,
+          "tool_call_hits": 1
+        },
+        {
+          "package": "ai-agent-slack-channel.zip",
+          "version": "1.0",
+          "legacy_zip_backslash_entries": 4,
+          "user_id_hits": 0,
+          "company_id_hits": 0,
+          "schedule_hits": 0,
+          "webhook_hits": 21,
+          "execute_or_dispatch_hits": 1,
+          "tool_call_hits": 0
+        },
+        {
+          "package": "ai-agent-tool-chatbot.zip",
+          "version": "1.0",
+          "legacy_zip_backslash_entries": 10,
+          "user_id_hits": 14,
+          "company_id_hits": 0,
+          "schedule_hits": 0,
+          "webhook_hits": 0,
+          "execute_or_dispatch_hits": 15,
+          "tool_call_hits": 1
+        },
+        {
+          "package": "ai-agent-tool-marketing-bot.zip",
+          "version": "1.0",
+          "legacy_zip_backslash_entries": 9,
+          "user_id_hits": 19,
+          "company_id_hits": 0,
+          "schedule_hits": 66,
+          "webhook_hits": 0,
+          "execute_or_dispatch_hits": 13,
+          "tool_call_hits": 1
+        },
+        {
+          "package": "ai-agent-tool-social-media.zip",
+          "version": "1.0",
+          "legacy_zip_backslash_entries": 10,
+          "user_id_hits": 14,
+          "company_id_hits": 0,
+          "schedule_hits": 29,
+          "webhook_hits": 0,
+          "execute_or_dispatch_hits": 15,
+          "tool_call_hits": 1
+        },
+        {
+          "package": "ai-agent-whatsapp-channel.zip",
+          "version": "1.0",
+          "legacy_zip_backslash_entries": 4,
+          "user_id_hits": 0,
+          "company_id_hits": 0,
+          "schedule_hits": 0,
+          "webhook_hits": 19,
+          "execute_or_dispatch_hits": 0,
+          "tool_call_hits": 0
+        },
+        {
+          "package": "ai-agent.zip",
+          "version": "1.1",
+          "legacy_zip_backslash_entries": 167,
+          "user_id_hits": 116,
+          "company_id_hits": 0,
+          "schedule_hits": 146,
+          "webhook_hits": 135,
+          "execute_or_dispatch_hits": 32,
+          "tool_call_hits": 116
+        },
+        {
+          "package": "phone-call-agent.zip",
+          "version": "1.0",
+          "legacy_zip_backslash_entries": 81,
+          "user_id_hits": 39,
+          "company_id_hits": 0,
+          "schedule_hits": 54,
+          "webhook_hits": 74,
+          "execute_or_dispatch_hits": 6,
+          "tool_call_hits": 18
+        }
+      ]
+    },
+    "ai_chat_pro": {
+      "packages": 20,
+      "packages_detail": [
+        {
+          "package": "ai-chat-pro-deep-research.zip",
+          "version": "1.3",
+          "legacy_zip_backslash_entries": 16,
+          "user_id_hits": 15,
+          "team_id_hits": 0,
+          "company_id_hits": 0,
+          "execute_or_dispatch_hits": 4,
+          "tool_call_hits": 0
+        },
+        {
+          "package": "ai-chat-pro-entity-highlight.zip",
+          "version": "1.3",
+          "legacy_zip_backslash_entries": 14,
+          "user_id_hits": 4,
+          "team_id_hits": 0,
+          "company_id_hits": 0,
+          "execute_or_dispatch_hits": 0,
+          "tool_call_hits": 0
+        },
+        {
+          "package": "ai-chat-pro-file-chat.zip",
+          "version": "1.4",
+          "legacy_zip_backslash_entries": 7,
+          "user_id_hits": 0,
+          "team_id_hits": 0,
+          "company_id_hits": 0,
+          "execute_or_dispatch_hits": 0,
+          "tool_call_hits": 0
+        },
+        {
+          "package": "ai-chat-pro-folders.zip",
+          "version": "1.4",
+          "legacy_zip_backslash_entries": 10,
+          "user_id_hits": 2,
+          "team_id_hits": 0,
+          "company_id_hits": 0,
+          "execute_or_dispatch_hits": 0,
+          "tool_call_hits": 0
+        },
+        {
+          "package": "ai-chat-pro-gmail.zip",
+          "version": "1.0",
+          "legacy_zip_backslash_entries": 10,
+          "user_id_hits": 4,
+          "team_id_hits": 0,
+          "company_id_hits": 0,
+          "execute_or_dispatch_hits": 5,
+          "tool_call_hits": 1
+        },
+        {
+          "package": "ai-chat-pro-google-calendar.zip",
+          "version": "1.0",
+          "legacy_zip_backslash_entries": 10,
+          "user_id_hits": 4,
+          "team_id_hits": 0,
+          "company_id_hits": 0,
+          "execute_or_dispatch_hits": 5,
+          "tool_call_hits": 1
+        },
+        {
+          "package": "ai-chat-pro-google-drive.zip",
+          "version": "1.0",
+          "legacy_zip_backslash_entries": 10,
+          "user_id_hits": 4,
+          "team_id_hits": 0,
+          "company_id_hits": 0,
+          "execute_or_dispatch_hits": 5,
+          "tool_call_hits": 1
+        },
+        {
+          "package": "ai-chat-pro-highlight-to-ask.zip",
+          "version": "1.1",
+          "legacy_zip_backslash_entries": 10,
+          "user_id_hits": 0,
+          "team_id_hits": 0,
+          "company_id_hits": 0,
+          "execute_or_dispatch_hits": 0,
+          "tool_call_hits": 0
+        },
+        {
+          "package": "ai-chat-pro-memory.zip",
+          "version": "1.5",
+          "legacy_zip_backslash_entries": 10,
+          "user_id_hits": 13,
+          "team_id_hits": 0,
+          "company_id_hits": 0,
+          "execute_or_dispatch_hits": 0,
+          "tool_call_hits": 0
+        },
+        {
+          "package": "ai-chat-pro-notion.zip",
+          "version": "1.0",
+          "legacy_zip_backslash_entries": 9,
+          "user_id_hits": 4,
+          "team_id_hits": 0,
+          "company_id_hits": 0,
+          "execute_or_dispatch_hits": 4,
+          "tool_call_hits": 1
+        },
+        {
+          "package": "ai-chat-pro-outlook.zip",
+          "version": "1.0",
+          "legacy_zip_backslash_entries": 10,
+          "user_id_hits": 4,
+          "team_id_hits": 0,
+          "company_id_hits": 0,
+          "execute_or_dispatch_hits": 5,
+          "tool_call_hits": 1
+        },
+        {
+          "package": "ai-chat-pro-skills.zip",
+          "version": "1.1",
+          "legacy_zip_backslash_entries": 21,
+          "user_id_hits": 30,
+          "team_id_hits": 0,
+          "company_id_hits": 0,
+          "execute_or_dispatch_hits": 3,
+          "tool_call_hits": 1
+        },
+        {
+          "package": "ai-chat-pro-smart-image.zip",
+          "version": "1.2",
+          "legacy_zip_backslash_entries": 11,
+          "user_id_hits": 4,
+          "team_id_hits": 0,
+          "company_id_hits": 0,
+          "execute_or_dispatch_hits": 0,
+          "tool_call_hits": 1
+        },
+        {
+          "package": "ai-chat-pro.zip",
+          "version": "3.7",
+          "legacy_zip_backslash_entries": 45,
+          "user_id_hits": 25,
+          "team_id_hits": 5,
+          "company_id_hits": 0,
+          "execute_or_dispatch_hits": 12,
+          "tool_call_hits": 4
+        },
+        {
+          "package": "canvas.zip",
+          "version": "1.11",
+          "legacy_zip_backslash_entries": 8,
+          "user_id_hits": 4,
+          "team_id_hits": 0,
+          "company_id_hits": 0,
+          "execute_or_dispatch_hits": 2,
+          "tool_call_hits": 0
+        },
+        {
+          "package": "chat-pro-temp-chat.zip",
+          "version": "1.4",
+          "legacy_zip_backslash_entries": 10,
+          "user_id_hits": 0,
+          "team_id_hits": 0,
+          "company_id_hits": 0,
+          "execute_or_dispatch_hits": 0,
+          "tool_call_hits": 0
+        },
+        {
+          "package": "chat-setting.zip",
+          "version": "3.3",
+          "legacy_zip_backslash_entries": 22,
+          "user_id_hits": 15,
+          "team_id_hits": 0,
+          "company_id_hits": 0,
+          "execute_or_dispatch_hits": 0,
+          "tool_call_hits": 0
+        },
+        {
+          "package": "chat-share.zip",
+          "version": "2.7",
+          "legacy_zip_backslash_entries": 6,
+          "user_id_hits": 0,
+          "team_id_hits": 0,
+          "company_id_hits": 0,
+          "execute_or_dispatch_hits": 0,
+          "tool_call_hits": 0
+        },
+        {
+          "package": "voice-isolator.zip",
+          "version": "2.3",
+          "legacy_zip_backslash_entries": 2,
+          "user_id_hits": 0,
+          "team_id_hits": 0,
+          "company_id_hits": 0,
+          "execute_or_dispatch_hits": 1,
+          "tool_call_hits": 0
+        },
+        {
+          "package": "webchat.zip",
+          "version": "2.9",
+          "legacy_zip_backslash_entries": 16,
+          "user_id_hits": 8,
+          "team_id_hits": 2,
+          "company_id_hits": 0,
+          "execute_or_dispatch_hits": 0,
+          "tool_call_hits": 0
+        }
+      ]
+    }
+  },
+  "packaging_findings": {
+    "agents": "All 9 supplied inner ZIPs contained Windows-style backslash paths; Pass 1 cumulative rewrites archive entry names to POSIX paths without changing extracted source content except the core baseline/version additions.",
+    "ai_chat_pro": "All 20 supplied inner ZIPs contained Windows-style backslash paths; Pass 1 cumulative rewrites archive entry names to POSIX paths without changing extracted source content except the core baseline/version additions.",
+    "outer_bundle_junk": "__MACOSX entries are removed from the cumulative outer bundles."
+  },
+  "parent_artifacts": {
+    "workforce": {
+      "file": "Titan-AI-Workforce-v0.20.0-alpha.20-Pass14-Signal-Rewind-Wisdom-Outcome-Spine-Cumulative(1).zip",
+      "sha256": "82b4c57cc0104de1fbac2997c70269ead03fe9de7638f722d9f3d23fcac1f8c9"
+    },
+    "agents": {
+      "file": "Agents(2).zip",
+      "sha256": "32ba358de60aa2c8e06d9c596fcef2dda8557cfa3f9b44a3f03205980e3eedba"
+    },
+    "chatpro": {
+      "file": "AI. Chat Pro(1).zip",
+      "sha256": "a04b39dd977eec66000fd268475e4ce4193297c5bcc187c26592b4443822d26f"
+    }
+  },
+  "roadmap": [
+    "Pass 1 \u2014 Three-Bundle Baseline & Architecture Freeze",
+    "Pass 2 \u2014 Canonical Company + Runtime Identity",
+    "Pass 3 \u2014 Runtime Contract Layer",
+    "Pass 4 \u2014 Extract Titan Agent Runtime",
+    "Pass 5 \u2014 Workforce Member \u2194 Runtime Profile Binding",
+    "Pass 6 \u2014 Subordinate Agents WorkflowEngine",
+    "Pass 7 \u2014 Remove Independent Scheduling & Trigger Authority",
+    "Pass 8 \u2014 Governed Tool Proposal Pipeline",
+    "Pass 9 \u2014 Consequential Tool Firewall",
+    "Pass 10 \u2014 Memory, Knowledge & Learning Separation",
+    "Pass 11 \u2014 Workforce Conversation Gateway",
+    "Pass 12 \u2014 AI Chat Pro Tool Interception",
+    "Pass 13 \u2014 Channel Convergence",
+    "Pass 14 \u2014 Customer / Business / Worker Routing",
+    "Pass 15 \u2014 Workforce Outcome & Runtime Feedback Spine",
+    "Pass 16 \u2014 Legacy Migration, Bypass Audit & Joint Certification"
+  ],
+  "next_pass": "Pass 2 \u2014 Canonical Company + Runtime Identity"
+}

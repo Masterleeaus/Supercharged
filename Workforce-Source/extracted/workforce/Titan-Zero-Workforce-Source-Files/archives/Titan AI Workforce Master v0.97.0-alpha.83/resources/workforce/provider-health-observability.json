@@ -1,0 +1,47 @@
+{
+  "schema_version": "1.0",
+  "tenant_key": "company_id",
+  "model": "provider-health-and-capability-observability",
+  "states": [
+    "available",
+    "degraded",
+    "unavailable",
+    "missing_provider",
+    "blocked",
+    "policy_disabled"
+  ],
+  "scopes": [
+    "provider",
+    "role",
+    "responsibility",
+    "capability",
+    "surface"
+  ],
+  "provider_snapshot": {
+    "requires_provider_identity": true,
+    "reports_version": true,
+    "reports_installation": true,
+    "reports_last_success": true,
+    "reports_last_failure": true,
+    "reports_impacted_roles": true,
+    "reports_context_adapter_status": true,
+    "reports_recovery_guidance": true
+  },
+  "responsibility_snapshot": {
+    "explains_capability_availability": true,
+    "explains_provider_health": true,
+    "reports_recovery_guidance": true
+  },
+  "events": {
+    "persistent": true,
+    "company_scoped": true,
+    "success_and_failure_supported": true,
+    "provider_version_recorded": true
+  },
+  "safety": {
+    "health_state_changes_role_identity": false,
+    "health_state_grants_authority": false,
+    "degradation_grants_fallback_authority": false,
+    "missing_provider_grants_substitute_authority": false
+  }
+}

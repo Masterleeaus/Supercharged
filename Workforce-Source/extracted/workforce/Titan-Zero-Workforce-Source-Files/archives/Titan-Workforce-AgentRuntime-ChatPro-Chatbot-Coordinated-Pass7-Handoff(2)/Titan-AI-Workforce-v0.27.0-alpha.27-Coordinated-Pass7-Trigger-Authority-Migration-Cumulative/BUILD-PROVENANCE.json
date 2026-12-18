@@ -1,0 +1,25 @@
+{
+  "format": "titan-build-provenance/v1",
+  "built_at": "2026-08-21T19:37:09.625537+10:00",
+  "extension": {
+    "key": "titan-ai-workforce",
+    "version": "0.27.0-alpha.27",
+    "schema_version": "2.2",
+    "runtime_profile": "workforce-extension"
+  },
+  "blueprint_version": "4.0-Step10",
+  "blueprint_sha256": "e0df64f4136406584a8bc524fbeb8445c3555afadcf6f0422aa1b9c85a3ed368",
+  "source_tree_sha256": "bf79dd84c9f5626cbf1983f5bb33d1a1a9e760a576ce2d220594e77db67bd5a8",
+  "source_tree_scope": "all regular package sources except extension.json, BUILD-PROVENANCE.json, docs/INVENTORY.json and Python bytecode caches",
+  "git_commit": null,
+  "builder": {
+    "python": "3.13.5",
+    "platform": "Linux-6.18.35-x86_64-with-glibc2.41"
+  },
+  "host_version": null,
+  "pass": 7,
+  "plan_id": "6bb234ac-d390-4a3f-8be2-666f5dec8a81",
+  "coordinated_program": "Titan AI Workforce + Titan Agent Runtime + AI Chat Pro + Titan Chatbot",
+  "parent_artifact_sha256": "dbc09cd42dd5fad4b66867078233690db1968a6df87c17536ad34e8d6acae64f",
+  "prior_workforce_pass": 18
+}

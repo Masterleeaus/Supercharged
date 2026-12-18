@@ -1,0 +1,41 @@
+{
+  "schema_version": "1.0",
+  "tenant_key": "company_id",
+  "model": "manager-goal-planning",
+  "lifecycle": [
+    "DRAFT",
+    "VALIDATED",
+    "COMMITTED"
+  ],
+  "objective": {
+    "requires_title": true,
+    "requires_outcome_target": true,
+    "requires_measurable_success_criteria": true,
+    "supports_target_date": true,
+    "supports_context_refs": true
+  },
+  "plan": {
+    "canonical_responsibilities_required": true,
+    "explicit_assignees_required": true,
+    "management_chain_enforced": true,
+    "deterministic_provider_route_required": true,
+    "expected_outcome_required": true,
+    "evidence_requirements_required": true,
+    "dependency_graph_validated": true,
+    "critical_path_after_commit": true,
+    "bounded_work_items": 100,
+    "bounded_dependencies": 300
+  },
+  "execution": {
+    "validation_executes_work": false,
+    "commit_dispatches_work": false,
+    "dispatch_is_separate_governed_action": true
+  },
+  "safety": {
+    "planning_grants_authority": false,
+    "provider_discovery_grants_authority": false,
+    "cross_company_assignment_allowed": false,
+    "cross_management_chain_assignment_allowed": false,
+    "uncanonical_responsibility_allowed": false
+  }
+}

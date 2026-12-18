@@ -1,0 +1,138 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "titan-ai-workforce-role-definition-v1",
+  "title": "Titan AI Workforce RoleDefinition",
+  "type": "object",
+  "required": [
+    "role_id",
+    "key",
+    "name",
+    "division",
+    "tier",
+    "purpose",
+    "capabilities",
+    "risk_ceiling",
+    "escalation_path",
+    "activation"
+  ],
+  "properties": {
+    "role_id": {
+      "type": "string",
+      "pattern": "^titan\\."
+    },
+    "key": {
+      "type": "string",
+      "minLength": 1
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1
+    },
+    "division": {
+      "type": "string",
+      "minLength": 1
+    },
+    "team": {
+      "type": "string"
+    },
+    "tier": {
+      "type": "integer",
+      "enum": [
+        1,
+        2
+      ]
+    },
+    "purpose": {
+      "type": "string"
+    },
+    "responsibilities": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "capabilities": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "tool_access": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "autonomy_profile": {
+      "type": "object"
+    },
+    "risk_ceiling": {
+      "enum": [
+        "MINIMAL",
+        "LOW",
+        "MEDIUM",
+        "HIGH",
+        "EXTREME"
+      ]
+    },
+    "escalation_path": {
+      "type": "string"
+    },
+    "activation": {
+      "type": "object",
+      "required": [
+        "min_tier",
+        "max_tier",
+        "verticals"
+      ],
+      "properties": {
+        "min_tier": {
+          "enum": [
+            "SOLO",
+            "SMALL",
+            "GROWING",
+            "ENTERPRISE"
+          ]
+        },
+        "max_tier": {
+          "enum": [
+            "SOLO",
+            "SMALL",
+            "GROWING",
+            "ENTERPRISE"
+          ]
+        },
+        "verticals": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "maturity_default": {
+      "enum": [
+        "JUNIOR",
+        "STANDARD",
+        "SENIOR",
+        "LEAD"
+      ]
+    },
+    "substitution_allowed": {
+      "type": "boolean"
+    },
+    "external_integrations": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "tags": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    }
+  },
+  "additionalProperties": true
+}

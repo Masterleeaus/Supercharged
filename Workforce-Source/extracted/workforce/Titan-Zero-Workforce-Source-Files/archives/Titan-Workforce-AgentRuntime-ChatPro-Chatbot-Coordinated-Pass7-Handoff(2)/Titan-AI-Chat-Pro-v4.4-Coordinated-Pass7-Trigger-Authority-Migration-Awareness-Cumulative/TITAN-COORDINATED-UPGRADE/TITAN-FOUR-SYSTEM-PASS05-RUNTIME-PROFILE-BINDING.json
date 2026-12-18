@@ -1,0 +1,12 @@
+{
+  "plan_id": "6bb234ac-d390-4a3f-8be2-666f5dec8a81",
+  "pass": 5,
+  "component": "ai-chat-pro-bundle",
+  "core": "AI. Chat Pro/ai-chat-pro.zip",
+  "core_version": "4.2",
+  "surface_profile_id": "ai-chat-pro-advanced",
+  "primary_ui": false,
+  "runtime_profile_binding": "workforce-selected",
+  "direct_runtime_invocation": false,
+  "execution_authority": "none"
+}

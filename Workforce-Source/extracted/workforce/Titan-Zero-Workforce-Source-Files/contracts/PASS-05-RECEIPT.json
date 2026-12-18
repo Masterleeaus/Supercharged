@@ -1,0 +1,16 @@
+{
+  "schema": "titan-zero-workforce-separation-pass05/v1",
+  "status": "PASS_05_COMPLETE_CANDIDATE_READY_FOR_IN_PLACE_PROMOTION",
+  "source_version": 96,
+  "source_bytes": 6938302,
+  "thinned_bytes": 4422306,
+  "bytes_reduced": 2515996,
+  "percent_reduced": 36.26,
+  "agent_models": 520,
+  "agent_models_schema": "titan-zero-subgoal-agent-model/v4-workforce-reference-only",
+  "embedded_agent_definition_fields_remaining": 0,
+  "unknown_agent_refs": [],
+  "workforce_agents": 146,
+  "workforce_architecture_sha256": "dda7224f7f70885324fc83d4f97ed8a808823423cc9fd0984497b88522dcb84f",
+  "roadmap_candidate_sha256": "c66da394b05f90c9b7ed87d898a99d46c0ea4bc4f44cdd1c8cb08affd6f099af"
+}

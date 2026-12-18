@@ -1,0 +1,16 @@
+{
+  "plan_id": "6bb234ac-d390-4a3f-8be2-666f5dec8a81",
+  "pass": 5,
+  "component": "chatbot",
+  "role": "primary-ui",
+  "surface_profiles": {
+    "customer": "titan-hub",
+    "business": "titan-bos",
+    "worker": "titan-go"
+  },
+  "surface_profile_authority": "presentation-routing-only",
+  "runtime_profile_authority": "titan-ai-workforce",
+  "runtime_profile_binding": "workforce-selected",
+  "direct_runtime_invocation": false,
+  "execution_authority": "none"
+}

@@ -1,0 +1,500 @@
+{
+  "schema_version": "1.0",
+  "organisation_owner": "titan-ai-workforce",
+  "tenant_key": "company_id",
+  "authority_model": "non_inheriting",
+  "lifecycle_order": [
+    "observe",
+    "mission",
+    "plan",
+    "reason",
+    "deliberate",
+    "risk",
+    "assure",
+    "govern",
+    "authorize",
+    "execute",
+    "recover",
+    "learn"
+  ],
+  "execution_gate_keys": [
+    "risk",
+    "assurance",
+    "governance",
+    "autonomy",
+    "command_bus"
+  ],
+  "safety": {
+    "registry_grants_authority": false,
+    "titan_zero_may_bypass": false,
+    "required_execution_gates_fail_closed": true,
+    "wisdom_requires_verified_outcome": true,
+    "runtime_reasoning_has_execution_authority": false
+  },
+  "integrations": [
+    {
+      "key": "signal",
+      "provider": "titan-signal-engine",
+      "stage": "observe",
+      "order": 10,
+      "required": "event_driven",
+      "failure": "queue_and_retry",
+      "bindings": [
+        "titan.signal",
+        "titan-signal"
+      ],
+      "methods": [
+        "emit",
+        "publish",
+        "dispatch"
+      ],
+      "responsibility": "Normalize and durably deliver business observations into Workforce.",
+      "required_for_execution": false,
+      "authority_inherited": false,
+      "input_contract": {
+        "required_fields": [
+          "company_id",
+          "event_type",
+          "trace_id",
+          "correlation_id",
+          "payload"
+        ]
+      },
+      "output_contract": {
+        "fields": [
+          "signal_id",
+          "accepted"
+        ]
+      }
+    },
+    {
+      "key": "prime",
+      "provider": "titan-prime",
+      "stage": "mission",
+      "order": 20,
+      "required": "strategic_mission",
+      "failure": "fail_closed_when_required",
+      "bindings": [
+        "titan.prime",
+        "titan-prime"
+      ],
+      "methods": [
+        "submitForWorkforce",
+        "submitMission",
+        "submit",
+        "createMission"
+      ],
+      "responsibility": "Convert strategic/long-horizon intent into governed missions without executing business mutations.",
+      "required_for_execution": false,
+      "authority_inherited": false,
+      "input_contract": {
+        "required_fields": [
+          "company_id",
+          "mission",
+          "trace_id",
+          "correlation_id"
+        ]
+      },
+      "output_contract": {
+        "fields": [
+          "mission_id",
+          "objective_refs"
+        ]
+      }
+    },
+    {
+      "key": "ai_core",
+      "provider": "titan-ai-core",
+      "stage": "plan",
+      "order": 30,
+      "required": "objective_planning",
+      "failure": "fail_closed_when_required",
+      "bindings": [
+        "titan.ai-core",
+        "titan.ai_core",
+        "titan-ai-core"
+      ],
+      "methods": [
+        "planForWorkforce",
+        "plan",
+        "submitObjective",
+        "createPlan"
+      ],
+      "responsibility": "Plan and decompose approved objectives into structured Workforce work.",
+      "required_for_execution": false,
+      "authority_inherited": false,
+      "input_contract": {
+        "required_fields": [
+          "company_id",
+          "objective",
+          "constraints",
+          "trace_id",
+          "correlation_id"
+        ]
+      },
+      "output_contract": {
+        "fields": [
+          "plan_id",
+          "work_items"
+        ]
+      }
+    },
+    {
+      "key": "ai_runtime",
+      "provider": "titan-ai",
+      "stage": "reason",
+      "order": 40,
+      "required": "ai_reasoning",
+      "failure": "fail_closed",
+      "bindings": [
+        "titan.agent-runtime.transport/1",
+        "App\\Extensions\\TitanAI\\System\\TitanAI\\Contracts\\TitanAIRuntimeContract"
+      ],
+      "methods": [
+        "execute"
+      ],
+      "responsibility": "Perform bounded AI reasoning and return proposals only; no direct business mutation authority.",
+      "required_for_execution": false,
+      "authority_inherited": false,
+      "input_contract": {
+        "required_fields": [
+          "runtime_identity",
+          "instruction",
+          "payload",
+          "tool_permissions"
+        ]
+      },
+      "output_contract": {
+        "fields": [
+          "status",
+          "proposal",
+          "evidence_refs"
+        ]
+      }
+    },
+    {
+      "key": "model_council",
+      "provider": "titan-model-council",
+      "stage": "deliberate",
+      "order": 50,
+      "required": "policy_or_risk_triggered",
+      "failure": "fail_closed_when_required",
+      "bindings": [
+        "titan.model-council",
+        "titan.model_council",
+        "titan-model-council"
+      ],
+      "methods": [
+        "evaluateForWorkforce",
+        "consultForWorkforce",
+        "consult",
+        "evaluate"
+      ],
+      "responsibility": "Provide selective multi-model deliberation when Risk/policy requires it.",
+      "required_for_execution": false,
+      "authority_inherited": false,
+      "input_contract": {
+        "required_fields": [
+          "company_id",
+          "proposal",
+          "risk_decision",
+          "assurance_decision",
+          "evidence_refs"
+        ]
+      },
+      "output_contract": {
+        "fields": [
+          "decision_id",
+          "policy_satisfied",
+          "evidence_refs"
+        ]
+      }
+    },
+    {
+      "key": "risk",
+      "provider": "titan-risk-engine",
+      "stage": "risk",
+      "order": 60,
+      "required": "consequential_action",
+      "failure": "fail_closed",
+      "bindings": [
+        "titan.risk",
+        "titan-risk"
+      ],
+      "methods": [
+        "evaluateForWorkforce",
+        "evaluate",
+        "assess"
+      ],
+      "responsibility": "Assess contextual, cumulative, vertical and residual risk before consequential action.",
+      "required_for_execution": true,
+      "authority_inherited": false,
+      "input_contract": {
+        "required_fields": [
+          "company_id",
+          "capability",
+          "risk_context",
+          "evidence_refs"
+        ]
+      },
+      "output_contract": {
+        "fields": [
+          "decision_id",
+          "level",
+          "allowed",
+          "requires_model_council"
+        ]
+      }
+    },
+    {
+      "key": "assurance",
+      "provider": "titan-assurance",
+      "stage": "assure",
+      "order": 70,
+      "required": "consequential_action",
+      "failure": "fail_closed",
+      "bindings": [
+        "titan.assurance",
+        "titan-assurance"
+      ],
+      "methods": [
+        "evaluateForWorkforce",
+        "evaluate",
+        "assess"
+      ],
+      "responsibility": "Assess evidence sufficiency, confidence and missing evidence before action.",
+      "required_for_execution": true,
+      "authority_inherited": false,
+      "input_contract": {
+        "required_fields": [
+          "company_id",
+          "capability",
+          "risk_decision",
+          "required_evidence",
+          "evidence"
+        ]
+      },
+      "output_contract": {
+        "fields": [
+          "decision_id",
+          "state",
+          "allowed",
+          "missing_evidence"
+        ]
+      }
+    },
+    {
+      "key": "governance",
+      "provider": "titan-governance",
+      "stage": "govern",
+      "order": 80,
+      "required": "consequential_action",
+      "failure": "fail_closed",
+      "bindings": [
+        "App\\Extensions\\TitanGovernance\\System\\Contracts\\GovernanceManagerContract",
+        "titan.governance",
+        "titan-governance"
+      ],
+      "methods": [
+        "authorityConstraint"
+      ],
+      "responsibility": "Issue non-expansive authority constraints from policy, oversight and governance state.",
+      "required_for_execution": true,
+      "authority_inherited": false,
+      "input_contract": {
+        "required_fields": [
+          "autonomy_key",
+          "disposition",
+          "ceiling_score",
+          "reason_codes",
+          "evidence_refs",
+          "policy_version",
+          "trace_id"
+        ]
+      },
+      "output_contract": {
+        "fields": [
+          "constraint_id",
+          "disposition",
+          "ceiling_score",
+          "reason_codes",
+          "evidence_refs"
+        ]
+      }
+    },
+    {
+      "key": "autonomy",
+      "provider": "titan-autonomy",
+      "stage": "authorize",
+      "order": 90,
+      "required": "consequential_action",
+      "failure": "fail_closed",
+      "bindings": [
+        "titan.autonomy",
+        "titan-autonomy"
+      ],
+      "methods": [
+        "decideForWorkforce",
+        "decide",
+        "evaluate"
+      ],
+      "responsibility": "Determine whether the Workforce actor may execute this exact capability in this exact context.",
+      "required_for_execution": true,
+      "authority_inherited": false,
+      "input_contract": {
+        "required_fields": [
+          "autonomy_key",
+          "capability_requirement",
+          "governance_constraint",
+          "model_context",
+          "connectivity"
+        ]
+      },
+      "output_contract": {
+        "fields": [
+          "decision_id",
+          "allowed",
+          "effective_score",
+          "reason_codes"
+        ]
+      }
+    },
+    {
+      "key": "command_bus",
+      "provider": "titan-command-bus",
+      "stage": "execute",
+      "order": 100,
+      "required": "consequential_action",
+      "failure": "recovery_required",
+      "bindings": [
+        "titan.command-bus",
+        "titan-command-bus"
+      ],
+      "methods": [
+        "dispatch",
+        "execute",
+        "handle"
+      ],
+      "responsibility": "Execute the approved provider-owned command and return an authoritative receipt.",
+      "required_for_execution": true,
+      "authority_inherited": false,
+      "input_contract": {
+        "required_fields": [
+          "company_id",
+          "command",
+          "intent_id",
+          "idempotency_key",
+          "expected_state"
+        ]
+      },
+      "output_contract": {
+        "fields": [
+          "executed",
+          "receipt",
+          "uncertain"
+        ]
+      }
+    },
+    {
+      "key": "rewind",
+      "provider": "titan-rewind",
+      "stage": "recover",
+      "order": 110,
+      "required": "receipt_or_recovery_path",
+      "failure": "preserve_evidence",
+      "bindings": [
+        "titan.rewind",
+        "titan-rewind"
+      ],
+      "methods": [
+        "recordReceipt",
+        "record",
+        "capture"
+      ],
+      "responsibility": "Preserve replay/recovery evidence and support governed recovery or compensation paths.",
+      "required_for_execution": false,
+      "authority_inherited": false,
+      "input_contract": {
+        "required_fields": [
+          "company_id",
+          "task_id",
+          "receipt_ref",
+          "verification_ref",
+          "evidence_refs"
+        ]
+      },
+      "output_contract": {
+        "fields": [
+          "rewind_ref",
+          "reference"
+        ]
+      }
+    },
+    {
+      "key": "wisdom",
+      "provider": "titan-wisdom",
+      "stage": "learn",
+      "order": 120,
+      "required": "verified_outcome_only",
+      "failure": "withhold_learning",
+      "bindings": [
+        "titan.wisdom",
+        "titan-wisdom"
+      ],
+      "methods": [
+        "recordOutcome",
+        "observe",
+        "record"
+      ],
+      "responsibility": "Learn only from verified real-world outcomes; never from model self-evaluation.",
+      "required_for_execution": false,
+      "authority_inherited": false,
+      "input_contract": {
+        "required_fields": [
+          "company_id",
+          "task_id",
+          "verified",
+          "verification_ref",
+          "outcome_success",
+          "evidence_refs"
+        ]
+      },
+      "output_contract": {
+        "fields": [
+          "outcome_ref",
+          "reference"
+        ]
+      }
+    }
+  ],
+  "canonical_company_boundary": "company_id",
+  "governed_action_pipeline": {
+    "schema": "titan.workforce.governed-action-pipeline/1",
+    "authority_boundary": "company_id",
+    "ordered_stages": [
+      "actor",
+      "company_id",
+      "capability",
+      "permission",
+      "entitlement",
+      "risk",
+      "assurance",
+      "autonomy",
+      "governance",
+      "approval",
+      "cost",
+      "privacy",
+      "execution",
+      "receipt",
+      "audit_rewind_signal"
+    ],
+    "rules": {
+      "legacy_tenant_identifiers": "compatibility_input_only_normalize_to_company_id",
+      "missing_required_gate": "fail_closed",
+      "provider_may_self_authorize": false,
+      "workforce_may_self_authorize": false,
+      "execution_requires_authoritative_receipt": true,
+      "verified_outcome_required_for_learning": true
+    }
+  }
+}

@@ -1,0 +1,553 @@
+{
+  "schema_version": "2.2",
+  "key": "titan-ai-workforce",
+  "name": "Titan AI Workforce",
+  "version": "0.27.0-alpha.27",
+  "folder": "TitanAIWorkforce",
+  "namespace": "App\\Extensions\\TitanAIWorkforce",
+  "provider": "App\\Extensions\\TitanAIWorkforce\\System\\TitanAIWorkforceServiceProvider",
+  "family": "native",
+  "compatibility": {
+    "magicai": ">=10.91",
+    "php": ">=8.2",
+    "laravel": "^10.0 || ^11.0 || ^12.0"
+  },
+  "dependencies": {
+    "parent": null,
+    "required": [
+      {
+        "key": "titan-ai",
+        "version": ">=1.5.3",
+        "capabilities": [
+          "titan-ai.runtime",
+          "titan-ai.governance"
+        ]
+      }
+    ],
+    "optional": [
+      {
+        "key": "titan-signal",
+        "capabilities": [
+          "titan-signal.events"
+        ],
+        "version": ">=0.0.0"
+      },
+      {
+        "key": "titan-risk",
+        "capabilities": [
+          "titan-risk.evaluate"
+        ],
+        "version": ">=0.0.0"
+      },
+      {
+        "key": "titan-assurance",
+        "capabilities": [
+          "titan-assurance.evaluate"
+        ],
+        "version": ">=0.0.0"
+      },
+      {
+        "key": "titan-model-council",
+        "capabilities": [
+          "titan-model-council.evaluate"
+        ],
+        "version": ">=0.0.0"
+      },
+      {
+        "key": "titan-autonomy",
+        "capabilities": [
+          "titan.autonomy.read"
+        ],
+        "version": ">=0.0.0"
+      },
+      {
+        "key": "titan-interaction-engine",
+        "capabilities": [
+          "titan-interaction.workflows"
+        ],
+        "version": ">=0.0.0"
+      },
+      {
+        "key": "titan-command-bus",
+        "capabilities": [
+          "titan-command-bus.execute"
+        ],
+        "version": ">=0.0.0"
+      },
+      {
+        "key": "titan-wisdom",
+        "capabilities": [
+          "titan-wisdom.outcomes"
+        ],
+        "version": ">=0.0.0"
+      },
+      {
+        "key": "titan-rewind",
+        "capabilities": [
+          "titan-rewind.receipts"
+        ],
+        "version": ">=0.0.0"
+      },
+      {
+        "key": "titan-vertical-engine",
+        "capabilities": [
+          "titan-vertical.roles"
+        ],
+        "version": ">=0.0.0"
+      }
+    ],
+    "peers": [],
+    "conflicts": []
+  },
+  "capabilities": [
+    "titan-workforce.organisation",
+    "titan-workforce.staff",
+    "titan-workforce.tasks",
+    "titan-workforce.handoffs",
+    "titan-workforce.schedules",
+    "titan-workforce.proactive",
+    "titan-workforce.queue-intelligence",
+    "titan-workforce.objective-ingress",
+    "titan-workforce.action-workers",
+    "titan-workforce.manifest-registry",
+    "titan-workforce.manifest-health",
+    "titan-workforce.manifest-lifecycle",
+    "titan-workforce.member-lifecycle",
+    "titan-workforce.role-registry",
+    "titan-workforce.workforce-planning",
+    "titan-workforce.workload-sharing",
+    "titan-workforce.decision-rights",
+    "titan-workforce.maturity",
+    "titan-workforce.manager-operations",
+    "titan-workforce.councils",
+    "titan-workforce.disputes",
+    "titan-workforce.deputy-failover",
+    "titan-workforce.dependency-graph",
+    "titan-workforce.workload-rebalancing",
+    "titan-workforce.proactive-responsibilities",
+    "titan-workforce.queue-health",
+    "titan-workforce.proactive-management",
+    "titan-workforce.outcome-feedback",
+    "titan-workforce.trust-health",
+    "titan-workforce.vertical-overlays",
+    "titan-workforce.control-room",
+    "titan-workforce.performance-evidence",
+    "titan-workforce.staffing-proposals",
+    "titan-workforce.organisation-graph-v2",
+    "titan-workforce.decision-rights-v2",
+    "titan-workforce.deputy-scope-v2",
+    "titan-workforce.chain-of-command-v2",
+    "titan-workforce.chain-integrity",
+    "titan-workforce.proactive-runtime-v2",
+    "titan-workforce.continuous-autonomy",
+    "titan-workforce.pre-execution-governance-v2",
+    "titan-workforce.command-bus-execution-v2",
+    "titan-workforce.outcome-feedback-spine-v2",
+    "titan-workforce.runtime-identity",
+    "titan-workforce.company-context-v2",
+    "titan-workforce.agent-runtime-contract-v1",
+    "titan-workforce.agent-runtime-gateway-v1",
+    "titan-workforce.runtime-profiles-v1",
+    "titan-workforce.legacy-agent-workflow-proposal-v1"
+  ],
+  "contributions": [
+    {
+      "registry": "titan-ai.conversation-sources",
+      "key": "titan-workforce",
+      "priority": 100,
+      "class": "App\\Extensions\\TitanAIWorkforce\\System\\TitanAI\\WorkforceConversationSourceAdapter"
+    },
+    {
+      "registry": "navigation.user",
+      "key": "titan-workforce",
+      "priority": 5,
+      "class": "App\\Extensions\\TitanAIWorkforce\\System\\Navigation\\WorkforceNavigation"
+    }
+  ],
+  "permissions": [
+    "titan-workforce.read",
+    "titan-workforce.staff.add",
+    "titan-workforce.staff.manage",
+    "titan-workforce.tasks.review",
+    "titan-workforce.tasks.reassign",
+    "titan-workforce.staffing.approve",
+    "titan-workforce.deadlocks.resolve",
+    "titan-workforce.control-room",
+    "titan-workforce.organisation.manage"
+  ],
+  "external_hosts": [],
+  "routes": [
+    {
+      "profile": "authenticated-user",
+      "prefix": "dashboard/user/titan-workforce",
+      "name_prefix": "dashboard.user.titan-workforce."
+    }
+  ],
+  "database": {
+    "migrations": true,
+    "owned_tables": [
+      "ext_titan_ai_workforce_divisions",
+      "ext_titan_ai_workforce_teams",
+      "ext_titan_ai_workforce_members",
+      "ext_titan_ai_workforce_relationships",
+      "ext_titan_ai_workforce_tasks",
+      "ext_titan_ai_workforce_task_dependencies",
+      "ext_titan_ai_workforce_handoffs",
+      "ext_titan_ai_workforce_task_history",
+      "ext_titan_ai_workforce_schedules",
+      "ext_titan_ai_workforce_signal_outbox",
+      "ext_titan_ai_workforce_staffing_proposals",
+      "ext_titan_ai_workforce_runtime_profiles"
+    ],
+    "shared_tables": [
+      "ext_blogpilot",
+      "ext_blogpilot_posts"
+    ],
+    "migration_strategy": "forward-only-compatible",
+    "migration_lock": true,
+    "chunked_backfills": true,
+    "old_new_worker_compatibility": true,
+    "interrupted_migration_recovery": true
+  },
+  "queues": {
+    "used": true,
+    "queue_names": [
+      "titan-workforce"
+    ],
+    "tenant_context_required": true
+  },
+  "schedules": [
+    {
+      "key": "titan-workforce:dispatch-due",
+      "frequency": "everyMinute",
+      "on_one_server": true,
+      "without_overlapping": true
+    },
+    {
+      "key": "titan-workforce:retry-signals",
+      "frequency": "everyFiveMinutes",
+      "on_one_server": true,
+      "without_overlapping": true
+    },
+    {
+      "key": "titan-workforce:proactive-management",
+      "frequency": "everyFiveMinutes",
+      "on_one_server": true,
+      "without_overlapping": true
+    },
+    {
+      "key": "titan-workforce:sync-responsibilities",
+      "frequency": "hourlyAt:07",
+      "on_one_server": true,
+      "without_overlapping": true
+    }
+  ],
+  "webhooks": [],
+  "billing": {
+    "mode": "none",
+    "reservation_required": false,
+    "ledger": ""
+  },
+  "data": {
+    "tenant_key": "company_id",
+    "default_uninstall_policy": "retain",
+    "owned_paths": [],
+    "credential_storage": "none",
+    "classifications": [
+      "INTERNAL",
+      "CONFIDENTIAL"
+    ],
+    "export_supported": true,
+    "retention_policy": "retain Workforce organisational history and execution references according to tenant policy",
+    "encryption_at_rest": true,
+    "deletion_policy": "tenant-controlled lifecycle; uninstall retains durable Workforce history by default",
+    "legal_hold_aware": false,
+    "purge_receipts": false,
+    "retention_classes": [
+      "workforce-operational",
+      "workforce-audit"
+    ]
+  },
+  "lifecycle": {
+    "register_key": true,
+    "uninstall": true,
+    "idempotent": true,
+    "supports_disable": true,
+    "upgrade_strategy": "forward-only Workforce migrations; extension-owned role definitions discovered at runtime"
+  },
+  "tests": [
+    "integration",
+    "architecture",
+    "security"
+  ],
+  "support": {
+    "telegram": "",
+    "documentation": "docs/AI-WORKFORCE-BUILD-PLAN.md"
+  },
+  "capability_contracts": [],
+  "health": {
+    "liveness": true,
+    "readiness": true,
+    "dependency_checks": [
+      "database",
+      "titan-ai"
+    ],
+    "degraded_mode": true,
+    "statuses": [
+      "HEALTHY",
+      "DEGRADED",
+      "UNAVAILABLE",
+      "DISABLED",
+      "MAINTENANCE",
+      "DRAINING"
+    ]
+  },
+  "observability": {
+    "structured_logging": true,
+    "metrics": true,
+    "tracing": true,
+    "signal_events": true,
+    "required_context": [
+      "extension_key",
+      "company_id",
+      "trace_id",
+      "correlation_id",
+      "causation_id"
+    ],
+    "redacted_fields": [
+      "authorization",
+      "token",
+      "secret",
+      "password",
+      "signature"
+    ]
+  },
+  "resilience": {
+    "timeouts": true,
+    "retries": true,
+    "dead_letter": true,
+    "circuit_breaker": true,
+    "backpressure": true,
+    "terminal_failure_state": "ATTENTION_REQUIRED",
+    "retryable_errors": [
+      "timeout",
+      "rate_limit",
+      "transient_provider_error"
+    ],
+    "permanent_errors": [
+      "authorization_denied",
+      "validation_failed"
+    ]
+  },
+  "authorization": {
+    "policy_enforced": true,
+    "tenant_object_scope": true,
+    "ai_mutations_via_capabilities": true,
+    "authorization_matrix": "docs/AUTHORIZATION-MATRIX.md"
+  },
+  "concurrency": {
+    "strategies": [
+      "optimistic-lock",
+      "unique-constraint"
+    ],
+    "idempotency": true,
+    "entity_versioning": true,
+    "race_tests": true
+  },
+  "versioning": {
+    "api": "v1",
+    "events": "v1",
+    "capabilities": "v1",
+    "deprecation_window_days": 90,
+    "compatibility_window": "current major + previous major during migration"
+  },
+  "performance": {
+    "p95_http_ms": 500,
+    "p95_command_ms": 1000,
+    "max_db_queries": 40,
+    "max_external_timeout_ms": 15000,
+    "max_queue_attempts": 5,
+    "memory_budget_mb": 256
+  },
+  "slos": [
+    {
+      "name": "workforce-runtime-availability",
+      "target": "99.9%",
+      "measurement": "successful Workforce orchestration operations / attempted operations",
+      "critical": true
+    }
+  ],
+  "supply_chain": {
+    "sbom": true,
+    "dependency_audit": true,
+    "provenance": true,
+    "signature_required": false,
+    "signature_method": "none",
+    "static_analysis": {
+      "required": false,
+      "tool": "none",
+      "minimum_level": 0
+    }
+  },
+  "rollout": {
+    "feature_flags": true,
+    "stages": [
+      "DISABLED",
+      "INTERNAL",
+      "CANARY",
+      "TENANT_COHORT",
+      "GENERAL"
+    ],
+    "kill_switch": true,
+    "maintenance_states": [
+      "ACTIVE",
+      "DEGRADED",
+      "MAINTENANCE",
+      "DRAINING",
+      "DISABLED",
+      "UNINSTALLING"
+    ]
+  },
+  "disaster_recovery": {
+    "rpo_minutes": 60,
+    "rto_minutes": 240,
+    "restore_runbook": "docs/CROSS-EXTENSION-ACCEPTANCE-MATRIX.md",
+    "reconciliation_required": true,
+    "backup_scope": "Workforce-owned durable organisational state"
+  },
+  "secrets": {
+    "rotation_supported": true,
+    "expiry_monitoring": true,
+    "revocation_supported": true,
+    "connection_test": true,
+    "audit_metadata_only": true
+  },
+  "external_dependencies": [],
+  "verification": {
+    "tenant_isolation": true,
+    "authorization": true,
+    "concurrency": true,
+    "architecture": true,
+    "performance": false,
+    "fault_injection": false,
+    "upgrade": true,
+    "uninstall": true
+  },
+  "ui": {
+    "has_ui": true,
+    "responsive": true,
+    "accessibility": true,
+    "localization": true,
+    "wcag_target": "2.2-AA"
+  },
+  "documentation": {
+    "architecture": "docs/AI-WORKFORCE-BUILD-PLAN.md",
+    "capabilities": "docs/PUBLIC-COMPATIBILITY-INVARIANTS.json",
+    "operations": "docs/PASS07-STAFF-INSTANCE-LIFECYCLE-V2.md",
+    "security": "docs/AUTHORIZATION-MATRIX.md",
+    "data_ownership": "docs/EXTENSION-WORKFORCE-MANIFEST-CONTRACT.md",
+    "upgrade": "docs/PASS01-BLUEPRINT-STEP10-BASELINE.md",
+    "uninstall": "docs/CROSS-EXTENSION-ACCEPTANCE-MATRIX.md",
+    "troubleshooting": "docs/CROSS-EXTENSION-ACCEPTANCE-MATRIX.md",
+    "changelog": "README.md",
+    "integration_contracts": "docs/EXTENSION-WORKFORCE-MANIFEST-CONTRACT.md",
+    "signal_events": "docs/CROSS-EXTENSION-ACCEPTANCE-MATRIX.md",
+    "governance": "docs/BLUEPRINT-STEP10-BASELINE-CONFORMANCE.json",
+    "failure_modes": "docs/RUNTIME-DEPENDENCY-CLASSIFICATION.json",
+    "trigger_authority_migration": "docs/PASS07-COORDINATED-TRIGGER-AUTHORITY-MIGRATION.md"
+  },
+  "architecture": {
+    "profile": "workforce-extension",
+    "modifiers": [
+      "ai-enabled",
+      "autonomy-aware"
+    ],
+    "overlays": [
+      "agent-tool-pack"
+    ],
+    "compatibility_adapter": true,
+    "production_core": "titan.production.core.v1",
+    "runtime_profile_authority": "titan-ai-workforce",
+    "runtime_profile_binding": "workforce-member"
+  },
+  "authority": {
+    "canonical_owner": true,
+    "owns": [
+      "workforce-organisation",
+      "workforce-instances",
+      "workforce-tasks",
+      "workforce-reviews",
+      "workforce-handoffs",
+      "workforce-planning"
+    ],
+    "must_not_own": [
+      "domain-state",
+      "risk",
+      "assurance",
+      "autonomy",
+      "workforce-role-definitions"
+    ],
+    "sources_of_truth": [
+      "workforce-organisation",
+      "workforce-instances",
+      "workforce-tasks",
+      "workforce-reviews",
+      "workforce-handoffs",
+      "workforce-planning"
+    ],
+    "cross_domain_write_policy": "command-bus-only",
+    "agent_runtime_profile_selection": "titan-ai-workforce",
+    "business_trigger_authority": "titan-signal-workforce",
+    "legacy_agent_trigger_execution": "subordinate-runtime-only"
+  },
+  "workforce": {
+    "enabled": true,
+    "source_of_truth": "central-runtime",
+    "manifest": null,
+    "discovery_contract": "titan.workforce.manifest.v2",
+    "direct_domain_writes": false,
+    "state_writes_via_command_bus": true,
+    "auto_activate": false
+  },
+  "governance": {
+    "command_bus": "optional",
+    "risk": "optional",
+    "assurance": "optional",
+    "autonomy": "optional",
+    "signal": "optional",
+    "rewind": "optional",
+    "wisdom": "optional",
+    "knowledge_authority": "not-applicable",
+    "shield": "not-applicable",
+    "model_council": "not-applicable",
+    "offline_never_increases_authority": true
+  },
+  "predictive": {
+    "enabled": false,
+    "inference_is_authoritative": false,
+    "prepared_actions_mutating": false,
+    "execution_requires_fresh_governance": true,
+    "models": [],
+    "feature_sets": [],
+    "outcome_contracts": [],
+    "drift_controls": []
+  },
+  "offline": {
+    "supported": false,
+    "authority_policy": "deny-offline",
+    "can_increase_authority": false,
+    "conflict_resolution": "not-applicable"
+  },
+  "data_governance": {
+    "classifications": [
+      "INTERNAL",
+      "CONFIDENTIAL"
+    ],
+    "tenant_key": "company_id",
+    "retention_policy": "retain Workforce organisational history and execution references according to tenant policy",
+    "export_supported": true,
+    "deletion_policy": "tenant-controlled lifecycle; uninstall retains durable Workforce history by default",
+    "encryption_at_rest": true,
+    "legal_hold_aware": false
+  }
+}

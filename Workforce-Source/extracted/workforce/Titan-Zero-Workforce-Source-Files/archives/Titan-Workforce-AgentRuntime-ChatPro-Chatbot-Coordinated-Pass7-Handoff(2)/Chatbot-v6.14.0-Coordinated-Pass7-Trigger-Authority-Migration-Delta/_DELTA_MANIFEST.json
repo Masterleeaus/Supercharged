@@ -1,0 +1,48 @@
+{
+  "schema": "titan-source-overlay-delta/v1",
+  "plan_id": "6bb234ac-d390-4a3f-8be2-666f5dec8a81",
+  "component": "chatbot",
+  "component_version": "6.14.0",
+  "coordinated_pass": 7,
+  "name": "Coordinated Pass 7 \u2014 Trigger Authority Migration",
+  "cumulative": false,
+  "apply_mode": "overlay-root-relative",
+  "base_tree_sha256": "e54a79b6f2312781999432f8cc70737bbff3b36a68791cf1393832710ac68b5c",
+  "result_tree_sha256": "b1744b6c6483c2b69d15bec165f9445d1056f123add5cd18f382506f99473459",
+  "tree_hash_algorithm": "sha256(sorted relative_path + NUL + raw_file_sha256_bytes + LF)",
+  "changed_files": [
+    {
+      "path": "System/Services/ChatbotPlatformStatusService.php",
+      "sha256": "efb9b7dd0425995a17e5b95bdb95023cfe4d4a4ee4586f5cb07d9da36cd299a9",
+      "bytes": 5848
+    },
+    {
+      "path": "TITAN-COORDINATED-UPGRADE/PASS07-CHATBOT-TRIGGER-AUTHORITY-MIGRATION.md",
+      "sha256": "fe04533bdc22cd34c9058b365f80c18dd5d8888f3b8b37d601d860dd442e5309",
+      "bytes": 355
+    },
+    {
+      "path": "TITAN-COORDINATED-UPGRADE/TITAN-FOUR-SYSTEM-PASS07-TRIGGER-AUTHORITY-MIGRATION.json",
+      "sha256": "09fda54c0905554c7eea580bfb58d33973b4d8c0dcefb81a135e80c57084580a",
+      "bytes": 441
+    },
+    {
+      "path": "config/chatbot.php",
+      "sha256": "8cc12c0bd6a01a0a5fbec993c6673d1755876dd32e5bb9af04a058d48c65f530",
+      "bytes": 6730
+    },
+    {
+      "path": "extension.json",
+      "sha256": "10a702f644f8acac1a06c0676709dd6a66a0cfc626b0d436694bb88b5f86a3ad",
+      "bytes": 50525
+    },
+    {
+      "path": "tools/verify_coordinated_pass7_trigger_authority.py",
+      "sha256": "a9a7b58452ad0278a0818d7b33eb0e9ab8fb1d7a96a82935655b8eebf6d05825",
+      "bytes": 1069
+    }
+  ],
+  "deleted_files": [],
+  "database_changes": false,
+  "installer_note": "Source overlay only. Apply to the exact expected base tree, then repack/verify the merged extension."
+}

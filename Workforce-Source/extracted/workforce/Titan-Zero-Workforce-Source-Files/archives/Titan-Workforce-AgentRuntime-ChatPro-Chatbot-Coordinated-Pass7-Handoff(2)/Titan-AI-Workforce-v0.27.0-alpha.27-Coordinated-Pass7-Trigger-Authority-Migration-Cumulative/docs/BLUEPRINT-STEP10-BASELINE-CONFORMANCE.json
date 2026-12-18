@@ -1,0 +1,135 @@
+{
+  "schema": "titan-workforce-blueprint-step10-baseline-conformance-v1",
+  "plan_id": "321ccd8b-8b54-4fe8-921f-acd184474d03",
+  "pass": 1,
+  "status": "baseline_locked",
+  "baseline": {
+    "file": "Titan-AI-Workforce-v0.6.1-alpha.6-Cumulative.zip",
+    "version": "0.6.1-alpha.6",
+    "sha256": "88c24c6595041d8046c01594bf46b0a65845773fa07fc017555c94249c79bd85"
+  },
+  "blueprint": {
+    "file": "Titan-Extension-Blueprint-v4.0-Step10-Titan-Host-Compatibility-Installer-Certification-Cumulative(4).zip",
+    "sha256": "e0df64f4136406584a8bc524fbeb8445c3555afadcf6f0422aa1b9c85a3ed368",
+    "host_standard": "Step 10 Titan Host Compatibility & Installer Certification"
+  },
+  "architecture": {
+    "production_core": "titan.production.core.v1",
+    "primary_profile": "workforce-extension",
+    "modifiers": [
+      "ai-enabled"
+    ],
+    "overlays": [
+      "agent-tool-pack"
+    ],
+    "workforce_aware_modifier_allowed": false,
+    "current_explicit_profile_status": "not_materialized_in_schema_1.0_sidecar",
+    "target_pass": 2
+  },
+  "host": {
+    "magicai": ">=10.91",
+    "installer_build": "1.7.8",
+    "php": ">=8.2",
+    "laravel": "10.x host baseline; package currently declares ^10 || ^11 || ^12",
+    "archive_contract": "flat-root-posix",
+    "certification_ladder": [
+      "PACKAGE_CERTIFIED",
+      "INSTALLER_CERTIFIED",
+      "MIGRATION_CERTIFIED",
+      "BOOT_CERTIFIED",
+      "NAVIGATION_CERTIFIED",
+      "AUTHORIZATION_CERTIFIED",
+      "RUNTIME_CERTIFIED",
+      "UPGRADE_CERTIFIED",
+      "UNINSTALL_CERTIFIED"
+    ]
+  },
+  "contracts": {
+    "root_installer_manifest": {
+      "current_schema": "titan-extension-v1",
+      "status": "partial",
+      "gaps": [
+        "contains rich/non-installer fields beyond Step-10 minimal identity",
+        "integrity uses legacy map instead of integrity.files",
+        "exact Step-10 package builder not yet adopted"
+      ],
+      "target_pass": 2
+    },
+    "canonical_extension_manifest": {
+      "current_schema": "1.0",
+      "target_schema": "2.2",
+      "status": "gap_recorded",
+      "target_pass": 2
+    },
+    "workforce_manifest": {
+      "current_schema": "1.0",
+      "target_schema": "2.0",
+      "status": "gap_recorded",
+      "target_pass": 3
+    }
+  },
+  "ownership": {
+    "central_runtime_owns": [
+      "discovery",
+      "instantiated organisational state",
+      "hierarchy",
+      "tasks",
+      "queues",
+      "reviews",
+      "handoffs",
+      "workforce planning",
+      "control room"
+    ],
+    "domain_extensions_own": [
+      "roles",
+      "tools",
+      "workflows",
+      "playbooks",
+      "proactive responsibilities",
+      "Action Workers",
+      "authoritative business capabilities"
+    ],
+    "bundled_domain_roles": false,
+    "bundled_action_workers": false,
+    "direct_authoritative_domain_writes": false
+  },
+  "compatibility_inventory": "docs/PUBLIC-COMPATIBILITY-INVARIANTS.json",
+  "dependency_inventory": "docs/RUNTIME-DEPENDENCY-CLASSIFICATION.json",
+  "known_gaps_by_future_pass": {
+    "2": [
+      "Installer 1.7.8 minimal root manifest",
+      "Manifest v2.2 materialization",
+      "flat ZIP/integrity.files builder"
+    ],
+    "3": [
+      "Workforce Manifest 2.0 discovery/normalisation"
+    ],
+    "5": [
+      "Step-10 self-healing menu persistence"
+    ],
+    "6": [
+      "TitanHostAuthorizationAdapter and explicit permissions"
+    ],
+    "11": [
+      "continuous Titan Autonomy contract"
+    ],
+    "18": [
+      "nine-stage exact-host certification ladder"
+    ]
+  },
+  "acceptance": {
+    "behavior_inventory_complete": true,
+    "runtime_dependencies_documented": true,
+    "no_bundled_domain_roles": true,
+    "no_bundled_action_workers": true
+  },
+  "resolutions": {
+    "pass_2": {
+      "version": "0.8.0-alpha.8",
+      "root_installer_manifest": "resolved_to_exact_installer_1.7.8_contract",
+      "canonical_extension_manifest": "resolved_to_schema_2.2",
+      "flat_zip_builder": "implemented",
+      "workforce_manifest_2_0": "deferred_to_pass_3"
+    }
+  }
+}

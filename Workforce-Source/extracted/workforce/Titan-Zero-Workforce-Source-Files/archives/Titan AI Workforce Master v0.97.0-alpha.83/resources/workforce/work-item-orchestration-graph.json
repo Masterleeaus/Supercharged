@@ -1,0 +1,40 @@
+{
+  "schema_version": "1.0",
+  "tenant_key": "company_id",
+  "model": "goal-work-item-dependency-orchestration-graph",
+  "dependency_types": [
+    "finish_to_start",
+    "finish_to_finish",
+    "start_to_start",
+    "start_to_finish"
+  ],
+  "failure_policies": [
+    "block",
+    "continue",
+    "escalate",
+    "compensate"
+  ],
+  "graph": {
+    "same_goal_dependencies_required": true,
+    "cycle_detection_required": true,
+    "critical_path_calculated": true,
+    "parallel_groups_supported": true,
+    "sequence_index_supported": true,
+    "start_gate_separate_from_completion_gate": true,
+    "ready_dependents_auto_dispatched": true
+  },
+  "reliability": {
+    "max_attempts_per_work_item": true,
+    "retry_strategy_supported": true,
+    "compensation_capability_supported": true,
+    "failure_propagation_supported": true,
+    "state_machine_failure_propagation_safe": true
+  },
+  "safety": {
+    "cross_company_dependencies_allowed": false,
+    "cross_goal_dependencies_allowed": false,
+    "dependency_grants_authority": false,
+    "compensation_grants_authority": false,
+    "graph_grants_execution_authority": false
+  }
+}

@@ -1,0 +1,36 @@
+{
+  "schema": "titan-four-system-coordinated/v1",
+  "plan_id": "6bb234ac-d390-4a3f-8be2-666f5dec8a81",
+  "pass": 1,
+  "name": "Chatbot Primary UI Architecture Freeze",
+  "chatbot": {
+    "role": "primary-ui",
+    "surfaces": {
+      "customer": "Titan Hub",
+      "business": "Titan BOS",
+      "worker": "Titan Go"
+    },
+    "execution_authority": "none"
+  },
+  "workforce": {
+    "role": "organisation-control-plane"
+  },
+  "agent_runtime": {
+    "role": "shared-intelligence-runtime"
+  },
+  "ai_chat_pro": {
+    "role": "advanced-secondary-workspace"
+  },
+  "known_authority_seams": [
+    "chatbot generation/provider fallback",
+    "trusted tool provider",
+    "direct CRM/ecommerce capability adapters"
+  ],
+  "deferred": [
+    "runtime identity catch-up",
+    "runtime protocol awareness",
+    "runtime discovery",
+    "workforce conversation gateway",
+    "consequential tool firewall"
+  ]
+}

@@ -1,0 +1,1062 @@
+{
+  "schema": "titan-extension-inventory-v1",
+  "version": "0.27.0-alpha.27",
+  "entry_count": 211,
+  "entries": [
+    {
+      "path": "BUILD-PROVENANCE.json",
+      "bytes": 1058,
+      "sha256": "55fa8c5c2a962fb38ede932539512937efc8e4bc3bf063cefba3b1337098bae2"
+    },
+    {
+      "path": "README.md",
+      "bytes": 18784,
+      "sha256": "9a4d61d94fa10a153376ac21e1194fbae2147cc68578573b561eb9b0be8fe52c"
+    },
+    {
+      "path": "SBOM.cdx.json",
+      "bytes": 357,
+      "sha256": "a4c4ce6529178b35b9ee611e7ee605dcdc8ba1ee60cdae08d9b2bfaeeb140f84"
+    },
+    {
+      "path": "System/Adapters/LegacyTitanAIRuntimeAdapter.php",
+      "bytes": 3381,
+      "sha256": "16fd07f96ece96ded97534352d23bd8c7739b5dbdbbbf7885df0fde710a36f6d"
+    },
+    {
+      "path": "System/Compatibility/LegacyBlogPilotImportService.php",
+      "bytes": 2514,
+      "sha256": "8374063bac27dca503733c9d2154ab577b610bfb29965792423a3f9a918a85ea"
+    },
+    {
+      "path": "System/Console/Commands/DispatchDueWorkforceSchedulesCommand.php",
+      "bytes": 1069,
+      "sha256": "5d57ded76f1cb440dc5b11e11371ba720655934d0271a81531791cdebf132f46"
+    },
+    {
+      "path": "System/Console/Commands/ReconcileWorkforceDefinitionsCommand.php",
+      "bytes": 1005,
+      "sha256": "19405cd77006e1eb2dafaab06551a762e3e2c5e087375db57beb549af6f7d680"
+    },
+    {
+      "path": "System/Console/Commands/RetryWorkforceSignalOutboxCommand.php",
+      "bytes": 894,
+      "sha256": "c5d7735f5c4a5e09c7d79994f77563734278cc157957a23023e6134a7561404d"
+    },
+    {
+      "path": "System/Console/Commands/RunWorkforceProactiveManagementCommand.php",
+      "bytes": 721,
+      "sha256": "98276d21f94fc34656e5cc9ca5093dd8bacdac9ae7becb19ea2a8103172a8c6e"
+    },
+    {
+      "path": "System/Console/Commands/SyncWorkforceMenuCommand.php",
+      "bytes": 1312,
+      "sha256": "0c7e0733029d3c05c2bfb04ccfc3a85c96fc1bd9539309684fc8e49777aa2ebc"
+    },
+    {
+      "path": "System/Console/Commands/SyncWorkforceResponsibilitiesCommand.php",
+      "bytes": 757,
+      "sha256": "afb6c4e4252828c62d093f12185f041c592781ee4087c22cefbe47c41f9298b2"
+    },
+    {
+      "path": "System/Contracts/AgentRuntimeContract.php",
+      "bytes": 634,
+      "sha256": "bfe9b6986baf5ed64aeaa849f971b1d54db69b4e8e1df0ff206228a2296e74e5"
+    },
+    {
+      "path": "System/Enums/DeadlockResolution.php",
+      "bytes": 380,
+      "sha256": "fb97e80f8753365c01a67fead47815bef65c78318192837b792444d868e1c167"
+    },
+    {
+      "path": "System/Enums/WorkforceHandoffStatus.php",
+      "bytes": 335,
+      "sha256": "9154370b117f46b9187a92f4d21dc1933ac232a9160adad54c7b9faa66cc1662"
+    },
+    {
+      "path": "System/Enums/WorkforceMemberLifecycleState.php",
+      "bytes": 1014,
+      "sha256": "10d0be6c34a6af47439500c15085052235e7c1456c0e1629832462e0d3c03b24"
+    },
+    {
+      "path": "System/Enums/WorkforceMemberStatus.php",
+      "bytes": 385,
+      "sha256": "575f34ee8eb3d2ad574fdb85b3b3e0e87c52a16f2a045b04c74a8ed80f816d37"
+    },
+    {
+      "path": "System/Enums/WorkforceRelationshipType.php",
+      "bytes": 445,
+      "sha256": "5502b543a2058160f1e7b066803b98cf37aed299f27ee8f82e9c8c1149257e0d"
+    },
+    {
+      "path": "System/Enums/WorkforceTaskStatus.php",
+      "bytes": 954,
+      "sha256": "563b8fb51d52d874c056832f5ae6e1259265f8ea7c8ce3be3af66d618dff3520"
+    },
+    {
+      "path": "System/Enums/WorkforceTier.php",
+      "bytes": 420,
+      "sha256": "183e67bf6e12bf6e550fb2bec8119f1c327d6e86d6b33917beed0a5553a2d355"
+    },
+    {
+      "path": "System/Host/TitanHostAuthorizationAdapter.php",
+      "bytes": 1150,
+      "sha256": "e05c0c354680213d8c842288d7223ced9b36f365d30b689b2752bd8ba5e4560c"
+    },
+    {
+      "path": "System/Http/Controllers/WorkforceController.php",
+      "bytes": 30576,
+      "sha256": "9d6fe400e79ed31a4a7b2b37df52f082692c04504da16cea1960a3c0e4c1c2a9"
+    },
+    {
+      "path": "System/Http/Middleware/AuthorizeWorkforceRequest.php",
+      "bytes": 1363,
+      "sha256": "b755922b58b66ced0d5453f5c870ebc358c5138004a9bc3a35989ed623911e94"
+    },
+    {
+      "path": "System/Jobs/ExecuteWorkforceActionJob.php",
+      "bytes": 2283,
+      "sha256": "e2f0553d2ddc32b087cf281a3abbc453ecbfa7db654cb34e1778ca825ce9e60f"
+    },
+    {
+      "path": "System/Jobs/ProcessWorkforceTaskJob.php",
+      "bytes": 5460,
+      "sha256": "5302272a56774506147edd9cfe3b7b5022ad66082e0aac1828ba827959df8434"
+    },
+    {
+      "path": "System/Models/WorkforceDivision.php",
+      "bytes": 775,
+      "sha256": "55dbdd9c78b6264e53f7324e5e7e33a9cee66fee9ae8fd9f033e3777af34ad85"
+    },
+    {
+      "path": "System/Models/WorkforceExecutionAttempt.php",
+      "bytes": 873,
+      "sha256": "f6b7397af7916a775bafafdf3863dd8112460286565e82ff6f7542401fb32a67"
+    },
+    {
+      "path": "System/Models/WorkforceJourneyRecord.php",
+      "bytes": 1198,
+      "sha256": "2660d7ec3de7ddfc11c7f5c33663a915789a595a3ef42804f76846a4861c28de"
+    },
+    {
+      "path": "System/Models/WorkforceMember.php",
+      "bytes": 2805,
+      "sha256": "63efefcc9de2ead71068cb91571c85dfd357974b8879187ac8b7437ec66deb7e"
+    },
+    {
+      "path": "System/Models/WorkforceRelationship.php",
+      "bytes": 589,
+      "sha256": "8228877cf719b49e78250c8e1bf0828f91ea8267fc63b6e0e8793b3852181ca7"
+    },
+    {
+      "path": "System/Models/WorkforceRuntimeProfile.php",
+      "bytes": 736,
+      "sha256": "bb01eceda5ccc00732bb87428539527d0325925c6e18afe75105f18f83c812a5"
+    },
+    {
+      "path": "System/Models/WorkforceSchedule.php",
+      "bytes": 649,
+      "sha256": "fbd274e4063eb93b5c10ac7c9d0035d2f7600b2430ef2f4594defca3148eb4a7"
+    },
+    {
+      "path": "System/Models/WorkforceSignalOutbox.php",
+      "bytes": 374,
+      "sha256": "43b89c0eb646b73e5db87290946d7e2b94851f5352078d02ea19b976b55becb8"
+    },
+    {
+      "path": "System/Models/WorkforceStaffingProposal.php",
+      "bytes": 578,
+      "sha256": "cdf8033a1efaf5aae17658d684bf15aeb2c5dbbcec0a1f984d0f135f9ff76017"
+    },
+    {
+      "path": "System/Models/WorkforceTask.php",
+      "bytes": 2547,
+      "sha256": "6a2e46d7ad67a6c1028e26bee7c1c2fc129fc88d9131435c27972fca1551b679"
+    },
+    {
+      "path": "System/Models/WorkforceTaskDependency.php",
+      "bytes": 709,
+      "sha256": "255dcb7d57cb175ff2698cbffa3b3bb1be7ad2400aa546466e8a603e5a4e8da9"
+    },
+    {
+      "path": "System/Models/WorkforceTaskHandoff.php",
+      "bytes": 1550,
+      "sha256": "d0c91b76a590f862af6f7ed23f9f2b4aef5212b217ee9c7a7777c9c637d940db"
+    },
+    {
+      "path": "System/Models/WorkforceTaskHistory.php",
+      "bytes": 687,
+      "sha256": "958b857a297f3a1f86306ffc9851493a9d4acefc25cb65009c6906b412a3ae64"
+    },
+    {
+      "path": "System/Models/WorkforceTeam.php",
+      "bytes": 826,
+      "sha256": "3587c29b006acf820e11625e03ab2a4c252511d02377e8c9da1b220126261027"
+    },
+    {
+      "path": "System/Navigation/HostNavigationRegistrar.php",
+      "bytes": 9832,
+      "sha256": "acad3c28c71f616d2b9294691a6281186d3461ca2e2ddc152cba371ce79b54d8"
+    },
+    {
+      "path": "System/Navigation/WorkforceNavigation.php",
+      "bytes": 2382,
+      "sha256": "85f9110dd18c2617329c679fe880e0078397c525a87d3d242793d62ba00ee4cf"
+    },
+    {
+      "path": "System/Policies/WorkforceMemberPolicy.php",
+      "bytes": 1764,
+      "sha256": "f20a025782d7f22c853f77358f372a396f55833ea055c1cc004bcd59b33e6fbc"
+    },
+    {
+      "path": "System/Queue/Middleware/RestoreWorkforceTenantContext.php",
+      "bytes": 450,
+      "sha256": "610c5646f5224672fdd1dbd5d26257f922069ca32d35317569ba4f5912e18b6e"
+    },
+    {
+      "path": "System/Runtime/RuntimeFailure.php",
+      "bytes": 1209,
+      "sha256": "5f123f5ad8cd6ed682b536bab4046df6081890cd6cd7a8443d1c71755aa65956"
+    },
+    {
+      "path": "System/Runtime/RuntimeIdentity.php",
+      "bytes": 4199,
+      "sha256": "587c8fd719d502264e01486cf59d102b22e3851d941929ae57c2584138f65d05"
+    },
+    {
+      "path": "System/Runtime/RuntimeRequest.php",
+      "bytes": 1980,
+      "sha256": "9f304153f74eac23fc0ed4d656f92209a26032cdfd83cb5663fdc34b1e5f826c"
+    },
+    {
+      "path": "System/Runtime/RuntimeResponse.php",
+      "bytes": 4084,
+      "sha256": "b868bce95aefbba0eaf138b07a4ec482ea8eaca127b3b0f628c87febb12ca15f"
+    },
+    {
+      "path": "System/Runtime/RuntimeToolProposal.php",
+      "bytes": 2426,
+      "sha256": "d9908d03599103152bdb6d5a9a62bbef9f4915f9988615176557396a345ba0e9"
+    },
+    {
+      "path": "System/Services/AgentRuntimeGateway.php",
+      "bytes": 2687,
+      "sha256": "8295a5fdefe5350c880333755f017e847fa3f22961efce4ec0060b0e9c2af232"
+    },
+    {
+      "path": "System/Services/AgentTriggerSignalIngressService.php",
+      "bytes": 6073,
+      "sha256": "663c1735f1ecd5a4000ef76652d3ae971d8ea8a3983be9902ac02d356033a54a"
+    },
+    {
+      "path": "System/Services/AgentWorkflowProposalIngressService.php",
+      "bytes": 5671,
+      "sha256": "102e6cd04a2fa4f19e4242a5bd7f4e0cc46b2b5f6b5992ccd7a1bfe68619afb6"
+    },
+    {
+      "path": "System/Services/ChainOfCommandService.php",
+      "bytes": 25130,
+      "sha256": "e301ee46a33cd4ef22ae991a8222cd6b32d5d5343393eae924e9f3efa998d071"
+    },
+    {
+      "path": "System/Services/FailClosedAgentRuntime.php",
+      "bytes": 932,
+      "sha256": "2a825bd298779309db168c0578ee394fd25ee82e92b972305fe9e413920fd7d7"
+    },
+    {
+      "path": "System/Services/LegacyAgentTriggerScanBridge.php",
+      "bytes": 1173,
+      "sha256": "6c0bb72fd0fd8deb2d062bd6fc2824fb59f2818fce7d53abad48c0fb9cbb25f8"
+    },
+    {
+      "path": "System/Services/LegacyAgentWorkflowRuntimeBridge.php",
+      "bytes": 3512,
+      "sha256": "b090666ee9c8993b06935656259024400d949f6bd3a382d0dce0ef6b7b337a48"
+    },
+    {
+      "path": "System/Services/ManagerContinuityService.php",
+      "bytes": 4971,
+      "sha256": "6dd96e92977682217c24da92b9c4a138c742107604ea8f0e2634560b2f3b1d66"
+    },
+    {
+      "path": "System/Services/ManagerOperationsService.php",
+      "bytes": 9808,
+      "sha256": "dce1108d3f51b7280f7c38466acec968c2a7a7a7c8ba7eadc253b218ad94a921"
+    },
+    {
+      "path": "System/Services/ManagerPlanValidator.php",
+      "bytes": 6941,
+      "sha256": "fe0a83f30a41883da87c364591b15016597bd72dbf37d069ca59d85a87f571e6"
+    },
+    {
+      "path": "System/Services/ProactiveManagerService.php",
+      "bytes": 8169,
+      "sha256": "b5cdf88ac6fb5919cfc521be69a806ad4eb39430ad3cbdb1ae7ed01aed8830c5"
+    },
+    {
+      "path": "System/Services/ProactiveResponsibilityService.php",
+      "bytes": 13859,
+      "sha256": "4aab3dfb47957c1d8a9bd9e790e5d063a505798242e4ae486084616f5c56bc25"
+    },
+    {
+      "path": "System/Services/ProactiveWorkforceService.php",
+      "bytes": 7207,
+      "sha256": "03ce020d5a50652eb6abc5de76430e88a5f1e5206c244ed464efbf22b47e54e5"
+    },
+    {
+      "path": "System/Services/QueuePriorityService.php",
+      "bytes": 1215,
+      "sha256": "6e3ece9b8987919a6a39d256d47c98373bff197b26227a309343324f2b10db03"
+    },
+    {
+      "path": "System/Services/RuntimeProfileBindingService.php",
+      "bytes": 8646,
+      "sha256": "f55278d60edb01deff189b4b9fa6f25f9fcf70e430a204c3bea3e5b285da35c1"
+    },
+    {
+      "path": "System/Services/WorkforceAIRuntimeBridge.php",
+      "bytes": 3846,
+      "sha256": "343acdaf57cfe320ef16e87c163d73396ac785306cd0aae3ff8d2950d7f02e3c"
+    },
+    {
+      "path": "System/Services/WorkforceAutonomyService.php",
+      "bytes": 13076,
+      "sha256": "8471ddf4b59b85e75da872273ff40b8807ce7dade5b5ab0d80b70f429287d37d"
+    },
+    {
+      "path": "System/Services/WorkforceBootstrapService.php",
+      "bytes": 2290,
+      "sha256": "76e9fdd37da996e9ff28b4533c1fc2e8c0955b22c6f6e1a8b589c2fea498fa79"
+    },
+    {
+      "path": "System/Services/WorkforceControlRoomService.php",
+      "bytes": 5430,
+      "sha256": "6d4eec135222e603bf28ee2162748a0bdf405929d2803f9f79235f725bcbb219"
+    },
+    {
+      "path": "System/Services/WorkforceCouncilService.php",
+      "bytes": 3156,
+      "sha256": "81facceded107b392f7142694de370b5f09d34f27263ca585b851f3f8eee287c"
+    },
+    {
+      "path": "System/Services/WorkforceDecisionRightsService.php",
+      "bytes": 3818,
+      "sha256": "4613531ac8b81f3bf110e9dbe3f5f1e698fbecdea6615b01d7436730fc9d79fb"
+    },
+    {
+      "path": "System/Services/WorkforceDelegationService.php",
+      "bytes": 4107,
+      "sha256": "49f54957191a12001a1f49cb1198e18b736c2baf965b2724cbadeba435c33224"
+    },
+    {
+      "path": "System/Services/WorkforceDependencyService.php",
+      "bytes": 7378,
+      "sha256": "c1ba79e38e9c4659262873fca5a7daa81121413a0cd565a3c8797f69466dba05"
+    },
+    {
+      "path": "System/Services/WorkforceDisputeService.php",
+      "bytes": 2739,
+      "sha256": "4dc823c75889ce1f36a252de26a1445ec735d07c19298fe7ed3b8cec91f33073"
+    },
+    {
+      "path": "System/Services/WorkforceEscalationService.php",
+      "bytes": 2624,
+      "sha256": "19f04db5ffa8662826357343a8024c00d68f1904c6f45bb2082f94b2184236e9"
+    },
+    {
+      "path": "System/Services/WorkforceEventTriggerService.php",
+      "bytes": 6719,
+      "sha256": "075325bc209cee9ccc0700e84fc89907179df897e5d5e80c461f8152c9800e1b"
+    },
+    {
+      "path": "System/Services/WorkforceExecutionIntentService.php",
+      "bytes": 7558,
+      "sha256": "cc53daa911befaa5680c46a7cb717ad23d4fd280a0838303b85cf34a42f43381"
+    },
+    {
+      "path": "System/Services/WorkforceExecutionRecoveryService.php",
+      "bytes": 7385,
+      "sha256": "a84be2190f40bf1f687b1363b89f9eb71c74377dbd9afc6010c9d0115e0d24c6"
+    },
+    {
+      "path": "System/Services/WorkforceExecutionService.php",
+      "bytes": 12473,
+      "sha256": "2098ae4532212d49d1e81b2195ce84e499b517f590107920b650977c491d1fdd"
+    },
+    {
+      "path": "System/Services/WorkforceGovernanceBridge.php",
+      "bytes": 12433,
+      "sha256": "3b374d10fe5c16a72d8669b123692be5f9adaff01c495c3d449b6bfebfe2782e"
+    },
+    {
+      "path": "System/Services/WorkforceGraphService.php",
+      "bytes": 9274,
+      "sha256": "056b0dcfd9b1f3a188fba4a2526742cb289b091c5a9a0bda2e45bdf6696d193a"
+    },
+    {
+      "path": "System/Services/WorkforceHandoffPacketService.php",
+      "bytes": 6115,
+      "sha256": "928b7b73ea846ba417785664571c08d3e9e84c6d1ef71a5753f67ad82fc922c9"
+    },
+    {
+      "path": "System/Services/WorkforceJourneySpineService.php",
+      "bytes": 14828,
+      "sha256": "d1b36c199202cfdb284987e90a709b001ee8cfc9047fc63c37eaa376672fd578"
+    },
+    {
+      "path": "System/Services/WorkforceManifestLifecycleService.php",
+      "bytes": 17647,
+      "sha256": "fb6fb8ed3d86294667d66207aec9b02d4f6140499e19179bed3f533dd8b8b37b"
+    },
+    {
+      "path": "System/Services/WorkforceMaturityService.php",
+      "bytes": 2800,
+      "sha256": "4f63653b2f817049036a354c3233228461d9f583e3ab0ab61490dde370c9498a"
+    },
+    {
+      "path": "System/Services/WorkforceMemberLifecycleService.php",
+      "bytes": 15826,
+      "sha256": "f65d34b59d7e15cb4935cc5b9434dbfd31abfb60ef0e2acb2efc76cd984a5749"
+    },
+    {
+      "path": "System/Services/WorkforceObjectiveIngressService.php",
+      "bytes": 2310,
+      "sha256": "811a088eb7eabc45610200a087d5d2f576d4d978f97f5e78f9f61f902ae63fa2"
+    },
+    {
+      "path": "System/Services/WorkforceOutcomeFeedbackService.php",
+      "bytes": 13388,
+      "sha256": "2ba753af131230ff8bfb4f5ef6421e64352e2491b652b33f9bec15ab752e3b15"
+    },
+    {
+      "path": "System/Services/WorkforceOutcomeHealthService.php",
+      "bytes": 2406,
+      "sha256": "754009aafdb7c796ff32ccf754257a23732e992e8a4e7c0039229d173fb20323"
+    },
+    {
+      "path": "System/Services/WorkforcePerformanceService.php",
+      "bytes": 6052,
+      "sha256": "51d34cc6a1651f5eea2a2515c79ae7bb75f194bf91745924c740aefd83fd6a83"
+    },
+    {
+      "path": "System/Services/WorkforcePlanningService.php",
+      "bytes": 3671,
+      "sha256": "5ce4f716f5e7e4f62d9259f0baa2641693198d361f45eab59ea71e43fde11943"
+    },
+    {
+      "path": "System/Services/WorkforcePostActionVerificationService.php",
+      "bytes": 4077,
+      "sha256": "7d87b9ecbaeca5f782c0e6f0900f9962dd24ddcd690cadb646b7897ff1577a2e"
+    },
+    {
+      "path": "System/Services/WorkforcePreExecutionGovernanceService.php",
+      "bytes": 10256,
+      "sha256": "6a4121e6b9f74a7c5c89c9857025aa9206221ea24320130eff2090a258647317"
+    },
+    {
+      "path": "System/Services/WorkforceProactiveRuntimeService.php",
+      "bytes": 2235,
+      "sha256": "e4375eff672816ecce4e3141d0b404e9ed78874bb9abf0e811a7698857eacedd"
+    },
+    {
+      "path": "System/Services/WorkforceQueueHealthService.php",
+      "bytes": 5300,
+      "sha256": "3ac910897b1aaebb526ffd3f696664c4c980cb783aaf465339e2f9403af191e2"
+    },
+    {
+      "path": "System/Services/WorkforceSignalBridge.php",
+      "bytes": 3497,
+      "sha256": "4e61e18e57621e7a00a957da1bb88ce99ae2136747ab9c1dbbd4d76750842b70"
+    },
+    {
+      "path": "System/Services/WorkforceStaffingProposalService.php",
+      "bytes": 6458,
+      "sha256": "278e330b0701cd508faeb6d151dd7e6375626a2cd95e8ca654675368f7c23a83"
+    },
+    {
+      "path": "System/Services/WorkforceTaskService.php",
+      "bytes": 8310,
+      "sha256": "5a0342768b8d6ac7ff67a756365c5145c3f41ce8f0a529151d5192424d0f22d5"
+    },
+    {
+      "path": "System/Services/WorkforceTrustHealthService.php",
+      "bytes": 4383,
+      "sha256": "efe1da1ef66e6bedaffed291db321447f5603c66602ca9928b449fcf232d97a9"
+    },
+    {
+      "path": "System/Services/WorkforceVerticalOverlayService.php",
+      "bytes": 3206,
+      "sha256": "ea0cd143f3a30fc14168d3f59c061edbcbd5f399a000519f7c69b76a6ae2d35b"
+    },
+    {
+      "path": "System/Services/WorkloadSharingService.php",
+      "bytes": 6308,
+      "sha256": "5806ebf062d212139f4133d543157c621380b9e97b81f953c0f3e844c1f1ab6d"
+    },
+    {
+      "path": "System/Support/CompanyContext.php",
+      "bytes": 2602,
+      "sha256": "8a1252232a092e192c6c191834f1f8cbf5e73a12955c43f8d9b9fc03b1da233f"
+    },
+    {
+      "path": "System/Support/CoreWorkforceCatalog.php",
+      "bytes": 675,
+      "sha256": "3043b2a01c5e58afa6748d07d8cd6f2ff9f26555f4bb56c0c80c525d57123fee"
+    },
+    {
+      "path": "System/Support/WorkforceAutonomyDecision.php",
+      "bytes": 8513,
+      "sha256": "65b1d96287cef4bbc1c8149dc215d0e7a870851765cfa81ad6a138a8a4b9105e"
+    },
+    {
+      "path": "System/Support/WorkforceCapabilityCatalog.php",
+      "bytes": 11907,
+      "sha256": "fba9008e7cf29e346cc08b6004a894b2a55590bb798f867a69dd0fe2056abe72"
+    },
+    {
+      "path": "System/Support/WorkforceDefinitionCompatibility.php",
+      "bytes": 5466,
+      "sha256": "316f7b494af5d8428ef3ae96ff479f0437cc9732d24c55e1d8ed19f013f6d696"
+    },
+    {
+      "path": "System/Support/WorkforceExecutionReceipt.php",
+      "bytes": 2504,
+      "sha256": "679b6ebbb52d2c7879c88c641237035f1afcc65b7596760b9332d28f506cc7d9"
+    },
+    {
+      "path": "System/Support/WorkforceGovernanceDecision.php",
+      "bytes": 5792,
+      "sha256": "3fbe66f74b7ba45fc96411ef815ec34f836b713e459651eccb2f0492ba2874fb"
+    },
+    {
+      "path": "System/Support/WorkforceManifestNormalizer.php",
+      "bytes": 5951,
+      "sha256": "3af2b85012c8a932222d89b3ca1d952d2753e52a0ae2de34f8abd279789edb0e"
+    },
+    {
+      "path": "System/Support/WorkforceManifestRegistry.php",
+      "bytes": 23240,
+      "sha256": "8a4d1e202b544a7473e3e60d1e6424502c950351eef36e7cd0e2679a7ccecf98"
+    },
+    {
+      "path": "System/Support/WorkforceManifestValidator.php",
+      "bytes": 22448,
+      "sha256": "e6a899777079129bd4f4115e1a17f8c88a307bfd120a652d00554a5527202982"
+    },
+    {
+      "path": "System/Support/WorkforceOrganisationPolicyRegistry.php",
+      "bytes": 1261,
+      "sha256": "87a81b864be0de3a5e6686f3ea4d7fae1d1015f72a689d5deb50e5014d1cf636"
+    },
+    {
+      "path": "System/Support/WorkforcePermissions.php",
+      "bytes": 1464,
+      "sha256": "721c0a57bff2efefbeea02c4826ebc2defcc75628ee62b457887e16cab8e200f"
+    },
+    {
+      "path": "System/Support/WorkforceProactiveIdentity.php",
+      "bytes": 3431,
+      "sha256": "efd5fa1ac3d5010c2e8100bb865a771075d932fb3dc0a948b956513485dbd8c2"
+    },
+    {
+      "path": "System/Support/WorkforceResponsibilityRegistry.php",
+      "bytes": 2519,
+      "sha256": "730977b4aa9d0ea4ed4fea52a49fe2ec2936ef8697ebaf17b5551f5095bb03eb"
+    },
+    {
+      "path": "System/Support/WorkforceRoleRegistry.php",
+      "bytes": 1176,
+      "sha256": "ec47361b90d0b126bf8c4580af4dc13311733cab29c7de2148616cf09aa0f442"
+    },
+    {
+      "path": "System/TitanAI/WorkforceConversationSourceAdapter.php",
+      "bytes": 2309,
+      "sha256": "a58d92438eb5dbbd87f1dc87c6d9813ad4bf5e8ec4564d285a58e0de8a8139fa"
+    },
+    {
+      "path": "System/TitanAI/WorkforceSourcePolicy.php",
+      "bytes": 809,
+      "sha256": "05d469a24b51f5d7c15ff88bb8b4e3d396c94376f17d6f188b75716eb37ad81b"
+    },
+    {
+      "path": "System/TitanAIWorkforceServiceProvider.php",
+      "bytes": 25531,
+      "sha256": "d5da56c10a80c2ccb6364eea66b319e6cbf3685f0e6e2e0eb5cc2fe804752b40"
+    },
+    {
+      "path": "database/migrations/2026_08_11_000001_create_titan_ai_workforce_core.php",
+      "bytes": 9817,
+      "sha256": "1088620e8c29ec0ea2917239e0f71a97c8c5dfdcd0889e2a045ac80c714a77c6"
+    },
+    {
+      "path": "database/migrations/2026_08_11_000002_add_workforce_role_runtime_fields.php",
+      "bytes": 1578,
+      "sha256": "5192737a37d99e51a77ffb866e1ac5b4249e56a88054447a263fe38ddd9decc3"
+    },
+    {
+      "path": "database/migrations/2026_08_15_000003_create_workforce_staffing_proposals.php",
+      "bytes": 1675,
+      "sha256": "68ad59159a74a6c8c19b31ba0131efe5ed146b43cf8c3f7b2e8a5f0d3fecc8c7"
+    },
+    {
+      "path": "database/migrations/2026_08_18_000004_add_workforce_definition_lifecycle_fields.php",
+      "bytes": 7671,
+      "sha256": "646376806876806de72ee20bb97ee1af46fd54868dbea28c5f13a9ae85f4d42e"
+    },
+    {
+      "path": "database/migrations/2026_08_18_000005_add_workforce_member_lifecycle_v2.php",
+      "bytes": 2922,
+      "sha256": "5bf132c56dbfd62bdef4677bad2bfd79ae98ca2bdef9ed2e44b41d55c70d4460"
+    },
+    {
+      "path": "database/migrations/2026_08_18_000006_harden_workforce_chain_of_command.php",
+      "bytes": 3031,
+      "sha256": "8bf9b7781ddd9ed178d585fb140001e37c48ac6019903466e18231b24452946c"
+    },
+    {
+      "path": "database/migrations/2026_08_18_000007_harden_proactive_workforce_runtime.php",
+      "bytes": 2073,
+      "sha256": "838b73925fb3bc9981e0cc04f3207df3658b6a804f4e35eeff520ad325194e19"
+    },
+    {
+      "path": "database/migrations/2026_08_20_000008_create_workforce_execution_attempts.php",
+      "bytes": 1932,
+      "sha256": "2e46aaaf95511e1bf14dba18c4dd85dac11e9f6af97523a2e31839272f4cf68b"
+    },
+    {
+      "path": "database/migrations/2026_08_20_000009_create_workforce_journey_records.php",
+      "bytes": 1782,
+      "sha256": "2f86d7a347b7482557e7e28974e3b6a49c5c9c1e63a48f7fab7e3cbdc867ac2a"
+    },
+    {
+      "path": "database/migrations/2026_08_21_000010_canonical_company_runtime_identity.php",
+      "bytes": 6189,
+      "sha256": "1a83fa5be17457ddaff59acea92a374ac6eb221929d4821789878a83182800b4"
+    },
+    {
+      "path": "database/migrations/2026_08_21_000011_workforce_runtime_profiles.php",
+      "bytes": 5641,
+      "sha256": "61b008e677b76aad6c84813146b2016997aaad532c4eefb7903d0531f3a93af3"
+    },
+    {
+      "path": "docs/AI-WORKFORCE-BUILD-PLAN.md",
+      "bytes": 45491,
+      "sha256": "1143fe351dd71d05be4190d6c595acece09e0fee9771221f2ef9b5a06f5d5d79"
+    },
+    {
+      "path": "docs/AUTHORIZATION-MATRIX.md",
+      "bytes": 3093,
+      "sha256": "2d48278c82fda1441be40bb68e21cb460c7dfa25d7a910a43b1a3576f2e07f36"
+    },
+    {
+      "path": "docs/BLUEPRINT-STEP10-BASELINE-CONFORMANCE.json",
+      "bytes": 4009,
+      "sha256": "209f9e857b14dfe47a7e310861723e80749b6e61c0fef7fa6d693fe946f2ae90"
+    },
+    {
+      "path": "docs/CROSS-EXTENSION-ACCEPTANCE-MATRIX.md",
+      "bytes": 7152,
+      "sha256": "21ffda8d0928d25fa0b43e0103fc238f81253a69427fc625e595e391dc569dec"
+    },
+    {
+      "path": "docs/EXTENSION-WORKFORCE-MANIFEST-CONTRACT.md",
+      "bytes": 3384,
+      "sha256": "0d3a92a8bd63b58e62de04fbd17404074a433b059515dc9a43f090a64c954eec"
+    },
+    {
+      "path": "docs/PASS01-BLUEPRINT-STEP10-BASELINE.md",
+      "bytes": 1641,
+      "sha256": "d43665347d06a1ebaf8cf5a1c19e95d9cd3d3cbb27a3c7a9743dc5dbff0ccfb3"
+    },
+    {
+      "path": "docs/PASS02-INSTALLER-1.7.8-PACKAGING.md",
+      "bytes": 2332,
+      "sha256": "c8591e1c94c3ca16177d6b35bed95ca848c70fd3cfadd024a509567f903666a7"
+    },
+    {
+      "path": "docs/PASS03-WORKFORCE-MANIFEST-2.0.md",
+      "bytes": 1535,
+      "sha256": "df4d2b076f6a496ecdd069b0e4c9048fb272459543ea6c1c40e2ef3cb6bbc832"
+    },
+    {
+      "path": "docs/PASS04-EXTENSION-WORKFORCE-REGISTRY-LIFECYCLE.md",
+      "bytes": 3019,
+      "sha256": "313dd22fd21394f77d90bdad5de8ee6f279d1ee832aa155523c09d45f151dfed"
+    },
+    {
+      "path": "docs/PASS05-SELF-HEALING-HOST-NAVIGATION.md",
+      "bytes": 1950,
+      "sha256": "671f219a8a0070334b2d670eb175a384b197833a4afab41ce444b3c5b81944fb"
+    },
+    {
+      "path": "docs/PASS05-WORKFORCE-RUNTIME-PROFILE-BINDING.md",
+      "bytes": 1078,
+      "sha256": "d594efcbc91845d5c5eee173569e769a95b1deecfb4725a9ea8c6b4725395430"
+    },
+    {
+      "path": "docs/PASS06-HOST-AUTHORIZATION-TENANT-HARDENING.md",
+      "bytes": 1528,
+      "sha256": "3eba274db58952e2b6ec22831581a83451b111e1bc2978b0e42658fb85e4d19c"
+    },
+    {
+      "path": "docs/PASS06-LEGACY-AGENT-WORKFLOW-SUBORDINATION.md",
+      "bytes": 394,
+      "sha256": "1cdf529ad37c6a9ed6eacb48c87d07b25949c0cef9c244ac55a48cf32699b21e"
+    },
+    {
+      "path": "docs/PASS07-COORDINATED-TRIGGER-AUTHORITY-MIGRATION.md",
+      "bytes": 485,
+      "sha256": "451b11817e094e5a04a6e43b0ae4fe615d6cd93b8e1001bb7394eaecc9369784"
+    },
+    {
+      "path": "docs/PASS07-STAFF-INSTANCE-LIFECYCLE-V2.md",
+      "bytes": 3219,
+      "sha256": "4221171adc03cd4fe4c52000245e1e4ad6b6ce4067c273417594d7c0c501ee3c"
+    },
+    {
+      "path": "docs/PASS08-ORGANISATIONAL-GRAPH-DECISION-RIGHTS.md",
+      "bytes": 2948,
+      "sha256": "94d7329cdc6219be28468d16a7f0c53b8294d9557f20b42da0f8889fb105f4b4"
+    },
+    {
+      "path": "docs/PASS09-THREE-WAY-CHAIN-OF-COMMAND-V2.md",
+      "bytes": 3313,
+      "sha256": "ae80a192b23eda18ceb0910ef78793d2c8f35f0fbe07ddb0e412154be9649417"
+    },
+    {
+      "path": "docs/PASS10-PROACTIVE-WORKFORCE-RUNTIME.md",
+      "bytes": 3071,
+      "sha256": "3819df6bd41cb17d47b22764bc80ac152d215ed50ad20507f5c44313d5a43950"
+    },
+    {
+      "path": "docs/PASS11-CONTINUOUS-TITAN-AUTONOMY.md",
+      "bytes": 2837,
+      "sha256": "2b13985d1573e88243ae9b9991294a0de6c147ea75607e17bb457e1a954f9533"
+    },
+    {
+      "path": "docs/PASS12-RISK-ASSURANCE-MODEL-COUNCIL-INTERACTION.md",
+      "bytes": 2990,
+      "sha256": "708600ba01c211b5fb9653a28ba8af8835d9b2a2f961113fb72af133a83bbb61"
+    },
+    {
+      "path": "docs/PASS13-COMMAND-BUS-EXECUTION-RECOVERY.md",
+      "bytes": 3267,
+      "sha256": "fce14233312c3727877db47a5bf2bd3f92a0a5f7e72c99c63ce330477a5ea7c5"
+    },
+    {
+      "path": "docs/PASS14-SIGNAL-REWIND-WISDOM-OUTCOME-SPINE.md",
+      "bytes": 3783,
+      "sha256": "96013e0e42d92711cb362519a5ff5580b5193e69c8ba800484e921b2dc7e4e65"
+    },
+    {
+      "path": "docs/PASS15-COORDINATED-PASS01-ARCHITECTURE-FREEZE.md",
+      "bytes": 2589,
+      "sha256": "4466dd7aa96874560f71df4d7bdd3cc867359daed920ec56472b61e3325d8502"
+    },
+    {
+      "path": "docs/PASS16-COORDINATED-PASS02-CANONICAL-RUNTIME-IDENTITY.md",
+      "bytes": 1535,
+      "sha256": "af76778cb3a9371cabb73d5eedf8c652b6d21b13cb8241293e602006914e3bba"
+    },
+    {
+      "path": "docs/PASS17-COORDINATED-PASS03-RUNTIME-CONTRACT-LAYER.md",
+      "bytes": 760,
+      "sha256": "daa7919e178480c5eb7ba3f87deb2eabbd8c78d3217cf177cee8ff3181c23a60"
+    },
+    {
+      "path": "docs/PASS18-COORDINATED-PASS04-EXTRACT-TITAN-AGENT-RUNTIME.md",
+      "bytes": 772,
+      "sha256": "615a5b7745bca9b4f4197c0c06aa8517ddc56243e1513c4290fed67de9c7b2ad"
+    },
+    {
+      "path": "docs/PUBLIC-COMPATIBILITY-INVARIANTS.json",
+      "bytes": 10879,
+      "sha256": "406fe6be626f896d045dc4e7b7f613107e2dcfab7734c889f3e9ab7cbd45cf7a"
+    },
+    {
+      "path": "docs/RUNTIME-DEPENDENCY-CLASSIFICATION.json",
+      "bytes": 4415,
+      "sha256": "5bf8de04ddafa61fb95fd97857367ee4367a36699ef802403e41fe2c880b2754"
+    },
+    {
+      "path": "docs/TITAN-FOUR-SYSTEM-PASS05-RUNTIME-PROFILE-BINDING.json",
+      "bytes": 518,
+      "sha256": "c7ae4f9dd2d779c6dc94f32d67138b363535673483888eb4de81b5c0687548da"
+    },
+    {
+      "path": "docs/TITAN-FOUR-SYSTEM-PASS06-WORKFLOW-SUBORDINATION.json",
+      "bytes": 679,
+      "sha256": "ca052b7e5f4c038d133b1ab31c56a5f53d09b4558e4e4c8f0b4db99f986180bf"
+    },
+    {
+      "path": "docs/TITAN-FOUR-SYSTEM-PASS07-TRIGGER-AUTHORITY-MIGRATION.json",
+      "bytes": 477,
+      "sha256": "04b7829930d20a0796f453705e0aa6ba818a8700b11257cd4819ad7b9f306534"
+    },
+    {
+      "path": "docs/TITAN-THREE-SYSTEM-ARCHITECTURE-FREEZE.json",
+      "bytes": 17920,
+      "sha256": "76f8958c3a1edd809c5dac5463f4a4f2806033fe60b7d8e3458933f5e7f2a404"
+    },
+    {
+      "path": "docs/TITAN-THREE-SYSTEM-PASS02-RUNTIME-IDENTITY.json",
+      "bytes": 2750,
+      "sha256": "e0e19dedf806fd70bcffd830610be45869c438dc1ed0f6334548f9c4e6cf9647"
+    },
+    {
+      "path": "docs/TITAN-THREE-SYSTEM-PASS03-AGENT-RUNTIME-CONTRACT.json",
+      "bytes": 2209,
+      "sha256": "e11414829aeef6b124abb6a8b70b7bfc9bea635f552e10074fbd4835e16d6d35"
+    },
+    {
+      "path": "docs/TITAN-THREE-SYSTEM-PASS04-TITAN-AGENT-RUNTIME.json",
+      "bytes": 1704,
+      "sha256": "a8ce3c22b88994fce27b445f593b32ce7a3bdf9fbca3c981990e8c845d7e0fe6"
+    },
+    {
+      "path": "docs/WORKFORCE-MANIFEST-SCHEMA-PROVENANCE.json",
+      "bytes": 919,
+      "sha256": "694d2c2da67275f8c0c8a45ac138b59dc40a2649617ccd11a0f74418ed170791"
+    },
+    {
+      "path": "extension.manifest.json",
+      "bytes": 15276,
+      "sha256": "514aea658084b6a63ee4933f4d8026fcc6738383fd2727d633427ed7b28aeb2f"
+    },
+    {
+      "path": "resources/views/workforce/analytics/index.blade.php",
+      "bytes": 3222,
+      "sha256": "3e4c5128822c57488e55482e8b81cdf54bd4e4e1185cb9ca0284188de580cfbf"
+    },
+    {
+      "path": "resources/views/workforce/calendar/index.blade.php",
+      "bytes": 1467,
+      "sha256": "90e6313b94d965ced6d6782dbe77b24c57709ebf3d168174e3a5ae779226a93c"
+    },
+    {
+      "path": "resources/views/workforce/components/titlebar-actions.blade.php",
+      "bytes": 945,
+      "sha256": "9cefd22604f92337a6a50fe2cab9e10b8223841211c3fbce542740f711080d14"
+    },
+    {
+      "path": "resources/views/workforce/control-room/index.blade.php",
+      "bytes": 12204,
+      "sha256": "92ecd13d9368bd42ed0382d93cb3704f4ac251f1ba555daf36cd733ec3a34c3a"
+    },
+    {
+      "path": "resources/views/workforce/create/index.blade.php",
+      "bytes": 14028,
+      "sha256": "5d97d4e4a8e4ef6d85612434aadb6fb8c636a40bbf9f0327c2b357d02f14cd42"
+    },
+    {
+      "path": "resources/views/workforce/dashboard/index.blade.php",
+      "bytes": 2611,
+      "sha256": "db6ee83b74f279868d5e3965c2634fb8528e479c3b284955b310ab2fd128f299"
+    },
+    {
+      "path": "resources/views/workforce/tasks/index.blade.php",
+      "bytes": 1869,
+      "sha256": "06914589dac94eec480ef7d67fd54eab13f29cd9f234e0ad9ba05fded9199293"
+    },
+    {
+      "path": "resources/views/workforce/team/index.blade.php",
+      "bytes": 4143,
+      "sha256": "de2877fdb8e9c6dc112fcd57c07e8ea7a8ebbb115cf65ec7bf81dc28fa50d7a8"
+    },
+    {
+      "path": "resources/workforce/organisation-policies.json",
+      "bytes": 3226,
+      "sha256": "dc2b2d89537f9d23f4a3300ea4c7125919e84e79225cee59cbc41736f650c69e"
+    },
+    {
+      "path": "resources/workforce/role-definition.schema.json",
+      "bytes": 2430,
+      "sha256": "37015694b32e12411c1a62f7da107e6ef4117e982b7dd15426810e64bd2bde0e"
+    },
+    {
+      "path": "resources/workforce/workforce-manifest-v1.1.schema.json",
+      "bytes": 17313,
+      "sha256": "5e4834479da6b0b13bfd8a093811cf73a078f4ec20d9730e4642deb914ab31d7"
+    },
+    {
+      "path": "resources/workforce/workforce-manifest.schema.json",
+      "bytes": 29805,
+      "sha256": "39464332f38412f3d0f74221970099ff024b6318cfd611694f09d548fc42a2bb"
+    },
+    {
+      "path": "schemas/autonomy-decision.schema.json",
+      "bytes": 10950,
+      "sha256": "7e7152bf747ff2e5aef184ee760f448aaa063b0ec1fadf9ab837ed68401d9b9e"
+    },
+    {
+      "path": "schemas/titan-agent-runtime-v1.schema.json",
+      "bytes": 6578,
+      "sha256": "94c0caab21826e2c63acb7171f7efba7e21cf21498e5729b5dab7f4deffa23eb"
+    },
+    {
+      "path": "schemas/titan-installer-manifest.schema.json",
+      "bytes": 1355,
+      "sha256": "7408ecc6ceee900a6f69ee98c3ef734ce0c704132945994f584592718ec0af98"
+    },
+    {
+      "path": "schemas/titan-runtime-identity.schema.json",
+      "bytes": 1365,
+      "sha256": "5d1334846d3499d67a6af1701f414de26cc6d39e33be05698d964c874fa43bbc"
+    },
+    {
+      "path": "tests/Architecture/agent_runtime_contract_layer_test.php",
+      "bytes": 4462,
+      "sha256": "fdeacbca3948cd5c74ef539078b7915053f272f317c5630c83ea2bce32b7c516"
+    },
+    {
+      "path": "tests/Architecture/agent_runtime_extraction_contract_test.php",
+      "bytes": 1867,
+      "sha256": "528f0e9a518f24061ce639197df9b943e270a462e780e0298fb91b5fd230f0ad"
+    },
+    {
+      "path": "tests/Architecture/agent_trigger_authority_migration_contract_test.php",
+      "bytes": 2430,
+      "sha256": "e8a28f8bc5dd370490d4ed13005b2a127a227ca025a71180445b803334f97f84"
+    },
+    {
+      "path": "tests/Architecture/agent_workflow_subordination_contract_test.php",
+      "bytes": 1783,
+      "sha256": "aad4686140b78fc4bf47a34bddbf892f295a484b207240c3ad08695b13e345e7"
+    },
+    {
+      "path": "tests/Architecture/blueprint_step10_baseline_contract_test.php",
+      "bytes": 4767,
+      "sha256": "3d5731d45df6bcbe99cefdb623e61d6d33f665cea3e1610bfd0c5652d72be530"
+    },
+    {
+      "path": "tests/Architecture/canonical_company_runtime_identity_contract_test.php",
+      "bytes": 3015,
+      "sha256": "6ac6f10cb91594a4b2666a75bcc72003a7d7a6c63f675e9320b1574576369890"
+    },
+    {
+      "path": "tests/Architecture/command_bus_execution_recovery_contract_test.php",
+      "bytes": 6246,
+      "sha256": "02dc0bb1e44586aaf8d65e5e139997052721b263483de4d30b41e54fbf1a0a0f"
+    },
+    {
+      "path": "tests/Architecture/continuous_autonomy_contract_test.php",
+      "bytes": 7554,
+      "sha256": "e3305e517e3a13e5877872f7187b97b18085a34d562977c9e31251026f89c9d3"
+    },
+    {
+      "path": "tests/Architecture/control_room_contract_test.php",
+      "bytes": 4851,
+      "sha256": "e9a96f53fc00f70560f2942481d82386cde9320b0df6b27fab77bede00d4ae8c"
+    },
+    {
+      "path": "tests/Architecture/extension_owned_manifests_contract_test.php",
+      "bytes": 4657,
+      "sha256": "2ce67e8b61d87cd256085d68506b7e24e9e3373567d48cccd148e0e3a6d72099"
+    },
+    {
+      "path": "tests/Architecture/governed_intelligence_loop_contract_test.php",
+      "bytes": 4500,
+      "sha256": "94a561f7698c692a0b70350249cc0a1a72e2f3accf0e48c042779bfc793948b5"
+    },
+    {
+      "path": "tests/Architecture/host_authorization_tenant_contract_test.php",
+      "bytes": 8897,
+      "sha256": "e1fb9983088a9527a95ad33afc30f4b4e97ea6264f6eec4ca877a48d97b07f94"
+    },
+    {
+      "path": "tests/Architecture/host_navigation_contract_test.php",
+      "bytes": 4344,
+      "sha256": "952950599d4fc6794cb15707e28ae141b94972ff32db76b62fbbb55dca6133bd"
+    },
+    {
+      "path": "tests/Architecture/installer_178_packaging_contract_test.php",
+      "bytes": 3845,
+      "sha256": "a6daeb4f3c84eacea3b3f4803fab4d34df26627975ef9fc301c656dacad89080"
+    },
+    {
+      "path": "tests/Architecture/manager_operations_contract_test.php",
+      "bytes": 4994,
+      "sha256": "c4502ddffaf6ecfaebae42e9c53c74509202b508bb4adb9aed5caa4659f92209"
+    },
+    {
+      "path": "tests/Architecture/organisation_graph_decision_rights_contract_test.php",
+      "bytes": 7631,
+      "sha256": "b60cfa0728df07d084b002bf25adec7ce8eaed9564adbdbc4ca212a0be6e5d82"
+    },
+    {
+      "path": "tests/Architecture/proactive_divisions_contract_test.php",
+      "bytes": 3979,
+      "sha256": "8d6d84e334760744255005f6b5885b2a89f19ae316d869179f7a40295b14ffbb"
+    },
+    {
+      "path": "tests/Architecture/proactive_workforce_runtime_v2_contract_test.php",
+      "bytes": 8162,
+      "sha256": "be9594ebe806e1746f66694835068c5a2eeee14bd0d08d72f16ceeb98df8dd94"
+    },
+    {
+      "path": "tests/Architecture/risk_assurance_interaction_contract_test.php",
+      "bytes": 6480,
+      "sha256": "7caf5d999769f1415f4039a5ee50bbf85c984be589a11bf99bdfbe836cb8c439"
+    },
+    {
+      "path": "tests/Architecture/runtime_profile_binding_contract_test.php",
+      "bytes": 4538,
+      "sha256": "2b4b984c68707c1af5fb5405730f4d1e98158b7808a2f3c5967431e98a5104cf"
+    },
+    {
+      "path": "tests/Architecture/signal_rewind_wisdom_outcome_spine_contract_test.php",
+      "bytes": 5387,
+      "sha256": "236243b18b395297b2af666afd318594e9981cdbc26019b0f5215935441a608f"
+    },
+    {
+      "path": "tests/Architecture/staff_instance_lifecycle_v2_contract_test.php",
+      "bytes": 7078,
+      "sha256": "f501cff64c8f274f9675c0552f8df32a2adab3b3a9345d8c4f4dfa13f611d12a"
+    },
+    {
+      "path": "tests/Architecture/three_system_architecture_freeze_contract_test.php",
+      "bytes": 2326,
+      "sha256": "514a01ac1da758e639413a8e6e610b5070af3300a104336c725b7fbcc4d3ede1"
+    },
+    {
+      "path": "tests/Architecture/three_way_chain_of_command_v2_contract_test.php",
+      "bytes": 5999,
+      "sha256": "a760a2d1881e44cda7dc4bbf8a14168c746a1d832119f3764119fedc5e5755ac"
+    },
+    {
+      "path": "tests/Architecture/workforce_contract_test.php",
+      "bytes": 4986,
+      "sha256": "219c4a39bc6aa119f36330cc9d1d7cd58578578177f057b4f5b2f54a277399c6"
+    },
+    {
+      "path": "tests/Architecture/workforce_manifest_v2_contract_test.php",
+      "bytes": 16878,
+      "sha256": "324e1868922f503c7642cf64d16f0c6670f3a00e4a0335e9353f07622bf717e3"
+    },
+    {
+      "path": "tests/Architecture/workforce_registry_lifecycle_contract_test.php",
+      "bytes": 5867,
+      "sha256": "dceea8217760b8e5ffd02d3e8a779aa0f9bbfd596682c5271fee8b5cf05f87c7"
+    },
+    {
+      "path": "tools/build_installer_manifest.py",
+      "bytes": 2290,
+      "sha256": "aa7c7a22da5bea79a7448608f9a299c14076752657e582ebbb52a1f83b1cf552"
+    },
+    {
+      "path": "tools/build_step10_package.py",
+      "bytes": 2035,
+      "sha256": "ed9fc2c3eff208929eb91f2b5cbc28459d5a302d870457f253a5c005f184b475"
+    },
+    {
+      "path": "tools/verify_three_system_pass1.py",
+      "bytes": 1208,
+      "sha256": "136f3e155f99bede3a710105ef4ff75607a102e5d6d82629c0fc1f9cad73a4ae"
+    },
+    {
+      "path": "tools/verify_zip.py",
+      "bytes": 3516,
+      "sha256": "14ff5276fe9a13fe1333969aaba6062afb17f2d88755c0405c4bc487995940f1"
+    }
+  ]
+}

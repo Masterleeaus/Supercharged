@@ -1,0 +1,12 @@
+{
+  "plan_id": "6bb234ac-d390-4a3f-8be2-666f5dec8a81",
+  "coordinated_pass": 7,
+  "component": "titan-ai-workforce",
+  "trigger_schema": "titan.agent-trigger/1",
+  "signal_event": "agent.runtime.trigger.requested",
+  "business_trigger_authority": "titan_signal_workforce",
+  "ingress": "titan.ai-workforce.agent-trigger/1",
+  "legacy_workflow_transport": "titan.agent-runtime.legacy-workflow/1",
+  "direct_agent_trigger_execution": false,
+  "business_outcome_claimed": false
+}

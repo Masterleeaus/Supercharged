@@ -1,0 +1,25 @@
+{
+  "schema": "titan-workforce-schema-provenance-v1",
+  "pass": 3,
+  "canonical_contract": "2.0",
+  "legacy_contract": "1.1",
+  "authoritative_blueprint": {
+    "file": "Titan-Extension-Blueprint-v4.0-Step10-Titan-Host-Compatibility-Installer-Certification-Cumulative(4).zip",
+    "sha256": "e0df64f4136406584a8bc524fbeb8445c3555afadcf6f0422aa1b9c85a3ed368"
+  },
+  "schemas": {
+    "resources/workforce/workforce-manifest.schema.json": "39464332f38412f3d0f74221970099ff024b6318cfd611694f09d548fc42a2bb",
+    "resources/workforce/workforce-manifest-v1.1.schema.json": "5e4834479da6b0b13bfd8a093811cf73a078f4ec20d9730e4642deb914ab31d7"
+  },
+  "normalisation_policy": {
+    "legacy_levels_to_band_floor": {
+      "Suggest": 0,
+      "Assist": 16,
+      "Semi-Auto": 31,
+      "Auto": 51,
+      "Trusted Auto": 71
+    },
+    "predictive_minted_by_migration": false,
+    "effective_authority_source": "titan_autonomy"
+  }
+}

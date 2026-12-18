@@ -1,0 +1,139 @@
+{
+  "source": "Titan-Zero-Workforce-Source-Files.zip",
+  "git_blob": "a603de4e3c64992b68b9729c0f7b7e0f1fd0dae7",
+  "archive_depth": 5,
+  "source_files": 1693,
+  "source_bytes": 20042138,
+  "nested_archives": 37,
+  "omissions_by_reason": {
+    "private_locator": 10,
+    "binary_or_non_source": 21
+  },
+  "omissions_sample": [
+    {
+      "path": "Titan-Zero-Workforce-Source-Files/README.md",
+      "reason": "private_locator"
+    },
+    {
+      "path": "Titan-Zero-Workforce-Source-Files/archives/Titan-Workforce-AgentRuntime-ChatPro-Chatbot-Coordinated-Pass7-Handoff(2)/Titan-Agents-v1.8-Coordinated-Pass7-Trigger-Authority-Migration-Cumulative/Agents/ai-agent/resources/assets/images/agents/agent-1.png",
+      "reason": "binary_or_non_source"
+    },
+    {
+      "path": "Titan-Zero-Workforce-Source-Files/archives/Titan-Workforce-AgentRuntime-ChatPro-Chatbot-Coordinated-Pass7-Handoff(2)/Titan-Agents-v1.8-Coordinated-Pass7-Trigger-Authority-Migration-Cumulative/Agents/ai-agent/resources/assets/images/agents/agent-2.png",
+      "reason": "binary_or_non_source"
+    },
+    {
+      "path": "Titan-Zero-Workforce-Source-Files/archives/Titan-Workforce-AgentRuntime-ChatPro-Chatbot-Coordinated-Pass7-Handoff(2)/Titan-Agents-v1.8-Coordinated-Pass7-Trigger-Authority-Migration-Cumulative/Agents/ai-agent/resources/assets/images/agents/agent-3.png",
+      "reason": "binary_or_non_source"
+    },
+    {
+      "path": "Titan-Zero-Workforce-Source-Files/archives/Titan-Workforce-AgentRuntime-ChatPro-Chatbot-Coordinated-Pass7-Handoff(2)/Titan-Agents-v1.8-Coordinated-Pass7-Trigger-Authority-Migration-Cumulative/Agents/ai-agent/resources/assets/images/agents/agent-4.png",
+      "reason": "binary_or_non_source"
+    },
+    {
+      "path": "Titan-Zero-Workforce-Source-Files/archives/Titan-Workforce-AgentRuntime-ChatPro-Chatbot-Coordinated-Pass7-Handoff(2)/Titan-Agents-v1.8-Coordinated-Pass7-Trigger-Authority-Migration-Cumulative/Agents/ai-agent/resources/assets/images/agents/agent-5.png",
+      "reason": "binary_or_non_source"
+    },
+    {
+      "path": "Titan-Zero-Workforce-Source-Files/archives/Titan-Workforce-AgentRuntime-ChatPro-Chatbot-Coordinated-Pass7-Handoff(2)/Titan-Agents-v1.8-Coordinated-Pass7-Trigger-Authority-Migration-Cumulative/Agents/ai-agent/resources/assets/images/agents/agent-6.png",
+      "reason": "binary_or_non_source"
+    },
+    {
+      "path": "Titan-Zero-Workforce-Source-Files/archives/Titan-Workforce-AgentRuntime-ChatPro-Chatbot-Coordinated-Pass7-Handoff(2)/Titan-Agents-v1.8-Coordinated-Pass7-Trigger-Authority-Migration-Cumulative/Agents/ai-agent/resources/assets/images/agents/agent-7.png",
+      "reason": "binary_or_non_source"
+    },
+    {
+      "path": "Titan-Zero-Workforce-Source-Files/archives/Titan-Workforce-AgentRuntime-ChatPro-Chatbot-Coordinated-Pass7-Handoff(2)/Titan-Agents-v1.8-Coordinated-Pass7-Trigger-Authority-Migration-Cumulative/Agents/ai-agent/resources/assets/images/agents/agent-8.png",
+      "reason": "binary_or_non_source"
+    },
+    {
+      "path": "Titan-Zero-Workforce-Source-Files/archives/Titan-Workforce-AgentRuntime-ChatPro-Chatbot-Coordinated-Pass7-Handoff(2)/Titan-Agents-v1.8-Coordinated-Pass7-Trigger-Authority-Migration-Cumulative/Agents/ai-agent/resources/assets/images/agents/agent-new.png",
+      "reason": "binary_or_non_source"
+    },
+    {
+      "path": "Titan-Zero-Workforce-Source-Files/archives/Titan-Workforce-AgentRuntime-ChatPro-Chatbot-Coordinated-Pass7-Handoff(2)/Titan-Agents-v1.8-Coordinated-Pass7-Trigger-Authority-Migration-Cumulative/Agents/ai-agent/resources/assets/images/bg/telegram-chat-bg.jpg",
+      "reason": "binary_or_non_source"
+    },
+    {
+      "path": "Titan-Zero-Workforce-Source-Files/archives/Titan-Workforce-AgentRuntime-ChatPro-Chatbot-Coordinated-Pass7-Handoff(2)/Titan-Agents-v1.8-Coordinated-Pass7-Trigger-Authority-Migration-Cumulative/Agents/ai-agent/resources/assets/images/bg/whatsapp-chat-bg.jpg",
+      "reason": "binary_or_non_source"
+    },
+    {
+      "path": "Titan-Zero-Workforce-Source-Files/archives/Titan-Workforce-AgentRuntime-ChatPro-Chatbot-Coordinated-Pass7-Handoff(2)/Titan-Agents-v1.8-Coordinated-Pass7-Trigger-Authority-Migration-Cumulative/Agents/ai-agent/resources/assets/images/img-1.png",
+      "reason": "binary_or_non_source"
+    },
+    {
+      "path": "Titan-Zero-Workforce-Source-Files/archives/Titan-Workforce-AgentRuntime-ChatPro-Chatbot-Coordinated-Pass7-Handoff(2)/Titan-Agents-v1.8-Coordinated-Pass7-Trigger-Authority-Migration-Cumulative/Agents/ai-agent/resources/assets/images/platforms/gmail.png",
+      "reason": "binary_or_non_source"
+    },
+    {
+      "path": "Titan-Zero-Workforce-Source-Files/archives/Titan-Workforce-AgentRuntime-ChatPro-Chatbot-Coordinated-Pass7-Handoff(2)/Titan-Agents-v1.8-Coordinated-Pass7-Trigger-Authority-Migration-Cumulative/Agents/ai-agent/resources/assets/images/platforms/notion.png",
+      "reason": "binary_or_non_source"
+    },
+    {
+      "path": "Titan-Zero-Workforce-Source-Files/archives/Titan-Workforce-AgentRuntime-ChatPro-Chatbot-Coordinated-Pass7-Handoff(2)/Titan-Agents-v1.8-Coordinated-Pass7-Trigger-Authority-Migration-Cumulative/Agents/ai-agent/resources/assets/images/platforms/outlook.png",
+      "reason": "binary_or_non_source"
+    },
+    {
+      "path": "Titan-Zero-Workforce-Source-Files/archives/Titan-Workforce-AgentRuntime-ChatPro-Chatbot-Coordinated-Pass7-Handoff(2)/Titan-Agents-v1.8-Coordinated-Pass7-Trigger-Authority-Migration-Cumulative/Agents/ai-agent/resources/assets/images/platforms/slack.png",
+      "reason": "binary_or_non_source"
+    },
+    {
+      "path": "Titan-Zero-Workforce-Source-Files/archives/Titan-Workforce-AgentRuntime-ChatPro-Chatbot-Coordinated-Pass7-Handoff(2)/Titan-Agents-v1.8-Coordinated-Pass7-Trigger-Authority-Migration-Cumulative/Agents/ai-agent/resources/assets/images/platforms/telegram.png",
+      "reason": "binary_or_non_source"
+    },
+    {
+      "path": "Titan-Zero-Workforce-Source-Files/archives/Titan-Workforce-AgentRuntime-ChatPro-Chatbot-Coordinated-Pass7-Handoff(2)/Titan-Agents-v1.8-Coordinated-Pass7-Trigger-Authority-Migration-Cumulative/Agents/ai-agent/resources/assets/images/platforms/whatsapp.png",
+      "reason": "binary_or_non_source"
+    },
+    {
+      "path": "Titan-Zero-Workforce-Source-Files/archives/Titan-Workforce-AgentRuntime-ChatPro-Chatbot-Coordinated-Pass7-Handoff(2)/Titan-Agents-v1.8-Coordinated-Pass7-Trigger-Authority-Migration-Cumulative/Agents/phone-call-agent/resources/assets/images/robot.png",
+      "reason": "binary_or_non_source"
+    },
+    {
+      "path": "Titan-Zero-Workforce-Source-Files/archives/Titan-Workforce-AgentRuntime-ChatPro-Chatbot-Coordinated-Pass7-Handoff(2)/Titan-AI-Chat-Pro-v4.4-Coordinated-Pass7-Trigger-Authority-Migration-Awareness-Cumulative/AI. Chat Pro/webchat/resources/assets/images/webchat.png",
+      "reason": "binary_or_non_source"
+    },
+    {
+      "path": "Titan-Zero-Workforce-Source-Files/contracts/Titan Zero Operations merged plan.docx",
+      "reason": "binary_or_non_source"
+    },
+    {
+      "path": "Titan-Zero-Workforce-Source-Files/project-records/installation/MASTER-STATUS.json",
+      "reason": "private_locator"
+    },
+    {
+      "path": "Titan-Zero-Workforce-Source-Files/project-records/installed-client/MASTER-STATUS.json",
+      "reason": "private_locator"
+    },
+    {
+      "path": "Titan-Zero-Workforce-Source-Files/project-records/investigation/MASTER-STATUS.json",
+      "reason": "private_locator"
+    },
+    {
+      "path": "Titan-Zero-Workforce-Source-Files/project-records/solution-engineering/MASTER-STATUS.json",
+      "reason": "private_locator"
+    },
+    {
+      "path": "Titan-Zero-Workforce-Source-Files/project-records/workforce-management/MASTER-STATUS.json",
+      "reason": "private_locator"
+    },
+    {
+      "path": "Titan-Zero-Workforce-Source-Files/project-records/workforce-manager/MASTER-STATUS.json",
+      "reason": "private_locator"
+    },
+    {
+      "path": "Titan-Zero-Workforce-Source-Files/reference/ARCHITECTURE-ROADMAP.pre-goal41-embedded-workforce-2026-09-15.json",
+      "reason": "private_locator"
+    },
+    {
+      "path": "Titan-Zero-Workforce-Source-Files/reference/CODE-DISCOVERY-LEDGER.json",
+      "reason": "private_locator"
+    },
+    {
+      "path": "Titan-Zero-Workforce-Source-Files/reference/SUBGOAL-CODE-MAP.json",
+      "reason": "private_locator"
+    }
+  ],
+  "notice": "Original archives retained. Private locator/credential patterns, dependencies, binary payloads and non-source files omitted; not an exhaustive security or licence audit."
+}

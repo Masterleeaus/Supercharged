@@ -1,0 +1,64 @@
+{
+  "schema_version": "1.0",
+  "tenant_key": "company_id",
+  "organisation_owner": "titan-ai-workforce",
+  "model": "responsibility-purpose-scoped-business-context",
+  "domains": [
+    "company",
+    "customer",
+    "communications",
+    "field_operations",
+    "location",
+    "workforce",
+    "assets",
+    "finance",
+    "risk",
+    "governance",
+    "assurance",
+    "compliance",
+    "knowledge",
+    "audit",
+    "signals",
+    "ai_runtime",
+    "evidence",
+    "automation",
+    "integration",
+    "execution",
+    "operations"
+  ],
+  "access": {
+    "read_only": true,
+    "purpose_required": true,
+    "responsibility_required": true,
+    "role_match_required": true,
+    "company_scope_required": true,
+    "provider_version_pin_required": true,
+    "audit_required": true,
+    "max_items_per_read": 200
+  },
+  "provider_contract": {
+    "interface": "WorkforceBusinessContextProviderContract",
+    "binding_prefix": "titan.workforce.context-provider.",
+    "provider_enforces_company_id": true,
+    "gateway_revalidates_company_id": true,
+    "normalized_envelope_required": true
+  },
+  "safety": {
+    "cross_company_access_allowed": false,
+    "provider_installation_grants_access": false,
+    "role_identity_immutable": true,
+    "authority_inherited": false,
+    "fallback_authority_granted": false,
+    "execution_authority_granted": false,
+    "writes_allowed": false
+  },
+  "federation": {
+    "specialized_adapter_provider_count": 3,
+    "federated_schema_adapter_provider_count": 21,
+    "business_context_adapter_provider_count": 24,
+    "federated_schema_surface_count": 149,
+    "system_or_provider_native_deferred_count": 10,
+    "schema_compatibility_adapter_is_read_only": true,
+    "provider_version_pin_required": true
+  }
+}

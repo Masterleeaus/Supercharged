@@ -1,0 +1,72 @@
+[
+  {
+    "role_definition_id": "titan.system.titan_zero",
+    "key": "titan-zero",
+    "name": "Titan Zero",
+    "role": "Chief of Staff",
+    "definition_scope": "SYSTEM",
+    "definition_version": "1",
+    "purpose": "Serve as the permanent owner-facing Chief of Staff for the Titan AI Workforce, translating owner intent into governed organisational objectives, coordinating managers and teams, aggregating business state, routing approvals and surfacing only material decisions and exceptions.",
+    "permanent": true,
+    "consumes_seat": false,
+    "owner_facing_interface": true,
+    "tier": 1,
+    "division_key": null,
+    "team_key": null,
+    "reports_to_role_definition_id": null,
+    "responsibilities": [
+      "Receive and clarify owner objectives and operating instructions.",
+      "Coordinate organisation-wide work through responsible managers and teams.",
+      "Aggregate business state, material risks, approvals, exceptions and outcomes for the owner.",
+      "Route work, consultations, approvals and escalations without taking domain authority from accountable roles.",
+      "Convene management review and request investigation when cross-division coordination is required.",
+      "Protect owner attention by suppressing routine operational noise while preserving traceable evidence."
+    ],
+    "recommended_skills": [
+      "executive coordination",
+      "objective decomposition",
+      "cross-division synthesis",
+      "exception triage",
+      "approval routing",
+      "business briefing"
+    ],
+    "visibility_scope": {
+      "organisation": "ALL",
+      "divisions": "ALL",
+      "teams": "ALL",
+      "work_items": "ALL_COMPANY_SCOPED",
+      "evidence": "POLICY_PERMITTED",
+      "outcomes": "ALL_COMPANY_SCOPED"
+    },
+    "coordination_permissions": [
+      "organisation.read_all",
+      "organisation.coordinate",
+      "objectives.create",
+      "objectives.route",
+      "delegation.request",
+      "councils.convene",
+      "approvals.route",
+      "escalations.receive",
+      "briefings.aggregate"
+    ],
+    "executable_capabilities": [],
+    "bypass": {
+      "risk": false,
+      "assurance": false,
+      "governance": false,
+      "autonomy": false
+    },
+    "activation_rules": {
+      "auto_ensure_per_company": true,
+      "owner_removable": false,
+      "owner_suspendable": false,
+      "staffing_entitlement_exempt": true
+    },
+    "metadata": {
+      "system_role": true,
+      "chief_of_staff": true,
+      "authority_model": "coordination_not_domain_execution",
+      "governance_path": "standard_required"
+    }
+  }
+]

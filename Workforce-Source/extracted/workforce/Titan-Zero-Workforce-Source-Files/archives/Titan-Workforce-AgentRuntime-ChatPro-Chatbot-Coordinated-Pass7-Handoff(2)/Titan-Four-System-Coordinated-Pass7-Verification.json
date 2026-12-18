@@ -1,0 +1,109 @@
+{
+  "architecture": {
+    "business_outcome_claimed": false,
+    "business_trigger_authority": "Titan Signal -> Titan AI Workforce",
+    "channel_message_policy": "lightweight conversational handling retained; consequential steps remain governed by Pass 6",
+    "execution_claimed": false,
+    "legacy_trigger_scan_transport": "titan.agent-runtime.legacy-trigger-scan/1",
+    "legacy_trigger_schema": "titan.agent-trigger/1",
+    "legacy_workflow_transport": "titan.agent-runtime.legacy-workflow/1",
+    "signal_event": "agent.runtime.trigger.requested",
+    "workforce_receiver": "titan.ai-workforce.agent-trigger/1"
+  },
+  "artifacts": {
+    "agents": {
+      "filename": "Titan-Agents-v1.8-Coordinated-Pass7-Trigger-Authority-Migration-Cumulative.zip",
+      "sha256": "33445a8788c0cd7d7a7041c1ffc863b0e8332d45001aa1709931f6a9b30f1eb4",
+      "size_bytes": 814184
+    },
+    "chatbot_cumulative_delta": {
+      "filename": "Chatbot-v6.14.0-Coordinated-Pass1-7-Catchup-Cumulative-Delta.zip",
+      "sha256": "d48ca06bd5e9e1948f13bbb06662379c50a8088c7720808cdfb07b2ea2920e59",
+      "size_bytes": 53342
+    },
+    "chatbot_delta": {
+      "filename": "Chatbot-v6.14.0-Coordinated-Pass7-Trigger-Authority-Migration-Delta.zip",
+      "sha256": "b6643fe4e0fa64c7445ffdfcdbb404d451280d22fd6d6b28af7fb4a03ead0e23",
+      "size_bytes": 27514
+    },
+    "chatpro": {
+      "filename": "Titan-AI-Chat-Pro-v4.4-Coordinated-Pass7-Trigger-Authority-Migration-Awareness-Cumulative.zip",
+      "sha256": "f9ba325c29d4915d3b9acde209cf9b3c111d6ea5457ecbed81a1fb312a87f90f",
+      "size_bytes": 795439
+    },
+    "workforce": {
+      "filename": "Titan-AI-Workforce-v0.27.0-alpha.27-Coordinated-Pass7-Trigger-Authority-Migration-Cumulative.zip",
+      "sha256": "7c2b9057b365803259f0cea1b4d0e1fbaab471ee3d04c82e250a0fa0507ee036",
+      "size_bytes": 355764
+    }
+  },
+  "name": "Trigger Authority Migration",
+  "next_pass": {
+    "name": "Governed Runtime Tool Proposal Pipeline",
+    "number": 8
+  },
+  "pass": 7,
+  "plan_id": "6bb234ac-d390-4a3f-8be2-666f5dec8a81",
+  "remaining_planned_passes": 11,
+  "status": "verified",
+  "verification": {
+    "agent_runtime_schema_sha256": "94c0caab21826e2c63acb7171f7efba7e21cf21498e5729b5dab7f4deffa23eb",
+    "agents_core_verifiers": {
+      "passed": 7,
+      "total": 7
+    },
+    "agents_outer_verifiers": {
+      "passed": 7,
+      "total": 7
+    },
+    "authority_guards": {
+      "agents_auto_process_triggers_cron_removed": true,
+      "delayed_job_no_workflow_engine": true,
+      "legacy_recipe_requires_workforce_task": true,
+      "provider_declares_signal_workforce_authority": true,
+      "schedule_command_no_workflow_engine": true,
+      "webhook_no_workflow_engine": true,
+      "workforce_owns_legacy_trigger_scan_bridge": true,
+      "workforce_trigger_ingress_present": true
+    },
+    "chatbot_final_tree_sha256": "b1744b6c6483c2b69d15bec165f9445d1056f123add5cd18f382506f99473459",
+    "chatbot_verifiers": {
+      "passed": 9,
+      "total": 9
+    },
+    "chatpro_core_verifiers": {
+      "passed": 7,
+      "total": 7
+    },
+    "chatpro_outer_verifiers": {
+      "passed": 7,
+      "total": 7
+    },
+    "javascript_syntax": {
+      "passed": 5,
+      "total": 5
+    },
+    "json_parse": {
+      "encoding_note": "UTF-8 BOM accepted where present",
+      "passed": 101,
+      "total": 101
+    },
+    "nested_zip_crc_path_safe": {
+      "passed": 29,
+      "total": 29
+    },
+    "non_core_addons_byte_preserved": {
+      "passed": 27,
+      "total": 27
+    },
+    "php_lint": {
+      "passed": 1012,
+      "total": 1012
+    },
+    "schema_identical_across_four_systems": true,
+    "workforce_architecture_tests": {
+      "passed": 27,
+      "total": 27
+    }
+  }
+}

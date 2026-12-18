@@ -1,0 +1,62 @@
+{
+  "schema": "titan-three-system-coordinated-pass03/v1",
+  "plan_id": "6bb234ac-d390-4a3f-8be2-666f5dec8a81",
+  "pass": 3,
+  "name": "Runtime Contract Layer",
+  "protocol": "titan.agent-runtime/1",
+  "protocol_schema_sha256": "94c0caab21826e2c63acb7171f7efba7e21cf21498e5729b5dab7f4deffa23eb",
+  "canonical_company_boundary": "company_id",
+  "workforce": {
+    "version": "0.23.0-alpha.23",
+    "owns_contract": true,
+    "php_contract": "App\\Extensions\\TitanAIWorkforce\\System\\Contracts\\AgentRuntimeContract",
+    "container_alias": "titan.agent-runtime/1",
+    "default_behavior": "fail-closed",
+    "pass3_compatibility_adapter": "legacy-titan-ai"
+  },
+  "agent_runtime": {
+    "version": "1.4",
+    "role": "runtime-donor",
+    "implementation_status": "protocol-ready; facade extraction deferred to coordinated Pass 4",
+    "execution_authority": "none"
+  },
+  "ai_chat_pro": {
+    "version": "4.0",
+    "role": "conversation-surface",
+    "implementation_status": "protocol-aware; Workforce gateway deferred to coordinated Pass 11",
+    "execution_authority": "none"
+  },
+  "request": {
+    "requires": [
+      "company_id",
+      "workforce_member_id",
+      "workforce_task_id",
+      "instruction"
+    ],
+    "identity_schema": "titan-runtime-identity/1",
+    "tool_permissions_default": []
+  },
+  "response_statuses": [
+    "completed",
+    "needs_input",
+    "tool_proposal",
+    "unavailable",
+    "failed"
+  ],
+  "tool_proposal_invariants": {
+    "requires_governance": true,
+    "execution_claimed": false
+  },
+  "authority_invariants": [
+    "Agent Runtime may reason, converse and propose tools but may not claim authoritative business execution.",
+    "Workforce remains organisation/task/delegation/outcome authority.",
+    "Consequential mutation remains outside this protocol and must later traverse governance plus Command Bus.",
+    "AI Chat Pro is protocol-aware only and does not directly invoke the Workforce runtime port in Pass 3.",
+    "No cross-company RuntimeRequest is valid."
+  ],
+  "migration": {
+    "database_changes": false,
+    "runtime_behavior": "existing Workforce Titan AI invocation preserved through compatibility adapter",
+    "breaking_changes": false
+  }
+}

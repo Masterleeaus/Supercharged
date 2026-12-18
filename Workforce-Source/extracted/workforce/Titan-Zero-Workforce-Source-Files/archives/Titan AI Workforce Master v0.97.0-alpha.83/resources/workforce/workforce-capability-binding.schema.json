@@ -1,0 +1,54 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Titan Workforce Capability Binding Contract v1.0",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "extension", "ownership", "role_bindings", "capabilities", "tools", "commands", "signals", "data_sources", "workflows"],
+  "properties": {
+    "schema_version": {"const": "1.0"},
+    "extension": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["key", "version"],
+      "properties": {
+        "key": {"type": "string", "minLength": 1},
+        "version": {"type": "string", "minLength": 1}
+      }
+    },
+    "ownership": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["organisation_owner", "provider_owns_execution_surfaces", "role_definitions_owned_by_provider"],
+      "properties": {
+        "organisation_owner": {"const": "titan-ai-workforce"},
+        "provider_owns_execution_surfaces": {"const": true},
+        "role_definitions_owned_by_provider": {"const": false}
+      }
+    },
+    "role_bindings": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["role_definition_id", "capabilities", "tools", "commands", "signals", "data_sources", "workflows", "authority_inherited", "source"],
+        "properties": {
+          "role_definition_id": {"type": "string", "pattern": "^titan\\."},
+          "capabilities": {"type": "array", "items": {"type": "string"}, "uniqueItems": true},
+          "tools": {"type": "array", "items": {"type": "string"}, "uniqueItems": true},
+          "commands": {"type": "array", "items": {"type": "string"}, "uniqueItems": true},
+          "signals": {"type": "array", "items": {"type": "string"}, "uniqueItems": true},
+          "data_sources": {"type": "array", "items": {"type": "string"}, "uniqueItems": true},
+          "workflows": {"type": "array", "items": {"type": "string"}, "uniqueItems": true},
+          "authority_inherited": {"const": false},
+          "source": {"enum": ["capability_binding_v1", "legacy_v2_role_hint"]}
+        }
+      }
+    },
+    "capabilities": {"type": "array", "items": {"type": "object"}},
+    "tools": {"type": "array", "items": {"type": "object"}},
+    "commands": {"type": "array", "items": {"type": "object"}},
+    "signals": {"type": "array", "items": {"type": "object"}},
+    "data_sources": {"type": "array", "items": {"type": "object"}},
+    "workflows": {"type": "array", "items": {"type": "object"}}
+  }
+}

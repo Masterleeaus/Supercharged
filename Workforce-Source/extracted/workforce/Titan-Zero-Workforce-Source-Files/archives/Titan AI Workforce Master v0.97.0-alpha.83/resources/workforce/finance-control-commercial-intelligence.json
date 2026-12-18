@@ -1,0 +1,37 @@
+{
+  "schema_version": "1.0",
+  "tenant_key": "company_id",
+  "model": "finance-control-commercial-intelligence",
+  "providers": [
+    "titan-financial-engine",
+    "titan-ledger",
+    "titan-payroll",
+    "crm"
+  ],
+  "workflows": [
+    "invoice-to-receivable-recovery",
+    "cashflow-profitability-review",
+    "payables-to-reconciliation",
+    "labour-cost-forecast"
+  ],
+  "coordination": {
+    "goal_planning_engine": true,
+    "work_item_graph": true,
+    "deterministic_provider_routes": true,
+    "manager_chain_enforced": true
+  },
+  "finance": {
+    "receivable_recovery_explicit": true,
+    "cashflow_forecast_supported": true,
+    "profitability_review_supported": true,
+    "payables_reconciliation_supported": true,
+    "labour_cost_forecast_supported": true
+  },
+  "safety": {
+    "workflow_grants_authority": false,
+    "provider_domain_ownership_preserved": true,
+    "financial_calculations_do_not_post_ledger_entries": true,
+    "cross_company_operations_allowed": false,
+    "commit_dispatches_work": false
+  }
+}

@@ -1,0 +1,21 @@
+{
+  "schema": "titan-four-system-coordinated-pass04/v1",
+  "plan_id": "6bb234ac-d390-4a3f-8be2-666f5dec8a81",
+  "pass": 4,
+  "name": "Chatbot Agent Runtime Discovery",
+  "protocol": "titan.agent-runtime/1",
+  "transport": "titan.agent-runtime.transport/1",
+  "chatbot": {
+    "role": "primary-ui",
+    "runtime_discovery_only": true,
+    "direct_runtime_invocation": false,
+    "execution_authority": "none"
+  },
+  "deferred": {
+    "runtime_profile_binding": 5,
+    "workflow_subordination": 6,
+    "tool_firewall": 9,
+    "workforce_conversation_gateway": 11,
+    "legacy_generation_subordination": 12
+  }
+}

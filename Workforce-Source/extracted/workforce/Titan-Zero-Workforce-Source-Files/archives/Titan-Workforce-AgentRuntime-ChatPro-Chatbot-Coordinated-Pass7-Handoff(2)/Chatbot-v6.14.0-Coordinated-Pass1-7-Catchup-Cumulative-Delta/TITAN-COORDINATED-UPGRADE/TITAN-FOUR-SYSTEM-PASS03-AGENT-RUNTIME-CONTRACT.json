@@ -1,0 +1,18 @@
+{
+  "schema": "titan-four-system-coordinated-pass03/v1",
+  "plan_id": "6bb234ac-d390-4a3f-8be2-666f5dec8a81",
+  "pass": 3,
+  "name": "Chatbot Agent Runtime Contract Awareness",
+  "protocol": "titan.agent-runtime/1",
+  "chatbot": {
+    "role": "primary-conversation-surface",
+    "direct_runtime_invocation": false,
+    "execution_authority": "none"
+  },
+  "invariants": [
+    "runtime response never authoritative",
+    "tool proposals require governance",
+    "tool proposals cannot claim execution",
+    "Chatbot does not construct Workforce runtime requests directly"
+  ]
+}
