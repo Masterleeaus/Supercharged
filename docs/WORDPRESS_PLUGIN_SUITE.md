@@ -22,13 +22,13 @@ Local tools are complete, permanently free and useful without account, license, 
 
 The flagship paid workflow is **Enquiry → Estimate/Quote → Booking → Job → Completion/QA → Invoice → Payment → Retention**. Each plugin is an independent entry point, not an installation prerequisite for this chain. A Scheduling customer can upgrade to native quotes, invoices and payments directly without Quotes, Money or any sibling. A paid customer has all the native features authorised by their plan regardless of entry plugin. Do not rebuild an advanced quoting or payment engine in Scheduling.
 
-| Plan (AUD/month) | BYOK | Managed | Included managed AI provider-cost allowance |
+| Plan (AUD/month) | BYOK | Managed | AI budget policy |
 | --- | --- | --- | --- |
 | Standalone local | 0 | 0 | None; zero Titan-hosted processing |
-| Assistant | 79 | 99 | A$20/month |
-| Team | 199 | 249 | A$50/month |
+| Assistant | 79 | 99 | Mandatory owner company budget; managed internal ceiling |
+| Team | 199 | 249 | Mandatory owner company budget; managed internal ceiling |
 
-Assistant is reactive and uses separately confirmed authorised actions; Team adds governed proactive workforce and earned autonomy. Communications are customer-funded and directly billed; plugin-origin telephony/voice/missed-call automation excluded. Canonical pricing and allowances remain [#707](https://github.com/Masterleeaus/Titan-Zero/issues/707) and [#1089](https://github.com/Masterleeaus/Titan-Zero/issues/1089). No new single-workflow pricing or paid plan is authorised by this document. All provider expenditure, including BYOK, uses business budget and request ceilings; deterministic/manual continuity survives cap exhaustion.
+Assistant is reactive and uses separately confirmed authorised actions; Team adds governed proactive workforce and earned autonomy. Communications are customer-funded and directly billed; plugin-origin telephony/voice/missed-call automation excluded. Canonical pricing and budget policy remain [#707](https://github.com/Masterleeaus/Titan-Zero/issues/707) and [#1089](https://github.com/Masterleeaus/Titan-Zero/issues/1089). No new single-workflow pricing or paid plan is authorised by this document. Both funding modes require an owner-configured monthly company budget and per-request domain/field limits; managed additionally requires an approved internal cost ceiling. No fixed included provider-cost allowance is approved. Logical quotas remain separate; deterministic/manual continuity survives cap exhaustion.
 
 ## Shared connector and record authority
 
