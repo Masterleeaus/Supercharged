@@ -44,7 +44,9 @@ export const TZFD_ENTITLEMENTS_PATH = "/api/tzfd/entitlements";
 export const FRONT_DESK_PLANS_PATH = "/api/admin/front-desk/plans";
 export const FRONT_DESK_CONNECTIONS_PATH = "/api/front-desk/connections";
 export const FRONT_DESK_AI_USAGE_PATH = "/api/front-desk/ai-usage";
-const DEFAULT_FEATURE_ENDPOINT = "https://superchargedat.work/api/tzfd/v1/ai";
+// Titan Zero's only app host (#477). The plugin's exact-host allowlist accepts it (plugin main
+// TZSEM_AI_Pairing::feature_hosts()). TZFD_FEATURE_ENDPOINT and TZFD_PAIRING_ENDPOINT still override it.
+export const DEFAULT_FEATURE_ENDPOINT = "https://titanzero.pro/api/tzfd/v1/ai";
 const ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const SITE_REQUESTS_PER_MINUTE = 60;
 
