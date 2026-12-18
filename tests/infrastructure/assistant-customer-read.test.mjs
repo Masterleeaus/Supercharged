@@ -211,6 +211,10 @@ test('other questions get one bounded general reply with only the question text,
     assert.equal((await (await send('How many customers?')).json()).data.count, 3);
     assert.equal((await (await send('number of customers')).json()).data.count, 3);
     assert.deepEqual((await (await send('how many')).json()).data, { kind: 'clarify', reason: 'choose_count' });
+    // Record questions and commands abstain without a model call.
+    for (const text of ['count jobs and delete them', 'How many jobs did we finish last week?', 'Send the overdue invoices', 'please delete my customers', 'List my bookings']) {
+      assert.deepEqual((await (await send(text)).json()).data, { kind: 'unsupported' }, text);
+    }
     // Team-prefixed text without a draft request stays unsupported.
     assert.deepEqual((await (await send('Sales team: what should we do?')).json()).data, { kind: 'unsupported' });
     assert.equal(calls.length, 1);
