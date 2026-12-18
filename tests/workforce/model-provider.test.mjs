@@ -105,3 +105,25 @@ test('a reasoning model that runs out of budget still fails closed as incomplete
  assert.deepEqual(s.events.at(-1)[1],{outcome:'incomplete',usage:{inputTokens:10,outputTokens:20,totalTokens:30}});
  const sent=JSON.parse(s.events.find(e=>e[0]==='fetch')[2].body);assert.equal(sent.reasoning_effort,'low');assert.equal(sent.max_completion_tokens,20);
 });
+
+test('trusted domain policy clamps output, refuses oversized input and cannot be bypassed on retry',async()=>{
+ const s=setup();const limits={revision:'v1',maxInputTokens:400,maxOutputTokens:8,maxTotalTokens:408};
+ const resolveTokenPolicy=async id=>{assert.deepEqual(id,{companyId:A,runId:input.runId,callId:CALL});return limits;};
+ const p=createOpenAIModelProvider({...env,WORKFORCE_MODEL_DOMAIN_POLICY_REQUIRED:'true'},{...s.deps,resolveTokenPolicy});
+ assert.ok(p);assert.equal((await p.complete(input)).ok,true);
+ assert.equal(JSON.parse(s.events.find(x=>x[0]==='fetch')[2].body).max_completion_tokens,8);
+ assert.equal((await p.complete({...input,prompt:'x'.repeat(500)})).ok,false);
+ assert.equal(s.events.filter(x=>x[0]==='fetch').length,1);
+ assert.equal(createOpenAIModelProvider({...env,WORKFORCE_MODEL_DOMAIN_POLICY_REQUIRED:'true'},s.deps),null);
+ const retry=setup({fetcher:async()=>new Response(null,{status:429})});
+ const rp=createOpenAIModelProvider(env,{...retry.deps,resolveTokenPolicy});
+ assert.deepEqual(await rp.complete(input),{ok:false,reason:'budget_exhausted'});
+ assert.equal(retry.events.filter(x=>x[0]==='fetch').length,1);
+});
+test('changed or revoked field exception after reservation refuses transport',async()=>{
+ const s=setup();let calls=0;
+ const p=createOpenAIModelProvider(env,{...s.deps,resolveTokenPolicy:async()=>++calls===1?{revision:'v1:receipt',maxInputTokens:400,maxOutputTokens:8,maxTotalTokens:408}:null});
+ assert.deepEqual(await p.complete(input),{ok:false,reason:'unavailable'});
+ assert.equal(s.events.some(e=>e[0]==='fetch'),false);
+ assert.equal(s.events.at(-1)[1].outcome,'unavailable');
+});

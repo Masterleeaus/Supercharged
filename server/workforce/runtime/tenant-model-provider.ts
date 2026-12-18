@@ -24,7 +24,7 @@ export interface ApprovedModelPolicy {
   /** Only allowances listed here may spend; a call for any other allowance never builds a provider. */
   caps: Readonly<Partial<Record<ModelAllowance, ModelAllowanceCap>>>;
 }
-export interface TenantModelDeps extends Pick<ModelDeps, 'redact' | 'fetch' | 'sleep'> {
+export interface TenantModelDeps extends Pick<ModelDeps, 'redact' | 'fetch' | 'sleep' | 'resolveTokenPolicy'> {
   pool: TenantPool;
   companyId: string;
   policy: ApprovedModelPolicy;
@@ -69,7 +69,7 @@ export function createTenantModelProvider(env: Record<string, string | undefined
       },
     };
   } catch { return null; }
-  const provider = createOpenAIModelProvider(env, { budget, redact, fetch: deps.fetch, sleep: deps.sleep,
+  const provider = createOpenAIModelProvider(env, { budget, redact, fetch: deps.fetch, sleep: deps.sleep, resolveTokenPolicy: deps.resolveTokenPolicy,
     beforeDispatch: (co,run,call) => co === companyId ? allowed(run,call) : Promise.resolve(false) });
   if (!provider) return null;
   return Object.freeze({
