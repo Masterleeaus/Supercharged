@@ -84,9 +84,9 @@ function ReadComposer({ companyId, actorId, administrator }: { companyId: string
         setPrior(draftContext(question,answer));
         setText("");
       }
-      else if (active.current) setError("Your company session changed. Reload the workspace.");
+      else if (active.current && epoch === scopeEpoch.current) setError("Your company session changed. Reload the workspace.");
     } catch {
-      if (active.current) { setPrior(null); setError("Assistant could not verify an answer. Check your access and try again."); }
+      if (active.current && epoch === scopeEpoch.current) { setPrior(null); setError("Assistant could not verify an answer. Check your access and try again."); }
     } finally {
       pending.current = false;
       if (active.current) setBusy(false);
