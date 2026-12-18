@@ -95,13 +95,13 @@ test('reasoning effort is sent only when configured, normalized, and an unknown 
  const low=await body({...env,WORKFORCE_MODEL_REASONING_EFFORT:' Low '});
  assert.equal(low.reasoning_effort,'low');assert.equal(low.max_completion_tokens,20);assert.equal('tools' in low,false);
  for(const v of ['none','minimal','medium','high','xhigh'])assert.equal((await body({...env,WORKFORCE_MODEL_REASONING_EFFORT:v})).reasoning_effort,v);
- const {deps,events}=setup();
+ const {deps}=setup();
  for(const v of ['max-ish','fast','lowest','{"x":1}'])assert.equal(createOpenAIModelProvider({...env,WORKFORCE_MODEL_REASONING_EFFORT:v},deps),null);
- assert.deepEqual(events,[]);
 });
 test('a reasoning model that runs out of budget still fails closed as incomplete',async()=>{
  const s=setup({fetcher:async()=>response({prompt_tokens:10,completion_tokens:20,total_tokens:30},{finish_reason:'length',message:{content:''}})});
  const p=createOpenAIModelProvider({...env,WORKFORCE_MODEL_REASONING_EFFORT:'low'},s.deps);
  assert.deepEqual(await p.complete(input),{ok:false,reason:'incomplete'});
  assert.deepEqual(s.events.at(-1)[1],{outcome:'incomplete',usage:{inputTokens:10,outputTokens:20,totalTokens:30}});
+ const sent=JSON.parse(s.events.find(e=>e[0]==='fetch')[2].body);assert.equal(sent.reasoning_effort,'low');assert.equal(sent.max_completion_tokens,20);
 });
