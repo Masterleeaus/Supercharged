@@ -33,3 +33,14 @@ test('conditional notice is independent of autonomy level and verification histo
  assert.equal(conditionalOutputNotice(false,true),null);
  assert.equal(conditionalOutputNotice(true,false),null);
 });
+
+test('noncanonical calendar timestamps cannot inflate observed days or verified counts',()=>{
+ for(const observedAt of ['2026-10-31T24:00:00Z','2026-10-32T00:00:00Z','2026-11-00T00:00:00Z','2026-09-31T00:00:00Z']){
+  assert.equal(evaluateAutonomyEligibility(scope,'non_transfer',[...records(19),record(20,{observedAt})],day30).reason,'invalid_evidence');
+ }
+ const unconfirmed=evaluateAutonomyEligibility(scope,'non_transfer',[...records(19),record(20,{observedAt:'2026-10-01T00:00:00Z',verifiedAt:'2026-11-31T00:00:00Z'})],day30);
+ assert.equal(unconfirmed.correctOutputs,19);
+ assert.equal(unconfirmed.eligibleForOwnerReview,false);
+ const valid=records(20).map(r=>({...r,observedAt:'2026-11-19T00:00:00.000Z',verifiedAt:'2026-11-19T00:00:00.000Z'}));
+ assert.equal(evaluateAutonomyEligibility(scope,'non_transfer',valid,day30).eligibleForOwnerReview,true);
+});

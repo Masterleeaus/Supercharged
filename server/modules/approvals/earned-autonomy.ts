@@ -23,7 +23,14 @@ export type Eligibility=Readonly<{
 }>;
 const keys=['companyId','domain','action','risk','policyRevision'] as const;
 const id=(v:unknown):v is string=>typeof v==='string'&&/^[A-Za-z0-9._:-]{1,128}$/.test(v);
-const timestamp=(v:unknown):number=>typeof v==='string'&&/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{3})?Z$/.test(v)?Date.parse(v):NaN;
+const timestamp=(v:unknown):number=>{
+ if(typeof v!=='string'||!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{3})?Z$/.test(v))return NaN;
+ const parsed=Date.parse(v);
+ if(!Number.isFinite(parsed))return NaN;
+ // Date.parse normalizes impossible dates and 24:00; neither is canonical evidence.
+ const canonical=v.length===20?v.slice(0,-1)+'.000Z':v;
+ return new Date(parsed).toISOString()===canonical?parsed:NaN;
+};
 const inScope=(a:AutonomyScope,b:AutonomyScope)=>!!a&&keys.every(k=>a[k]===b[k]);
 const independent=new Set(['owner','authorized_staff','authoritative_evidence']);
 export function evaluateAutonomyEligibility(scope:AutonomyScope,effect:EffectKind,evidence:readonly EvidenceRecord[],now:Date):Eligibility {

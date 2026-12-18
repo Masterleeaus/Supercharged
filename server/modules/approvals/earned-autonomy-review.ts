@@ -17,13 +17,19 @@ export async function listEarnedAutonomyReviews(deps:AutonomyReviewDeps,companyI
   const now=(deps.now??(()=>new Date()))();
   if(!Number.isFinite(now.getTime()))return [];
   const candidates=await deps.candidates(companyId);
-  const seen=new Set<string>();
-  const reviews=[];
+  // Reconcile the entire candidate set before reading evidence. A scope classified
+  // as outgoing or unknown cannot become eligible through a second non-transfer entry.
+  const byScope=new Map<string,ReviewCandidate>();
+  const blocked=new Set<string>();
   for(const candidate of candidates){
-    if(candidate.scope.companyId!==companyId||candidate.effect!=='non_transfer')continue;
+    if(candidate.scope.companyId!==companyId)continue;
     const key=hashAction('autonomy.scope',candidate.scope);
-    if(seen.has(key))continue;
-    seen.add(key);
+    if(candidate.effect!=='non_transfer')blocked.add(key);
+    else if(!byScope.has(key))byScope.set(key,candidate);
+  }
+  const reviews=[];
+  for(const [key,candidate] of byScope){
+    if(blocked.has(key))continue;
     const evidence=await deps.evidence(candidate.scope);
     const eligibility=evaluateAutonomyEligibility(candidate.scope,candidate.effect,evidence,now);
     if(!eligibility.eligibleForOwnerReview)continue;
