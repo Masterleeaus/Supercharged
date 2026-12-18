@@ -48,10 +48,21 @@ export interface RunStopEntry {
   changed: ControlStamp;
 }
 
-/** State keyed by company first: companyId -> agentId -> entry, and companyId -> runId -> entry. */
+/** The company-wide stop: while it is set, no agent of the company may start work and every run of the company stops. */
+export interface CompanyStopEntry {
+  companyId: string;
+  stopped: true;
+  changed: ControlStamp;
+}
+
+/**
+ * State keyed by company first: companyId -> agentId -> entry, and companyId -> runId -> entry.
+ * companies holds the company-wide stops; absent means no company is stopped.
+ */
 export interface ControlState {
   readonly agents: ReadonlyMap<string, ReadonlyMap<string, AgentControlEntry>>;
   readonly runs: ReadonlyMap<string, ReadonlyMap<string, RunStopEntry>>;
+  readonly companies?: ReadonlyMap<string, CompanyStopEntry>;
 }
 
 /** One roster agent's status, as seedControls reads it. A roster agent record satisfies this shape. */
@@ -76,9 +87,13 @@ export type ControlResult = { ok: true; state: ControlState; entry: AgentControl
 
 export type StopResult = { ok: true; state: ControlState; entry: RunStopEntry } | { ok: false; reason: ControlRefusal; state: ControlState };
 
+export type CompanyStopResult =
+  | { ok: true; state: ControlState; entry: CompanyStopEntry | null }
+  | { ok: false; reason: ControlRefusal; state: ControlState };
+
 export type StartDecision =
   | { allowed: true }
-  | { allowed: false; reason: 'agent_paused' | 'agent_disabled' | 'agent_retired' | 'company_mismatch' | 'company_id_required' | 'agent_id_required' };
+  | { allowed: false; reason: 'company_stopped' | 'agent_paused' | 'agent_disabled' | 'agent_retired' | 'company_mismatch' | 'company_id_required' | 'agent_id_required' };
 
 export interface ControlOptions {
   /** Clock for change stamps. Defaults to the real clock. */
@@ -137,7 +152,12 @@ function withAgent(state: ControlState, entry: AgentControlEntry): ControlState 
   const inCompany = new Map(agents.get(entry.companyId) ?? []);
   inCompany.set(entry.agentId, entry);
   agents.set(entry.companyId, inCompany);
-  return { agents, runs: state.runs };
+  return withCompanies({ agents, runs: state.runs }, state.companies);
+}
+
+/** Carries the company-wide stops across a copy, leaving the field out when there are none. */
+function withCompanies(next: Omit<ControlState, 'companies'>, companies: ControlState['companies']): ControlState {
+  return companies !== undefined && companies.size > 0 ? { ...next, companies } : next;
 }
 
 /** Restriction strength used by seeding. Seeding may raise a status but never lower it. */
@@ -231,7 +251,46 @@ export function stopRun(
   const inCompany = new Map(runs.get(companyId) ?? []);
   inCompany.set(runId, entry);
   runs.set(companyId, inCompany);
-  return { ok: true, state: { agents: state.agents, runs }, entry };
+  return { ok: true, state: withCompanies({ agents: state.agents, runs }, state.companies), entry };
+}
+
+/** True when a human has stopped all agent work for this company. Only this company's entry is read. */
+export function isCompanyStopped(state: ControlState, companyId: string): boolean {
+  if (!nonEmpty(companyId)) return false;
+  return state.companies?.has(companyId) ?? false;
+}
+
+/**
+ * The one switch that stops all agent work for a company. While it is set, canStartWork refuses every agent of the
+ * company with 'company_stopped', and isRunStopped reports every run of the company as stopped, so the engine
+ * cancels a running run at its next step and refuses to resume one that waits for approval. Agent statuses are
+ * left as they were, so resuming restores exactly the earlier state. Only a human may set it. Setting it again
+ * is a no-op that keeps the first stamp.
+ */
+export function stopAllAgentWork(state: ControlState, companyId: string, actor: ControlActor, options?: ControlOptions): CompanyStopResult {
+  if (!nonEmpty(companyId)) return { ok: false, reason: 'company_id_required', state };
+  if (!actorValid(actor)) return { ok: false, reason: 'actor_invalid', state };
+  if (actor.kind !== 'human') return { ok: false, reason: 'human_only', state };
+  const existing = state.companies?.get(companyId);
+  if (existing) return { ok: true, state, entry: existing };
+  const entry: CompanyStopEntry = { companyId, stopped: true, changed: stampOf(actor, options) };
+  const companies = new Map(state.companies ?? []);
+  companies.set(companyId, entry);
+  return { ok: true, state: withCompanies({ agents: state.agents, runs: state.runs }, companies), entry };
+}
+
+/**
+ * Lifts the company-wide stop. Only a human may lift it, and only when it is set. Runs that the stop cancelled stay
+ * cancelled; paused, disabled or retired agents stay as they were.
+ */
+export function resumeAllAgentWork(state: ControlState, companyId: string, actor: ControlActor): CompanyStopResult {
+  if (!nonEmpty(companyId)) return { ok: false, reason: 'company_id_required', state };
+  if (!actorValid(actor)) return { ok: false, reason: 'actor_invalid', state };
+  if (actor.kind !== 'human') return { ok: false, reason: 'human_only', state };
+  if (!state.companies?.has(companyId)) return { ok: false, reason: 'invalid_transition', state };
+  const companies = new Map(state.companies);
+  companies.delete(companyId);
+  return { ok: true, state: withCompanies({ agents: state.agents, runs: state.runs }, companies), entry: null };
 }
 
 /**
@@ -241,6 +300,7 @@ export function stopRun(
 export function canStartWork(state: ControlState, companyId: string, agentId: string): StartDecision {
   if (!nonEmpty(companyId)) return { allowed: false, reason: 'company_id_required' };
   if (!nonEmpty(agentId)) return { allowed: false, reason: 'agent_id_required' };
+  if (isCompanyStopped(state, companyId)) return { allowed: false, reason: 'company_stopped' };
 
   const entry = agentEntry(state, companyId, agentId);
   if (!entry) return { allowed: true };
@@ -250,11 +310,12 @@ export function canStartWork(state: ControlState, companyId: string, agentId: st
 
 /**
  * True when the run has a stop flag. Unknown runs are not stopped.
- * With a companyId, only that company's namespace is read. Without one, a stop recorded by any company
- * counts, so the check fails closed for callers that do not pass a company (such as the run engine today).
+ * With a companyId, only that company's namespace is read, and a company-wide stop (stopAllAgentWork) counts as a
+ * stop of every run of that company. Without one, a run stop recorded by any company counts, so the check fails
+ * closed for callers that do not pass a company. A company-wide stop needs the companyId to apply.
  */
 export function isRunStopped(state: ControlState, runId: string, companyId?: string): boolean {
-  if (companyId !== undefined) return state.runs.get(companyId)?.has(runId) ?? false;
+  if (companyId !== undefined) return isCompanyStopped(state, companyId) || (state.runs.get(companyId)?.has(runId) ?? false);
   for (const inCompany of state.runs.values()) {
     if (inCompany.has(runId)) return true;
   }
