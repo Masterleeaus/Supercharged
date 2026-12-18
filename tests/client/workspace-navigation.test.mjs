@@ -41,6 +41,14 @@ test("registry: home alias and workforce subpages have correct active states", (
   assert.equal(workspaceFeatureActive("/app/workforce/roster", "/app/workforce/tasks", ""), true);
   assert.equal(workspaceFeatureActive("/app/workforce/roster", "/app/agents", ""), false);
 });
+test("registry: owner and administrator home shortcuts link the mounted core business pages", () => {
+  for (const role of ["owner", "admin"]) {
+    const hrefs = workspaceFeatures(role, false).filter(feature => feature.shortcut).map(feature => feature.href);
+    for (const href of ["/app/customers", "/app/services", "/app/quotes", "/app/jobs", "/app/bookings", "/app/invoices"]) {
+      assert.ok(hrefs.includes(href), role + " home shortcut missing " + href);
+    }
+  }
+});
 test("registry: dashboard shortcuts are a subset of visible sidebar features", () => {
   for (const role of ["owner", "admin", "member", null]) {
     const visible = workspaceFeatures(role, false);
