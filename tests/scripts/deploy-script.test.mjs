@@ -229,7 +229,7 @@ test('deploy.sh: staging restarts only its own app and backup directory', { skip
 test('deploy.sh: staging starts once under its own name', { skip }, () => {
   const r = run({ pm2Count: 0, extraEnv: explicit, backupFolder: 'supercharged-backups-titanzero-staging' });
   assert.equal(r.status, 0, r.stderr);
-  assert.match(r.calls.at(-1), /^pm2 start \/.+\/npm --name titanzero-staging --cwd \/.+ --execute-command --interpreter \/.+ --node-args  -- run start$/);
+  assert.match(r.calls.at(-1), /^pm2 start \/.+\/npm --name titanzero-staging --cwd \/.+ --execute-command --interpreter \/.+ --node-args {2}-- run start$/);
 });
 test('deploy.sh: first staging registration passes the next staging restart inspection', { skip }, () => {
   const r = run({ pm2Count: 0, trackRegistration: true, repeat: 2, extraEnv: explicit, backupFolder: 'supercharged-backups-titanzero-staging' });
