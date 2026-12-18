@@ -1,6 +1,6 @@
 # Unified intelligence architecture — owner decision 15 December 2026
 
-Roadmap #615; implementation #735–#737, deferred #738; existing owners #613/#722/#732/#733/#474/#489/#710/#196; release #473. One Supercharged application at titanzero.pro; titanzero.io public site. Both donor engines owner-authored and authorised for adaptation; preserve applicable third-party notices. Decision Engine MIT at reviewed pin; Interaction Engine proprietary at reviewed pin. No second PHP runtime, identity, database authority, scheduler, tool registry or AI provider layer.
+Roadmap #615; implementation #735–#737, deferred #738; existing owners #613/#722/#732/#733/#474/#489/#710/#196; release #473. One Titan Zero application at titanzero.pro; titanzero.io public site. Both donor engines owner-authored and authorised for adaptation; preserve applicable third-party notices. Decision Engine MIT at reviewed pin; Interaction Engine proprietary at reviewed pin. No second PHP runtime, identity, database authority, scheduler, tool registry or AI provider layer.
 
 ## Design and selection
 1. Structured UI/event -> trusted tenant/actor -> canonical facts and revision -> deterministic resolver -> only if needed, evidence/options/objective/preference/constraint evaluation -> recommendation or abstain -> fresh native capability/permission/consent/approval checks -> canonical transaction -> receipt and verified outcome.

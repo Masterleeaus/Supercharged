@@ -1,12 +1,11 @@
 # Smart Tasks (#613)
 
-Smart Tasks are the third way Supercharged's AI works, beside the Assistant you ask and the five Agent Teams
+Smart Tasks are the third way Titan Zero's AI works, beside the Assistant you ask and the five Agent Teams
 (#489). A Smart Task is a small rule a business owner turns on: "when this happens, check these things, then do
 these steps". Most steps are plain actions. A step calls AI only when it needs judgement, such as sorting an
 enquiry or writing a summary.
 
-The code is in `server/workforce/smart-tasks/`. It is a core with ports: nothing here talks to the database, the
-AI model or a queue directly, and nothing is mounted on a route yet.
+The implementation is under `server/workforce/smart-tasks/`. Verify mounted routes, persistence and event processing against current source and release evidence. The launch outcomes are booking reminder, quote follow-up, overdue invoice reminder and safe job completion; use the outcome settings and approval controls in the workspace.
 
 ## A task, in order
 
@@ -27,7 +26,7 @@ AI model or a queue directly, and nothing is mounted on a route yet.
 
 - Actions come only from a fixed allowlist. Each has a risk: read, write, or **approval**. An approval action
   pauses the run until a person approves it, then the run resumes where it stopped.
-- Every action names the Supercharged module whose records it touches: platform, business management, scheduling
+- Every action names the Titan Zero module whose records it touches: platform, business management, scheduling
   or workforce capability (#615). A Smart Task goes through that module, never another module's tables.
 - The company comes from the task, never from the trigger's data. Conditions cannot read `companyId`, and the
   path reader refuses `__proto__`, `prototype` and `constructor`.

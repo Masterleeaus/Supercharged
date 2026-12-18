@@ -1,20 +1,20 @@
 # Front Desk connection
 
-Supercharged hosts the endpoints the Front Desk WordPress plugin calls: pairing (`central-pairing/1`) and AI
+Titan Zero hosts the endpoints the Front Desk WordPress plugin calls: pairing (`central-pairing/1`) and AI
 answers (`tzfd-ai/1`). The contract names keep the word "central" because the plugin sends them; they are
-names only. Titan Central sign-in was removed (#471). Supercharged's own email and password login is the only
+names only. Titan Central sign-in was removed (#471). Titan Zero's own email and password login is the only
 login, and Front Desk does not need Central or Logto.
 
 ## How it works
 
-- An admin creates a connection in Supercharged under **Settings > Front Desk** (or
+- An admin creates a connection in Titan Zero under **Settings > Front Desk** (or
   `POST /api/front-desk/connections` with `{"label": "..."}`).
   The answer holds, once only, the site secret, a single-use pairing code (valid 24 hours) and the two
   `wp-config.php` lines to paste.
 - In WordPress, the site owner pastes those lines and enters the pairing code on **Front Desk > AI Services**.
-  The plugin calls `POST /api/tzfd/pair`. Supercharged answers the signed eight-field assertion, which ties
+  The plugin calls `POST /api/tzfd/pair`. Titan Zero answers the signed eight-field assertion, which ties
   the site to the company.
-- The plugin then signs each AI call to `POST /api/tzfd/v1/ai`. Supercharged checks the signature, the
+- The plugin then signs each AI call to `POST /api/tzfd/v1/ai`. Titan Zero checks the signature, the
   five-minute window and the nonce, and answers a signed reply.
 - Built features: `faq.answer` and `faq.embed_query`. The others answer `service_error`, so the plugin
   falls back to its local behaviour.
