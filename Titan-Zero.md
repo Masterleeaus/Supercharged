@@ -9,7 +9,7 @@ Titan Zero is one application, one identity, one shared business data model and 
 - Design preview: [Titan Zero Site](https://titan-zero.titan-zero.chatgpt.site)
 - Repository: [Masterleeaus/Titan-Zero](https://github.com/Masterleeaus/Titan-Zero)
 
-The former Titan Zero, Sorted, Scheduled, Skilled, Synced, Titan Go, Hub, Command, Solo and Academy names refer to historical products, capabilities, source donors or design experiences, not separate target applications. Preserve their useful behaviour within Titan Zero. Front Desk remains an independently usable WordPress Free plugin with an optional signed, tenant-bound connection to Titan Zero.
+The former Supercharged, Sorted, Scheduled, Skilled, Synced, Titan Go, Hub, Command, Solo and Academy names refer to historical products, capabilities, source donors or design experiences, not separate target applications. Preserve their useful behaviour within Titan Zero. Front Desk remains an independently usable WordPress Free plugin with an optional signed, tenant-bound connection to Titan Zero.
 
 ## 1. Product purpose
 
@@ -18,6 +18,10 @@ The controlling [final product architecture](docs/FINAL_PRODUCT_ARCHITECTURE.md)
 A person should be able to ask, see, decide and act in one continuous interaction. Chat is a primary interface alongside conventional dashboards and forms, not a replacement for every screen. The same business record, permissions and workflow apply whether an action starts in the PWA, website widget, native dashboard, staff device or supported messaging channel.
 
 The interface must be plug-and-play: simple setup, sensible defaults, minimal typing, clear next actions, accessible controls and progressive disclosure of advanced options. Users can switch between chat, compact cards and full operational screens without losing context.
+
+## Business workspace navigation
+
+Six primary workspaces: Command (exception-first briefing, human attention, governance, activity stream), Customers (relationships, assets and history), Sales (enquiries, estimates, quotes, campaigns and experiments), Operations (bookings, jobs, staff, routes and quality), Finance (invoices, payments, overdue accounts and profitability), Intelligence (Smart Tasks, Assistant, Teams, knowledge and governance). Inbox and Ask Titan are global. Command shows six actionable indicators: decisions, enquiries, open quotes, today's jobs, available capacity and overdue payments. Move detailed revenue and cash charts to Finance; keep compact schedule and agent activity previews. All views use shared canonical records and permissions. Preserve accessible mobile navigation and avoid duplicate writers. This is the proposed interface target, not a claim of implemented screens.
 
 ## 2. Role-aware experiences
 
