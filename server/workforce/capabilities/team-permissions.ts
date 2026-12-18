@@ -12,7 +12,7 @@
  *
  * No database, network or environment access.
  */
-import { ALWAYS_APPROVAL_BY_CATEGORY } from '../runtime/always-approval.ts';
+import { ALWAYS_APPROVAL_BY_CATEGORY, requiresTransactionOwnerApproval } from '../runtime/always-approval.ts';
 import type { TeamId } from './types.ts';
 
 /** $1,000 in cents: the owner-only amount when a company has not set its own. */
@@ -123,6 +123,7 @@ export function classifyTeamAction(input: TeamActionInput): TeamActionClass {
   const params = input.params !== null && typeof input.params === 'object' ? input.params : {};
   const amountCents = amountOf(params);
   if (input.access === 'read') return { kind: 'routine', reason: 'read', amountCents };
+  if (requiresTransactionOwnerApproval(input.toolId)) return { kind: 'money', reason: 'money_tool', amountCents };
   if (input.team === 'finance-admin') return { kind: 'money', reason: 'finance_team', amountCents };
   if (MONEY_TOOLS.has(input.toolId) || MONEY_TOOL_PREFIXES.some((prefix) => input.toolId.startsWith(prefix))) {
     return { kind: 'money', reason: 'money_tool', amountCents };
@@ -162,6 +163,6 @@ export function decideTeamAction(input: TeamActionInput, ownerOnlyAboveCents: nu
     mode: 'needs_approval',
     reason: action.reason,
     amountCents: action.amountCents,
-    approver: approverRequirement(action.amountCents, ownerOnlyAboveCents),
+    approver: requiresTransactionOwnerApproval(input.toolId) ? 'owner' : approverRequirement(action.amountCents, ownerOnlyAboveCents),
   };
 }

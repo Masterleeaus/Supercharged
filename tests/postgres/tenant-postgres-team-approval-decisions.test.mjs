@@ -95,6 +95,16 @@ test('team requests: owner or admin decide, owner alone above the amount, one tr
     assert.deepEqual(recorded.teamDecision, { approvalId: 'small', decision: 'approved', by: 'dashboard:a-admin' });
     assert.equal(recorded.teamId, 'finance-admin');
 
+    // A small outgoing transfer must not inherit the admin threshold. Stored action,
+    // not request-supplied context, determines the stricter authority check.
+    for (const [id, action] of [['tiny-refund','refunds.issue'],['tiny-payroll','payroll.release'],['tiny-payout','payouts.send']]) {
+      await add(id, A, { amountCents: 1 }, team);
+      await db.query('UPDATE approvals SET action=$2 WHERE id=$1', [id,action]);
+      assert.deepEqual(await decide(A,id,'a-admin'),{kind:'owner_required'});
+      assert.equal((await statusOf(id)).status,'pending');
+      assert.equal((await decide(A,id,'a-owner')).kind,'decided');
+    }
+
     // Above $1,000 only the owner approves; the admin's attempt changes nothing.
     assert.deepEqual(await decide(A, 'large', 'a-admin'), { kind: 'owner_required' });
     assert.equal((await statusOf('large')).status, 'pending');

@@ -65,6 +65,22 @@ const MONEY_NAME = /(^|[._])(payments?|payouts?|transfers?|refunds?|deposits?|ch
 const DELETE_NAME = /(^|[._])(delete|destroy|purge|erase|remove)([._]|$)/;
 const CUSTOMER_SEND_NAME = /\.send(_customer)?$|request_from_customer$/;
 
+/**
+ * #927: conservative owner-only classification for transfer-shaped tool IDs.
+ * This is a secondary guard for the existing approval system, not proof of a
+ * command's effect. New money-moving commands must declare their actual effect
+ * at the domain boundary. Do not treat a negative name match as permission.
+ * Known preparation-only tools remain non-transfer (existing gates still apply).
+ */
+const NON_TRANSFER_PREPARATION = new Set(['refund_requests.prepare','refund_requests.create','purchase_orders.draft','payment_plans.propose']);
+const TRANSFER_SHAPED = /^(?:[a-z0-9_]+[.])*(?:payouts?|transfers?|refunds?|refund_requests|disbursements?|payroll|supplier_payments?|bank_payments?|payments?)\./;
+const TRANSFER_READ_OR_DRAFT = /\.(?:list|get|read|search|view|check|status|lookup|draft|preview|prepare|propose)$/;
+const NON_TRANSFER_RECEIPTS = new Set(['payments.record','payments.receive','transfers.receive','refunds.receive']);
+export function requiresTransactionOwnerApproval(toolId:unknown):boolean {
+  if(typeof toolId!=='string')return false;
+  return TRANSFER_SHAPED.test(toolId)&&!TRANSFER_READ_OR_DRAFT.test(toolId)&&!NON_TRANSFER_PREPARATION.has(toolId)&&!NON_TRANSFER_RECEIPTS.has(toolId);
+}
+
 /** True when the tool ID is on the always-approval list, or matches a gated name. Non-string input returns false. */
 export function isAlwaysApproval(toolId: unknown): boolean {
   return alwaysApprovalCategoryOf(toolId) !== null;
@@ -81,7 +97,7 @@ export function alwaysApprovalCategoryOf(toolId: unknown): AlwaysApprovalCategor
   const listed = ALWAYS_APPROVAL_CATEGORY_MAP.get(toolId);
   if (listed !== undefined) return listed;
   if (READ_VERB_SUFFIX.test(toolId)) return null;
-  if (MONEY_NAME.test(toolId)) return 'money';
+  if (requiresTransactionOwnerApproval(toolId) || MONEY_NAME.test(toolId)) return 'money';
   if (DELETE_NAME.test(toolId)) return 'delete';
   if (CUSTOMER_SEND_NAME.test(toolId)) return 'customer_send';
   return null;

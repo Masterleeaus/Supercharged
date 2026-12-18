@@ -128,3 +128,15 @@ test('MVP duties: Sales and Operations run alone; Finance Administration asks be
     'finance-admin:weekly-reconciliation:staff_tasks.create',
   ]);
 });
+
+test('transfer-shaped team writes always require owner even below the company threshold', () => {
+ for (const tool of ['refunds.issue','payouts.send','transfers.create','payroll.release','supplier_payments.send','payments.send']) {
+  const d=decideTeamAction(call('operations',tool,'write',{amountCents:1}),MAX_OWNER_ONLY_ABOVE_CENTS);
+  assert.equal(d.mode,'needs_approval',tool);
+  assert.equal(d.approver,'owner',tool);
+ }
+ // Preparation and inbound accounting retain existing supervision/threshold rules.
+ for(const tool of ['refund_requests.prepare','payments.record','invoices.mark_sent']) {
+  assert.equal(decideTeamAction(call('finance-admin',tool,'write',{amountCents:1})).approver,'owner_or_admin',tool);
+ }
+});

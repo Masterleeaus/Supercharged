@@ -18,6 +18,7 @@
  */
 import { withTenant, type TenantPool, type TenantQueryClient } from '../../infrastructure/database/tenant-context.ts';
 import { teamDeclaredAmountCents, teamMoneyRecordIds } from './team-permissions.ts';
+import { requiresTransactionOwnerApproval } from '../runtime/always-approval.ts';
 
 export type TeamDecision = 'approved' | 'rejected';
 
@@ -124,7 +125,10 @@ export function createTeamApprovalDecisions(options: { pool: TenantPool; appRole
 
           // Approving needs authority for the amount; saying no needs only owner or admin (amount 0 is always within).
           const amountCents = await governingAmountCents(client, input.companyId, row.params);
-          const checkedAmount = input.decision === 'approved' ? amountCents : 0;
+          // Migration 0067 treats null as owner-only and checks the live membership
+          // in this transaction. Never let a small amount or a company threshold
+          // delegate a transfer-shaped approval. Rejecting remains owner/admin.
+          const checkedAmount = input.decision === 'approved' ? (requiresTransactionOwnerApproval(row.action) ? null : amountCents) : 0;
           const authority = (
             await client.query<{ authority: unknown }>('SELECT public.team_approval_authority($1::uuid,$2,$3::bigint) AS authority', [
               input.companyId,
