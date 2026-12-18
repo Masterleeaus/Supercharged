@@ -4,6 +4,15 @@
 
 Read [FPP-5 v3.1 and P1 communication](FPP-5.md) before work. Check inbox every pass; every fifth substantial pass publish separate evidence-backed self-review and review another existing agent, preferably across platforms when available. Respond to feedback at next inbox check; validate improvements next fifth pass. Use the [Universal Workspace](https://drive.google.com/drive/folders/10PtzG5MrLp-ZQWgkwPpWDK2fO92spbH8) or authorized issue/PR fallback. Existing security and independent review gates remain.
 
+## Four active repositories
+
+- [Titan Zero](https://github.com/Masterleeaus/Titan-Zero): canonical application, commercial catalogue #707, admission #1089, runtime and business data.
+- [Scheduling & Enquiries Manager](https://github.com/Masterleeaus/Scheduling-Enquiries-Manager): independent WordPress Free distribution and signed paid integration; #584 mirrors the canonical catalogue.
+- [Titan Nexus](https://github.com/Masterleeaus/Titan-Nexus): versioned decisions, knowledge, evidence and agent coordination; not a billing authority.
+- [Titan Website](https://github.com/Masterleeaus/Titan-zero-website): marketing, approved claims and public pricing; no independent catalogue authority.
+
+Managed AI default A$99/A$249 monthly, optional BYOK A$79/A$199. Included managed provider-cost allowances A$20/A$50 total per business/month; Team includes Assistant, not an additional allowance. Communications customer-funded; no plugin-origin calls. Existing logical quotas unchanged. Do not merge older $8/$25 independent pool policy without #1089 reconciliation. Read [PWA specification](Titan-Zero.md) and source catalogue issue #481 for reuse.
+
 ## Quick start
 
 1. **Resume before starting:** Check your existing issue, branch and PR first. If a live PR already covers the work, advance that PR through a fix, review or verification rather than starting a duplicate.
