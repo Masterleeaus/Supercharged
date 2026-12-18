@@ -75,6 +75,13 @@ function inMemoryApprovalService() {
       row.executedAt = new Date('2026-11-03T00:00:00Z');
       return view(row);
     },
+    // Mirror the stricter production claim; owner identity is a test fixture, not an arbitrary human decision.
+    async markOwnerTransferExecuted(companyId,id,actorId,action,paramsSha256,teamId) {
+      const row=rows.get(id);
+      if(!row||row.companyId!==companyId||row.action!==action||row.paramsSha256!==paramsSha256||
+        row.teamId!==teamId||row.decidedBy!=='dashboard:owner-1')return null;
+      return this.markExecuted(companyId,id);
+    },
     decide(id, status, decidedBy) {
       const row = rows.get(id);
       row.status = status;
