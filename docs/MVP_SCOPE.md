@@ -13,7 +13,7 @@ The [final product architecture](FINAL_PRODUCT_ARCHITECTURE.md) governs the comm
 - **Platform/login:** `titanzero.pro`.
 - **Sorted, Scheduled and Skilled:** donor source repositories only; migrate only capabilities required for this MVP.
 - **Central and Logto:** not part of the target architecture. Titan Zero owns native identity and tenancy.
-- **Front Desk:** one WordPress plugin. Its Free local booking remains independent of Titan Zero.
+- **Scheduling & Enquiries Manager:** one WordPress plugin. Its Free local booking remains independent of Titan Zero.
 
 ## Architecture directive
 
@@ -40,7 +40,7 @@ A service business can sign in to Titan Zero, manage its customers and services,
    - Completion notes/evidence and invoice creation with payment-status tracking.
    - One canonical record owner per entity; no dual writers or donor runtime dependency in the final path.
 
-3. **Front Desk boundary**
+3. **Scheduling & Enquiries Manager boundary**
    - Preserve disconnected Free local booking.
    - Implement only the minimal signed, tenant-bound pairing and booking handoff needed for connected mode.
    - Connected mode uses Titan Zero as authority; disconnected mode uses the plugin's local authority.
