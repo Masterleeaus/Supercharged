@@ -1,0 +1,698 @@
+{
+  "schema_version": "2.2",
+  "key": "titan-command-bus",
+  "name": "Titan Command Bus",
+  "version": "0.2.0-alpha.7",
+  "folder": "TitanCommandBus",
+  "namespace": "App\\Extensions\\TitanCommandBus",
+  "provider": "App\\Extensions\\TitanCommandBus\\System\\TitanCommandBusServiceProvider",
+  "family": "native",
+  "compatibility": {
+    "magicai": ">=10.91",
+    "php": "^8.2",
+    "laravel": "^10.0",
+    "legacy_tenancy": {
+      "legacy_key": "tenant_company_id",
+      "canonical_key": "company_id",
+      "mode": "dual-write-and-backfill",
+      "authority_source": "company_id",
+      "removal": "future-major-only"
+    }
+  },
+  "dependencies": {
+    "parent": null,
+    "required": [
+      {
+        "key": "titan-signal",
+        "version": ">=1.0"
+      }
+    ],
+    "optional": [
+      {
+        "key": "titan-risk",
+        "version": ">=0.1"
+      },
+      {
+        "key": "titan-assurance",
+        "version": ">=0.1"
+      },
+      {
+        "key": "titan-autonomy",
+        "version": ">=0.1"
+      },
+      {
+        "key": "titan-governance",
+        "version": ">=0.1"
+      },
+      {
+        "key": "titan-rewind",
+        "version": ">=0.1"
+      },
+      {
+        "key": "titan-wisdom",
+        "version": ">=0.1"
+      }
+    ],
+    "peers": [],
+    "conflicts": []
+  },
+  "capabilities": [
+    "titan-command-bus",
+    "command.dispatch",
+    "command.receipt.read",
+    "command.health"
+  ],
+  "contributions": [],
+  "permissions": [
+    "command.dispatch",
+    "command.receipt.read",
+    "command.health",
+    "command.admin"
+  ],
+  "external_hosts": [],
+  "routes": [
+    {
+      "profile": "admin",
+      "prefix": "dashboard/admin/titan-command-bus",
+      "name_prefix": "dashboard.admin.titan.command.bus."
+    }
+  ],
+  "database": {
+    "migrations": true,
+    "owned_tables": [
+      "titan_command_receipts",
+      "titan_command_idempotency",
+      "titan_commands",
+      "titan_command_attempts"
+    ],
+    "shared_tables": [],
+    "migration_strategy": "expand-migrate-contract",
+    "migration_lock": true,
+    "chunked_backfills": true,
+    "old_new_worker_compatibility": true,
+    "interrupted_migration_recovery": true
+  },
+  "queues": {
+    "used": false,
+    "queue_names": [],
+    "tenant_context_required": true,
+    "delivery_contracts": []
+  },
+  "schedules": [],
+  "webhooks": [],
+  "billing": {
+    "mode": "none",
+    "reservation_required": false,
+    "ledger": ""
+  },
+  "data": {
+    "tenant_key": "company_id",
+    "default_uninstall_policy": "retain",
+    "owned_paths": [],
+    "credential_storage": "none",
+    "classifications": [
+      "INTERNAL",
+      "CONFIDENTIAL"
+    ],
+    "export_supported": true,
+    "retention_policy": "command receipts and idempotency evidence retained as audit records",
+    "encryption_at_rest": true,
+    "deletion_policy": "retain by default; governed audit retention only"
+  },
+  "lifecycle": {
+    "register_key": true,
+    "uninstall": true,
+    "idempotent": true,
+    "supports_disable": true,
+    "upgrade_strategy": "forward-only migrations"
+  },
+  "tests": [
+    "feature",
+    "architecture"
+  ],
+  "support": {
+    "telegram": "",
+    "documentation": ""
+  },
+  "capability_contracts": [
+    {
+      "schema_version": "2.0",
+      "id": "command.dispatch",
+      "version": "1.0",
+      "owner": "titan-command-bus",
+      "capability_variant": "standard",
+      "input_schema": "schemas/capabilities/command.dispatch.input.json",
+      "output_schema": "schemas/capabilities/command.dispatch.output.json",
+      "risk_class": "contextual",
+      "required_assurance": "policy",
+      "minimum_autonomy_score": 0,
+      "minimum_autonomy_band": "Suggest",
+      "offline_policy": "OFFLINE_PREPARE_ONLY",
+      "mutation_mode": "command_bus_native",
+      "command_bus_required": false,
+      "fresh_governance_required": true,
+      "tenant_context_key": "company_id",
+      "reversible": false,
+      "compensation_capability": null,
+      "idempotency_scope": "company_id+idempotency_key",
+      "idempotency": {
+        "required": true,
+        "scope": "company_id+idempotency_key",
+        "ttl_seconds": 86400,
+        "no_expiry_permitted": false,
+        "key_owner": "command-bus",
+        "duplicate_semantics": "return-original-receipt",
+        "collision_behavior": "reject-conflicting-payload"
+      },
+      "timeout_ms": 15000,
+      "retry_policy": "retry only when domain adapter declares retry-safe and operation_id remains stable",
+      "required_permissions": [
+        "command.dispatch"
+      ],
+      "required_evidence": [
+        "fresh-risk-decision",
+        "fresh-assurance-decision",
+        "fresh-governance-decision"
+      ],
+      "emitted_events": [
+        "command.requested",
+        "command.completed",
+        "command.refused",
+        "command.failed"
+      ],
+      "execution_receipt_schema": "schemas/command-execution-receipt.v1.schema.json"
+    },
+    {
+      "schema_version": "2.0",
+      "id": "command.receipt.read",
+      "version": "1.0",
+      "owner": "titan-command-bus",
+      "capability_variant": "standard",
+      "input_schema": "schemas/capabilities/command.receipt.read.input.json",
+      "output_schema": "schemas/capabilities/command.receipt.read.output.json",
+      "risk_class": "LOW",
+      "required_assurance": "policy",
+      "minimum_autonomy_score": 0,
+      "minimum_autonomy_band": "Suggest",
+      "offline_policy": "ONLINE_ONLY",
+      "mutation_mode": "read_only",
+      "command_bus_required": false,
+      "fresh_governance_required": false,
+      "tenant_context_key": "company_id",
+      "reversible": true,
+      "compensation_capability": null,
+      "idempotency_scope": "company_id+operation_id",
+      "idempotency": {
+        "required": true,
+        "scope": "company_id+operation_id",
+        "ttl_seconds": 86400,
+        "no_expiry_permitted": false,
+        "key_owner": "command-bus",
+        "duplicate_semantics": "return-original-receipt",
+        "collision_behavior": "reject-conflicting-payload"
+      },
+      "timeout_ms": 1000,
+      "retry_policy": "bounded read retry",
+      "required_permissions": [
+        "command.receipt.read"
+      ],
+      "required_evidence": [],
+      "emitted_events": [],
+      "execution_receipt_schema": null
+    },
+    {
+      "schema_version": "2.0",
+      "id": "command.health",
+      "version": "1.0",
+      "owner": "titan-command-bus",
+      "capability_variant": "standard",
+      "input_schema": "schemas/capabilities/command.health.input.json",
+      "output_schema": "schemas/capabilities/command.health.output.json",
+      "risk_class": "MINIMAL",
+      "required_assurance": "NONE",
+      "minimum_autonomy_score": 0,
+      "minimum_autonomy_band": "Suggest",
+      "offline_policy": "ONLINE_ONLY",
+      "mutation_mode": "read_only",
+      "command_bus_required": false,
+      "fresh_governance_required": false,
+      "tenant_context_key": "company_id",
+      "reversible": true,
+      "compensation_capability": null,
+      "idempotency_scope": "company_id+operation_id",
+      "idempotency": {
+        "required": true,
+        "scope": "company_id+operation_id",
+        "ttl_seconds": 86400,
+        "no_expiry_permitted": false,
+        "key_owner": "command-bus",
+        "duplicate_semantics": "return-original-receipt",
+        "collision_behavior": "reject-conflicting-payload"
+      },
+      "timeout_ms": 500,
+      "retry_policy": "bounded read retry",
+      "required_permissions": [
+        "command.health"
+      ],
+      "required_evidence": [],
+      "emitted_events": [],
+      "execution_receipt_schema": null
+    }
+  ],
+  "health": {
+    "liveness": true,
+    "readiness": true,
+    "dependency_checks": [
+      "database",
+      "risk",
+      "assurance",
+      "autonomy",
+      "governance",
+      "signal",
+      "approval"
+    ],
+    "degraded_mode": true,
+    "statuses": [
+      "HEALTHY",
+      "DEGRADED",
+      "UNAVAILABLE",
+      "DISABLED",
+      "MAINTENANCE",
+      "DRAINING"
+    ],
+    "operational_health": true,
+    "historical_incidents_separate": true,
+    "scopes": [
+      "platform",
+      "tenant",
+      "source_component"
+    ],
+    "current_pressure": true,
+    "recent_incident_rate": true
+  },
+  "observability": {
+    "structured_logging": true,
+    "metrics": true,
+    "tracing": true,
+    "signal_events": true,
+    "required_context": [
+      "extension_key",
+      "company_id",
+      "trace_id",
+      "correlation_id",
+      "causation_id",
+      "root_causation_id"
+    ],
+    "redacted_fields": [
+      "authorization",
+      "token",
+      "secret",
+      "password",
+      "signature"
+    ]
+  },
+  "resilience": {
+    "timeouts": true,
+    "retries": true,
+    "dead_letter": true,
+    "circuit_breaker": true,
+    "backpressure": true,
+    "terminal_failure_state": "ATTENTION_REQUIRED",
+    "retryable_errors": [
+      "timeout",
+      "rate_limit",
+      "transient_provider_error"
+    ],
+    "permanent_errors": [
+      "authorization_denied",
+      "validation_failed"
+    ]
+  },
+  "authorization": {
+    "policy_enforced": true,
+    "tenant_object_scope": true,
+    "ai_mutations_via_capabilities": true,
+    "authorization_matrix": "docs/AUTHORIZATION-MATRIX.md"
+  },
+  "concurrency": {
+    "strategies": [
+      "optimistic-lock",
+      "unique-constraint"
+    ],
+    "idempotency": true,
+    "entity_versioning": true,
+    "race_tests": true,
+    "idempotency_contract": {
+      "required": true,
+      "scope": "company_id+idempotency_key",
+      "ttl_seconds": 86400,
+      "no_expiry_permitted": false,
+      "key_owner": "command-bus",
+      "duplicate_semantics": "return-original-receipt",
+      "collision_behavior": "reject-conflicting-payload"
+    },
+    "lease_cas": {
+      "state_machine": "pending->processing->terminal",
+      "lease_token": true,
+      "expiry": true,
+      "worker_identity": true,
+      "stale_worker_protection": true,
+      "claim_generation": true
+    }
+  },
+  "versioning": {
+    "api": "v1",
+    "events": "v1",
+    "capabilities": "v1",
+    "deprecation_window_days": 90,
+    "compatibility_window": "current major + previous major during migration"
+  },
+  "performance": {
+    "p95_http_ms": 500,
+    "p95_command_ms": 1000,
+    "max_db_queries": 25,
+    "max_external_timeout_ms": 15000,
+    "max_queue_attempts": 5,
+    "memory_budget_mb": 256
+  },
+  "slos": [
+    {
+      "name": "availability",
+      "target": "99.9%",
+      "measurement": "successful operations / attempted operations",
+      "critical": true
+    }
+  ],
+  "supply_chain": {
+    "sbom": true,
+    "dependency_audit": true,
+    "provenance": true,
+    "signature_required": false,
+    "signature_method": "none",
+    "static_analysis": {
+      "required": true,
+      "tool": "larastan",
+      "minimum_level": 8
+    },
+    "release_stage": "development"
+  },
+  "rollout": {
+    "feature_flags": true,
+    "stages": [
+      "DISABLED",
+      "INTERNAL",
+      "CANARY",
+      "TENANT_COHORT",
+      "GENERAL"
+    ],
+    "kill_switch": true,
+    "maintenance_states": [
+      "ACTIVE",
+      "DEGRADED",
+      "MAINTENANCE",
+      "DRAINING",
+      "DISABLED",
+      "UNINSTALLING"
+    ]
+  },
+  "disaster_recovery": {
+    "rpo_minutes": 60,
+    "rto_minutes": 240,
+    "restore_runbook": "docs/DISASTER-RECOVERY.md",
+    "reconciliation_required": true,
+    "backup_scope": "extension-owned durable state"
+  },
+  "secrets": {
+    "rotation_supported": true,
+    "expiry_monitoring": true,
+    "revocation_supported": true,
+    "connection_test": true,
+    "audit_metadata_only": true
+  },
+  "external_dependencies": [],
+  "verification": {
+    "tenant_isolation": true,
+    "authorization": true,
+    "concurrency": true,
+    "architecture": true,
+    "performance": true,
+    "fault_injection": true,
+    "upgrade": true,
+    "uninstall": true,
+    "certification_command": "titan:titan-command-bus:certify",
+    "certification_evidence_contract": "titan.release-certification.v1"
+  },
+  "ui": {
+    "has_ui": true,
+    "responsive": true,
+    "accessibility": true,
+    "localization": true,
+    "wcag_target": "2.2-AA"
+  },
+  "documentation": {
+    "architecture": "docs/ARCHITECTURE.md",
+    "capabilities": "docs/CAPABILITIES.md",
+    "operations": "docs/OPERATIONS.md",
+    "security": "docs/SECURITY.md",
+    "data_ownership": "docs/DATA-OWNERSHIP.md",
+    "upgrade": "docs/UPGRADE.md",
+    "uninstall": "docs/UNINSTALL.md",
+    "troubleshooting": "docs/TROUBLESHOOTING.md",
+    "changelog": "CHANGELOG.md",
+    "integration_contracts": "docs/INTEGRATION-CONTRACTS.md",
+    "signal_events": "docs/SIGNAL-EVENTS.md",
+    "governance": "docs/GOVERNANCE.md",
+    "failure_modes": "docs/FAILURE-MODES.md"
+  },
+  "architecture": {
+    "profile": "system-engine",
+    "modifiers": [
+      "command-bus-core",
+      "signal-aware"
+    ],
+    "overlays": [],
+    "production_core": "titan.production.core.v1"
+  },
+  "authority": {
+    "canonical_owner": true,
+    "owns": [
+      "governed-mutation"
+    ],
+    "must_not_own": [
+      "business.records",
+      "risk",
+      "assurance",
+      "autonomy",
+      "communications-execution"
+    ],
+    "sources_of_truth": [
+      "governed-mutation"
+    ],
+    "cross_domain_write_policy": "forbidden"
+  },
+  "workforce": {
+    "enabled": true,
+    "source_of_truth": "none",
+    "manifest": "workforce-integration.json",
+    "discovery_contract": "titan-workforce-extension-integration-v1",
+    "direct_domain_writes": false,
+    "state_writes_via_command_bus": false,
+    "auto_activate": false,
+    "identity_owner": "titan-ai-workforce",
+    "availability_is_not_authority": true
+  },
+  "governance": {
+    "command_bus": "self",
+    "risk": "required",
+    "assurance": "required",
+    "autonomy": "required",
+    "signal": "required",
+    "rewind": "optional",
+    "wisdom": "optional",
+    "knowledge_authority": "optional",
+    "shield": "optional",
+    "model_council": "optional",
+    "offline_never_increases_authority": true,
+    "authority_contract": "titan.authority.convergence.v1",
+    "effective_authority_source": "titan-autonomy",
+    "external_constraints_are_upper_bounds": true,
+    "workforce_may_raise_authority": false,
+    "governance_may_raise_earned_authority": false
+  },
+  "predictive": {
+    "enabled": false,
+    "inference_is_authoritative": false,
+    "prepared_actions_mutating": false,
+    "execution_requires_fresh_governance": true,
+    "models": [],
+    "feature_sets": [],
+    "outcome_contracts": [],
+    "drift_controls": [],
+    "intelligence_contract": "titan.intelligence.convergence.v1",
+    "prediction_contract": "titan.prediction.v2",
+    "feature_contract": "titan.feature-vector.v2",
+    "outcome_contract": "titan.prediction-outcome.v2",
+    "drift_contract": "titan.predictive-drift.v1",
+    "model_lifecycle_contract": "titan.predictive-model-lifecycle.v1",
+    "knowledge_provenance_required": false,
+    "wisdom_outcome_feedback_required": false,
+    "training_serving_consistency_required": false,
+    "leakage_controls_required": false,
+    "minimum_sample_required": false,
+    "tenant_coverage_required": false,
+    "prediction_never_grants_authority": true,
+    "cold_start_required": false,
+    "prediction_expiry_required": false
+  },
+  "offline": {
+    "supported": true,
+    "authority_policy": "preserve-or-reduce",
+    "can_increase_authority": false,
+    "conflict_resolution": "server-authoritative"
+  },
+  "data_governance": {
+    "classifications": [
+      "INTERNAL",
+      "CONFIDENTIAL"
+    ],
+    "tenant_key": "company_id",
+    "retention_policy": "command receipts and idempotency evidence retained as audit records",
+    "export_supported": true,
+    "deletion_policy": "retain by default; governed audit retention only",
+    "encryption_at_rest": true,
+    "legal_hold_aware": true,
+    "families": [
+      {
+        "data_family": "command-execution-evidence",
+        "retention_class": "audit",
+        "archive_mode": "archivable_and_queryable",
+        "legal_hold_supported": true,
+        "pruning_allowed": false,
+        "redaction_model": "field-redaction",
+        "cold_read_supported": true,
+        "destructive_prune": {
+          "preview_required": true,
+          "candidate_set_hash_required": true,
+          "confirmation_token_required": true,
+          "atomic_claim_required": true,
+          "archive_verification_required": true,
+          "audit_required": true
+        }
+      }
+    ]
+  },
+  "service_identity": {
+    "schema_version": "1.0",
+    "service_id": "titan-command-bus",
+    "source": "titan-command-bus",
+    "component": "TitanCommandBus",
+    "tenant_authority": "platform",
+    "capabilities": [
+      "titan-command-bus",
+      "command.dispatch",
+      "command.receipt.read",
+      "command.health"
+    ],
+    "attestation": {
+      "required": true,
+      "method": "host-service-registry"
+    }
+  },
+  "control_plane": {
+    "authenticated_owner_required": true,
+    "authenticated_registrar_required": true,
+    "immutable_definition_versions": true,
+    "runtime_projection_mutable": true,
+    "runtime_quarantine_separate": true,
+    "definitions": []
+  },
+  "signal": {
+    "integration_contract": "titan.signal.integration.v1",
+    "owner_extension": "titan-command-bus",
+    "service_identity": "titan-command-bus",
+    "causal_context": [
+      "trace_id",
+      "correlation_id",
+      "causation_id",
+      "root_causation_id"
+    ],
+    "forbidden_payload_fields": [
+      "password",
+      "token",
+      "secret",
+      "authorization",
+      "signature"
+    ],
+    "emits": [
+      {
+        "type": "command.requested",
+        "schema_version": "1.0",
+        "schema": "schemas/events/command.requested.schema.json",
+        "owner": "titan-command-bus",
+        "capability": "command.dispatch"
+      },
+      {
+        "type": "command.completed",
+        "schema_version": "1.0",
+        "schema": "schemas/events/command.completed.schema.json",
+        "owner": "titan-command-bus",
+        "capability": "command.dispatch"
+      },
+      {
+        "type": "command.refused",
+        "schema_version": "1.0",
+        "schema": "schemas/events/command.refused.schema.json",
+        "owner": "titan-command-bus",
+        "capability": "command.dispatch"
+      },
+      {
+        "type": "command.failed",
+        "schema_version": "1.0",
+        "schema": "schemas/events/command.failed.schema.json",
+        "owner": "titan-command-bus",
+        "capability": "command.dispatch"
+      }
+    ],
+    "consumes": []
+  },
+  "navigation": {
+    "user": [],
+    "admin": [
+      {
+        "label": "Titan Command Bus",
+        "route": "dashboard.admin.titan.command.bus.index",
+        "permission": null,
+        "icon": "tabler-circle",
+        "order": 80,
+        "enabled": true,
+        "visibility": "platform-admin"
+      }
+    ],
+    "host_sync": true,
+    "preserve_admin_customization": true
+  },
+  "command_bus": {
+    "contract": "titan.command-bus.execution.v1",
+    "fresh_governance_before_execution": true,
+    "trusted_tenant_context_required": true,
+    "idempotent_execution": true,
+    "immutable_receipts": true,
+    "receipt_schema": "schemas/command-execution-receipt.v1.schema.json",
+    "domain_adapter_only": true,
+    "direct_foreign_writes": false,
+    "self_state_writes_direct": true,
+    "self_state_scope": [
+      "command-envelope",
+      "idempotency-claim",
+      "execution-attempt",
+      "immutable-receipt",
+      "circuit-state"
+    ],
+    "recursive_dispatch_forbidden": true,
+    "expected_entity_version_supported": true,
+    "compensation_is_new_command": true,
+    "offline_revalidation_required": true,
+    "circuit_breaker_enforced": true,
+    "unknown_capability_policy": "fail-closed"
+  }
+}

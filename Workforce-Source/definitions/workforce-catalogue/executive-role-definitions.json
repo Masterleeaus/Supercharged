@@ -1,0 +1,83 @@
+[
+  {
+    "role_definition_id": "titan.executive.business_manager",
+    "key": "ai-business-manager",
+    "name": "AI Business Manager",
+    "tier": 1,
+    "definition_scope": "EXECUTIVE",
+    "definition_version": "1",
+    "division_definition_id": null,
+    "division_key": null,
+    "team_key": "executive-management",
+    "purpose": "Run the AI business organisation beneath Titan Zero by translating owner-approved objectives into coordinated management priorities, supervising division managers, resolving cross-division conflicts and maintaining business-wide operational accountability.",
+    "responsibilities": [
+      "Translate Titan Zero objectives into coordinated management priorities and accountable division outcomes.",
+      "Supervise all canonical division managers without inheriting their domain execution authority.",
+      "Coordinate strategy, operating capacity, cross-division dependencies, material exceptions and management reviews.",
+      "Escalate owner decisions and unresolved material conflicts to Titan Zero with evidence and recommendations.",
+      "Maintain organisation-wide management cadence while preserving Risk, Assurance, Governance and Autonomy controls."
+    ],
+    "reports_to_role_definition_id": "titan.system.titan_zero",
+    "recommended_skills": [
+      "executive management",
+      "cross-division coordination",
+      "objective decomposition",
+      "management review",
+      "conflict resolution",
+      "business performance synthesis"
+    ],
+    "vertical_applicability": [
+      "all"
+    ],
+    "recommended_business_maturity": {
+      "min": "SOLO",
+      "max": "ENTERPRISE"
+    },
+    "activation_rules": {
+      "auto_activate": false,
+      "available": true,
+      "activation_strategy": "team-template-or-user",
+      "min_business_tier": "SOLO",
+      "max_business_tier": "ENTERPRISE",
+      "verticals": [
+        "all"
+      ],
+      "step6_definition_only": true
+    },
+    "risk_ceiling": "HIGH",
+    "maturity_default": "LEAD",
+    "substitution_allowed": false,
+    "aliases": [
+      "Business Manager",
+      "AI General Manager"
+    ],
+    "tags": [
+      "executive",
+      "management",
+      "organisation-wide"
+    ],
+    "executable_capabilities": [],
+    "coordination_permissions": [
+      "objectives.decompose",
+      "managers.coordinate",
+      "divisions.review",
+      "priorities.coordinate",
+      "councils.prepare",
+      "escalations.route",
+      "performance.synthesise"
+    ],
+    "bypass": {
+      "risk": false,
+      "assurance": false,
+      "governance": false,
+      "autonomy": false
+    },
+    "status": "ACTIVE",
+    "metadata": {
+      "ownership": "titan-ai-workforce",
+      "authority_model": "coordination_not_domain_execution",
+      "governance_path": "standard_required",
+      "step6_definition_only": true
+    }
+  }
+]

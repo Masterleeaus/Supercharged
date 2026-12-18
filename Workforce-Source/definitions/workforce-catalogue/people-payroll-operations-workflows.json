@@ -1,0 +1,404 @@
+{
+  "schema_version": "1.0",
+  "tenant_key": "company_id",
+  "workflows": [
+    {
+      "key": "employee-onboarding-to-ready",
+      "name": "Employee Onboarding to Workforce Ready",
+      "objective_template": {
+        "title": "Onboard employee to workforce-ready state",
+        "outcome_target": {
+          "state": "workforce_ready"
+        },
+        "success_criteria": [
+          {
+            "metric": "required_stages_verified",
+            "operator": "=",
+            "value": 4
+          }
+        ]
+      },
+      "steps": [
+        {
+          "key": "journey",
+          "role_definition_id": "titan.operations.office_manager",
+          "responsibility_provider": "onboarding-pro",
+          "capability": "onboarding.journey.prepare",
+          "title": "Prepare onboarding journey",
+          "expected_outcome": {
+            "journey": "prepared"
+          },
+          "evidence_requirements": [
+            {
+              "type": "onboarding_journey"
+            }
+          ]
+        },
+        {
+          "key": "records",
+          "role_definition_id": "titan.manager.workforce",
+          "responsibility_provider": "titan-people",
+          "capability": "people.records.propose",
+          "title": "Prepare worker records",
+          "expected_outcome": {
+            "records": "prepared"
+          },
+          "evidence_requirements": [
+            {
+              "type": "people_record_revision"
+            }
+          ]
+        },
+        {
+          "key": "training",
+          "role_definition_id": "titan.people.training_coordinator",
+          "responsibility_provider": "onboarding-pro",
+          "capability": "onboarding.training.prepare",
+          "title": "Prepare required training",
+          "expected_outcome": {
+            "training": "prepared"
+          },
+          "evidence_requirements": [
+            {
+              "type": "training_requirements"
+            }
+          ]
+        },
+        {
+          "key": "compliance",
+          "role_definition_id": "titan.people.compliance_coordinator",
+          "responsibility_provider": "titan-people",
+          "capability": "people.records.propose",
+          "title": "Prepare compliance evidence",
+          "expected_outcome": {
+            "compliance": "prepared"
+          },
+          "evidence_requirements": [
+            {
+              "type": "compliance_record"
+            }
+          ]
+        }
+      ],
+      "dependencies": [
+        {
+          "from": "journey",
+          "to": "records"
+        },
+        {
+          "from": "records",
+          "to": "training"
+        },
+        {
+          "from": "training",
+          "to": "compliance"
+        }
+      ]
+    },
+    {
+      "key": "leave-to-roster-adjustment",
+      "name": "Leave to Roster Adjustment",
+      "objective_template": {
+        "title": "Process leave and restore staffing coverage",
+        "outcome_target": {
+          "state": "leave_and_coverage_resolved"
+        },
+        "success_criteria": [
+          {
+            "metric": "leave_and_roster_resolved",
+            "operator": "=",
+            "value": true
+          }
+        ]
+      },
+      "steps": [
+        {
+          "key": "leave",
+          "role_definition_id": "titan.people.roster_coordinator",
+          "responsibility_provider": "titan-people",
+          "capability": "people.leave.propose",
+          "title": "Prepare leave action",
+          "expected_outcome": {
+            "leave": "prepared"
+          },
+          "evidence_requirements": [
+            {
+              "type": "leave_request"
+            }
+          ]
+        },
+        {
+          "key": "attendance",
+          "role_definition_id": "titan.people.roster_coordinator",
+          "responsibility_provider": "titan-time-attendance",
+          "capability": "attendance.verification.audit",
+          "title": "Check attendance and coverage impact",
+          "expected_outcome": {
+            "coverage_impact": "known"
+          },
+          "evidence_requirements": [
+            {
+              "type": "attendance_audit"
+            }
+          ]
+        },
+        {
+          "key": "time",
+          "role_definition_id": "titan.people.roster_coordinator",
+          "responsibility_provider": "titan-time-attendance",
+          "capability": "time.submission.review",
+          "title": "Review affected time submissions",
+          "expected_outcome": {
+            "time_submission": "reviewed"
+          },
+          "evidence_requirements": [
+            {
+              "type": "time_submission_review"
+            }
+          ]
+        }
+      ],
+      "dependencies": [
+        {
+          "from": "leave",
+          "to": "attendance"
+        },
+        {
+          "from": "attendance",
+          "to": "time"
+        }
+      ]
+    },
+    {
+      "key": "time-to-payroll",
+      "name": "Time to Payroll Finalisation",
+      "objective_template": {
+        "title": "Complete governed payroll cycle from verified time",
+        "outcome_target": {
+          "state": "payroll_finalized"
+        },
+        "success_criteria": [
+          {
+            "metric": "payroll_cycle_finalized",
+            "operator": "=",
+            "value": true
+          }
+        ]
+      },
+      "steps": [
+        {
+          "key": "time-review",
+          "role_definition_id": "titan.manager.workforce",
+          "responsibility_provider": "titan-time-attendance",
+          "capability": "time.submission.review",
+          "title": "Review time submissions",
+          "expected_outcome": {
+            "time_submissions": "reviewed"
+          },
+          "evidence_requirements": [
+            {
+              "type": "time_submission_review"
+            }
+          ]
+        },
+        {
+          "key": "attendance-audit",
+          "role_definition_id": "titan.manager.workforce",
+          "responsibility_provider": "titan-time-attendance",
+          "capability": "attendance.verification.audit",
+          "title": "Verify attendance evidence",
+          "expected_outcome": {
+            "attendance": "verified"
+          },
+          "evidence_requirements": [
+            {
+              "type": "attendance_verification"
+            }
+          ]
+        },
+        {
+          "key": "payroll-prepare",
+          "role_definition_id": "titan.manager.finance",
+          "responsibility_provider": "titan-payroll",
+          "capability": "payroll.run.prepare",
+          "title": "Prepare payroll run",
+          "expected_outcome": {
+            "payroll_run": "prepared"
+          },
+          "evidence_requirements": [
+            {
+              "type": "payroll_preparation"
+            }
+          ]
+        },
+        {
+          "key": "payroll-submit",
+          "role_definition_id": "titan.money.payroll_manager",
+          "responsibility_provider": "titan-payroll",
+          "capability": "payroll.run.submit",
+          "title": "Submit payroll run for approval",
+          "expected_outcome": {
+            "payroll_run": "submitted"
+          },
+          "evidence_requirements": [
+            {
+              "type": "payroll_submission"
+            }
+          ]
+        },
+        {
+          "key": "payroll-approve",
+          "role_definition_id": "titan.money.payroll_manager",
+          "responsibility_provider": "titan-payroll",
+          "capability": "payroll.run.approve",
+          "title": "Approve payroll run",
+          "expected_outcome": {
+            "payroll_run": "approved"
+          },
+          "evidence_requirements": [
+            {
+              "type": "payroll_approval"
+            }
+          ]
+        },
+        {
+          "key": "payroll-finalize",
+          "role_definition_id": "titan.money.payroll_manager",
+          "responsibility_provider": "titan-payroll",
+          "capability": "payroll.run.finalize",
+          "title": "Finalize payroll run",
+          "expected_outcome": {
+            "payroll_run": "finalized"
+          },
+          "evidence_requirements": [
+            {
+              "type": "payroll_finalization"
+            }
+          ]
+        },
+        {
+          "key": "reconcile",
+          "role_definition_id": "titan.money.payroll_reconciliation_specialist",
+          "responsibility_provider": "titan-payroll",
+          "capability": "payroll.reconciliation.propose-resolution",
+          "title": "Reconcile payroll variances",
+          "expected_outcome": {
+            "reconciliation": "resolved_or_proposed"
+          },
+          "evidence_requirements": [
+            {
+              "type": "payroll_reconciliation"
+            }
+          ]
+        }
+      ],
+      "dependencies": [
+        {
+          "from": "time-review",
+          "to": "attendance-audit"
+        },
+        {
+          "from": "attendance-audit",
+          "to": "payroll-prepare"
+        },
+        {
+          "from": "payroll-prepare",
+          "to": "payroll-submit"
+        },
+        {
+          "from": "payroll-submit",
+          "to": "payroll-approve"
+        },
+        {
+          "from": "payroll-approve",
+          "to": "payroll-finalize"
+        },
+        {
+          "from": "payroll-finalize",
+          "to": "reconcile"
+        }
+      ]
+    },
+    {
+      "key": "payroll-variance-remediation",
+      "name": "Payroll Variance Remediation",
+      "objective_template": {
+        "title": "Investigate and resolve payroll variance",
+        "outcome_target": {
+          "state": "variance_resolved"
+        },
+        "success_criteria": [
+          {
+            "metric": "variance_resolution_verified",
+            "operator": "=",
+            "value": true
+          }
+        ]
+      },
+      "steps": [
+        {
+          "key": "reconcile",
+          "role_definition_id": "titan.money.payroll_reconciliation_specialist",
+          "responsibility_provider": "titan-payroll",
+          "capability": "payroll.reconciliation.propose-resolution",
+          "title": "Investigate payroll variance",
+          "expected_outcome": {
+            "variance": "resolution_proposed"
+          },
+          "evidence_requirements": [
+            {
+              "type": "variance_analysis"
+            }
+          ]
+        },
+        {
+          "key": "compliance",
+          "role_definition_id": "titan.money.payroll_compliance_specialist",
+          "responsibility_provider": "titan-payroll",
+          "capability": "payroll.read",
+          "title": "Review payroll compliance evidence",
+          "expected_outcome": {
+            "compliance": "reviewed"
+          },
+          "evidence_requirements": [
+            {
+              "type": "payroll_compliance_review"
+            }
+          ]
+        },
+        {
+          "key": "manager-review",
+          "role_definition_id": "titan.money.payroll_manager",
+          "responsibility_provider": "titan-payroll",
+          "capability": "payroll.read",
+          "title": "Review remediation outcome",
+          "expected_outcome": {
+            "remediation": "manager_reviewed"
+          },
+          "evidence_requirements": [
+            {
+              "type": "manager_review"
+            }
+          ]
+        }
+      ],
+      "dependencies": [
+        {
+          "from": "reconcile",
+          "to": "compliance"
+        },
+        {
+          "from": "compliance",
+          "to": "manager-review"
+        }
+      ]
+    }
+  ],
+  "safety": {
+    "provider_owns_domain_mutation": true,
+    "workforce_owns_coordination": true,
+    "workflow_grants_authority": false,
+    "payroll_finalize_requires_governed_provider_route": true,
+    "time_data_requires_company_scope": true
+  }
+}

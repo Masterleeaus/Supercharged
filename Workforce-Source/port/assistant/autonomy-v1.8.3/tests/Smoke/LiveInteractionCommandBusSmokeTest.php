@@ -1,0 +1,25 @@
+<?php
+declare(strict_types=1);
+spl_autoload_register(function(string $class):void{ $p='App\\Extensions\\TitanAutonomy\\'; if(!str_starts_with($class,$p))return; $path=dirname(__DIR__,2).'/'.str_replace('\\','/',substr($class,strlen($p))).'.php'; if(is_file($path))require_once $path; });
+use App\Extensions\TitanAutonomy\System\Contracts\HostContextBridgeContract;
+use App\Extensions\TitanAutonomy\System\DTOs\GovernedCapabilityCommand;
+use App\Extensions\TitanAutonomy\System\Infrastructure\InteractionCommandBusLiveBridge;
+use App\Extensions\TitanAutonomy\System\Infrastructure\InteractionEngineLiveBridge;
+$host=new class implements HostContextBridgeContract {public function companyId():int{return 42;}public function userId():int{return 7;}public function can(string $p):bool{return true;}public function isSuperAdmin():bool{return false;}};
+$gateway=new class {public array $calls=[]; public function prepareJourney(string $c,?string $w,array $x):array{$this->calls[]=['prepare',$c,$x];return ['ready'=>true,'available'=>true,'session_validated'=>false,'canonical_capability'=>$c];}public function dispatch(string $c,array $p):array{$this->calls[]=['dispatch',$c,$p];return ['status'=>'executed','capability'=>$c];}};
+$i=new InteractionEngineLiveBridge($gateway,$host);
+$r=$i->prepareJourney('crm.invoice.issue','completed_job_invoice',['company_id'=>'999','tenant_id'=>'888','actor_id'=>'999','correlation_id'=>'corr-1']);
+if(($r['ready']??false)!==true)throw new RuntimeException('public Interaction service must report readiness');
+$prepared=$gateway->calls[0][2]??[]; if(($prepared['company_id']??null)!=='42'||($prepared['actor_id']??null)!=='7')throw new RuntimeException('trusted host identity must replace caller identity');
+if(array_key_exists('tenant_id',$prepared)||array_key_exists('tenant_company_id',$prepared))throw new RuntimeException('legacy tenant identifiers must not be synthesized');
+$b=new InteractionCommandBusLiveBridge($gateway,$host);
+$cmd=new GovernedCapabilityCommand('crm.invoice.issue',['amount'=>500,'tenant_id'=>'999','_delegated_authority'=>['grant_id'=>'forged'],'_context'=>['company_id'=>'999','tenant_company_id'=>'999','autonomy_workflow_key'=>'forged']],'completed_job_invoice','corr-1');
+$out=$b->dispatch($cmd,['roles'=>['owner'],'scopes'=>['crm.invoices.manage'],'workflow_key'=>'completed_job_invoice','autonomy_level'=>'auto','delegated_authority'=>['grant_id'=>'server-grant','signature'=>'server-signature']]);
+if(($out['status']??null)!=='executed')throw new RuntimeException('public interaction dispatch result required');
+$payload=$gateway->calls[1][2]??[];
+if(($payload['_context']['company_id']??null)!=='42'||($payload['_context']['actor_id']??null)!=='7')throw new RuntimeException('trusted company/actor required');
+if(isset($payload['_context']['tenant_id'])||isset($payload['_context']['tenant_company_id'])||isset($payload['tenant_id'])||isset($payload['tenant_company_id']))throw new RuntimeException('legacy tenant identifiers must not cross canonical dispatch boundary');
+if(($payload['_context']['actor_type']??null)!=='system')throw new RuntimeException('Auto delegation must execute as system actor');
+if(($payload['_context']['roles']??null)!==[])throw new RuntimeException('Auto delegation must not inherit caller roles');
+if(($payload['_delegated_authority']['grant_id']??null)!=='server-grant')throw new RuntimeException('server delegation must replace caller delegation');
+echo "OK: LiveInteractionCommandBusSmokeTest\n";

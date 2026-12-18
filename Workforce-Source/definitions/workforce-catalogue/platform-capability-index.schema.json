@@ -1,0 +1,28 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://titanzero.io/schemas/workforce/platform-capability-index.schema.json",
+  "type": "object",
+  "required": ["schema_version", "organisation_owner", "tenant_key", "summary", "surfaces"],
+  "properties": {
+    "schema_version": {"const": "1.0"},
+    "organisation_owner": {"const": "titan-ai-workforce"},
+    "tenant_key": {"const": "company_id"},
+    "surfaces": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "surface_type", "provider", "provider_version", "tenant_key", "mode", "authority", "catalogue_grants_authority"],
+        "properties": {
+          "id": {"type": "string", "minLength": 1},
+          "surface_type": {"enum": ["capability", "tool", "command", "signal", "data_source", "workflow"]},
+          "provider": {"type": "string", "minLength": 1},
+          "provider_version": {"type": "string", "minLength": 1},
+          "tenant_key": {"const": "company_id"},
+          "catalogue_grants_authority": {"const": false}
+        },
+        "additionalProperties": true
+      }
+    }
+  },
+  "additionalProperties": true
+}
