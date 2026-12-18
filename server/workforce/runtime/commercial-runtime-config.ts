@@ -56,9 +56,9 @@ export function readCommercialDomainRegistry(env:Env):Readonly<{revision:string;
     if(!Array.isArray(value)||value.length===0||value.length>SCOPES.length)return null;
     const registry:Record<string,TokenCeiling>=Object.create(null);
     for(const row of value){
-      if(!record(row)||Object.keys(row).length!==6||!textId(row.domain)||!textId(row.action)||!textId(row.field)||!validTokenCeiling(row))return null;
+      if(!record(row)||Object.keys(row).length!==6||!textId(row.domain)||!textId(row.action)||!textId(row.field))return null;
       const key=fieldKey({domain:row.domain,action:row.action,field:row.field});
-      if(!scopeKeys.has(key)||Object.hasOwn(registry,key))return null;
+      if(!validTokenCeiling(row)||!scopeKeys.has(key)||Object.hasOwn(registry,key))return null;
       registry[key]=Object.freeze({maxInputTokens:row.maxInputTokens,maxOutputTokens:row.maxOutputTokens,maxTotalTokens:row.maxTotalTokens});
     }
     return Object.freeze({revision,registry:Object.freeze(registry)});
