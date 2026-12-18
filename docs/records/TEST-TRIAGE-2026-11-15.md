@@ -52,4 +52,4 @@ No GitHub issues were opened, because no failure is a real bug.
 
 - The repo has `package-lock.json` and no `pnpm-lock.yaml`. `pnpm install` therefore resolved from `package-lock.json` and generated a new `pnpm-lock.yaml`, which was not committed. Installs are not reproducible from a committed pnpm lockfile.
 - 61 tests are skipped. These were not triaged, because they do not fail.
-- Open PRs were checked by file list (`gh api repos/Masterleeaus/supercharged/pulls/<n>/files`). None touch `server/workforce/catalogue/roles/`, the pool role test, or the chatbot harness, so none of the three failures comes from an in-flight PR.
+- Open PRs were checked by file list (`gh api repos/Masterleeaus/Titan-Zero/pulls/<n>/files`). None touch `server/workforce/catalogue/roles/`, the pool role test, or the chatbot harness, so none of the three failures comes from an in-flight PR.
