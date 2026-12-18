@@ -19,7 +19,7 @@ function parseResult(body:unknown,companyId:string):Result {
   return data;
 }
 
-export function InitialCalendarSetup({companyId,actorId,onReady,suggestedDraft}:{companyId:string;actorId:string;onReady:(id:number|null)=>void;suggestedDraft?:CalendarDraft}) {
+export function InitialCalendarSetup({companyId,actorId,onReady,suggestedDraft,verificationPending=false}:{companyId:string;actorId:string;onReady:(id:number|null)=>void;suggestedDraft?:CalendarDraft;verificationPending?:boolean}) {
   const defaults=()=>initialCalendarDefaults(Intl.DateTimeFormat().resolvedOptions().timeZone||"UTC");
   const [restored]=useState(()=>{
     try{checkedWorkspaceAuthorization(AuthStorage.getAuthHeader(),companyId,actorId);return loadCalendarDraft(window.sessionStorage,companyId,actorId);}
@@ -67,7 +67,7 @@ export function InitialCalendarSetup({companyId,actorId,onReady,suggestedDraft}:
   };
   function submit(event:FormEvent){
     event.preventDefault();
-    if(sending.current||!confirmed||scopeLost)return;
+    if(sending.current||verificationPending||!confirmed||scopeLost)return;
     try{
       checkedWorkspaceAuthorization(AuthStorage.getAuthHeader(),companyId,actorId);
       const active=hours.filter(h=>h.enabled);
@@ -94,7 +94,8 @@ export function InitialCalendarSetup({companyId,actorId,onReady,suggestedDraft}:
       <Label className="grid gap-2">Minutes between appointments<Input type="number" min={0} max={240} required value={buffer} disabled={busy} onChange={e=>change({...draft,buffer:e.target.value})}/></Label>
       <Label className="flex items-center gap-2"><input type="checkbox" checked={confirmed} disabled={busy} onChange={e=>setConfirmed(e.target.checked)}/>I confirm these working hours.</Label>
       {error&&<p role="alert" className="text-sm text-destructive">{error}</p>}
-      <Button type="submit" disabled={busy||!confirmed}>{busy?"Creating calendar…":"Save booking calendar"}</Button>
+      {verificationPending&&<p role="status">Checking saved setup before you can create a calendar. Your unsaved hours stay visible.</p>}
+      <Button type="submit" disabled={busy||verificationPending||!confirmed}>{busy?"Creating calendar…":"Save booking calendar"}</Button>
     </form>
   </Card>;
 }
