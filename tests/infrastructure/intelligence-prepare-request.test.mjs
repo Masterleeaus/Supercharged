@@ -61,3 +61,19 @@ test('ambiguity returns every exact candidate within the existing catalogue boun
   assert.deepEqual(result.candidates, defs.map(d => d.name));
   assert.equal(prepare([], 'find booking', [...defs, { name: 'extra.read', aliases: ['find booking'], requiredSlots: [] }]).kind, 'invalid');
 });
+
+test('scope and evidence integrity are checked before unmatched or ambiguous routes', () => {
+  const ambiguous = [...definitions, { name: 'other.read', aliases: ['find booking'], requiredSlots: [] }];
+  const malformed = [
+    [fact({ companyId: 'c2' })], [fact({ actorId: 'a2' })], [fact(), fact()],
+    [fact({ revision: '' })], [fact({ field: 'companyId' })], [fact({ value: Infinity })],
+    [null], null, Array.from({ length: 65 }, (_, i) => fact({ evidenceId: 'e' + i })),
+  ];
+  for (const facts of malformed) {
+    assert.equal(prepare(facts, 'unknown request').kind, 'invalid');
+    assert.equal(prepare(facts, 'find booking', ambiguous).kind, 'invalid');
+  }
+  assert.equal(prepare([fact()], 'unknown request').kind, 'unsupported');
+  assert.equal(prepare([fact()], 'find booking', ambiguous).kind, 'ambiguous');
+  assert.equal(prepare([fact({ expiresAt: 100 })], 'unknown request').kind, 'unsupported');
+});
