@@ -6,8 +6,8 @@ export const JOB_COUNT_TOOL = 'workspace.jobs.count';
 export const OVERDUE_COUNT_TOOL = 'workspace.invoices.overdue_count';
 export type BusinessCountTool = typeof JOB_COUNT_TOOL | typeof OVERDUE_COUNT_TOOL;
 export const businessCountBindings = Object.freeze([
-  Object.freeze({ name: JOB_COUNT_TOOL, aliases: Object.freeze(['job count', 'count jobs', 'how many jobs do i have', 'how many jobs do i have?']) }),
-  Object.freeze({ name: OVERDUE_COUNT_TOOL, aliases: Object.freeze(['overdue invoice count', 'count overdue invoices', 'how many overdue invoices do i have', 'how many overdue invoices do i have?']) }),
+  Object.freeze({ name: JOB_COUNT_TOOL, aliases: Object.freeze(['job count', 'count jobs', 'how many jobs do i have', 'how many jobs do i have?', 'how many jobs', 'how many jobs?', 'number of jobs', 'total jobs']) }),
+  Object.freeze({ name: OVERDUE_COUNT_TOOL, aliases: Object.freeze(['overdue invoice count', 'count overdue invoices', 'how many overdue invoices do i have', 'how many overdue invoices do i have?', 'how many overdue invoices', 'how many overdue invoices?', 'overdue invoices', 'number of overdue invoices']) }),
 ]);
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const validCount = (value: unknown): value is number => typeof value === 'number' && Number.isSafeInteger(value) && value >= 0;
