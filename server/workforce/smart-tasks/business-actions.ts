@@ -5,6 +5,7 @@
  */
 import { inspectOverdueServiceInvoices } from '../../modules/business/service-invoice-overdue.mjs';
 import { ensureOverdueReviewTask, OVERDUE_REVIEW_TITLE } from '../../modules/business/overdue-review-task.mjs';
+import { countOutstandingQuotes } from '../../modules/business/quote-outstanding.mjs';
 import type { SqlExecutor } from '../runtime/pg-store.ts';
 import type { ActionPort, ActionRequest } from './runner.ts';
 
@@ -39,6 +40,18 @@ export function createBusinessActionPort(deps: BusinessActionDeps): ActionPort {
         const { companyId, runKey } = request;
         const output = await deps.withAuthorizedWrite<Readonly<Record<string, unknown>>>(request,
           (db, actorId) => ensureOverdueReviewTask(db, companyId, actorId, runKey, deps.minimumOverdueCount));
+        return { ok: true, output };
+      }
+      if (request.action === 'quotes.outstanding_summary') {
+        // Same fail-closed shape as the overdue summary: no input keys, no identity overrides.
+        if (!UUID.test(request.companyId) || request.approved !== false ||
+            request.input === null || typeof request.input !== 'object' ||
+            ![Object.prototype, null].includes(Object.getPrototypeOf(request.input)) ||
+            Reflect.ownKeys(request.input).length !== 0) {
+          return { ok: false, error: 'invalid_quote_summary_request', retryable: false };
+        }
+        const companyId = request.companyId;
+        const output = await deps.withAuthorizedRead<Readonly<Record<string, unknown>>>(request, db => countOutstandingQuotes(db, companyId));
         return { ok: true, output };
       }
       if (request.action !== 'invoices.overdue_summary') return { ok: false, error: 'action_unbound', retryable: false };
