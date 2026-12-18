@@ -2,7 +2,7 @@ export const assistantReadPath = "/api/desk/assistant/read";
 const nouns = { clients: "customer", work_orders: "job", service_invoices: "overdue invoice" } as const;
 type Source = keyof typeof nouns;
 export type AssistantOverview = {kind:'overview'; customers:number; jobs:number; overdueInvoices:number; recommendation:'review_overdue'|'none'};
-export type AssistantReadResult = AssistantOverview | {kind:'review'; overview:AssistantOverview; text:string} | { kind: "answer"; text: string; source: Source } | { kind: "unsupported" } | {kind:"clarify"; reason:"choose_count"} | { kind: "draft"; text: string };
+export type AssistantReadResult = AssistantOverview | {kind:'review'; overview:AssistantOverview; text:string} | { kind: "answer"; text: string; source: Source } | { kind: "unsupported" } | {kind:"clarify"; reason:"choose_count"} | { kind: "draft"; text: string } | { kind: "reply"; text: string } | { kind: "limit" };
 function record(value: unknown): value is Record<string, unknown> {
   return value !== null && typeof value === "object" && Object.getPrototypeOf(value) === Object.prototype;
 }
@@ -42,6 +42,8 @@ export function parseAssistantRead(body: unknown): AssistantReadResult {
     if (facts) return {kind:'review',overview:facts,text:result.text};
   }
   if (result.kind === "draft" && Object.keys(result).length === 2 && typeof result.text === "string" && result.text.trim() && result.text.length <= 16384) return { kind: "draft", text: result.text };
+  if (result.kind === "reply" && Object.keys(result).length === 2 && typeof result.text === "string" && result.text.trim() && result.text.length <= 16384) return { kind: "reply", text: result.text };
+  if (result.kind === "limit" && Object.keys(result).length === 1) return { kind: "limit" };
   if (result.kind === "unsupported" && Object.keys(result).length === 1) return { kind: "unsupported" };
   if (result.kind === "clarify" && result.reason === "choose_count" && Object.keys(result).length === 2) return {kind:"clarify",reason:"choose_count"};
   if (result.kind !== "answer" || typeof result.source !== "string" || !Object.hasOwn(nouns, result.source) ||
