@@ -1,0 +1,51 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import pg from 'pg';
+import {readFileSync} from 'node:fs';
+import {createScratchDatabase,enabled,ensureRestrictedRole,readMigration} from './support/tenancy-migration-chain.mjs';
+import {createAutonomyEvidenceReader} from '../../server/modules/approvals/earned-autonomy-evidence-pg.ts';
+import {evaluateAutonomyEligibility} from '../../server/modules/approvals/earned-autonomy.ts';
+import {withTenant} from '../../server/infrastructure/database/tenant-context.ts';
+const A='11111111-1111-4111-8111-111111111111',B='22222222-2222-4222-8222-222222222222';
+test('draft autonomy evidence: tenant isolation, immutable identity, revision correction and owner verification', {skip:enabled?false:'requires disposable PostgreSQL'},async()=>{
+ const scratch=await createScratchDatabase(),db=new pg.Client({connectionString:scratch.url}),pool=new pg.Pool({connectionString:scratch.url,max:4});
+ await db.connect();
+ try {
+  await ensureRestrictedRole(db);
+  await db.query(`CREATE TABLE companies(id uuid PRIMARY KEY);
+    CREATE TABLE users(id varchar PRIMARY KEY,is_active boolean NOT NULL DEFAULT true,is_deleted boolean NOT NULL DEFAULT false,name text NOT NULL DEFAULT '');
+    CREATE TABLE user_company_memberships(user_id varchar REFERENCES users(id),company_id uuid REFERENCES companies(id),role text,PRIMARY KEY(user_id,company_id));
+    CREATE TABLE audit_logs(id varchar PRIMARY KEY DEFAULT gen_random_uuid()::text,company_id uuid,user_id varchar,action text,resource_type text,resource_id varchar,metadata jsonb,severity text);
+    GRANT USAGE ON SCHEMA public TO desk_app;`);
+  await db.query('INSERT INTO companies VALUES($1),($2)',[A,B]);
+  await db.query("INSERT INTO users(id) VALUES('owner-a'),('admin-a'),('member-a'),('owner-b')");
+  await db.query("INSERT INTO user_company_memberships VALUES('owner-a',$1,'owner'),('admin-a',$1,'admin'),('member-a',$1,'member'),('owner-b',$2,'owner')",[A,B]);
+  await db.query(readMigration('0050_business_api_authority'));
+  await db.query(readFileSync(new URL('../../migrations/DRAFT_autonomy_output_evidence.sql',import.meta.url),'utf8'));
+  const scope={companyId:A,domain:'quotes',action:'draft',risk:'low',policyRevision:'v1'};
+  const register=(co,id)=>db.query("INSERT INTO autonomy_output_evidence(company_id,domain,action,risk,policy_revision,output_id,output_version,observed_at,final,supervised) VALUES($1,'quotes','draft','low','v1',$2,'v1',now()-interval '31 days',true,true)",[co,id]);
+  for(let i=0;i<20;i++)await register(A,'o'+i);
+  await register(B,'o0');
+  await assert.rejects(register(A,'o0'),{code:'23505'});
+  const reader=createAutonomyEvidenceReader(pool);
+  assert.equal((await reader(scope)).length,20);
+  assert.equal((await reader({...scope,companyId:B})).length,1);
+  const verifySql="SELECT public.verify_autonomy_output($1,$2,'quotes','draft','low','v1',$3,$4,$5,$6) AS revision";
+  const verify=(co,actor,id,version,expected,verdict)=>withTenant(pool,co,client=>client.query(verifySql,[co,actor,id,version,expected,verdict]),{appRole:'desk_app'});
+  // Draft has no verification permission until a trusted route is implemented.
+  await assert.rejects(verify(A,'owner-a','o0','v1',0,'correct'),{code:'42501'});
+  // Explicit fixture-only grant to exercise the SQL contract.
+  await db.query('GRANT EXECUTE ON FUNCTION public.verify_autonomy_output(uuid,text,text,text,text,text,text,text,integer,text) TO desk_app');
+  await assert.rejects(verify(A,'member-a','o0','v1',0,'correct'),{code:'42501'});
+  await assert.rejects(verify(A,'owner-b','o0','v1',0,'correct'),{code:'42501'});
+  await assert.rejects(verify(A,'owner-a','o0','v2',0,'correct'),{code:'40001'});
+  for(let i=0;i<20;i++)await verify(A,'owner-a','o'+i,'v1',0,'correct');
+  assert.equal(evaluateAutonomyEligibility(scope,'non_transfer',await reader(scope),new Date()).eligibleForOwnerReview,true);
+  const race=await Promise.allSettled([verify(A,'owner-a','o0','v1',1,'revoked'),verify(A,'admin-a','o0','v1',1,'revoked')]);
+  assert.equal(race.filter(x=>x.status==='fulfilled').length,1);
+  const result=evaluateAutonomyEligibility(scope,'non_transfer',await reader(scope),new Date());
+  assert.equal(result.correctOutputs,19);assert.equal(result.reason,'unresolved_evidence');
+  assert.equal((await db.query('SELECT count(*)::int AS count FROM autonomy_output_verifications WHERE company_id=$1',[A])).rows[0].count,21);
+  await assert.rejects(withTenant(pool,A,c=>c.query("UPDATE autonomy_output_verifications SET verdict='correct' WHERE company_id=$1",[A]),{appRole:'desk_app'}),{code:'42501'});
+ }finally{await pool.end();await db.end();await scratch.drop();}
+});
