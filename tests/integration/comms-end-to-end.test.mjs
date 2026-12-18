@@ -14,8 +14,7 @@ import { matchThread } from '../../server/modules/comms/thread-match.ts';
 import { chooseAssignee } from '../../server/modules/comms/workload.ts';
 import { suggestReply, gateCommsAction } from '../../server/modules/comms/suggest-reply.ts';
 import { createSmsProviderAdapter } from '../../server/modules/comms/sms-provider-adapter.ts';
-import { consentEventForInboundKeyword } from '../../server/modules/comms/inbound-optout.ts';
-import { handleInboundOptOut } from '../../server/modules/comms/inbound-optout.ts';
+import { consentEventForInboundKeyword, handleInboundOptOut } from '../../server/modules/comms/inbound-optout.ts';
 import { createSuppressionList } from '../../server/modules/comms/suppression.ts';
 
 // Keep stdout clean: the test runner's IPC breaks on stray writes.

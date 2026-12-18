@@ -9,7 +9,7 @@ test('disabled flags mount no routers',()=>{const calls=[];const out=registerOpt
 test('enabling inbox without a service fails before mounting',()=>{const calls=[];assert.throws(()=>registerOptionalCommsRoutes({use:(...a)=>calls.push(a)},{...guards,env:{COMMS_INBOX_ENABLED:'true'}}),/InboxService/);assert.equal(calls.length,0);});
 test('enabling marketing without a service fails before mounting',()=>{const calls=[];assert.throws(()=>registerOptionalCommsRoutes({use:(...a)=>calls.push(a)},{...guards,env:{COMMS_MARKETING_ENABLED:'true'}}),/MarketingService/);assert.equal(calls.length,0);});
 test('partial dual rollout fails atomically',()=>{const calls=[];assert.throws(()=>registerOptionalCommsRoutes({use:(...a)=>calls.push(a)},{...guards,inbox:{},env:{COMMS_INBOX_ENABLED:'true',COMMS_MARKETING_ENABLED:'true'}}),/MarketingService/);assert.equal(calls.length,0);});
-test('flags must exactly equal true',()=>{const out=registerOptionalCommsRoutes({use:()=>{throw Error('unexpected mount')}},{...guards,env:{COMMS_INBOX_ENABLED:'1',COMMS_MARKETING_ENABLED:'yes'}});assert.deepEqual(out.mounted,[]);});
+test('flags must exactly equal true',()=>{const out=registerOptionalCommsRoutes({use:()=>{throw Error('unexpected mount');}},{...guards,env:{COMMS_INBOX_ENABLED:'1',COMMS_MARKETING_ENABLED:'yes'}});assert.deepEqual(out.mounted,[]);});
 test('missing auth guards fails closed',()=>{assert.throws(()=>registerOptionalCommsRoutes({use:()=>{}},{requireCompanyScope:noop,requireRole:role,env:{}}),/authentication/);});
 
 test('a complete pair of dependencies mounts both surfaces',()=>{

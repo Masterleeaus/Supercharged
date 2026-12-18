@@ -60,7 +60,6 @@ function checkoutFixture(overrides = {}) {
     currency: "AUD",
     shippingTotal: overrides.shippingTotal ?? 300,
     reportedTotals: overrides.reportedTotals ?? totals,
-    lines,
     ...overrides,
     lines: overrides.lines ?? lines,
   };

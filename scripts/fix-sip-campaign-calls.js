@@ -1,4 +1,4 @@
-const fs = require('fs');
+import fs from 'node:fs';
 const filePath = 'c:/nodejs_backend/agentlab_v2/agentlabs/server/routes/webhook-routes.ts';
 let content = fs.readFileSync(filePath, 'utf8');
 

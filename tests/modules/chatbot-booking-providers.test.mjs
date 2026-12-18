@@ -241,7 +241,7 @@ test('calendly: the token never appears in an error, a stack, or a log, even whe
 
 test('calendly: a timeout is retryable and reported as a timeout', async () => {
   const { http } = fakeHttp(() => {
-    throw { kind: 'timeout', message: 'slow' };
+    throw Object.assign(new Error(), { kind: 'timeout', message: 'slow' });
   });
   const provider = createCalendlyProvider({ ...ENABLED, baseUrl: CALENDLY_BASE });
   const error = await provider.listSlots(REF_CALENDLY, { from: '2026-11-10T00:00:00Z', to: '2026-11-11T00:00:00Z', timezone: 'UTC' }, CALENDLY_CREDS, http).catch((e) => e);
@@ -995,7 +995,7 @@ test('booking retry: a retried booking creates one event, and the second call se
 
 test('booking retry: a timed-out booking is never posted again, because the first request may have created it', async () => {
   const h = callerHarness(() => {
-    throw { kind: 'timeout', message: 'slow' };
+    throw Object.assign(new Error(), { kind: 'timeout', message: 'slow' });
   });
   const first = await h.caller.book(callInput(bookRequest())).catch((e) => e);
   assert.equal(first.code, 'timeout');

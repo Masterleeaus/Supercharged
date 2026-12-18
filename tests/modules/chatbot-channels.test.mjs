@@ -8,8 +8,7 @@ import net from 'node:net';
 import express from 'express';
 import { Pool } from 'pg';
 import { drizzle } from 'drizzle-orm/node-postgres';
-import { getTableConfig } from 'drizzle-orm/pg-core';
-import { PgDialect } from 'drizzle-orm/pg-core';
+import { getTableConfig, PgDialect } from 'drizzle-orm/pg-core';
 import {
   createChannelRegistry,
   createWhatsappProvider,

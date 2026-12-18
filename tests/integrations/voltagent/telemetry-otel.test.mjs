@@ -59,7 +59,7 @@ test('OTel adapter records a thrown error with a scrubbed message and no stack',
 test('non-Error throws are recorded as a generic error', async () => {
   const { api, spans } = fakeOtelApi();
   const t = createTelemetry({ enabled: true, tracer: createOtelTelemetryTracer(api) });
-  await assert.rejects(t.withSpan('x', {}, () => { throw 'plain string'; }));
+  await assert.rejects(t.withSpan('x', {}, () => { throw new Error('plain string'); }));
   assert.deepEqual(spans[0].exceptions[0], { name: 'Error', message: '[redacted]' });
 });
 

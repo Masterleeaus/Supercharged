@@ -388,7 +388,7 @@ test("a credential never appears in a send result, even when the provider echoes
   assert.equal(JSON.stringify(r1).includes(basic), false);
 
   const r2 = await sendOutbound(
-    { registry, credentials, http: async () => { throw { kind: "network", message: `socket reset while sending with ${TOKEN}` }; } },
+    { registry, credentials, http: async () => { throw Object.assign(new Error(), { kind: "network", message: `socket reset while sending with ${TOKEN}` }); } },
     COMPANY_A,
     outbound({ idempotencyKey: "msg-0002" }),
   );
@@ -547,13 +547,13 @@ test("provider errors map to retryable and non-retryable results", async () => {
   }
 
   const network = await sendOutbound(
-    { registry, credentials, http: async () => { throw { kind: "network", message: "refused" }; } },
+    { registry, credentials, http: async () => { throw Object.assign(new Error(), { kind: "network", message: "refused" }); } },
     COMPANY_A,
     outbound({ idempotencyKey: "err-net" }),
   );
   assert.equal(network.retryable, true);
   const timeout = await sendOutbound(
-    { registry, credentials, http: async () => { throw { kind: "timeout", message: "slow" }; } },
+    { registry, credentials, http: async () => { throw Object.assign(new Error(), { kind: "timeout", message: "slow" }); } },
     COMPANY_A,
     outbound({ idempotencyKey: "err-timeout" }),
   );

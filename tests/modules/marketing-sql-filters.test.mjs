@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createSqlMarketingStore} from '../../server/modules/marketing/sql-store.ts';
 const A='11111111-1111-4111-8111-111111111111';
-function recorder(){const seen=[];return {seen,pool:{async connect(){return {query:async(sql,values)=>{seen.push({sql,values});return {rows:[]}},release(){}}}}};}
+function recorder(){const seen=[];return {seen,pool:{async connect(){return {query:async(sql,values)=>{seen.push({sql,values});return {rows:[]};},release(){}};}}};}
 test('listPages combines company, status and campaign as bound parameters',async()=>{
  const r=recorder();await createSqlMarketingStore({pool:r.pool}).listPages(A,{status:'published',campaignId:'camp'});
  const q=r.seen.find(x=>x.sql.includes('FROM landing_pages'));

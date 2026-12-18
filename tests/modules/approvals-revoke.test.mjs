@@ -30,7 +30,7 @@ export async function resolve(specifier, context, next) {
     if (hit) {
       return { url: 'data:text/javascript,' + encodeURIComponent(hit[1]), format: 'module', shortCircuit: true };
     }
-    if (!/\.[cm]?[jt]s$/.test(specifier)) {
+    if (!/[.][cm]?[jt]s$/.test(specifier)) {
       for (const candidate of [specifier + '.ts', specifier + '/index.ts']) {
         const url = new URL(candidate, context.parentURL);
         if (existsSync(fileURLToPath(url))) return { url: url.href, shortCircuit: true };

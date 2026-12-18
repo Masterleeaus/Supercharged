@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createSqlInboxStore} from '../../server/modules/inbox/sql-store.ts';
 const A='11111111-1111-4111-8111-111111111111',B='22222222-2222-4222-8222-222222222222';
-function db(){const seen=[];let releases=0;return {seen,get releases(){return releases},pool:{async connect(){return {async query(sql,values){seen.push({sql,values});return{rows:[]}},release(){releases++}};}}};}
+function db(){const seen=[];let releases=0;return {seen,get releases(){return releases;},pool:{async connect(){return {async query(sql,values){seen.push({sql,values});return{rows:[]};},release(){releases++;}};}}};}
 test('each tenant read uses its own transaction-local database setting',async()=>{
  const h=db(),s=createSqlInboxStore(h.pool);
  await s.findThread(A,'t');await s.findThread(B,'t');

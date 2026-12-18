@@ -21,7 +21,7 @@ function requiredJob() {
 
 function matrixGroups() {
   const job = requiredJob();
-  const matrix = /^      matrix:\s*\n        include:\s*\n([\s\S]*?)(?=^    steps:)/m.exec(job);
+  const matrix = /^ {6}matrix:\s*\n {8}include:\s*\n([\s\S]*?)(?=^ {4}steps:)/m.exec(job);
   assert.ok(matrix, 'typecheck-required job has no grouped area matrix');
   const lines = matrix[1].trimEnd().split('\n');
   assert.ok(lines.length > 0 && lines.length % 2 === 0, 'malformed or empty matrix');

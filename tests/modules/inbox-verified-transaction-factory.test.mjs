@@ -2,7 +2,7 @@ import test from 'node:test';
 import { consentingGate } from './presend-fixture.mjs';import assert from 'node:assert/strict';
 import {createVerifiedInboxService} from '../../server/modules/inbox/production-service.ts';
 import {fixture} from './inbox-schema-readiness.test.mjs';
-const pool={connect:async()=>{throw Error('not used during construction')}};
+const pool={connect:async()=>{throw Error('not used during construction');}};
 const approvals={gateAction:async()=>({}),getApproval:async()=>null,markExecuted:async()=>null};
 test('verified service rejects missing approval integration',async()=>{
  await assert.rejects(createVerifiedInboxService({ compliance: consentingGate(), pool,schemaProbe:fixture(),approvals:null}),/approval port/);

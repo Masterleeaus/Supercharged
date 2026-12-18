@@ -13,7 +13,7 @@ test('PostgreSQL: advisory-locked nested writes reuse one pool connection',{skip
 });
 test('PostgreSQL: lock rolls back all nested writes on error',{skip:!enabled},async()=>{
  const f=fixture();try{const p=participant(A,id('rollback'));
-  await assert.rejects(f.store.lockInboundKey(A,'email',p.address,async()=>{await f.store.insertParticipant(p);throw Error('abort')}),/abort/);
+  await assert.rejects(f.store.lockInboundKey(A,'email',p.address,async()=>{await f.store.insertParticipant(p);throw Error('abort');}),/abort/);
   assert.equal(await f.store.findContactParticipant(A,'email',p.address),null);
  }finally{await f.close();}
 });

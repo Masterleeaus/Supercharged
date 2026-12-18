@@ -43,6 +43,7 @@ function fakeProvider({ dimensions = MODEL.dimensions, fail = null } = {}) {
       throw new Error("not used");
     },
     async *stream() {
+      yield* [];
       throw new Error("not used");
     },
     async embed(companyId, request) {

@@ -20,7 +20,7 @@ function ports(overrides={}){
 function fakeApp(){
  const routes=new Map();return {routes,post:(path,...fns)=>routes.set(path,fns)};
 }
-function response(){let status=200;return {set(){return this},status(v){status=v;return this},json(v){return {status,body:v}}}}
+function response(){let status=200;return {set(){return this;},status(v){status=v;return this;},json(v){return {status,body:v};}};}
 function rejectCode(code){return e=>e instanceof WorkforceAdapterError&&e.code===code;}
 test('all ten original starter roles are mapped to one authoritative owner',()=>{
  assert.equal(Object.keys(WORKFLOWS).length,10);
@@ -96,7 +96,7 @@ test('event identity separates companies and actors',async()=>{
  assert.notEqual(a.event_id,b.event_id);
 });
 test('no runtime, delivery, mutation or storage method is called',async()=>{
- let calls=0;const p=ports();p.execute=()=>{calls++};p.send=()=>{calls++};p.write=()=>{calls++};
+ let calls=0;const p=ports();p.execute=()=>{calls++;};p.send=()=>{calls++;};p.write=()=>{calls++;};
  await previewWorkforceAction(input,{}, {ports:p}); assert.equal(calls,0);
 });
 test('batch supports independent successes and failures',async()=>{

@@ -5,7 +5,7 @@ import {createVerifiedInboxService} from '../../server/modules/inbox/production-
 import {createHash} from 'node:crypto';
 test('PostgreSQL: verified service stores and deduplicates inbound messages atomically',{skip:!enabled},async()=>{
  const f=fixture();try{
-  const approval={gateAction:async()=>{throw Error('outbound disabled')},getApproval:async()=>null,markExecuted:async()=>null};
+  const approval={gateAction:async()=>{throw Error('outbound disabled');},getApproval:async()=>null,markExecuted:async()=>null};
   const suppression={isSuppressed:()=>false,reasonFor:()=>null,suppress:()=>({ok:true,suppressed:false,softBounces:0}),unsuppress:()=>({ok:true})};
   const service=await createVerifiedInboxService({pool:f.pool,schemaProbe:f.pool,approvals:approval,compliance:consentingGate(),suppression,optOutReply:async()=>{}});
   const external=id('inbound'),address='contact-'+id('a')+'@example.test';

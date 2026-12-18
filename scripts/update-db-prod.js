@@ -2,8 +2,10 @@
 // Run with: node scripts/update-db-prod.js
 // Make sure DATABASE_URL is set in your environment or .env file
 
-const { Pool } = require('pg');
-require('dotenv').config();
+import 'dotenv/config';
+import pg from 'pg';
+
+const { Pool } = pg;
 
 const connectionString = process.env.DATABASE_URL;
 

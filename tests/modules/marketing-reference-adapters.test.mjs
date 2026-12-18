@@ -9,7 +9,7 @@ test('chatbot reference lookup uses verified tenant and canonical storage',async
  assert.deepEqual(calls,[[A,'chatbot-1'],[B,'chatbot-1']]);
 });
 test('chatbot refs never query with blank IDs or malformed companies',async()=>{
- const refs=chatbotReferences({findChatbot:async()=>{throw Error('unexpected DB call')}});
+ const refs=chatbotReferences({findChatbot:async()=>{throw Error('unexpected DB call');}});
  assert.equal(await refs.chatbotExists(A,''),false);
  await assert.rejects(refs.chatbotExists('not-a-uuid','x'),/companyId/);
 });

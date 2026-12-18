@@ -2,7 +2,7 @@ import test from 'node:test';
 import { consentingGate } from './presend-fixture.mjs';import assert from 'node:assert/strict';
 import {createVerifiedInboxService} from '../../server/modules/inbox/production-service.ts';
 import {fixture} from './inbox-schema-readiness.test.mjs';
-const pool={connect:async()=>{throw Error('should not connect until a request')}};
+const pool={connect:async()=>{throw Error('should not connect until a request');}};
 const approvals={gateAction:async()=>({}),getApproval:async()=>null,markExecuted:async()=>null};
 const suppression={isSuppressed:()=>false,reasonFor:()=>null,suppress:()=>({ok:true,suppressed:false,softBounces:0}),unsuppress:()=>({ok:true})};
 const optOutReply=async()=>{};

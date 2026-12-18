@@ -5,7 +5,7 @@ for(const state of ['pending','rejected','expired']){
  test(state+' approvals cannot be claimed by a queued send',async()=>{
   let claimed=false;const s={gateAction:async()=>({status:state,approval:{id:'id'},decision:'route_to_human',policyId:null}),getApproval:async()=>({id:'id',action:'inbox.send_message',params:{},status:state}),recordExecuted:async()=>{}};
   const p=createInboxApprovalPort(s);
-  assert.equal(await p.markExecuted(A,'id',null,{claimExecuted:async()=>{claimed=true;return{id:'id'}}}),null);
+  assert.equal(await p.markExecuted(A,'id',null,{claimExecuted:async()=>{claimed=true;return{id:'id'};}}),null);
   assert.equal(claimed,false);
  });
 }

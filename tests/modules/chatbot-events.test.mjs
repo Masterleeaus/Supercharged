@@ -304,7 +304,7 @@ test("a delivered subscription is skipped on a later dispatch, so a retry does n
 });
 
 test("a webhook timeout is recorded as a timeout without the URL or body", async () => {
-  const h = harness({ respond: async () => { throw { kind: "timeout", message: `timed out posting ${WEBHOOK_URL}` }; } });
+  const h = harness({ respond: async () => { throw Object.assign(new Error(), { kind: "timeout", message: `timed out posting ${WEBHOOK_URL}` }); } });
   await h.subscriptions.subscribe(COMPANY_A, { url: WEBHOOK_URL, topics: ["*"], signingSecret: SIGNING_SECRET });
   await appendHandoff(h, COMPANY_A, "conv-1", "handoff:conv-1:timeout");
   await h.processor.process(COMPANY_A, { workerId: "w1" });

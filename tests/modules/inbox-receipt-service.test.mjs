@@ -10,11 +10,11 @@ test('valid signature resolves one tenant and writes a delivery fact',async()=>{
  assert.equal(result,'recorded');assert.equal(calls[1][1].companyId,A);
 });
 test('bad HMAC cannot write any delivery fact',async()=>{
- let writes=0;const s=createReceiptService({resolve:async()=>({companyId:A,provider:'gateway',secret})},{record:async()=>{writes++;return'recorded'}});
+ let writes=0;const s=createReceiptService({resolve:async()=>({companyId:A,provider:'gateway',secret})},{record:async()=>{writes++;return'recorded';}});
  await assert.rejects(s.receive({integrationId:'integration-1',timestamp:ts,signature:'sha256='+'0'.repeat(64),rawBody,now}),/invalid_provider_signature/);
  assert.equal(writes,0);
 });
 test('unknown integration never reaches delivery storage',async()=>{
- let writes=0;const s=createReceiptService({resolve:async()=>null},{record:async()=>{writes++;return 'recorded'}});
+ let writes=0;const s=createReceiptService({resolve:async()=>null},{record:async()=>{writes++;return 'recorded';}});
  await assert.rejects(s.receive({integrationId:'integration-1',timestamp:ts,signature,rawBody,now}),/unknown integration/);assert.equal(writes,0);
 });

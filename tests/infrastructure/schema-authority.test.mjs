@@ -5,7 +5,7 @@ import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { checkSchemaAuthority } from '../../scripts/check-schema-authority.mjs';
+import { checkAppLocalDdl, checkSchemaAuthority } from '../../scripts/check-schema-authority.mjs';
 
 const repo = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const GATED = 'if (process.env.ALLOW_DB_PUSH !== "1") { process.exit(2); }\n';
@@ -83,7 +83,6 @@ test('a wrapper without the ALLOW_DB_PUSH gate fails', () => {
 });
 
 // Issue #253: app-local DDL ratchet.
-import { checkAppLocalDdl } from '../../scripts/check-schema-authority.mjs';
 const DDL_FILE = 'server/x.ts';
 const DDL_BODY = 'await db.execute(sql`ALTER TABLE leads ADD COLUMN a text`);\nawait db.execute(sql`CREATE TABLE IF NOT EXISTS t (id int)`);\n';
 

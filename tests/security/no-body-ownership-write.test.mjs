@@ -95,6 +95,7 @@ function loadPicker(sfs) {
   }
   assert.ok(fnText, 'pickEditableFields must be defined in the flow-automation routes');
   const js = ts.transpileModule(fnText, { compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.None } }).outputText;
+  // eslint-disable-next-line no-new-func -- test deliberately evaluates the extracted source function
   return new Function(`${js}\nreturn pickEditableFields;`)();
 }
 

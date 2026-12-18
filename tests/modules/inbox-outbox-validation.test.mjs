@@ -1,7 +1,7 @@
 import test from 'node:test';import assert from 'node:assert/strict';
 import {createSqlOutbox} from '../../server/modules/inbox/sql-outbox.ts';
 const A='11111111-1111-4111-8111-111111111111';
-function pool(){return{connect:async()=>{throw Error('should reject before connect')}};}
+function pool(){return{connect:async()=>{throw Error('should reject before connect');}};}
 test('missing SQL pool fails at construction',()=>assert.throws(()=>createSqlOutbox(null),/PostgreSQL pool/));
 test('invalid tenant refuses to query database',async()=>await assert.rejects(createSqlOutbox(pool()).claim('bad',1,120),/companyId/));
 test('claim bounded by safe worker batch and lease TTL',async()=>{

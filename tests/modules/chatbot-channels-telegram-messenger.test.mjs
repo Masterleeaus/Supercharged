@@ -408,7 +408,7 @@ test('telegram: a description that echoes the bot token is redacted', async () =
 test('telegram: a transport timeout is retryable and the message names no URL or token', async () => {
   const provider = createTelegramProvider({ ledger: memoryLedger().ledger });
   const { http } = fakeHttp(() => {
-    throw { kind: 'timeout', message: `timed out ${TG_TOKEN}` };
+    throw Object.assign(new Error(), { kind: 'timeout', message: `timed out ${TG_TOKEN}` });
   });
   const r = await provider.send(CO_A, outbound(), { telegram_token: TG_TOKEN }, http);
   assert.deepEqual(r, { status: 'failed', errorCode: 'timeout', retryable: true, message: 'Telegram request failed or timed out.' });
@@ -716,7 +716,7 @@ test('no credential value appears in any provider output, error, or stored row',
   const failingMs = fakeHttp(() => ({ status: 400, headers: {}, body: JSON.stringify({ error: { code: 190, message: `token ${MSG_TOKEN} expired` } }) }));
   outputs.push(await ms.send(CO_A, outbound({ channel: 'messenger', accountId: PAGE, recipient: 'p', idempotencyKey: 'leak-2' }), { access_token: MSG_TOKEN, app_secret: MSG_APP_SECRET }, failingMs.http));
   const thrown = fakeHttp(() => {
-    throw { kind: 'network', message: `ECONNRESET ${MSG_TOKEN}` };
+    throw Object.assign(new Error(), { kind: 'network', message: `ECONNRESET ${MSG_TOKEN}` });
   });
   outputs.push(await ms.send(CO_A, outbound({ channel: 'messenger', accountId: PAGE, recipient: 'p', idempotencyKey: 'leak-3' }), { access_token: MSG_TOKEN }, thrown.http));
 

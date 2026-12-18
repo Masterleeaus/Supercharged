@@ -107,7 +107,7 @@ test('the flag is off by default and nothing is read or stored when it is off', 
   assert.equal(isMirrorEnabled({ [MIRROR_FLAG_ENV]: '1' }), false);
   assert.equal(readMirrorRoute({}), null);
   const store = memoryStore();
-  const consume = createScheduledBookingConsumer({ enabled: false, route: null ?? route, store, clock: () => NOW });
+  const consume = createScheduledBookingConsumer({ enabled: false, route, store, clock: () => NOW });
   assert.equal(await consume('not json at all'), 'disabled');
   assert.equal(store.calls.length, 0);
 });

@@ -5,8 +5,7 @@
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createMemoryRunStore } from '../../server/workforce/runtime/store.ts';
-import { AUDIT_KINDS } from '../../server/workforce/runtime/store.ts';
+import { createMemoryRunStore, AUDIT_KINDS } from '../../server/workforce/runtime/store.ts';
 import { exportCompanyData, ExportRefusedError, EXPORT_AUDIT_KIND } from '../../server/workforce/runtime/export.ts';
 
 const T0 = Date.UTC(2026, 10, 3, 9, 0, 0);

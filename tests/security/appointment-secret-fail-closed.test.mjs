@@ -2,10 +2,9 @@
 // Uses fake values only. Run: node --test --experimental-transform-types tests/security/appointment-secret-fail-closed.test.mjs
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import fs from 'node:fs';
+import fs, { existsSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { register } from 'node:module';
 

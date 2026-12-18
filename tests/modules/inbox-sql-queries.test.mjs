@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createSqlInboxStore} from '../../server/modules/inbox/sql-store.ts';
 const A='11111111-1111-4111-8111-111111111111';
-function harness(){const seen=[];let releases=0;return {seen,get releases(){return releases;},pool:{async connect(){return {query:async(sql,values)=>{seen.push({sql,values});return{rows:[]};},release(){releases++}};}}};}
+function harness(){const seen=[];let releases=0;return {seen,get releases(){return releases;},pool:{async connect(){return {query:async(sql,values)=>{seen.push({sql,values});return{rows:[]};},release(){releases++;}};}}};}
 test('all entity find methods include the company in their query',async()=>{
  const h=harness(),s=createSqlInboxStore(h.pool);
  await s.findThread(A,'thread');await s.findMessage(A,'message');

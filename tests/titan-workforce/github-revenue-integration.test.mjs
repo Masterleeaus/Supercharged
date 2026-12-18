@@ -13,15 +13,15 @@ const input={lead_reference:'lead_1',to_state:'qualifying',client_event_referenc
 const ctx={trusted:true,company_id:'company_A',desk_actor_id:'actor_5'};
 let calls=[];
 const ports=(override={})=>({
-  resolveIdentity:async()=>{calls.push('identity');return ctx},
+  resolveIdentity:async()=>{calls.push('identity');return ctx;},
   resolveResource:async({context,kind,reference})=>{
-    calls.push('resource');return {verified:true,company_id:context.company_id,kind,reference,state:'captured'}},
-  authorize:async()=>{calls.push('authorize');return {allowed:true,company_id:ctx.company_id}},
+    calls.push('resource');return {verified:true,company_id:context.company_id,kind,reference,state:'captured'};},
+  authorize:async()=>{calls.push('authorize');return {allowed:true,company_id:ctx.company_id};},
   ...override
 });
 const opts={ports:ports(),observedAt:'2026-11-02T00:00:00.000Z'};
-const response=()=>{let status=200;return {set(){return this},status(x){status=x;return this},json(body){return {status,body}}}};
-const app=()=>{const routes=new Map();return {routes,post:(path,...fns)=>routes.set(path,fns)}};
+const response=()=>{let status=200;return {set(){return this;},status(x){status=x;return this;},json(body){return {status,body};}};};
+const app=()=>{const routes=new Map();return {routes,post:(path,...fns)=>routes.set(path,fns)};};
 
 for(const [name,data] of Object.entries({
   'caller company injection':{...input,company_id:'company_B'},
@@ -83,7 +83,7 @@ test('cannot register endpoint without trusted ports or auth',()=>{
 });
 test('native route uses admin auth and rawBody gate',async()=>{
   const a=app();let allowed=false;
-  const auth=(req,res,next)=>{allowed=true;next?.()};
+  const auth=(req,res,next)=>{allowed=true;next?.();};
   const registration=registerLeadPreviewRoute(a,{mode:'shadow',adminAuthMiddleware:auth,ports:ports()});
   assert.equal(registration.registered,true);
   const [middleware,handler]=a.routes.get(registration.path);
@@ -96,8 +96,8 @@ test('native route uses admin auth and rawBody gate',async()=>{
 test('plugin registers no routes while disabled',()=>{
   const a=app();const prior=process.env.TITAN_WORKFORCE_ADAPTER_MODE;
   delete process.env.TITAN_WORKFORCE_ADAPTER_MODE;
-  try {const result=registerPlugin(a,{adminAuthMiddleware:()=>{},titanWorkforcePorts:ports()});assert.equal(result.registered,false);assert.equal(a.routes.size,0)}
-  finally {if(prior===undefined)delete process.env.TITAN_WORKFORCE_ADAPTER_MODE;else process.env.TITAN_WORKFORCE_ADAPTER_MODE=prior}
+  try {const result=registerPlugin(a,{adminAuthMiddleware:()=>{},titanWorkforcePorts:ports()});assert.equal(result.registered,false);assert.equal(a.routes.size,0);}
+  finally {if(prior===undefined)delete process.env.TITAN_WORKFORCE_ADAPTER_MODE;else process.env.TITAN_WORKFORCE_ADAPTER_MODE=prior;}
 });
 test('original GitHub bytes preserved on disk (metadata check)',()=>{
   const data=readFileSync(resolve(here,'../../server/integrations/titan-revenue/revenue-lead-opportunity-lifecycle.mjs'));

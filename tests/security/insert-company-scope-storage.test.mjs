@@ -47,6 +47,7 @@ function loadPureHelper(src, name) {
   const js = ts.transpileModule(text, {
     compilerOptions: { target: ts.ScriptTarget.ES2020, module: ts.ModuleKind.CommonJS },
   }).outputText;
+  // eslint-disable-next-line no-new-func -- test deliberately evaluates the extracted source function
   return new Function(`${js}\nreturn ${name};`)();
 }
 

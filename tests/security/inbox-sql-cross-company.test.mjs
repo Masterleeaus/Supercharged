@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {createSqlInboxStore} from '../../server/modules/inbox/sql-store.ts';
 const A='11111111-1111-4111-8111-111111111111';
 test('all inbox list operations use explicit tenant predicate',async()=>{
- const statements=[],pool={async connect(){return{query:async(sql,args)=>{statements.push({sql,args});return{rows:[]}},release(){}}}};
+ const statements=[],pool={async connect(){return{query:async(sql,args)=>{statements.push({sql,args});return{rows:[]};},release(){}};}};
  const s=createSqlInboxStore(pool);
  await s.listThreads(A,{});await s.listMessages(A,'thread');await s.listThreadParticipants(A,'thread');
  for(const q of statements.filter(x=>x.sql.startsWith('SELECT')&&x.sql.includes('FROM inbox_'))) {
@@ -30,7 +30,7 @@ test('runtime schema verifier requires all four tenant-owned Inbox tables',async
 test('cross-company claim attempt fails before any UPDATE approvals SQL runs',async()=>{
  const {createInboxSqlTransactionRunner}=await import('../../server/modules/inbox/sql-transaction-runner.ts');
  const B='22222222-2222-4222-8222-222222222222',queries=[];
- const pool={async connect(){return{query:async sql=>{queries.push(sql);return{rows:[]}},release(){}};}};
+ const pool={async connect(){return{query:async sql=>{queries.push(sql);return{rows:[]};},release(){}};}};
  await assert.rejects(createInboxSqlTransactionRunner(pool,A).runInTransaction(tx=>tx.markApprovalExecuted(B,'approval')),/different company/);
  assert.ok(!queries.some(sql=>sql.startsWith('UPDATE approvals')));
  assert.ok(queries.includes('ROLLBACK'));
@@ -38,6 +38,6 @@ test('cross-company claim attempt fails before any UPDATE approvals SQL runs',as
 
 test('canonical approval bridge refuses a foreign tenant before touching approval data',async()=>{
  const {createInboxApprovalPort}=await import('../../server/modules/inbox/approval-port.ts');
- const source={gateAction:async()=>({}),getApproval:async()=>{throw Error('should not query')},recordExecuted:async()=>{}};
+ const source={gateAction:async()=>({}),getApproval:async()=>{throw Error('should not query');},recordExecuted:async()=>{}};
  await assert.rejects(createInboxApprovalPort(source).getApproval('invalid','any'),/companyId/);
 });

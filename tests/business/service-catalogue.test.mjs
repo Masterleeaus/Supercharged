@@ -9,7 +9,7 @@ test('strict input validation and defaults',()=>{
   assert.throws(()=>validateService({...input(),...patch}));
 });
 test('query methods bind company, service, values and version',async()=>{
- const calls=[]; const client={query:async(sql,args)=>{calls.push({sql,args});return {rows:[{id:S}]}}};
+ const calls=[]; const client={query:async(sql,args)=>{calls.push({sql,args});return {rows:[{id:S}]};}};
  await listServices(client,A); await findActiveService(client,A,S); await createService(client,A,input()); await replaceService(client,A,S,1,{...input(),active:false});
  assert.deepEqual(calls.map(c=>c.args[0]),[A,A,A,A]);
  assert.match(calls[0].sql,/company_id=\$1/); assert.match(calls[1].sql,/id=\$2 AND active/);

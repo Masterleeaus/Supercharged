@@ -151,7 +151,7 @@ test("display name is sanitised: separators and control characters become dashes
   assert.equal(sanitiseFilename("../../etc/pass\u0000wd.txt"), "..-..-etc-pass-wd.txt");
   assert.equal(sanitiseFilename("   "), "attachment");
   assert.equal(sanitiseFilename("a".repeat(400)).length, 255);
-  assert.ok(!/[\\/\u0000-\u001f]/.test(sanitiseFilename("x\\y/z\u0007.txt")));
+  assert.ok(![...sanitiseFilename("x\\y/z\u0007.txt")].some((c) => c === "\\" || c === "/" || c.charCodeAt(0) <= 0x1f));
 });
 
 // ---------- attachments: tenancy and signed downloads ----------

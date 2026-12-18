@@ -14,18 +14,18 @@ test('enabled marketing fails before mounting when storage or schema is unavaila
  assert.deepEqual(a.calls,[]);
 });
 test('enabled marketing rejects unverified tenant policy without mounting routes',async()=>{
- const a=app(),pool={connect:async()=>{throw Error('not used')}},schemaProbe={query:async()=>({rows:[]})};
+ const a=app(),pool={connect:async()=>{throw Error('not used');}},schemaProbe={query:async()=>({rows:[]})};
  await assert.rejects(registerVerifiedCommsRoutes(a,{...fake,env:{COMMS_MARKETING_ENABLED:'true'},pool,schemaProbe,chatbots:{findChatbot:async()=>null}}),/database security not ready/);
  assert.deepEqual(a.calls,[]);
 });
 test('missing guards reject before querying database metadata',async()=>{
- const a=app(),schemaProbe={query:async()=>{throw Error('DB touched')}};
+ const a=app(),schemaProbe={query:async()=>{throw Error('DB touched');}};
  await assert.rejects(registerVerifiedCommsRoutes(a,{...fake,authenticate:null,env:{COMMS_MARKETING_ENABLED:'true'},pool:{},schemaProbe}),/authentication/);
  assert.deepEqual(a.calls,[]);
 });
 
 test('Inbox flag cannot mount without verified schema security',async()=>{
- const a=app(),pool={connect:async()=>{throw Error('not used')}},schemaProbe={query:async()=>({rows:[]})};
+ const a=app(),pool={connect:async()=>{throw Error('not used');}},schemaProbe={query:async()=>({rows:[]})};
  const approvalService={gateAction:async()=>({}),getApproval:async()=>null,recordExecuted:async()=>{}};
  await assert.rejects(registerVerifiedCommsRoutes(a,{...fake,pool,schemaProbe,approvalService,suppression:{isSuppressed:()=>false},optOutReply:async()=>{},env:{COMMS_INBOX_ENABLED:'true'}}),/database security not ready/);
  assert.deepEqual(a.calls,[]);

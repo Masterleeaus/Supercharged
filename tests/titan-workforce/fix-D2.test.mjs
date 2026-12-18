@@ -15,13 +15,13 @@ const previewInput={workflow:'booking',resource_reference:'br_42',client_request
 const leadInput={lead_reference:'lead_1',to_state:'qualifying',client_event_reference:'evt_5'};
 const ctx={trusted:true,company_id:'company_ABC',desk_actor_id:'actor_1'};
 const ports=(counter)=>({
-  resolveIdentity:async()=>{counter.n++;return ctx},
+  resolveIdentity:async()=>{counter.n++;return ctx;},
   resolveResource:async({context,kind,reference})=>({verified:true,kind,reference,company_id:context.company_id,state:'captured'}),
   authorize:async({context})=>({allowed:true,company_id:context.company_id}),
 });
 
 // Team-member check, as checkAdminOrTeamMember behaves for a team token: records order, passes.
-const teamCheck=(calls)=>(req,res,next)=>{calls.push('team');req.adminTeamMember={roleId:'role_1'};next()};
+const teamCheck=(calls)=>(req,res,next)=>{calls.push('team');req.adminTeamMember={roleId:'role_1'};next();};
 // Named-permission check, as requireAdminPermission behaves: allow or deny with 403.
 const permCheck=(calls,allowed)=>(req,res,next)=>{
   calls.push('perm');
@@ -29,16 +29,16 @@ const permCheck=(calls,allowed)=>(req,res,next)=>{
   return res.status(403).json({error:'Permission denied'});
 };
 
-function fakeApp(){const routes=new Map();return {routes,post:(p,...fns)=>routes.set(p,fns)}}
+function fakeApp(){const routes=new Map();return {routes,post:(p,...fns)=>routes.set(p,fns)};}
 
 function invoke(fns,req){
   return new Promise((resolveResult)=>{
     const res={
-      set(){return this},
-      status(code){this._status=code;return this},
-      json(body){resolveResult({status:this._status??200,body});return this},
+      set(){return this;},
+      status(code){this._status=code;return this;},
+      json(body){resolveResult({status:this._status??200,body});return this;},
     };
-    const step=(i)=>{if(i<fns.length)fns[i](req,res,()=>step(i+1))};
+    const step=(i)=>{if(i<fns.length)fns[i](req,res,()=>step(i+1));};
     step(0);
     setTimeout(()=>resolveResult({status:'no_response'}),500).unref();
   });
@@ -48,7 +48,7 @@ const req=(body)=>({rawBody:Buffer.from(JSON.stringify(body)),body,headers:{}});
 function withMode(fn){
   const prior=process.env.TITAN_WORKFORCE_ADAPTER_MODE;
   process.env.TITAN_WORKFORCE_ADAPTER_MODE='shadow';
-  try{return fn()}finally{
+  try{return fn();}finally{
     if(prior===undefined)delete process.env.TITAN_WORKFORCE_ADAPTER_MODE;else process.env.TITAN_WORKFORCE_ADAPTER_MODE=prior;
   }
 }
