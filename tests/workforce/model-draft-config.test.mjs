@@ -69,3 +69,14 @@ test('problem lines name the setting and never echo a value', () => {
   assert.ok(!line.includes('sk_test'));
   assert.match(describeModelDraftProblem('model_disabled'), /switched off/);
 });
+
+test('an unknown reasoning effort keeps the model off with a safe log line; a valid one builds', () => {
+  const entitlement = entitlementOf(true);
+  const bad = buildModelDraft({ ...ENV, WORKFORCE_MODEL_REASONING_EFFORT: 'turbo' }, { pool, entitlement, redact });
+  assert.deepEqual(bad, { ok: false, problem: 'reasoning_effort_invalid' });
+  const line = describeModelDraftProblem('reasoning_effort_invalid');
+  assert.match(line, /WORKFORCE_MODEL_REASONING_EFFORT/);
+  assert.equal(line.includes('turbo'), false);
+  assert.equal(buildModelDraft({ ...ENV, WORKFORCE_MODEL_REASONING_EFFORT: 'low' }, { pool, entitlement, redact }).ok, true);
+  assert.equal(entitlement.asked.length, 0);
+});

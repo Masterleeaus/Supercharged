@@ -6,11 +6,47 @@
 #   3. back up the database (pg_dump), then apply the migrations (npm run db:migrate);
 #   4. restart the app only after every migration succeeded.
 # Any failed step stops the deploy, and the running app keeps running on the old code.
+#
+# Same-host staging (#473): run as the staging server user with DEPLOY_PM2_NAME set (for example
+# DEPLOY_PM2_NAME=titanzero-staging) and PORT set to a port other than production's 5000. Unset, the
+# script deploys production exactly as before (PM2 app "agentlabs").
 set -euo pipefail
 
 cd "$(dirname "$0")"
 
-echo "Deploying the code already in $(pwd). This script does not pull code."
+# Reads one setting from .env the same way the migration runner does. Prints nothing when absent.
+read_env_file() {
+  [ -f .env ] || return 0
+  ENV_KEY="$1" node -e '
+    const fs = require("fs");
+    for (const line of fs.readFileSync(".env", "utf8").split("\n")) {
+      const t = line.trim();
+      if (!t || t.startsWith("#")) continue;
+      const i = t.indexOf("=");
+      if (i !== -1 && t.slice(0, i).trim() === process.env.ENV_KEY) {
+        process.stdout.write(t.slice(i + 1).trim().replace(/^["\x27]|["\x27]$/g, ""));
+        break;
+      }
+    }'
+}
+
+PRODUCTION_APP_NAME="agentlabs"
+PRODUCTION_PORT="5000"
+APP_NAME="${DEPLOY_PM2_NAME:-$PRODUCTION_APP_NAME}"
+if ! [[ "$APP_NAME" =~ ^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$ ]]; then
+  echo "Stopped: DEPLOY_PM2_NAME may only use letters, digits, dot, dash and underscore. Nothing was changed." >&2
+  exit 1
+fi
+APP_PORT="${PORT:-$(read_env_file PORT)}"
+if [ "$APP_NAME" != "$PRODUCTION_APP_NAME" ]; then
+  # A second app on the same server must not take production's port.
+  if ! [[ "$APP_PORT" =~ ^[0-9]+$ ]] || [ "$APP_PORT" = "$PRODUCTION_PORT" ]; then
+    echo "Stopped: PM2 app \"$APP_NAME\" needs PORT (environment or .env) set to a number other than $PRODUCTION_PORT, so it can't take production's port. Nothing was changed." >&2
+    exit 1
+  fi
+fi
+
+echo "Deploying the code already in $(pwd) as PM2 app \"$APP_NAME\". This script does not pull code."
 
 echo "Checking Node version (Node 22.13+ required)..."
 node -e 'const [major, minor] = process.versions.node.split(".").map(Number); if (major !== 22 || minor < 13) { console.error("Node 22.13+ is required, found " + process.versions.node); process.exit(1); }'
@@ -35,18 +71,8 @@ echo "Building the plugin backend..."
 node scripts/build-plugin-backend.js
 
 # DATABASE_URL comes from the environment, or from .env the same way the migration runner reads it.
-if [ -z "${DATABASE_URL:-}" ] && [ -f .env ]; then
-  DATABASE_URL="$(node -e '
-    const fs = require("fs");
-    for (const line of fs.readFileSync(".env", "utf8").split("\n")) {
-      const t = line.trim();
-      if (!t || t.startsWith("#")) continue;
-      const i = t.indexOf("=");
-      if (i !== -1 && t.slice(0, i).trim() === "DATABASE_URL") {
-        process.stdout.write(t.slice(i + 1).trim().replace(/^["\x27]|["\x27]$/g, ""));
-        break;
-      }
-    }')"
+if [ -z "${DATABASE_URL:-}" ]; then
+  DATABASE_URL="$(read_env_file DATABASE_URL)"
   export DATABASE_URL
 fi
 if [ -z "${DATABASE_URL:-}" ]; then
@@ -57,11 +83,11 @@ fi
 # Never interpret a PM2 inspection failure as evidence that the application is absent.
 # jlist can contain environment variables: parse locally without logging its contents.
 pm2_presence() {
-  pm2 jlist | node -e '
+  pm2 jlist | APP_NAME="$APP_NAME" node -e '
     try {
       const rows = JSON.parse(require("fs").readFileSync(0, "utf8"));
       if (!Array.isArray(rows) || rows.some(row => !row || typeof row.name !== "string")) process.exit(1);
-      const count = rows.filter(row => row.name === "agentlabs").length;
+      const count = rows.filter(row => row.name === process.env.APP_NAME).length;
       if (count > 1) process.exit(1);
       process.stdout.write(count === 1 ? "present" : "absent");
     } catch { process.exit(1); }'
@@ -72,7 +98,11 @@ if ! pm2_presence >/dev/null; then
   exit 1
 fi
 
-BACKUP_DIR="${DEPLOY_BACKUP_DIR:-$HOME/supercharged-backups}"
+if [ "$APP_NAME" = "$PRODUCTION_APP_NAME" ]; then
+  BACKUP_DIR="${DEPLOY_BACKUP_DIR:-$HOME/supercharged-backups}"
+else
+  BACKUP_DIR="${DEPLOY_BACKUP_DIR:-$HOME/supercharged-backups-$APP_NAME}"
+fi
 if ! command -v pg_dump >/dev/null 2>&1 || ! command -v pg_restore >/dev/null 2>&1; then
   echo "Stopped: pg_dump and pg_restore are needed for the backup before migrations. Install the PostgreSQL client tools." >&2
   exit 1
@@ -103,18 +133,18 @@ if ! npm run db:migrate; then
   exit 1
 fi
 
-echo "Restarting PM2 (app listens on port 5000)..."
+echo "Restarting PM2 app \"$APP_NAME\" (app listens on port ${APP_PORT:-$PRODUCTION_PORT})..."
 if ! presence="$(pm2_presence)"; then
   echo "Stopped: cannot verify PM2 registration after migration. Do not start a second process; inspect PM2 and the backup." >&2
   exit 1
 fi
 if [ "$presence" = "present" ]; then
-  if ! pm2 restart agentlabs; then
+  if ! pm2 restart "$APP_NAME"; then
     echo "Stopped: PM2 restart failed. No fallback start attempted; inspect PM2 and the backup." >&2
     exit 1
   fi
 else
-  if ! pm2 start npm --name "agentlabs" -- run start; then
+  if ! pm2 start npm --name "$APP_NAME" -- run start; then
     echo "Stopped: PM2 initial start failed. Inspect PM2 and the backup." >&2
     exit 1
   fi
