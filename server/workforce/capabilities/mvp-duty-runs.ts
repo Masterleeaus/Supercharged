@@ -122,7 +122,19 @@ function listOf(output: unknown): Rows | null {
   if (output === null || typeof output !== 'object') return null;
   const o = output as Record<string, unknown>;
   if (!Array.isArray(o.rows) || typeof o.truncated !== 'boolean') return null;
-  return { rows: o.rows.filter((r): r is Record<string, unknown> => r !== null && typeof r === 'object' && !Array.isArray(r)), truncated: o.truncated };
+  // A partial or ambiguous read is not authoritative: dropping malformed staff rows
+  // can falsely mark a visit off-roster, and duplicate records can repeat drafts.
+  const rows: Record<string, unknown>[] = [];
+  const seen = new Set<string>();
+  for (const row of o.rows) {
+    if (row === null || typeof row !== 'object' || Array.isArray(row)) return null;
+    const record = row as Record<string, unknown>;
+    const id = str(record.id);
+    if (id === null || seen.has(id)) return null;
+    seen.add(id);
+    rows.push(record);
+  }
+  return { rows, truncated: o.truncated };
 }
 function str(value: unknown): string | null {
   return typeof value === 'string' && value.trim() !== '' ? value : null;
@@ -223,6 +235,7 @@ function scheduleBrief(visits: Rows, cancelledJobs: Rows, staff: Rows): DutyOutc
 
 /** Turns the fixed reads' outputs into drafts or brief items. Null when an output is not the expected shape. */
 export function dutyOutcome(id: TeamDutyId, outputs: readonly unknown[], now: Date): DutyOutcome | null {
+  if (!isTeamDuty(id) || !Array.isArray(outputs) || !(now instanceof Date) || !Number.isFinite(now.getTime())) return null;
   const lists = outputs.map(listOf);
   if (lists.some((l) => l === null)) return null;
   const [first, second, third] = lists as Rows[];
