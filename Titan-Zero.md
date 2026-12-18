@@ -13,7 +13,7 @@ The former Supercharged, Sorted, Scheduled, Skilled, Synced, Titan Go, Hub, Comm
 
 ## 1. Product purpose
 
-The controlling [final product architecture](docs/FINAL_PRODUCT_ARCHITECTURE.md) defines the enquiry-to-payment flagship, pricing boundaries, Service DNA and Asset Passports, reciprocal-value variation and three reasoning orientations. The customer widget is expandable to a full-page embedded/hosted experience and optional PWA; customer link actions do not require installation. Provider usage is BYOK, direct billed; optional phone/voice only when configured and verified.
+The controlling [final product architecture](docs/FINAL_PRODUCT_ARCHITECTURE.md) defines the enquiry-to-payment flagship, pricing boundaries, Service DNA and Asset Passports, reciprocal-value variation and three reasoning orientations. The customer widget is expandable to a full-page embedded/hosted experience and optional PWA; customer link actions do not require installation. Paid AI is Titan-managed by default (A$20/A$50 aggregate monthly provider-cost allowance) or optional discounted BYOK; communications are customer-funded and directly billed. Plugin-origin phone/voice/missed-call automation is excluded; separately governed native voice only if configured and verified. Pricing and quotas: #707/#1089.
 
 A person should be able to ask, see, decide and act in one continuous interaction. Chat is a primary interface alongside conventional dashboards and forms, not a replacement for every screen. The same business record, permissions and workflow apply whether an action starts in the PWA, website widget, native dashboard, staff device or supported messaging channel.
 
@@ -22,6 +22,8 @@ The interface must be plug-and-play: simple setup, sensible defaults, minimal ty
 ## Business workspace navigation
 
 Six primary workspaces: Command (exception-first briefing, human attention, governance, activity stream), Customers (relationships, assets and history), Sales (enquiries, estimates, quotes, campaigns and experiments), Operations (bookings, jobs, staff, routes and quality), Finance (invoices, payments, overdue accounts and profitability), Intelligence (Smart Tasks, Assistant, Teams, knowledge and governance). Inbox and Ask Titan are global. Command shows six actionable indicators: decisions, enquiries, open quotes, today's jobs, available capacity and overdue payments. Move detailed revenue and cash charts to Finance; keep compact schedule and agent activity previews. All views use shared canonical records and permissions. Preserve accessible mobile navigation and avoid duplicate writers. This is the proposed interface target, not a claim of implemented screens.
+
+Graphite design acceptance (#614): base #0B0D10, cards #12161B, borders #232A33, active #38424F, text #F0F3F6/#8B95A5/#5A6473. Reserve semantic colours for meaning, no neon/vanity metrics. Separate Needs Human Attention and Governance Queue, global Omni-channel Inbox, Activity Stream, collapsible telemetry, permissioned Autonomy Mode and actual workforce activity. Verify keyboard, contrast and mobile. Source preservation is tracked in PR #1053; canonical reuse catalogue #481. Deployed Site assets are not original editable source.
 
 ## 2. Role-aware experiences
 
