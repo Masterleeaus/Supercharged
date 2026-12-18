@@ -1,3 +1,7 @@
+// ONE-OFF PRODUCTION DATABASE SCRIPT.
+// This script changes the production database. It must NOT be run again without review.
+// Kept in the repo by owner decision on 18 December 2026, documented here.
+//
 // Script to update production DB
 // Run with: node scripts/update-db-prod.js
 // Make sure DATABASE_URL is set in your environment or .env file
