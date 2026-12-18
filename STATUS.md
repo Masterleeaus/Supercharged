@@ -1,4 +1,6 @@
-> **MVP scope decision — 14 December 2026:** First release is limited to native auth/tenancy, the core customer → booking → quote → job → completion → invoice/payment-status workflow, the minimum Front Desk connection, and release safety. Agent Teams, Smart Tasks, hosted voice, customer chatbot/RAG, campaigns, broad external connectors, workforce learning and site builder are Post-MVP (#637). See [docs/MVP_SCOPE.md](docs/MVP_SCOPE.md), [master roadmap #615](https://github.com/Masterleeaus/Supercharged/issues/615) and [Post-MVP register #637](https://github.com/Masterleeaus/Supercharged/issues/637).
+> **Current MVP scope (matches [docs/MVP_SCOPE.md](docs/MVP_SCOPE.md), 15 December 2026):** The MVP covers native auth and tenancy, the customer → service → booking → quote → job → staff assignment → completion → invoice → payment-status workflow, the minimum Front Desk connection, release safety, and the AI scope added on 14 December: the reactive Assistant (#474), the three original Smart Task templates plus safe Job Completion (#613, #722), simple Smart Task settings (#732), plug-and-play onboarding (#733), and the Sales, Operations and Finance Administration Agent Teams (#489). Core workflows must keep working without a model provider. Post-MVP work (Growth and Customer Service teams, hosted voice, customer chatbot/RAG, campaigns, broad connectors, advanced workflow editors, adaptive learning #738) is tracked in [#637](https://github.com/Masterleeaus/Supercharged/issues/637). Release gates: [#473](https://github.com/Masterleeaus/Supercharged/issues/473). Roadmap: [#615](https://github.com/Masterleeaus/Supercharged/issues/615). Deploy procedure: [docs/DEPLOY_PROCEDURE.md](docs/DEPLOY_PROCEDURE.md). Settings template: [.env.example](.env.example).
+>
+> The sections below are a historical code snapshot. They are not the current scope and do not prove that any feature is live.
 
 > **Verification limitation:** Existing code observations below are historical snapshots (13 December 2026, commit ce12b00 / PR #600) and were not revalidated against the current main head during this scope audit. Do not use old [verified] tags or historical CI counts as proof that current MVP acceptance is met. Re-run current-main checks and inspect the actual implementation before closing any MVP issue.
 
@@ -10,7 +12,7 @@ Date: 13 December 2026. Refreshed against origin/main at ce12b00 (PR #600). The 
 
 This file describes code, not a deployment. Nothing here certifies that a feature works in production, that a flag is set, or that a migration has been applied to a live database. Where this file and the code disagree, the code is right.
 
-## Changes since 15 November (checked 13 December 2026 at ce12b00)
+## Historical snapshot (not current): changes since 15 November (checked 13 December 2026 at ce12b00)
 
 - [verified] Migrations: numbered files now run to 0033. 0010a_inbox.sql, 0010b_approvals.sql and 0010c_chatbot.sql promote the inbox, approvals and chatbot tables that were drafts on 15 November. migrations/meta/_journal.json has 33 entries (idx 0 to 32) and scripts/run-safe-migration.mjs names the same chain. 0032 is still a candidate (migrations/candidates/0032_legacy_company_id_not_null.sql). The drafts in migrations/archive/ that remain are not promoted.
 - [verified] Tenant isolation: 0031_tenant_rls_company_tables.sql enables and forces row-level security on 172 company tables. Queries reach them through withTenant, which sets app.company_id and the desk_app role per transaction. CI runs tests/postgres/tenant-rls-company-tables.test.mjs against it on PostgreSQL.
@@ -182,7 +184,7 @@ This section is the current product and architecture authority. It supersedes al
 - Assistant = reactive and user-directed.
 - Agent Teams = proactive and goal-driven, triggered by authorised events or approved objectives, with checkpoints and human oversight.
 - Smart Tasks = scheduled/event-triggered workflows, deterministic first and AI only when necessary.
-- Five functional teams: Sales, Customer Service, Growth, Operations and Finance Administration.
+- Five functional teams in the long-run target: Sales, Customer Service, Growth, Operations and Finance Administration. MVP ships only Sales, Operations and Finance Administration (#489); Customer Service and Growth are Post-MVP (#637).
 - Nine reusable capability domains are shared skill/tool packs, not nine separate products or independent AI runtimes.
 - All modes share one governed runtime, permissioned tool handlers, connectors, policy, approvals, budgets, audit and context.
 

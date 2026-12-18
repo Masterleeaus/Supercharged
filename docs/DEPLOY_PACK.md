@@ -1,3 +1,5 @@
+> **Current deploy procedure: [DEPLOY_PROCEDURE.md](DEPLOY_PROCEDURE.md).** The sections below describe the current `deploy.sh` path and an older manual pack.
+>
 > **The manual pack further down is SUPERSEDED (14 December 2026).** That DirectAdmin upload/SQL pack predates the single-app deployment boundary. It has not been run and is not an approved release procedure. The target is one Supercharged application at https://titanzero.pro; https://titanzero.io is the separate public website. Do not execute these historical steps without a new owner-approved deployment plan, current migration review and verified host inventory. See [current InterServer deployment architecture](INTERSERVER-DEPLOYMENT.md) and [master roadmap #615](https://github.com/Masterleeaus/Supercharged/issues/615).
 
 
