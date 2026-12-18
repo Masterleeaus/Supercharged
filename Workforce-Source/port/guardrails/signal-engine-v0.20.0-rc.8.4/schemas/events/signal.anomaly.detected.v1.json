@@ -1,0 +1,38 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "signal.anomaly.detected payload v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "anomaly_id",
+    "anomaly_type",
+    "severity",
+    "score",
+    "confidence",
+    "subject_type",
+    "subject_id"
+  ],
+  "properties": {
+    "anomaly_id": {
+      "type": "string"
+    },
+    "anomaly_type": {
+      "type": "string"
+    },
+    "severity": {
+      "type": "string"
+    },
+    "score": {
+      "type": "number"
+    },
+    "confidence": {
+      "type": "number"
+    },
+    "subject_type": {
+      "type": "string"
+    },
+    "subject_id": {
+      "type": "string"
+    }
+  }
+}

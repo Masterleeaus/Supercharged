@@ -1,0 +1,33 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "action",
+    "anomaly_id",
+    "reason"
+  ],
+  "properties": {
+    "action": {
+      "enum": [
+        "acknowledge",
+        "suppress",
+        "resolve"
+      ]
+    },
+    "anomaly_id": {
+      "type": "string"
+    },
+    "reason": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 255
+    },
+    "suppression_until": {
+      "type": [
+        "string",
+        "null"
+      ]
+    }
+  }
+}

@@ -1,0 +1,27 @@
+CODEE_ARTIFACT
+PROTOCOL_VERSION: 2
+
+PLAN_ID: 9d8c7aff-0061-4732-9da0-1026dbe5b4a0
+RUN_ID: NOT_SUPPLIED_IN_REQUEST
+STEP_ID: step-05
+STEP_TOKEN: NOT_SUPPLIED_IN_REQUEST
+STEP_COMPLETED: 5
+STEP_TOTAL: 12
+STATUS: candidate
+
+ARTIFACT_ID: assigned at final packaging
+ZIP: Titan-Ledger-v1.20.0-rc.5-Step5-Advanced-Reconciliation-Automation-Cumulative.zip
+TYPE: cumulative
+VERSION: 1.20.0-rc.5
+
+PARENT_SHA256: 479a94f571f9c65a958ba03202b2b113198e4f5aca5be96d6c246524957d20fa
+SHA256: assigned at final packaging
+ZIP_SIZE: assigned at final packaging
+DELTA_SIZE: N/A
+FILES_CHANGED: 51
+TESTS: candidate — 76/76 standalone test files, 251 PHP lint and 21 JSON parse green before exact ZIP freeze
+VERIFICATION: Advanced reconciliation static certification; live host remains separately gated.
+CREATED_AT: 2026-08-21T12:36:00+10:00
+NEXT_ACTION: advance
+
+CODEE_ARTIFACT_READY

@@ -1,0 +1,36 @@
+{
+  "contract": "titan-ledger.crm-invoice-accounting.v1",
+  "owner": "titan-ledger",
+  "source_authority": "titan-crm",
+  "mutation_boundary": "titan-command-bus",
+  "tenant_key": "company_id",
+  "binding": "titan.ledger.crm-invoice-accounting.v1",
+  "facts": [
+    "crm.invoice.issued",
+    "crm.credit_note.issued"
+  ],
+  "commands": [
+    "ledger.crm.invoice.post",
+    "ledger.crm.credit_note.post"
+  ],
+  "posting": {
+    "invoice": [
+      "DR accounts_receivable",
+      "CR revenue",
+      "CR gst_payable"
+    ],
+    "credit_note": [
+      "DR revenue",
+      "DR gst_payable",
+      "CR accounts_receivable"
+    ]
+  },
+  "money": "integer_minor_units",
+  "direct_crm_table_reads": false,
+  "crm_invoice_authority_retained": true,
+  "ledger_accounting_authority_retained": true,
+  "optional_invoice_fields": [
+    "invoice_number",
+    "due_at"
+  ]
+}

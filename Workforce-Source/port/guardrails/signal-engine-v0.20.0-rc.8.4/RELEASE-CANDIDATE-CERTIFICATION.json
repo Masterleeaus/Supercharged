@@ -1,0 +1,182 @@
+{
+  "schema": "titan-signal-release-candidate-certification-v1",
+  "engine": "titan-signal-engine",
+  "version": "0.20.0-rc.8.2",
+  "release_candidate": true,
+  "production_certified": false,
+  "local_certification": {
+    "status": "PASS",
+    "php_lint": {
+      "status": "PASS",
+      "files": 264
+    },
+    "standalone_suites_before_rc_status_gate": {
+      "status": "PASS",
+      "count": 27
+    },
+    "installer_1_7_8_root_manifest": {
+      "status": "PASS",
+      "schema": "titan-extension-v1"
+    },
+    "blueprint_v4_sidecar_schema": {
+      "status": "PASS"
+    },
+    "blueprint_package_security_scan": {
+      "status": "PASS"
+    },
+    "blueprint_architecture_scan": {
+      "status": "PASS_WITH_REVIEW_WARNINGS",
+      "critical": 0,
+      "warnings": 99
+    },
+    "installer_1_7_8_provider_contract_namespace": {
+      "status": "PASS",
+      "register_key_interface": "App\\Domains\\Marketplace\\Contracts\\ExtensionRegisterKeyProviderInterface",
+      "uninstall_interface": "App\\Domains\\Marketplace\\Contracts\\UninstallExtensionServiceProviderInterface",
+      "deployment_stage_require_once_regression": "PASS"
+    },
+    "mysql_strict_migration_compatibility": {
+      "status": "PASS",
+      "required_timestamp_columns_converted_to_datetime": 25,
+      "nullable_laravel_timestamp_metadata_preserved": true,
+      "regression": "tests/run-mysql-strict-migration-compatibility.php"
+    },
+    "migration_index_chain_compatibility": {
+      "status": "PASS",
+      "duplicate_explicit_key_names": 0,
+      "regression": "tests/run-migration-index-chain-compatibility.php",
+      "migration_6_covering_index": "tsd_subscriber_status_idx(subscriber_key,status,available_at)",
+      "migration_13_redundant_index_removed": true,
+      "migration_13_foundational_index_drop_removed": true
+    },
+    "host_navigation_self_heal": {
+      "status": "PASS_LOCAL_STATIC_CONTRACT",
+      "regression": "tests/run-host-navigation-self-heal.php",
+      "modern_generic_registry": "App\\Support\\Extensions\\ContributionRegistry",
+      "legacy_magicai_menus_fallback": true,
+      "menu_service_regenerate": true,
+      "user_menu_advertised": false,
+      "legacy_user_key_removed": "titan_signal_pulse",
+      "parent_key": "titan_signal_engine_admin",
+      "parent_route": "dashboard.admin.titan.signal.engine.index",
+      "child_count": 8,
+      "child_parent_relationship": "menus.parent_id -> titan_signal_engine_admin.id",
+      "admin_order": 995,
+      "admin_extension_marker": "1",
+      "migration": "2026_08_20_000022_add_signal_super_admin_child_navigation.php",
+      "repair_command": "php artisan titan:signal:host-sync",
+      "certification_gate": "runtime.navigation"
+    },
+    "rc8_super_admin_information_architecture": {
+      "status": "PASS_LOCAL_STATIC_CONTRACT",
+      "regression": "tests/run-super-admin-information-architecture.php",
+      "child_surfaces": [
+        "Overview",
+        "Pulse and Health",
+        "Events and Traces",
+        "Anomalies",
+        "Deliveries and DLQ",
+        "Lifecycle and Archives",
+        "Registries",
+        "Diagnostics"
+      ],
+      "destructive_controls_on_overview": false,
+      "tenant_selector_conditional": true,
+      "host_safe_menu_labels_without_ampersand": true
+    },
+    "rc8_1_blade_shared_error_bag_hotfix": {
+      "status": "PASS_LOCAL_STATIC_CONTRACT",
+      "regression": "tests/run-super-admin-information-architecture.php",
+      "laravel_shared_errors_preserved": true,
+      "signal_error_metric_local": "errorCount",
+      "fresh_admin_view_namespace": "admin-rc8-1"
+    }
+  },
+  "blueprint_step03_legacy_root_validator": {
+    "status": "INCOMPATIBLE_WITH_INSTALLER_1_7_8",
+    "reason": "The supplied Blueprint Step03 legacy extension.json schema rejects the Installer 1.7.8 titan-extension-v1 fields. The real package keeps the current installer contract; the Blueprint extension.manifest.json sidecar is validated directly."
+  },
+  "host_runtime": {
+    "status": "PENDING_HOST_RC8_1_INSTALL_AND_CERTIFICATION",
+    "required_command": "php artisan titan:signal:certify --strict --probe-writes --output=titan-signal-engine/certification/host.json",
+    "required": [
+      "Laravel 10 host boot",
+      "MySQL strict-mode schema verification",
+      "all 22 migrations remain applied",
+      "critical indexes present",
+      "service bindings resolve",
+      "routes and schedules registered",
+      "runtime.navigation PASS with Super Admin Signal row visible and no ordinary user menu exposure",
+      "durable asynchronous queue configured",
+      "archive disk write/read/delete probe",
+      "governed health snapshot",
+      "packaged Laravel integration suite",
+      "Installer 1.7.8 disable/re-enable/uninstall-retain cycle",
+      "concurrency and fault-injection tests"
+    ],
+    "observed_install": {
+      "package_version": "0.20.0-rc.6",
+      "installer_build": "1.7.8",
+      "php": "8.3.33",
+      "laravel": "10.50.2",
+      "database_driver": "mysql",
+      "validation": "PASS",
+      "deployment": "PASS",
+      "migrations": "PASS",
+      "migrations_applied": 21,
+      "installation": "PASS",
+      "navigation_visibility": "PASS_SUPER_ADMIN",
+      "user_menu": "ABSENT",
+      "super_admin_menu": "VISIBLE_SIGNAL_ENGINE",
+      "view_render": "FAIL_STALE_COMPILED_RC5_LAYOUTS_APP",
+      "failure_reason": "The rc.6 source views already extend panel.layout.app, but Laravel continued executing the older compiled rc.5 Blade that referenced the missing layouts.app component.",
+      "rc7_fix": "Versioned Blade source paths admin-rc7/index-rc7 plus targeted deletion of only stale compiled Signal legacy views containing layouts.app."
+    },
+    "observed_rc8_failure": {
+      "package_version": "0.20.0-rc.8",
+      "surface": "Super Admin Signal Engine Overview",
+      "exception": "Call to a member function any() on int",
+      "host_view": "resources/views/default/panel/layout/app.blade.php",
+      "root_cause": "Signal Overview overwrote Laravel shared $errors ViewErrorBag with numeric error_count.",
+      "rc8_1_fix": "Rename local metric to $errorCount and use fresh admin-rc8-1 Blade namespace."
+    }
+  },
+  "release_signing": {
+    "status": "PENDING_PRODUCTION_SIGNING",
+    "reason": "Blueprint production policy requires openssl-rsa-sha256 signing; no Titan production release private key is present in the isolated build environment."
+  },
+  "promotion_rule": "Do not promote rc.8.1 as production-host certified until the parent plus eight Super Admin child rows/routes render correctly on the live host, runtime.navigation is PASS, Laravel shared $errors remains a ViewErrorBag, the ordinary user Signal menu remains absent, the full strict host certification command passes, and release signing is completed.",
+  "generated_at": "2026-08-20T08:00:57.214269+00:00",
+  "hotfix": {
+    "from": "0.20.0-rc.8",
+    "reason": "Live rc.8 Overview overwrote Laravel shared $errors ViewErrorBag with an integer Signal error count, causing panel.layout.app to fail at $errors->any().",
+    "scope": "Blade local-variable collision fix plus fresh admin-rc8-1 compiled-view namespace; no Signal backend, schema, menu, or governed-operation contract changes."
+  },
+  "blade_host_compatibility": {
+    "status": "PASS_LOCAL_STATIC_CONTRACT",
+    "layout": "panel.layout.app",
+    "forbidden_component": "x-layouts.app",
+    "versioned_admin_views": [
+      "resources/views/admin-rc8-1/overview.blade.php",
+      "resources/views/admin-rc8-1/pulse-health.blade.php",
+      "resources/views/admin-rc8-1/events-traces.blade.php",
+      "resources/views/admin-rc8-1/anomalies.blade.php",
+      "resources/views/admin-rc8-1/deliveries-dlq.blade.php",
+      "resources/views/admin-rc8-1/lifecycle-archives.blade.php",
+      "resources/views/admin-rc8-1/registries.blade.php",
+      "resources/views/admin-rc8-1/diagnostics.blade.php"
+    ],
+    "tenant_view": "resources/views/index-rc7.blade.php",
+    "legacy_views_retained_for_targeted_cache_cleanup": [
+      "resources/views/admin.blade.php",
+      "resources/views/index.blade.php"
+    ],
+    "targeted_legacy_compiled_cache_purge": true,
+    "global_view_clear": false,
+    "regressions": [
+      "tests/run-super-admin-placement-blade-host-compat.php",
+      "tests/run-blade-compiled-cache-isolation.php",
+      "tests/run-super-admin-information-architecture.php"
+    ]
+  }
+}

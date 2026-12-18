@@ -1,0 +1,26 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://titan.local/schemas/titan-runtime-identity.schema.json",
+  "title": "Titan Runtime Identity",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["company_id"],
+  "properties": {
+    "company_id": {"type": "integer", "minimum": 1},
+    "user_id": {"type": ["integer", "null"], "minimum": 1},
+    "workforce_member_id": {"type": ["integer", "null"], "minimum": 1},
+    "workforce_role_id": {"type": ["string", "null"], "maxLength": 160},
+    "workforce_task_id": {"type": ["integer", "null"], "minimum": 1},
+    "runtime_profile_id": {"type": ["string", "null"], "maxLength": 120},
+    "conversation_id": {"type": ["string", "null"], "maxLength": 120},
+    "channel_id": {"type": ["string", "null"], "maxLength": 120},
+    "source_extension": {"type": ["string", "null"], "maxLength": 120},
+    "capability": {"type": ["string", "null"], "maxLength": 190},
+    "capability_variant": {"type": ["string", "null"], "maxLength": 190},
+    "vertical": {"type": ["string", "null"], "maxLength": 80},
+    "workflow_ref": {"type": ["string", "null"], "maxLength": 160},
+    "trace_id": {"type": ["string", "null"], "format": "uuid"},
+    "correlation_id": {"type": ["string", "null"], "format": "uuid"},
+    "causation_id": {"type": ["string", "null"], "format": "uuid"}
+  }
+}

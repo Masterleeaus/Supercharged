@@ -1,0 +1,15 @@
+{
+  "bomFormat": "CycloneDX",
+  "specVersion": "1.5",
+  "serialNumber": "urn:uuid:4f96fa7b906d491cadff903d446d3908",
+  "version": 1,
+  "metadata": {
+    "timestamp": "2026-08-21T22:27:15.736128+00:00",
+    "component": {
+      "type": "application",
+      "name": "Titan Autonomy Engine",
+      "version": "1.7.5"
+    }
+  },
+  "components": []
+}
