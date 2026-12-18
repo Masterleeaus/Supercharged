@@ -2,7 +2,7 @@
 
 **From the first enquiry to the final payment.** One adaptive conversational service-business platform. [Final product architecture](docs/FINAL_PRODUCT_ARCHITECTURE.md) · [Interface specification](Titan-Zero.md) · [Technical MVP](docs/MVP_SCOPE.md) · [Roadmap #615](https://github.com/Masterleeaus/Titan-Zero/issues/615).
 
-Titan Zero hosts AI, communications, estimates, bookings, jobs, invoices, payments and customer management. The free Scheduling & Enquiries Manager WordPress plugin is independent, local and zero-hosted-cost; optional paid Assistant and Team connect to Titan Zero. Customer-owned AI/communications accounts and direct billing; no bundled provider calls. Three role profiles (Business, Field, Customer) share one app, popup/embedded/PWA and canonical data. No separate donor application or identity. Read START_HERE before development; source presence is not release certification. Technical MVP includes reactive Assistant, four Smart Tasks and three departmental teams; flagship extends to verified omnichannel enquiry-to-payment.
+Titan Zero hosts AI, communications, estimates, bookings, jobs, invoices, payments and customer management. The free Scheduling & Enquiries Manager WordPress plugin is independent, local and zero-hosted-cost; optional paid Assistant and Team connect to Titan Zero. Titan-managed paid AI by default, optional discounted BYOK AI; customer-owned communications accounts and direct billing. Three role profiles (Business, Field, Customer) share one app, popup/embedded/PWA and canonical data. No separate donor application or identity. Read START_HERE before development; source presence is not release certification. Technical MVP includes reactive Assistant, four Smart Tasks and three departmental teams; flagship extends to verified omnichannel enquiry-to-payment.
 
 ## Business interface
 
@@ -80,3 +80,14 @@ Read [START_HERE.md](START_HERE.md). Self-claim ready open work on its issue or 
 - [Execution programme issue #636](https://github.com/Masterleeaus/Titan-Zero/issues/636)
 
 Use issue-level ownership and one active writer per shared file/schema/migration. Additional AI capacity does not waive tests, security, tenant isolation, independent review or release acceptance.
+
+
+## AI funding and subscription catalogue — 19 December 2026
+| AUD | Assistant BYOK | Assistant managed | Team BYOK | Team managed |
+|---|---:|---:|---:|---:|
+| Monthly | 79 | 99 | 199 | 249 |
+| Annual | 790 | 990 | 1990 | 2490 |
+| Founding monthly (12 months) | 59 | 79 | 149 | 199 |
+| Monthly included AI provider-cost allowance | 0 | 20 | 0 | 50 |
+
+Two tiers, two AI funding modes. Managed AI is default; optional discounted BYOK. Communications always customer-funded and directly billed. Plugin-origin voice and missed-call automation excluded. Free has zero Titan-hosted processing. Existing logical quotas unchanged. Deterministic-first routing, lightweight AI, advanced AI, selective Zero/Infinity/Unity reasoning. Atomically reserve and settle actual AI provider costs, including embeddings and fan-out; hard caps, receipts, alerts, encrypted keys, tenant isolation. Optional prepaid top-ups or explicitly authorised BYOK fallback; otherwise pause affected inference only. Preserve deterministic/manual workflows and export. Benchmark costs and GST before public billing. [Canonical catalogue #707](https://github.com/Masterleeaus/Titan-Zero/issues/707), [admission #1089](https://github.com/Masterleeaus/Titan-Zero/issues/1089), [plugin #584](https://github.com/Masterleeaus/Scheduling-Enquiries-Manager/issues/584).
