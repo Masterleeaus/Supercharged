@@ -45,6 +45,7 @@ import { createPaidPlanEntitlement } from './paid-plan-entitlement.ts';
 import { CUSTOMER_MEMBERSHIP_SQL } from '../../routes/core/customer-access.ts';
 import { isCompanyRole } from '../../routes/company-invitations.ts';
 import type { TenantOverdueRunnerDeps } from '../smart-tasks/tenant-overdue-runner.ts';
+import { QUOTE_REVIEW_SPEC } from '../smart-tasks/review-task-spec.ts';
 
 export type StartupLogger = Pick<Console, 'log' | 'error'>;
 
@@ -62,6 +63,13 @@ export interface WorkforceStartupDeps {
   retentionDryRun?: boolean;
   /** Explicit trusted server configuration only. No default or inferred subscription entitlement. */
   overdueSweep?: {
+    companyDb: SqlExecutor;
+    pool: TenantPool;
+    enabled: () => boolean;
+    authorize: TenantOverdueRunnerDeps['authorize'];
+  };
+  /** Same trusted shape for the quote follow-up review (#613), with its own rollout switch. */
+  quoteSweep?: {
     companyDb: SqlExecutor;
     pool: TenantPool;
     enabled: () => boolean;
@@ -362,6 +370,32 @@ export async function startWorkforceRuntime(deps: WorkforceStartupDeps = {}): Pr
     } catch {
       // Optional automation failure cannot disable unrelated reactive work.
       logger.error('[workforce] overdue_sweep_not_configured');
+    }
+  }
+
+  // The quote follow-up review is a second job on the same scheduler and timer.
+  if (runtime !== null && scheduler !== null && deps.quoteSweep !== undefined) {
+    try {
+      const config = deps.quoteSweep;
+      if (!config || typeof config.enabled !== 'function' || typeof config.authorize !== 'function' ||
+          typeof config.companyDb?.query !== 'function' || typeof config.pool?.connect !== 'function') {
+        throw Error('quote_sweep_config_invalid');
+      }
+      scheduleTenantOverdueSweep({
+        schedule: scheduler.schedule,
+        companyDb: config.companyDb,
+        enabled: () => !stopped && config.enabled() === true,
+        deps: {
+          pool: config.pool,
+          now: () => now().getTime(),
+          authorize: config.authorize,
+        },
+        report: result => logger.log(`[workforce] quote sweep ${JSON.stringify(result)}`),
+        spec: QUOTE_REVIEW_SPEC,
+      });
+      jobs.push(QUOTE_REVIEW_SPEC.sweepJobId);
+    } catch {
+      logger.error('[workforce] quote_sweep_not_configured');
     }
   }
 

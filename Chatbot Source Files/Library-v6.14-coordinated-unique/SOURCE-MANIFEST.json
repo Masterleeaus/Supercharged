@@ -1,0 +1,35 @@
+{
+  "source_archive": "Titan-Workforce-AgentRuntime-ChatPro-Chatbot-Coordinated-Pass7-Handoff.zip",
+  "nested_archive": "Chatbot-v6.14.0-Coordinated-Pass1-7-Catchup-Cumulative-Delta.zip",
+  "disposition": "Seven selected byte-identical library files. Hashes absent from both main-branch Git trees at audit time. Not integrated. Remaining Library content needs comparison.",
+  "files": [
+    {
+      "path": "System/Capabilities/ChatbotPlatformCapabilities.php",
+      "git_blob": "89257001487da434a2b29b89196a86cfcb084029"
+    },
+    {
+      "path": "System/Contracts/ChatbotRuntimeIdentityResolver.php",
+      "git_blob": "0766534cd6ce8182d0a53c8fd007f10856578272"
+    },
+    {
+      "path": "System/Contracts/ChatbotSurfaceProfileResolver.php",
+      "git_blob": "a9cf692dff9ee9c12dd1424b8870cb8ff26271ca"
+    },
+    {
+      "path": "System/Services/AgentRuntimeDiscoveryService.php",
+      "git_blob": "77030b6568283025f68a0857dcc6b1668ebf3d4f"
+    },
+    {
+      "path": "System/Support/AgentRuntimeProtocol.php",
+      "git_blob": "969564b5797fbe9da07ff5f7cbca8b6f5f2ff2bd"
+    },
+    {
+      "path": "System/ValueObjects/ChatbotRuntimeIdentity.php",
+      "git_blob": "5977982a8e3949d12abacde8258a9cb7a4d5a906"
+    },
+    {
+      "path": "System/ValueObjects/ChatbotSurfaceProfile.php",
+      "git_blob": "e12ec3298de4311418b9da86d7b926c2fbfd521a"
+    }
+  ]
+}

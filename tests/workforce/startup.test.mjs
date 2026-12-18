@@ -252,6 +252,28 @@ test('startup registers overdue sweep only with explicit trusted configuration a
   assert.ok(logger.lines.some(line=>line.includes('"status":"disabled"')));
 });
 
+test('startup registers the quote follow-up sweep as its own job only with its trusted configuration', async () => {
+  resetCompanySweepsForTests();
+  const logger=recordingLogger();
+  const quoteSweep={
+    companyDb:{async query(){return {rows:[],rowCount:0};}},
+    pool:{async connect(){assert.fail('empty registry must not open tenant connection');}},
+    enabled:()=>true,authorize:async()=>true,
+  };
+  const none=await startWorkforceRuntime(baseDeps({logger}));
+  assert.equal(none.jobs.includes('smart-task-quote-sweep'),false);
+  none.stop();
+  const result=await startWorkforceRuntime(baseDeps({quoteSweep,logger}));
+  assert.ok(result.jobs.includes('smart-task-quote-sweep'));
+  assert.equal(result.jobs.includes(OVERDUE_SWEEP_JOB_ID),false);
+  assert.equal(result.scheduler.list(OVERDUE_SWEEP_OWNER).filter(job=>job.id==='smart-task-quote-sweep').length,1);
+  result.stop();
+  const bad=await startWorkforceRuntime(baseDeps({quoteSweep:{enabled:()=>true},logger}));
+  assert.equal(bad.jobs.includes('smart-task-quote-sweep'),false);
+  assert.ok(logger.lines.includes('error [workforce] quote_sweep_not_configured'));
+  bad.stop();
+});
+
 test('startup refuses malformed sweep configuration without disabling reactive runtime', async()=>{
   resetCompanySweepsForTests();
   const logger=recordingLogger();
