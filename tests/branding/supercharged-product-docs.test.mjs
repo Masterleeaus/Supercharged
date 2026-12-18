@@ -15,11 +15,13 @@ test("the admin branding form displays the active product identity", () => {
   assert.match(admin, /apiRequest\("PATCH", "\/api\/admin\/branding", data\)/);
 });
 
-test("the root README identifies the product and distinguishes inherited capabilities", () => {
-  assert.match(readme, /^# Supercharged — the unified Titan Zero business platform/m);
-  assert.match(readme, /\*\*Readiness:\*\*/);
-  assert.match(readme, /does not certify a working end-to-end capability/i);
-  assert.match(readme, /#317/);
+test("the root README identifies Titan Zero, the one-app boundary and release evidence", () => {
+  assert.match(readme, /^# Titan Zero$/m);
+  assert.match(readme, /One adaptive conversational service-business platform\./);
+  assert.match(readme, /No separate donor application or identity\./);
+  assert.match(readme, /source presence is not release certification/i);
+  assert.match(readme, /\[Technical MVP\]\(docs\/MVP_SCOPE\.md\)/);
+  assert.match(readme, /\[Roadmap #615\]\(https:\/\/github\.com\/Masterleeaus\/Titan-Zero\/issues\/615\)/);
   assert.ok(status.length > 0, "status document remains available");
 });
 
