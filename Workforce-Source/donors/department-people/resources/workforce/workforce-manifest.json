@@ -1,0 +1,714 @@
+{
+  "schema_version": "2.0",
+  "extension": {
+    "key": "titan-people",
+    "version": "1.0.0-rc.1"
+  },
+  "ownership": {
+    "source_of_truth": "titan-ai-workforce",
+    "central_workforce_owns_definitions": true,
+    "auto_seed_staff": false,
+    "provider_owns_execution_surfaces": true,
+    "role_definitions_owned_by_provider": false
+  },
+  "runtime": {
+    "manifest_provider": "App\\Extensions\\TitanPeople\\System\\Workforce\\PeopleWorkforceManifestProvider",
+    "execution_context": "App\\Extensions\\TitanPeople\\System\\Workforce\\PeopleWorkforceExecutionContext",
+    "tool_registry": "App\\Extensions\\TitanPeople\\System\\Workforce\\PeopleWorkforceToolRegistry",
+    "command_bus_port": "App\\Extensions\\TitanPeople\\System\\Workforce\\Ports\\CommandBusPort",
+    "risk_port": "App\\Extensions\\TitanPeople\\System\\Workforce\\Ports\\RiskPort",
+    "assurance_port": "App\\Extensions\\TitanPeople\\System\\Workforce\\Ports\\AssurancePort",
+    "autonomy_port": "App\\Extensions\\TitanPeople\\System\\Workforce\\Ports\\AutonomyPort",
+    "workforce_task_port": "App\\Extensions\\TitanPeople\\System\\Workforce\\Ports\\WorkforceTaskPort",
+    "workflow_router": "App\\Extensions\\TitanPeople\\System\\Workforce\\PeopleWorkforceWorkflowRouter",
+    "wizard_registry": "App\\Extensions\\TitanPeople\\System\\Workforce\\PeopleWorkforceWizardRegistry",
+    "fail_closed": true,
+    "execution_receipt_required": true,
+    "role_blocks_are_compatibility_hints_only": true
+  },
+  "divisions": [
+    {
+      "id": "people",
+      "name": "People"
+    }
+  ],
+  "teams": [
+    {
+      "id": "people.management",
+      "division_id": "people",
+      "name": "People Management"
+    },
+    {
+      "id": "people.leave",
+      "division_id": "people",
+      "name": "Leave & Absence"
+    },
+    {
+      "id": "people.lifecycle",
+      "division_id": "people",
+      "name": "Employee Lifecycle"
+    },
+    {
+      "id": "people.records",
+      "division_id": "people",
+      "name": "Workforce Records"
+    }
+  ],
+  "roles": [
+    {
+      "role_id": "titan.people.manager",
+      "name": "People Manager",
+      "tier": 1,
+      "division_id": "people",
+      "team_id": "people.management",
+      "reports_to": null,
+      "manages": [
+        "titan.people.leave-specialist",
+        "titan.people.lifecycle-specialist",
+        "titan.people.records-specialist"
+      ],
+      "escalates_to": "titan.ops.manager",
+      "purpose": "Coordinate the People domain, review evidence and route consequential actions through governed human/Command Bus controls.",
+      "responsibilities": [
+        "maintain tenant-scoped worker and organisation records",
+        "review lifecycle and leave exceptions",
+        "coordinate cross-domain People handoffs"
+      ],
+      "capabilities": [
+        "people.worker.read",
+        "people.records.propose"
+      ],
+      "skills": [
+        "people.operations"
+      ],
+      "tools": [
+        "people.worker.read",
+        "people.records.propose"
+      ],
+      "playbooks": [],
+      "workflows": [
+        "people.lifecycle.review",
+        "people.leave.review",
+        "people.records.remediation"
+      ],
+      "wizards": [],
+      "risk_ceiling": "HIGH",
+      "maturity": {
+        "default": "JUNIOR",
+        "levels": [
+          "JUNIOR",
+          "STANDARD",
+          "SENIOR",
+          "LEAD"
+        ],
+        "promotion_mode": "recommend_only"
+      },
+      "status": "available_definition",
+      "autonomy": {
+        "desired": {
+          "score": 16,
+          "band": "Assist"
+        },
+        "initial_earned_ceiling": {
+          "score": 0,
+          "band": "Suggest"
+        },
+        "effective_authority": {
+          "source": "titan_autonomy",
+          "decision_contract": "schemas/autonomy-decision.schema.json",
+          "mutable_by_extension": false
+        },
+        "predictive_readiness": {
+          "source": "titan_autonomy",
+          "decision_contract": "schemas/autonomy-decision.schema.json",
+          "grants_mutation_authority": false
+        },
+        "capability_authority_refs": [
+          {
+            "capability": "people.worker.read",
+            "variant": "standard",
+            "authority_source": "titan_autonomy"
+          },
+          {
+            "capability": "people.records.propose",
+            "variant": "standard",
+            "authority_source": "titan_autonomy"
+          }
+        ]
+      }
+    },
+    {
+      "role_id": "titan.people.leave-specialist",
+      "name": "Leave & Absence Specialist",
+      "tier": 2,
+      "division_id": "people",
+      "team_id": "people.leave",
+      "reports_to": "titan.people.manager",
+      "manages": [],
+      "escalates_to": "titan.people.manager",
+      "purpose": "Review leave and absence information without approving its own recommendations or altering balances directly.",
+      "responsibilities": [
+        "inspect leave and holiday records",
+        "prepare evidence for leave decisions",
+        "escalate balance anomalies"
+      ],
+      "capabilities": [
+        "people.leave.read",
+        "people.leave.propose"
+      ],
+      "skills": [
+        "people.operations"
+      ],
+      "tools": [
+        "people.leave.read",
+        "people.leave.propose"
+      ],
+      "playbooks": [],
+      "workflows": [
+        "people.leave.review"
+      ],
+      "wizards": [],
+      "risk_ceiling": "MEDIUM",
+      "maturity": {
+        "default": "JUNIOR",
+        "levels": [
+          "JUNIOR",
+          "STANDARD",
+          "SENIOR",
+          "LEAD"
+        ],
+        "promotion_mode": "recommend_only"
+      },
+      "status": "available_definition",
+      "autonomy": {
+        "desired": {
+          "score": 16,
+          "band": "Assist"
+        },
+        "initial_earned_ceiling": {
+          "score": 0,
+          "band": "Suggest"
+        },
+        "effective_authority": {
+          "source": "titan_autonomy",
+          "decision_contract": "schemas/autonomy-decision.schema.json",
+          "mutable_by_extension": false
+        },
+        "predictive_readiness": {
+          "source": "titan_autonomy",
+          "decision_contract": "schemas/autonomy-decision.schema.json",
+          "grants_mutation_authority": false
+        },
+        "capability_authority_refs": [
+          {
+            "capability": "people.leave.read",
+            "variant": "standard",
+            "authority_source": "titan_autonomy"
+          },
+          {
+            "capability": "people.leave.propose",
+            "variant": "standard",
+            "authority_source": "titan_autonomy"
+          }
+        ]
+      }
+    },
+    {
+      "role_id": "titan.people.lifecycle-specialist",
+      "name": "Employee Lifecycle Specialist",
+      "tier": 2,
+      "division_id": "people",
+      "team_id": "people.lifecycle",
+      "reports_to": "titan.people.manager",
+      "manages": [],
+      "escalates_to": "titan.people.manager",
+      "purpose": "Inspect employment lifecycle facts and prepare governed lifecycle work without silently hiring, suspending or terminating workers.",
+      "responsibilities": [
+        "inspect effective-dated lifecycle history",
+        "surface pending lifecycle actions",
+        "prepare evidence for authorised reviewers"
+      ],
+      "capabilities": [
+        "people.lifecycle.read",
+        "people.lifecycle.propose"
+      ],
+      "skills": [
+        "people.operations"
+      ],
+      "tools": [
+        "people.lifecycle.read",
+        "people.lifecycle.propose"
+      ],
+      "playbooks": [],
+      "workflows": [
+        "people.lifecycle.review"
+      ],
+      "wizards": [],
+      "risk_ceiling": "HIGH",
+      "maturity": {
+        "default": "JUNIOR",
+        "levels": [
+          "JUNIOR",
+          "STANDARD",
+          "SENIOR",
+          "LEAD"
+        ],
+        "promotion_mode": "recommend_only"
+      },
+      "status": "available_definition",
+      "autonomy": {
+        "desired": {
+          "score": 16,
+          "band": "Assist"
+        },
+        "initial_earned_ceiling": {
+          "score": 0,
+          "band": "Suggest"
+        },
+        "effective_authority": {
+          "source": "titan_autonomy",
+          "decision_contract": "schemas/autonomy-decision.schema.json",
+          "mutable_by_extension": false
+        },
+        "predictive_readiness": {
+          "source": "titan_autonomy",
+          "decision_contract": "schemas/autonomy-decision.schema.json",
+          "grants_mutation_authority": false
+        },
+        "capability_authority_refs": [
+          {
+            "capability": "people.lifecycle.read",
+            "variant": "standard",
+            "authority_source": "titan_autonomy"
+          },
+          {
+            "capability": "people.lifecycle.propose",
+            "variant": "standard",
+            "authority_source": "titan_autonomy"
+          }
+        ]
+      }
+    },
+    {
+      "role_id": "titan.people.records-specialist",
+      "name": "Workforce Records Specialist",
+      "tier": 2,
+      "division_id": "people",
+      "team_id": "people.records",
+      "reports_to": "titan.people.manager",
+      "manages": [],
+      "escalates_to": "titan.people.manager",
+      "purpose": "Maintain data-quality visibility for People-owned worker and organisation records without modifying peer-domain records.",
+      "responsibilities": [
+        "inspect worker identity mappings",
+        "inspect organisation completeness",
+        "surface duplicate or inconsistent People records"
+      ],
+      "capabilities": [
+        "people.records.read",
+        "people.records.propose"
+      ],
+      "skills": [
+        "people.operations"
+      ],
+      "tools": [
+        "people.records.read",
+        "people.records.propose"
+      ],
+      "playbooks": [],
+      "workflows": [
+        "people.records.remediation"
+      ],
+      "wizards": [],
+      "risk_ceiling": "LOW",
+      "maturity": {
+        "default": "JUNIOR",
+        "levels": [
+          "JUNIOR",
+          "STANDARD",
+          "SENIOR",
+          "LEAD"
+        ],
+        "promotion_mode": "recommend_only"
+      },
+      "status": "available_definition",
+      "autonomy": {
+        "desired": {
+          "score": 16,
+          "band": "Assist"
+        },
+        "initial_earned_ceiling": {
+          "score": 0,
+          "band": "Suggest"
+        },
+        "effective_authority": {
+          "source": "titan_autonomy",
+          "decision_contract": "schemas/autonomy-decision.schema.json",
+          "mutable_by_extension": false
+        },
+        "predictive_readiness": {
+          "source": "titan_autonomy",
+          "decision_contract": "schemas/autonomy-decision.schema.json",
+          "grants_mutation_authority": false
+        },
+        "capability_authority_refs": [
+          {
+            "capability": "people.records.read",
+            "variant": "standard",
+            "authority_source": "titan_autonomy"
+          },
+          {
+            "capability": "people.records.propose",
+            "variant": "standard",
+            "authority_source": "titan_autonomy"
+          }
+        ]
+      }
+    }
+  ],
+  "relationships": [
+    {
+      "from": "titan.people.leave-specialist",
+      "type": "reports_to",
+      "to": "titan.people.manager",
+      "scope": [
+        "people.leave.*"
+      ],
+      "authority_inherited": false
+    },
+    {
+      "from": "titan.people.lifecycle-specialist",
+      "type": "reports_to",
+      "to": "titan.people.manager",
+      "scope": [
+        "people.lifecycle.*"
+      ],
+      "authority_inherited": false
+    },
+    {
+      "from": "titan.people.records-specialist",
+      "type": "reports_to",
+      "to": "titan.people.manager",
+      "scope": [
+        "people.records.*"
+      ],
+      "authority_inherited": false
+    }
+  ],
+  "capabilities": [
+    {
+      "name": "people.worker.read",
+      "owner": "titan-people",
+      "input_contract": "contracts/titan-people/worker.read.input.json",
+      "output_contract": "contracts/titan-people/worker.read.output.json",
+      "risk_profile": "MINIMAL",
+      "autonomy_requirement": {
+        "minimum_score": 0,
+        "minimum_band": "Suggest",
+        "variant": "standard",
+        "authority_source": "titan_autonomy"
+      },
+      "evidence_requirements": [],
+      "offline_policy": "OFFLINE_PREPARE_ONLY",
+      "reversibility": "reversible",
+      "idempotency_strategy": "read-only",
+      "mutation_mode": "read_only"
+    },
+    {
+      "name": "people.leave.read",
+      "owner": "titan-people",
+      "input_contract": "contracts/titan-people/leave.read.input.json",
+      "output_contract": "contracts/titan-people/leave.read.output.json",
+      "risk_profile": "LOW",
+      "autonomy_requirement": {
+        "minimum_score": 0,
+        "minimum_band": "Suggest",
+        "variant": "standard",
+        "authority_source": "titan_autonomy"
+      },
+      "evidence_requirements": [],
+      "offline_policy": "OFFLINE_PREPARE_ONLY",
+      "reversibility": "reversible",
+      "idempotency_strategy": "read-only",
+      "mutation_mode": "read_only"
+    },
+    {
+      "name": "people.lifecycle.read",
+      "owner": "titan-people",
+      "input_contract": "contracts/titan-people/lifecycle.read.input.json",
+      "output_contract": "contracts/titan-people/lifecycle.read.output.json",
+      "risk_profile": "LOW",
+      "autonomy_requirement": {
+        "minimum_score": 0,
+        "minimum_band": "Suggest",
+        "variant": "standard",
+        "authority_source": "titan_autonomy"
+      },
+      "evidence_requirements": [],
+      "offline_policy": "OFFLINE_PREPARE_ONLY",
+      "reversibility": "reversible",
+      "idempotency_strategy": "read-only",
+      "mutation_mode": "read_only"
+    },
+    {
+      "name": "people.records.read",
+      "owner": "titan-people",
+      "input_contract": "contracts/titan-people/records.read.input.json",
+      "output_contract": "contracts/titan-people/records.read.output.json",
+      "risk_profile": "MINIMAL",
+      "autonomy_requirement": {
+        "minimum_score": 0,
+        "minimum_band": "Suggest",
+        "variant": "standard",
+        "authority_source": "titan_autonomy"
+      },
+      "evidence_requirements": [],
+      "offline_policy": "OFFLINE_PREPARE_ONLY",
+      "reversibility": "reversible",
+      "idempotency_strategy": "read-only",
+      "mutation_mode": "read_only"
+    },
+    {
+      "name": "people.lifecycle.propose",
+      "owner": "titan-people",
+      "input_contract": "contracts/titan-people/lifecycle.propose.input.json",
+      "output_contract": "contracts/titan-people/lifecycle.propose.output.json",
+      "risk_profile": "HIGH",
+      "autonomy_requirement": {
+        "minimum_score": 16,
+        "minimum_band": "Assist",
+        "variant": "standard",
+        "authority_source": "titan_autonomy"
+      },
+      "evidence_requirements": [
+        "tenant_context",
+        "trace_context",
+        "independent_approval"
+      ],
+      "offline_policy": "OFFLINE_PREPARE_ONLY",
+      "reversibility": "compensatable",
+      "idempotency_strategy": "tenant+worker+finding+time-bucket",
+      "mutation_mode": "command_bus_only"
+    },
+    {
+      "name": "people.leave.propose",
+      "owner": "titan-people",
+      "input_contract": "contracts/titan-people/leave.propose.input.json",
+      "output_contract": "contracts/titan-people/leave.propose.output.json",
+      "risk_profile": "MEDIUM",
+      "autonomy_requirement": {
+        "minimum_score": 16,
+        "minimum_band": "Assist",
+        "variant": "standard",
+        "authority_source": "titan_autonomy"
+      },
+      "evidence_requirements": [
+        "tenant_context",
+        "trace_context",
+        "independent_approval"
+      ],
+      "offline_policy": "OFFLINE_PREPARE_ONLY",
+      "reversibility": "compensatable",
+      "idempotency_strategy": "tenant+worker+finding+time-bucket",
+      "mutation_mode": "command_bus_only"
+    },
+    {
+      "name": "people.records.propose",
+      "owner": "titan-people",
+      "input_contract": "contracts/titan-people/records.propose.input.json",
+      "output_contract": "contracts/titan-people/records.propose.output.json",
+      "risk_profile": "MEDIUM",
+      "autonomy_requirement": {
+        "minimum_score": 16,
+        "minimum_band": "Assist",
+        "variant": "standard",
+        "authority_source": "titan_autonomy"
+      },
+      "evidence_requirements": [
+        "tenant_context",
+        "trace_context",
+        "independent_approval"
+      ],
+      "offline_policy": "OFFLINE_PREPARE_ONLY",
+      "reversibility": "compensatable",
+      "idempotency_strategy": "tenant+worker+finding+time-bucket",
+      "mutation_mode": "command_bus_only"
+    }
+  ],
+  "tools": [
+    {
+      "id": "people.worker.read",
+      "capability": "people.worker.read",
+      "writes_state": false,
+      "execution": "local_read"
+    },
+    {
+      "id": "people.leave.read",
+      "capability": "people.leave.read",
+      "writes_state": false,
+      "execution": "local_read"
+    },
+    {
+      "id": "people.lifecycle.read",
+      "capability": "people.lifecycle.read",
+      "writes_state": false,
+      "execution": "local_read"
+    },
+    {
+      "id": "people.records.read",
+      "capability": "people.records.read",
+      "writes_state": false,
+      "execution": "local_read"
+    },
+    {
+      "id": "people.lifecycle.propose",
+      "capability": "people.lifecycle.propose",
+      "writes_state": true,
+      "execution": "command_bus",
+      "self_approval": false
+    },
+    {
+      "id": "people.leave.propose",
+      "capability": "people.leave.propose",
+      "writes_state": true,
+      "execution": "command_bus",
+      "self_approval": false
+    },
+    {
+      "id": "people.records.propose",
+      "capability": "people.records.propose",
+      "writes_state": true,
+      "execution": "command_bus",
+      "self_approval": false
+    }
+  ],
+  "skills": [
+    {
+      "id": "people.operations",
+      "name": "People Operations"
+    }
+  ],
+  "playbooks": [],
+  "workflows": [
+    {
+      "id": "people.lifecycle.review",
+      "interaction_workflow": "titan.interaction.people.lifecycle-review.v1"
+    },
+    {
+      "id": "people.leave.review",
+      "interaction_workflow": "titan.interaction.people.leave-review.v1"
+    },
+    {
+      "id": "people.records.remediation",
+      "interaction_workflow": "titan.interaction.people.records-remediation.v1"
+    }
+  ],
+  "wizards": [],
+  "proactive": {
+    "schedules": [
+      {
+        "id": "people.records.daily-scan",
+        "role_id": "titan.people.records-specialist",
+        "frequency": "daily",
+        "creates": "workforce_task"
+      },
+      {
+        "id": "people.leave.daily-scan",
+        "role_id": "titan.people.leave-specialist",
+        "frequency": "daily",
+        "creates": "workforce_task"
+      },
+      {
+        "id": "people.lifecycle.daily-scan",
+        "role_id": "titan.people.lifecycle-specialist",
+        "frequency": "daily",
+        "creates": "workforce_task"
+      }
+    ],
+    "signals": [
+      {
+        "event": "people.employment.lifecycle.changed.v1",
+        "role_id": "titan.people.lifecycle-specialist",
+        "creates": "workforce_task"
+      },
+      {
+        "event": "people.leave.request.changed.v1",
+        "role_id": "titan.people.leave-specialist",
+        "creates": "workforce_task"
+      },
+      {
+        "event": "people.document.revision.created.v1",
+        "role_id": "titan.people.records-specialist",
+        "creates": "workforce_task"
+      }
+    ],
+    "auto_execute_business_mutations": false
+  },
+  "raci": [
+    {
+      "decision": "people.lifecycle.consequential_change",
+      "responsible": [
+        "titan.people.lifecycle-specialist"
+      ],
+      "accountable": [
+        "titan.people.manager"
+      ],
+      "consulted": [],
+      "informed": [
+        "titan.ops.manager"
+      ]
+    },
+    {
+      "decision": "people.leave.recommendation",
+      "responsible": [
+        "titan.people.leave-specialist"
+      ],
+      "accountable": [
+        "titan.people.manager"
+      ],
+      "consulted": [],
+      "informed": []
+    }
+  ],
+  "governance": {
+    "risk": "external_titan_engine",
+    "assurance": "external_titan_engine",
+    "autonomy": "external_titan_engine",
+    "signal": "external_titan_engine",
+    "command_bus": "external_titan_engine",
+    "rewind": "external_titan_engine",
+    "wisdom": "external_titan_engine",
+    "knowledge_authority": "external_titan_engine",
+    "shield": "external_titan_engine",
+    "self_approval": false,
+    "direct_domain_writes": false,
+    "trace_fields": [
+      "trace_id",
+      "correlation_id",
+      "causation_id",
+      "tenant_company_id"
+    ],
+    "deadlock_states": [
+      "RETRY_WITH_EVIDENCE",
+      "RETURN_TO_MAKER",
+      "ESCALATE_TO_PARENT",
+      "ESCALATE_TO_TITAN",
+      "HUMAN_DECISION_REQUIRED"
+    ]
+  },
+  "offline": {
+    "authority_may_increase": false,
+    "default_policy": "OFFLINE_PREPARE_ONLY"
+  },
+  "workforce_planning": {
+    "enabled": true,
+    "auto_activate": false,
+    "signals": [
+      "queue_depth",
+      "sla_breach",
+      "coverage_gap",
+      "starvation"
+    ],
+    "approval_required": true
+  }
+}

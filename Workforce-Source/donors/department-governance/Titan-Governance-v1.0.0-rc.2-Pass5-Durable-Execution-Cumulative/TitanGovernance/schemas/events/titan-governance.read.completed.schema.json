@@ -1,0 +1,73 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Signal event titan-governance.read.completed 1.0",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "type",
+    "schema_version",
+    "event_id",
+    "tenant_company_id",
+    "emitter_service_id",
+    "actor_id",
+    "trace_id",
+    "correlation_id",
+    "causation_id",
+    "root_causation_id",
+    "occurred_at",
+    "payload"
+  ],
+  "properties": {
+    "type": {
+      "const": "titan-governance.read.completed"
+    },
+    "schema_version": {
+      "const": "1.0"
+    },
+    "event_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "tenant_company_id": {
+      "type": [
+        "integer",
+        "string",
+        "null"
+      ]
+    },
+    "emitter_service_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "actor_id": {
+      "type": [
+        "integer",
+        "string",
+        "null"
+      ]
+    },
+    "trace_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "correlation_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "causation_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "root_causation_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "occurred_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "payload": {
+      "type": "object"
+    }
+  }
+}

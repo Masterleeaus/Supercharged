@@ -1,0 +1,2 @@
+@include('titan-payroll::workspaces._shell')
+<h2>Governed approvals</h2><table><thead><tr><th>ID</th><th>Run</th><th>Decision</th><th>Actor</th></tr></thead><tbody>@forelse($approvals as $a)<tr><td>{{ $a->id }}</td><td>{{ $a->payroll_run_id ?? '' }}</td><td>{{ $a->decision ?? $a->status ?? '' }}</td><td>{{ $a->actor_user_id ?? $a->approved_by ?? '' }}</td></tr>@empty<tr><td colspan="4">No approval records.</td></tr>@endforelse</tbody></table><p>Approval/finalization mutations are submitted through the governed API and require fresh Risk + Assurance decisions.</p>

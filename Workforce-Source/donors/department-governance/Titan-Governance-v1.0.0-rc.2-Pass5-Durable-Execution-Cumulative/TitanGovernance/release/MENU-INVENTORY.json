@@ -1,0 +1,119 @@
+{
+  "schema_version": "1.1",
+  "source": "GovernanceMenuRegistrar + extension.manifest.json.navigation",
+  "hierarchy": {
+    "parent_key": "titan-governance",
+    "parent_label": "Titan Governance",
+    "children": [
+      "Overview",
+      "Control Centre",
+      "Escalations",
+      "Signal Heatmap",
+      "Operational Pressure",
+      "Circuit Breakers",
+      "Workforce Oversight"
+    ]
+  },
+  "menus": {
+    "user": [
+      {
+        "label": "Titan Governance",
+        "route": "dashboard.user.titan.governance.index",
+        "permission": "titan-governance.view",
+        "icon": "tabler-shield-check",
+        "order": 780,
+        "enabled": true,
+        "visibility": "tenant-admin"
+      },
+      {
+        "label": "Overview",
+        "route": "dashboard.user.titan.governance.overview",
+        "permission": "titan-governance.view",
+        "icon": "tabler-layout-dashboard",
+        "order": 781,
+        "enabled": true,
+        "visibility": "tenant-admin"
+      },
+      {
+        "label": "Control Centre",
+        "route": "dashboard.user.titan.governance.control-centre",
+        "permission": "titan-governance.view",
+        "icon": "tabler-dashboard",
+        "order": 782,
+        "enabled": true,
+        "visibility": "tenant-admin"
+      },
+      {
+        "label": "Escalations",
+        "route": "dashboard.user.titan.governance.escalations.queue",
+        "permission": "titan-governance.view",
+        "icon": "tabler-alert-triangle",
+        "order": 783,
+        "enabled": true,
+        "visibility": "tenant-admin"
+      },
+      {
+        "label": "Signal Heatmap",
+        "route": "dashboard.user.titan.governance.signal-heatmap",
+        "permission": "titan-governance.view",
+        "icon": "tabler-activity",
+        "order": 784,
+        "enabled": true,
+        "visibility": "tenant-admin"
+      },
+      {
+        "label": "Operational Pressure",
+        "route": "dashboard.user.titan.governance.operational-pressure",
+        "permission": "titan-governance.view",
+        "icon": "tabler-gauge",
+        "order": 785,
+        "enabled": true,
+        "visibility": "tenant-admin"
+      },
+      {
+        "label": "Circuit Breakers",
+        "route": "dashboard.user.titan.governance.circuit-breakers",
+        "permission": "titan-governance.view",
+        "icon": "tabler-bolt-off",
+        "order": 786,
+        "enabled": true,
+        "visibility": "tenant-admin"
+      },
+      {
+        "label": "Workforce Oversight",
+        "route": "dashboard.user.titan.governance.workforce-oversight",
+        "permission": "titan-governance.view",
+        "icon": "tabler-users",
+        "order": 787,
+        "enabled": true,
+        "visibility": "tenant-admin"
+      }
+    ],
+    "admin": [
+      {
+        "label": "Titan Governance",
+        "route": "dashboard.admin.titan.governance.index",
+        "permission": "titan-governance.admin",
+        "icon": "tabler-shield-lock",
+        "order": 780,
+        "enabled": true,
+        "visibility": "platform-admin"
+      }
+    ],
+    "host_sync": true,
+    "preserve_admin_customization": true
+  },
+  "legacy_host": {
+    "modern_binding": "MenuContributionRegistry",
+    "fallback_table": "menus",
+    "identity_preference": [
+      "key",
+      "route"
+    ],
+    "preserve_admin_order_state": true,
+    "repair_parent_id": true,
+    "regenerate_menu_service": true,
+    "admin_legacy_row": false
+  },
+  "ownership": "Governance contributes navigation; the host owns menu persistence and rendering."
+}

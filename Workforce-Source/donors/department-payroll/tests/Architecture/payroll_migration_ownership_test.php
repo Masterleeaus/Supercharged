@@ -1,0 +1,2 @@
+<?php
+declare(strict_types=1);$root=dirname(__DIR__,2);$files=glob($root.'/database/migrations/*.php')?:[];if(count($files)<2)exit(1);foreach($files as $f){$s=(string)file_get_contents($f);if(!str_contains($s,'tenant_company_id')||!str_contains($s,'function down'))exit(1);if(preg_match('/Schema::table\s*\(\s*[\'\"](?:users|companies|permissions|expenses)[\'\"]/', $s))exit(1);}if(glob($root.'/Database/Migrations/*.php'))exit(1);echo "PASS payroll migration ownership\n";

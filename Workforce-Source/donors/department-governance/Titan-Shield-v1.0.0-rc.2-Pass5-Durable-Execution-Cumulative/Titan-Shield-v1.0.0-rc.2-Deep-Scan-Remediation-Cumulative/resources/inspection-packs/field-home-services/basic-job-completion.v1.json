@@ -1,0 +1,44 @@
+{
+  "definition_key": "field_job_completion_basic",
+  "version": "1.0.0",
+  "name": "Basic Job Completion Evidence",
+  "description": "Deterministic, non-regulatory evidence checks for basic field job completion. This pack does not establish legal or safety compliance.",
+  "vertical_key": "field-home-services",
+  "inspection_type": "quality",
+  "scope": "global",
+  "status": "active",
+  "rules": [
+    {
+      "rule_key": "completion-photo-present",
+      "rule_type": "evidence_present",
+      "parameters": {"evidence_key": "completion_photo"},
+      "required": true,
+      "failure_severity": "medium"
+    },
+    {
+      "rule_key": "completion-photo-min-size",
+      "rule_type": "min_file_size",
+      "parameters": {"evidence_key": "completion_photo", "min_bytes": 10240},
+      "required": true,
+      "failure_severity": "low"
+    },
+    {
+      "rule_key": "completion-photo-mime",
+      "rule_type": "mime_allowed",
+      "parameters": {"evidence_key": "completion_photo", "allowed": ["image/jpeg", "image/png"]},
+      "required": true,
+      "failure_severity": "medium"
+    }
+  ],
+  "evidence_requirements": [
+    {"evidence_key": "completion_photo", "type": "photo", "required": true, "minimum_count": 1}
+  ],
+  "pass_policy": {"mode": "all_required_rules_pass"},
+  "conditional_pass_policy": {"allowed": true, "max_severity": "medium"},
+  "review_policy": {"human_review_at_or_above": "high"},
+  "remediation_policy": {"mode": "request_only"},
+  "knowledge_references": [],
+  "source_pack": "field-home-services/basic-job-completion",
+  "effective_from": "2026-08-11T00:00:00+10:00",
+  "supersedes_version": null
+}

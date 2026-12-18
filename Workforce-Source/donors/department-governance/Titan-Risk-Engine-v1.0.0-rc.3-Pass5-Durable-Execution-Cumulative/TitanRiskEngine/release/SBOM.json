@@ -1,0 +1,48 @@
+{
+  "schema": "titan-sbom-v1",
+  "extension": "titan-risk-engine",
+  "version": "1.0.0-rc.3",
+  "runtime": {
+    "language": "PHP",
+    "framework": "Laravel",
+    "external_package_dependencies": []
+  },
+  "platform_dependencies": [
+    {
+      "slug": "titan-signal",
+      "version": ">=1.0",
+      "required": false
+    },
+    {
+      "slug": "titan-command-bus",
+      "version": ">=1.0",
+      "required": false
+    },
+    {
+      "slug": "titan-assurance",
+      "version": ">=1.0",
+      "required": false
+    },
+    {
+      "slug": "titan-autonomy",
+      "version": ">=1.0",
+      "required": false
+    },
+    {
+      "slug": "titan-shield",
+      "version": ">=1.0",
+      "required": false
+    },
+    {
+      "slug": "titan-model-council",
+      "version": ">=1.0",
+      "required": false
+    },
+    {
+      "slug": "titan-rewind",
+      "version": ">=1.0",
+      "required": false
+    }
+  ],
+  "credential_storage": "none"
+}

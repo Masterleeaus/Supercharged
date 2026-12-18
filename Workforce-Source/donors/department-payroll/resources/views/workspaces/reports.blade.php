@@ -1,0 +1,2 @@
+@include('titan-payroll::workspaces._shell')
+<h2>Payroll reports</h2><p>Recent run and payslip summaries are read from canonical tenant-owned Payroll records. Accounting exports remain preparation-only until an external accounting provider confirms receipt.</p><ul><li>Runs: {{ $runs->count() }}</li><li>Payslips: {{ $payslips->count() }}</li><li>Reconciliations: {{ $reconciliations->count() }}</li></ul>

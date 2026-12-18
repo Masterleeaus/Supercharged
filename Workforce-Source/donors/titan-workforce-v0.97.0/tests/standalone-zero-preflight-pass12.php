@@ -1,0 +1,7 @@
+<?php
+declare(strict_types=1);$root=dirname(__DIR__);require_once $root.'/System/Zero/Governance/Services/ZeroExecutionPreflight.php';use App\Extensions\TitanAIWorkforce\System\Zero\Governance\Services\ZeroExecutionPreflight;$f=static function(string $m):never{fwrite(STDERR,"FAIL: $m\n");exit(1);};$s=new ZeroExecutionPreflight();
+$plan=['steps'=>[['step_id'=>'a','capability'=>'crm.customer.resolve'],['step_id'=>'b','capability'=>'crm.quote.create'],['step_id'=>'c','capability'=>'payments.refund']]];
+$r=$s->evaluate($plan,['crm.customer.resolve'=>['authority'=>'allow','risk'=>'low'],'crm.quote.create'=>['authority'=>'approval','risk'=>'medium'],'payments.refund'=>['authority'=>'deny','risk'=>'high']]);
+if(($r['decisions']['a']['decision']??null)!=='execute')$f('allow failed');if(($r['decisions']['b']['decision']??null)!=='approval_required')$f('approval failed');if(($r['decisions']['c']['decision']??null)!=='denied')$f('deny failed');if(($r['execution_ready']??true)!==false)$f('denied plan cannot execute');
+$q=$s->evaluate(['steps'=>[['step_id'=>'x','capability'=>null]]],[]);if(($q['decisions']['x']['decision']??null)!=='clarify')$f('unresolved capability should clarify');
+echo "PASS: Zero Preflight Pass 12\n";

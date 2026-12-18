@@ -1,0 +1,1 @@
+{"$schema":"https://json-schema.org/draft/2020-12/schema","type":"object","additionalProperties":false,"required":["status","execution_receipt_id"],"properties":{"status":{"type":"string"},"request_public_id":{"type":["string","null"]},"ledger_entry_id":{"type":["integer","null"]},"balance":{"type":["number","null"]},"execution_receipt_id":{"type":"string","minLength":1}}}

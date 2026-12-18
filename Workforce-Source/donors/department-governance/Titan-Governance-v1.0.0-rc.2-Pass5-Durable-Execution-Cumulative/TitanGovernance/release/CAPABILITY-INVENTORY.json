@@ -1,0 +1,293 @@
+{
+  "schema_version": "1.0",
+  "capabilities": [
+    {
+      "id": "titan-governance",
+      "contract_present": false,
+      "mutation_mode": null,
+      "command_bus_required": null,
+      "required_permissions": [],
+      "risk_class": null,
+      "owner": "titan-governance"
+    },
+    {
+      "id": "titan-governance.read",
+      "contract_present": true,
+      "mutation_mode": "read_only",
+      "command_bus_required": false,
+      "required_permissions": [
+        "titan-governance.view"
+      ],
+      "risk_class": "LOW",
+      "owner": "titan-governance"
+    },
+    {
+      "id": "governance.dashboard",
+      "contract_present": false,
+      "mutation_mode": null,
+      "command_bus_required": null,
+      "required_permissions": [],
+      "risk_class": null,
+      "owner": "titan-governance"
+    },
+    {
+      "id": "governance.health",
+      "contract_present": false,
+      "mutation_mode": null,
+      "command_bus_required": null,
+      "required_permissions": [],
+      "risk_class": null,
+      "owner": "titan-governance"
+    },
+    {
+      "id": "governance.trust-map",
+      "contract_present": false,
+      "mutation_mode": null,
+      "command_bus_required": null,
+      "required_permissions": [],
+      "risk_class": null,
+      "owner": "titan-governance"
+    },
+    {
+      "id": "governance.escalation",
+      "contract_present": false,
+      "mutation_mode": null,
+      "command_bus_required": null,
+      "required_permissions": [],
+      "risk_class": null,
+      "owner": "titan-governance"
+    },
+    {
+      "id": "governance.authority-constraint",
+      "contract_present": false,
+      "mutation_mode": null,
+      "command_bus_required": null,
+      "required_permissions": [],
+      "risk_class": null,
+      "owner": "titan-governance"
+    },
+    {
+      "id": "governance.trust-map.read",
+      "contract_present": true,
+      "mutation_mode": "read_only",
+      "command_bus_required": false,
+      "required_permissions": [
+        "titan-governance.view"
+      ],
+      "risk_class": "LOW",
+      "owner": "titan-governance"
+    },
+    {
+      "id": "governance.source-health.read",
+      "contract_present": true,
+      "mutation_mode": "read_only",
+      "command_bus_required": false,
+      "required_permissions": [
+        "titan-governance.view"
+      ],
+      "risk_class": "LOW",
+      "owner": "titan-governance"
+    },
+    {
+      "id": "governance.autonomy-evidence.read",
+      "contract_present": true,
+      "mutation_mode": "read_only",
+      "command_bus_required": false,
+      "required_permissions": [
+        "titan-governance.view"
+      ],
+      "risk_class": "LOW",
+      "owner": "titan-governance"
+    },
+    {
+      "id": "governance.signal-heatmap.read",
+      "contract_present": true,
+      "mutation_mode": "read_only",
+      "command_bus_required": false,
+      "required_permissions": [
+        "titan-governance.view"
+      ],
+      "risk_class": "LOW",
+      "owner": "titan-governance"
+    },
+    {
+      "id": "governance.operational-pressure.read",
+      "contract_present": true,
+      "mutation_mode": "read_only",
+      "command_bus_required": false,
+      "required_permissions": [
+        "titan-governance.view"
+      ],
+      "risk_class": "LOW",
+      "owner": "titan-governance"
+    },
+    {
+      "id": "governance.circuit-breaker.read",
+      "contract_present": true,
+      "mutation_mode": "read_only",
+      "command_bus_required": false,
+      "required_permissions": [
+        "titan-governance.view"
+      ],
+      "risk_class": "LOW",
+      "owner": "titan-governance"
+    },
+    {
+      "id": "governance.projection-history.read",
+      "contract_present": true,
+      "mutation_mode": "read_only",
+      "command_bus_required": false,
+      "required_permissions": [
+        "titan-governance.view"
+      ],
+      "risk_class": "LOW",
+      "owner": "titan-governance"
+    },
+    {
+      "id": "governance.escalation.queue.read",
+      "contract_present": true,
+      "mutation_mode": "read_only",
+      "command_bus_required": false,
+      "required_permissions": [
+        "titan-governance.escalations.view"
+      ],
+      "risk_class": "LOW",
+      "owner": "titan-governance"
+    },
+    {
+      "id": "governance.escalation.approve",
+      "contract_present": true,
+      "mutation_mode": "command_bus_only",
+      "command_bus_required": true,
+      "required_permissions": [
+        "titan-governance.escalations.act"
+      ],
+      "risk_class": "contextual",
+      "owner": "titan-governance"
+    },
+    {
+      "id": "governance.escalation.reject",
+      "contract_present": true,
+      "mutation_mode": "command_bus_only",
+      "command_bus_required": true,
+      "required_permissions": [
+        "titan-governance.escalations.act"
+      ],
+      "risk_class": "contextual",
+      "owner": "titan-governance"
+    },
+    {
+      "id": "governance.escalation.hold",
+      "contract_present": true,
+      "mutation_mode": "command_bus_only",
+      "command_bus_required": true,
+      "required_permissions": [
+        "titan-governance.escalations.act"
+      ],
+      "risk_class": "contextual",
+      "owner": "titan-governance"
+    },
+    {
+      "id": "governance.escalation.exception",
+      "contract_present": true,
+      "mutation_mode": "command_bus_only",
+      "command_bus_required": true,
+      "required_permissions": [
+        "titan-governance.escalations.act",
+        "titan-governance.exceptions.grant"
+      ],
+      "risk_class": "HIGH",
+      "owner": "titan-governance"
+    },
+    {
+      "id": "governance.escalation.escalate",
+      "contract_present": true,
+      "mutation_mode": "command_bus_only",
+      "command_bus_required": true,
+      "required_permissions": [
+        "titan-governance.escalations.act"
+      ],
+      "risk_class": "contextual",
+      "owner": "titan-governance"
+    },
+    {
+      "id": "governance.decision-timeline.read",
+      "contract_present": true,
+      "mutation_mode": "read_only",
+      "command_bus_required": false,
+      "required_permissions": [
+        "titan-governance.view"
+      ],
+      "risk_class": "LOW",
+      "owner": "titan-governance"
+    },
+    {
+      "id": "governance.decision-delta.read",
+      "contract_present": true,
+      "mutation_mode": "read_only",
+      "command_bus_required": false,
+      "required_permissions": [
+        "titan-governance.view"
+      ],
+      "risk_class": "LOW",
+      "owner": "titan-governance"
+    },
+    {
+      "id": "governance.compliance.read",
+      "contract_present": true,
+      "mutation_mode": "read_only",
+      "command_bus_required": false,
+      "required_permissions": [
+        "titan-governance.view"
+      ],
+      "risk_class": "LOW",
+      "owner": "titan-governance"
+    },
+    {
+      "id": "governance.rewind-theater.read",
+      "contract_present": true,
+      "mutation_mode": "read_only",
+      "command_bus_required": false,
+      "required_permissions": [
+        "titan-governance.view"
+      ],
+      "risk_class": "LOW",
+      "owner": "titan-governance"
+    },
+    {
+      "id": "governance.control-centre.read",
+      "contract_present": true,
+      "mutation_mode": "read_only",
+      "command_bus_required": false,
+      "required_permissions": [
+        "titan-governance.view"
+      ],
+      "risk_class": "LOW",
+      "owner": "titan-governance"
+    },
+    {
+      "id": "governance.workforce-oversight.read",
+      "contract_present": true,
+      "mutation_mode": "read_only",
+      "command_bus_required": false,
+      "required_permissions": [
+        "titan-governance.view"
+      ],
+      "risk_class": "LOW",
+      "owner": "titan-governance"
+    },
+    {
+      "id": "governance.human-oversight.read",
+      "contract_present": true,
+      "mutation_mode": "read_only",
+      "command_bus_required": false,
+      "required_permissions": [
+        "titan-governance.view"
+      ],
+      "risk_class": "LOW",
+      "owner": "titan-governance"
+    }
+  ],
+  "capability_count": 27,
+  "write_boundary": "All cross-domain mutation capabilities require Titan Command Bus; read-only capabilities never mutate authoritative peer state."
+}

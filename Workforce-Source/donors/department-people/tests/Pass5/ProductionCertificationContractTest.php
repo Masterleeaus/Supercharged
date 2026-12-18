@@ -1,0 +1,2 @@
+<?php
+declare(strict_types=1); $r=dirname(__DIR__,2); foreach(['docs/PRODUCTION-CERTIFICATION.md','docs/UPGRADE-ROLLBACK.md','docs/DISASTER-RECOVERY.md','System/Health/PeopleHealthCheck.php'] as $f){if(!is_file("$r/$f")){fwrite(STDERR,"missing $f\n");exit(1);}} echo "PASS\n";

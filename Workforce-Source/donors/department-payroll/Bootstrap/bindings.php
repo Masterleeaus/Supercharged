@@ -1,0 +1,66 @@
+<?php
+
+use App\Extensions\TitanPayroll\Contracts\Repositories\PayrollRunRepositoryContract;
+use App\Extensions\TitanPayroll\Contracts\Repositories\SalarySlipRepositoryContract;
+use App\Extensions\TitanPayroll\Contracts\Services\PayrollApprovalServiceContract;
+use App\Extensions\TitanPayroll\Contracts\Services\PayrollCalculationServiceContract;
+use App\Extensions\TitanPayroll\Contracts\Services\PayrollRunServiceContract;
+use App\Extensions\TitanPayroll\Repositories\Eloquent\PayrollRunRepository;
+use App\Extensions\TitanPayroll\Repositories\Eloquent\SalarySlipRepository;
+use App\Extensions\TitanPayroll\Services\Core\PayrollCalculationService;
+use App\Extensions\TitanPayroll\Services\Core\PayrollRunService;
+use App\Extensions\TitanPayroll\Services\Workflow\PayrollApprovalService;
+
+use App\Extensions\TitanPayroll\Contracts\Services\PayrollComplianceServiceContract;
+use App\Extensions\TitanPayroll\Contracts\Services\PayslipGenerationServiceContract;
+use App\Extensions\TitanPayroll\Contracts\Services\PayrollTaxServiceContract;
+use App\Extensions\TitanPayroll\Contracts\Services\PayrollReconciliationServiceContract;
+use App\Extensions\TitanPayroll\Contracts\Services\PayrollReportingServiceContract;
+use App\Extensions\TitanPayroll\Services\Domain\PayrollComplianceService;
+use App\Extensions\TitanPayroll\Services\Domain\PayrollTaxService;
+use App\Extensions\TitanPayroll\Services\Integrations\PayrollReconciliationService;
+use App\Extensions\TitanPayroll\Services\Reporting\PayslipGenerationService;
+use App\Extensions\TitanPayroll\Services\Reporting\PayrollReportingService;
+use App\Extensions\TitanPayroll\Contracts\Services\PayslipDeliveryServiceContract;
+use App\Extensions\TitanPayroll\Services\Notifications\PayslipDeliveryService;
+use App\Extensions\TitanPayroll\Contracts\Services\PayslipAccessLinkServiceContract;
+use App\Extensions\TitanPayroll\Contracts\Services\PayslipDeliveryAuditServiceContract;
+use App\Extensions\TitanPayroll\Contracts\Services\PayslipPreferenceServiceContract;
+use App\Extensions\TitanPayroll\Services\Notifications\PayslipDeliveryAuditService;
+use App\Extensions\TitanPayroll\Services\Notifications\PayslipPreferenceService;
+use App\Extensions\TitanPayroll\Services\Security\PayslipAccessLinkService;
+
+use App\Extensions\TitanPayroll\Contracts\Services\PayrollPeriodLockServiceContract;
+use App\Extensions\TitanPayroll\Contracts\Services\PayrollJournalExportServiceContract;
+use App\Extensions\TitanPayroll\Contracts\Services\PayrollVarianceServiceContract;
+use App\Extensions\TitanPayroll\Services\Domain\PayrollPeriodLockService;
+use App\Extensions\TitanPayroll\Services\Exporters\PayrollJournalExportService;
+use App\Extensions\TitanPayroll\Services\Analytics\PayrollVarianceService;
+use App\Extensions\TitanPayroll\Contracts\Services\CleaningPayrollServiceContract;
+use App\Extensions\TitanPayroll\Contracts\Services\CleaningPayrollSettingsServiceContract;
+use App\Extensions\TitanPayroll\Contracts\Services\EmployeeSelfServicePayrollContract;
+use App\Extensions\TitanPayroll\Services\Domain\CleaningPayrollService;
+use App\Extensions\TitanPayroll\Services\Domain\CleaningPayrollSettingsService;
+use App\Extensions\TitanPayroll\Services\Domain\EmployeeSelfServicePayrollService;
+return static function ($app): void {
+    $app->bind(PayrollCalculationServiceContract::class, PayrollCalculationService::class);
+    $app->bind(PayrollRunServiceContract::class, PayrollRunService::class);
+    $app->bind(SalarySlipRepositoryContract::class, SalarySlipRepository::class);
+    $app->bind(PayrollRunRepositoryContract::class, PayrollRunRepository::class);
+    $app->bind(PayrollApprovalServiceContract::class, PayrollApprovalService::class);
+    $app->bind(PayrollComplianceServiceContract::class, PayrollComplianceService::class);
+    $app->bind(PayslipGenerationServiceContract::class, PayslipGenerationService::class);
+    $app->bind(PayrollTaxServiceContract::class, PayrollTaxService::class);
+    $app->bind(PayrollReconciliationServiceContract::class, PayrollReconciliationService::class);
+    $app->bind(PayrollReportingServiceContract::class, PayrollReportingService::class);
+    $app->bind(PayslipDeliveryServiceContract::class, PayslipDeliveryService::class);
+    $app->bind(PayslipDeliveryAuditServiceContract::class, PayslipDeliveryAuditService::class);
+    $app->bind(PayslipPreferenceServiceContract::class, PayslipPreferenceService::class);
+    $app->bind(PayslipAccessLinkServiceContract::class, PayslipAccessLinkService::class);
+    $app->bind(PayrollPeriodLockServiceContract::class, PayrollPeriodLockService::class);
+    $app->bind(PayrollJournalExportServiceContract::class, PayrollJournalExportService::class);
+    $app->bind(PayrollVarianceServiceContract::class, PayrollVarianceService::class);
+    $app->bind(CleaningPayrollServiceContract::class, CleaningPayrollService::class);
+    $app->bind(CleaningPayrollSettingsServiceContract::class, CleaningPayrollSettingsService::class);
+    $app->bind(EmployeeSelfServicePayrollContract::class, EmployeeSelfServicePayrollService::class);
+};

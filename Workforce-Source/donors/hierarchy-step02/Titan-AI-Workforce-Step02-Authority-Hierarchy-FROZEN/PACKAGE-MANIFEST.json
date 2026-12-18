@@ -1,0 +1,60 @@
+{
+  "package": "Titan-AI-Workforce-Step02-Authority-Hierarchy-FROZEN",
+  "created_at_utc": "2026-09-02T06:20:38+00:00",
+  "step_id": "745fde1f-65be-4962-b535-83f38196fc36",
+  "run_id": "run-1788329662683-01aa92133955e",
+  "step": 2,
+  "cumulative": true,
+  "files": [
+    {
+      "path": "AUTHORITY-AND-SURFACE-MATRIX.md",
+      "size_bytes": 1483,
+      "sha256": "639a9d76b01fd0dfcc5d3b66b0d68c7dd6cb07fbdfc4a9b44242df7682b28c90"
+    },
+    {
+      "path": "CANONICAL-AUTHORITY-HIERARCHY.md",
+      "size_bytes": 13314,
+      "sha256": "6de99b8b8361285d531796d7738d62e857d42f7fa93971eaa25128bf443b757d"
+    },
+    {
+      "path": "CANONICAL-PRODUCT-DEFINITION.md",
+      "size_bytes": 14727,
+      "sha256": "56cbaae3936444a2afce57134ff00955aadf3da94a61c2fc8262b02e61216189"
+    },
+    {
+      "path": "MASTER-RECOVERY-RULES.md",
+      "size_bytes": 1573,
+      "sha256": "a312652cac8bcc6f9c29f2a1767e59f23401c686376130a4f59f485196f2f136"
+    },
+    {
+      "path": "README.md",
+      "size_bytes": 1196,
+      "sha256": "b4e49952eb9c38a60dc7590f572873d4a2d94229b039342ed47017f76fff066f"
+    },
+    {
+      "path": "SOURCE-ALIGNMENT.md",
+      "size_bytes": 1344,
+      "sha256": "a7748d4218c5eb5f48052a439db2bdf5d13e23bedb23c42ebc76e267b7cc5333"
+    },
+    {
+      "path": "STEP-02-COMPLETION.json",
+      "size_bytes": 462,
+      "sha256": "bc4c4d2271080ab7689b192a2a7ffcbdd2a8a839a44a40922a78e9f316ae0c93"
+    },
+    {
+      "path": "TITAN-GOD-MODE-PRIVILEGE-BOUNDARY.md",
+      "size_bytes": 1970,
+      "sha256": "91cf5bdc5abd7a56dc2326da4892c103101055f074c52c886dcdf7d7c69e4548"
+    },
+    {
+      "path": "authority-hierarchy.json",
+      "size_bytes": 3251,
+      "sha256": "9f7868987402667d4a03eeb4ab919d2f5bbdf7f9fffb57adbaee9ad1733beca8"
+    },
+    {
+      "path": "canonical-product-definition.json",
+      "size_bytes": 2222,
+      "sha256": "52b6ce16dc08aa9fb538e72407318696435eb4c8e0304bebe9ee1a6d9a886040"
+    }
+  ]
+}

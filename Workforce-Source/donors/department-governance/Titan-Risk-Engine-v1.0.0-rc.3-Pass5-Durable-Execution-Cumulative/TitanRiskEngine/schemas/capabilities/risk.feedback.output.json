@@ -1,0 +1,72 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "titan://risk/capabilities/risk-feedback-output/v1",
+  "title": "Titan Risk governance feedback output",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "tenant_company_id",
+    "trace_id",
+    "correlation_id",
+    "causation_id",
+    "source",
+    "evidence_id",
+    "original_directive",
+    "execution_directive",
+    "may_dispatch_to_executor",
+    "reason_codes",
+    "applied_at",
+    "enforcement_receipt"
+  ],
+  "properties": {
+    "tenant_company_id": {
+      "type": [
+        "integer",
+        "string"
+      ]
+    },
+    "trace_id": {
+      "type": "string"
+    },
+    "correlation_id": {
+      "type": "string"
+    },
+    "causation_id": {
+      "type": "string"
+    },
+    "source": {
+      "enum": [
+        "MODEL_COUNCIL",
+        "ASSURANCE",
+        "SHIELD"
+      ]
+    },
+    "evidence_id": {
+      "type": "string"
+    },
+    "original_directive": {
+      "type": "string"
+    },
+    "execution_directive": {
+      "type": "string"
+    },
+    "may_dispatch_to_executor": {
+      "type": "boolean"
+    },
+    "reason_codes": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "applied_at": {
+      "type": "string"
+    },
+    "enforcement_receipt": {
+      "type": [
+        "object",
+        "null"
+      ]
+    }
+  }
+}

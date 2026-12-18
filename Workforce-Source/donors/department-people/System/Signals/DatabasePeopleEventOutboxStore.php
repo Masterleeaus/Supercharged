@@ -1,0 +1,5 @@
+<?php
+declare(strict_types=1);
+namespace App\Extensions\TitanPeople\System\Signals;
+use Illuminate\Support\Facades\DB;
+final class DatabasePeopleEventOutboxStore implements PeopleEventOutboxStore { public function append(PeopleEvent $e):void { $safe=(new PeopleEventOutbox())->append($e); DB::table('titan_people_event_outbox')->updateOrInsert(['tenant_company_id'=>$e->tenantCompanyId,'event_id'=>$e->eventId],['event_type'=>$e->type,'subject_public_id'=>$e->subjectPublicId,'facts'=>json_encode($safe['facts'],JSON_THROW_ON_ERROR),'updated_at'=>now(),'created_at'=>now()]); } public function pending(int $tenantCompanyId,int $limit=100):array { $limit=max(1,min(100,$limit)); return DB::table('titan_people_event_outbox')->where('tenant_company_id',$tenantCompanyId)->whereNull('published_at')->orderBy('id')->limit($limit)->get()->map(fn($r)=>(array)$r)->all(); } public function markPublished(int $tenantCompanyId,string $eventId):void { DB::table('titan_people_event_outbox')->where('tenant_company_id',$tenantCompanyId)->where('event_id',$eventId)->whereNull('published_at')->update(['published_at'=>now(),'updated_at'=>now()]); } }

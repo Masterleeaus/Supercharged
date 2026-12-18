@@ -1,0 +1,1 @@
+{"$schema":"https://json-schema.org/draft/2020-12/schema","type":"object","additionalProperties":false,"required":["candidate_ref","worker_facts","employment_facts"],"properties":{"candidate_ref":{"type":"string","minLength":1,"maxLength":191},"worker_facts":{"type":"object"},"employment_facts":{"type":"object"}}}

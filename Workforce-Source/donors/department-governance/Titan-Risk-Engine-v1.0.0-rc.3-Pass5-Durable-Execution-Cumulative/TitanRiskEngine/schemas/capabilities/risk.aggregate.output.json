@@ -1,0 +1,109 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "titan://risk/capabilities/risk-aggregate-output/v1",
+  "title": "Titan Risk exposure snapshot",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "tenant_company_id",
+    "scope",
+    "from",
+    "to",
+    "assessment_count",
+    "score_sum",
+    "score_average",
+    "score_maximum",
+    "high_or_extreme_count",
+    "extreme_count",
+    "blocked_count",
+    "policy_version"
+  ],
+  "properties": {
+    "tenant_company_id": {
+      "type": [
+        "integer",
+        "string"
+      ]
+    },
+    "scope": {
+      "enum": [
+        "TENANT",
+        "TENANT_CAPABILITY",
+        "TENANT_ACTOR",
+        "TENANT_RESOURCE",
+        "ACTOR_CAPABILITY"
+      ]
+    },
+    "from": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "to": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "assessment_count": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "score_sum": {
+      "type": "number",
+      "minimum": 0
+    },
+    "score_average": {
+      "type": "number",
+      "minimum": 0
+    },
+    "score_maximum": {
+      "type": "number",
+      "minimum": 0
+    },
+    "high_or_extreme_count": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "extreme_count": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "blocked_count": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "capability": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "actor_type": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "actor_id": {
+      "type": [
+        "string",
+        "integer",
+        "null"
+      ]
+    },
+    "resource_type": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "resource_id": {
+      "type": [
+        "string",
+        "integer",
+        "null"
+      ]
+    },
+    "policy_version": {
+      "const": "intelligence-v1"
+    }
+  }
+}

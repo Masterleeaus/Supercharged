@@ -1,0 +1,31 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "required": ["schema_version", "source", "source_status", "entries", "invalid_entries"],
+  "properties": {
+    "schema_version": {"const": "1.0"},
+    "source": {"const": "titan-autonomy"},
+    "source_status": {"type": "string"},
+    "observed_at": {"type": ["string", "null"]},
+    "invalid_entries": {"type": "integer", "minimum": 0},
+    "entries": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["agent_id", "capability", "desired_authority_score", "earned_authority_score", "effective_authority_score", "integrity_status"],
+        "properties": {
+          "agent_id": {"type": "string"},
+          "capability": {"type": "string"},
+          "desired_authority_score": {"type": ["number", "null"]},
+          "earned_authority_score": {"type": ["number", "null"]},
+          "effective_authority_score": {"type": ["number", "null"]},
+          "effective_band": {"type": ["string", "null"]},
+          "integrity_status": {"type": "string"},
+          "evidence_summary": {"type": "object"}
+        },
+        "additionalProperties": true
+      }
+    }
+  },
+  "additionalProperties": true
+}

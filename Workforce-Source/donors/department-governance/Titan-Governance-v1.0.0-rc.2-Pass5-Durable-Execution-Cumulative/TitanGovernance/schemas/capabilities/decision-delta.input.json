@@ -1,0 +1,11 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Titan Governance Decision Delta Input",
+  "type": "object",
+  "required": ["left_decision_id", "right_decision_id"],
+  "properties": {
+    "left_decision_id": {"type": "string", "minLength": 1, "maxLength": 80, "pattern": "^[A-Za-z0-9_.:-]+$"},
+    "right_decision_id": {"type": "string", "minLength": 1, "maxLength": 80, "pattern": "^[A-Za-z0-9_.:-]+$"}
+  },
+  "additionalProperties": false
+}

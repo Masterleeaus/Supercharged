@@ -1,0 +1,15 @@
+{
+  "bomFormat": "CycloneDX",
+  "specVersion": "1.5",
+  "serialNumber": "urn:uuid:eff1f8e9b4174350b00aec7209eea8f7",
+  "version": 1,
+  "metadata": {
+    "timestamp": "2026-08-22T05:52:02.074551+00:00",
+    "component": {
+      "type": "application",
+      "name": "Titan Payroll",
+      "version": "0.1.0-rc.2"
+    }
+  },
+  "components": []
+}

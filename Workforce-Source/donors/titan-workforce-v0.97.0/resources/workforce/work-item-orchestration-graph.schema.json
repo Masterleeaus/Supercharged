@@ -1,0 +1,42 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "tenant_key",
+    "model",
+    "dependency_types",
+    "failure_policies",
+    "graph",
+    "reliability",
+    "safety"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0"
+    },
+    "tenant_key": {
+      "const": "company_id"
+    },
+    "model": {
+      "const": "goal-work-item-dependency-orchestration-graph"
+    },
+    "dependency_types": {
+      "type": "array",
+      "minItems": 4
+    },
+    "failure_policies": {
+      "type": "array",
+      "minItems": 4
+    },
+    "graph": {
+      "type": "object"
+    },
+    "reliability": {
+      "type": "object"
+    },
+    "safety": {
+      "type": "object"
+    }
+  }
+}

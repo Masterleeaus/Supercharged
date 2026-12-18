@@ -1,0 +1,24 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "titan://risk/capabilities/risk-circuit-input/v1",
+  "title": "Titan Risk circuit request",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["tenant_company_id", "scope", "operation", "trace_id", "correlation_id", "causation_id", "occurred_at"],
+  "properties": {
+    "tenant_company_id": {"type": "integer", "minimum": 1},
+    "scope": {"enum": ["TENANT", "TENANT_CAPABILITY"]},
+    "capability": {"type": ["string", "null"], "maxLength": 191},
+    "operation": {"enum": ["STATUS", "EVALUATE", "RECOVERY_PROBE"]},
+    "probe_successful": {"type": ["boolean", "null"]},
+    "probe_supervised": {"type": ["boolean", "null"]},
+    "trace_id": {"type": "string", "minLength": 1, "maxLength": 191},
+    "correlation_id": {"type": "string", "minLength": 1, "maxLength": 191},
+    "causation_id": {"type": "string", "minLength": 1, "maxLength": 191},
+    "occurred_at": {"type": "string", "format": "date-time"}
+  },
+  "allOf": [
+    {"if": {"properties": {"scope": {"const": "TENANT_CAPABILITY"}}}, "then": {"required": ["capability"]}},
+    {"if": {"properties": {"operation": {"const": "RECOVERY_PROBE"}}}, "then": {"required": ["probe_successful", "probe_supervised"]}}
+  ]
+}

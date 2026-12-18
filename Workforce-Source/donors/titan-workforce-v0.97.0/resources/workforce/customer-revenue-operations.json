@@ -1,0 +1,34 @@
+{
+  "schema_version": "1.0",
+  "tenant_key": "company_id",
+  "model": "customer-revenue-workforce-operations",
+  "providers": [
+    "crm",
+    "titan-connect",
+    "titan-field"
+  ],
+  "workflows": [
+    "enquiry-to-booked-service",
+    "quote-followup-to-decision",
+    "complaint-to-service-recovery",
+    "retention-reactivation"
+  ],
+  "coordination": {
+    "goal_planning_engine": true,
+    "work_item_graph": true,
+    "manager_chain_enforced": true,
+    "deterministic_provider_routes": true
+  },
+  "commercial": {
+    "quote_approval_is_explicit": true,
+    "booking_is_explicit": true,
+    "customer_decision_is_evidence_backed": true,
+    "service_recovery_is_verified": true
+  },
+  "safety": {
+    "workflow_grants_authority": false,
+    "provider_domain_ownership_preserved": true,
+    "cross_company_operations_allowed": false,
+    "commit_dispatches_work": false
+  }
+}

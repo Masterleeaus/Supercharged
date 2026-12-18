@@ -1,0 +1,243 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://titan.local/schemas/shield/inspection-definition.schema.json",
+  "title": "Titan Shield InspectionDefinition",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "definition_key",
+    "version",
+    "name",
+    "description",
+    "vertical_key",
+    "inspection_type",
+    "scope",
+    "status",
+    "rules",
+    "evidence_requirements",
+    "pass_policy",
+    "conditional_pass_policy",
+    "review_policy",
+    "remediation_policy",
+    "knowledge_references",
+    "source_pack",
+    "effective_from",
+    "supersedes_version"
+  ],
+  "properties": {
+    "definition_key": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9._-]{1,119}$"
+    },
+    "version": {
+      "type": "string",
+      "pattern": "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)(?:-[0-9A-Za-z.-]+)?$"
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 180
+    },
+    "description": {
+      "type": "string",
+      "maxLength": 2000
+    },
+    "vertical_key": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9._-]{1,119}$"
+    },
+    "inspection_type": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9._-]{1,79}$"
+    },
+    "scope": {
+      "enum": [
+        "global",
+        "tenant"
+      ]
+    },
+    "status": {
+      "enum": [
+        "draft",
+        "active",
+        "deprecated"
+      ]
+    },
+    "rules": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "rule_key",
+          "rule_type",
+          "parameters",
+          "required",
+          "failure_severity"
+        ],
+        "properties": {
+          "rule_key": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9._-]{0,119}$"
+          },
+          "rule_type": {
+            "enum": [
+              "evidence_present",
+              "min_file_size",
+              "mime_allowed",
+              "metadata_present",
+              "regex_match",
+              "numeric_compare",
+              "checklist_all",
+              "checklist_any",
+              "checklist_minimum"
+            ]
+          },
+          "parameters": {
+            "type": "object"
+          },
+          "required": {
+            "type": "boolean"
+          },
+          "failure_severity": {
+            "enum": [
+              "info",
+              "low",
+              "medium",
+              "high",
+              "critical"
+            ]
+          },
+          "knowledge_reference": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      }
+    },
+    "evidence_requirements": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "evidence_key",
+          "type",
+          "required"
+        ],
+        "properties": {
+          "evidence_key": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9._-]{0,119}$"
+          },
+          "type": {
+            "enum": [
+              "photo",
+              "video",
+              "document",
+              "checklist",
+              "sensor",
+              "signature",
+              "text",
+              "other"
+            ]
+          },
+          "required": {
+            "type": "boolean"
+          },
+          "minimum_count": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100
+          }
+        }
+      }
+    },
+    "pass_policy": {
+      "type": "object"
+    },
+    "conditional_pass_policy": {
+      "type": "object"
+    },
+    "review_policy": {
+      "type": "object"
+    },
+    "remediation_policy": {
+      "type": "object"
+    },
+    "knowledge_references": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "knowledge_key",
+          "authority_domain",
+          "jurisdiction",
+          "required",
+          "require_live_resolution"
+        ],
+        "properties": {
+          "knowledge_key": {
+            "type": "string"
+          },
+          "version": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "content_hash": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "pattern": "^[a-fA-F0-9]{64}$"
+          },
+          "authority_domain": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9._-]{1,79}$"
+          },
+          "jurisdiction": {
+            "type": "string",
+            "pattern": "^(GLOBAL|[A-Z]{2}(?:-[A-Z0-9]{1,12}){0,3})$"
+          },
+          "vertical_key": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "pattern": "^[a-z0-9][a-z0-9._-]{1,119}$"
+          },
+          "required": {
+            "type": "boolean"
+          },
+          "require_live_resolution": {
+            "type": "boolean"
+          }
+        }
+      }
+    },
+    "source_pack": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9._/-]{1,179}$"
+    },
+    "effective_from": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "supersedes_version": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "definition_hash": {
+      "type": "string",
+      "pattern": "^[a-fA-F0-9]{64}$"
+    }
+  }
+}

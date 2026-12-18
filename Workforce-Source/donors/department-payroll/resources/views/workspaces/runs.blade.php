@@ -1,0 +1,3 @@
+@include('titan-payroll::workspaces._shell')
+<h2>Pay runs</h2><table><thead><tr><th>ID</th><th>Period</th><th>Status</th><th>Version</th></tr></thead><tbody>@forelse($runs as $run)<tr><td>{{ $run->id }}</td><td>{{ $run->period_key }}</td><td>{{ $run->status }}</td><td>{{ $run->version }}</td></tr>@empty<tr><td colspan="4">No payroll runs.</td></tr>@endforelse</tbody></table>
+<form method="post" action="/api/titan-payroll/runs/prepare" data-payroll-api="prepare">@csrf<label>Period key <input name="period_key" required></label><label>Idempotency key <input name="idempotency_key" required></label><button type="submit">Prepare governed run</button></form>

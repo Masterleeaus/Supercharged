@@ -1,0 +1,83 @@
+{
+  "ai-chat-pro-deep-research.zip": {
+    "mode": "path-normalized-only",
+    "content_digest": "8d70393fa1380a611bc34bf3d52ebfbe8879e25ff9923601e0794283a07a5c04"
+  },
+  "ai-chat-pro-entity-highlight.zip": {
+    "mode": "path-normalized-only",
+    "content_digest": "916ef2facd432d16e8f9d18991e8d9c1806f082b54d629567fbcc68b8a6cdcc0"
+  },
+  "ai-chat-pro-file-chat.zip": {
+    "mode": "path-normalized-only",
+    "content_digest": "1b37fa3ff03c5fcef6caf2031d435e3901ada0f4166734c82d8914ea95ddf419"
+  },
+  "ai-chat-pro-folders.zip": {
+    "mode": "path-normalized-only",
+    "content_digest": "5775e1ad5d9c04a03dc769c8c6941658766dc43712b8a402606e646a68dd5a06"
+  },
+  "ai-chat-pro-gmail.zip": {
+    "mode": "path-normalized-only",
+    "content_digest": "fb37bfb86611079570a81afd908a1cefdcc4bc3f4f1828726d416c920348d944"
+  },
+  "ai-chat-pro-google-calendar.zip": {
+    "mode": "path-normalized-only",
+    "content_digest": "61182e57d8b82ae13fcbd05c621d06adbc5ab4a7cbffd9177ef57a4479426f85"
+  },
+  "ai-chat-pro-google-drive.zip": {
+    "mode": "path-normalized-only",
+    "content_digest": "30868ff5abc073c675f77f955756e80bafe4055473e01931edba7faf7d74fd56"
+  },
+  "ai-chat-pro-highlight-to-ask.zip": {
+    "mode": "path-normalized-only",
+    "content_digest": "a9c56f4917e56eda306e0bf1b13196f7f984c49e8c1d60030d4d17841ce8dcb3"
+  },
+  "ai-chat-pro-memory.zip": {
+    "mode": "path-normalized-only",
+    "content_digest": "dc4b932f3973f6f9576d952b195413437a94e955bcd2ff1cba5b68328df655db"
+  },
+  "ai-chat-pro-notion.zip": {
+    "mode": "path-normalized-only",
+    "content_digest": "45df68498837bc01fda7096ce09686d51a2f14098b44919768a4a2498c5014ce"
+  },
+  "ai-chat-pro-outlook.zip": {
+    "mode": "path-normalized-only",
+    "content_digest": "ec73b965f99e1f2fcf55abc4a986acb8c6dd322361f9137f0cc50f0b986074cf"
+  },
+  "ai-chat-pro-skills.zip": {
+    "mode": "path-normalized-only",
+    "content_digest": "b0f904535785165cef30ebf33a27b6b8202a88a24a93f246b0c82917b399c1bd"
+  },
+  "ai-chat-pro-smart-image.zip": {
+    "mode": "path-normalized-only",
+    "content_digest": "232dbb0487869474166cca561e5af78ec4c5919a5d7746420b7113619324f73a"
+  },
+  "ai-chat-pro.zip": {
+    "mode": "core-upgraded",
+    "before_content_digest": "2b1818fe8b7a773a0d0c8c72d54c73036eec8e6b8c8b2f7c2fdedec0afb0a771",
+    "after_content_digest": "91214634d3f6c768f3439b237829a1bac334fc481be40c979ea08a745ade43e5"
+  },
+  "canvas.zip": {
+    "mode": "path-normalized-only",
+    "content_digest": "f0a679f3897f4243b35e7f5ca7ec815f6287ab1423dbb9c4f785641bd428064c"
+  },
+  "chat-pro-temp-chat.zip": {
+    "mode": "path-normalized-only",
+    "content_digest": "9983ee56cd331625de5912a5fd67b0ec0be3b3ec6f1cec6a283b9077fd8b6c03"
+  },
+  "chat-setting.zip": {
+    "mode": "path-normalized-only",
+    "content_digest": "56043dd0aa883ec9c1aa66f7e923e6d3c69600c848dc42cfb38d1d28bbb4c75a"
+  },
+  "chat-share.zip": {
+    "mode": "path-normalized-only",
+    "content_digest": "0bd18da4c2dd58b869861b07f46693a9c7e725fee311d0bdc1c48e01b420f840"
+  },
+  "voice-isolator.zip": {
+    "mode": "path-normalized-only",
+    "content_digest": "31d610aee11d8296c42b2d23a5deae3b8307dbb8f4c497090de45fcf6e9c172e"
+  },
+  "webchat.zip": {
+    "mode": "path-normalized-only",
+    "content_digest": "d38240fe625b4d041c0bf65e89b3409afc99e4f9455bf41a44bd9db4a135f883"
+  }
+}

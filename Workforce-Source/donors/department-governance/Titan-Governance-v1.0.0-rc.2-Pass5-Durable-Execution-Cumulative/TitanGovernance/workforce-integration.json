@@ -1,0 +1,693 @@
+{
+  "schema": "titan.workforce-extension-integration.v1",
+  "schema_version": "1.2",
+  "generated_at": "2026-08-22T08:41:00+10:00",
+  "provider": {
+    "extension_id": "titan-governance",
+    "name": "Titan Governance",
+    "version": "1.0.0-rc.2",
+    "provider_class": "App\\Extensions\\TitanGovernance\\System\\TitanGovernanceServiceProvider",
+    "provenance_required": true
+  },
+  "ownership": {
+    "workforce_identity_owner": "titan-ai-workforce",
+    "extension_domain_owner": "titan-governance",
+    "active_extension_owned_employees": [],
+    "active_extension_owned_roles": [],
+    "legacy_identity_definitions_active": false,
+    "extension_may_create_workforce_identity": false,
+    "provider_removal_mutates_role_identity": false
+  },
+  "tenancy": {
+    "canonical_context_key": "company_id",
+    "legacy_compatibility_keys": [
+      "tenant_company_id"
+    ],
+    "legacy_key_is_authority_source": false,
+    "missing_company_context_behavior": "deny"
+  },
+  "capabilities": [
+    {
+      "id": "titan-governance",
+      "provider": "titan-governance",
+      "provider_version": "1.0.0-rc.2",
+      "authority_granted_by_installation": false
+    },
+    {
+      "id": "titan-governance.read",
+      "provider": "titan-governance",
+      "provider_version": "1.0.0-rc.2",
+      "authority_granted_by_installation": false
+    },
+    {
+      "id": "governance.dashboard",
+      "provider": "titan-governance",
+      "provider_version": "1.0.0-rc.2",
+      "authority_granted_by_installation": false
+    },
+    {
+      "id": "governance.health",
+      "provider": "titan-governance",
+      "provider_version": "1.0.0-rc.2",
+      "authority_granted_by_installation": false
+    },
+    {
+      "id": "governance.trust-map",
+      "provider": "titan-governance",
+      "provider_version": "1.0.0-rc.2",
+      "authority_granted_by_installation": false
+    },
+    {
+      "id": "governance.escalation",
+      "provider": "titan-governance",
+      "provider_version": "1.0.0-rc.2",
+      "authority_granted_by_installation": false
+    },
+    {
+      "id": "governance.authority-constraint",
+      "provider": "titan-governance",
+      "provider_version": "1.0.0-rc.2",
+      "authority_granted_by_installation": false
+    },
+    {
+      "id": "governance.trust-map.read",
+      "provider": "titan-governance",
+      "provider_version": "1.0.0-rc.2",
+      "authority_granted_by_installation": false
+    },
+    {
+      "id": "governance.source-health.read",
+      "provider": "titan-governance",
+      "provider_version": "1.0.0-rc.2",
+      "authority_granted_by_installation": false
+    },
+    {
+      "id": "governance.autonomy-evidence.read",
+      "provider": "titan-governance",
+      "provider_version": "1.0.0-rc.2",
+      "authority_granted_by_installation": false
+    },
+    {
+      "id": "governance.signal-heatmap.read",
+      "provider": "titan-governance",
+      "provider_version": "1.0.0-rc.2",
+      "authority_granted_by_installation": false
+    },
+    {
+      "id": "governance.operational-pressure.read",
+      "provider": "titan-governance",
+      "provider_version": "1.0.0-rc.2",
+      "authority_granted_by_installation": false
+    },
+    {
+      "id": "governance.circuit-breaker.read",
+      "provider": "titan-governance",
+      "provider_version": "1.0.0-rc.2",
+      "authority_granted_by_installation": false
+    },
+    {
+      "id": "governance.projection-history.read",
+      "provider": "titan-governance",
+      "provider_version": "1.0.0-rc.2",
+      "authority_granted_by_installation": false
+    },
+    {
+      "id": "governance.escalation.queue.read",
+      "provider": "titan-governance",
+      "provider_version": "1.0.0-rc.2",
+      "authority_granted_by_installation": false
+    },
+    {
+      "id": "governance.escalation.approve",
+      "provider": "titan-governance",
+      "provider_version": "1.0.0-rc.2",
+      "authority_granted_by_installation": false
+    },
+    {
+      "id": "governance.escalation.reject",
+      "provider": "titan-governance",
+      "provider_version": "1.0.0-rc.2",
+      "authority_granted_by_installation": false
+    },
+    {
+      "id": "governance.escalation.hold",
+      "provider": "titan-governance",
+      "provider_version": "1.0.0-rc.2",
+      "authority_granted_by_installation": false
+    },
+    {
+      "id": "governance.escalation.exception",
+      "provider": "titan-governance",
+      "provider_version": "1.0.0-rc.2",
+      "authority_granted_by_installation": false
+    },
+    {
+      "id": "governance.escalation.escalate",
+      "provider": "titan-governance",
+      "provider_version": "1.0.0-rc.2",
+      "authority_granted_by_installation": false
+    },
+    {
+      "id": "governance.decision-timeline.read",
+      "provider": "titan-governance",
+      "provider_version": "1.0.0-rc.2",
+      "authority_granted_by_installation": false
+    },
+    {
+      "id": "governance.decision-delta.read",
+      "provider": "titan-governance",
+      "provider_version": "1.0.0-rc.2",
+      "authority_granted_by_installation": false
+    },
+    {
+      "id": "governance.compliance.read",
+      "provider": "titan-governance",
+      "provider_version": "1.0.0-rc.2",
+      "authority_granted_by_installation": false
+    },
+    {
+      "id": "governance.rewind-theater.read",
+      "provider": "titan-governance",
+      "provider_version": "1.0.0-rc.2",
+      "authority_granted_by_installation": false
+    },
+    {
+      "id": "governance.control-centre.read",
+      "provider": "titan-governance",
+      "provider_version": "1.0.0-rc.2",
+      "authority_granted_by_installation": false
+    },
+    {
+      "id": "governance.workforce-oversight.read",
+      "provider": "titan-governance",
+      "provider_version": "1.0.0-rc.2",
+      "authority_granted_by_installation": false
+    },
+    {
+      "id": "governance.human-oversight.read",
+      "provider": "titan-governance",
+      "provider_version": "1.0.0-rc.2",
+      "authority_granted_by_installation": false
+    }
+  ],
+  "tools": [
+    {
+      "id": "titan-governance.read",
+      "mode": "read_or_evaluate",
+      "mutating": false
+    },
+    {
+      "id": "governance.dashboard",
+      "mode": "read_or_evaluate",
+      "mutating": false
+    },
+    {
+      "id": "governance.health",
+      "mode": "read_or_evaluate",
+      "mutating": false
+    },
+    {
+      "id": "governance.trust-map",
+      "mode": "read_or_evaluate",
+      "mutating": false
+    },
+    {
+      "id": "governance.authority-constraint",
+      "mode": "read_or_evaluate",
+      "mutating": false
+    },
+    {
+      "id": "governance.trust-map.read",
+      "mode": "read_or_evaluate",
+      "mutating": false
+    },
+    {
+      "id": "governance.source-health.read",
+      "mode": "read_or_evaluate",
+      "mutating": false
+    },
+    {
+      "id": "governance.autonomy-evidence.read",
+      "mode": "read_or_evaluate",
+      "mutating": false
+    },
+    {
+      "id": "governance.signal-heatmap.read",
+      "mode": "read_or_evaluate",
+      "mutating": false
+    },
+    {
+      "id": "governance.operational-pressure.read",
+      "mode": "read_or_evaluate",
+      "mutating": false
+    },
+    {
+      "id": "governance.circuit-breaker.read",
+      "mode": "read_or_evaluate",
+      "mutating": false
+    },
+    {
+      "id": "governance.projection-history.read",
+      "mode": "read_or_evaluate",
+      "mutating": false
+    },
+    {
+      "id": "governance.escalation.queue.read",
+      "mode": "read_or_evaluate",
+      "mutating": false
+    },
+    {
+      "id": "governance.decision-timeline.read",
+      "mode": "read_or_evaluate",
+      "mutating": false
+    },
+    {
+      "id": "governance.decision-delta.read",
+      "mode": "read_or_evaluate",
+      "mutating": false
+    },
+    {
+      "id": "governance.compliance.read",
+      "mode": "read_or_evaluate",
+      "mutating": false
+    },
+    {
+      "id": "governance.rewind-theater.read",
+      "mode": "read_or_evaluate",
+      "mutating": false
+    },
+    {
+      "id": "governance.control-centre.read",
+      "mode": "read_or_evaluate",
+      "mutating": false
+    },
+    {
+      "id": "governance.workforce-oversight.read",
+      "mode": "read_or_evaluate",
+      "mutating": false
+    },
+    {
+      "id": "governance.human-oversight.read",
+      "mode": "read_or_evaluate",
+      "mutating": false
+    }
+  ],
+  "commands": [
+    {
+      "id": "governance.escalation.approve",
+      "mode": "governed_command",
+      "mutating": true,
+      "command_bus_required": true,
+      "workforce_execution": "policy_gated",
+      "blocked_reason": null
+    },
+    {
+      "id": "governance.escalation.reject",
+      "mode": "governed_command",
+      "mutating": true,
+      "command_bus_required": true,
+      "workforce_execution": "policy_gated",
+      "blocked_reason": null
+    },
+    {
+      "id": "governance.escalation.hold",
+      "mode": "governed_command",
+      "mutating": true,
+      "command_bus_required": true,
+      "workforce_execution": "policy_gated",
+      "blocked_reason": null
+    },
+    {
+      "id": "governance.escalation.exception",
+      "mode": "governed_command",
+      "mutating": true,
+      "command_bus_required": true,
+      "workforce_execution": "policy_gated",
+      "blocked_reason": null
+    },
+    {
+      "id": "governance.escalation.escalate",
+      "mode": "governed_command",
+      "mutating": true,
+      "command_bus_required": true,
+      "workforce_execution": "policy_gated",
+      "blocked_reason": null
+    }
+  ],
+  "data_sources": [
+    {
+      "id": "titan-governance.read-model",
+      "mode": "read_only",
+      "tenant_key": "company_id"
+    }
+  ],
+  "signals": {
+    "emits": [
+      "titan-governance.read.completed"
+    ],
+    "consumes": [],
+    "signal_delivery_never_grants_authority": true
+  },
+  "work_types": [
+    {
+      "id": "governance.decision.review",
+      "responsibility_id": "business.governance.review",
+      "kind": "guardrail_decision",
+      "provider_pinned": true
+    },
+    {
+      "id": "governance.escalation.resolve",
+      "responsibility_id": "business.governance.escalations",
+      "kind": "guardrail_decision",
+      "provider_pinned": true
+    },
+    {
+      "id": "governance.compliance.inspect",
+      "responsibility_id": "business.governance.compliance",
+      "kind": "evidence_review",
+      "provider_pinned": true
+    }
+  ],
+  "responsibility_bindings": [
+    {
+      "responsibility_id": "business.governance.review",
+      "work_type": "governance.decision.review",
+      "identity_owner": "titan-ai-workforce"
+    },
+    {
+      "responsibility_id": "business.governance.escalations",
+      "work_type": "governance.escalation.resolve",
+      "identity_owner": "titan-ai-workforce"
+    },
+    {
+      "responsibility_id": "business.governance.compliance",
+      "work_type": "governance.compliance.inspect",
+      "identity_owner": "titan-ai-workforce"
+    }
+  ],
+  "guardrails": {
+    "installed_provider_implies_authority": false,
+    "availability_authorization_governance_risk_autonomy_separate": true,
+    "fail_closed": true,
+    "offline_may_increase_authority": false,
+    "missing_policy_behavior": "deny",
+    "missing_provider_behavior": "missing_provider",
+    "provider_ambiguity_behavior": "blocked",
+    "unhealthy_provider_behavior": "degraded_or_unavailable",
+    "write_boundary": "titan-command-bus"
+  },
+  "availability": {
+    "states": [
+      "available",
+      "degraded",
+      "unavailable",
+      "missing_provider",
+      "blocked",
+      "policy_disabled"
+    ],
+    "default": "policy_disabled",
+    "activation_requires": [
+      "provider_present",
+      "provider_version_pinned",
+      "health_ready",
+      "authorization_allow",
+      "governance_allow",
+      "risk_allow",
+      "autonomy_allow"
+    ],
+    "provider_disable_behavior": "unavailable",
+    "provider_remove_behavior": "missing_provider",
+    "provider_upgrade_behavior": "revalidate_version_and_capability_contract"
+  },
+  "evidence_outcomes": [
+    {
+      "id": "governance.decision",
+      "type": "policy_decision",
+      "authoritative": true
+    },
+    {
+      "id": "governance.authority-constraint",
+      "type": "authority_upper_bound",
+      "authoritative": true
+    },
+    {
+      "id": "governance.projection",
+      "type": "read_evidence",
+      "authoritative": false
+    }
+  ],
+  "compatibility": {
+    "legacy_tenancy_adapter": "Existing package internals may retain tenant_company_id for legacy storage compatibility; new Workforce contract is company_id only.",
+    "legacy_identity_adapter": null
+  },
+  "notes": [],
+  "permissions": [
+    "titan-governance.view",
+    "titan-governance.admin",
+    "titan-governance.escalations.view",
+    "titan-governance.policy.view",
+    "titan-governance.escalations.act",
+    "titan-governance.exceptions.grant"
+  ],
+  "runtime_discovery": {
+    "contract": "titan.workforce.runtime-discovery.v1",
+    "descriptor": "System/Workforce/WorkforceIntegrationDescriptor.php",
+    "manifest": "workforce-integration.json",
+    "resource_manifest": "resources/workforce/workforce-integration.json",
+    "provider_fingerprint": "1a82ac8692799ff985357942a94cf5f9621741a8338ae1abe7fe542bb8f16a5f",
+    "discovery_is_read_only": true,
+    "registration_grants_authority": false,
+    "duplicate_provider_behavior": "blocked",
+    "version_mismatch_behavior": "blocked",
+    "missing_descriptor_behavior": "unavailable"
+  },
+  "request_envelope": {
+    "required": [
+      "request_id",
+      "company_id",
+      "provider_id",
+      "provider_version",
+      "capability_id",
+      "work_type",
+      "requested_at",
+      "actor_context"
+    ],
+    "forbidden_authority_inference": [
+      "installed",
+      "authenticated",
+      "role_name",
+      "signal_delivery"
+    ],
+    "company_id_required": true,
+    "provider_pin_required": true,
+    "idempotency_key_required_for_mutations": true,
+    "correlation_id_supported": true
+  },
+  "decision_pipeline": {
+    "order": [
+      "provider_presence",
+      "provider_version",
+      "health",
+      "authorization",
+      "governance",
+      "risk",
+      "assurance",
+      "autonomy",
+      "command_bus"
+    ],
+    "short_circuit_on_deny": true,
+    "missing_decision": "deny",
+    "deny_precedence": true,
+    "read_operations_must_remain_non_mutating": true,
+    "mutations_require_governed_command_bus": true
+  },
+  "response_envelope": {
+    "required": [
+      "request_id",
+      "company_id",
+      "provider_id",
+      "provider_version",
+      "capability_id",
+      "availability",
+      "decision",
+      "reason_codes",
+      "evidence_refs",
+      "decided_at"
+    ],
+    "decision_values": [
+      "allow",
+      "deny",
+      "review",
+      "not_applicable"
+    ],
+    "availability_values": [
+      "available",
+      "degraded",
+      "unavailable",
+      "missing_provider",
+      "blocked",
+      "policy_disabled"
+    ],
+    "evidence_refs_may_not_grant_authority": true,
+    "provider_provenance_required": true
+  },
+  "execution_safety": {
+    "idempotency": "required_for_mutations",
+    "audit_receipt": "required_for_mutations_and_guardrail_decisions",
+    "replay_behavior": "return_existing_receipt_or_deny",
+    "timeout_behavior": "deny_or_degraded_never_allow",
+    "partial_failure_behavior": "fail_closed",
+    "offline_behavior": "no_authority_escalation",
+    "fallback_provider_behavior": "must_be_explicitly_reauthorized_and_repinned",
+    "mutation_adapter_status": "contract_required_before_execution"
+  },
+  "health_contract": {
+    "checks": [
+      "provider_present",
+      "provider_version_match",
+      "contract_parseable",
+      "required_dependencies_ready"
+    ],
+    "healthy_state": "available_only_after_policy_pipeline",
+    "dependency_failure_state": "degraded_or_unavailable",
+    "health_never_grants_authority": true
+  },
+  "cross_extension_composition": {
+    "contract": "titan.guardrail-decision-composition.v1",
+    "correlation_key": "correlation_id",
+    "tenant_key": "company_id",
+    "decision_order": [
+      "authorization",
+      "governance",
+      "risk",
+      "assurance",
+      "autonomy"
+    ],
+    "required_decision_fields": [
+      "provider",
+      "provider_version",
+      "decision",
+      "reason_codes",
+      "evaluated_at",
+      "correlation_id",
+      "company_id"
+    ],
+    "allow_requires_all_required_stages_allow": true,
+    "deny_is_terminal": true,
+    "blocked_is_terminal": true,
+    "missing_stage_behavior": "deny",
+    "timeout_behavior": "deny",
+    "provider_version_mismatch_behavior": "deny",
+    "conflicting_correlation_behavior": "deny",
+    "authority_may_not_expand_during_composition": true
+  },
+  "evidence_receipts": {
+    "schema": "titan.workforce-evidence-receipt.v1",
+    "required_fields": [
+      "receipt_id",
+      "correlation_id",
+      "company_id",
+      "provider",
+      "provider_version",
+      "capability_id",
+      "decision",
+      "reason_codes",
+      "evidence_refs",
+      "occurred_at",
+      "integrity_sha256"
+    ],
+    "immutable_after_issue": true,
+    "hash_algorithm": "sha256",
+    "raw_secret_material_forbidden": true,
+    "raw_credentials_forbidden": true,
+    "cross_tenant_reference_forbidden": true,
+    "command_receipt_required_for_mutations": true,
+    "outcome_receipt_required_after_mutation": true
+  },
+  "degraded_operation": {
+    "degraded_never_becomes_allow_by_itself": true,
+    "read_only_projection_may_continue_if_explicitly_safe": true,
+    "mutation_on_degraded_provider": "deny",
+    "mutation_on_missing_peer": "deny",
+    "cached_allow_reuse": "forbidden",
+    "last_known_decision_reuse": "forbidden",
+    "human_override_requires_new_authorized_decision": true
+  },
+  "command_bridge": {
+    "contract": "titan.governed-command-bridge.v1",
+    "write_boundary": "titan-command-bus",
+    "direct_table_mutation_by_workforce": "forbidden",
+    "required_context": [
+      "company_id",
+      "actor_id",
+      "correlation_id",
+      "idempotency_key",
+      "capability_id",
+      "provider",
+      "provider_version"
+    ],
+    "requires_composed_guardrail_receipt": true,
+    "requires_idempotency": true,
+    "requires_outcome_verification": true,
+    "on_bus_unavailable": "deny",
+    "adapter_state": "adapter_required_and_must_report_ready",
+    "workforce_mutation_state": "policy_gated_adapter_required"
+  },
+  "live_execution_protocol": {
+    "contract": "titan.workforce-live-execution.v1",
+    "receipt_registry": "System/Workforce/ReceiptRegistry.php",
+    "idempotency_scope": [
+      "company_id",
+      "idempotency_key"
+    ],
+    "replay_behavior": "return_existing_receipt_never_reexecute",
+    "provider_health_gate": "System/Workforce/ProviderHealthGate.php",
+    "decision_adapter_contract": "System/Workforce/GuardrailDecisionAdapter.php",
+    "command_envelope": "System/Workforce/GovernedCommandEnvelope.php",
+    "execution_coordinator": "System/Workforce/ExecutionCoordinator.php",
+    "mutation_requires_adapter_ready": true,
+    "adapter_unavailable_behavior": "deny",
+    "retry_requires_same_idempotency_key": true,
+    "receipt_transport_must_preserve_company_and_correlation": true,
+    "cross_tenant_receipt_lookup": "forbidden",
+    "cached_allow_reuse": "forbidden"
+  },
+  "receipt_registry_contract": {
+    "immutable_receipts": true,
+    "lookup_keys": [
+      "receipt_id",
+      "company_id+idempotency_key"
+    ],
+    "raw_secrets_forbidden": true,
+    "retention_owner": "host_policy",
+    "registry_failure_behavior": "deny_for_mutations"
+  },
+  "provider_health_runtime": {
+    "required_checks": [
+      "provider_present",
+      "version_match",
+      "contract_parseable",
+      "dependencies_ready"
+    ],
+    "health_failure_mutation_behavior": "deny",
+    "health_failure_safe_read_behavior": "degraded_only_if_explicitly_safe",
+    "health_recovery_requires_new_decision": true
+  },
+  "live_execution_runtime": {
+    "protocol": "titan.workforce-live-execution-runtime.v2",
+    "stable_manifest_schema": "1.2",
+    "persistent_receipt_registry": "System/Workforce/PersistentReceiptRegistry.php",
+    "durable_idempotency_registry": "System/Workforce/DurableIdempotencyRegistry.php",
+    "circuit_breaker": "System/Workforce/CircuitBreaker.php",
+    "telemetry_sink": "System/Workforce/ExecutionTelemetrySink.php",
+    "decision_adapter": "System/Workforce/CallableGuardrailDecisionAdapter.php",
+    "execution_coordinator": "System/Workforce/ExecutionCoordinatorV2.php",
+    "command_bus_adapter": "System/Workforce/HostCommandBusAdapter.php",
+    "timeouts_fail_closed": true,
+    "circuit_open_mutation_behavior": "deny",
+    "idempotency_persistence_required_across_restarts": true,
+    "receipt_persistence_owner": "host",
+    "telemetry_must_not_contain_raw_secrets": true,
+    "mutation_adapter_state": "host_adapter_required"
+  }
+}

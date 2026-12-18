@@ -1,0 +1,26 @@
+{
+  "schema_version": "1.0",
+  "bounded_reads": [
+    {
+      "component": "GovernanceDecisionReadRepository.recent",
+      "maximum_rows": 100
+    },
+    {
+      "component": "GovernanceEscalationRepository.queue",
+      "maximum_rows": 200
+    },
+    {
+      "component": "GovernanceProjectionStore.recent",
+      "maximum_rows": 200
+    },
+    {
+      "component": "GovernanceDecisionIntelligence.source events",
+      "maximum_rows": 100
+    },
+    {
+      "component": "GovernanceDecisionIntelligence.policy events",
+      "maximum_rows": 100
+    }
+  ],
+  "decision": "No pagination/refactor introduced in Pass 8; existing hard upper bounds retained to minimize final-release risk."
+}

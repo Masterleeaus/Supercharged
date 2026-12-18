@@ -1,0 +1,26 @@
+{
+  "schema_version": "1.0",
+  "constraint_id": "gov-example-1",
+  "autonomy_key": {
+    "tenant_company_id": 1,
+    "agent_id": "example-agent",
+    "capability": "crm.invoice.issue",
+    "capability_variant": "standard",
+    "vertical": "field_services",
+    "workflow": "completed_job_invoice",
+    "context": "default"
+  },
+  "source": "titan-governance",
+  "disposition": "REQUIRE_APPROVAL",
+  "ceiling_score": 55,
+  "reason_codes": [
+    "GOVERNANCE_REVIEW_REQUIRED"
+  ],
+  "evidence_refs": [
+    "policy:titan-governance.policy:1.0"
+  ],
+  "policy_version": "1.0",
+  "evaluated_at": "2026-08-18T13:00:00Z",
+  "expires_at": null,
+  "trace_id": "trace-example-1"
+}

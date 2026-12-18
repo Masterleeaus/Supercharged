@@ -1,0 +1,16 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Titan Governance Decision Timeline Output",
+  "type": "object",
+  "required": ["schema_version", "status", "tenant_company_id", "decision_id", "timeline"],
+  "properties": {
+    "schema_version": {"const": "1.0"},
+    "status": {"enum": ["HEALTHY", "NOT_FOUND", "DEGRADED", "UNAVAILABLE"]},
+    "tenant_company_id": {"type": "integer", "minimum": 1},
+    "decision_id": {"type": "string", "maxLength": 80},
+    "decision": {"type": ["object", "null"]},
+    "sources": {"type": "object"},
+    "timeline": {"type": "array", "maxItems": 1001, "items": {"type": "object"}}
+  },
+  "additionalProperties": true
+}

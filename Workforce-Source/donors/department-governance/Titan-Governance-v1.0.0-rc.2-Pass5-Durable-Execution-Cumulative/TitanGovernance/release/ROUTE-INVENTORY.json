@@ -1,0 +1,179 @@
+{
+  "schema_version": "1.0",
+  "generated_from": [
+    "routes/user.php",
+    "routes/admin.php",
+    "System/TitanGovernanceServiceProvider.php"
+  ],
+  "routes": [
+    {
+      "scope": "user",
+      "method": "GET",
+      "path": "/dashboard/user/titan-governance/",
+      "name": "dashboard.user.titan.governance.index",
+      "middleware": [
+        "web",
+        "auth"
+      ]
+    },
+    {
+      "scope": "user",
+      "method": "GET",
+      "path": "/dashboard/user/titan-governance/overview",
+      "name": "dashboard.user.titan.governance.overview",
+      "middleware": [
+        "web",
+        "auth"
+      ]
+    },
+    {
+      "scope": "user",
+      "method": "GET",
+      "path": "/dashboard/user/titan-governance/signal-heatmap",
+      "name": "dashboard.user.titan.governance.signal-heatmap",
+      "middleware": [
+        "web",
+        "auth"
+      ]
+    },
+    {
+      "scope": "user",
+      "method": "GET",
+      "path": "/dashboard/user/titan-governance/operational-pressure",
+      "name": "dashboard.user.titan.governance.operational-pressure",
+      "middleware": [
+        "web",
+        "auth"
+      ]
+    },
+    {
+      "scope": "user",
+      "method": "GET",
+      "path": "/dashboard/user/titan-governance/circuit-breakers",
+      "name": "dashboard.user.titan.governance.circuit-breakers",
+      "middleware": [
+        "web",
+        "auth"
+      ]
+    },
+    {
+      "scope": "user",
+      "method": "GET",
+      "path": "/dashboard/user/titan-governance/projection-history",
+      "name": "dashboard.user.titan.governance.projection-history",
+      "middleware": [
+        "web",
+        "auth"
+      ]
+    },
+    {
+      "scope": "user",
+      "method": "GET",
+      "path": "/dashboard/user/titan-governance/control-centre",
+      "name": "dashboard.user.titan.governance.control-centre",
+      "middleware": [
+        "web",
+        "auth"
+      ]
+    },
+    {
+      "scope": "user",
+      "method": "GET",
+      "path": "/dashboard/user/titan-governance/workforce-oversight",
+      "name": "dashboard.user.titan.governance.workforce-oversight",
+      "middleware": [
+        "web",
+        "auth"
+      ]
+    },
+    {
+      "scope": "user",
+      "method": "GET",
+      "path": "/dashboard/user/titan-governance/decisions/{decisionId}",
+      "name": "dashboard.user.titan.governance.decisions.show",
+      "middleware": [
+        "web",
+        "auth"
+      ]
+    },
+    {
+      "scope": "user",
+      "method": "GET",
+      "path": "/dashboard/user/titan-governance/decisions/{decisionId}/timeline",
+      "name": "dashboard.user.titan.governance.decisions.timeline",
+      "middleware": [
+        "web",
+        "auth"
+      ]
+    },
+    {
+      "scope": "user",
+      "method": "GET",
+      "path": "/dashboard/user/titan-governance/decisions/{decisionId}/rewind",
+      "name": "dashboard.user.titan.governance.decisions.rewind",
+      "middleware": [
+        "web",
+        "auth"
+      ]
+    },
+    {
+      "scope": "user",
+      "method": "GET",
+      "path": "/dashboard/user/titan-governance/decisions/{decisionId}/compliance",
+      "name": "dashboard.user.titan.governance.decisions.compliance",
+      "middleware": [
+        "web",
+        "auth"
+      ]
+    },
+    {
+      "scope": "user",
+      "method": "POST",
+      "path": "/dashboard/user/titan-governance/decisions/delta",
+      "name": "dashboard.user.titan.governance.decisions.delta",
+      "middleware": [
+        "web",
+        "auth",
+        "throttle:60,1"
+      ]
+    },
+    {
+      "scope": "user",
+      "method": "GET",
+      "path": "/dashboard/user/titan-governance/escalations",
+      "name": "dashboard.user.titan.governance.escalations.queue",
+      "middleware": [
+        "web",
+        "auth"
+      ]
+    },
+    {
+      "scope": "user",
+      "method": "POST",
+      "path": "/dashboard/user/titan-governance/escalations/{escalationId}/actions/{action}",
+      "name": "dashboard.user.titan.governance.escalations.actions.execute",
+      "middleware": [
+        "web",
+        "auth",
+        "throttle:30,1"
+      ]
+    },
+    {
+      "scope": "admin",
+      "method": "GET",
+      "path": "/dashboard/admin/titan-governance/",
+      "name": "dashboard.admin.titan.governance.index",
+      "middleware": [
+        "web",
+        "auth",
+        "admin"
+      ]
+    }
+  ],
+  "route_count": 16,
+  "mutation_routes": [
+    "dashboard.user.titan.governance.decisions.delta",
+    "dashboard.user.titan.governance.escalations.actions.execute"
+  ],
+  "note": "All groups inherit authenticated web middleware from TitanGovernanceServiceProvider."
+}

@@ -1,0 +1,2 @@
+<?php
+declare(strict_types=1);$root=dirname(__DIR__,2);$f=static function(string $m):never{fwrite(STDERR,"FAIL: $m\n");exit(1);};$s=file_get_contents($root.'/System/Zero/Governance/Services/ZeroExecutionPreflight.php');foreach(['execute','approval_required','denied','clarify','missing_governance_policy','fail_closed'] as $n)if(!str_contains($s,$n))$f('missing '.$n);$p=file_get_contents($root.'/System/TitanAIWorkforceServiceProvider.php');if(!str_contains($p,"'titan.zero.execution-preflight'"))$f('binding missing');echo "PASS: Zero Preflight Pass 12 architecture contract\n";

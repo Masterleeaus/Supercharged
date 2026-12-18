@@ -1,0 +1,61 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "signal.anomaly.suppressed payload v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "anomaly_id",
+    "anomaly_type",
+    "subject_type",
+    "subject_id",
+    "decision_version",
+    "reason",
+    "actor_id",
+    "actor_type",
+    "decided_at",
+    "evidence_reference",
+    "suppression_until"
+  ],
+  "properties": {
+    "anomaly_id": {
+      "type": "string"
+    },
+    "anomaly_type": {
+      "type": "string"
+    },
+    "subject_type": {
+      "type": "string"
+    },
+    "subject_id": {
+      "type": "string"
+    },
+    "decision_version": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "reason": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 255
+    },
+    "actor_id": {
+      "type": "string"
+    },
+    "actor_type": {
+      "type": "string"
+    },
+    "decided_at": {
+      "type": "string"
+    },
+    "evidence_reference": {
+      "type": "string",
+      "pattern": "^sha256:[0-9a-f]{64}$"
+    },
+    "suppression_until": {
+      "type": [
+        "string",
+        "null"
+      ]
+    }
+  }
+}

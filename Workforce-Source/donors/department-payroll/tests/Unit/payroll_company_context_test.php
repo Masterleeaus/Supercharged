@@ -1,0 +1,2 @@
+<?php
+declare(strict_types=1);require_once dirname(__DIR__,2).'/System/Support/PayrollCompanyContext.php';use App\Extensions\TitanPayroll\System\Support\PayrollCompanyContext;$u=(object)['tenant_company_id'=>42,'id'=>7];if(PayrollCompanyContext::id($u)!==42)exit(1);PayrollCompanyContext::assertMatches(42,$u);try{PayrollCompanyContext::assertMatches(41,$u);exit(1);}catch(RuntimeException){}try{PayrollCompanyContext::id((object)['id'=>8]);exit(1);}catch(RuntimeException){}echo "PASS payroll company context\n";

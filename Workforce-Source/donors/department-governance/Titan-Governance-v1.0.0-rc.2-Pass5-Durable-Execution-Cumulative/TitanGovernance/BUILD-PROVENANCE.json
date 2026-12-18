@@ -1,0 +1,113 @@
+{
+  "format": "titan-build-provenance/v1",
+  "built_at": "2026-08-21T02:30:00+00:00",
+  "extension": {
+    "key": "titan-governance",
+    "version": "1.0.0-rc.2",
+    "schema_version": "2.2",
+    "runtime_profile": null
+  },
+  "blueprint_version": "4.2.2",
+  "release_stage": "release-candidate",
+  "source_tree_sha256": "0048071787dc368f6f89580cc66a38531aeab81c4bfae77b1e995ae51af5ddf6",
+  "git_commit": null,
+  "builder": {
+    "python": "3.13.5",
+    "platform": "Linux-6.18.35-x86_64-with-glibc2.41"
+  },
+  "host_version": null,
+  "parent_artifact": {
+    "package": "Titan-Governance-v1.0.0-rc.1-Pass8-H2-Installer-1.7.6-MySQL-Migration-Restartability-Cumulative.zip",
+    "sha256": "fa6ce4fa3fda7e21e6f9b7ed039ee6c56b773addaa69cabe0c2bf69c21fc7adf"
+  },
+  "blueprint_artifact": {
+    "package": "Titan-Extension-Blueprint-v4.2.2-Deep-Scan-Remediated-Cumulative.zip",
+    "sha256": "567167d6e69200620aaf01ebd591372a08acb6bfde278dbe613e76bc7c159515"
+  },
+  "root_manifest_mode": "dual-compatible-live-installer-1.7.6-plus-titan",
+  "hotfix": "H3 MagicAI Installer 1.7.6 menu navigation self-heal and browser page compatibility",
+  "triggering_live_installs": [
+    {
+      "install_id": "01M0GXA9T76GCJP85Y17QY0ECY",
+      "installer": "1.7.6",
+      "php": "8.3.33",
+      "laravel": "10.50.2",
+      "database": "mysql",
+      "stage": "validating",
+      "error": "extension.json is missing a valid 'name' value.",
+      "rollback": []
+    },
+    {
+      "install_id": "01M0GZP0XJEN1AR53CQNX0ARMZ",
+      "installer": "1.7.6",
+      "php": "8.3.33",
+      "laravel": "10.50.2",
+      "database": "mysql",
+      "stage": "validating",
+      "error": "Unsatisfied extension dependencies: titan-signal >=0.2.0, titan-command-bus >=0.2.0-alpha.1.",
+      "rollback": []
+    },
+    {
+      "install_id": "01M0H0MRB99ZS8PX12ZT73NGPK",
+      "installer": "1.7.6",
+      "php": "8.3.33",
+      "laravel": "10.50.2",
+      "database": "mysql",
+      "stage": "migrating",
+      "error": "MySQL 1059: identifier titan_governance_policy_decisions_authoritative_receipt_ref_index is 65 characters",
+      "migrations_recorded_before_failure": 3,
+      "migration_rollback_attempted": true,
+      "rollback_errors": []
+    }
+  ],
+  "installer_dependency_policy": {
+    "hard": [
+      {
+        "slug": "titan-autonomy",
+        "version": ">=0.1"
+      }
+    ],
+    "runtime_required_optional": [
+      {
+        "slug": "titan-signal",
+        "version": ">=0.2.0"
+      },
+      {
+        "slug": "titan-command-bus",
+        "version": ">=0.2.0-alpha.1"
+      }
+    ]
+  },
+  "migration_h2": {
+    "basename": "2026_08_20_000004_add_governed_action_metadata.php",
+    "h1_sha256": "b09ae16d2126e16e6634122de285ffc8e3223e4c136a3e4e5d094aefab96d8a3",
+    "h2_sha256": "0ccde3ecb6acb55191b6a6743ede75b0a9d8b3b86aa9d6a216361747a2f7031c",
+    "reason": "uncompleted live migration; MySQL identifier length and partial-DDL restartability remediation",
+    "migrations_000001_to_000003_unchanged": true
+  },
+  "source_tree_hash_scope": "all regular files except extension.json, PACKAGE-FILES.sha256, BUILD-PROVENANCE.json and SBOM.cdx.json",
+  "live_observation": {
+    "source_package": "Titan-Governance-v1.0.0-rc.1-Pass8-H2-Installer-1.7.6-MySQL-Migration-Restartability-Cumulative.zip",
+    "result": "INSTALLED",
+    "navigation": "NO_MENU_LINKS_APPEARED"
+  },
+  "navigation_h3": {
+    "registrar": "System/Host/GovernanceMenuRegistrar.php",
+    "parent_key": "titan-governance",
+    "children": [
+      "overview",
+      "control-centre",
+      "escalations",
+      "signal-heatmap",
+      "operational-pressure",
+      "circuit-breakers",
+      "workforce-oversight"
+    ],
+    "modern_registry": "MenuContributionRegistry",
+    "legacy_table": "menus",
+    "synchronous_provider_boot": true,
+    "preserve_admin_state": true,
+    "tabler_icons_only": true,
+    "browser_json_dual_response": true
+  }
+}

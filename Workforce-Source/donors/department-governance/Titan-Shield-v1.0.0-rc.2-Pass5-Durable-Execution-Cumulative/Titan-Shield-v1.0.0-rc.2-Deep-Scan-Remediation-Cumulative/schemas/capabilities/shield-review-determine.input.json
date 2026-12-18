@@ -1,0 +1,26 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "review_id",
+    "finding"
+  ],
+  "properties": {
+    "review_id": {
+      "type": "string"
+    },
+    "finding": {
+      "type": "object"
+    },
+    "reviewer_role": {
+      "type": "string"
+    },
+    "due_at": {
+      "type": [
+        "string",
+        "null"
+      ]
+    }
+  }
+}

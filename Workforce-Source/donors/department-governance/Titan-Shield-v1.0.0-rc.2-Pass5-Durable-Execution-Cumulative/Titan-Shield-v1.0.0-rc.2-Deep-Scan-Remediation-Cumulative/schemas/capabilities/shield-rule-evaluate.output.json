@@ -1,0 +1,28 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "rule_key",
+    "status",
+    "failure_severity",
+    "details"
+  ],
+  "properties": {
+    "rule_key": {
+      "type": "string"
+    },
+    "status": {
+      "enum": [
+        "pass",
+        "fail"
+      ]
+    },
+    "failure_severity": {
+      "type": "string"
+    },
+    "details": {
+      "type": "object"
+    }
+  }
+}

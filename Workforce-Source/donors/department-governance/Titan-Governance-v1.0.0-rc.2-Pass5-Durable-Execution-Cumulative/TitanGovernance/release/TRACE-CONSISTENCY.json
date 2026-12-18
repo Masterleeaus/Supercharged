@@ -1,0 +1,28 @@
+{
+  "schema_version": "1.0",
+  "chain": [
+    "GovernanceActionRequest",
+    "GovernanceActionRepository immutable decision",
+    "GovernanceCommandGatewayContract",
+    "Titan Command Bus receipt",
+    "authoritative domain receipt",
+    "write_verified",
+    "GovernanceDecisionIntelligence",
+    "Titan Signal / Titan Rewind evidence"
+  ],
+  "causal_ids": [
+    "trace_id",
+    "correlation_id",
+    "causation_id",
+    "root_causation_id"
+  ],
+  "applied_requires": [
+    "governance_decision_ref",
+    "command_receipt_ref",
+    "authoritative_domain_receipt_ref",
+    "adapter",
+    "write_verified=true"
+  ],
+  "hidden_reasoning_required": false,
+  "test": "tests/Contract/end_to_end_governance_trace_contract.php"
+}

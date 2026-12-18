@@ -1,0 +1,92 @@
+{
+  "source": "Titan-Zero-Chatbot-RUNTIME-WIRING-REPAIR-PASS11-FULL.zip",
+  "target": "Titan-Signal-Engine",
+  "base_nested_zip": "TitanSignalEngine-v0.20.0-rc.8.4.zip",
+  "mode": "forward-integration staged source",
+  "activation": "No existing extension manifest/service provider was modified. Source is merged at its intended root for follow-up namespace/wiring adaptation. Existing source was not overwritten.",
+  "added_count": 20,
+  "collision_count": 0,
+  "added": [
+    {
+      "path": "System/TitanAI/features/reviews/System/Events/ExtensionEvent.php",
+      "sha256": "9f7459215b67e4ff373fa32c7525c50f036cdbb88f7cd691a5cfc903cc0adc49"
+    },
+    {
+      "path": "System/TitanAI/features/reviews/System/Features/ReviewsFeature.php",
+      "sha256": "bb23425dd9fc0e6e9670f4425d181c977754f55184c9fb4a08c11e8c7a6b9ba3"
+    },
+    {
+      "path": "System/TitanAI/features/reviews/System/Models/Feedback.php",
+      "sha256": "dae8e9cc01eacc9963739be22db3c7f7b4c9afcc6270e29d34963e7c34c97bdc"
+    },
+    {
+      "path": "System/TitanAI/features/reviews/System/Policies/ExtensionAccessPolicy.php",
+      "sha256": "e68ef151c62ac7f504c19f63c224aca4385686349e2e00de2dffe6f34cbb80cb"
+    },
+    {
+      "path": "System/TitanAI/features/reviews/System/ReviewsServiceProvider.php",
+      "sha256": "410ab887e85170af77e55ee900d35c8825960229915f042fe22aeb4dd180551c"
+    },
+    {
+      "path": "System/TitanAI/features/reviews/System/Services/ExtensionHealthService.php",
+      "sha256": "bb301a9bddc6fef1262c9022014e29d09a620d2f7b5da331850545ef668dfb39"
+    },
+    {
+      "path": "System/TitanAI/features/reviews/System/Services/FeedbackRuntime.php",
+      "sha256": "eb0ea5845c3f9008ea7eaf5ff865d1cedf877aac10fffa37f1a2ff839c848958"
+    },
+    {
+      "path": "System/TitanAI/features/reviews/System/Services/ReviewsService.php",
+      "sha256": "ce22214c75613e6a5ec27e37bbf3915fb5e68525d17243c1af260fcdbdb7436f"
+    },
+    {
+      "path": "System/TitanAI/features/reviews/System/Services/WebhookDispatcher.php",
+      "sha256": "0c0eec25c8f41df6a836252115343214896fbb697a2ea007dffa4c2b10590b13"
+    },
+    {
+      "path": "System/TitanAI/features/reviews/System/Support/ExtensionLogger.php",
+      "sha256": "2ba74f8c8e6da59f15ac06e15e1221f9098dbe33151050971d9c82fc1416f67b"
+    },
+    {
+      "path": "System/TitanAI/features/reviews/System/Support/FeatureFlags.php",
+      "sha256": "d371577cc4964f18136854d782bece64fa0c7ec77367916fe047913f0232b132"
+    },
+    {
+      "path": "System/TitanAI/features/reviews/System/Support/Metrics.php",
+      "sha256": "1d57771dfa881f151fdc1e3c441b50af62bea2878c4a9b58356dd3c359a28129"
+    },
+    {
+      "path": "System/TitanAI/features/reviews/config/chatbot-review.php",
+      "sha256": "084b01dcc4e706d06d21d45f5d8ac84a72186bca5e1673087d90d2a19d042333"
+    },
+    {
+      "path": "System/TitanAI/features/reviews/config/platform-quality.php",
+      "sha256": "61f4b8212866a32c2dcb070db9be717be7204ca25824b0b315683c587e23d40f"
+    },
+    {
+      "path": "System/TitanAI/features/reviews/database/migrations/2026_07_21_050001_upgrade_feedback_platform.php",
+      "sha256": "6a94f10528d761e198db198dbb5b777f4955ae621d50713a5ea82f9f82bd4450"
+    },
+    {
+      "path": "System/TitanAI/features/reviews/extension.json",
+      "sha256": "87ec51804e2cffc5ca17c410359f38ec22b150d6791de31e367c556448a53cb2"
+    },
+    {
+      "path": "System/TitanAI/features/reviews/module.json",
+      "sha256": "2c1a201242c6045b0604715a55bf8a05c1655eb41627251497e2037a15714dc9"
+    },
+    {
+      "path": "System/TitanAI/features/reviews/resources/views/partials/review-config.blade.php",
+      "sha256": "a4a37f014d224082aeef08375e74f47f8d6087022350aa1fbe050c2a3cf7979b"
+    },
+    {
+      "path": "System/TitanAI/features/reviews/resources/views/partials/review-widget.blade.php",
+      "sha256": "94f380942056e58ae09305c1910c8c96f277107a0ea93bbd8ca5a627804f7ada"
+    },
+    {
+      "path": "System/TitanAI/features/reviews/upgrade.php",
+      "sha256": "e73570d3d18a300ddbcb0597c7026604218b675e8013942767201f81282f8270"
+    }
+  ],
+  "collisions": []
+}

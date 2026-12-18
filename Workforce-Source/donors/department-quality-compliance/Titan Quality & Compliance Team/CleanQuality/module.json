@@ -1,0 +1,27 @@
+{
+    "name": "CleanQuality",
+    "alias": "clean_quality",
+    "description": "Legacy donor/compatibility descriptor. Runtime ownership moved to QualityControl in Titan Quality convergence Pass 2.",
+    "keywords": [
+        "quality",
+        "inspection",
+        "cleaning",
+        "templates",
+        "reclean"
+    ],
+    "permissions": [
+        "view_quality_control",
+        "add_quality_control",
+        "edit_quality_control",
+        "delete_quality_control"
+    ],
+    "priority": 0,
+    "providers": [],
+    "files": [],
+    "version": "2.0.0",
+    "filament_panel": "groundzero",
+    "active": 0,
+    "replaced_by": "QualityControl",
+    "runtime_mode": "compatibility_only",
+    "canonical_owner": "QualityControl"
+}

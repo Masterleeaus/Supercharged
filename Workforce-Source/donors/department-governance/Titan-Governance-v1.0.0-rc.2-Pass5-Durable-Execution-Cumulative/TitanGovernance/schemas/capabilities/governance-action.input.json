@@ -1,0 +1,14 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Titan Governance Escalation Action Input",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["operation_id", "escalation_id", "expected_version", "reason_codes"],
+  "properties": {
+    "operation_id": {"type": "string", "minLength": 8, "maxLength": 80},
+    "escalation_id": {"type": "string", "minLength": 1, "maxLength": 80},
+    "expected_version": {"type": "integer", "minimum": 1},
+    "reason_codes": {"type": "array", "minItems": 1, "uniqueItems": true, "items": {"type": "string", "minLength": 1, "maxLength": 240}},
+    "evidence_refs": {"type": "array", "uniqueItems": true, "items": {"type": "string", "minLength": 1, "maxLength": 240}}
+  }
+}

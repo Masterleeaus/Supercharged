@@ -1,0 +1,307 @@
+{
+  "status": "REFERENCE_ONLY",
+  "description": "Selected text source from finance, governance, assistant and coordinated archives; excludes vendor/build, opaque, unsafe, non-text, non-selected historical variants and sensitive patterns. Full audit/licence clearance and host adaptation remain required.",
+  "packages": [
+    {
+      "slug": "department-finance/Titan-Command-Bus-v0.2.0-alpha.7-Pass5-Executable-Workforce-Contract-Cumulative",
+      "count": 104,
+      "held": 0,
+      "other": 1,
+      "bytes": 268264
+    },
+    {
+      "slug": "department-finance/Titan-Financial-Engine-v0.4.0-Pass5-Executable-Workforce-Contract-Cumulative",
+      "count": 109,
+      "held": 0,
+      "other": 2,
+      "bytes": 395616
+    },
+    {
+      "slug": "department-finance/Titan-Ledger-v1.20.0-rc.5-Pass5-Executable-Workforce-Contract-Cumulative",
+      "count": 286,
+      "held": 0,
+      "other": 0,
+      "bytes": 1226482
+    },
+    {
+      "slug": "department-finance",
+      "count": 4,
+      "held": 0,
+      "other": 2,
+      "bytes": 18877
+    },
+    {
+      "slug": "department-governance/Titan-Governance-v1.0.0-rc.2-Pass5-Durable-Execution-Cumulative",
+      "count": 249,
+      "held": 0,
+      "other": 1,
+      "bytes": 724484
+    },
+    {
+      "slug": "department-governance/Titan-Risk-Engine-v1.0.0-rc.3-Pass5-Durable-Execution-Cumulative",
+      "count": 283,
+      "held": 0,
+      "other": 1,
+      "bytes": 739846
+    },
+    {
+      "slug": "department-governance/Titan-Shield-v1.0.0-rc.2-Pass5-Durable-Execution-Cumulative",
+      "count": 225,
+      "held": 0,
+      "other": 1,
+      "bytes": 598646
+    },
+    {
+      "slug": "department-governance",
+      "count": 2,
+      "held": 0,
+      "other": 2,
+      "bytes": 2839
+    },
+    {
+      "slug": "assistant-core4",
+      "count": 471,
+      "held": 0,
+      "other": 0,
+      "bytes": 1703579
+    },
+    {
+      "slug": "connector-gmail",
+      "count": 33,
+      "held": 0,
+      "other": 0,
+      "bytes": 74017
+    },
+    {
+      "slug": "connector-outlook",
+      "count": 12,
+      "held": 0,
+      "other": 0,
+      "bytes": 233482
+    },
+    {
+      "slug": "coordinated-runtime-pass7/Titan-Agents-v1.8-Coordinated-Pass7-Trigger-Authority-Migration-Cumulative/Agents/ai-agent-gmail",
+      "count": 33,
+      "held": 0,
+      "other": 0,
+      "bytes": 74017
+    },
+    {
+      "slug": "coordinated-runtime-pass7/Titan-Agents-v1.8-Coordinated-Pass7-Trigger-Authority-Migration-Cumulative/Agents/ai-agent-outlook",
+      "count": 12,
+      "held": 0,
+      "other": 0,
+      "bytes": 233482
+    },
+    {
+      "slug": "coordinated-runtime-pass7/Titan-Agents-v1.8-Coordinated-Pass7-Trigger-Authority-Migration-Cumulative/Agents/ai-agent-slack-channel",
+      "count": 7,
+      "held": 0,
+      "other": 0,
+      "bytes": 15698
+    },
+    {
+      "slug": "coordinated-runtime-pass7/Titan-Agents-v1.8-Coordinated-Pass7-Trigger-Authority-Migration-Cumulative/Agents/ai-agent-tool-chatbot",
+      "count": 12,
+      "held": 0,
+      "other": 0,
+      "bytes": 34993
+    },
+    {
+      "slug": "coordinated-runtime-pass7/Titan-Agents-v1.8-Coordinated-Pass7-Trigger-Authority-Migration-Cumulative/Agents/ai-agent-tool-marketing-bot",
+      "count": 11,
+      "held": 0,
+      "other": 0,
+      "bytes": 31591
+    },
+    {
+      "slug": "coordinated-runtime-pass7/Titan-Agents-v1.8-Coordinated-Pass7-Trigger-Authority-Migration-Cumulative/Agents/ai-agent-tool-social-media",
+      "count": 12,
+      "held": 0,
+      "other": 0,
+      "bytes": 33872
+    },
+    {
+      "slug": "coordinated-runtime-pass7/Titan-Agents-v1.8-Coordinated-Pass7-Trigger-Authority-Migration-Cumulative/Agents/ai-agent-whatsapp-channel",
+      "count": 6,
+      "held": 0,
+      "other": 0,
+      "bytes": 13283
+    },
+    {
+      "slug": "coordinated-runtime-pass7/Titan-Agents-v1.8-Coordinated-Pass7-Trigger-Authority-Migration-Cumulative/Agents/ai-agent",
+      "count": 197,
+      "held": 0,
+      "other": 18,
+      "bytes": 1256880
+    },
+    {
+      "slug": "coordinated-runtime-pass7/Titan-Agents-v1.8-Coordinated-Pass7-Trigger-Authority-Migration-Cumulative/Agents/phone-call-agent",
+      "count": 82,
+      "held": 0,
+      "other": 1,
+      "bytes": 400123
+    },
+    {
+      "slug": "coordinated-runtime-pass7/Titan-Agents-v1.8-Coordinated-Pass7-Trigger-Authority-Migration-Cumulative",
+      "count": 24,
+      "held": 0,
+      "other": 0,
+      "bytes": 56932
+    },
+    {
+      "slug": "coordinated-runtime-pass7/Titan-AI-Chat-Pro-v4.4-Coordinated-Pass7-Trigger-Authority-Migration-Awareness-Cumulative/AI. Chat Pro/ai-chat-pro-deep-research",
+      "count": 18,
+      "held": 0,
+      "other": 0,
+      "bytes": 169911
+    },
+    {
+      "slug": "coordinated-runtime-pass7/Titan-AI-Chat-Pro-v4.4-Coordinated-Pass7-Trigger-Authority-Migration-Awareness-Cumulative/AI. Chat Pro/ai-chat-pro-entity-highlight",
+      "count": 14,
+      "held": 0,
+      "other": 0,
+      "bytes": 61785
+    },
+    {
+      "slug": "coordinated-runtime-pass7/Titan-AI-Chat-Pro-v4.4-Coordinated-Pass7-Trigger-Authority-Migration-Awareness-Cumulative/AI. Chat Pro/ai-chat-pro-file-chat",
+      "count": 6,
+      "held": 0,
+      "other": 3,
+      "bytes": 7780
+    },
+    {
+      "slug": "coordinated-runtime-pass7/Titan-AI-Chat-Pro-v4.4-Coordinated-Pass7-Trigger-Authority-Migration-Awareness-Cumulative/AI. Chat Pro/ai-chat-pro-folders",
+      "count": 9,
+      "held": 0,
+      "other": 3,
+      "bytes": 69310
+    },
+    {
+      "slug": "coordinated-runtime-pass7/Titan-AI-Chat-Pro-v4.4-Coordinated-Pass7-Trigger-Authority-Migration-Awareness-Cumulative/AI. Chat Pro/ai-chat-pro-gmail",
+      "count": 12,
+      "held": 0,
+      "other": 0,
+      "bytes": 87868
+    },
+    {
+      "slug": "coordinated-runtime-pass7/Titan-AI-Chat-Pro-v4.4-Coordinated-Pass7-Trigger-Authority-Migration-Awareness-Cumulative/AI. Chat Pro/ai-chat-pro-google-calendar",
+      "count": 12,
+      "held": 0,
+      "other": 0,
+      "bytes": 268475
+    },
+    {
+      "slug": "coordinated-runtime-pass7/Titan-AI-Chat-Pro-v4.4-Coordinated-Pass7-Trigger-Authority-Migration-Awareness-Cumulative/AI. Chat Pro/ai-chat-pro-google-drive",
+      "count": 12,
+      "held": 0,
+      "other": 0,
+      "bytes": 54636
+    },
+    {
+      "slug": "coordinated-runtime-pass7/Titan-AI-Chat-Pro-v4.4-Coordinated-Pass7-Trigger-Authority-Migration-Awareness-Cumulative/AI. Chat Pro/ai-chat-pro-highlight-to-ask",
+      "count": 11,
+      "held": 0,
+      "other": 1,
+      "bytes": 16379
+    },
+    {
+      "slug": "coordinated-runtime-pass7/Titan-AI-Chat-Pro-v4.4-Coordinated-Pass7-Trigger-Authority-Migration-Awareness-Cumulative/AI. Chat Pro/ai-chat-pro-memory",
+      "count": 9,
+      "held": 0,
+      "other": 3,
+      "bytes": 29462
+    },
+    {
+      "slug": "coordinated-runtime-pass7/Titan-AI-Chat-Pro-v4.4-Coordinated-Pass7-Trigger-Authority-Migration-Awareness-Cumulative/AI. Chat Pro/ai-chat-pro-notion",
+      "count": 11,
+      "held": 0,
+      "other": 0,
+      "bytes": 137467
+    },
+    {
+      "slug": "coordinated-runtime-pass7/Titan-AI-Chat-Pro-v4.4-Coordinated-Pass7-Trigger-Authority-Migration-Awareness-Cumulative/AI. Chat Pro/ai-chat-pro-outlook",
+      "count": 12,
+      "held": 0,
+      "other": 0,
+      "bytes": 233482
+    },
+    {
+      "slug": "coordinated-runtime-pass7/Titan-AI-Chat-Pro-v4.4-Coordinated-Pass7-Trigger-Authority-Migration-Awareness-Cumulative/AI. Chat Pro/ai-chat-pro-skills",
+      "count": 22,
+      "held": 0,
+      "other": 0,
+      "bytes": 195811
+    },
+    {
+      "slug": "coordinated-runtime-pass7/Titan-AI-Chat-Pro-v4.4-Coordinated-Pass7-Trigger-Authority-Migration-Awareness-Cumulative/AI. Chat Pro/ai-chat-pro-smart-image",
+      "count": 13,
+      "held": 0,
+      "other": 0,
+      "bytes": 38353
+    },
+    {
+      "slug": "coordinated-runtime-pass7/Titan-AI-Chat-Pro-v4.4-Coordinated-Pass7-Trigger-Authority-Migration-Awareness-Cumulative/AI. Chat Pro/ai-chat-pro",
+      "count": 73,
+      "held": 0,
+      "other": 0,
+      "bytes": 398211
+    },
+    {
+      "slug": "coordinated-runtime-pass7/Titan-AI-Chat-Pro-v4.4-Coordinated-Pass7-Trigger-Authority-Migration-Awareness-Cumulative/AI. Chat Pro/canvas",
+      "count": 9,
+      "held": 0,
+      "other": 1,
+      "bytes": 78387
+    },
+    {
+      "slug": "coordinated-runtime-pass7/Titan-AI-Chat-Pro-v4.4-Coordinated-Pass7-Trigger-Authority-Migration-Awareness-Cumulative/AI. Chat Pro/chat-pro-temp-chat",
+      "count": 8,
+      "held": 0,
+      "other": 0,
+      "bytes": 9675
+    },
+    {
+      "slug": "coordinated-runtime-pass7/Titan-AI-Chat-Pro-v4.4-Coordinated-Pass7-Trigger-Authority-Migration-Awareness-Cumulative/AI. Chat Pro/chat-setting",
+      "count": 24,
+      "held": 0,
+      "other": 0,
+      "bytes": 117453
+    },
+    {
+      "slug": "coordinated-runtime-pass7/Titan-AI-Chat-Pro-v4.4-Coordinated-Pass7-Trigger-Authority-Migration-Awareness-Cumulative/AI. Chat Pro/chat-share",
+      "count": 8,
+      "held": 0,
+      "other": 0,
+      "bytes": 40533
+    },
+    {
+      "slug": "coordinated-runtime-pass7/Titan-AI-Chat-Pro-v4.4-Coordinated-Pass7-Trigger-Authority-Migration-Awareness-Cumulative/AI. Chat Pro/voice-isolator",
+      "count": 4,
+      "held": 0,
+      "other": 0,
+      "bytes": 5147
+    },
+    {
+      "slug": "coordinated-runtime-pass7/Titan-AI-Chat-Pro-v4.4-Coordinated-Pass7-Trigger-Authority-Migration-Awareness-Cumulative/AI. Chat Pro/webchat",
+      "count": 13,
+      "held": 0,
+      "other": 5,
+      "bytes": 94321
+    },
+    {
+      "slug": "coordinated-runtime-pass7/Titan-AI-Chat-Pro-v4.4-Coordinated-Pass7-Trigger-Authority-Migration-Awareness-Cumulative",
+      "count": 24,
+      "held": 0,
+      "other": 0,
+      "bytes": 64486
+    },
+    {
+      "slug": "coordinated-runtime-pass7",
+      "count": 2,
+      "held": 0,
+      "other": 3,
+      "bytes": 6020
+    }
+  ]
+}

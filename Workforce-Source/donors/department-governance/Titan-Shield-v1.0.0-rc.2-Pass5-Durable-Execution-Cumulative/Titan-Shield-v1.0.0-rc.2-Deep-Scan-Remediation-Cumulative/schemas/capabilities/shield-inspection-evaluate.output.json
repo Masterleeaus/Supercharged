@@ -1,0 +1,44 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "run",
+    "knowledge_bindings",
+    "findings",
+    "governance",
+    "human_reviews",
+    "remediation_intents",
+    "integration_receipts",
+    "authority"
+  ],
+  "properties": {
+    "run": {
+      "type": "object"
+    },
+    "findings": {
+      "type": "array"
+    },
+    "governance": {
+      "type": "array"
+    },
+    "human_reviews": {
+      "type": "array"
+    },
+    "remediation_intents": {
+      "type": "array"
+    },
+    "integration_receipts": {
+      "type": "array"
+    },
+    "authority": {
+      "type": "object"
+    },
+    "knowledge_bindings": {
+      "type": "array",
+      "items": {
+        "$ref": "../../knowledge-binding-receipt.schema.json"
+      }
+    }
+  }
+}

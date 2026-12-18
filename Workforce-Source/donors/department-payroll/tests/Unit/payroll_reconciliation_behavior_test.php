@@ -1,0 +1,4 @@
+<?php
+declare(strict_types=1);
+namespace App\Extensions\TitanPayroll\Contracts\Services { interface PayrollReconciliationServiceContract { public function reconcile(array $expected,array $actual):array; } }
+namespace { $root=dirname(__DIR__,2);require_once $root.'/Services/Integrations/PayrollReconciliationService.php';$svc=new \App\Extensions\TitanPayroll\Services\Integrations\PayrollReconciliationService();$a=$svc->reconcile([['user_id'=>1,'amount'=>100],['user_id'=>2,'amount'=>50]],[['user_id'=>1,'amount'=>110],['user_id'=>3,'amount'=>10]]);if(count($a['variance'])!==1||count($a['missing'])!==1||($a['variance'][0]['delta']??0)!==10.0)exit(1);$b=$svc->reconcile([['user_id'=>1,'amount'=>100]],[['user_id'=>1,'amount'=>100]]);if(count($b['matched'])!==1)exit(1);echo "PASS payroll reconciliation behavior\n"; }

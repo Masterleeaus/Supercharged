@@ -1,0 +1,84 @@
+{
+  "protocol": "CODEE_ARTIFACT",
+  "protocol_version": 2,
+  "plan_id": "531a15c7-0927-4e85-9d69-b6434b71b60f",
+  "title": "Titan Payroll Production Conversion",
+  "step_total": 4,
+  "step_completed": 4,
+  "status": "rc2-wiring-remediated-hostless",
+  "current_step": "complete",
+  "passes": [
+    {
+      "id": "pass-01",
+      "version": "0.1.0-alpha.1",
+      "name": "Blueprint v4 Step10 foundation, canonical v2.2 manifest, production-core baseline, tenant authority, navigation, Workforce v2",
+      "status": "completed"
+    },
+    {
+      "id": "pass-02",
+      "version": "0.1.0-alpha.2",
+      "name": "Core payroll runtime, Time Attendance input, governed security, concurrency/resilience, approval and finalization",
+      "status": "completed"
+    },
+    {
+      "id": "pass-03",
+      "version": "0.1.0-alpha.3",
+      "name": "Reconciliation/reporting, Workforce v2 execution, Signals/Rewind source, communications consumer, UI and output ports",
+      "status": "completed"
+    },
+    {
+      "id": "pass-04",
+      "version": "0.1.0-rc.1",
+      "name": "Deep stabilization, production-core completion, supply chain, Installer 1.7.8 and Step10 exact-host certification preparation",
+      "status": "completed-hostless"
+    }
+  ],
+  "release": {
+    "version": "0.1.0-rc.2",
+    "artifact": "Titan-Payroll-v0.1.0-rc.2-Cumulative.zip",
+    "host_certification": "pending",
+    "promotion_to_0.1.0": "blocked-until-exact-host-certification",
+    "required_live_stages": [
+      "PACKAGE",
+      "INSTALLER",
+      "MIGRATION",
+      "BOOT",
+      "NAVIGATION",
+      "AUTHORIZATION",
+      "RUNTIME",
+      "UPGRADE",
+      "UNINSTALL"
+    ]
+  },
+  "verification": {
+    "candidate_fresh_extraction": "PASS",
+    "standalone_tests": "48/48 PASS",
+    "php_lint": "202/202 PASS",
+    "blueprint_manifest_v2_2": "PASS",
+    "blueprint_package_scan": "PASS",
+    "blueprint_architecture_critical": 0,
+    "blueprint_architecture_warnings_reviewed": 49,
+    "mysql_strict_mode": "PASS",
+    "installer_1_7_8_zip_integrity": "PASS",
+    "sbom": "generated",
+    "build_provenance": "generated",
+    "exact_host": "NOT RUN"
+  },
+  "source": {
+    "master_sha256": "4f534cbc240a1d755089cfcc12ca92afadb876446f073fa5db74be0c4f6042dc",
+    "isolated_donor_zip": "Titan-Payroll-Donor-Extracted-From-Workforce-Team.zip",
+    "isolated_donor_sha256": "cc3831651709ea4547e4332aba20e1652b2e1569e199d77cf180a6a23f022670"
+  },
+  "references": {
+    "time_attendance_sha256": "cdc7f1c1c98b0f94a79ef18ff1935a56f642b18ff768fbc6f3bb2beb0e748829",
+    "ai_workforce_sha256": "6b17793ab7c167b9264fc1e5d12685bd132fafee415493a109c4ddb46b60d4b9"
+  },
+  "blueprint_rebase": {
+    "source_zip": "Titan-Extension-Blueprint-v4.0-Step10-Titan-Host-Compatibility-Installer-Certification-Cumulative(3).zip",
+    "sha256": "e0df64f4136406584a8bc524fbeb8445c3555afadcf6f0422aa1b9c85a3ed368",
+    "canonical_manifest_schema": "2.2",
+    "production_core": "titan.production.core.v1",
+    "architecture_profile": "business-domain",
+    "exact_host_profile": "titan.host.magicai.installer-1.7.8.v1"
+  }
+}

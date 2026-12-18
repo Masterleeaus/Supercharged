@@ -1,0 +1,31 @@
+{
+  "schema_version": "1.0",
+  "tenant_key": "company_id",
+  "selection": {
+    "exact_provider_version_pin_for_execution": true,
+    "ambiguous_provider_behavior": "fail_closed",
+    "explicit_provider_request_supported": true,
+    "company_preference_supported": true,
+    "ranking_order": [
+      "explicit_provider_request",
+      "live_provider_availability",
+      "responsibility_capability_coverage",
+      "company_preferred_provider",
+      "fail_closed_on_tie"
+    ],
+    "lexical_provider_order_is_not_business_preference": true
+  },
+  "safety": {
+    "authority_inherited": false,
+    "fallback_authority_granted": false,
+    "execution_authority_granted_by_routing": false,
+    "provider_installation_grants_authority": false,
+    "role_identity_immutable": true
+  },
+  "provenance": {
+    "capability_index": "platform-capability-index.json",
+    "responsibility_requirements": "responsibility-capability-requirements.json",
+    "availability_service": "WorkforceCapabilityAvailabilityService",
+    "routing_service": "WorkforceProviderRoutingService"
+  }
+}

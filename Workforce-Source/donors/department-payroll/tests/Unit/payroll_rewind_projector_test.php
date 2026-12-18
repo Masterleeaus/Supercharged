@@ -1,0 +1,3 @@
+<?php
+declare(strict_types=1);$root=dirname(__DIR__,2);require_once $root.'/System/Integrations/Rewind/PayrollRewindRecordProjector.php';
+use App\Extensions\TitanPayroll\System\Integrations\Rewind\PayrollRewindRecordProjector;$p=new PayrollRewindRecordProjector();$r=$p->project(['tenant_company_id'=>7,'run_id'=>42,'version'=>3,'status'=>'finalized','source_hash'=>'abc','decision'=>['risk_decision_id'=>'r1'],'net_pay'=>999,'bank_account'=>'x','tax_id'=>'y','payslip'=>'raw']);$json=json_encode($r);if(($r['contract_version']??'')!=='1.0'||($r['run_id']??0)!==42||($r['source_hash']??'')!=='abc')exit(1);foreach(['999','bank_account','tax_id','payslip','raw'] as $bad)if(str_contains((string)$json,$bad))exit(2);echo "PASS payroll rewind projector\n";

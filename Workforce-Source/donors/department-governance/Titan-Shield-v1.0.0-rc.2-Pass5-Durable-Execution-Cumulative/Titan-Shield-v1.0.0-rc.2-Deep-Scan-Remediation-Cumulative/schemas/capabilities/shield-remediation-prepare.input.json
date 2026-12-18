@@ -1,0 +1,30 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "intent_id",
+    "finding",
+    "remediation_type"
+  ],
+  "properties": {
+    "intent_id": {
+      "type": "string"
+    },
+    "finding": {
+      "type": "object"
+    },
+    "remediation_type": {
+      "type": "string"
+    },
+    "requested_capability": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "payload": {
+      "type": "object"
+    }
+  }
+}

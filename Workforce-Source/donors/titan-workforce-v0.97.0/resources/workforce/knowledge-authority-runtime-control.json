@@ -1,0 +1,36 @@
+{
+  "schema_version": "1.0",
+  "tenant_key": "company_id",
+  "model": "knowledge-authority-runtime-control-plane",
+  "required_for_consequential_ai_work": true,
+  "failure_mode": "fail_closed",
+  "uncertainty_taxonomy": [
+    "missing-authority",
+    "stale-authority",
+    "conflicting-authority",
+    "low-confidence",
+    "missing-context",
+    "jurisdiction-uncertain",
+    "applicability-uncertain",
+    "preflight-unresolved",
+    "evidence-insufficient",
+    "reviewer-disagreement"
+  ],
+  "privacy_classes": [
+    "public_reusable",
+    "company_private",
+    "sensitive_restricted"
+  ],
+  "open_web_requires_public_reusable": true,
+  "verified_resolution_required": true,
+  "independent_review": {
+    "medium_risk_or_predictive": true,
+    "high_risk_requires_model_council": true,
+    "originating_agent_may_self_certify": false
+  },
+  "safety": {
+    "knowledge_grants_execution_authority": false,
+    "uncertainty_grants_authority": false,
+    "provider_installation_grants_authority": false
+  }
+}

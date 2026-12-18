@@ -1,0 +1,20 @@
+{
+  "schema_version": "1.0",
+  "extension": {
+    "key": "titan-payroll",
+    "version": "0.1.0-rc.2"
+  },
+  "tenant_key": "company_id",
+  "organisation_owner": "titan-ai-workforce",
+  "provider_owns_execution_surfaces": true,
+  "role_definitions_owned_by_provider": false,
+  "role_blocks_are_compatibility_hints_only": true,
+  "provider_installation_grants_authority": false,
+  "authority_inherited": false,
+  "fallback_authority_granted": false,
+  "execution_authority_granted": false,
+  "legacy_storage_compatibility": {
+    "tenant_company_id_may_remain_internal": true,
+    "workforce_boundary_uses_company_id": true
+  }
+}

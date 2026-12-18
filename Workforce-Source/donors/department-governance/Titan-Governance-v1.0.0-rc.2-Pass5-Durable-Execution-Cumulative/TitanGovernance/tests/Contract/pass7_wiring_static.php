@@ -1,0 +1,7 @@
+<?php
+
+declare(strict_types=1);
+$root=dirname(__DIR__,2);function fail_p7w(string $m):never{fwrite(STDERR,"FAIL: {$m}\n");exit(1);}function must_p7w(string $path,string $needle,string $m):void{$s=file_get_contents($path);if(!is_string($s)||!str_contains($s,$needle))fail_p7w($m.' missing '.$needle);}
+foreach(['/System/ControlCentre/WorkforceOversightProjector.php','/System/ControlCentre/HumanOversightProjector.php','/System/Http/Controllers/WorkforceOversightController.php','/resources/views/workforce.blade.php'] as $f)if(!is_file($root.$f))fail_p7w('missing '.$f);
+must_p7w($root.'/System/TitanGovernanceServiceProvider.php','WorkforceOversightProjector::class','provider workforce projector binding');must_p7w($root.'/System/TitanGovernanceServiceProvider.php','HumanOversightProjector::class','provider human projector binding');must_p7w($root.'/routes/user.php','workforce-oversight','workforce route');must_p7w($root.'/System/Contracts/GovernanceManagerContract.php','workforceOversight','manager contract');must_p7w($root.'/System/Services/GovernanceManager.php','workforceOversight','manager method');must_p7w($root.'/System/Http/Controllers/WorkforceOversightController.php','titan-governance.view','view permission');$controller=file_get_contents($root.'/System/Http/Controllers/WorkforceOversightController.php');foreach(['DB::','GovernanceCommandGatewayContract','performEscalationAction'] as $bad)if(str_contains($controller,$bad))fail_p7w('read-only controller contains '.$bad);
+echo "PASS: Pass 7 Workforce oversight wiring static contract\n";

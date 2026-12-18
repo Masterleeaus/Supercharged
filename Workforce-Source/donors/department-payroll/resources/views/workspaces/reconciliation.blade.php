@@ -1,0 +1,2 @@
+@include('titan-payroll::workspaces._shell')
+<h2>Reconciliation</h2><table><thead><tr><th>ID</th><th>Run</th><th>Source revision</th><th>Status</th><th>Completed</th></tr></thead><tbody>@forelse($reconciliations as $r)<tr><td>{{ $r->id }}</td><td>{{ $r->payroll_run_id }}</td><td>{{ $r->source_revision }}</td><td>{{ $r->status }}</td><td>{{ $r->completed_at }}</td></tr>@empty<tr><td colspan="5">No reconciliation results.</td></tr>@endforelse</tbody></table>

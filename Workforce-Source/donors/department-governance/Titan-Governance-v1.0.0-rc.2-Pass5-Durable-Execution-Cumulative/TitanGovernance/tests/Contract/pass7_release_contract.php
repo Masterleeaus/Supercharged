@@ -1,0 +1,12 @@
+<?php
+
+declare(strict_types=1);
+$root=dirname(__DIR__,2);function fail_p7r(string $m):never{fwrite(STDERR,"FAIL: {$m}\n");exit(1);}function ok_p7r(bool $c,string $m):void{if(!$c)fail_p7r($m);}function same_p7r(mixed $e,mixed $a,string $m):void{if($e!==$a)fail_p7r($m.' expected='.var_export($e,true).' actual='.var_export($a,true));}
+$installer=json_decode((string)file_get_contents($root.'/extension.json'),true);$manifest=json_decode((string)file_get_contents($root.'/extension.manifest.json'),true);ok_p7r(version_compare((string)($installer['version']??'0.0.0'),'0.8.0','>='),'installer preserves Pass 7 at >=0.8.0');ok_p7r(version_compare((string)($manifest['version']??'0.0.0'),'0.8.0','>='),'manifest preserves Pass 7 at >=0.8.0');
+foreach(['governance.workforce-oversight.read','governance.human-oversight.read'] as $cap)ok_p7r(in_array($cap,$manifest['capabilities']??[],true),'missing capability '.$cap);
+$contracts=[];foreach($manifest['capability_contracts']??[] as $c)if(is_array($c)&&isset($c['id']))$contracts[$c['id']]=$c;foreach(['governance.workforce-oversight.read','governance.human-oversight.read'] as $cap){ok_p7r(isset($contracts[$cap]),'missing contract '.$cap);same_p7r('read_only',$contracts[$cap]['mutation_mode']??null,$cap.' read only');same_p7r(false,$contracts[$cap]['command_bus_required']??null,$cap.' no command bus');}
+same_p7r(false,$manifest['governance']['workforce_may_raise_authority']??null,'workforce authority rule');same_p7r('titan-autonomy',$manifest['governance']['effective_authority_source']??null,'autonomy authority owner');
+foreach(['/schemas/capabilities/workforce-oversight.output.json','/schemas/capabilities/human-oversight.output.json','/PASS7-HUMAN-WORKFORCE-OVERSIGHT-REPORT.md'] as $f)ok_p7r(is_file($root.$f),'missing '.$f);
+$view=(string)file_get_contents($root.'/resources/views/workforce.blade.php');ok_p7r(str_contains($view,'Workforce remains source of truth')||str_contains($view,'Titan AI Workforce remains source of truth'),'view ownership statement');ok_p7r(str_contains($view,'Workforce cannot raise'),'view authority-neutral statement');
+$verify=(string)file_get_contents($root.'/bin/verify.php');ok_p7r(str_contains($verify,(string)($manifest['version']??'')),'self verifier current version');ok_p7r(str_contains($verify,'governance.workforce-oversight.read'),'self verifier workforce capability');
+echo "PASS: Titan Governance Pass 7 release contract\n";

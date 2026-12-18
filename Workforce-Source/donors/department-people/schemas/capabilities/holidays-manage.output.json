@@ -1,0 +1,1 @@
+{"$schema":"https://json-schema.org/draft/2020-12/schema","type":"object","additionalProperties":false,"required":["status","holiday_public_id"],"properties":{"status":{"type":"string"},"holiday_public_id":{"type":"string"},"execution_receipt_id":{"type":["string","null"]}}}

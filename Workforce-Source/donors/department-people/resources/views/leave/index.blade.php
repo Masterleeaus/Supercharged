@@ -1,0 +1,5 @@
+@extends('panel.layout.app')
+@section('title', __('Leave & Absence'))
+@section('content')
+<div class="container-xl py-6">@include('titan-people::partials.nav')<h1 class="mb-4 text-2xl font-semibold">{{ __('Leave & Absence') }}</h1><div class="overflow-x-auto rounded-xl border"><table class="w-full text-sm"><thead><tr class="border-b"><th class="p-3 text-left">{{ __('Request') }}</th><th class="p-3 text-left">{{ __('Dates') }}</th><th class="p-3 text-left">{{ __('Units') }}</th><th class="p-3 text-left">{{ __('State') }}</th></tr></thead><tbody>@forelse($leaveRequests as $x)<tr class="border-b"><td class="p-3 font-mono text-xs">{{ $x->public_id }}</td><td class="p-3">{{ $x->starts_at?->toDateString() }} – {{ $x->ends_at?->toDateString() }}</td><td class="p-3">{{ $x->requested_units }}</td><td class="p-3">{{ ucfirst($x->state) }}</td></tr>@empty<tr><td colspan="4" class="p-6 text-center text-muted">{{ __('No leave requests.') }}</td></tr>@endforelse</tbody></table></div><div class="mt-4">{{ $leaveRequests->links() }}</div></div>
+@endsection

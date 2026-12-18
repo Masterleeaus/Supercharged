@@ -1,0 +1,1 @@
+{"$schema":"https://json-schema.org/draft/2020-12/schema","type":"object","additionalProperties":false,"required":["status"],"properties":{"status":{"type":"string"},"document_public_id":{"type":["string","null"]},"revision":{"type":["integer","null"]},"sha256":{"type":["string","null"],"pattern":"^[a-f0-9]{64}$"},"execution_receipt_id":{"type":["string","null"]}}}

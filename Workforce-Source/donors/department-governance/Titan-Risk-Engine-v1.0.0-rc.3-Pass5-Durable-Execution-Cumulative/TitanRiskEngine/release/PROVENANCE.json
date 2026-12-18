@@ -1,0 +1,18 @@
+{
+  "schema": "titan-build-provenance-v1",
+  "extension": "titan-risk-engine",
+  "version": "1.0.0-rc.3",
+  "built_at_utc": "2026-08-21T02:02:40.736085+00:00",
+  "parent_artifact": {
+    "name": "Titan-Risk-Engine-v1.0.0-rc.2-Installer-1.7.6-Navigation-Hotfix3-Cumulative.zip",
+    "sha256": "897c55e4bd340db7c51f2eece451cad69f7694547e7daaba30d2f5e31bb00388"
+  },
+  "blueprint_baseline": {
+    "name": "Titan-Extension-Blueprint-v4.2.0-Final-Cumulative(3).zip",
+    "sha256": "1ac2d8e51706c5b0ff40c8c8f21aa4e361db743910aa56007c46cff657d992ca",
+    "version": "4.2.0"
+  },
+  "alignment": "Blueprint v4.2 canonical extension.manifest + Installer 1.7.6 legacy root-manifest compatibility + optional Titan Signal + single-parent MagicAI menu hierarchy self-heal",
+  "release_stage": "release-candidate",
+  "signature": "not-applied"
+}

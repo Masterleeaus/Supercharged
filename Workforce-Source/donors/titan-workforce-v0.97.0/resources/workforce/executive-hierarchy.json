@@ -1,0 +1,80 @@
+{
+  "schema": "titan.workforce.executive-hierarchy.v1",
+  "owner_interface_role_definition_id": "titan.system.titan_zero",
+  "business_manager_role_definition_id": "titan.executive.business_manager",
+  "division_manager_role_definition_ids": [
+    "titan.manager.assets",
+    "titan.manager.automation",
+    "titan.manager.business_intelligence",
+    "titan.manager.compliance_governance",
+    "titan.manager.customer_service",
+    "titan.manager.finance",
+    "titan.manager.hospitality_realestate",
+    "titan.manager.marketing",
+    "titan.manager.operations",
+    "titan.manager.procurement_supply",
+    "titan.manager.records_data",
+    "titan.manager.retail_rental",
+    "titan.manager.sales",
+    "titan.manager.service",
+    "titan.manager.workforce"
+  ],
+  "operations_coordination_role_definition_id": "titan.manager.operations",
+  "internal_executive_coordination_role_definition_id": "titan.operations.chief_of_staff",
+  "reporting": {
+    "titan.executive.business_manager": "titan.system.titan_zero",
+    "titan.manager.assets": "titan.executive.business_manager",
+    "titan.manager.automation": "titan.executive.business_manager",
+    "titan.manager.business_intelligence": "titan.executive.business_manager",
+    "titan.manager.compliance_governance": "titan.executive.business_manager",
+    "titan.manager.customer_service": "titan.executive.business_manager",
+    "titan.manager.finance": "titan.executive.business_manager",
+    "titan.manager.hospitality_realestate": "titan.executive.business_manager",
+    "titan.manager.marketing": "titan.executive.business_manager",
+    "titan.manager.operations": "titan.executive.business_manager",
+    "titan.manager.procurement_supply": "titan.executive.business_manager",
+    "titan.manager.records_data": "titan.executive.business_manager",
+    "titan.manager.retail_rental": "titan.executive.business_manager",
+    "titan.manager.sales": "titan.executive.business_manager",
+    "titan.manager.service": "titan.executive.business_manager",
+    "titan.manager.workforce": "titan.executive.business_manager",
+    "titan.operations.chief_of_staff": "titan.executive.business_manager"
+  },
+  "coordination": {
+    "titan.manager.operations": {
+      "coordinates_division_managers": [
+        "titan.manager.assets",
+        "titan.manager.automation",
+        "titan.manager.business_intelligence",
+        "titan.manager.compliance_governance",
+        "titan.manager.customer_service",
+        "titan.manager.finance",
+        "titan.manager.hospitality_realestate",
+        "titan.manager.marketing",
+        "titan.manager.procurement_supply",
+        "titan.manager.records_data",
+        "titan.manager.retail_rental",
+        "titan.manager.sales",
+        "titan.manager.service",
+        "titan.manager.workforce"
+      ],
+      "authority_inherited": false
+    },
+    "titan.operations.chief_of_staff": {
+      "supports": "titan.executive.business_manager",
+      "authority_inherited": false
+    }
+  },
+  "activation": {
+    "auto_create_business_manager": false,
+    "auto_create_division_managers": false,
+    "synchronise_existing_members": true
+  },
+  "authority": {
+    "inherit_domain_authority": false,
+    "risk_bypass": false,
+    "assurance_bypass": false,
+    "governance_bypass": false,
+    "autonomy_bypass": false
+  }
+}

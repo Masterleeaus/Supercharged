@@ -1,0 +1,37 @@
+{
+  "schema_version": "1.0",
+  "permissions": [
+    {
+      "permission": "titan-governance.view",
+      "source": "extension.manifest.json",
+      "purpose": "read/oversight"
+    },
+    {
+      "permission": "titan-governance.admin",
+      "source": "extension.manifest.json",
+      "purpose": "governed action/admin"
+    },
+    {
+      "permission": "titan-governance.escalations.view",
+      "source": "extension.manifest.json",
+      "purpose": "read/oversight"
+    },
+    {
+      "permission": "titan-governance.policy.view",
+      "source": "extension.manifest.json",
+      "purpose": "read/oversight"
+    },
+    {
+      "permission": "titan-governance.escalations.act",
+      "source": "extension.manifest.json",
+      "purpose": "governed action/admin"
+    },
+    {
+      "permission": "titan-governance.exceptions.grant",
+      "source": "extension.manifest.json",
+      "purpose": "governed action/admin"
+    }
+  ],
+  "permission_count": 6,
+  "super_admin_note": "Only host authorization adapter may recognize host super-admin; route prefix is never authorization."
+}

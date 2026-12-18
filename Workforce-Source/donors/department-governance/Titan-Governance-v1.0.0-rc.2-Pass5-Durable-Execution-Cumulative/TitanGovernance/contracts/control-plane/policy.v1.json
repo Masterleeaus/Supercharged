@@ -1,0 +1,11 @@
+{
+  "schema_version": "1.0",
+  "definition_key": "titan-governance.policy",
+  "definition_version": "1.0",
+  "owner_service": "titan-governance",
+  "registrar_service": "titan-governance",
+  "immutable_definition": true,
+  "runtime_projection_mutable": true,
+  "runtime_quarantine_separate": true,
+  "definition_hash": "064bbbacf82de62bc7f5420bdc46986c666c9cdbce94a1e3180300e61c58476e"
+}

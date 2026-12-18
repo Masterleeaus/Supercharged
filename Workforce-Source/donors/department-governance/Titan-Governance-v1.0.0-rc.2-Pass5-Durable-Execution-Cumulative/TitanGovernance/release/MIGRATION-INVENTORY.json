@@ -1,0 +1,58 @@
+{
+  "schema_version": "1.0",
+  "migration_count": 4,
+  "pass8_new_migrations": 0,
+  "migrations": [
+    {
+      "basename": "2026_08_11_000001_create_titan_governance_views_table.php",
+      "creates": [
+        "titan_governance_views"
+      ],
+      "alters": [],
+      "has_down": true,
+      "forward_destructive": false,
+      "frozen": true
+    },
+    {
+      "basename": "2026_08_18_000002_harden_titan_governance_control_plane.php",
+      "creates": [
+        "titan_governance_authority_constraints",
+        "titan_governance_escalations",
+        "titan_governance_policy_decisions"
+      ],
+      "alters": [
+        "titan_governance_views"
+      ],
+      "has_down": true,
+      "forward_destructive": false,
+      "frozen": true
+    },
+    {
+      "basename": "2026_08_20_000003_add_governance_projection_fingerprint.php",
+      "creates": [],
+      "alters": [
+        "titan_governance_views"
+      ],
+      "has_down": true,
+      "forward_destructive": false,
+      "frozen": true
+    },
+    {
+      "basename": "2026_08_20_000004_add_governed_action_metadata.php",
+      "creates": [],
+      "alters": [
+        "titan_governance_escalations",
+        "titan_governance_policy_decisions"
+      ],
+      "has_down": true,
+      "forward_destructive": false,
+      "frozen": true,
+      "live_remediation": "H2 Installer 1.7.6 MySQL identifier-length and partial-DDL restartability fix",
+      "h1_sha256": "b09ae16d2126e16e6634122de285ffc8e3223e4c136a3e4e5d094aefab96d8a3",
+      "h2_sha256": "0ccde3ecb6acb55191b6a6743ede75b0a9d8b3b86aa9d6a216361747a2f7031c",
+      "successfully_recorded_before_h2": false,
+      "restartable_after_partial_ddl": true
+    }
+  ],
+  "data_policy": "Pass 8/H1/H2 add no migration basename. H2 remediates only uncompleted migration 000004; uninstall preserves Governance-owned data."
+}

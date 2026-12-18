@@ -1,0 +1,25 @@
+#!/usr/bin/env python3
+import json,os,sys
+root=os.path.abspath(os.path.join(os.path.dirname(__file__),'..','..'))
+p=os.path.join(root,'workforce-integration.json')
+d=json.load(open(p,encoding='utf-8'))
+checks=[]
+def ok(label, cond):
+    checks.append((label,bool(cond)))
+    if not cond: print('FAIL',label)
+ok('schema',d.get('schema')=='titan.workforce-extension-integration.v1')
+ok('company_id canonical',d['tenancy'].get('canonical_context_key')=='company_id')
+ok('legacy tenant not authority',d['tenancy'].get('legacy_key_is_authority_source') is False)
+ok('workforce owns identity',d['ownership'].get('workforce_identity_owner')=='titan-ai-workforce')
+ok('no active local employees',d['ownership'].get('active_extension_owned_employees')==[])
+ok('no active local roles',d['ownership'].get('active_extension_owned_roles')==[])
+ok('fail closed',d['guardrails'].get('fail_closed') is True)
+ok('install not authority',d['guardrails'].get('installed_provider_implies_authority') is False)
+ok('availability states',set(['available','degraded','unavailable','missing_provider','blocked','policy_disabled']).issubset(d['availability']['states']))
+ok('default policy disabled',d['availability'].get('default')=='policy_disabled')
+ok('provider pinning',all(w.get('provider_pinned') is True for w in d.get('work_types',[])))
+ok('commands governed',all(c.get('command_bus_required') is True and c.get('mutating') is True for c in d.get('commands',[])))
+ok('reads nonmutating',all(t.get('mutating') is False for t in d.get('tools',[])))
+ok('capability provenance',all(c.get('provider') and c.get('provider_version') for c in d.get('capabilities',[])))
+print('WORKFORCE_CONTRACT_TEST:', 'PASS' if all(v for _,v in checks) else 'FAIL', f'{sum(v for _,v in checks)}/{len(checks)}')
+sys.exit(0 if all(v for _,v in checks) else 1)

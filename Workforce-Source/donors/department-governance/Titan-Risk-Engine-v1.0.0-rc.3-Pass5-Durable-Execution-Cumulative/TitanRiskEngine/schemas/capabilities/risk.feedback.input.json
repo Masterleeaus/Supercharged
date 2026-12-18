@@ -1,0 +1,65 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "titan://risk/capabilities/risk-feedback-input/v1",
+  "title": "Titan Risk governance feedback input",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "tenant_company_id",
+    "trace_id",
+    "correlation_id",
+    "causation_id",
+    "source",
+    "evidence_id",
+    "occurred_at",
+    "current_execution_directive",
+    "evidence"
+  ],
+  "properties": {
+    "tenant_company_id": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "trace_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "correlation_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "causation_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "source": {
+      "enum": [
+        "MODEL_COUNCIL",
+        "ASSURANCE",
+        "SHIELD"
+      ]
+    },
+    "evidence_id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 191
+    },
+    "occurred_at": {
+      "type": "string"
+    },
+    "current_execution_directive": {
+      "enum": [
+        "EXECUTE",
+        "EXECUTE_MONITORED",
+        "HOLD_FOR_ASSURANCE",
+        "HOLD_FOR_APPROVAL",
+        "HOLD_REDUCED_AUTHORITY",
+        "HOLD",
+        "DENY"
+      ]
+    },
+    "evidence": {
+      "type": "object"
+    }
+  }
+}

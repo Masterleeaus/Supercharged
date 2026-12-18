@@ -1,0 +1,8 @@
+{
+  "schema_version": "1.0",
+  "workflows": [
+    {"id":"payroll-run-review","roles":["payroll-manager","payroll-compliance-specialist"],"steps":["payroll.runs.read","payroll.compliance.read","payroll.run.submit"],"human_approval_for_writes":true},
+    {"id":"payroll-reconciliation-resolution","roles":["payroll-reconciliation-specialist","payroll-manager"],"steps":["payroll.reconciliation.read","payroll.reconciliation.propose-resolution"],"human_approval_for_writes":true},
+    {"id":"payroll-forecast-scenario","roles":["payroll-forecasting-agent","payroll-manager"],"steps":["payroll.forecast.read"],"scenario_only":true}
+  ]
+}

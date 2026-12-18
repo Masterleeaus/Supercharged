@@ -1,0 +1,2 @@
+<?php
+declare(strict_types=1); namespace App\Extensions\TitanPeople\System\Signals; final class PeopleOutboxPublisher { public function __construct(private readonly PeopleEventOutboxStore $store){} public function publishBatch(int $tenantCompanyId,callable $publish,int $limit=100):array{$sent=0;$failed=0;foreach($this->store->pending($tenantCompanyId,max(1,min(100,$limit))) as $row){try{$publish($row);$this->store->markPublished($tenantCompanyId,(string)$row['event_id']);$sent++;}catch(\Throwable){$failed++;}}return ['sent'=>$sent,'failed'=>$failed];} }

@@ -1,0 +1,19 @@
+{
+  "format": "titan-build-provenance/v1",
+  "built_at": "2026-08-22T05:52:02.627501+00:00",
+  "extension": {
+    "key": "titan-payroll",
+    "version": "0.1.0-rc.1",
+    "schema_version": "2.2",
+    "runtime_profile": null
+  },
+  "blueprint_version": "4.0.0",
+  "source_tree_sha256": "ee8f59dae8f4256109c53992e386afc6550621f7855cdd04e765c5ef387405a2",
+  "git_commit": null,
+  "builder": {
+    "python": "3.13.5",
+    "platform": "Linux-6.18.35-x86_64-with-glibc2.41"
+  },
+  "host_version": null,
+  "host_certified": false
+}

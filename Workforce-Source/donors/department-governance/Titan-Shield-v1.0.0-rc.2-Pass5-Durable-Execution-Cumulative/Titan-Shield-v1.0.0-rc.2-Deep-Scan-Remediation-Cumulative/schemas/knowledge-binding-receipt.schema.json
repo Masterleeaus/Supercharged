@@ -1,0 +1,95 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://titan.local/schemas/shield/knowledge-binding-receipt.schema.json",
+  "title": "Titan Shield Knowledge Binding Receipt",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "binding_id",
+    "run_id",
+    "definition_key",
+    "definition_version",
+    "definition_hash",
+    "vertical_key",
+    "jurisdiction",
+    "knowledge_key",
+    "authority_domain",
+    "status",
+    "binding_mode",
+    "blocking",
+    "resolved_version",
+    "resolved_hash",
+    "reason_codes",
+    "context"
+  ],
+  "properties": {
+    "binding_id": {
+      "type": "string",
+      "pattern": "^[a-fA-F0-9]{64}$"
+    },
+    "run_id": {
+      "type": "string"
+    },
+    "definition_key": {
+      "type": "string"
+    },
+    "definition_version": {
+      "type": "string"
+    },
+    "definition_hash": {
+      "type": "string",
+      "pattern": "^[a-fA-F0-9]{64}$"
+    },
+    "vertical_key": {
+      "type": "string"
+    },
+    "jurisdiction": {
+      "type": "string"
+    },
+    "knowledge_key": {
+      "type": "string"
+    },
+    "authority_domain": {
+      "type": "string"
+    },
+    "status": {
+      "enum": [
+        "BOUND",
+        "UNRESOLVED"
+      ]
+    },
+    "binding_mode": {
+      "enum": [
+        "LIVE",
+        "PINNED",
+        "NONE"
+      ]
+    },
+    "blocking": {
+      "type": "boolean"
+    },
+    "resolved_version": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "resolved_hash": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "pattern": "^[a-fA-F0-9]{64}$"
+    },
+    "reason_codes": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "string"
+      }
+    },
+    "context": {
+      "type": "object"
+    }
+  }
+}

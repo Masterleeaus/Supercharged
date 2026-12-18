@@ -1,0 +1,24 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "titan://risk/capabilities/risk-circuit-output/v1",
+  "title": "Titan Risk circuit state",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["tenant_company_id", "scope", "state", "version", "reason_codes", "policy_version", "last_transition_at", "successful_probe_count", "normal_dispatch_allowed"],
+  "properties": {
+    "tenant_company_id": {"type": "integer", "minimum": 1},
+    "scope": {"enum": ["TENANT", "TENANT_CAPABILITY"]},
+    "capability": {"type": ["string", "null"]},
+    "state": {"enum": ["CLOSED", "OPEN", "HALF_OPEN"]},
+    "version": {"type": "integer", "minimum": 1},
+    "reason_codes": {"type": "array", "items": {"type": "string"}, "uniqueItems": true},
+    "policy_version": {"const": "circuit-v1"},
+    "last_transition_at": {"type": "string", "format": "date-time"},
+    "opened_at": {"type": ["string", "null"], "format": "date-time"},
+    "half_opened_at": {"type": ["string", "null"], "format": "date-time"},
+    "probe_after": {"type": ["string", "null"], "format": "date-time"},
+    "expires_at": {"type": ["string", "null"], "format": "date-time"},
+    "successful_probe_count": {"type": "integer", "minimum": 0},
+    "normal_dispatch_allowed": {"type": "boolean"}
+  }
+}

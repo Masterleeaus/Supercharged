@@ -1,0 +1,148 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "titan://risk/capabilities/risk-context-input/v1",
+  "title": "Titan Risk context input",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "tenant_company_id",
+    "trace_id",
+    "correlation_id",
+    "causation_id",
+    "capability",
+    "action",
+    "actor_type",
+    "impact",
+    "reversibility",
+    "connectivity"
+  ],
+  "properties": {
+    "tenant_company_id": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "trace_id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "correlation_id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "causation_id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "idempotency_key": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "maxLength": 191
+    },
+    "capability": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 160
+    },
+    "action": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 160
+    },
+    "actor_type": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 80
+    },
+    "resource_type": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "maxLength": 120
+    },
+    "resource_id": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "maxLength": 191
+    },
+    "vertical_key": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "maxLength": 120
+    },
+    "jurisdiction": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "maxLength": 120
+    },
+    "impact": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "financial",
+        "safety",
+        "privacy",
+        "legal",
+        "operational",
+        "reputation"
+      ],
+      "properties": {
+        "financial": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100
+        },
+        "safety": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100
+        },
+        "privacy": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100
+        },
+        "legal": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100
+        },
+        "operational": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100
+        },
+        "reputation": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100
+        }
+      }
+    },
+    "reversibility": {
+      "enum": [
+        "REVERSIBLE",
+        "PARTIALLY_REVERSIBLE",
+        "IRREVERSIBLE"
+      ]
+    },
+    "connectivity": {
+      "enum": [
+        "ONLINE",
+        "DEGRADED",
+        "OFFLINE"
+      ]
+    },
+    "metadata": {
+      "type": "object"
+    }
+  }
+}

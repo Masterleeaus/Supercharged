@@ -1,0 +1,64 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "titan://risk/capabilities/risk-assessment-output/v1",
+  "title": "Titan Risk assessment output",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "score",
+    "level",
+    "decision",
+    "reasons",
+    "remediation",
+    "policy_version",
+    "assessed_at",
+    "context"
+  ],
+  "properties": {
+    "score": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 100
+    },
+    "level": {
+      "enum": [
+        "MINIMAL",
+        "LOW",
+        "MEDIUM",
+        "HIGH",
+        "EXTREME"
+      ]
+    },
+    "decision": {
+      "enum": [
+        "ALLOW",
+        "ALLOW_WITH_MONITORING",
+        "REQUIRE_ASSURANCE",
+        "REQUIRE_APPROVAL",
+        "REDUCE_AUTHORITY",
+        "BLOCK"
+      ]
+    },
+    "reasons": {
+      "type": "array",
+      "items": {
+        "type": "object"
+      }
+    },
+    "remediation": {
+      "type": "array",
+      "items": {
+        "type": "object"
+      }
+    },
+    "policy_version": {
+      "type": "string"
+    },
+    "assessed_at": {
+      "type": "string"
+    },
+    "context": {
+      "type": "object"
+    }
+  }
+}

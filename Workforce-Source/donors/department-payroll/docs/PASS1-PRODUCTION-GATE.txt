@@ -1,0 +1,90 @@
+OK: titan-payroll 0.1.0-alpha.1 schema=2.2 profile=business-domain
+OK: package secret/filesystem scan
+WARN: DataTables/OvertimePolicyEmployeeDataTable.php:27 [unbounded_get] unbounded get() may create memory/query risk
+WARN: Exports/SalaryMonthlyReport.php:84 [unbounded_get] unbounded get() may create memory/query risk
+WARN: Exports/SalaryCumulativeReport.php:86 [unbounded_get] unbounded get() may create memory/query risk
+WARN: Entities/EmployeeMonthlySalary.php:57 [unbounded_get] unbounded get() may create memory/query risk
+WARN: Services/Notifications/PayslipPreferenceService.php:22 [raw_db] raw DB access requires review for tenant scoping/domain bypass
+WARN: Services/Notifications/PayslipPreferenceService.php:35 [raw_db] raw DB access requires review for tenant scoping/domain bypass
+WARN: Services/Notifications/PayslipDeliveryAuditService.php:18 [raw_db] raw DB access requires review for tenant scoping/domain bypass
+WARN: Services/Notifications/PayslipDeliveryAuditService.php:40 [raw_db] raw DB access requires review for tenant scoping/domain bypass
+WARN: Services/Notifications/PayslipDeliveryAuditService.php:65 [raw_db] raw DB access requires review for tenant scoping/domain bypass
+WARN: Services/Notifications/PayslipDeliveryAuditService.php:69 [raw_db] raw DB access requires review for tenant scoping/domain bypass
+WARN: Services/Exporters/PayrollBankFileExporter.php:34 [unbounded_get] unbounded get() may create memory/query risk
+WARN: Services/Reporting/PayrollSummaryService.php:18 [raw_db] raw DB access requires review for tenant scoping/domain bypass
+WARN: Services/Reporting/PayrollSummaryService.php:28 [raw_db] raw DB access requires review for tenant scoping/domain bypass
+WARN: Services/Core/PayrollRunService.php:51 [unbounded_get] unbounded get() may create memory/query risk
+WARN: Services/Domain/PayrollRunGuardService.php:31 [raw_db] raw DB access requires review for tenant scoping/domain bypass
+WARN: Services/Domain/PayrollRunGuardService.php:43 [raw_db] raw DB access requires review for tenant scoping/domain bypass
+WARN: Services/Domain/PayrollRunGuardService.php:72 [raw_db] raw DB access requires review for tenant scoping/domain bypass
+WARN: Services/Domain/EmployeeSelfServicePayrollService.php:17 [raw_db] raw DB access requires review for tenant scoping/domain bypass
+WARN: Services/Domain/EmployeeSelfServicePayrollService.php:25 [unbounded_get] unbounded get() may create memory/query risk
+WARN: Jobs/Scheduled/RetryFailedPayslipDeliveriesJob.php:25 [raw_db] raw DB access requires review for tenant scoping/domain bypass
+WARN: Jobs/Scheduled/RetryFailedPayslipDeliveriesJob.php:32 [raw_db] raw DB access requires review for tenant scoping/domain bypass
+WARN: Jobs/Scheduled/RetryFailedPayslipDeliveriesJob.php:29 [unbounded_get] unbounded get() may create memory/query risk
+WARN: Http/Controllers/OvertimeRequestController.php:374 [raw_db] raw DB access requires review for tenant scoping/domain bypass
+WARN: Http/Controllers/OvertimeRequestController.php:420 [raw_db] raw DB access requires review for tenant scoping/domain bypass
+WARN: Http/Controllers/OvertimeRequestController.php:150 [unbounded_get] unbounded get() may create memory/query risk
+WARN: Http/Controllers/OvertimeRequestController.php:410 [unbounded_get] unbounded get() may create memory/query risk
+WARN: Http/Controllers/OvertimeRequestController.php:434 [unbounded_get] unbounded get() may create memory/query risk
+WARN: Http/Controllers/PayrollController.php:1427 [raw_db] raw DB access requires review for tenant scoping/domain bypass
+WARN: Http/Controllers/PayrollController.php:1440 [raw_db] raw DB access requires review for tenant scoping/domain bypass
+WARN: Http/Controllers/PayrollController.php:77 [unbounded_get] unbounded get() may create memory/query risk
+WARN: Http/Controllers/PayrollController.php:510 [unbounded_get] unbounded get() may create memory/query risk
+WARN: Http/Controllers/PayrollController.php:522 [unbounded_get] unbounded get() may create memory/query risk
+WARN: Http/Controllers/PayrollController.php:541 [unbounded_get] unbounded get() may create memory/query risk
+WARN: Http/Controllers/PayrollController.php:644 [unbounded_get] unbounded get() may create memory/query risk
+WARN: Http/Controllers/PayrollController.php:685 [unbounded_get] unbounded get() may create memory/query risk
+WARN: Http/Controllers/PayrollController.php:822 [unbounded_get] unbounded get() may create memory/query risk
+WARN: Http/Controllers/PayrollController.php:857 [unbounded_get] unbounded get() may create memory/query risk
+WARN: Http/Controllers/PayrollController.php:1265 [unbounded_get] unbounded get() may create memory/query risk
+WARN: Http/Controllers/PayrollController.php:1315 [unbounded_get] unbounded get() may create memory/query risk
+WARN: Http/Controllers/PayrollController.php:1337 [unbounded_get] unbounded get() may create memory/query risk
+WARN: Http/Controllers/PayrollController.php:1433 [unbounded_get] unbounded get() may create memory/query risk
+WARN: Http/Controllers/PayrollController.php:1446 [unbounded_get] unbounded get() may create memory/query risk
+WARN: Http/Controllers/PayrollController.php:1464 [unbounded_get] unbounded get() may create memory/query risk
+WARN: Http/Controllers/PayrollExpenseController.php:183 [unbounded_get] unbounded get() may create memory/query risk
+WARN: Http/Controllers/PayrollExpenseController.php:192 [unbounded_get] unbounded get() may create memory/query risk
+WARN: Http/Controllers/SalaryGroupController.php:107 [unbounded_get] unbounded get() may create memory/query risk
+WARN: Http/Controllers/PayrollReportController.php:50 [unbounded_get] unbounded get() may create memory/query risk
+WARN: Http/Controllers/PayrollReportController.php:166 [unbounded_get] unbounded get() may create memory/query risk
+WARN: Http/Controllers/PayrollSettingController.php:53 [unbounded_get] unbounded get() may create memory/query risk
+WARN: Http/Controllers/PayrollSettingController.php:69 [unbounded_get] unbounded get() may create memory/query risk
+WARN: Http/Controllers/OvertimePolicyController.php:45 [unbounded_get] unbounded get() may create memory/query risk
+WARN: Http/Controllers/OvertimePolicyController.php:94 [unbounded_get] unbounded get() may create memory/query risk
+WARN: Http/Controllers/EmployeeMonthlySalaryController.php:178 [unbounded_get] unbounded get() may create memory/query risk
+WARN: Http/Controllers/EmployeeMonthlySalaryController.php:338 [unbounded_get] unbounded get() may create memory/query risk
+WARN: Http/Controllers/EmployeeMonthlySalaryController.php:488 [unbounded_get] unbounded get() may create memory/query risk
+WARN: Http/Controllers/EmployeeMonthlySalaryController.php:575 [unbounded_get] unbounded get() may create memory/query risk
+WARN: Http/Controllers/API/PayslipDeliveryController.php:17 [raw_db] raw DB access requires review for tenant scoping/domain bypass
+WARN: Http/Controllers/API/PayslipDeliveryController.php:25 [unbounded_get] unbounded get() may create memory/query risk
+WARN: Listeners/Workflow/QueuePayrollApprovalNotification.php:17 [unbounded_get] unbounded get() may create memory/query risk
+WARN: Filament/Widgets/CleanerPayrollKpiWidget.php:38 [raw_db] raw DB access requires review for tenant scoping/domain bypass
+WARN: Console/Commands/ResendFailedPayslipsCommand.php:15 [raw_db] raw DB access requires review for tenant scoping/domain bypass
+WARN: Repositories/Eloquent/SalarySlipRepository.php:19 [unbounded_get] unbounded get() may create memory/query risk
+WARN: Repositories/Eloquent/PayrollRunRepository.php:30 [unbounded_get] unbounded get() may create memory/query risk
+WARN: docs/reference/legacy-migrations/2023_01_01_071222_salary_tds_company_table.php:39 [raw_db] raw DB access requires review for tenant scoping/domain bypass
+WARN: docs/reference/legacy-migrations/2022_12_21_071222_add_currency_id_column_in_salary_slip_table.php:31 [unbounded_get] unbounded get() may create memory/query risk
+WARN: docs/reference/legacy-migrations/2022_09_02_000000_add_company_id_payroll_module_table.php:64 [raw_db] raw DB access requires review for tenant scoping/domain bypass
+WARN: docs/reference/legacy-migrations/2022_11_24_071222_alter_currency_id_payroll_setting_table.php:16 [raw_db] raw DB access requires review for tenant scoping/domain bypass
+WARN: docs/reference/legacy-migrations/2022_11_24_071222_alter_currency_id_payroll_setting_table.php:17 [raw_db] raw DB access requires review for tenant scoping/domain bypass
+WARN: docs/reference/legacy-migrations/2021_09_21_073111_create_payroll_cycle_table.php:75 [unbounded_get] unbounded get() may create memory/query risk
+WARN: docs/reference/legacy-migrations/2023_01_01_071222_payroll_cycle_insert_users_table.php:26 [raw_db] raw DB access requires review for tenant scoping/domain bypass
+WARN: docs/reference/legacy-migrations/2023_01_01_071222_payroll_cycle_insert_users_table.php:33 [raw_db] raw DB access requires review for tenant scoping/domain bypass
+WARN: docs/reference/legacy-migrations/2023_01_01_071222_payroll_cycle_insert_users_table.php:26 [unbounded_get] unbounded get() may create memory/query risk
+WARN: docs/reference/legacy-migrations/2022_08_18_071222_alter_in_salary_components_table.php:22 [raw_db] raw DB access requires review for tenant scoping/domain bypass
+WARN: docs/reference/legacy-migrations/2021_08_28_123557_add_owned_by_columns_payrolls.php:40 [unbounded_get] unbounded get() may create memory/query risk
+WARN: docs/reference/legacy-migrations/2024_02_16_110403_add_current_salary_column.php:38 [unbounded_get] unbounded get() may create memory/query risk
+WARN: docs/reference/legacy-migrations/2024_02_16_110403_add_current_salary_column.php:42 [unbounded_get] unbounded get() may create memory/query risk
+WARN: System/Navigation/PayrollMenuRegistrar.php:32 [raw_db] raw DB access requires review for tenant scoping/domain bypass
+WARN: System/Navigation/PayrollMenuRegistrar.php:33 [raw_db] raw DB access requires review for tenant scoping/domain bypass
+WARN: System/Navigation/PayrollMenuRegistrar.php:43 [raw_db] raw DB access requires review for tenant scoping/domain bypass
+WARN: System/Navigation/PayrollMenuRegistrar.php:51 [raw_db] raw DB access requires review for tenant scoping/domain bypass
+WARN: System/Navigation/PayrollMenuRegistrar.php:52 [raw_db] raw DB access requires review for tenant scoping/domain bypass
+Architecture scan: critical=0 warnings=81
+OK: MySQL strict-mode migration compatibility
++ /opt/pyvenv/bin/python3 /mnt/data/payroll_retry/blueprint_full/Titan-Extension-Blueprint-v4.0-Step10-Titan-Host-Compatibility-Installer-Certification-Cumulative/tools/validate_manifest.py /mnt/data/payroll_retry/TitanPayroll --check-files --production
++ /opt/pyvenv/bin/python3 /mnt/data/payroll_retry/blueprint_full/Titan-Extension-Blueprint-v4.0-Step10-Titan-Host-Compatibility-Installer-Certification-Cumulative/tools/scan_package.py /mnt/data/payroll_retry/TitanPayroll
++ /opt/pyvenv/bin/python3 /mnt/data/payroll_retry/blueprint_full/Titan-Extension-Blueprint-v4.0-Step10-Titan-Host-Compatibility-Installer-Certification-Cumulative/tools/architecture_scan.py /mnt/data/payroll_retry/TitanPayroll
++ /opt/pyvenv/bin/python3 /mnt/data/payroll_retry/blueprint_full/Titan-Extension-Blueprint-v4.0-Step10-Titan-Host-Compatibility-Installer-Certification-Cumulative/tools/scan_mysql_migrations.py /mnt/data/payroll_retry/TitanPayroll
+OK: Titan v4 source production gate

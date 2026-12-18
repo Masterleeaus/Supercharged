@@ -1,0 +1,63 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "titan://risk/events/risk-assessed/v1",
+  "title": "risk.assessed",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "event_id",
+    "event_type",
+    "source_extension",
+    "tenant_company_id",
+    "trace_id",
+    "correlation_id",
+    "causation_id",
+    "root_causation_id",
+    "occurred_at",
+    "severity",
+    "payload"
+  ],
+  "properties": {
+    "event_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "event_type": {
+      "const": "risk.assessed"
+    },
+    "source_extension": {
+      "const": "titan-risk-engine"
+    },
+    "tenant_company_id": {
+      "type": [
+        "integer",
+        "string"
+      ]
+    },
+    "trace_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "correlation_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "causation_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "root_causation_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "occurred_at": {
+      "type": "string"
+    },
+    "severity": {
+      "type": "string"
+    },
+    "payload": {
+      "type": "object"
+    }
+  }
+}

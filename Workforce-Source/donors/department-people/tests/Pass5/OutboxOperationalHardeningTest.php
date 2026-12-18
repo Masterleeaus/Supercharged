@@ -1,0 +1,2 @@
+<?php
+declare(strict_types=1); $r=dirname(__DIR__,2); foreach(['System/Signals/PeopleOutboxPublisher.php','System/Signals/PeopleOutboxRetentionPolicy.php'] as $f){if(!is_file("$r/$f")){fwrite(STDERR,"missing $f\n");exit(1);}} require_once "$r/System/Signals/PeopleOutboxRetentionPolicy.php"; $c='App\\Extensions\\TitanPeople\\System\\Signals\\PeopleOutboxRetentionPolicy';$p=new $c(); if($p->publishedRetentionDays()<1||$p->pendingRetentionDays()<30)exit(1); echo "PASS\n";

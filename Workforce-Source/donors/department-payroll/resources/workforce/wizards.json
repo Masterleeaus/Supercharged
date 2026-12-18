@@ -1,0 +1,7 @@
+{
+  "schema_version": "1.0",
+  "wizards": [
+    {"id":"payroll-finalization-review","title":"Payroll Finalization Review","steps":["review_provenance","review_reconciliation","review_compliance","review_approvals","finalize_through_command_bus"]},
+    {"id":"payroll-variance-resolution","title":"Payroll Variance Resolution","steps":["inspect_variance","propose_resolution","human_approval","governed_adjustment"]}
+  ]
+}

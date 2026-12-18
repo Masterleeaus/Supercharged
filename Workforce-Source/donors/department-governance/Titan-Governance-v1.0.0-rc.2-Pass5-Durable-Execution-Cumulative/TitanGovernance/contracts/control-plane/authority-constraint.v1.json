@@ -1,0 +1,11 @@
+{
+  "schema_version": "1.0",
+  "definition_key": "titan-governance.authority-constraint",
+  "definition_version": "1.0",
+  "owner_service": "titan-governance",
+  "registrar_service": "titan-governance",
+  "immutable_definition": true,
+  "runtime_projection_mutable": true,
+  "runtime_quarantine_separate": true,
+  "definition_hash": "fc0847822564764a22b7f23301ad73107239f121589ea397407c0a4eceb838e1"
+}

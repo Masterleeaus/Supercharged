@@ -1,0 +1,1 @@
+{"$schema":"https://json-schema.org/draft/2020-12/schema","type":"object","additionalProperties":false,"required":["proposal_id","requires_human_approval","execution_receipt_id"],"properties":{"proposal_id":{"type":"string","minLength":1},"requires_human_approval":{"const":true},"execution_receipt_id":{"type":"string","minLength":1}}}

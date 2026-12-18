@@ -1,0 +1,18 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "titan://risk/capabilities/risk-velocity-output/v1",
+  "title": "Titan Risk velocity assessment",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["exposure", "window_minutes", "level", "actions_per_minute", "score_points_per_minute", "reason_codes", "policy_version", "interpretation"],
+  "properties": {
+    "exposure": {"type": "object"},
+    "window_minutes": {"enum": [5, 15, 60]},
+    "level": {"enum": ["NORMAL", "ELEVATED", "HIGH", "CRITICAL"]},
+    "actions_per_minute": {"type": "number", "minimum": 0},
+    "score_points_per_minute": {"type": "number", "minimum": 0},
+    "reason_codes": {"type": "array", "items": {"type": "string"}, "uniqueItems": true},
+    "policy_version": {"const": "intelligence-v1"},
+    "interpretation": {"const": "operational_pressure_only"}
+  }
+}

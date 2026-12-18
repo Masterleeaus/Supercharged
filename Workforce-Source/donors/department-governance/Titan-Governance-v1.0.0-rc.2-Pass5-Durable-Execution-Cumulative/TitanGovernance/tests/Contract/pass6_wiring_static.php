@@ -1,0 +1,12 @@
+<?php
+
+declare(strict_types=1);
+$root=dirname(__DIR__,2);function fail_p6w(string $m):never{fwrite(STDERR,"FAIL: {$m}\n");exit(1);}function has_p6w(string $h,string $n,string $m):void{if(!str_contains($h,$n))fail_p6w($m.' missing='.$n);}function no_p6w(string $h,string $n,string $m):void{if(str_contains($h,$n))fail_p6w($m.' forbidden='.$n);}
+foreach(['System/Http/Controllers/ControlCentreController.php','System/TitanGovernanceServiceProvider.php','System/Contracts/GovernanceManagerContract.php','System/Services/GovernanceManager.php','System/Http/Controllers/IndexController.php','routes/user.php','resources/views/index.blade.php'] as $f)if(!is_file($root.'/'.$f))fail_p6w('missing '.$f);
+$c=(string)file_get_contents($root.'/System/Http/Controllers/ControlCentreController.php');$p=(string)file_get_contents($root.'/System/TitanGovernanceServiceProvider.php');$i=(string)file_get_contents($root.'/System/Contracts/GovernanceManagerContract.php');$m=(string)file_get_contents($root.'/System/Services/GovernanceManager.php');$idx=(string)file_get_contents($root.'/System/Http/Controllers/IndexController.php');$r=(string)file_get_contents($root.'/routes/user.php');$v=(string)file_get_contents($root.'/resources/views/index.blade.php');
+has_p6w($i,'function controlCentre','manager contract controlCentre');has_p6w($m,'function controlCentre','manager implementation controlCentre');has_p6w($m,"'control_centre'",'dashboard snapshot control centre');
+foreach(['ControlCentreSourceReader','EvidenceFreshnessProjector','ModelHealthProjector','PolicyComplianceHealthProjector','AuthorityContractionProjector','EngineHealthScorecard','GovernanceAttentionRanker','GovernanceControlCentre'] as $class)has_p6w($p,$class,'provider binding '.$class);
+has_p6w($r,"->get('/control-centre'",'control centre route');has_p6w($c,"'titan-governance.view'",'control centre authorization');has_p6w($c,'->controlCentre(','controller manager call');
+foreach(['DB::','GovernancePolicyDecision::','GovernanceEscalation::','performEscalationAction','GovernanceCommandGatewayContract'] as $forbidden)no_p6w($c,$forbidden,'control centre controller must remain read-only');
+has_p6w($idx,"'controlCentre'",'index view data');foreach(['Needs Attention','Engine Health Scorecard','Model & Council Health','Policy & Compliance','Authority Contractions','Evidence Freshness'] as $label)has_p6w($v,$label,'dashboard section '.$label);has_p6w($v,"@extends('panel.layout.app')",'host layout');no_p6w($v,'{!!','raw Blade output');
+echo "PASS: Governance Pass 6 wiring\n";

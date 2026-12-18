@@ -1,0 +1,2 @@
+@include('titan-payroll::workspaces._shell')
+<h2>Approved time inputs</h2><p>Hourly payroll consumes approved evidence through the Titan Time & Attendance input port. Payroll does not own attendance capture.</p><p><strong>Policy:</strong> {{ $blockers['time_attendance'] }}</p>

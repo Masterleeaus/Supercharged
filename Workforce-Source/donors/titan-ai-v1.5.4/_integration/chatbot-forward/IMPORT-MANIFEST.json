@@ -1,0 +1,16 @@
+{
+  "source": "Titan-Zero-Chatbot-RUNTIME-WIRING-REPAIR-PASS11-FULL.zip",
+  "target": "Titan-AI",
+  "base_nested_zip": "Titan-AI-v1.5.4.zip",
+  "mode": "forward-integration staged source",
+  "activation": "No existing extension manifest/service provider was modified. Source is merged at its intended root for follow-up namespace/wiring adaptation. Existing source was not overwritten.",
+  "added_count": 1,
+  "collision_count": 0,
+  "added": [
+    {
+      "path": "resources/pwa/chatbot-pwa/byo-execution-bridge.js",
+      "sha256": "a240f4dca12c926d1b85dd2308ab20f62c7255a57f81ce31bf0797a0159bc086"
+    }
+  ],
+  "collisions": []
+}

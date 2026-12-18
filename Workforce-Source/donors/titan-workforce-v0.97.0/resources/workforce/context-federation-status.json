@@ -1,0 +1,64 @@
+{
+  "schema_version": "1.0",
+  "tenant_key": "company_id",
+  "model": "end-to-end-business-context-federation",
+  "summary": {
+    "canonical_provider_count": 38,
+    "specialized_adapter_provider_count": 3,
+    "federated_schema_adapter_provider_count": 21,
+    "business_context_adapter_provider_count": 24,
+    "federated_surface_count": 149,
+    "system_or_provider_native_deferred_count": 10,
+    "federated_schema_surface_count": 149
+  },
+  "specialized_providers": [
+    "titan-payroll",
+    "titan-people",
+    "titan-trust"
+  ],
+  "federated_schema_providers": [
+    "crm",
+    "onboarding-pro",
+    "titan-assets",
+    "titan-assurance",
+    "titan-bookings-quotes",
+    "titan-connect",
+    "titan-field",
+    "titan-governance",
+    "titan-knowledge-authority",
+    "titan-ledger",
+    "titan-maps-intelligence",
+    "titan-omnichannel",
+    "titan-reach-agent",
+    "titan-reach-campaigns",
+    "titan-reach-flow",
+    "titan-reach-pro",
+    "titan-rewind",
+    "titan-shield",
+    "titan-signal-engine",
+    "titan-time-attendance",
+    "titan-wisdom"
+  ],
+  "system_or_provider_native_deferred": [
+    "titan-ai",
+    "titan-ai-core",
+    "titan-ai-vision",
+    "titan-autonomy",
+    "titan-command-bus",
+    "titan-financial-engine",
+    "titan-forge",
+    "titan-mcp",
+    "titan-model-council",
+    "titan-nexus"
+  ],
+  "invariants": {
+    "company_id_public_boundary": true,
+    "legacy_storage_keys_internal_only": true,
+    "read_only": true,
+    "caller_company_override_forbidden": true,
+    "schema_checked_at_runtime": true,
+    "provider_version_pin_required": true,
+    "authority_inherited": false,
+    "execution_authority_granted": false
+  }
+}

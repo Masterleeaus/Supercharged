@@ -1,0 +1,20 @@
+{
+  "format": "titan-build-provenance/v1",
+  "built_at": "2026-08-22T07:21:18.660675+00:00",
+  "extension": {
+    "key": "titan-people",
+    "version": "1.0.0-rc.1",
+    "schema_version": "2.2",
+    "runtime_profile": null
+  },
+  "blueprint_version": "4.0.0",
+  "source_tree_sha256": "5fa3e4266572d48bfc4e2f7a0ea30c1d8a32738b5d4ebcaf343a1b371be78d1f",
+  "git_commit": null,
+  "builder": {
+    "python": "3.13.5",
+    "platform": "Linux-6.18.35-x86_64-with-glibc2.41"
+  },
+  "host_version": null,
+  "pass": 5,
+  "certification_scope": "package-static; exact-host runtime requires mounted MagicAI/Titan host"
+}

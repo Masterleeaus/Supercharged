@@ -1,0 +1,43 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "status",
+    "tenant_company_id",
+    "workforce",
+    "human",
+    "needs_attention"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0"
+    },
+    "status": {
+      "type": "string"
+    },
+    "tenant_company_id": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "observed_at": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "workforce": {
+      "type": "object"
+    },
+    "human": {
+      "type": "object"
+    },
+    "needs_attention": {
+      "type": "array",
+      "items": {
+        "type": "object"
+      }
+    }
+  },
+  "additionalProperties": true
+}

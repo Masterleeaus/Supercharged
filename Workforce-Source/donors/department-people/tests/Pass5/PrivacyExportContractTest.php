@@ -1,0 +1,2 @@
+<?php
+declare(strict_types=1);$r=dirname(__DIR__,2);foreach(['System/Privacy/PeopleDataExportPolicy.php','System/Privacy/PeopleRetentionPolicy.php'] as $f){if(!is_file("$r/$f")){fwrite(STDERR,"missing $f\n");exit(1);}} require_once "$r/System/Privacy/PeopleDataExportPolicy.php";$c='App\\Extensions\\TitanPeople\\System\\Privacy\\PeopleDataExportPolicy';$p=new $c();if(in_array('document_bytes',$p->defaultExportFields(),true)||in_array('password',$p->defaultExportFields(),true))exit(1);echo "PASS\n";

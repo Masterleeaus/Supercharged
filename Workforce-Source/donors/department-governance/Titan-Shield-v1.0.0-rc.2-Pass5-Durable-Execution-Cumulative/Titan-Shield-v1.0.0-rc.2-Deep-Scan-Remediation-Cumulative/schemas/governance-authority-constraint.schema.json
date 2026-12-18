@@ -1,0 +1,156 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Titan Governance Authority Constraint v1.0",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "constraint_id",
+    "autonomy_key",
+    "source",
+    "disposition",
+    "ceiling_score",
+    "reason_codes",
+    "evidence_refs",
+    "policy_version",
+    "evaluated_at"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0"
+    },
+    "constraint_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "autonomy_key": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "tenant_company_id",
+        "agent_id",
+        "capability",
+        "capability_variant",
+        "vertical",
+        "workflow",
+        "context"
+      ],
+      "properties": {
+        "tenant_company_id": {
+          "type": [
+            "string",
+            "integer"
+          ]
+        },
+        "agent_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "capability": {
+          "type": "string",
+          "minLength": 1
+        },
+        "capability_variant": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "vertical": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "workflow": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "context": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      }
+    },
+    "source": {
+      "enum": [
+        "titan-risk",
+        "titan-assurance",
+        "titan-governance",
+        "titan-signal",
+        "titan-shield",
+        "platform-policy",
+        "connectivity",
+        "model-health",
+        "integration-health",
+        "offline-policy",
+        "safety-hold"
+      ]
+    },
+    "disposition": {
+      "enum": [
+        "PASS",
+        "CONTRACT",
+        "REQUIRE_APPROVAL",
+        "HOLD",
+        "DENY"
+      ]
+    },
+    "ceiling_score": {
+      "type": [
+        "number",
+        "null"
+      ],
+      "minimum": 0,
+      "maximum": 100
+    },
+    "reason_codes": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "evidence_refs": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "policy_version": {
+      "type": "string",
+      "minLength": 1
+    },
+    "evaluated_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "expires_at": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "format": "date-time"
+    },
+    "trace_id": {
+      "type": [
+        "string",
+        "null"
+      ]
+    }
+  },
+  "x-titan-invariants": [
+    "constraint_is_upper_bound_only",
+    "constraint_cannot_mutate_desired_or_earned_authority",
+    "hold_or_deny_blocks_execution",
+    "expired_constraint_must_not_be_reused_without_fresh_evaluation"
+  ]
+}

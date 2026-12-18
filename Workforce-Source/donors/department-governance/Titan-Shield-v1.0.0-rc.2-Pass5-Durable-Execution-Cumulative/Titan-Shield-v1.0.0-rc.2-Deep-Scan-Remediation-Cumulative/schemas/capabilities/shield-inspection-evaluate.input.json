@@ -1,0 +1,36 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "run_id",
+    "definition",
+    "subject_type",
+    "subject_id",
+    "facts"
+  ],
+  "properties": {
+    "run_id": {
+      "type": "string"
+    },
+    "definition": {
+      "type": "object"
+    },
+    "subject_type": {
+      "type": "string"
+    },
+    "subject_id": {
+      "type": "string"
+    },
+    "facts": {
+      "type": "object"
+    },
+    "jurisdiction": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "pattern": "^(GLOBAL|[A-Z]{2}(?:-[A-Z0-9]{1,12}){0,3})$"
+    }
+  }
+}

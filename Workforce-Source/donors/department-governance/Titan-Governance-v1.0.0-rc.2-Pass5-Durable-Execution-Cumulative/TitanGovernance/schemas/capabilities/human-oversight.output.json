@@ -1,0 +1,57 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "status",
+    "approvals",
+    "handoffs",
+    "operator_workload",
+    "intervention_history",
+    "summary",
+    "can_raise_authority",
+    "authority_changed"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0"
+    },
+    "status": {
+      "type": "string"
+    },
+    "approvals": {
+      "type": "array",
+      "items": {
+        "type": "object"
+      }
+    },
+    "handoffs": {
+      "type": "array",
+      "items": {
+        "type": "object"
+      }
+    },
+    "operator_workload": {
+      "type": "array",
+      "items": {
+        "type": "object"
+      }
+    },
+    "intervention_history": {
+      "type": "array",
+      "items": {
+        "type": "object"
+      }
+    },
+    "summary": {
+      "type": "object"
+    },
+    "can_raise_authority": {
+      "const": false
+    },
+    "authority_changed": {
+      "const": false
+    }
+  },
+  "additionalProperties": true
+}

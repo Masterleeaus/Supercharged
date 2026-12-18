@@ -1,0 +1,5 @@
+<?php
+
+declare(strict_types=1);
+use Illuminate\Database\Migrations\Migration;use Illuminate\Database\Schema\Blueprint;use Illuminate\Support\Facades\Schema;
+return new class extends Migration{public function up():void{Schema::create('titan_people_signal_outbox',function(Blueprint $t):void{$t->bigIncrements('id');$t->unsignedBigInteger('tenant_company_id');$t->string('event_id',64);$t->string('event_type',120);$t->string('aggregate_ref',120);$t->json('payload');$t->string('trace_id',120);$t->string('correlation_id',120);$t->string('causation_id',120);$t->string('idempotency_key',160);$t->timestamp('occurred_at');$t->unsignedInteger('attempts')->default(0);$t->timestamp('published_at')->nullable();$t->string('delivery_receipt_id',191)->nullable();$t->text('last_error')->nullable();$t->timestamps();$t->unique(['tenant_company_id','idempotency_key'],'tpp_outbox_tenant_idem_uq');$t->unique(['tenant_company_id','event_id'],'tpp_outbox_tenant_event_uq');$t->index(['tenant_company_id','published_at','id'],'tpp_outbox_publish_idx');});}public function down():void{Schema::dropIfExists('titan_people_signal_outbox');}};

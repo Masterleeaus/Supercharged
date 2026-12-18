@@ -1,0 +1,892 @@
+{
+  "schema_version": "1.0",
+  "tenant_key": "company_id",
+  "provider_count": 38,
+  "signals": [
+    {
+      "provider": "onboarding-pro",
+      "event_type": "onboarding.agent.task.prepared",
+      "classification": "telemetry",
+      "creates_work_by_default": false,
+      "company_rule_enablement_required": false,
+      "signal_grants_authority": false
+    },
+    {
+      "provider": "onboarding-pro",
+      "event_type": "onboarding.ai_draft.prepared",
+      "classification": "telemetry",
+      "creates_work_by_default": false,
+      "company_rule_enablement_required": false,
+      "signal_grants_authority": false
+    },
+    {
+      "provider": "onboarding-pro",
+      "event_type": "onboarding.approval.rejected",
+      "classification": "work_trigger",
+      "creates_work_by_default": false,
+      "company_rule_enablement_required": true,
+      "signal_grants_authority": false
+    },
+    {
+      "provider": "onboarding-pro",
+      "event_type": "onboarding.bootstrap.prepared",
+      "classification": "telemetry",
+      "creates_work_by_default": false,
+      "company_rule_enablement_required": false,
+      "signal_grants_authority": false
+    },
+    {
+      "provider": "onboarding-pro",
+      "event_type": "onboarding.discovery.updated",
+      "classification": "telemetry",
+      "creates_work_by_default": false,
+      "company_rule_enablement_required": false,
+      "signal_grants_authority": false
+    },
+    {
+      "provider": "onboarding-pro",
+      "event_type": "onboarding.evidence.tamper_suspected",
+      "classification": "work_trigger",
+      "creates_work_by_default": false,
+      "company_rule_enablement_required": true,
+      "signal_grants_authority": false
+    },
+    {
+      "provider": "onboarding-pro",
+      "event_type": "onboarding.integration.prepared",
+      "classification": "telemetry",
+      "creates_work_by_default": false,
+      "company_rule_enablement_required": false,
+      "signal_grants_authority": false
+    },
+    {
+      "provider": "onboarding-pro",
+      "event_type": "onboarding.journey.activation_decided",
+      "classification": "telemetry",
+      "creates_work_by_default": false,
+      "company_rule_enablement_required": false,
+      "signal_grants_authority": false
+    },
+    {
+      "provider": "onboarding-pro",
+      "event_type": "onboarding.journey.draft.saved",
+      "classification": "telemetry",
+      "creates_work_by_default": false,
+      "company_rule_enablement_required": false,
+      "signal_grants_authority": false
+    },
+    {
+      "provider": "onboarding-pro",
+      "event_type": "onboarding.journey.duplicate_blocked",
+      "classification": "telemetry",
+      "creates_work_by_default": false,
+      "company_rule_enablement_required": false,
+      "signal_grants_authority": false
+    },
+    {
+      "provider": "onboarding-pro",
+      "event_type": "onboarding.legacy.migration.prepared",
+      "classification": "telemetry",
+      "creates_work_by_default": false,
+      "company_rule_enablement_required": false,
+      "signal_grants_authority": false
+    },
+    {
+      "provider": "onboarding-pro",
+      "event_type": "onboarding.minimum_ready",
+      "classification": "telemetry",
+      "creates_work_by_default": false,
+      "company_rule_enablement_required": false,
+      "signal_grants_authority": false
+    },
+    {
+      "provider": "onboarding-pro",
+      "event_type": "onboarding.nexus_contract.incomplete",
+      "classification": "work_trigger",
+      "creates_work_by_default": false,
+      "company_rule_enablement_required": true,
+      "signal_grants_authority": false
+    },
+    {
+      "provider": "onboarding-pro",
+      "event_type": "onboarding.notification.prepared",
+      "classification": "telemetry",
+      "creates_work_by_default": false,
+      "company_rule_enablement_required": false,
+      "signal_grants_authority": false
+    },
+    {
+      "provider": "onboarding-pro",
+      "event_type": "onboarding.offline.conflict_detected",
+      "classification": "work_trigger",
+      "creates_work_by_default": false,
+      "company_rule_enablement_required": true,
+      "signal_grants_authority": false
+    },
+    {
+      "provider": "onboarding-pro",
+      "event_type": "onboarding.participant.grant.issued",
+      "classification": "telemetry",
+      "creates_work_by_default": false,
+      "company_rule_enablement_required": false,
+      "signal_grants_authority": false
+    },
+    {
+      "provider": "onboarding-pro",
+      "event_type": "onboarding.participant.grant.revoked",
+      "classification": "telemetry",
+      "creates_work_by_default": false,
+      "company_rule_enablement_required": false,
+      "signal_grants_authority": false
+    },
+    {
+      "provider": "onboarding-pro",
+      "event_type": "onboarding.progressive_setup.recommended",
+      "classification": "work_trigger",
+      "creates_work_by_default": false,
+      "company_rule_enablement_required": true,
+      "signal_grants_authority": false
+    },
+    {
+      "provider": "onboarding-pro",
+      "event_type": "onboarding.registration.activation.prepared",
+      "classification": "telemetry",
+      "creates_work_by_default": false,
+      "company_rule_enablement_required": false,
+      "signal_grants_authority": false
+    },
+    {
+      "provider": "onboarding-pro",
+      "event_type": "onboarding.trigger.matched",
+      "classification": "telemetry",
+      "creates_work_by_default": false,
+      "company_rule_enablement_required": false,
+      "signal_grants_authority": false
+    },
+    {
+      "provider": "onboarding-pro",
+      "event_type": "onboarding.vertical.pack.resolved",
+      "classification": "telemetry",
+      "creates_work_by_default": false,
+      "company_rule_enablement_required": false,
+      "signal_grants_authority": false
+    },
+    {
+      "provider": "onboarding-pro",
+      "event_type": "onboarding.vertical_resolution.ambiguous",
+      "classification": "work_trigger",
+      "creates_work_by_default": false,
+      "company_rule_enablement_required": true,
+      "signal_grants_authority": false
+    },
+    {
+      "provider": "onboarding-pro",
+      "event_type": "onboarding.vertical_resolution.required",
+      "classification": "telemetry",
+      "creates_work_by_default": false,
+      "company_rule_enablement_required": false,
+      "signal_grants_authority": false
+    },
+    {
+      "provider": "onboarding-pro",
+      "event_type": "onboarding.vertical_resolution.resolved",
+      "classification": "telemetry",
+      "creates_work_by_default": false,
+      "company_rule_enablement_required": false,
+      "signal_grants_authority": false
+    },
+    {
+      "provider": "onboarding-pro",
+      "event_type": "onboarding.vertical_resolution.unavailable",
+      "classification": "work_trigger",
+      "creates_work_by_default": false,
+      "company_rule_enablement_required": true,
+      "signal_grants_authority": false
+    },
+    {
+      "provider": "titan-assurance",
+      "event_type": "assurance.assessment.completed",
+      "classification": "outcome_evidence",
+      "creates_work_by_default": false,
+      "company_rule_enablement_required": false,
+      "signal_grants_authority": false
+    },
+    {
+      "provider": "titan-assurance",
+      "event_type": "assurance.evidence.recollection.requested",
+      "classification": "work_trigger",
+      "creates_work_by_default": false,
+      "company_rule_enablement_required": true,
+      "signal_grants_authority": false
+    },
+    {
+      "provider": "titan-assurance",
+      "event_type": "assurance.feedback.recorded",
+      "classification": "telemetry",
+      "creates_work_by_default": false,
+      "company_rule_enablement_required": false,
+      "signal_grants_authority": false
+    },
+    {
+      "provider": "titan-assurance",
+      "event_type": "assurance.miscalibration.detected",
+      "classification": "work_trigger",
+      "creates_work_by_default": false,
+      "company_rule_enablement_required": true,
+      "signal_grants_authority": false
+    },
+    {
+      "provider": "titan-bookings-quotes",
+      "event_type": "booking.created",
+      "classification": "telemetry",
+      "creates_work_by_default": false,
+      "company_rule_enablement_required": false,
+      "signal_grants_authority": false
+    },
+    {
+      "provider": "titan-bookings-quotes",
+      "event_type": "booking.scope_missing",
+      "classification": "work_trigger",
+      "creates_work_by_default": false,
+      "company_rule_enablement_required": true,
+      "signal_grants_authority": false
+    },
+    {
+      "provider": "titan-bookings-quotes",
+      "event_type": "handoff.failed",
+      "classification": "work_trigger",
+      "creates_work_by_default": false,
+      "company_rule_enablement_required": true,
+      "signal_grants_authority": false
+    },
+    {
+      "provider": "titan-bookings-quotes",
+      "event_type": "quote.accepted",
+      "classification": "telemetry",
+      "creates_work_by_default": false,
+      "company_rule_enablement_required": false,
+      "signal_grants_authority": false
+    },
+    {
+      "provider": "titan-bookings-quotes",
+      "event_type": "quote.expiring",
+      "classification": "work_trigger",
+      "creates_work_by_default": false,
+      "company_rule_enablement_required": true,
+      "signal_grants_authority": false
+    },
+    {
+      "provider": "titan-bookings-quotes",
+      "event_type": "quote.stale",
+      "classification": "work_trigger",
+      "creates_work_by_default": false,
+      "company_rule_enablement_required": true,
+      "signal_grants_authority": false
+    },
+    {
+      "provider": "titan-forge",
+      "event_type": "forge.artifact.generated",
+      "classification": "telemetry",
+      "creates_work_by_default": false,
+      "company_rule_enablement_required": false,
+      "signal_grants_authority": false
+    },
+    {
+      "provider": "titan-forge",
+      "event_type": "forge.build.failed",
+      "classification": "telemetry",
+      "creates_work_by_default": false,
+      "company_rule_enablement_required": false,
+      "signal_grants_authority": false
+    },
+    {
+      "provider": "titan-forge",
+      "event_type": "forge.build.requested",
+      "classification": "telemetry",
+      "creates_work_by_default": false,
+      "company_rule_enablement_required": false,
+      "signal_grants_authority": false
+    },
+    {
+      "provider": "titan-forge",
+      "event_type": "forge.build.started",
+      "classification": "telemetry",
+      "creates_work_by_default": false,
+      "company_rule_enablement_required": false,
+      "signal_grants_authority": false
+    },
+    {
+      "provider": "titan-forge",
+      "event_type": "forge.build.status_changed",
+      "classification": "telemetry",
+      "creates_work_by_default": false,
+      "company_rule_enablement_required": false,
+      "signal_grants_authority": false
+    },
+    {
+      "provider": "titan-forge",
+      "event_type": "forge.validation.failed",
+      "classification": "telemetry",
+      "creates_work_by_default": false,
+      "company_rule_enablement_required": false,
+      "signal_grants_authority": false
+    },
+    {
+      "provider": "titan-forge",
+      "event_type": "forge.validation.started",
+      "classification": "telemetry",
+      "creates_work_by_default": false,
+      "company_rule_enablement_required": false,
+      "signal_grants_authority": false
+    },
+    {
+      "provider": "titan-governance",
+      "event_type": "titan-governance.read.completed",
+      "classification": "telemetry",
+      "creates_work_by_default": false,
+      "company_rule_enablement_required": false,
+      "signal_grants_authority": false
+    },
+    {
+      "provider": "titan-model-council",
+      "event_type": "council.activation.decided",
+      "classification": "telemetry",
+      "creates_work_by_default": false,
+      "company_rule_enablement_required": false,
+      "signal_grants_authority": false
+    },
+    {
+      "provider": "titan-model-council",
+      "event_type": "council.deliberation.completed",
+      "classification": "telemetry",
+      "creates_work_by_default": false,
+      "company_rule_enablement_required": false,
+      "signal_grants_authority": false
+    },
+    {
+      "provider": "titan-model-council",
+      "event_type": "council.deliberation.failed",
+      "classification": "telemetry",
+      "creates_work_by_default": false,
+      "company_rule_enablement_required": false,
+      "signal_grants_authority": false
+    },
+    {
+      "provider": "titan-model-council",
+      "event_type": "council.deliberation.started",
+      "classification": "telemetry",
+      "creates_work_by_default": false,
+      "company_rule_enablement_required": false,
+      "signal_grants_authority": false
+    },
+    {
+      "provider": "titan-nexus",
+      "event_type": "nexus.operation.applied",
+      "classification": "telemetry",
+      "creates_work_by_default": false,
+      "company_rule_enablement_required": false,
+      "signal_grants_authority": false
+    },
+    {
+      "provider": "titan-nexus",
+      "event_type": "nexus.operation.blocked",
+      "classification": "telemetry",
+      "creates_work_by_default": false,
+      "company_rule_enablement_required": false,
+      "signal_grants_authority": false
+    },
+    {
+      "provider": "titan-nexus",
+      "event_type": "nexus.operation.failed",
+      "classification": "telemetry",
+      "creates_work_by_default": false,
+      "company_rule_enablement_required": false,
+      "signal_grants_authority": false
+    },
+    {
+      "provider": "titan-omnichannel",
+      "event_type": "omnichannel.channel_failure.detected",
+      "classification": "work_trigger",
+      "creates_work_by_default": false,
+      "company_rule_enablement_required": true,
+      "signal_grants_authority": false
+    },
+    {
+      "provider": "titan-omnichannel",
+      "event_type": "omnichannel.inbound.received",
+      "classification": "telemetry",
+      "creates_work_by_default": false,
+      "company_rule_enablement_required": false,
+      "signal_grants_authority": false
+    },
+    {
+      "provider": "titan-omnichannel",
+      "event_type": "omnichannel.intent.detected",
+      "classification": "telemetry",
+      "creates_work_by_default": false,
+      "company_rule_enablement_required": false,
+      "signal_grants_authority": false
+    },
+    {
+      "provider": "titan-omnichannel",
+      "event_type": "omnichannel.missed_call.detected",
+      "classification": "work_trigger",
+      "creates_work_by_default": false,
+      "company_rule_enablement_required": true,
+      "signal_grants_authority": false
+    },
+    {
+      "provider": "titan-omnichannel",
+      "event_type": "omnichannel.outcome.recorded",
+      "classification": "telemetry",
+      "creates_work_by_default": false,
+      "company_rule_enablement_required": false,
+      "signal_grants_authority": false
+    },
+    {
+      "provider": "titan-omnichannel",
+      "event_type": "omnichannel.predictive_signal.detected",
+      "classification": "work_trigger",
+      "creates_work_by_default": false,
+      "company_rule_enablement_required": true,
+      "signal_grants_authority": false
+    },
+    {
+      "provider": "titan-payroll",
+      "event_type": "payroll.payslip.delivery.failed",
+      "classification": "telemetry",
+      "creates_work_by_default": false,
+      "company_rule_enablement_required": false,
+      "signal_grants_authority": false
+    },
+    {
+      "provider": "titan-payroll",
+      "event_type": "payroll.variance.detected",
+      "classification": "telemetry",
+      "creates_work_by_default": false,
+      "company_rule_enablement_required": false,
+      "signal_grants_authority": false
+    },
+    {
+      "provider": "titan-people",
+      "event_type": "people.document.revision.created.v1",
+      "classification": "telemetry",
+      "creates_work_by_default": false,
+      "company_rule_enablement_required": false,
+      "signal_grants_authority": false
+    },
+    {
+      "provider": "titan-people",
+      "event_type": "people.employment.lifecycle.changed.v1",
+      "classification": "telemetry",
+      "creates_work_by_default": false,
+      "company_rule_enablement_required": false,
+      "signal_grants_authority": false
+    },
+    {
+      "provider": "titan-people",
+      "event_type": "people.leave.request.changed.v1",
+      "classification": "telemetry",
+      "creates_work_by_default": false,
+      "company_rule_enablement_required": false,
+      "signal_grants_authority": false
+    },
+    {
+      "provider": "titan-reach-agent",
+      "event_type": "field_service.social.event",
+      "classification": "work_trigger",
+      "creates_work_by_default": false,
+      "company_rule_enablement_required": true,
+      "signal_grants_authority": false
+    },
+    {
+      "provider": "titan-reach-campaigns",
+      "event_type": "field_service.social.event",
+      "classification": "work_trigger",
+      "creates_work_by_default": false,
+      "company_rule_enablement_required": true,
+      "signal_grants_authority": false
+    },
+    {
+      "provider": "titan-reach-flow",
+      "event_type": "field_service.social.event",
+      "classification": "work_trigger",
+      "creates_work_by_default": false,
+      "company_rule_enablement_required": true,
+      "signal_grants_authority": false
+    },
+    {
+      "provider": "titan-reach-pro",
+      "event_type": "field_service.social.event",
+      "classification": "work_trigger",
+      "creates_work_by_default": false,
+      "company_rule_enablement_required": true,
+      "signal_grants_authority": false
+    },
+    {
+      "provider": "titan-rewind",
+      "event_type": "rewind.drift.detected.v1",
+      "classification": "work_trigger",
+      "creates_work_by_default": false,
+      "company_rule_enablement_required": true,
+      "signal_grants_authority": false
+    },
+    {
+      "provider": "titan-rewind",
+      "event_type": "rewind.evidence.generated.v1",
+      "classification": "telemetry",
+      "creates_work_by_default": false,
+      "company_rule_enablement_required": false,
+      "signal_grants_authority": false
+    },
+    {
+      "provider": "titan-rewind",
+      "event_type": "rewind.governance.receipt.observed.v1",
+      "classification": "telemetry",
+      "creates_work_by_default": false,
+      "company_rule_enablement_required": false,
+      "signal_grants_authority": false
+    },
+    {
+      "provider": "titan-rewind",
+      "event_type": "rewind.integrity.failed.v1",
+      "classification": "work_trigger",
+      "creates_work_by_default": false,
+      "company_rule_enablement_required": true,
+      "signal_grants_authority": false
+    },
+    {
+      "provider": "titan-rewind",
+      "event_type": "rewind.integrity.verified.v1",
+      "classification": "telemetry",
+      "creates_work_by_default": false,
+      "company_rule_enablement_required": false,
+      "signal_grants_authority": false
+    },
+    {
+      "provider": "titan-rewind",
+      "event_type": "rewind.legal_hold.applied.v1",
+      "classification": "telemetry",
+      "creates_work_by_default": false,
+      "company_rule_enablement_required": false,
+      "signal_grants_authority": false
+    },
+    {
+      "provider": "titan-rewind",
+      "event_type": "rewind.replay.completed.v1",
+      "classification": "telemetry",
+      "creates_work_by_default": false,
+      "company_rule_enablement_required": false,
+      "signal_grants_authority": false
+    },
+    {
+      "provider": "titan-rewind",
+      "event_type": "rewind.replay.failed.v1",
+      "classification": "work_trigger",
+      "creates_work_by_default": false,
+      "company_rule_enablement_required": true,
+      "signal_grants_authority": false
+    },
+    {
+      "provider": "titan-rewind",
+      "event_type": "rewind.replay.queued.v1",
+      "classification": "telemetry",
+      "creates_work_by_default": false,
+      "company_rule_enablement_required": false,
+      "signal_grants_authority": false
+    },
+    {
+      "provider": "titan-risk-engine",
+      "event_type": "risk.circuit.closed",
+      "classification": "telemetry",
+      "creates_work_by_default": false,
+      "company_rule_enablement_required": false,
+      "signal_grants_authority": false
+    },
+    {
+      "provider": "titan-risk-engine",
+      "event_type": "risk.circuit.opened",
+      "classification": "work_trigger",
+      "creates_work_by_default": false,
+      "company_rule_enablement_required": true,
+      "signal_grants_authority": false
+    },
+    {
+      "provider": "titan-risk-engine",
+      "event_type": "risk.exposure.increased",
+      "classification": "work_trigger",
+      "creates_work_by_default": false,
+      "company_rule_enablement_required": true,
+      "signal_grants_authority": false
+    },
+    {
+      "provider": "titan-risk-engine",
+      "event_type": "risk.governance.feedback.applied",
+      "classification": "telemetry",
+      "creates_work_by_default": false,
+      "company_rule_enablement_required": false,
+      "signal_grants_authority": false
+    },
+    {
+      "provider": "titan-risk-engine",
+      "event_type": "risk.threshold.crossed",
+      "classification": "work_trigger",
+      "creates_work_by_default": false,
+      "company_rule_enablement_required": true,
+      "signal_grants_authority": false
+    },
+    {
+      "provider": "titan-shield",
+      "event_type": "shield.finding.closed",
+      "classification": "telemetry",
+      "creates_work_by_default": false,
+      "company_rule_enablement_required": false,
+      "signal_grants_authority": false
+    },
+    {
+      "provider": "titan-shield",
+      "event_type": "shield.finding.recorded",
+      "classification": "telemetry",
+      "creates_work_by_default": false,
+      "company_rule_enablement_required": false,
+      "signal_grants_authority": false
+    },
+    {
+      "provider": "titan-shield",
+      "event_type": "shield.inspection.completed",
+      "classification": "telemetry",
+      "creates_work_by_default": false,
+      "company_rule_enablement_required": false,
+      "signal_grants_authority": false
+    },
+    {
+      "provider": "titan-shield",
+      "event_type": "shield.reinspection.completed",
+      "classification": "telemetry",
+      "creates_work_by_default": false,
+      "company_rule_enablement_required": false,
+      "signal_grants_authority": false
+    },
+    {
+      "provider": "titan-signal-engine",
+      "event_type": "signal.anomaly.acknowledged",
+      "classification": "telemetry",
+      "creates_work_by_default": false,
+      "company_rule_enablement_required": false,
+      "signal_grants_authority": false
+    },
+    {
+      "provider": "titan-signal-engine",
+      "event_type": "signal.anomaly.detected",
+      "classification": "work_trigger",
+      "creates_work_by_default": false,
+      "company_rule_enablement_required": true,
+      "signal_grants_authority": false
+    },
+    {
+      "provider": "titan-signal-engine",
+      "event_type": "signal.anomaly.reopened",
+      "classification": "work_trigger",
+      "creates_work_by_default": false,
+      "company_rule_enablement_required": true,
+      "signal_grants_authority": false
+    },
+    {
+      "provider": "titan-signal-engine",
+      "event_type": "signal.anomaly.resolved",
+      "classification": "telemetry",
+      "creates_work_by_default": false,
+      "company_rule_enablement_required": false,
+      "signal_grants_authority": false
+    },
+    {
+      "provider": "titan-signal-engine",
+      "event_type": "signal.anomaly.suppressed",
+      "classification": "telemetry",
+      "creates_work_by_default": false,
+      "company_rule_enablement_required": false,
+      "signal_grants_authority": false
+    },
+    {
+      "provider": "titan-signal-engine",
+      "event_type": "signal.engine.started",
+      "classification": "telemetry",
+      "creates_work_by_default": false,
+      "company_rule_enablement_required": false,
+      "signal_grants_authority": false
+    },
+    {
+      "provider": "titan-signal-engine",
+      "event_type": "signal.subscription.failed",
+      "classification": "work_trigger",
+      "creates_work_by_default": false,
+      "company_rule_enablement_required": true,
+      "signal_grants_authority": false
+    },
+    {
+      "provider": "titan-signal-engine",
+      "event_type": "signal.subscription.redriven",
+      "classification": "telemetry",
+      "creates_work_by_default": false,
+      "company_rule_enablement_required": false,
+      "signal_grants_authority": false
+    },
+    {
+      "provider": "titan-time-attendance",
+      "event_type": "attendance.offline.rejected",
+      "classification": "telemetry",
+      "creates_work_by_default": false,
+      "company_rule_enablement_required": false,
+      "signal_grants_authority": false
+    },
+    {
+      "provider": "titan-time-attendance",
+      "event_type": "attendance.offline.synced",
+      "classification": "telemetry",
+      "creates_work_by_default": false,
+      "company_rule_enablement_required": false,
+      "signal_grants_authority": false
+    },
+    {
+      "provider": "titan-time-attendance",
+      "event_type": "attendance.verification.failed",
+      "classification": "telemetry",
+      "creates_work_by_default": false,
+      "company_rule_enablement_required": false,
+      "signal_grants_authority": false
+    },
+    {
+      "provider": "titan-time-attendance",
+      "event_type": "attendance.verification.succeeded",
+      "classification": "telemetry",
+      "creates_work_by_default": false,
+      "company_rule_enablement_required": false,
+      "signal_grants_authority": false
+    },
+    {
+      "provider": "titan-time-attendance",
+      "event_type": "time.entry.created",
+      "classification": "telemetry",
+      "creates_work_by_default": false,
+      "company_rule_enablement_required": false,
+      "signal_grants_authority": false
+    },
+    {
+      "provider": "titan-time-attendance",
+      "event_type": "time.entry.long_duration",
+      "classification": "telemetry",
+      "creates_work_by_default": false,
+      "company_rule_enablement_required": false,
+      "signal_grants_authority": false
+    },
+    {
+      "provider": "titan-time-attendance",
+      "event_type": "time.entry.updated",
+      "classification": "telemetry",
+      "creates_work_by_default": false,
+      "company_rule_enablement_required": false,
+      "signal_grants_authority": false
+    },
+    {
+      "provider": "titan-time-attendance",
+      "event_type": "time.policy.updated",
+      "classification": "telemetry",
+      "creates_work_by_default": false,
+      "company_rule_enablement_required": false,
+      "signal_grants_authority": false
+    },
+    {
+      "provider": "titan-time-attendance",
+      "event_type": "time.submission.missing",
+      "classification": "telemetry",
+      "creates_work_by_default": false,
+      "company_rule_enablement_required": false,
+      "signal_grants_authority": false
+    },
+    {
+      "provider": "titan-time-attendance",
+      "event_type": "time.submission.ready_for_review",
+      "classification": "telemetry",
+      "creates_work_by_default": false,
+      "company_rule_enablement_required": false,
+      "signal_grants_authority": false
+    },
+    {
+      "provider": "titan-time-attendance",
+      "event_type": "time.submission.reviewed",
+      "classification": "telemetry",
+      "creates_work_by_default": false,
+      "company_rule_enablement_required": false,
+      "signal_grants_authority": false
+    },
+    {
+      "provider": "titan-time-attendance",
+      "event_type": "time.submission.submitted",
+      "classification": "telemetry",
+      "creates_work_by_default": false,
+      "company_rule_enablement_required": false,
+      "signal_grants_authority": false
+    },
+    {
+      "provider": "titan-time-attendance",
+      "event_type": "time.timer.overdue",
+      "classification": "telemetry",
+      "creates_work_by_default": false,
+      "company_rule_enablement_required": false,
+      "signal_grants_authority": false
+    },
+    {
+      "provider": "titan-time-attendance",
+      "event_type": "time.timer.overlap_detected",
+      "classification": "telemetry",
+      "creates_work_by_default": false,
+      "company_rule_enablement_required": false,
+      "signal_grants_authority": false
+    },
+    {
+      "provider": "titan-time-attendance",
+      "event_type": "time.timer.started",
+      "classification": "telemetry",
+      "creates_work_by_default": false,
+      "company_rule_enablement_required": false,
+      "signal_grants_authority": false
+    },
+    {
+      "provider": "titan-time-attendance",
+      "event_type": "time.timer.stopped",
+      "classification": "telemetry",
+      "creates_work_by_default": false,
+      "company_rule_enablement_required": false,
+      "signal_grants_authority": false
+    },
+    {
+      "provider": "titan-trust",
+      "event_type": "trust.evidence.missing",
+      "classification": "telemetry",
+      "creates_work_by_default": false,
+      "company_rule_enablement_required": false,
+      "signal_grants_authority": false
+    },
+    {
+      "provider": "titan-trust",
+      "event_type": "trust.incident.opened",
+      "classification": "telemetry",
+      "creates_work_by_default": false,
+      "company_rule_enablement_required": false,
+      "signal_grants_authority": false
+    },
+    {
+      "provider": "titan-trust",
+      "event_type": "trust.signoff.pending",
+      "classification": "telemetry",
+      "creates_work_by_default": false,
+      "company_rule_enablement_required": false,
+      "signal_grants_authority": false
+    }
+  ],
+  "safety": {
+    "unclassified_signal_behavior": "telemetry_only",
+    "signal_grants_authority": false,
+    "work_trigger_requires_company_rule": true
+  }
+}

@@ -1,0 +1,148 @@
+{
+  "schema_version": "1.0",
+  "tenant_key": "company_id",
+  "decision_owner": "titan-ai-workforce",
+  "principles": {
+    "ui_decision_grants_execution_authority": false,
+    "hidden_or_disabled_ui_is_not_security_boundary": true,
+    "server_execution_rechecks_authority": true,
+    "provider_presence_does_not_grant_visibility": true,
+    "alias_resolution_grants_authority": false
+  },
+  "surfaces": {
+    "zero": {
+      "audience": [
+        "owner",
+        "manager"
+      ],
+      "ai_identity": "titan_zero_chief",
+      "scope": "governed_company",
+      "visible_manager_domains": [
+        "money",
+        "work",
+        "people",
+        "customer",
+        "growth",
+        "risk"
+      ],
+      "forbidden": [
+        "customer_only_private_other_company",
+        "worker_unrestricted_tracking"
+      ],
+      "legacy_ai_identities": [
+        "titan_zero_chief",
+        "titan_zero_onboarding"
+      ]
+    },
+    "go": {
+      "audience": [
+        "worker",
+        "crew_lead",
+        "technician",
+        "contractor",
+        "supervisor"
+      ],
+      "ai_identity": "work_ai",
+      "scope": "self_assigned_team_authorized",
+      "visible_manager_domains": [
+        "work",
+        "safety_quality",
+        "people_bounded"
+      ],
+      "forbidden": [
+        "company_wide_financial_analytics",
+        "owner_manager_authority"
+      ]
+    },
+    "hub": {
+      "audience": [
+        "customer",
+        "lead"
+      ],
+      "ai_identity": "customer_ai",
+      "scope": "customer_owned_service_related",
+      "visible_manager_domains": [],
+      "forbidden": [
+        "workforce_internal",
+        "company_financial",
+        "staff_private"
+      ]
+    },
+    "chat": {
+      "mode": "interaction",
+      "inherits_app_surface": true
+    },
+    "voice": {
+      "mode": "interaction",
+      "inherits_app_surface": true
+    },
+    "vision": {
+      "mode": "interaction",
+      "inherits_app_surface": true,
+      "first_class": true
+    }
+  },
+  "decision_inputs": [
+    "company_id",
+    "user_id",
+    "workforce_member_id",
+    "role_definition_id",
+    "app_surface",
+    "interaction_mode",
+    "capability_id",
+    "resource_scope",
+    "provider_state",
+    "entitlement_key",
+    "commercial_ceiling",
+    "authority_allowed",
+    "policy_allowed",
+    "resource_relationship_allowed",
+    "offline"
+  ],
+  "states": [
+    "available",
+    "disabled",
+    "hidden",
+    "degraded",
+    "approval_required",
+    "entitlement_required",
+    "unavailable"
+  ],
+  "composition_runtime": {
+    "extension": "titan-interface-runtime",
+    "version": "1.0.4",
+    "runtime_type": "shared-interface-composition",
+    "governed_components_only": true,
+    "workforce_provider": false,
+    "owns_business_authority": false,
+    "identity_grants_authority": false
+  },
+  "surface_aliases": {
+    "bos": "zero",
+    "command": "zero",
+    "owner": "zero",
+    "manager": "zero",
+    "business": "zero",
+    "titan_bos": "zero",
+    "titan_command": "zero",
+    "field": "go",
+    "worker": "go",
+    "titan_go": "go",
+    "customer": "hub",
+    "titan_hub": "hub",
+    "onboarding": "zero",
+    "setup": "zero",
+    "titan_onboarding": "zero"
+  },
+  "journeys": {
+    "onboarding": {
+      "surface": "zero",
+      "legacy_surface_aliases": [
+        "onboarding",
+        "setup",
+        "titan_onboarding"
+      ],
+      "ai_identity": "titan_zero_onboarding"
+    }
+  }
+}

@@ -1,0 +1,55 @@
+{
+  "status": "REFERENCE_ONLY",
+  "description": "Selected text source from departmental archives; excludes vendor/build, opaque, unsafe, non-text, historical duplicates and sensitive patterns. Full audit/licence clearance and host adaptation remain required.",
+  "packages": [
+    {
+      "slug": "department-people",
+      "count": 247,
+      "held": 0,
+      "other": 1,
+      "bytes": 328978
+    },
+    {
+      "slug": "department-payroll",
+      "count": 736,
+      "held": 2,
+      "other": 289,
+      "bytes": 1598791
+    },
+    {
+      "slug": "department-quality-compliance",
+      "count": 1781,
+      "held": 2,
+      "other": 663,
+      "bytes": 4632789
+    },
+    {
+      "slug": "hierarchy-step01",
+      "count": 7,
+      "held": 0,
+      "other": 0,
+      "bytes": 23429
+    },
+    {
+      "slug": "hierarchy-step02",
+      "count": 11,
+      "held": 0,
+      "other": 0,
+      "bytes": 43478
+    },
+    {
+      "slug": "hierarchy-step03",
+      "count": 16,
+      "held": 0,
+      "other": 0,
+      "bytes": 63023
+    },
+    {
+      "slug": "historical-reconstruction-manifests",
+      "count": 1,
+      "held": 0,
+      "other": 86,
+      "bytes": 3223
+    }
+  ]
+}

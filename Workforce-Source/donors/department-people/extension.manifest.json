@@ -1,0 +1,699 @@
+{
+  "schema_version": "2.2",
+  "key": "titan-people",
+  "name": "Titan People",
+  "version": "1.0.0-rc.1",
+  "folder": "TitanPeople",
+  "namespace": "App\\Extensions\\TitanPeople",
+  "provider": "App\\Extensions\\TitanPeople\\System\\TitanPeopleServiceProvider",
+  "family": "native",
+  "compatibility": {
+    "magicai": ">=10.91.0",
+    "php": "^8.2",
+    "laravel": "^10.0"
+  },
+  "dependencies": {
+    "parent": null,
+    "required": [],
+    "optional": [],
+    "peers": [],
+    "conflicts": []
+  },
+  "capabilities": [
+    "people.worker.read",
+    "people.organisation.read",
+    "people.leave.read",
+    "people.lifecycle.read",
+    "people.records.read",
+    "people.lifecycle.mutate",
+    "people.documents.manage",
+    "people.leave.mutate",
+    "people.holidays.manage",
+    "people.lifecycle.propose",
+    "people.leave.propose",
+    "people.records.propose",
+    "people.worker.create.from-hire",
+    "people.policy.acknowledge"
+  ],
+  "contributions": [
+    {
+      "registry": "titan-workforce.manifests",
+      "key": "titan-people",
+      "priority": 70,
+      "class": "App\\Extensions\\TitanPeople\\System\\Workforce\\PeopleWorkforceManifestProvider"
+    },
+    {
+      "registry": "navigation.user",
+      "key": "titan-people.navigation",
+      "priority": 70,
+      "class": "App\\Extensions\\TitanPeople\\System\\Navigation\\PeopleNavigation"
+    }
+  ],
+  "permissions": [
+    "titan-people.view",
+    "titan-people.manage",
+    "titan-people.import",
+    "titan-people.lifecycle.manage",
+    "titan-people.documents.manage",
+    "titan-people.leave.manage",
+    "titan-people.holidays.manage",
+    "titan-people.profile.sensitive"
+  ],
+  "external_hosts": [],
+  "routes": [
+    {
+      "profile": "authenticated-user",
+      "prefix": "dashboard/user/titan-people",
+      "name_prefix": "dashboard.user.titan-people."
+    },
+    {
+      "profile": "authenticated-user",
+      "prefix": "api/v1/titan-people",
+      "name_prefix": "api.v1.titan-people."
+    }
+  ],
+  "database": {
+    "migrations": true,
+    "owned_tables": [
+      "titan_people_workers",
+      "titan_people_departments",
+      "titan_people_positions",
+      "titan_people_teams",
+      "titan_people_reporting_lines",
+      "titan_people_employment_relationships",
+      "titan_people_employment_events",
+      "titan_people_worker_profiles",
+      "titan_people_emergency_contacts",
+      "titan_people_documents",
+      "titan_people_document_revisions",
+      "titan_people_leave_types",
+      "titan_people_leave_requests",
+      "titan_people_leave_ledger",
+      "titan_people_leave_balances",
+      "titan_people_holidays",
+      "titan_people_signal_outbox"
+    ],
+    "shared_tables": [],
+    "migration_strategy": "expand-migrate-contract",
+    "migration_lock": true,
+    "chunked_backfills": true,
+    "old_new_worker_compatibility": true,
+    "interrupted_migration_recovery": true
+  },
+  "queues": {
+    "used": false,
+    "queue_names": [],
+    "tenant_context_required": true
+  },
+  "schedules": [],
+  "webhooks": [],
+  "billing": {
+    "mode": "none",
+    "reservation_required": false,
+    "ledger": ""
+  },
+  "data": {
+    "tenant_key": "tenant_company_id",
+    "default_uninstall_policy": "retain",
+    "owned_paths": [
+      "private/titan-people"
+    ],
+    "credential_storage": "none",
+    "classifications": [
+      "INTERNAL",
+      "CONFIDENTIAL",
+      "SENSITIVE"
+    ],
+    "export_supported": true,
+    "retention_policy": "documented per People entity; retain by default subject to tenant policy and legal hold",
+    "encryption_at_rest": true,
+    "deletion_policy": "governed tenant retention controls; no uninstall-time destructive delete"
+  },
+  "lifecycle": {
+    "register_key": true,
+    "uninstall": true,
+    "idempotent": true,
+    "supports_disable": true,
+    "upgrade_strategy": "forward-only extension-owned migrations; legacy HRCore import requires explicit tenant mapping"
+  },
+  "tests": [
+    "unit",
+    "architecture",
+    "security"
+  ],
+  "support": {
+    "telegram": "",
+    "documentation": "docs/OPERATIONS.md"
+  },
+  "capability_contracts": [
+    {
+      "id": "people.lifecycle.mutate",
+      "version": "1.0",
+      "owner": "titan-people",
+      "input_schema": "schemas/capabilities/lifecycle-mutate.input.json",
+      "output_schema": "schemas/capabilities/lifecycle-mutate.output.json",
+      "risk_class": "HIGH",
+      "required_assurance": "GREEN",
+      "minimum_autonomy": "Assist",
+      "offline_policy": "ONLINE_ONLY",
+      "reversible": false,
+      "compensation_capability": null,
+      "idempotency_scope": "tenant+actor+idempotency_key",
+      "timeout_ms": 1000,
+      "retry_policy": "no automatic retry after authoritative rejection; bounded retry only for transient Command Bus transport failure using same idempotency key",
+      "required_permissions": [
+        "titan-people.lifecycle.manage"
+      ],
+      "required_evidence": [
+        "authenticated tenant context",
+        "authorized actor",
+        "trace/correlation/causation identifiers"
+      ],
+      "emitted_events": [
+        "people.employment.lifecycle.changed.v1"
+      ]
+    },
+    {
+      "id": "people.leave.mutate",
+      "version": "1.0",
+      "owner": "titan-people",
+      "input_schema": "schemas/capabilities/leave-mutate.input.json",
+      "output_schema": "schemas/capabilities/leave-mutate.output.json",
+      "risk_class": "MEDIUM",
+      "required_assurance": "GREEN",
+      "minimum_autonomy": "Assist",
+      "offline_policy": "ONLINE_ONLY",
+      "reversible": true,
+      "compensation_capability": null,
+      "idempotency_scope": "tenant+actor+idempotency_key",
+      "timeout_ms": 1000,
+      "retry_policy": "no automatic retry after authoritative rejection; bounded retry only for transient Command Bus transport failure using same idempotency key",
+      "required_permissions": [
+        "titan-people.leave.manage"
+      ],
+      "required_evidence": [
+        "authenticated tenant context",
+        "authorized actor",
+        "trace/correlation/causation identifiers"
+      ],
+      "emitted_events": [
+        "people.leave.request.changed.v1",
+        "people.leave.ledger.appended.v1"
+      ]
+    },
+    {
+      "id": "people.documents.manage",
+      "version": "1.0",
+      "owner": "titan-people",
+      "input_schema": "schemas/capabilities/documents-manage.input.json",
+      "output_schema": "schemas/capabilities/documents-manage.output.json",
+      "risk_class": "MEDIUM",
+      "required_assurance": "policy",
+      "minimum_autonomy": "policy",
+      "offline_policy": "ONLINE_ONLY",
+      "reversible": true,
+      "compensation_capability": null,
+      "idempotency_scope": "tenant+actor+idempotency_key",
+      "timeout_ms": 1000,
+      "retry_policy": "no automatic retry after authoritative rejection; bounded retry only for transient Command Bus transport failure using same idempotency key",
+      "required_permissions": [
+        "titan-people.documents.manage"
+      ],
+      "required_evidence": [
+        "authenticated tenant context",
+        "authorized actor",
+        "trace/correlation/causation identifiers"
+      ],
+      "emitted_events": [
+        "people.document.revision.created.v1"
+      ]
+    },
+    {
+      "id": "people.holidays.manage",
+      "version": "1.0",
+      "owner": "titan-people",
+      "input_schema": "schemas/capabilities/holidays-manage.input.json",
+      "output_schema": "schemas/capabilities/holidays-manage.output.json",
+      "risk_class": "LOW",
+      "required_assurance": "policy",
+      "minimum_autonomy": "policy",
+      "offline_policy": "ONLINE_ONLY",
+      "reversible": true,
+      "compensation_capability": null,
+      "idempotency_scope": "tenant+actor+idempotency_key",
+      "timeout_ms": 1000,
+      "retry_policy": "no automatic retry after authoritative rejection; bounded retry only for transient Command Bus transport failure using same idempotency key",
+      "required_permissions": [
+        "titan-people.holidays.manage"
+      ],
+      "required_evidence": [
+        "authenticated tenant context",
+        "authorized actor",
+        "trace/correlation/causation identifiers"
+      ],
+      "emitted_events": [
+        "people.holiday.changed.v1"
+      ]
+    },
+    {
+      "id": "people.lifecycle.propose",
+      "version": "1.0",
+      "owner": "titan-people",
+      "input_schema": "schemas/capabilities/lifecycle-propose.input.json",
+      "output_schema": "schemas/capabilities/lifecycle-propose.output.json",
+      "risk_class": "HIGH",
+      "required_assurance": "GREEN",
+      "minimum_autonomy": "Assist",
+      "offline_policy": "ONLINE_ONLY",
+      "reversible": true,
+      "compensation_capability": null,
+      "idempotency_scope": "tenant+actor+idempotency_key",
+      "timeout_ms": 1000,
+      "retry_policy": "bounded retry only for transient Command Bus transport failure using the same idempotency key",
+      "required_permissions": [
+        "titan-people.lifecycle.manage"
+      ],
+      "required_evidence": [
+        "authenticated tenant context",
+        "authorized actor",
+        "trace/correlation/causation identifiers",
+        "independent approval when actor is AI"
+      ],
+      "emitted_events": [
+        "people.workforce.proposal.created.v1"
+      ]
+    },
+    {
+      "id": "people.leave.propose",
+      "version": "1.0",
+      "owner": "titan-people",
+      "input_schema": "schemas/capabilities/leave-propose.input.json",
+      "output_schema": "schemas/capabilities/leave-propose.output.json",
+      "risk_class": "MEDIUM",
+      "required_assurance": "GREEN",
+      "minimum_autonomy": "Assist",
+      "offline_policy": "ONLINE_ONLY",
+      "reversible": true,
+      "compensation_capability": null,
+      "idempotency_scope": "tenant+actor+idempotency_key",
+      "timeout_ms": 1000,
+      "retry_policy": "bounded retry only for transient Command Bus transport failure using the same idempotency key",
+      "required_permissions": [
+        "titan-people.leave.manage"
+      ],
+      "required_evidence": [
+        "authenticated tenant context",
+        "authorized actor",
+        "trace/correlation/causation identifiers",
+        "independent approval when actor is AI"
+      ],
+      "emitted_events": [
+        "people.workforce.proposal.created.v1"
+      ]
+    },
+    {
+      "id": "people.records.propose",
+      "version": "1.0",
+      "owner": "titan-people",
+      "input_schema": "schemas/capabilities/records-propose.input.json",
+      "output_schema": "schemas/capabilities/records-propose.output.json",
+      "risk_class": "MEDIUM",
+      "required_assurance": "GREEN",
+      "minimum_autonomy": "Assist",
+      "offline_policy": "ONLINE_ONLY",
+      "reversible": true,
+      "compensation_capability": null,
+      "idempotency_scope": "tenant+actor+idempotency_key",
+      "timeout_ms": 1000,
+      "retry_policy": "bounded retry only for transient Command Bus transport failure using the same idempotency key",
+      "required_permissions": [
+        "titan-people.manage"
+      ],
+      "required_evidence": [
+        "authenticated tenant context",
+        "authorized actor",
+        "trace/correlation/causation identifiers",
+        "independent approval when actor is AI"
+      ],
+      "emitted_events": [
+        "people.workforce.proposal.created.v1"
+      ]
+    },
+    {
+      "id": "people.worker.create.from-hire",
+      "version": "1.0",
+      "owner": "titan-people",
+      "input_schema": "schemas/capabilities/worker-create-from-hire.input.json",
+      "output_schema": "schemas/capabilities/worker-create-from-hire.output.json",
+      "risk_class": "HIGH",
+      "required_assurance": "GREEN",
+      "minimum_autonomy": "Assist",
+      "offline_policy": "ONLINE_ONLY",
+      "reversible": true,
+      "compensation_capability": null,
+      "idempotency_scope": "tenant+actor+idempotency_key",
+      "timeout_ms": 1000,
+      "retry_policy": "bounded retry only for transient Command Bus transport failure using the same idempotency key",
+      "required_permissions": [
+        "titan-people.lifecycle.manage"
+      ],
+      "required_evidence": [
+        "authenticated tenant context",
+        "authorized actor",
+        "trace/correlation/causation identifiers",
+        "independent approval when actor is AI"
+      ],
+      "emitted_events": [
+        "people.worker.created.v1"
+      ]
+    },
+    {
+      "id": "people.policy.acknowledge",
+      "version": "1.0",
+      "owner": "titan-people",
+      "input_schema": "schemas/capabilities/policy-acknowledge.input.json",
+      "output_schema": "schemas/capabilities/policy-acknowledge.output.json",
+      "risk_class": "LOW",
+      "required_assurance": "GREEN",
+      "minimum_autonomy": "Assist",
+      "offline_policy": "ONLINE_ONLY",
+      "reversible": true,
+      "compensation_capability": null,
+      "idempotency_scope": "tenant+actor+idempotency_key",
+      "timeout_ms": 1000,
+      "retry_policy": "bounded retry only for transient Command Bus transport failure using the same idempotency key",
+      "required_permissions": [
+        "titan-people.profile.update"
+      ],
+      "required_evidence": [
+        "authenticated tenant context",
+        "authorized actor",
+        "trace/correlation/causation identifiers",
+        "independent approval when actor is AI"
+      ],
+      "emitted_events": [
+        "people.policy.acknowledged.v1"
+      ]
+    }
+  ],
+  "health": {
+    "liveness": true,
+    "readiness": true,
+    "dependency_checks": [
+      "database"
+    ],
+    "degraded_mode": true,
+    "statuses": [
+      "HEALTHY",
+      "DEGRADED",
+      "UNAVAILABLE",
+      "DISABLED",
+      "MAINTENANCE",
+      "DRAINING"
+    ]
+  },
+  "observability": {
+    "structured_logging": true,
+    "metrics": true,
+    "tracing": true,
+    "signal_events": false,
+    "required_context": [
+      "extension_key",
+      "tenant_company_id",
+      "trace_id",
+      "correlation_id",
+      "causation_id"
+    ],
+    "redacted_fields": [
+      "authorization",
+      "token",
+      "secret",
+      "password",
+      "signature"
+    ]
+  },
+  "resilience": {
+    "timeouts": true,
+    "retries": true,
+    "dead_letter": true,
+    "circuit_breaker": true,
+    "backpressure": true,
+    "terminal_failure_state": "ATTENTION_REQUIRED",
+    "retryable_errors": [
+      "timeout",
+      "rate_limit",
+      "transient_provider_error"
+    ],
+    "permanent_errors": [
+      "authorization_denied",
+      "validation_failed"
+    ]
+  },
+  "authorization": {
+    "policy_enforced": true,
+    "tenant_object_scope": true,
+    "ai_mutations_via_capabilities": true,
+    "authorization_matrix": "docs/AUTHORIZATION-MATRIX.md"
+  },
+  "concurrency": {
+    "strategies": [
+      "optimistic-lock",
+      "unique-constraint"
+    ],
+    "idempotency": true,
+    "entity_versioning": true,
+    "race_tests": true
+  },
+  "versioning": {
+    "api": "v1",
+    "events": "v1",
+    "capabilities": "v1",
+    "deprecation_window_days": 90,
+    "compatibility_window": "current major + previous major during migration"
+  },
+  "performance": {
+    "p95_http_ms": 500,
+    "p95_command_ms": 1000,
+    "max_db_queries": 25,
+    "max_external_timeout_ms": 15000,
+    "max_queue_attempts": 5,
+    "memory_budget_mb": 256
+  },
+  "slos": [
+    {
+      "name": "availability",
+      "target": "99.9%",
+      "measurement": "successful operations / attempted operations",
+      "critical": true
+    }
+  ],
+  "supply_chain": {
+    "sbom": true,
+    "dependency_audit": true,
+    "provenance": true,
+    "signature_required": false,
+    "signature_method": "none",
+    "static_analysis": {
+      "required": true,
+      "tool": "larastan",
+      "minimum_level": 8
+    }
+  },
+  "rollout": {
+    "feature_flags": true,
+    "stages": [
+      "DISABLED",
+      "INTERNAL",
+      "CANARY",
+      "TENANT_COHORT",
+      "GENERAL"
+    ],
+    "kill_switch": true,
+    "maintenance_states": [
+      "ACTIVE",
+      "DEGRADED",
+      "MAINTENANCE",
+      "DRAINING",
+      "DISABLED",
+      "UNINSTALLING"
+    ]
+  },
+  "disaster_recovery": {
+    "rpo_minutes": 60,
+    "rto_minutes": 240,
+    "restore_runbook": "docs/DISASTER-RECOVERY.md",
+    "reconciliation_required": true,
+    "backup_scope": "extension-owned durable state"
+  },
+  "secrets": {
+    "rotation_supported": true,
+    "expiry_monitoring": true,
+    "revocation_supported": true,
+    "connection_test": true,
+    "audit_metadata_only": true
+  },
+  "external_dependencies": [],
+  "verification": {
+    "tenant_isolation": true,
+    "authorization": true,
+    "concurrency": true,
+    "architecture": true,
+    "performance": true,
+    "fault_injection": true,
+    "upgrade": true,
+    "uninstall": true
+  },
+  "ui": {
+    "has_ui": true,
+    "responsive": true,
+    "accessibility": true,
+    "localization": true,
+    "wcag_target": "2.2-AA"
+  },
+  "documentation": {
+    "architecture": "docs/ARCHITECTURE.md",
+    "capabilities": "docs/CAPABILITIES.md",
+    "operations": "docs/OPERATIONS.md",
+    "security": "docs/SECURITY.md",
+    "data_ownership": "docs/DATA-OWNERSHIP.md",
+    "upgrade": "docs/UPGRADE.md",
+    "uninstall": "docs/UNINSTALL.md",
+    "troubleshooting": "docs/TROUBLESHOOTING.md",
+    "changelog": "CHANGELOG.md",
+    "integration_contracts": "docs/INTEGRATION-CONTRACTS.md",
+    "signal_events": "docs/SIGNAL-EVENTS.md",
+    "governance": "docs/GOVERNANCE.md",
+    "failure_modes": "docs/FAILURE-MODES.md"
+  },
+  "architecture": {
+    "profile": "business-domain",
+    "modifiers": [
+      "workforce-aware",
+      "autonomy-aware",
+      "regulated",
+      "communications-consumer",
+      "rewind-source-contributor"
+    ],
+    "overlays": [],
+    "production_core": "titan.production.core.v1"
+  },
+  "authority": {
+    "canonical_owner": true,
+    "owns": [
+      "people.workers",
+      "people.organisation",
+      "people.employment",
+      "people.leave",
+      "people.holidays",
+      "people.hr_documents",
+      "people.policy_acknowledgements"
+    ],
+    "must_not_own": [
+      "attendance",
+      "scheduling",
+      "expenses",
+      "payroll_bank_accounts",
+      "credentials",
+      "recruitment",
+      "performance",
+      "onboarding_orchestration",
+      "autonomy",
+      "risk",
+      "assurance"
+    ],
+    "sources_of_truth": [
+      "people.workers",
+      "people.organisation",
+      "people.employment",
+      "people.leave",
+      "people.holidays",
+      "people.hr_documents",
+      "people.policy_acknowledgements"
+    ],
+    "cross_domain_write_policy": "command-bus-only"
+  },
+  "workforce": {
+    "enabled": true,
+    "source_of_truth": "extension",
+    "manifest": "resources/workforce/workforce-manifest.json",
+    "discovery_contract": "titan.workforce.manifest.v2",
+    "direct_domain_writes": false,
+    "state_writes_via_command_bus": true,
+    "auto_activate": false
+  },
+  "governance": {
+    "command_bus": "required",
+    "risk": "required",
+    "assurance": "required",
+    "autonomy": "required",
+    "signal": "optional",
+    "rewind": "optional",
+    "wisdom": "optional",
+    "knowledge_authority": "optional",
+    "shield": "optional",
+    "model_council": "not-applicable",
+    "offline_never_increases_authority": true
+  },
+  "predictive": {
+    "enabled": false,
+    "inference_is_authoritative": false,
+    "prepared_actions_mutating": false,
+    "execution_requires_fresh_governance": true,
+    "models": [],
+    "feature_sets": [],
+    "outcome_contracts": [],
+    "drift_controls": []
+  },
+  "offline": {
+    "supported": false,
+    "authority_policy": "deny-offline",
+    "can_increase_authority": false,
+    "conflict_resolution": "not-applicable"
+  },
+  "data_governance": {
+    "classifications": [
+      "INTERNAL",
+      "CONFIDENTIAL",
+      "SENSITIVE"
+    ],
+    "tenant_key": "tenant_company_id",
+    "retention_policy": "documented per People entity; retain by default subject to tenant policy and legal hold",
+    "export_supported": true,
+    "deletion_policy": "governed tenant retention controls; no uninstall-time destructive delete",
+    "encryption_at_rest": true,
+    "legal_hold_aware": true
+  },
+  "communications": {
+    "role": "consumer",
+    "canonical_executor": "titan-connect",
+    "direct_provider_side_effects": false,
+    "consumed_capabilities": [
+      "communications.notification.request"
+    ],
+    "provided_capabilities": [],
+    "governed_outbound": true
+  },
+  "rewind_sources": [
+    {
+      "id": "titan-people.events",
+      "contract_version": "1.0",
+      "schema": "rewind.source.v1",
+      "source_engine": "titan-people",
+      "source_schema_version": "1.0",
+      "tenant_key": "tenant_company_id",
+      "historical_retrieval": true,
+      "supports_as_of": true,
+      "ordering_guarantee": "occurred-at+event-id",
+      "watermark_semantics": "tenant-scoped durable outbox event id; unpublished rows remain replayable until an external Signal delivery receipt is recorded",
+      "authenticity": "authoritative-store",
+      "source_hash_support": true,
+      "classification": "CONFIDENTIAL",
+      "completeness_states": [
+        "COMPLETE",
+        "PARTIAL",
+        "STALE",
+        "UNAVAILABLE"
+      ]
+    }
+  ]
+}

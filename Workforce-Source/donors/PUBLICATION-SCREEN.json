@@ -1,0 +1,12 @@
+{
+  "files_before": 8300,
+  "original_members_reconciled": 8300,
+  "files_held": 58,
+  "retained": 8242,
+  "rule_categories": {
+    "generic-api-key": 58,
+    "square-access-token": 2
+  },
+  "rule_count": 173,
+  "method": "Conservative JavaScript recheck using gitleaks v8.18.4 default rule expressions, entropy and stopwords. Not the Go engine or a definitive credential validation. CI remains authoritative; no matching values or file names are published."
+}

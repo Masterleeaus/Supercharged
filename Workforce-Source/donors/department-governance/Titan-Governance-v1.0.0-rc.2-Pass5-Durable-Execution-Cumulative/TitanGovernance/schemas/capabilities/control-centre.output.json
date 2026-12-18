@@ -1,0 +1,107 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "status",
+    "tenant_company_id",
+    "observed_at",
+    "needs_attention",
+    "engine_health",
+    "model_health",
+    "policy_compliance",
+    "authority_contractions",
+    "evidence_freshness"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0"
+    },
+    "status": {
+      "enum": [
+        "HEALTHY",
+        "DEGRADED",
+        "UNAVAILABLE",
+        "NON_COMPLIANT"
+      ]
+    },
+    "tenant_company_id": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "observed_at": {
+      "type": "string"
+    },
+    "needs_attention": {
+      "type": "object",
+      "required": [
+        "total",
+        "critical_count",
+        "high_count",
+        "medium_count",
+        "low_count",
+        "items"
+      ],
+      "properties": {
+        "total": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "critical_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "high_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "medium_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "low_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "items": {
+          "type": "array",
+          "items": {
+            "type": "object"
+          }
+        }
+      },
+      "additionalProperties": true
+    },
+    "engine_health": {
+      "type": "object"
+    },
+    "model_health": {
+      "type": "object"
+    },
+    "policy_compliance": {
+      "type": "object"
+    },
+    "authority_contractions": {
+      "type": "object"
+    },
+    "evidence_freshness": {
+      "type": "object"
+    },
+    "signal_intelligence": {
+      "type": "object"
+    },
+    "escalations": {
+      "type": "array",
+      "items": {
+        "type": "object"
+      }
+    },
+    "workforce_oversight": {
+      "type": "object"
+    },
+    "human_oversight": {
+      "type": "object"
+    }
+  },
+  "additionalProperties": true
+}

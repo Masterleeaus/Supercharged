@@ -1,0 +1,2 @@
+@include('titan-payroll::workspaces._shell')
+<h2>Payslips</h2><table><thead><tr><th>ID</th><th>Run</th><th>Worker</th><th>Status</th><th>Gross</th><th>Net</th></tr></thead><tbody>@forelse($payslips as $p)<tr><td>{{ $p->id }}</td><td>{{ $p->payroll_run_id }}</td><td>{{ $p->worker_ref }}</td><td>{{ $p->status }}</td><td>{{ $p->gross_pay }} {{ $p->currency }}</td><td>{{ $p->net_pay }} {{ $p->currency }}</td></tr>@empty<tr><td colspan="6">No payslips.</td></tr>@endforelse</tbody></table>

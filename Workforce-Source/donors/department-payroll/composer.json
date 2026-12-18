@@ -1,0 +1,13 @@
+{
+  "name": "titan/payroll",
+  "description": "Titan Payroll extension",
+  "type": "library",
+  "license": "proprietary",
+  "autoload": {
+    "psr-4": {
+      "App\\Extensions\\TitanPayroll\\": ""
+    }
+  },
+  "minimum-stability": "stable",
+  "prefer-stable": true
+}

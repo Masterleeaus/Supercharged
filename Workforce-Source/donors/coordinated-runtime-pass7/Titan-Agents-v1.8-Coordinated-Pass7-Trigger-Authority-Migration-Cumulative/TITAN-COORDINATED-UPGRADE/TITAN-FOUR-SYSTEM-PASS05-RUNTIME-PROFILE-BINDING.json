@@ -1,0 +1,12 @@
+{
+  "plan_id": "6bb234ac-d390-4a3f-8be2-666f5dec8a81",
+  "pass": 5,
+  "component": "agents-bundle",
+  "core": "Agents/ai-agent.zip",
+  "core_version": "1.6",
+  "profile_authority": "titan-ai-workforce",
+  "runtime_role": "profile-consumer",
+  "runtime_profile_required": true,
+  "runtime_profile_defaulting": false,
+  "execution_authority": "none"
+}

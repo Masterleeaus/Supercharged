@@ -1,0 +1,649 @@
+{
+  "schema_version": "2.0",
+  "extension": {
+    "key": "titan-payroll",
+    "version": "0.1.0-rc.2"
+  },
+  "ownership": {
+    "source_of_truth": "titan-ai-workforce",
+    "central_workforce_owns_definitions": true,
+    "auto_seed_staff": false,
+    "provider_owns_execution_surfaces": true,
+    "role_definitions_owned_by_provider": false
+  },
+  "runtime": {
+    "manifest_provider": "App\\Extensions\\TitanPayroll\\System\\Workforce\\PayrollWorkforceManifest",
+    "execution_context": "company_id",
+    "tool_registry": "App\\Extensions\\TitanPayroll\\System\\Workforce\\PayrollToolRegistry",
+    "command_bus_port": "Titan Command Bus",
+    "risk_port": "Titan Risk",
+    "assurance_port": "Titan Assurance",
+    "autonomy_port": "Titan Autonomy",
+    "workforce_task_port": "Titan Workforce",
+    "workflow_router": "Titan Workflow Router",
+    "wizard_registry": "Titan Wizard Registry",
+    "fail_closed": true,
+    "execution_receipt_required": true,
+    "role_blocks_are_compatibility_hints_only": true
+  },
+  "divisions": [
+    {
+      "id": "finance",
+      "name": "Finance"
+    }
+  ],
+  "teams": [
+    {
+      "id": "payroll",
+      "division_id": "finance",
+      "name": "Payroll"
+    }
+  ],
+  "roles": [
+    {
+      "role_id": "payroll-manager",
+      "name": "Payroll Manager",
+      "tier": 1,
+      "division_id": "finance",
+      "team_id": "payroll",
+      "reports_to": null,
+      "manages": [],
+      "escalates_to": null,
+      "purpose": "Payroll Manager support for tenant-scoped payroll.",
+      "responsibilities": [
+        "Inspect payroll evidence",
+        "Explain findings",
+        "Escalate governed mutations"
+      ],
+      "capabilities": [
+        "payroll.read"
+      ],
+      "skills": [],
+      "tools": [
+        "payroll.runs.read",
+        "payroll.reconciliation.read",
+        "payroll.compliance.read",
+        "payroll.forecast.read",
+        "payroll.run.prepare",
+        "payroll.run.submit",
+        "payroll.run.approve",
+        "payroll.run.finalize",
+        "payroll.reconciliation.propose-resolution"
+      ],
+      "playbooks": [],
+      "workflows": [
+        "payroll-run-review",
+        "payroll-reconciliation-resolution",
+        "payroll-forecast-scenario"
+      ],
+      "wizards": [
+        "payroll-finalization-review",
+        "payroll-variance-resolution"
+      ],
+      "risk_ceiling": "HIGH",
+      "autonomy": {
+        "desired": {
+          "score": 30,
+          "band": "Assist"
+        },
+        "initial_earned_ceiling": {
+          "score": 15,
+          "band": "Suggest"
+        },
+        "effective_authority": {
+          "source": "titan_autonomy",
+          "decision_contract": "schemas/autonomy-decision.schema.json",
+          "mutable_by_extension": false
+        },
+        "predictive_readiness": {
+          "source": "titan_autonomy",
+          "decision_contract": "schemas/autonomy-decision.schema.json",
+          "grants_mutation_authority": false
+        },
+        "capability_authority_refs": [
+          {
+            "capability": "payroll.read",
+            "variant": null,
+            "authority_source": "titan_autonomy"
+          }
+        ]
+      },
+      "maturity": {
+        "default": "JUNIOR",
+        "levels": [
+          "JUNIOR",
+          "STANDARD",
+          "SENIOR",
+          "LEAD"
+        ],
+        "promotion_mode": "recommend_only"
+      },
+      "status": "available_definition"
+    },
+    {
+      "role_id": "payroll-compliance-specialist",
+      "name": "Payroll Compliance Specialist",
+      "tier": 2,
+      "division_id": "finance",
+      "team_id": "payroll",
+      "reports_to": "payroll-manager",
+      "manages": [],
+      "escalates_to": "payroll-manager",
+      "purpose": "Payroll Compliance Specialist support for tenant-scoped payroll.",
+      "responsibilities": [
+        "Inspect payroll evidence",
+        "Explain findings",
+        "Escalate governed mutations"
+      ],
+      "capabilities": [
+        "payroll.read"
+      ],
+      "skills": [],
+      "tools": [
+        "payroll.runs.read",
+        "payroll.compliance.read"
+      ],
+      "playbooks": [],
+      "workflows": [
+        "payroll-run-review"
+      ],
+      "wizards": [],
+      "risk_ceiling": "HIGH",
+      "autonomy": {
+        "desired": {
+          "score": 20,
+          "band": "Assist"
+        },
+        "initial_earned_ceiling": {
+          "score": 15,
+          "band": "Suggest"
+        },
+        "effective_authority": {
+          "source": "titan_autonomy",
+          "decision_contract": "schemas/autonomy-decision.schema.json",
+          "mutable_by_extension": false
+        },
+        "predictive_readiness": {
+          "source": "titan_autonomy",
+          "decision_contract": "schemas/autonomy-decision.schema.json",
+          "grants_mutation_authority": false
+        },
+        "capability_authority_refs": [
+          {
+            "capability": "payroll.read",
+            "variant": null,
+            "authority_source": "titan_autonomy"
+          }
+        ]
+      },
+      "maturity": {
+        "default": "JUNIOR",
+        "levels": [
+          "JUNIOR",
+          "STANDARD",
+          "SENIOR",
+          "LEAD"
+        ],
+        "promotion_mode": "recommend_only"
+      },
+      "status": "available_definition"
+    },
+    {
+      "role_id": "payroll-reconciliation-specialist",
+      "name": "Payroll Reconciliation Specialist",
+      "tier": 2,
+      "division_id": "finance",
+      "team_id": "payroll",
+      "reports_to": "payroll-manager",
+      "manages": [],
+      "escalates_to": "payroll-manager",
+      "purpose": "Payroll Reconciliation Specialist support for tenant-scoped payroll.",
+      "responsibilities": [
+        "Inspect payroll evidence",
+        "Explain findings",
+        "Escalate governed mutations"
+      ],
+      "capabilities": [
+        "payroll.read"
+      ],
+      "skills": [],
+      "tools": [
+        "payroll.runs.read",
+        "payroll.reconciliation.read",
+        "payroll.reconciliation.propose-resolution"
+      ],
+      "playbooks": [],
+      "workflows": [
+        "payroll-reconciliation-resolution"
+      ],
+      "wizards": [
+        "payroll-variance-resolution"
+      ],
+      "risk_ceiling": "MEDIUM",
+      "autonomy": {
+        "desired": {
+          "score": 20,
+          "band": "Assist"
+        },
+        "initial_earned_ceiling": {
+          "score": 15,
+          "band": "Suggest"
+        },
+        "effective_authority": {
+          "source": "titan_autonomy",
+          "decision_contract": "schemas/autonomy-decision.schema.json",
+          "mutable_by_extension": false
+        },
+        "predictive_readiness": {
+          "source": "titan_autonomy",
+          "decision_contract": "schemas/autonomy-decision.schema.json",
+          "grants_mutation_authority": false
+        },
+        "capability_authority_refs": [
+          {
+            "capability": "payroll.read",
+            "variant": null,
+            "authority_source": "titan_autonomy"
+          }
+        ]
+      },
+      "maturity": {
+        "default": "JUNIOR",
+        "levels": [
+          "JUNIOR",
+          "STANDARD",
+          "SENIOR",
+          "LEAD"
+        ],
+        "promotion_mode": "recommend_only"
+      },
+      "status": "available_definition"
+    },
+    {
+      "role_id": "payroll-forecasting-agent",
+      "name": "Payroll Forecasting Agent",
+      "tier": 2,
+      "division_id": "finance",
+      "team_id": "payroll",
+      "reports_to": "payroll-manager",
+      "manages": [],
+      "escalates_to": "payroll-manager",
+      "purpose": "Payroll Forecasting Agent support for tenant-scoped payroll.",
+      "responsibilities": [
+        "Inspect payroll evidence",
+        "Explain findings",
+        "Escalate governed mutations"
+      ],
+      "capabilities": [
+        "payroll.read"
+      ],
+      "skills": [],
+      "tools": [
+        "payroll.forecast.read"
+      ],
+      "playbooks": [],
+      "workflows": [
+        "payroll-forecast-scenario"
+      ],
+      "wizards": [],
+      "risk_ceiling": "LOW",
+      "autonomy": {
+        "desired": {
+          "score": 15,
+          "band": "Suggest"
+        },
+        "initial_earned_ceiling": {
+          "score": 15,
+          "band": "Suggest"
+        },
+        "effective_authority": {
+          "source": "titan_autonomy",
+          "decision_contract": "schemas/autonomy-decision.schema.json",
+          "mutable_by_extension": false
+        },
+        "predictive_readiness": {
+          "source": "titan_autonomy",
+          "decision_contract": "schemas/autonomy-decision.schema.json",
+          "grants_mutation_authority": false
+        },
+        "capability_authority_refs": [
+          {
+            "capability": "payroll.read",
+            "variant": null,
+            "authority_source": "titan_autonomy"
+          }
+        ]
+      },
+      "maturity": {
+        "default": "JUNIOR",
+        "levels": [
+          "JUNIOR",
+          "STANDARD",
+          "SENIOR",
+          "LEAD"
+        ],
+        "promotion_mode": "recommend_only"
+      },
+      "status": "available_definition"
+    }
+  ],
+  "relationships": [
+    {
+      "from": "payroll-compliance-specialist",
+      "type": "reports_to",
+      "to": "payroll-manager"
+    },
+    {
+      "from": "payroll-reconciliation-specialist",
+      "type": "reports_to",
+      "to": "payroll-manager"
+    },
+    {
+      "from": "payroll-forecasting-agent",
+      "type": "reports_to",
+      "to": "payroll-manager"
+    }
+  ],
+  "capabilities": [
+    {
+      "name": "payroll.read",
+      "owner": "titan-payroll",
+      "input_contract": "tenant-scoped payroll query",
+      "output_contract": "redacted payroll insight",
+      "risk_profile": "LOW",
+      "autonomy_requirement": {
+        "minimum_score": 0,
+        "minimum_band": "Suggest",
+        "variant": null,
+        "authority_source": "titan_autonomy"
+      },
+      "evidence_requirements": [
+        "tenant_context"
+      ],
+      "offline_policy": "OFFLINE_BLOCKED",
+      "reversibility": "reversible",
+      "idempotency_strategy": "read-only",
+      "mutation_mode": "read_only"
+    },
+    {
+      "name": "payroll.run.prepare",
+      "owner": "titan-payroll",
+      "input_contract": "tenant-scoped governed payroll request",
+      "output_contract": "privacy-minimized payroll result or execution receipt",
+      "risk_profile": "HIGH",
+      "autonomy_requirement": {
+        "minimum_score": 0,
+        "minimum_band": "Suggest",
+        "variant": null,
+        "authority_source": "titan_autonomy"
+      },
+      "evidence_requirements": [
+        "tenant_context",
+        "trace_id"
+      ],
+      "offline_policy": "OFFLINE_BLOCKED",
+      "reversibility": "compensating_action",
+      "idempotency_strategy": "tenant-capability-idempotency-key",
+      "mutation_mode": "command_bus"
+    },
+    {
+      "name": "payroll.run.submit",
+      "owner": "titan-payroll",
+      "input_contract": "tenant-scoped governed payroll request",
+      "output_contract": "privacy-minimized payroll result or execution receipt",
+      "risk_profile": "HIGH",
+      "autonomy_requirement": {
+        "minimum_score": 0,
+        "minimum_band": "Suggest",
+        "variant": null,
+        "authority_source": "titan_autonomy"
+      },
+      "evidence_requirements": [
+        "tenant_context",
+        "trace_id"
+      ],
+      "offline_policy": "OFFLINE_BLOCKED",
+      "reversibility": "compensating_action",
+      "idempotency_strategy": "tenant-capability-idempotency-key",
+      "mutation_mode": "command_bus"
+    },
+    {
+      "name": "payroll.run.approve",
+      "owner": "titan-payroll",
+      "input_contract": "tenant-scoped governed payroll request",
+      "output_contract": "privacy-minimized payroll result or execution receipt",
+      "risk_profile": "CRITICAL",
+      "autonomy_requirement": {
+        "minimum_score": 0,
+        "minimum_band": "Suggest",
+        "variant": null,
+        "authority_source": "titan_autonomy"
+      },
+      "evidence_requirements": [
+        "tenant_context",
+        "trace_id"
+      ],
+      "offline_policy": "OFFLINE_BLOCKED",
+      "reversibility": "compensating_action",
+      "idempotency_strategy": "tenant-capability-idempotency-key",
+      "mutation_mode": "command_bus"
+    },
+    {
+      "name": "payroll.run.finalize",
+      "owner": "titan-payroll",
+      "input_contract": "tenant-scoped governed payroll request",
+      "output_contract": "privacy-minimized payroll result or execution receipt",
+      "risk_profile": "CRITICAL",
+      "autonomy_requirement": {
+        "minimum_score": 0,
+        "minimum_band": "Suggest",
+        "variant": null,
+        "authority_source": "titan_autonomy"
+      },
+      "evidence_requirements": [
+        "tenant_context",
+        "trace_id"
+      ],
+      "offline_policy": "OFFLINE_BLOCKED",
+      "reversibility": "compensating_action",
+      "idempotency_strategy": "tenant-capability-idempotency-key",
+      "mutation_mode": "command_bus"
+    },
+    {
+      "name": "payroll.reconciliation.propose-resolution",
+      "owner": "titan-payroll",
+      "input_contract": "tenant-scoped governed payroll request",
+      "output_contract": "privacy-minimized payroll result or execution receipt",
+      "risk_profile": "HIGH",
+      "autonomy_requirement": {
+        "minimum_score": 0,
+        "minimum_band": "Suggest",
+        "variant": null,
+        "authority_source": "titan_autonomy"
+      },
+      "evidence_requirements": [
+        "tenant_context",
+        "trace_id"
+      ],
+      "offline_policy": "OFFLINE_BLOCKED",
+      "reversibility": "compensating_action",
+      "idempotency_strategy": "tenant-capability-idempotency-key",
+      "mutation_mode": "command_bus"
+    }
+  ],
+  "tools": [
+    {
+      "id": "payroll.runs.read",
+      "capability": "payroll.read",
+      "writes_state": false,
+      "execution": "local_read",
+      "roles": [
+        "payroll-manager",
+        "payroll-compliance-specialist",
+        "payroll-reconciliation-specialist"
+      ],
+      "risk": "LOW",
+      "requires_human_approval": false,
+      "minimum_authority_score": 0
+    },
+    {
+      "id": "payroll.reconciliation.read",
+      "capability": "payroll.read",
+      "writes_state": false,
+      "execution": "local_read",
+      "roles": [
+        "payroll-manager",
+        "payroll-reconciliation-specialist"
+      ],
+      "risk": "LOW",
+      "requires_human_approval": false,
+      "minimum_authority_score": 0
+    },
+    {
+      "id": "payroll.compliance.read",
+      "capability": "payroll.read",
+      "writes_state": false,
+      "execution": "local_read",
+      "roles": [
+        "payroll-manager",
+        "payroll-compliance-specialist"
+      ],
+      "risk": "LOW",
+      "requires_human_approval": false,
+      "minimum_authority_score": 0
+    },
+    {
+      "id": "payroll.forecast.read",
+      "capability": "payroll.read",
+      "writes_state": false,
+      "execution": "local_read",
+      "roles": [
+        "payroll-manager",
+        "payroll-forecasting-agent"
+      ],
+      "risk": "LOW",
+      "requires_human_approval": false,
+      "minimum_authority_score": 0
+    },
+    {
+      "id": "payroll.run.prepare",
+      "capability": "payroll.run.prepare",
+      "writes_state": true,
+      "execution": "command_bus",
+      "risk": "HIGH",
+      "requires_human_approval": false,
+      "roles": [
+        "payroll-manager"
+      ],
+      "minimum_authority_score": 20
+    },
+    {
+      "id": "payroll.run.submit",
+      "capability": "payroll.run.submit",
+      "writes_state": true,
+      "execution": "command_bus",
+      "risk": "HIGH",
+      "requires_human_approval": true,
+      "roles": [
+        "payroll-manager"
+      ],
+      "minimum_authority_score": 20
+    },
+    {
+      "id": "payroll.run.approve",
+      "capability": "payroll.run.approve",
+      "writes_state": true,
+      "execution": "command_bus",
+      "risk": "CRITICAL",
+      "requires_human_approval": true,
+      "roles": [
+        "payroll-manager"
+      ],
+      "minimum_authority_score": 25
+    },
+    {
+      "id": "payroll.run.finalize",
+      "capability": "payroll.run.finalize",
+      "writes_state": true,
+      "execution": "command_bus",
+      "risk": "CRITICAL",
+      "requires_human_approval": true,
+      "roles": [
+        "payroll-manager"
+      ],
+      "minimum_authority_score": 25
+    },
+    {
+      "id": "payroll.reconciliation.propose-resolution",
+      "capability": "payroll.reconciliation.propose-resolution",
+      "writes_state": true,
+      "execution": "command_bus",
+      "risk": "HIGH",
+      "requires_human_approval": true,
+      "roles": [
+        "payroll-reconciliation-specialist",
+        "payroll-manager"
+      ],
+      "minimum_authority_score": 20
+    }
+  ],
+  "skills": [],
+  "playbooks": [],
+  "workflows": [
+    "payroll-run-review",
+    "payroll-reconciliation-resolution",
+    "payroll-forecast-scenario"
+  ],
+  "wizards": [
+    "payroll-finalization-review",
+    "payroll-variance-resolution"
+  ],
+  "proactive": {
+    "schedules": [],
+    "signals": [
+      "payroll.variance.detected",
+      "payroll.payslip.delivery.failed"
+    ],
+    "auto_execute_business_mutations": false
+  },
+  "raci": [],
+  "governance": {
+    "risk": "external_titan_engine",
+    "assurance": "external_titan_engine",
+    "autonomy": "external_titan_engine",
+    "signal": "external_titan_engine",
+    "command_bus": "external_titan_engine",
+    "rewind": "external_titan_engine",
+    "wisdom": "external_titan_engine",
+    "knowledge_authority": "external_titan_engine",
+    "shield": "external_titan_engine",
+    "self_approval": false,
+    "direct_domain_writes": false,
+    "trace_fields": [
+      "trace_id",
+      "correlation_id",
+      "causation_id",
+      "tenant_company_id"
+    ],
+    "deadlock_states": [
+      "RETRY_WITH_EVIDENCE",
+      "RETURN_TO_MAKER",
+      "ESCALATE_TO_PARENT",
+      "ESCALATE_TO_TITAN",
+      "HUMAN_DECISION_REQUIRED"
+    ]
+  },
+  "offline": {
+    "authority_may_increase": false,
+    "default_policy": "OFFLINE_BLOCKED"
+  },
+  "workforce_planning": {
+    "enabled": true,
+    "auto_activate": false,
+    "signals": [
+      "payroll.variance.detected",
+      "payroll.reconciliation.completed"
+    ],
+    "approval_required": true
+  }
+}

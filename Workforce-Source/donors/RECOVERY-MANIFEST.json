@@ -1,0 +1,83 @@
+{
+  "status": "REVIEWED_REFERENCE_ONLY",
+  "description": "Selected unpacked PHP, JSON, Markdown, text and Python members from the owner-uploaded original archives. Text screening is limited, not a complete credential or licence audit. Historical archives, binary data, other formats, vendor/build material and held entries remain in the original source bundle.",
+  "packages": [
+    {
+      "slug": "titan-ai-v1.5.4",
+      "count": 353,
+      "held": 0,
+      "other": 1,
+      "bytes": 698826
+    },
+    {
+      "slug": "titan-ai-core-v0.5.0",
+      "count": 121,
+      "held": 0,
+      "other": 0,
+      "bytes": 200876
+    },
+    {
+      "slug": "titan-autonomy-v1.8.3",
+      "count": 206,
+      "held": 0,
+      "other": 0,
+      "bytes": 516165
+    },
+    {
+      "slug": "titan-model-council-v1.0.0",
+      "count": 154,
+      "held": 0,
+      "other": 0,
+      "bytes": 556957
+    },
+    {
+      "slug": "titan-trust-v2.1.0",
+      "count": 92,
+      "held": 0,
+      "other": 1,
+      "bytes": 310838
+    },
+    {
+      "slug": "titan-wisdom-v0.3.2",
+      "count": 129,
+      "held": 0,
+      "other": 0,
+      "bytes": 333019
+    },
+    {
+      "slug": "titan-assurance-v2.3.3",
+      "count": 269,
+      "held": 0,
+      "other": 0,
+      "bytes": 839561
+    },
+    {
+      "slug": "titan-signal-v0.20.0",
+      "count": 356,
+      "held": 0,
+      "other": 0,
+      "bytes": 1274685
+    },
+    {
+      "slug": "titan-interaction-v10.12.0",
+      "count": 645,
+      "held": 0,
+      "other": 83,
+      "bytes": 1882549
+    },
+    {
+      "slug": "titan-workforce-v0.97.0",
+      "count": 653,
+      "held": 0,
+      "other": 5,
+      "bytes": 6064987
+    },
+    {
+      "slug": "titan-workforce-management-step45",
+      "count": 23,
+      "held": 0,
+      "other": 0,
+      "bytes": 44844
+    }
+  ]
+}

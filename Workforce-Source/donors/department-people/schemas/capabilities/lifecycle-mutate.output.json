@@ -1,0 +1,1 @@
+{"$schema":"https://json-schema.org/draft/2020-12/schema","type":"object","additionalProperties":false,"required":["event_id","state","version","execution_receipt_id"],"properties":{"event_id":{"type":"string"},"state":{"type":"string"},"version":{"type":"integer","minimum":1},"execution_receipt_id":{"type":"string","minLength":1}}}

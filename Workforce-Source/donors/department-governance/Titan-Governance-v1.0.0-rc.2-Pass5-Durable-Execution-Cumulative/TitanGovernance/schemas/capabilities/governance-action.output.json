@@ -1,0 +1,18 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Titan Governance Escalation Action Result",
+  "type": "object",
+  "required": ["status"],
+  "properties": {
+    "decision_id": {"type": ["string", "null"]},
+    "status": {"enum": ["APPLIED", "BLOCKED", "FAILED", "REPLAYED", "IDEMPOTENCY_CONFLICT", "INVALID", "UNAVAILABLE"]},
+    "reason_code": {"type": ["string", "null"]},
+    "command_receipt_ref": {"type": ["string", "null"]},
+    "authoritative_domain_receipt_ref": {"type": ["string", "null"]},
+    "write_verified": {"type": "boolean"},
+    "adapter": {"type": ["string", "null"]},
+    "governance_decision_ref": {"type": ["string", "null"]},
+    "replayed": {"type": "boolean"}
+  },
+  "additionalProperties": true
+}

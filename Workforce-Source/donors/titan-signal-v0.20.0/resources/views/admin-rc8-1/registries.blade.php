@@ -1,0 +1,13 @@
+@extends('panel.layout.app')
+@section('content')
+@php $pageTitle='Registries';$pageSubtitle='Event types, subscriptions, trace profiles and runtime or quarantine state';$activePage='registries'; @endphp
+@include('titan-signal-engine::admin-rc8-1.partials.styles')
+<div class="tse-wrap">
+@include('titan-signal-engine::admin-rc8-1.partials.header')
+@include('titan-signal-engine::admin-rc8-1.partials.alerts')
+@include('titan-signal-engine::admin-rc8-1.partials.filter')
+<div class="tse-card tse-section"><h2>Event type registry</h2><div class="tse-scroll"><table class="tse-table"><thead><tr><th>Event type</th><th>Definition</th><th>Schema</th><th>Owner source</th><th>Owner service</th><th>Scopes</th></tr></thead><tbody>@forelse(($registries['event_types']??[]) as $r)<tr><td class="tse-code">{{ $r['event_type'] }}</td><td>v{{ $r['definition_version'] }}</td><td>v{{ $r['current_schema_version'] }}</td><td>{{ $r['owner_source'] }}</td><td class="tse-code">{{ $r['owner_service_id'] }}</td><td>{{ implode(', ',$r['allowed_scopes']??[]) }}</td></tr>@empty<tr><td colspan="6">No persisted event type definitions.</td></tr>@endforelse</tbody></table></div></div>
+<div class="tse-card tse-section"><h2>Subscription registry and runtime</h2><div class="tse-scroll"><table class="tse-table"><thead><tr><th>Subscriber</th><th>Definition</th><th>Runtime</th><th>Lifecycle</th><th>Queue</th><th>Quarantine</th><th>Validated</th></tr></thead><tbody>@forelse(($registries['subscriptions']??[]) as $r)<tr><td class="tse-code">{{ $r['subscriber_key'] }}</td><td>v{{ $r['definition_version'] }}</td><td>{{ $r['runtime_status'] }}</td><td>{{ $r['lifecycle_status'] }}</td><td>{{ $r['queue']??'—' }}</td><td>{{ $r['quarantine_reason_code']??'—' }}</td><td>{{ $r['last_validated_at']??'—' }}</td></tr>@empty<tr><td colspan="7">No subscription runtime rows.</td></tr>@endforelse</tbody></table></div></div>
+<div class="tse-card tse-section"><h2>Trace profiles</h2><div class="tse-scroll"><table class="tse-table"><thead><tr><th>Profile</th><th>Version</th><th>Status</th><th>Required events</th><th>Terminal events</th><th>Match events</th></tr></thead><tbody>@forelse(($registries['trace_profiles']??[]) as $r)<tr><td class="tse-code">{{ $r['profile_key'] }}</td><td>v{{ $r['version'] }}</td><td>{{ $r['status'] }}</td><td class="tse-code">{{ implode(', ',$r['required_event_types']??[]) ?: '—' }}</td><td class="tse-code">{{ implode(', ',$r['terminal_event_types']??[]) ?: '—' }}</td><td class="tse-code">{{ implode(', ',$r['match_event_types']??[]) ?: '—' }}</td></tr>@empty<tr><td colspan="6">No persisted trace profiles.</td></tr>@endforelse</tbody></table></div></div>
+</div>
+@endsection

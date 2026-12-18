@@ -1,0 +1,38 @@
+{
+  "schema_version": 1,
+  "extension": "titan-ledger",
+  "version": "1.20.0-rc.5",
+  "database_driver": "mysql",
+  "canonical_tenant_key": "company_id",
+  "required_checks": [
+    "database_driver",
+    "php_runtime",
+    "laravel_runtime",
+    "schema_tables",
+    "tenant_boundary",
+    "multi_account_schema",
+    "advanced_reconciliation_schema",
+    "rollback_retention",
+    "installer_upgrade_migration",
+    "mysql_triggers",
+    "command_bus",
+    "risk",
+    "assurance",
+    "signal_outbox",
+    "rewind_source",
+    "routes",
+    "menus"
+  ],
+  "optional_checks": [
+    "signal_publisher"
+  ],
+  "trigger_count": 63,
+  "repair_command": "php artisan titan-ledger:production-certify --repair --json=storage/app/titan-ledger-production-certification.json",
+  "evidence_policy": "host_certified is true only when every required live-host check passes",
+  "uninstall_policy": "retain_financial_and_governance_evidence",
+  "mutation_policy": "titan_command_bus_only",
+  "risk_policy": "fail_closed",
+  "assurance_policy": "fail_closed",
+  "rewind_policy": "read_only",
+  "signal_policy": "durable_outbox_transport_optional"
+}

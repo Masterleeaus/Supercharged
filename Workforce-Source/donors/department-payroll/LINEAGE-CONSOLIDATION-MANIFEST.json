@@ -1,0 +1,70 @@
+{
+  "blueprint_handoff_preserved_separately": true,
+  "exact_duplicate_omitted": {
+    "duplicate_of": "Titan-Payroll-v0.1.0-rc.2-Cumulative.zip",
+    "name": "Titan-Payroll-v0.1.0-rc.2-Cumulative(1).zip",
+    "sha256": "5d573ab2c6433b70dc478d174f254bdedd5b55d86ece0b26d34d8f7a2728d222"
+  },
+  "generated_utc": "2026-09-06T14:11:14.663844+00:00",
+  "lineage": "Titan Payroll",
+  "merge_strategy": "union_with_newer_precedence",
+  "precedence_order": [
+    "Titan-Payroll-v0.1.0-alpha.1-Cumulative.zip",
+    "Titan-Payroll-v0.1.0-alpha.2-Cumulative.zip",
+    "Titan-Payroll-v0.1.0-alpha.3-Cumulative.zip",
+    "Titan-Payroll-v0.1.0-rc.1-Cumulative.zip",
+    "Titan-Payroll-v0.1.0-rc.2-Cumulative.zip",
+    "Titan-Payroll-v0.1.0-rc.2-Workforce31-Converged-Cumulative.zip"
+  ],
+  "retained_union_paths": 1026,
+  "source_stats": [
+    {
+      "entries": 794,
+      "name": "Titan-Payroll-v0.1.0-alpha.1-Cumulative.zip",
+      "new_paths": 794,
+      "overwrites": 0,
+      "sha256": "cc0e2a18139139933a0edda1dfc8865ba95bcdc6c1fdeefacc1ea96df31b4e73",
+      "size_bytes": 598532
+    },
+    {
+      "entries": 857,
+      "name": "Titan-Payroll-v0.1.0-alpha.2-Cumulative.zip",
+      "new_paths": 63,
+      "overwrites": 794,
+      "sha256": "5142ea89aa76cb8c5c8f6337b867060ce15af3563fad25348950ee664b6843d7",
+      "size_bytes": 662013
+    },
+    {
+      "entries": 903,
+      "name": "Titan-Payroll-v0.1.0-alpha.3-Cumulative.zip",
+      "new_paths": 46,
+      "overwrites": 857,
+      "sha256": "c0fccd94b8ff2ca1c99f0d88a0207a67c6a4f744e13680f71a496095d0efb672",
+      "size_bytes": 703020
+    },
+    {
+      "entries": 365,
+      "name": "Titan-Payroll-v0.1.0-rc.1-Cumulative.zip",
+      "new_paths": 118,
+      "overwrites": 247,
+      "sha256": "f9161420fced69287a285fa7bfcf5f53646dbb340c45c83fe150cadaef6a6fa7",
+      "size_bytes": 328484
+    },
+    {
+      "entries": 360,
+      "name": "Titan-Payroll-v0.1.0-rc.2-Cumulative.zip",
+      "new_paths": 4,
+      "overwrites": 356,
+      "sha256": "5d573ab2c6433b70dc478d174f254bdedd5b55d86ece0b26d34d8f7a2728d222",
+      "size_bytes": 299786
+    },
+    {
+      "entries": 361,
+      "name": "Titan-Payroll-v0.1.0-rc.2-Workforce31-Converged-Cumulative.zip",
+      "new_paths": 1,
+      "overwrites": 360,
+      "sha256": "e37cce9fc23cb91417d23fbd817393dbcf670a173a09c23893665db8cb2c6790",
+      "size_bytes": 300391
+    }
+  ]
+}

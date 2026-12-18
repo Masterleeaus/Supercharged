@@ -1,0 +1,15 @@
+{
+  "bomFormat": "CycloneDX",
+  "specVersion": "1.5",
+  "serialNumber": "urn:uuid:babf66280b84498f91a08343d2ef5653",
+  "version": 1,
+  "metadata": {
+    "timestamp": "2026-08-18T14:38:27.773418+00:00",
+    "component": {
+      "type": "application",
+      "name": "Titan Shield",
+      "version": "1.0.0-rc.2"
+    }
+  },
+  "components": []
+}

@@ -1,0 +1,25 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Titan Command Execution Receipt Reference",
+  "description": "Governance-side validation surface for the canonical Titan Command Bus execution receipt. The Command Bus remains owner of receipt truth.",
+  "type": "object",
+  "required": ["status", "governance_decision_ref", "write_verified"],
+  "properties": {
+    "status": {"enum": ["APPLIED", "BLOCKED", "FAILED", "REPLAYED"]},
+    "governance_decision_ref": {"type": "string", "minLength": 1},
+    "command_receipt_ref": {"type": ["string", "null"]},
+    "authoritative_domain_receipt_ref": {"type": ["string", "null"]},
+    "adapter": {"type": ["string", "null"]},
+    "write_verified": {"type": "boolean"}
+  },
+  "additionalProperties": true,
+  "allOf": [
+    {
+      "if": {"properties": {"status": {"const": "APPLIED"}}, "required": ["status"]},
+      "then": {
+        "required": ["command_receipt_ref", "authoritative_domain_receipt_ref", "adapter"],
+        "properties": {"write_verified": {"const": true}}
+      }
+    }
+  ]
+}

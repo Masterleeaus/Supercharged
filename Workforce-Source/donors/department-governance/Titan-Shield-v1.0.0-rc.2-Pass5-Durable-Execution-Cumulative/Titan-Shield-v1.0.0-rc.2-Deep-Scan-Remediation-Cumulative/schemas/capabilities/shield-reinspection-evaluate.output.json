@@ -1,0 +1,35 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "request",
+    "runtime",
+    "reinspection",
+    "closure_decision",
+    "authority"
+  ],
+  "properties": {
+    "request": {
+      "type": "object"
+    },
+    "runtime": {
+      "type": "object"
+    },
+    "reinspection": {
+      "type": "object"
+    },
+    "closure_decision": {
+      "type": "object"
+    },
+    "authority": {
+      "type": "object"
+    },
+    "assurance_clearance": {
+      "type": [
+        "object",
+        "null"
+      ]
+    }
+  }
+}

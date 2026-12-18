@@ -1,0 +1,5 @@
+@extends('panel.layout.app')
+@section('title', __('Lifecycle'))
+@section('content')
+<div class="container-xl py-6">@include('titan-people::partials.nav')<h1 class="mb-4 text-2xl font-semibold">{{ __('Employment Lifecycle') }}</h1><div class="overflow-x-auto rounded-xl border"><table class="w-full text-sm"><thead><tr class="border-b"><th class="p-3 text-left">{{ __('Event') }}</th><th class="p-3 text-left">{{ __('Action') }}</th><th class="p-3 text-left">{{ __('State') }}</th><th class="p-3 text-left">{{ __('Effective') }}</th></tr></thead><tbody>@forelse($events as $x)<tr class="border-b"><td class="p-3 font-mono text-xs">{{ $x->event_id }}</td><td class="p-3">{{ $x->action ?: '—' }}</td><td class="p-3">{{ ucfirst($x->state) }}</td><td class="p-3">{{ $x->effective_at?->toDateTimeString() }}</td></tr>@empty<tr><td colspan="4" class="p-6 text-center text-muted">{{ __('No lifecycle events.') }}</td></tr>@endforelse</tbody></table></div><div class="mt-4">{{ $events->links() }}</div></div>
+@endsection

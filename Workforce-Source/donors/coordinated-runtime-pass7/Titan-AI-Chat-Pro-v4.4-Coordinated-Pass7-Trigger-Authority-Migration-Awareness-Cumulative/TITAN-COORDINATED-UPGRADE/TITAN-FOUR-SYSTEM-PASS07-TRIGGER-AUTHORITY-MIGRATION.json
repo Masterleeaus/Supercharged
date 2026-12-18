@@ -1,0 +1,8 @@
+{
+  "plan_id": "6bb234ac-d390-4a3f-8be2-666f5dec8a81",
+  "coordinated_pass": 7,
+  "component": "ai-chat-pro-bundle",
+  "business_trigger_authority": "titan_signal_workforce",
+  "core_version": "4.4",
+  "non_core_addons_expected_byte_preserved": 19
+}

@@ -1,0 +1,3 @@
+# Data Ownership
+
+Shield owns only `titan_shield_*` tables and Shield evidence storage references. Canonical tenant key: `tenant_company_id`. Definition versions and finding identity are immutable. Evidence manifests preserve SHA-256 provenance. Reinspection records preserve the original definition key/version/hash; finding state changes are append-only in `titan_shield_finding_transitions`, with the current Shield finding status updated under a tenant-scoped row lock. Uninstall retains durable data by default. Shield does not write CRM, Risk, Assurance, Autonomy, Knowledge Authority or other extension tables directly.

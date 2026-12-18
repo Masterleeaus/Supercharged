@@ -1,0 +1,2 @@
+@include('titan-payroll::workspaces._shell')
+<h2>Runtime settings</h2><dl><dt>Tenant boundary</dt><dd>tenant_company_id = {{ $tenant }}</dd><dt>AI writes</dt><dd>{{ $governance['command_bus'] }}</dd><dt>High-impact governance</dt><dd>{{ $governance['risk_assurance'] }}</dd><dt>Hourly time source</dt><dd>{{ $blockers['time_attendance'] }}</dd></dl><p>Provider credentials and authority are owned by their canonical Titan engines; Payroll does not duplicate them.</p>

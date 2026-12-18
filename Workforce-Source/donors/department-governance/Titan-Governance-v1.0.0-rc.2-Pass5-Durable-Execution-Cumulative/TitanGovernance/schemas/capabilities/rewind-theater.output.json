@@ -1,0 +1,17 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Titan Governance Rewind Theater Output",
+  "type": "object",
+  "required": ["schema_version", "status", "decision_id", "reconstruction"],
+  "properties": {
+    "schema_version": {"const": "1.0"},
+    "status": {"type": "string"},
+    "reason": {"type": ["string", "null"]},
+    "decision_id": {"type": "string"},
+    "trace_id": {"type": ["string", "null"]},
+    "correlation_id": {"type": ["string", "null"]},
+    "source_status": {"type": ["string", "null"]},
+    "reconstruction": {"type": ["object", "null"]}
+  },
+  "additionalProperties": true
+}

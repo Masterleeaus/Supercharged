@@ -1,0 +1,17 @@
+{
+  "schema_version": "1.0",
+  "host_profile": "titan.host.magicai.installer-1.7.8.v1",
+  "package_sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+  "stages": {
+    "PACKAGE_CERTIFIED": {"status": "NOT_RUN", "evidence": []},
+    "INSTALLER_CERTIFIED": {"status": "NOT_RUN", "evidence": []},
+    "MIGRATION_CERTIFIED": {"status": "NOT_RUN", "evidence": []},
+    "BOOT_CERTIFIED": {"status": "NOT_RUN", "evidence": []},
+    "NAVIGATION_CERTIFIED": {"status": "NOT_RUN", "evidence": []},
+    "AUTHORIZATION_CERTIFIED": {"status": "NOT_RUN", "evidence": []},
+    "RUNTIME_CERTIFIED": {"status": "NOT_RUN", "evidence": []},
+    "UPGRADE_CERTIFIED": {"status": "NOT_RUN", "evidence": []},
+    "UNINSTALL_CERTIFIED": {"status": "NOT_RUN", "evidence": []}
+  },
+  "overall_status": "NOT_RUN"
+}

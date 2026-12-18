@@ -1,0 +1,158 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "titan://risk/capabilities/risk-gate-output/v1",
+  "title": "Titan Risk gate output",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "assessment",
+    "execution_directive",
+    "may_dispatch_to_executor",
+    "circuits",
+    "enforcement_receipt",
+    "budget_evaluation"
+  ],
+  "properties": {
+    "assessment": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "$id": "titan://risk/capabilities/risk-assessment-output/v1",
+      "title": "Titan Risk assessment output",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "score",
+        "level",
+        "decision",
+        "reasons",
+        "remediation",
+        "policy_version",
+        "assessed_at",
+        "context"
+      ],
+      "properties": {
+        "score": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100
+        },
+        "level": {
+          "enum": [
+            "MINIMAL",
+            "LOW",
+            "MEDIUM",
+            "HIGH",
+            "EXTREME"
+          ]
+        },
+        "decision": {
+          "enum": [
+            "ALLOW",
+            "ALLOW_WITH_MONITORING",
+            "REQUIRE_ASSURANCE",
+            "REQUIRE_APPROVAL",
+            "REDUCE_AUTHORITY",
+            "BLOCK"
+          ]
+        },
+        "reasons": {
+          "type": "array",
+          "items": {
+            "type": "object"
+          }
+        },
+        "remediation": {
+          "type": "array",
+          "items": {
+            "type": "object"
+          }
+        },
+        "policy_version": {
+          "type": "string"
+        },
+        "assessed_at": {
+          "type": "string"
+        },
+        "context": {
+          "type": "object"
+        }
+      }
+    },
+    "execution_directive": {
+      "enum": [
+        "EXECUTE",
+        "EXECUTE_MONITORED",
+        "HOLD_FOR_ASSURANCE",
+        "HOLD_FOR_APPROVAL",
+        "HOLD_REDUCED_AUTHORITY",
+        "HOLD",
+        "DENY"
+      ]
+    },
+    "may_dispatch_to_executor": {
+      "type": "boolean"
+    },
+    "circuits": {
+      "type": "array",
+      "items": {
+        "type": "object"
+      }
+    },
+    "enforcement_receipt": {
+      "type": [
+        "object",
+        "null"
+      ]
+    },
+    "budget_evaluation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "effective_policy",
+        "daily_exposure",
+        "utilization_ratio",
+        "monitoring_threshold_reached",
+        "daily_limit_exceeded",
+        "single_action_limit_exceeded",
+        "hard_ceiling_triggered",
+        "execution_directive"
+      ],
+      "properties": {
+        "effective_policy": {
+          "type": "object",
+          "additionalProperties": true
+        },
+        "daily_exposure": {
+          "type": "number",
+          "minimum": 0
+        },
+        "utilization_ratio": {
+          "type": "number",
+          "minimum": 0
+        },
+        "monitoring_threshold_reached": {
+          "type": "boolean"
+        },
+        "daily_limit_exceeded": {
+          "type": "boolean"
+        },
+        "single_action_limit_exceeded": {
+          "type": "boolean"
+        },
+        "hard_ceiling_triggered": {
+          "type": "boolean"
+        },
+        "execution_directive": {
+          "enum": [
+            "EXECUTE",
+            "EXECUTE_MONITORED",
+            "HOLD_FOR_ASSURANCE",
+            "HOLD_FOR_APPROVAL",
+            "HOLD_REDUCED_AUTHORITY",
+            "HOLD",
+            "DENY"
+          ]
+        }
+      }
+    }
+  }
+}

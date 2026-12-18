@@ -1,0 +1,47 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "shield.finding.recorded event v1",
+  "type": "object",
+  "additionalProperties": true,
+  "required": [
+    "event_type",
+    "occurred_at",
+    "tenant_company_id",
+    "trace_id",
+    "correlation_id",
+    "causation_id",
+    "root_causation_id",
+    "source",
+    "payload"
+  ],
+  "properties": {
+    "event_type": {
+      "const": "shield.finding.recorded"
+    },
+    "occurred_at": {
+      "type": "string"
+    },
+    "tenant_company_id": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "trace_id": {
+      "type": "string"
+    },
+    "correlation_id": {
+      "type": "string"
+    },
+    "causation_id": {
+      "type": "string"
+    },
+    "root_causation_id": {
+      "type": "string"
+    },
+    "source": {
+      "const": "titan-shield"
+    },
+    "payload": {
+      "type": "object"
+    }
+  }
+}

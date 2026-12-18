@@ -1,0 +1,19 @@
+{
+  "format": "titan-build-provenance/v1",
+  "built_at": "2026-08-20T14:17:00+00:00",
+  "extension": {
+    "key": "titan-shield",
+    "version": "1.0.0-rc.2",
+    "schema_version": "2.2",
+    "runtime_profile": null
+  },
+  "blueprint_version": "4.2.0",
+  "release_stage": "development",
+  "source_tree_sha256": "94f6bbcbfea559ce070e529c5e7c3abc2f7b51ed7fe024b6a11a1e6ded2febbb",
+  "git_commit": null,
+  "builder": {
+    "python": "3.13.5",
+    "platform": "Linux-6.18.35-x86_64-with-glibc2.41"
+  },
+  "host_version": null
+}

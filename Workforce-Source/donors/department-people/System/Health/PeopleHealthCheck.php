@@ -1,0 +1,2 @@
+<?php
+declare(strict_types=1); namespace App\Extensions\TitanPeople\System\Health; final class PeopleHealthCheck { public function evaluate(array $facts):array{$checks=['tenant_context'=>(bool)($facts['tenant_context']??false),'migrations'=>(bool)($facts['migrations']??false),'private_storage'=>(bool)($facts['private_storage']??false),'command_bus'=>(bool)($facts['command_bus']??false),'outbox'=>(bool)($facts['outbox']??false)];return ['healthy'=>!in_array(false,$checks,true),'checks'=>$checks];} }

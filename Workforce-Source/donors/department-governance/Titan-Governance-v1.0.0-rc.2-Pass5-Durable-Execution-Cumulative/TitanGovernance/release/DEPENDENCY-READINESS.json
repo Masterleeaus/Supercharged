@@ -1,0 +1,156 @@
+{
+  "schema_version": "1.0",
+  "dependencies": [
+    {
+      "slug": "titan-signal",
+      "version": ">=0.2.0",
+      "required": true,
+      "adapter_environment_keys": [
+        "TITAN_GOVERNANCE_SIGNAL_SOURCE_CLASS",
+        "TITAN_GOVERNANCE_SIGNAL_EVIDENCE_CLASS"
+      ],
+      "degraded_behavior": "FAIL_CLOSED / UNAVAILABLE for required governance capability",
+      "runtime_required": true,
+      "installer_required": false,
+      "installer_policy": "OPTIONAL_PEER_FAIL_CLOSED_AT_RUNTIME"
+    },
+    {
+      "slug": "titan-command-bus",
+      "version": ">=0.2.0-alpha.1",
+      "required": true,
+      "adapter_environment_keys": [
+        "TITAN_GOVERNANCE_COMMAND_GATEWAY_CLASS",
+        "TITAN_GOVERNANCE_COMMAND_BUS_EVIDENCE_CLASS"
+      ],
+      "degraded_behavior": "FAIL_CLOSED / UNAVAILABLE for required governance capability",
+      "runtime_required": true,
+      "installer_required": false,
+      "installer_policy": "OPTIONAL_PEER_FAIL_CLOSED_AT_RUNTIME"
+    },
+    {
+      "slug": "titan-autonomy",
+      "version": ">=0.1",
+      "required": true,
+      "adapter_environment_keys": [
+        "TITAN_GOVERNANCE_AUTONOMY_SOURCE_CLASS",
+        "TITAN_GOVERNANCE_AUTONOMY_EVIDENCE_CLASS"
+      ],
+      "degraded_behavior": "FAIL_CLOSED / UNAVAILABLE for required governance capability",
+      "runtime_required": true,
+      "installer_required": true,
+      "installer_policy": "HARD_AUTHORITY_DEPENDENCY"
+    },
+    {
+      "slug": "titan-risk",
+      "version": ">=0.1",
+      "required": false,
+      "adapter_environment_keys": [
+        "TITAN_GOVERNANCE_RISK_SOURCE_CLASS",
+        "TITAN_GOVERNANCE_RISK_EVIDENCE_CLASS"
+      ],
+      "degraded_behavior": "Optional facet reports NOT_INSTALLED/UNAVAILABLE without fabricating state",
+      "runtime_required": false,
+      "installer_required": false,
+      "installer_policy": "OPTIONAL_OBSERVER"
+    },
+    {
+      "slug": "titan-assurance",
+      "version": ">=0.1",
+      "required": false,
+      "adapter_environment_keys": [
+        "TITAN_GOVERNANCE_ASSURANCE_SOURCE_CLASS",
+        "TITAN_GOVERNANCE_ASSURANCE_EVIDENCE_CLASS"
+      ],
+      "degraded_behavior": "Optional facet reports NOT_INSTALLED/UNAVAILABLE without fabricating state",
+      "runtime_required": false,
+      "installer_required": false,
+      "installer_policy": "OPTIONAL_OBSERVER"
+    },
+    {
+      "slug": "titan-rewind",
+      "version": ">=0.1",
+      "required": false,
+      "adapter_environment_keys": [
+        "TITAN_GOVERNANCE_REWIND_SOURCE_CLASS",
+        "TITAN_GOVERNANCE_REWIND_EVIDENCE_CLASS"
+      ],
+      "degraded_behavior": "Optional facet reports NOT_INSTALLED/UNAVAILABLE without fabricating state",
+      "runtime_required": false,
+      "installer_required": false,
+      "installer_policy": "OPTIONAL_OBSERVER"
+    },
+    {
+      "slug": "titan-wisdom",
+      "version": ">=0.1",
+      "required": false,
+      "adapter_environment_keys": [
+        "TITAN_GOVERNANCE_WISDOM_SOURCE_CLASS"
+      ],
+      "degraded_behavior": "Optional facet reports NOT_INSTALLED/UNAVAILABLE without fabricating state",
+      "runtime_required": false,
+      "installer_required": false,
+      "installer_policy": "OPTIONAL_OBSERVER"
+    },
+    {
+      "slug": "titan-knowledge-authority",
+      "version": ">=0.1",
+      "required": false,
+      "adapter_environment_keys": [
+        "TITAN_GOVERNANCE_KNOWLEDGE_SOURCE_CLASS",
+        "TITAN_GOVERNANCE_KNOWLEDGE_EVIDENCE_CLASS"
+      ],
+      "degraded_behavior": "Optional facet reports NOT_INSTALLED/UNAVAILABLE without fabricating state",
+      "runtime_required": false,
+      "installer_required": false,
+      "installer_policy": "OPTIONAL_OBSERVER"
+    },
+    {
+      "slug": "titan-shield",
+      "version": ">=0.1",
+      "required": false,
+      "adapter_environment_keys": [
+        "TITAN_GOVERNANCE_SHIELD_SOURCE_CLASS",
+        "TITAN_GOVERNANCE_SHIELD_EVIDENCE_CLASS"
+      ],
+      "degraded_behavior": "Optional facet reports NOT_INSTALLED/UNAVAILABLE without fabricating state",
+      "runtime_required": false,
+      "installer_required": false,
+      "installer_policy": "OPTIONAL_OBSERVER"
+    },
+    {
+      "slug": "titan-model-council",
+      "version": ">=0.1",
+      "required": false,
+      "adapter_environment_keys": [
+        "TITAN_GOVERNANCE_MODEL_COUNCIL_SOURCE_CLASS",
+        "TITAN_GOVERNANCE_MODEL_COUNCIL_EVIDENCE_CLASS"
+      ],
+      "degraded_behavior": "Optional facet reports NOT_INSTALLED/UNAVAILABLE without fabricating state",
+      "runtime_required": false,
+      "installer_required": false,
+      "installer_policy": "OPTIONAL_OBSERVER"
+    },
+    {
+      "slug": "titan-ai-workforce",
+      "version": ">=0.1",
+      "required": false,
+      "adapter_environment_keys": [
+        "TITAN_GOVERNANCE_WORKFORCE_SOURCE_CLASS",
+        "TITAN_GOVERNANCE_WORKFORCE_EVIDENCE_CLASS"
+      ],
+      "degraded_behavior": "Optional facet reports NOT_INSTALLED/UNAVAILABLE without fabricating state",
+      "runtime_required": false,
+      "installer_required": false,
+      "installer_policy": "OPTIONAL_OBSERVER"
+    }
+  ],
+  "required_count": 3,
+  "optional_count": 8,
+  "command_bus_runtime_binding_required": true,
+  "authority_owner": "titan-autonomy",
+  "installer_required_count": 1,
+  "installer_optional_count": 10,
+  "runtime_required_count": 3,
+  "runtime_optional_count": 8,
+  "installer_policy_note": "Installer 1.7.6 hard dependencies are limited to peers required for safe boot identity/authority. Titan Signal and Titan Command Bus remain runtime-required for healthy/full Governance operation but use fail-closed adapters when absent."
+}

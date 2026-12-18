@@ -1,0 +1,68 @@
+{
+  "blob_count": 79,
+  "blob_raw_bytes": 14959240,
+  "duplicate_source_paths": false,
+  "lineage": "Titan Zero Workforce 50-Pass Upgrade PASS07A-PASS12A (residual-swept)",
+  "method": "COLLISION_SAFE_HISTORICAL_BLOB_COMPACTION",
+  "reconstruction": "Each source path maps to either the retained representative master path with identical SHA-256 or a content-addressed blob. Per-source manifests preserve file metadata and paths.",
+  "representative_master": {
+    "artifact": "Titan-Zero-Workforce-50-Pass-Upgrade-PASS12A-CAPABILITY-MATRIX-CUMULATIVE.zip",
+    "bytes": 71269807,
+    "entries": 2261,
+    "sha256": "ab805c19f19eeb97c84a72c7fffd15dbbd1c06242c8a7cd4711451a8dd7a7d32",
+    "tree_sha256": "51184f03429075c33ab2adedee82d64596e97049d5c0ffd89866992b8153267f"
+  },
+  "residual_sweep": "PASS07H discovered after initial compaction and added before final lineage closure",
+  "schema": "titan-zero-lineage-recovery-bundle/v1",
+  "source_archives": [
+    {
+      "artifact": "Titan-Zero-Workforce-50-Pass-Upgrade-PASS07A-FOUNDATION-CUMULATIVE.zip",
+      "bytes": 71064984,
+      "entries": 2071,
+      "sha256": "c54776986d7cb20facf354f8db0ff5e13a360de7409713f3e9329eae90f59181",
+      "tree_sha256": "7dec1641e4c709340faa19da54da07bfbd26016893e7488f4cdeef338a0e10cd"
+    },
+    {
+      "artifact": "Titan-Zero-Workforce-50-Pass-Upgrade-PASS07B-ADAPTER-CUMULATIVE.zip",
+      "bytes": 71073689,
+      "entries": 2078,
+      "sha256": "3b930bf13305fe804821f9ff3bf8c502f0ae247d819104c89c2bcfe51a3b3b0d",
+      "tree_sha256": "723fc57bc6b0ad113760fdddb07ab0bbd4a5109de7f9a7715307fe251361bd00"
+    },
+    {
+      "artifact": "Titan-Zero-Workforce-50-Pass-Upgrade-PASS07C-CONTROLLER-CUMULATIVE.zip",
+      "bytes": 71085442,
+      "entries": 2089,
+      "sha256": "cebb5d14897cb2f6822f9b7edd0521f7657f4fc69bb96bbd542ba41bb0c3aea9",
+      "tree_sha256": "9dce1a9a747cb55d9a05cf5c3cf8077653d5c085265be2219beffa841742bfe6"
+    },
+    {
+      "artifact": "Titan-Zero-Workforce-50-Pass-Upgrade-PASS07D-SUMMARY-CUMULATIVE.zip",
+      "bytes": 71087949,
+      "entries": 2091,
+      "sha256": "64c9e403ddf5a9d247200ffd553fa9577e6faa5cc30285f93e78535bc10f6092",
+      "tree_sha256": "b713762643e2f404d3eeb340522bd5584bdec63b26c084f5c228adef48b5aa24"
+    },
+    {
+      "artifact": "Titan-Zero-Workforce-50-Pass-Upgrade-PASS07G-SESSION-CUMULATIVE.zip",
+      "bytes": 71097522,
+      "entries": 2097,
+      "sha256": "f5e9327f2e78fe5e586f6b8dc8ab2eefa400bde0048b44048f749c9f079ef7be",
+      "tree_sha256": "b3b2fb86efb1bf2366177e2df16a15648cc00cd7dadb2323dc7f533e03178ead"
+    },
+    {
+      "artifact": "Titan-Zero-Workforce-50-Pass-Upgrade-PASS07H-READINESS-CUMULATIVE.zip",
+      "bytes": 70822701,
+      "entries": 2251,
+      "sha256": "78551f8ce41b06d65ed831b2ced22ab3e423cc67ac7784dbb29808dbb83b6736",
+      "tree_sha256": "c043b22e29ca62fec9ae4b0b32529feb170139460598b33b20d2c32377d55f5f"
+    },
+    {
+      "artifact": "Titan-Zero-Workforce-50-Pass-Upgrade-PASS07I-BINDING-CUMULATIVE.zip",
+      "bytes": 71265417,
+      "entries": 2255,
+      "sha256": "f497ca0de58392547cedf614887bc1e5516de3b808a956bf78b6cd35f0c0d994",
+      "tree_sha256": "024666b62e07b61d9dd928c4ba9ef4020eb54e9bd020b5952333604f5ce1382c"
+    }
+  ]
+}

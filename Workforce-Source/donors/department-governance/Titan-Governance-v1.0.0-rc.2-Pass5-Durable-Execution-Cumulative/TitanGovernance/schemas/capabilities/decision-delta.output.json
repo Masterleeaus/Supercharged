@@ -1,0 +1,14 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Titan Governance Decision Delta Output",
+  "type": "object",
+  "required": ["schema_version", "status", "left_decision_id", "right_decision_id"],
+  "properties": {
+    "schema_version": {"const": "1.0"},
+    "status": {"enum": ["HEALTHY", "NOT_FOUND"]},
+    "left_decision_id": {"type": "string"},
+    "right_decision_id": {"type": "string"},
+    "delta": {"type": ["object", "null"]}
+  },
+  "additionalProperties": false
+}

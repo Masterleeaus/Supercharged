@@ -1,0 +1,1 @@
+{"$schema":"https://json-schema.org/draft/2020-12/schema","type":"object","additionalProperties":false,"required":["worker_public_id","employment_event_id","execution_receipt_id"],"properties":{"worker_public_id":{"type":"string","minLength":1},"employment_event_id":{"type":"string","minLength":1},"execution_receipt_id":{"type":"string","minLength":1}}}

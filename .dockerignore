@@ -31,3 +31,6 @@ err2.json
 **/*.pid
 **/.titan-backup/
 **/.claude
+
+# Reference donor sources are never part of the application build context.
+Workforce-Source/

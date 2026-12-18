@@ -1,1 +1,1 @@
-workforce source files
+Workforce reference sources have been consolidated under ../../Workforce-Source/. See its readme.md and recovery manifests. The duplicate original ZIP is preserved at baseline Git commit 871943fc6f113ff698ec4822fe6d6ae03137f8d2; tracked archives are not permitted.

@@ -1,0 +1,438 @@
+{
+  "schema_version": "2.2",
+  "key": "titan-payroll",
+  "name": "Titan Payroll",
+  "version": "0.1.0-rc.2",
+  "folder": "TitanPayroll",
+  "namespace": "App\\Extensions\\TitanPayroll",
+  "provider": "App\\Extensions\\TitanPayroll\\System\\TitanPayrollServiceProvider",
+  "family": "native",
+  "compatibility": {
+    "magicai": ">=7.9.0",
+    "php": "^8.3",
+    "laravel": "^10.50"
+  },
+  "dependencies": {
+    "parent": null,
+    "required": [],
+    "optional": [
+      {
+        "key": "titan-time-attendance",
+        "version": ">=0.1.2",
+        "capabilities": [
+          "attendance.approved-time-evidence"
+        ]
+      },
+      {
+        "key": "titan-ai-workforce",
+        "version": ">=0.4.0",
+        "capabilities": [
+          "workforce.runtime"
+        ]
+      },
+      {
+        "key": "titan-connect",
+        "version": "*",
+        "capabilities": [
+          "communications.message.deliver"
+        ]
+      },
+      {
+        "key": "titan-crm",
+        "version": "*",
+        "capabilities": [
+          "tenant.context",
+          "worker.context"
+        ]
+      }
+    ],
+    "peers": [],
+    "conflicts": []
+  },
+  "capabilities": [
+    "payroll"
+  ],
+  "contributions": [],
+  "permissions": [],
+  "external_hosts": [],
+  "routes": [
+    {
+      "profile": "authenticated-user",
+      "prefix": "dashboard/user/titan-payroll",
+      "name_prefix": "dashboard.user.titan-payroll."
+    }
+  ],
+  "database": {
+    "migrations": true,
+    "owned_tables": [
+      "ext_titan_payroll_runs",
+      "ext_titan_payroll_run_items",
+      "ext_titan_payroll_delivery_receipts",
+      "ext_titan_payroll_audit_events",
+      "ext_titan_payroll_run_approvals",
+      "ext_titan_payroll_command_receipts",
+      "ext_titan_payroll_period_locks",
+      "ext_titan_payroll_adjustments",
+      "ext_titan_payroll_payslips",
+      "ext_titan_payroll_employee_preferences",
+      "ext_titan_payroll_reconciliations",
+      "ext_titan_payroll_reconciliation_proposals",
+      "ext_titan_payroll_signal_outbox"
+    ],
+    "shared_tables": [],
+    "migration_strategy": "expand-migrate-contract",
+    "migration_lock": true,
+    "chunked_backfills": true,
+    "old_new_worker_compatibility": true,
+    "interrupted_migration_recovery": true
+  },
+  "queues": {
+    "used": false,
+    "queue_names": [],
+    "tenant_context_required": true
+  },
+  "schedules": [],
+  "webhooks": [],
+  "billing": {
+    "mode": "none",
+    "reservation_required": false,
+    "ledger": ""
+  },
+  "data": {
+    "tenant_key": "tenant_company_id",
+    "default_uninstall_policy": "retain",
+    "owned_paths": [
+      "storage/titan-payroll"
+    ],
+    "credential_storage": "none",
+    "classifications": [
+      "INTERNAL",
+      "CONFIDENTIAL"
+    ],
+    "export_supported": true,
+    "retention_policy": "documented per owned entity",
+    "encryption_at_rest": true,
+    "deletion_policy": "follows uninstall policy and tenant retention controls"
+  },
+  "lifecycle": {
+    "register_key": true,
+    "uninstall": true,
+    "idempotent": true,
+    "supports_disable": true,
+    "upgrade_strategy": "forward-only migrations"
+  },
+  "tests": [
+    "feature",
+    "architecture"
+  ],
+  "support": {
+    "telegram": "https://t.me/titanzero",
+    "documentation": "docs/ARCHITECTURE.md"
+  },
+  "capability_contracts": [],
+  "health": {
+    "liveness": true,
+    "readiness": true,
+    "dependency_checks": [
+      "database",
+      "queue",
+      "command_bus",
+      "risk",
+      "assurance",
+      "autonomy",
+      "time_attendance",
+      "communications",
+      "rewind"
+    ],
+    "degraded_mode": true,
+    "statuses": [
+      "HEALTHY",
+      "DEGRADED",
+      "UNAVAILABLE",
+      "DISABLED",
+      "MAINTENANCE",
+      "DRAINING"
+    ]
+  },
+  "observability": {
+    "structured_logging": true,
+    "metrics": true,
+    "tracing": true,
+    "signal_events": false,
+    "required_context": [
+      "extension_key",
+      "tenant_company_id",
+      "trace_id",
+      "correlation_id",
+      "causation_id"
+    ],
+    "redacted_fields": [
+      "authorization",
+      "bank_account",
+      "password",
+      "payslip_document",
+      "routing_number",
+      "secret",
+      "signature",
+      "tax_identifier",
+      "token"
+    ]
+  },
+  "resilience": {
+    "timeouts": true,
+    "retries": true,
+    "dead_letter": true,
+    "circuit_breaker": true,
+    "backpressure": true,
+    "terminal_failure_state": "ATTENTION_REQUIRED",
+    "retryable_errors": [
+      "timeout",
+      "rate_limit",
+      "transient_provider_error"
+    ],
+    "permanent_errors": [
+      "authorization_denied",
+      "validation_failed"
+    ]
+  },
+  "authorization": {
+    "policy_enforced": true,
+    "tenant_object_scope": true,
+    "ai_mutations_via_capabilities": true,
+    "authorization_matrix": "docs/AUTHORIZATION-MATRIX.md"
+  },
+  "concurrency": {
+    "strategies": [
+      "optimistic-lock",
+      "unique-constraint"
+    ],
+    "idempotency": true,
+    "entity_versioning": true,
+    "race_tests": true
+  },
+  "versioning": {
+    "api": "v1",
+    "events": "v1",
+    "capabilities": "v1",
+    "deprecation_window_days": 90,
+    "compatibility_window": "current major + previous major during migration"
+  },
+  "performance": {
+    "p95_http_ms": 500,
+    "p95_command_ms": 1000,
+    "max_db_queries": 25,
+    "max_external_timeout_ms": 15000,
+    "max_queue_attempts": 5,
+    "memory_budget_mb": 256
+  },
+  "slos": [
+    {
+      "name": "availability",
+      "target": "99.9%",
+      "measurement": "successful operations / attempted operations",
+      "critical": true
+    }
+  ],
+  "supply_chain": {
+    "sbom": true,
+    "dependency_audit": true,
+    "provenance": true,
+    "signature_required": false,
+    "signature_method": "none",
+    "static_analysis": {
+      "required": false,
+      "tool": "none",
+      "minimum_level": "pass-4-rc-gate"
+    }
+  },
+  "rollout": {
+    "feature_flags": true,
+    "stages": [
+      "DISABLED",
+      "INTERNAL",
+      "CANARY",
+      "TENANT_COHORT",
+      "GENERAL"
+    ],
+    "kill_switch": true,
+    "maintenance_states": [
+      "ACTIVE",
+      "DEGRADED",
+      "MAINTENANCE",
+      "DRAINING",
+      "DISABLED",
+      "UNINSTALLING"
+    ]
+  },
+  "disaster_recovery": {
+    "rpo_minutes": 60,
+    "rto_minutes": 240,
+    "restore_runbook": "docs/DISASTER-RECOVERY.md",
+    "reconciliation_required": true,
+    "backup_scope": "extension-owned durable state"
+  },
+  "secrets": {
+    "rotation_supported": true,
+    "expiry_monitoring": true,
+    "revocation_supported": true,
+    "connection_test": true,
+    "audit_metadata_only": true
+  },
+  "external_dependencies": [],
+  "verification": {
+    "tenant_isolation": true,
+    "authorization": true,
+    "concurrency": true,
+    "architecture": true,
+    "performance": true,
+    "fault_injection": true,
+    "upgrade": true,
+    "uninstall": true
+  },
+  "ui": {
+    "has_ui": true,
+    "responsive": true,
+    "accessibility": true,
+    "localization": true,
+    "wcag_target": "2.2-AA"
+  },
+  "documentation": {
+    "architecture": "docs/architecture/ARCHITECTURE.md",
+    "capabilities": "docs/CAPABILITIES.md",
+    "operations": "docs/operations/PAYROLL-RUNBOOK.md",
+    "security": "docs/security/SECURITY-TENANCY-PRIVACY.md",
+    "data_ownership": "docs/architecture/DATA-OWNERSHIP.md",
+    "upgrade": "docs/installer/UPGRADE-ROLLBACK-UNINSTALL.md",
+    "uninstall": "docs/installer/UPGRADE-ROLLBACK-UNINSTALL.md",
+    "troubleshooting": "docs/TROUBLESHOOTING.md",
+    "changelog": "CHANGELOG.md",
+    "integration_contracts": "docs/integrations/PLATFORM-INTEGRATIONS.md",
+    "signal_events": "docs/SIGNAL-EVENTS.md",
+    "governance": "docs/GOVERNANCE.md",
+    "failure_modes": "docs/FAILURE-MODES.md"
+  },
+  "architecture": {
+    "profile": "business-domain",
+    "modifiers": [
+      "workforce-aware",
+      "autonomy-aware",
+      "financial",
+      "regulated",
+      "communications-consumer",
+      "rewind-source-contributor"
+    ],
+    "overlays": [],
+    "production_core": "titan.production.core.v1"
+  },
+  "authority": {
+    "canonical_owner": true,
+    "owns": [
+      "payroll.runs",
+      "payroll.calculations",
+      "payroll.payslips",
+      "payroll.adjustments",
+      "payroll.reconciliation",
+      "payroll.finalized.snapshots"
+    ],
+    "must_not_own": [
+      "tenant.company.master",
+      "worker.identity.master",
+      "attendance.capture",
+      "payment.execution",
+      "accounting.ledger",
+      "communications.provider.execution",
+      "risk",
+      "assurance",
+      "autonomy",
+      "rewind",
+      "workforce.runtime"
+    ],
+    "sources_of_truth": [
+      "payroll.runs"
+    ],
+    "cross_domain_write_policy": "command-bus-only"
+  },
+  "workforce": {
+    "enabled": true,
+    "source_of_truth": "extension",
+    "manifest": "resources/workforce/workforce-manifest.json",
+    "discovery_contract": "titan.workforce.manifest.v2",
+    "direct_domain_writes": false,
+    "state_writes_via_command_bus": true,
+    "auto_activate": false
+  },
+  "governance": {
+    "command_bus": "required",
+    "risk": "required",
+    "assurance": "required",
+    "autonomy": "required",
+    "signal": "optional",
+    "rewind": "optional",
+    "wisdom": "optional",
+    "knowledge_authority": "optional",
+    "shield": "optional",
+    "model_council": "optional",
+    "offline_never_increases_authority": true
+  },
+  "predictive": {
+    "enabled": false,
+    "inference_is_authoritative": false,
+    "prepared_actions_mutating": false,
+    "execution_requires_fresh_governance": true,
+    "models": [],
+    "feature_sets": [],
+    "outcome_contracts": [],
+    "drift_controls": []
+  },
+  "offline": {
+    "supported": false,
+    "authority_policy": "deny-offline",
+    "can_increase_authority": false,
+    "conflict_resolution": "not-applicable"
+  },
+  "data_governance": {
+    "classifications": [
+      "INTERNAL",
+      "CONFIDENTIAL"
+    ],
+    "tenant_key": "tenant_company_id",
+    "retention_policy": "documented per owned entity",
+    "export_supported": true,
+    "deletion_policy": "follows uninstall policy and tenant retention controls",
+    "encryption_at_rest": true,
+    "legal_hold_aware": false
+  },
+  "communications": {
+    "role": "consumer",
+    "canonical_executor": "titan-connect",
+    "direct_provider_side_effects": false,
+    "consumed_capabilities": [
+      "communications.message.deliver"
+    ],
+    "provided_capabilities": [],
+    "governed_outbound": true
+  },
+  "rewind_sources": [
+    {
+      "id": "titan-payroll.run-facts",
+      "contract_version": "1.0",
+      "schema": "payroll.run-facts.v1",
+      "source_engine": "titan-payroll",
+      "source_schema_version": "1.0",
+      "tenant_key": "tenant_company_id",
+      "historical_retrieval": true,
+      "supports_as_of": true,
+      "ordering_guarantee": "source-sequence",
+      "watermark_semantics": "monotonic tenant-scoped signal-outbox sequence plus opaque integrity watermark",
+      "authenticity": "authoritative-store",
+      "source_hash_support": true,
+      "classification": "SENSITIVE",
+      "completeness_states": [
+        "COMPLETE",
+        "PARTIAL",
+        "STALE",
+        "UNAVAILABLE"
+      ]
+    }
+  ]
+}

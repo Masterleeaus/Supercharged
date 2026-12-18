@@ -1,0 +1,1 @@
+{"$schema":"https://json-schema.org/draft/2020-12/schema","type":"object","required":["schema_version","items","bottlenecks","max_pressure_score"],"properties":{"schema_version":{"const":"1.0"},"items":{"type":"array"},"bottlenecks":{"type":"array"},"max_pressure_score":{"type":"number","minimum":0,"maximum":100}},"additionalProperties":true}

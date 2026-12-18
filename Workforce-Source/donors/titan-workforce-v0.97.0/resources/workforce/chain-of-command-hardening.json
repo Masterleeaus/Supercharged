@@ -1,0 +1,37 @@
+{
+  "schema_version": "1.0",
+  "tenant_key": "company_id",
+  "authority_inherited": false,
+  "execution_authority_granted": false,
+  "reporting": {
+    "cycles_allowed": false,
+    "orphan_managers_allowed": false,
+    "safe_depth": 128
+  },
+  "delegation": {
+    "cycles_allowed": false,
+    "authority_expansion_allowed": false,
+    "expired_active_delegations_allowed": false,
+    "cross_division_requires_governed_handoff": true
+  },
+  "continuity": {
+    "substitution_cycles_allowed": false,
+    "expiry_required": true,
+    "scope_required": true,
+    "authority_inheritance_allowed": false
+  },
+  "responsibility": {
+    "multiple_primary_owners_allowed": false,
+    "ambiguous_owner_action": "HUMAN_DECISION_REQUIRED"
+  },
+  "councils": {
+    "exactly_one_active_chair_required": true,
+    "final_decision_does_not_grant_execution_authority": true,
+    "dissent_preserved": true
+  },
+  "escalation": {
+    "common_manager_required_when_unambiguous": true,
+    "no_common_manager_action": "HUMAN_DECISION_REQUIRED",
+    "authority_scope_must_not_expand": true
+  }
+}

@@ -1,0 +1,53 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": true,
+  "required": [
+    "finding_id",
+    "reinspection_id",
+    "reinspection_run_id",
+    "decision",
+    "evidence_fingerprint",
+    "reason_codes"
+  ],
+  "properties": {
+    "finding_id": {
+      "type": "string"
+    },
+    "reinspection_id": {
+      "type": "string"
+    },
+    "reinspection_run_id": {
+      "type": "string"
+    },
+    "decision": {
+      "enum": [
+        "ALLOW",
+        "HOLD",
+        "DENY"
+      ]
+    },
+    "evidence_fingerprint": {
+      "type": "string",
+      "pattern": "^[a-fA-F0-9]{64}$"
+    },
+    "score": {
+      "type": [
+        "number",
+        "null"
+      ]
+    },
+    "policy_version": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "reason_codes": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    }
+  }
+}

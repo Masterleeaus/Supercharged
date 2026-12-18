@@ -1,0 +1,12 @@
+{
+  "module": "payroll",
+  "manifest": "workflows",
+  "version": "0.1.0-alpha.3",
+  "resource": "resources/workforce/workflows.json",
+  "features": [
+    "governed-run-review",
+    "reconciliation-resolution-proposals",
+    "forecast-scenarios",
+    "human-approval-for-writes"
+  ]
+}

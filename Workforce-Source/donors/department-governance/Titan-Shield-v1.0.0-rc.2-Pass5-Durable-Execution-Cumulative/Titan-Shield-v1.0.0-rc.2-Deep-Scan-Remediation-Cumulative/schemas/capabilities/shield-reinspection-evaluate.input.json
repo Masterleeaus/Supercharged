@@ -1,0 +1,53 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "reinspection_id",
+    "original_run_id",
+    "reinspection_run_id",
+    "finding",
+    "definition",
+    "facts"
+  ],
+  "properties": {
+    "reinspection_id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64
+    },
+    "original_run_id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64
+    },
+    "reinspection_run_id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64
+    },
+    "finding": {
+      "type": "object"
+    },
+    "definition": {
+      "type": "object"
+    },
+    "facts": {
+      "type": "object"
+    },
+    "assurance_evidence": {
+      "type": "array",
+      "items": {
+        "type": "object"
+      },
+      "default": []
+    },
+    "jurisdiction": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "pattern": "^(GLOBAL|[A-Z]{2}(?:-[A-Z0-9]{1,12}){0,3})$"
+    }
+  }
+}

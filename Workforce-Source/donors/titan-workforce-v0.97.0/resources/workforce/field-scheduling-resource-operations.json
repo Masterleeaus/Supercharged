@@ -1,0 +1,37 @@
+{
+  "schema_version": "1.0",
+  "tenant_key": "company_id",
+  "model": "field-scheduling-resource-operations",
+  "providers": [
+    "titan-field",
+    "titan-maps-intelligence",
+    "titan-assets",
+    "titan-time-attendance",
+    "titan-trust"
+  ],
+  "workflows": [
+    "schedule-to-dispatch",
+    "dispatch-to-field-start",
+    "field-work-to-verified-completion",
+    "asset-issue-to-restored-service"
+  ],
+  "coordination": {
+    "goal_planning_engine": true,
+    "work_item_graph": true,
+    "deterministic_provider_routes": true,
+    "manager_chain_enforced": true
+  },
+  "field": {
+    "dispatch_commit_explicit": true,
+    "route_planning_explicit": true,
+    "attendance_availability_checked": true,
+    "completion_requires_evidence": true,
+    "quality_signoff_explicit": true
+  },
+  "safety": {
+    "workflow_grants_authority": false,
+    "provider_domain_ownership_preserved": true,
+    "cross_company_operations_allowed": false,
+    "commit_dispatches_work": false
+  }
+}

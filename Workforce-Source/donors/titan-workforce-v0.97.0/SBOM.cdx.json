@@ -1,0 +1,15 @@
+{
+  "bomFormat": "CycloneDX",
+  "specVersion": "1.5",
+  "serialNumber": "urn:uuid:2128dc8b-9c94-40e4-8318-9e79e839291f",
+  "version": 1,
+  "metadata": {
+    "timestamp": "2026-08-22T14:52:00+10:00",
+    "component": {
+      "type": "application",
+      "name": "Titan AI Workforce",
+      "version": "0.64.0-alpha.37"
+    }
+  },
+  "components": []
+}

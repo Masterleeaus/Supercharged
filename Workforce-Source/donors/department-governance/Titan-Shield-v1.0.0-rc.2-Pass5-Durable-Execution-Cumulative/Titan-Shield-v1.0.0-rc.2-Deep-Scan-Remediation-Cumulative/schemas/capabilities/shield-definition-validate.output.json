@@ -1,0 +1,26 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "valid",
+    "definition_key",
+    "version",
+    "definition_hash"
+  ],
+  "properties": {
+    "valid": {
+      "type": "boolean"
+    },
+    "definition_key": {
+      "type": "string"
+    },
+    "version": {
+      "type": "string"
+    },
+    "definition_hash": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    }
+  }
+}

@@ -1,0 +1,2 @@
+<?php
+declare(strict_types=1);$r=dirname(__DIR__,2);$bad=[];foreach(new RecursiveIteratorIterator(new RecursiveDirectoryIterator("$r/System")) as $f){if(!$f->isFile()||$f->getExtension()!=='php')continue;$s=file_get_contents($f->getPathname());if(preg_match('/\b(dd|dump|var_dump|print_r)\s*\(/',$s))$bad[]=$f->getPathname();}if($bad){fwrite(STDERR,"debug calls\n");exit(1);} echo "PASS\n";

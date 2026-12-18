@@ -1,0 +1,39 @@
+{
+  "package": "Titan-AI-Workforce-Canonical-Product-Definition-Step01",
+  "created_at_utc": "2026-09-02T06:15:55+00:00",
+  "step_id": "745fde1f-65be-4962-b535-83f38196fc36",
+  "run_id": "run-1788329662683-01aa92133955e",
+  "step": 1,
+  "files": [
+    {
+      "path": "AUTHORITY-AND-SURFACE-MATRIX.md",
+      "size_bytes": 1483,
+      "sha256": "639a9d76b01fd0dfcc5d3b66b0d68c7dd6cb07fbdfc4a9b44242df7682b28c90"
+    },
+    {
+      "path": "CANONICAL-PRODUCT-DEFINITION.md",
+      "size_bytes": 14727,
+      "sha256": "56cbaae3936444a2afce57134ff00955aadf3da94a61c2fc8262b02e61216189"
+    },
+    {
+      "path": "MASTER-RECOVERY-RULES.md",
+      "size_bytes": 1573,
+      "sha256": "a312652cac8bcc6f9c29f2a1767e59f23401c686376130a4f59f485196f2f136"
+    },
+    {
+      "path": "README.md",
+      "size_bytes": 840,
+      "sha256": "7399676b819e405573767e94d7f0ec4eb22a3386b3d57a54b7faea7d3c395b38"
+    },
+    {
+      "path": "SOURCE-ALIGNMENT.md",
+      "size_bytes": 1344,
+      "sha256": "a7748d4218c5eb5f48052a439db2bdf5d13e23bedb23c42ebc76e267b7cc5333"
+    },
+    {
+      "path": "canonical-product-definition.json",
+      "size_bytes": 2222,
+      "sha256": "52b6ce16dc08aa9fb538e72407318696435eb4c8e0304bebe9ee1a6d9a886040"
+    }
+  ]
+}

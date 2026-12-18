@@ -1,0 +1,39 @@
+{
+  "ai-agent-gmail.zip": {
+    "mode": "path-normalized-only",
+    "content_digest": "3ce0553cf23a714420ec958c0bf202c599eec08913dcfa65416f771971a6b45b"
+  },
+  "ai-agent-outlook.zip": {
+    "mode": "path-normalized-only",
+    "content_digest": "ec73b965f99e1f2fcf55abc4a986acb8c6dd322361f9137f0cc50f0b986074cf"
+  },
+  "ai-agent-slack-channel.zip": {
+    "mode": "path-normalized-only",
+    "content_digest": "01be4bd77b9bead38bebc7f1943fff9da5c68feba493ca9dc9a6fd6f98cde7ae"
+  },
+  "ai-agent-tool-chatbot.zip": {
+    "mode": "path-normalized-only",
+    "content_digest": "c6d8239d2480ed37804686334b9312919b7f724324c6e0cb3e49ab688c450265"
+  },
+  "ai-agent-tool-marketing-bot.zip": {
+    "mode": "path-normalized-only",
+    "content_digest": "aaa0c308cd67e16feb59804b8ac33a9ae0fed8d9289846f00dbc9b877b77534c"
+  },
+  "ai-agent-tool-social-media.zip": {
+    "mode": "path-normalized-only",
+    "content_digest": "c09a2390f7275ab7ae20b57fef332d24472c66d15b6cc1dab6cb642d09ca1740"
+  },
+  "ai-agent-whatsapp-channel.zip": {
+    "mode": "path-normalized-only",
+    "content_digest": "4a0bc765936c54c9d4efb58b3b130ed61891c4f864f2eaa7d1989f359769c163"
+  },
+  "ai-agent.zip": {
+    "mode": "core-upgraded",
+    "before_content_digest": "408cf43c083bbd0f84de5a6c7616dd3175cfa2f8d8898763b4d4f968e510a63a",
+    "after_content_digest": "f751f23c71bde561a95cefa6e6663783e9af258dc3bf0ea79e311ad3c581f355"
+  },
+  "phone-call-agent.zip": {
+    "mode": "path-normalized-only",
+    "content_digest": "2a836c24be7cf895a978d328941c02367ba319b66dadabf215d17f39a6f07b0a"
+  }
+}

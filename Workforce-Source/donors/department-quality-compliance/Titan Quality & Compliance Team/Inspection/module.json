@@ -1,0 +1,14 @@
+{
+    "name": "Inspection",
+    "alias": "inspections",
+    "description": "Legacy donor/compatibility descriptor. Runtime ownership moved to QualityControl in Titan Quality convergence Pass 2.",
+    "keywords": [],
+    "priority": 0,
+    "providers": [],
+    "files": [],
+    "version": "1.0.1",
+    "active": 0,
+    "replaced_by": "QualityControl",
+    "runtime_mode": "compatibility_only",
+    "canonical_owner": "QualityControl"
+}
