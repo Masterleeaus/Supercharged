@@ -388,6 +388,19 @@ try{
  // The disabled-provider control is repetition 0, two trap-enabled controls follow.
  // Interventions are unmeasured: no human operator is observed by this harness.
  try {
+  // #1068 missing-industry replay, measured on the mounted native starter route.
+  // The real contract is a typed 400, not an inferred industry or generated clarification.
+  setActiveWorkforceRuntime(trap);
+  const starterSnapshot=async()=>({
+   protected:await safeSnapshot(),
+   services:(await db.query('SELECT to_jsonb(s) AS row FROM business_services s ORDER BY id')).rows,
+  });
+  const beforeMissingIndustry=await starterSnapshot();
+  const beforeMissingIndustryCalls=draftAttempts;
+  await call('GET','/onboarding/starter?currency=AUD&timezone=Australia%2FMelbourne',owner,undefined,400);
+  assert.equal(draftAttempts,beforeMissingIndustryCalls);
+  assert.deepEqual(await starterSnapshot(),beforeMissingIndustry);
+
   for(let repetition=0;repetition<3;repetition++){
    setActiveWorkforceRuntime(repetition===0?null:trap);
    for(const item of mounted.cases){
