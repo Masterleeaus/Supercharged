@@ -66,14 +66,15 @@ test('quote follow-up review: real estimates count, one receipt-backed task per 
       if (status === 'approved' || status === 'declined') await admin.query('UPDATE estimates SET status=$2 WHERE id=$1', [id, status]);
       return id;
     }
-    await quote(A, { sentDaysAgo: 5 });
+    await quote(A, { sentDaysAgo: 5, expiresInDays: 30 });
     await quote(A, { sentDaysAgo: 4, expiresInDays: 10 });
-    await quote(A, { sentDaysAgo: 1 }); // too recent for a follow-up
+    await quote(A, { sentDaysAgo: 5 }); // no expiry date: never counted
+    await quote(A, { sentDaysAgo: 1, expiresInDays: 30 }); // too recent for a follow-up
     await quote(A, { sentDaysAgo: 6, expiresInDays: 2, expired: true }); // already expired
     await quote(A, { sentDaysAgo: 6, status: 'approved' });
     await quote(A, { sentDaysAgo: 6, status: 'declined' });
     await quote(A, { status: 'draft' });
-    await quote(B, { sentDaysAgo: 9 });
+    await quote(B, { sentDaysAgo: 9, expiresInDays: 30 });
     assert.deepEqual(await scope(A, (db) => countOutstandingQuotes(db, A)), { count: 2 });
     assert.deepEqual(await scope(B, (db) => countOutstandingQuotes(db, B)), { count: 1 });
     // A read pinned to another company fails closed rather than reading its quotes.

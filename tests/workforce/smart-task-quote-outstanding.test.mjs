@@ -27,9 +27,19 @@ test('quote count is pinned to the company, reads only sent unexpired estimates 
   assert.match(sql, /q\.company_id=\$1 AND q\.company_id=scope\.company_id/);
   assert.match(sql, /current_setting\('app\.company_id',true\)/);
   assert.match(sql, /q\.status='sent'/);
-  assert.match(sql, /q\.expires_at IS NULL OR q\.expires_at>now\(\)/);
+  assert.match(sql, /q\.expires_at IS NOT NULL AND q\.expires_at>now\(\)/);
+  assert.doesNotMatch(sql, /q\.expires_at IS NULL OR/);
   assert.match(sql, /coalesce\(q\.sent_at,q\.updated_at\)<=now\(\)-make_interval\(days=>3\)/);
   assert.doesNotMatch(sql, /\b(?:INSERT|UPDATE|DELETE)\b/);
+});
+
+test('a sent quote with no expiry is excluded from the outstanding count', async () => {
+  const store = db([{ companyId, count: '0' }]);
+  assert.deepEqual(await countOutstandingQuotes(store, companyId), { count: 0 });
+  const { sql } = store.calls[0];
+  // The no-expiry row must fail the predicate: NULL expires_at makes "IS NOT NULL" false, so it is not counted.
+  assert.match(sql, /AND q\.expires_at IS NOT NULL AND q\.expires_at>now\(\)/);
+  assert.doesNotMatch(sql, /expires_at IS NULL/);
 });
 
 test('zero outstanding quotes is a verified zero, not a missing read', async () => {
