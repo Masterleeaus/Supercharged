@@ -21,7 +21,7 @@ test('draft autonomy evidence: tenant isolation, immutable identity, revision co
   await db.query("INSERT INTO users(id) VALUES('owner-a'),('admin-a'),('member-a'),('owner-b')");
   await db.query("INSERT INTO user_company_memberships VALUES('owner-a',$1,'owner'),('admin-a',$1,'admin'),('member-a',$1,'member'),('owner-b',$2,'owner')",[A,B]);
   await db.query(readMigration('0050_business_api_authority'));
-  await db.query(readFileSync(new URL('../../migrations/DRAFT_autonomy_output_evidence.sql',import.meta.url),'utf8'));
+  await db.query(readFileSync(new URL('../../migrations/archive/DRAFT_autonomy_output_evidence.sql',import.meta.url),'utf8'));
   const scope={companyId:A,domain:'quotes',action:'draft',risk:'low',policyRevision:'v1'};
   const register=(co,id)=>db.query("INSERT INTO autonomy_output_evidence(company_id,domain,action,risk,policy_revision,output_id,output_version,observed_at,final,supervised) VALUES($1,'quotes','draft','low','v1',$2,'v1',now()-interval '31 days',true,true)",[co,id]);
   for(let i=0;i<20;i++)await register(A,'o'+i);
