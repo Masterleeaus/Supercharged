@@ -104,7 +104,7 @@ Tests: `tests/infrastructure/front-desk-free-ai-budget.test.mjs` (in-memory, eve
 
 ## Not covered yet
 
-- Paid plans. Supercharged now keeps each company's plan level (`tzfd_company_plans`, migration 0038), but
+- Paid plans. Titan Zero now keeps each company's plan level (`tzfd_company_plans`, migration 0038), but
   paid hosted features are not built yet, so every Front Desk hosted call is still metered as Free. When the
   Assistant or Agent Team plans launch, give them their own allowance here before they read the level.
 - A real pilot: provider invoices compared with the receipts, and measured infrastructure bills for the report.
