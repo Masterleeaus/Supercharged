@@ -1,4 +1,4 @@
-# Supercharged canonical tree map (issue #54, pass 21)
+# Titan Zero canonical tree map (issue #54, pass 21)
 
 Status: inventory and map only. No code was moved or deleted in this pass. Readiness is not claimed here: a path is "canonical" only in the sense that it is the active source the root build and server entry point use today. Runtime readiness stays with STATUS.md and the per-issue work.
 

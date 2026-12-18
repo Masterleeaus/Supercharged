@@ -32,7 +32,7 @@ Total matches: 29 lines in about 20 files. No user-visible JSX or UI string stil
 
 | Location | Before | After |
 |---|---|---|
-| `server/utils/logger.ts:14` | Professional logging utility for AgentLabs platform | ... for the Supercharged platform |
+| `server/utils/logger.ts:14` | Professional logging utility for AgentLabs platform | ... for the Titan Zero platform |
 | `server/integrations/titan-workforce/route.mjs:1` | Admin authentication is supplied by AgentLabs. | ... supplied by the host platform. |
 | `server/integrations/titan-workforce/lead-review.mjs:1` | Native AgentLabs adapter | Native host-platform adapter |
 | `server/integrations/titan-workforce/lead-review.mjs:68` | Native AgentLabs Express route | Native Express route |
