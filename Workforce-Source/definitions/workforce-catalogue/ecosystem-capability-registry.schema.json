@@ -1,0 +1,173 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://titan.local/schemas/workforce/ecosystem-capability-registry.schema.json",
+  "title": "Titan AI Workforce Ecosystem Capability Registry",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "organisation_owner",
+    "tenant_key",
+    "providers"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0"
+    },
+    "organisation_owner": {
+      "const": "titan-ai-workforce"
+    },
+    "tenant_key": {
+      "const": "company_id"
+    },
+    "providers": {
+      "type": "array",
+      "minItems": 28,
+      "maxItems": 28,
+      "items": {
+        "$ref": "#/$defs/provider"
+      }
+    }
+  },
+  "additionalProperties": true,
+  "$defs": {
+    "provider": {
+      "type": "object",
+      "required": [
+        "extension",
+        "provenance",
+        "ownership",
+        "runtime",
+        "capabilities",
+        "tools",
+        "commands",
+        "signals",
+        "data_sources",
+        "workflows",
+        "role_bindings"
+      ],
+      "properties": {
+        "extension": {
+          "type": "object",
+          "required": [
+            "key",
+            "version",
+            "provider_class"
+          ],
+          "properties": {
+            "key": {
+              "type": "string",
+              "minLength": 1
+            },
+            "version": {
+              "type": "string",
+              "minLength": 1
+            },
+            "provider_class": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        },
+        "provenance": {
+          "type": "object",
+          "required": [
+            "archive_sha256"
+          ],
+          "properties": {
+            "archive_sha256": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{64}$"
+            }
+          }
+        },
+        "ownership": {
+          "type": "object",
+          "required": [
+            "organisation_owner",
+            "provider_owns_execution_surfaces",
+            "role_definitions_owned_by_provider"
+          ],
+          "properties": {
+            "organisation_owner": {
+              "const": "titan-ai-workforce"
+            },
+            "provider_owns_execution_surfaces": {
+              "const": true
+            },
+            "role_definitions_owned_by_provider": {
+              "const": false
+            }
+          }
+        },
+        "runtime": {
+          "type": "object",
+          "required": [
+            "availability_requires_installed_provider"
+          ],
+          "properties": {
+            "availability_requires_installed_provider": {
+              "const": true
+            }
+          }
+        },
+        "capabilities": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "id",
+              "authority"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "minLength": 1
+              },
+              "authority": {
+                "enum": [
+                  "authoritative",
+                  "compatibility",
+                  "informational"
+                ]
+              }
+            }
+          }
+        },
+        "tools": {
+          "type": "array"
+        },
+        "commands": {
+          "type": "array"
+        },
+        "signals": {
+          "type": "array"
+        },
+        "data_sources": {
+          "type": "array"
+        },
+        "workflows": {
+          "type": "array"
+        },
+        "role_bindings": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "role_definition_id",
+              "authority_inherited"
+            ],
+            "properties": {
+              "role_definition_id": {
+                "type": "string",
+                "pattern": "^titan\\."
+              },
+              "authority_inherited": {
+                "const": false
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

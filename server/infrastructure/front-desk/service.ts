@@ -317,7 +317,7 @@ export function createFrontDeskService({store, plans = null, crypto, model, mete
      if (!result) return answer('service_error', {reason: 'service_unavailable'});
      return result.kind === 'draft'
       ? answer('ok', {kind:'draft', text:result.text, run_id:result.runId}, result.usage)
-      : answer('ok', {kind:'run', run_id:result.runId, state:result.state}, result.usage);
+      : answer('ok', {kind:'run', run_id:result.runId, state:result.state, ...(result.summary?{summary:result.summary}:{})}, result.usage);
     } catch { return answer('service_error', {reason: 'service_unavailable'}); }
    }
    // Bounded aggregate reports are deterministic, even without a model or spend meter.

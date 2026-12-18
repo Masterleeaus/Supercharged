@@ -1,0 +1,45 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "tenant_key",
+    "model",
+    "states",
+    "scopes",
+    "provider_snapshot",
+    "responsibility_snapshot",
+    "events",
+    "safety"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0"
+    },
+    "tenant_key": {
+      "const": "company_id"
+    },
+    "model": {
+      "const": "provider-health-and-capability-observability"
+    },
+    "states": {
+      "type": "array",
+      "minItems": 6
+    },
+    "scopes": {
+      "type": "array"
+    },
+    "provider_snapshot": {
+      "type": "object"
+    },
+    "responsibility_snapshot": {
+      "type": "object"
+    },
+    "events": {
+      "type": "object"
+    },
+    "safety": {
+      "type": "object"
+    }
+  }
+}

@@ -1,0 +1,85 @@
+{
+  "package": "Titan-AI-Workforce-Step03-Tenant-Isolation-Rules-FROZEN",
+  "created_at_utc": "2026-09-02T06:25:39+00:00",
+  "plan_id": "745fde1f-65be-4962-b535-83f38196fc36",
+  "run_id": "run-1788329662683-01aa92133955e",
+  "step": 3,
+  "cumulative": true,
+  "files": [
+    {
+      "path": "AUTHORITY-AND-SURFACE-MATRIX.md",
+      "size_bytes": 1483,
+      "sha256": "639a9d76b01fd0dfcc5d3b66b0d68c7dd6cb07fbdfc4a9b44242df7682b28c90"
+    },
+    {
+      "path": "CANONICAL-AUTHORITY-HIERARCHY.md",
+      "size_bytes": 13314,
+      "sha256": "6de99b8b8361285d531796d7738d62e857d42f7fa93971eaa25128bf443b757d"
+    },
+    {
+      "path": "CANONICAL-PRODUCT-DEFINITION.md",
+      "size_bytes": 14727,
+      "sha256": "56cbaae3936444a2afce57134ff00955aadf3da94a61c2fc8262b02e61216189"
+    },
+    {
+      "path": "CANONICAL-TENANT-ISOLATION-RULES.md",
+      "size_bytes": 14472,
+      "sha256": "301e2f2b9bda0d697d0b72874562c9d9bd552f9361bde86fe9b4a7578d77be39"
+    },
+    {
+      "path": "LEGACY-TENANT-COMPATIBILITY-ADAPTER.md",
+      "size_bytes": 1025,
+      "sha256": "e7db3037566822263980ecbe49be04259dd8c1e80482482c1351acd5ef0a8f18"
+    },
+    {
+      "path": "MASTER-RECOVERY-RULES.md",
+      "size_bytes": 1573,
+      "sha256": "a312652cac8bcc6f9c29f2a1767e59f23401c686376130a4f59f485196f2f136"
+    },
+    {
+      "path": "README.md",
+      "size_bytes": 1674,
+      "sha256": "eb74e1255f675824af486c5028c410973886e3355f42654b80893af560d46e5d"
+    },
+    {
+      "path": "SOURCE-ALIGNMENT.md",
+      "size_bytes": 1344,
+      "sha256": "a7748d4218c5eb5f48052a439db2bdf5d13e23bedb23c42ebc76e267b7cc5333"
+    },
+    {
+      "path": "STEP-02-COMPLETION.json",
+      "size_bytes": 462,
+      "sha256": "bc4c4d2271080ab7689b192a2a7ffcbdd2a8a839a44a40922a78e9f316ae0c93"
+    },
+    {
+      "path": "STEP-03-COMPLETION.json",
+      "size_bytes": 472,
+      "sha256": "d19d4c9e0e9a6181cb081779cb31f5b26123edd0bf8a72f3a3bb2b465de5476f"
+    },
+    {
+      "path": "TENANT-ISOLATION-SECURITY-TEST-MATRIX.md",
+      "size_bytes": 1079,
+      "sha256": "a3551020283ea7b89c53d5d1193ad25f3260ba5c883ca09a081c735af76ba04f"
+    },
+    {
+      "path": "TITAN-GOD-MODE-PRIVILEGE-BOUNDARY.md",
+      "size_bytes": 1970,
+      "sha256": "91cf5bdc5abd7a56dc2326da4892c103101055f074c52c886dcdf7d7c69e4548"
+    },
+    {
+      "path": "authority-hierarchy.json",
+      "size_bytes": 3251,
+      "sha256": "9f7868987402667d4a03eeb4ab919d2f5bbdf7f9fffb57adbaee9ad1733beca8"
+    },
+    {
+      "path": "canonical-product-definition.json",
+      "size_bytes": 2222,
+      "sha256": "52b6ce16dc08aa9fb538e72407318696435eb4c8e0304bebe9ee1a6d9a886040"
+    },
+    {
+      "path": "tenant-isolation.json",
+      "size_bytes": 1159,
+      "sha256": "fe9f35f894a9652ef551c5d0a8c72f127490f401b4ed134e83131bc6bf25edd0"
+    }
+  ]
+}

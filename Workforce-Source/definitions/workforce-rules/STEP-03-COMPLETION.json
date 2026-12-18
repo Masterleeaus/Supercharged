@@ -1,0 +1,11 @@
+{
+  "schema": "codee-step-artifact-v1",
+  "plan_id": "745fde1f-65be-4962-b535-83f38196fc36",
+  "run_id": "run-1788329662683-01aa92133955e",
+  "step": 3,
+  "token": "1788329662680-8115cf607bbb88",
+  "status": "complete",
+  "created_at_utc": "2026-09-02T06:25:39+00:00",
+  "cumulative_from": "Titan-AI-Workforce-Step02-Authority-Hierarchy-FROZEN-CUMULATIVE.zip",
+  "canonical_decision": "company_id is the sole canonical business boundary everywhere below Titan God Mode"
+}

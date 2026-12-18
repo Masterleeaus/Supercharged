@@ -1,0 +1,56 @@
+{
+  "schema_version": "1.0",
+  "artifact": "titan-command-bus",
+  "version": "0.2.0-alpha.7",
+  "release_stage": "development",
+  "generated_at": "2026-08-22T09:12:00+10:00",
+  "sources": [
+    {
+      "name": "Titan-Command-Bus-v0.1.0-Scaffold(1).zip",
+      "sha256": "f841ec13047696f2503ff7ce7e7d51504a933cd344816409d765a44d2f83528d",
+      "role": "command-bus-scaffold"
+    },
+    {
+      "name": "Titan-Extension-Blueprint-v4.2.0-Final-Cumulative(2).zip",
+      "sha256": "1ac2d8e51706c5b0ff40c8c8f21aa4e361db743910aa56007c46cff657d992ca",
+      "role": "canonical-blueprint-v4.2.0"
+    }
+  ],
+  "architecture": {
+    "profile": "system-engine",
+    "modifiers": [
+      "command-bus-core",
+      "signal-aware"
+    ],
+    "canonical_domain": "governed-mutation"
+  },
+  "truth_status": {
+    "package_verified": true,
+    "host_certified": false,
+    "production_signed": false,
+    "larastan_executed": false
+  },
+  "notes": [
+    "No signing key was supplied; no signature was fabricated.",
+    "Live Laravel/database/browser host certification is not claimed."
+  ],
+  "verification": {
+    "standalone_tests": "11/11 PASS",
+    "php_lint": "47/47 PASS",
+    "json_parse": "15/15 PASS",
+    "blueprint_canonical_manifest": "PASS v4.2.0 + Command Bus delta v1.0.0",
+    "architecture_scan": "PASS critical=0 warnings=0",
+    "migration_stability": "PASS",
+    "secret_filesystem_scan": "PASS",
+    "blueprint_regression_suite": "not rerun in Pass 10; canonical extension gates rerun",
+    "risk_integration": "PASS fail-closed unavailable/denied/malformed + governed propagation",
+    "assurance_integration": "PASS unavailable/denied/malformed + Governance/receipt/Signal propagation",
+    "autonomy_integration": "PASS unavailable/denied/malformed/non-canonical + Governance/receipt/Signal propagation"
+  },
+  "parent_artifact": "Titan-Command-Bus-v0.2.0-alpha.5-Pass12-Approval-Governance-Binding-Cumulative.zip",
+  "release": "0.2.0-alpha.4",
+  "pass": "4",
+  "parent_version": "0.2.0-alpha.6",
+  "feature": "Canonical Company Tenancy & Execution Contract",
+  "parent_sha256": "42f81ef02d31f74ce70a5aa539b1c5c7fac27f079d9042a94352282f746995ed"
+}

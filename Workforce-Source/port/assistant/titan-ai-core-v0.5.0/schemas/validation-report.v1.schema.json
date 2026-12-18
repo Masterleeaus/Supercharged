@@ -1,0 +1,12 @@
+{
+  "$schema":"https://json-schema.org/draft/2020-12/schema",
+  "$id":"https://titan.local/titan-ai-core/validation-report.v1.schema.json",
+  "type":"object","additionalProperties":false,
+  "required":["valid","executable","errors","warnings","suggestions","validator_version"],
+  "properties":{
+    "valid":{"type":"boolean"},"executable":{"type":"boolean"},
+    "errors":{"type":"array","items":{"$ref":"#/$defs/issue"}},"warnings":{"type":"array","items":{"$ref":"#/$defs/issue"}},"suggestions":{"type":"array","items":{"$ref":"#/$defs/issue"}},
+    "validator_version":{"type":"string","minLength":1}
+  },
+  "$defs":{"issue":{"type":"object","additionalProperties":false,"required":["severity","code","message","step_id"],"properties":{"severity":{"enum":["error","warning","suggestion"]},"code":{"type":"string"},"message":{"type":"string"},"step_id":{"type":["string","null"]}}}}
+}

@@ -30,16 +30,12 @@ export const pool = new Pool({
   connectionTimeoutMillis: 10000,
 });
 
-// Log the database URL (safe/masked) on startup
-if (process.env.DATABASE_URL) {
-  const maskedUrl = process.env.DATABASE_URL.replace(/:[^:]+@/, ':****@');
-  logger.info(`🔌 [DB Pool] Initialized connection to: ${maskedUrl}`);
-} else {
-  logger.error(`🔌 [DB Pool] DATABASE_URL is not set!`);
-}
+// Never log connection strings: credentials may also be present in URL options,
+// and a database driver error may echo connection configuration.
+logger.info('[DB Pool] Main connection pool initialized');
 
-pool.on('error', (err) => {
-  logger.error('[DB Pool] Idle client error:', err.message);
+pool.on('error', () => {
+  logger.error('[DB Pool] Idle main client error');
 });
 
 export const db = drizzle(pool, { schema });
@@ -61,9 +57,9 @@ function createAuthPool(): Pool {
     idleTimeoutMillis: 30000,
     connectionTimeoutMillis: 10000,
   });
-  logger.info(`[DB Pool] Login secrets use a separate connection${mode.isolated ? ' (isolated mode)' : ''}: ${authUrl.replace(/:[^:]+@/, ':****@')}`);
-  authPoolInstance.on('error', (err) => {
-    logger.error('[DB Pool] Idle auth client error:', err.message);
+  logger.info(`[DB Pool] Login secrets use a separate connection${mode.isolated ? ' (isolated mode)' : ''}`);
+  authPoolInstance.on('error', () => {
+    logger.error('[DB Pool] Idle auth client error');
   });
   return authPoolInstance;
 }

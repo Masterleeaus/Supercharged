@@ -44,3 +44,15 @@ test("server/db.ts builds authPool through resolveAuthPoolMode", () => {
   assert.match(src, /resolveAuthPoolMode\(process\.env\)/);
   assert.match(src, /mode\.kind === 'shared'/);
 });
+
+test("database pool diagnostics never include connection URLs or raw driver errors", () => {
+  const src = readFileSync(new URL("../../server/db.ts", import.meta.url), "utf8");
+  const logLines = src.split(/\r?\n/).filter(line => /logger\.(info|error|warn|debug)\(/.test(line));
+  assert.ok(logLines.length >= 4);
+  for (const line of logLines) {
+    assert.doesNotMatch(line, /\bDATABASE_URL\b|authUrl|maskedUrl|connectionString|err\.(message|stack)|\berror\.(message|stack)/, line.replace("AUTH_DATABASE_URL not set", ""));
+  }
+  assert.match(src, /logger\.info\('\[DB Pool\] Main connection pool initialized'\)/);
+  assert.match(src, /logger\.error\('\[DB Pool\] Idle main client error'\)/);
+  assert.match(src, /logger\.error\('\[DB Pool\] Idle auth client error'\)/);
+});

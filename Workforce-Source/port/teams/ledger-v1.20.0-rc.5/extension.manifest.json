@@ -1,0 +1,574 @@
+{
+  "schema_version": "1.0",
+  "key": "titan-ledger",
+  "name": "Titan Ledger",
+  "version": "1.20.0-rc.5",
+  "folder": "TitanLedger",
+  "namespace": "App\\Extensions\\TitanLedger",
+  "provider": "App\\Extensions\\TitanLedger\\System\\TitanLedgerServiceProvider",
+  "compatibility": {
+    "magicai": ">=10.91",
+    "php": ">=8.2",
+    "laravel": "^10.0",
+    "titan_platform": ">=1.0",
+    "crm": ">=1.3.0-alpha.24",
+    "titan-command-bus": ">=0.2.0-alpha.1"
+  },
+  "capabilities": [
+    "crm.bookkeeping",
+    "crm.bookkeeping.gst",
+    "crm.bookkeeping.pnl",
+    "crm.bookkeeping.cashflow",
+    "ledger.chart_of_accounts",
+    "ledger.journals",
+    "ledger.double_entry",
+    "ledger.journals.reversal",
+    "ledger.journals.correction",
+    "ledger.journals.idempotent_posting",
+    "ledger.financial_years",
+    "ledger.accounting_periods",
+    "ledger.period_locks",
+    "ledger.prior_period_adjustments",
+    "ledger.command_bus_authority",
+    "ledger.command_receipts",
+    "ledger.full_navigation",
+    "ledger.financial_events",
+    "ledger.signal_outbox",
+    "ledger.signal_lineage",
+    "ledger.risk_evidence",
+    "ledger.assurance_evidence",
+    "ledger.rewind_source",
+    "ledger.governance_evidence",
+    "ledger.crm_invoice_accounting",
+    "ledger.crm_credit_note_accounting",
+    "ledger.crm_invoice_fact_contract",
+    "ledger.payment_settlement_accounting",
+    "ledger.payment_refund_accounting",
+    "ledger.payment_overpayment_accounting",
+    "ledger.payment_merchant_fee_accounting",
+    "ledger.accounts_receivable",
+    "ledger.receivables_aging",
+    "ledger.collections",
+    "ledger.collection_events",
+    "ledger.dunning_facts",
+    "ledger.accounts_payable",
+    "ledger.payables_aging",
+    "ledger.supplier_bill_accounting",
+    "ledger.supplier_credit_accounting",
+    "ledger.supplier_payment_accounting",
+    "ledger.spend_actual_accounting",
+    "ledger.bank_statements",
+    "ledger.bank_reconciliation",
+    "ledger.reconciliation_matching",
+    "ledger.reconciliation_balance_proof",
+    "ledger.gst_tax_ledger",
+    "ledger.simpler_bas",
+    "ledger.gst_snapshots",
+    "ledger.gst_snapshot_finalization",
+    "ledger.gst_snapshot_supersession",
+    "ledger.bas_evidence",
+    "ledger.trial_balance",
+    "ledger.profit_loss",
+    "ledger.balance_sheet",
+    "ledger.retained_earnings",
+    "ledger.financial_statement_comparatives",
+    "ledger.account_drilldown",
+    "ledger.management_reporting",
+    "ledger.financial_report_snapshots",
+    "ledger.financial_report_snapshot_finalization",
+    "ledger.financial_reporting_read_port",
+    "ledger.actual_cashflow",
+    "ledger.cashflow_forecast",
+    "ledger.cash_runway",
+    "ledger.profitability",
+    "ledger.profitability_categories",
+    "ledger.forecast_snapshots",
+    "ledger.forecast_snapshot_finalization",
+    "ledger.cashflow_forecasting_read_port",
+    "ledger.forecast_actual_variance",
+    "ledger.production_certification",
+    "ledger.mysql_trigger_self_heal",
+    "ledger.non_destructive_rollback",
+    "ledger.host_readiness_report",
+    "ledger.advanced_gst",
+    "ledger.full_bas_evidence",
+    "ledger.gst_adjustments",
+    "ledger.gst_adjustment_reviews",
+    "ledger.bad_debt_gst_adjustments",
+    "ledger.mixed_acquisition_gst",
+    "ledger.tax_period_amendments",
+    "ledger.installer_1_7_6_manifest_compatibility",
+    "ledger.multi_account_banking",
+    "ledger.financial_account_registry",
+    "ledger.internal_bank_transfers",
+    "ledger.credit_card_reconciliation",
+    "ledger.payment_clearing",
+    "ledger.merchant_settlement_lag",
+    "ledger.multi_account_banking_read_port",
+    "ledger.advanced_reconciliation",
+    "ledger.reconciliation_group_matching",
+    "ledger.reconciliation_split_matching",
+    "ledger.reconciliation_many_to_one",
+    "ledger.reconciliation_one_to_many",
+    "ledger.reconciliation_transfer_recognition",
+    "ledger.reconciliation_adjustment_journals",
+    "ledger.bank_statement_duplicate_protection",
+    "ledger.advanced_reconciliation_read_port"
+  ],
+  "data": {
+    "tenant_key": "company_id",
+    "default_uninstall_policy": "retain",
+    "historical_table_prefix": "crm_",
+    "legacy_tenant_key": "tenant_company_id",
+    "schema_ownership_registry": "titan_ledger_schema_ownership"
+  },
+  "lifecycle": {
+    "register_key": "titan-ledger",
+    "uninstall": "retain",
+    "supports_disable": true
+  },
+  "titan_architecture": {
+    "role": "authoritative_domain_extension",
+    "domain": "titan-ledger",
+    "command_execution": "titan_command_bus_only",
+    "signal": "durable_outbox_to_titan_signal",
+    "single_writer": true,
+    "convergence_pass": 15,
+    "convergence_pass_total": 16,
+    "command_adapter_binding": "titan.command-bus.domain-adapter.titan-ledger",
+    "command_gateway_contract": "App\\Extensions\\TitanLedger\\System\\CommandBus\\LedgerCommandBusGatewayContract",
+    "domain_receipt_table": "titan_ledger_command_receipts",
+    "signal_outbox_table": "titan_ledger_signal_outbox",
+    "signal_gateway_binding": "titan.signal.publisher.v1",
+    "signal_event_definitions_binding": "titan.signal.event-definitions.titan-ledger",
+    "risk_gateway_contract": "App\\Extensions\\TitanLedger\\System\\Governance\\LedgerRiskGatewayContract",
+    "assurance_gateway_contract": "App\\Extensions\\TitanLedger\\System\\Governance\\LedgerAssuranceGatewayContract",
+    "rewind_source_binding": "titan.ledger.rewind-source",
+    "financial_reporting_binding": "titan.ledger.financial-reporting.v1",
+    "financial_report_snapshot_table": "titan_ledger_financial_report_snapshots",
+    "cashflow_forecasting_binding": "titan.ledger.cashflow-forecasting.v1",
+    "forecast_snapshot_table": "titan_ledger_forecast_snapshots"
+  },
+  "upgrade": {
+    "plan_id": "9d8c7aff-0061-4732-9da0-1026dbe5b4a0",
+    "pass": 5,
+    "passes_total": 12,
+    "name": "Advanced Reconciliation Automation"
+  },
+  "command_bus": {
+    "required": true,
+    "mutation_mode": "command_bus_only",
+    "command_definitions_binding": "titan.command-bus.command-definitions.titan-ledger",
+    "domain_adapter_binding": "titan.command-bus.domain-adapter.titan-ledger",
+    "gateway_contract": "App\\Extensions\\TitanLedger\\System\\CommandBus\\LedgerCommandBusGatewayContract",
+    "default_gateway": "fail_closed_unavailable",
+    "governance_reference_required_by_domain_adapter": true,
+    "authoritative_domain_receipt_required": true,
+    "write_verification_required": true,
+    "command_count": 50
+  },
+  "navigation": {
+    "user": {
+      "parent": "Titan Ledger",
+      "children": [
+        "Overview",
+        "Bookkeeping",
+        "Chart of Accounts",
+        "Journals",
+        "Financial Years",
+        "Year-End Close",
+        "Accounting Periods",
+        "Command Receipts",
+        "Financial Events",
+        "Governance Evidence",
+        "Invoice Accounting",
+        "Payment Settlements",
+        "Receivables",
+        "Payables",
+        "Bank Reconciliation",
+        "Banking Accounts",
+        "Reconciliation Automation",
+        "GST and BAS",
+        "GST Adjustments",
+        "Financial Reports",
+        "Cashflow and Forecasts",
+        "Diagnostics"
+      ]
+    },
+    "super_admin": {
+      "parent": "Titan Ledger",
+      "children": [
+        "Overview",
+        "Command Authority",
+        "Signal Fabric",
+        "Risk and Assurance",
+        "Rewind Integration",
+        "CRM Invoice Adapter",
+        "Titan Pay Adapter",
+        "AR and Collections",
+        "AP and Spend Adapter",
+        "Banking and Reconciliation",
+        "Multi-Account Banking",
+        "Advanced Reconciliation",
+        "GST Tax Ledger",
+        "Advanced GST Control",
+        "Financial Reporting",
+        "Forecasting and Profitability",
+        "Fiscal Close Control",
+        "Production Certification",
+        "Menu Diagnostics",
+        "System Diagnostics"
+      ]
+    },
+    "host_registration": [
+      "MenuContributionRegistry",
+      "ContributionRegistry",
+      "menus_table_fallback"
+    ],
+    "self_heal_command": "titan-ledger:host-sync",
+    "production_certification_route": "dashboard.admin.titan-ledger.production-certification"
+  },
+  "signal": {
+    "required_for_financial_commit": false,
+    "durable_outbox_required": true,
+    "outbox_table": "titan_ledger_signal_outbox",
+    "host_publisher_binding": "titan.signal.publisher.v1",
+    "event_definitions_binding": "titan.signal.event-definitions.titan-ledger",
+    "event_schema": "resources/signal/ledger-financial-event.schema.json",
+    "event_catalog": "resources/signal/event-catalog.json",
+    "event_count": 50,
+    "lineage": [
+      "trace_id",
+      "correlation_id",
+      "causation_id"
+    ],
+    "idempotency": "deterministic_signal_id_per_company_command_event",
+    "payload_policy": "allowlisted_financial_summary_only",
+    "delivery": "best_effort_after_commit_plus_retryable_outbox",
+    "drain_command": "titan-ledger:signal-drain"
+  },
+  "governance_evidence": {
+    "risk": {
+      "required_for_mutation": true,
+      "bindings": [
+        "titan.risk.gateway.titan-ledger",
+        "titan.risk.gateway"
+      ],
+      "default": "fail_closed_unavailable",
+      "required_fields": [
+        "decision_reference",
+        "risk_class"
+      ]
+    },
+    "assurance": {
+      "required_for_mutation": true,
+      "bindings": [
+        "titan.assurance.gateway.titan-ledger",
+        "titan.assurance.gateway"
+      ],
+      "default": "fail_closed_unavailable",
+      "required_fields": [
+        "decision_reference",
+        "assurance_class"
+      ]
+    },
+    "persistence": [
+      "titan_ledger_command_receipts",
+      "titan_ledger_signal_outbox"
+    ],
+    "payload_policy": "bounded_structural_accounting_evidence_only"
+  },
+  "rewind": {
+    "role": "source-contributor",
+    "channel": "rewind.source",
+    "source_key": "titan-ledger.rewind-source",
+    "binding": "titan.ledger.rewind-source",
+    "manifest": "resources/rewind/source-manifest.json",
+    "authority_neutral": true,
+    "write_policy": "read-only",
+    "tenant_key": "company_id",
+    "trace_scoped": true,
+    "supports_as_of": true,
+    "authenticity": "sha256-canonical-json-v1",
+    "host_adapter_contract": "App\\Support\\Extensions\\RewindSourceAdapter",
+    "host_registry": "App\\Support\\Extensions\\RewindSourceRegistry"
+  },
+  "crm_invoice_accounting": {
+    "binding": "titan.ledger.crm-invoice-accounting.v1",
+    "contract": "resources/crm/invoice-accounting-contract.v1.json",
+    "source_authority": "titan-crm",
+    "accounting_authority": "titan-ledger",
+    "mutation_boundary": "titan-command-bus",
+    "direct_crm_table_reads": false,
+    "posting_evidence_table": "titan_ledger_crm_invoice_postings",
+    "commands": [
+      "ledger.crm.invoice.post",
+      "ledger.crm.credit_note.post"
+    ],
+    "money": "integer_minor_units"
+  },
+  "titan_pay_accounting": {
+    "binding": "titan.ledger.payment-settlement.v1",
+    "legacy_zeropay_alias": "titan.ledger.zeropay-settlement.v1",
+    "contract": "resources/titan-pay/settlement-accounting-contract.v1.json",
+    "source_authority": "titan-pay",
+    "accounting_authority": "titan-ledger",
+    "mutation_boundary": "titan-command-bus",
+    "direct_payment_table_reads": false,
+    "posting_evidence_table": "titan_ledger_payment_settlements",
+    "rails": [
+      "payid",
+      "bank_transfer",
+      "cash",
+      "stripe",
+      "paypal"
+    ],
+    "commands": [
+      "ledger.payment.settlement.post",
+      "ledger.payment.refund.post"
+    ],
+    "money": "integer_minor_units",
+    "overpayment_policy": "customer_overpayments_liability",
+    "fee_policy": "fee_free_payid_bank_transfer_cash"
+  },
+  "receivables": {
+    "binding": "titan.ledger.receivables.v1",
+    "contract": "resources/receivables/receivables-contract.v1.json",
+    "source_authority": "titan-ledger-posting-evidence",
+    "read_model_table": "titan_ledger_receivables",
+    "collection_event_table": "titan_ledger_collection_events",
+    "outbound_communication_authority": false,
+    "aging_buckets": [
+      "current",
+      "1_30",
+      "31_60",
+      "61_90",
+      "91_plus",
+      "unknown_due_date",
+      "settled"
+    ],
+    "commands": [
+      "ledger.receivable.collection.transition",
+      "ledger.receivable.follow_up.record"
+    ],
+    "collection_states": [
+      "normal",
+      "attention",
+      "dunning",
+      "promise_to_pay",
+      "disputed",
+      "hold",
+      "collections",
+      "closed"
+    ]
+  },
+  "spend_accounting": {
+    "binding": "titan.ledger.spend-accounting.v1",
+    "payables_binding": "titan.ledger.payables.v1",
+    "contract": "resources/payables/payables-contract.v1.json",
+    "spend_approval_authority": "external",
+    "supplier_document_authority": "external",
+    "accounting_authority": "titan-ledger",
+    "mutation_boundary": "titan-command-bus",
+    "direct_external_table_reads": false,
+    "posting_evidence_table": "titan_ledger_spend_postings",
+    "payables_read_model_table": "titan_ledger_payables",
+    "commands": [
+      "ledger.payable.bill.post",
+      "ledger.payable.credit_note.post",
+      "ledger.payable.payment.post",
+      "ledger.spend.actual.post"
+    ],
+    "money": "integer_minor_units",
+    "supplier_overpayment_policy": "supplier_prepayments_asset"
+  },
+  "bank_reconciliation": {
+    "binding": "titan.ledger.bank-reconciliation.v1",
+    "statement_tables": [
+      "titan_ledger_bank_statements",
+      "titan_ledger_bank_transactions"
+    ],
+    "session_table": "titan_ledger_reconciliation_sessions",
+    "match_event_table": "titan_ledger_reconciliation_match_events",
+    "statement_import_policy": "evidence_only_no_journal",
+    "matching": "exact_signed_amount_plus_bounded_date_and_optional_reference_hash",
+    "close_gate": [
+      "all_statement_transactions_matched",
+      "statement_arithmetic_balanced",
+      "ledger_opening_balance_matches_statement",
+      "ledger_closing_balance_matches_statement"
+    ],
+    "raw_bank_narrative_retained": false,
+    "tenant_key": "company_id"
+  },
+  "tax_ledger": {
+    "country": "AU",
+    "currency": "AUD",
+    "reporting_method": "simpler_bas",
+    "accounting_basis_supported": [
+      "accrual"
+    ],
+    "bas_labels": [
+      "G1",
+      "1A",
+      "1B"
+    ],
+    "snapshot_table": "titan_ledger_gst_tax_snapshots",
+    "read_port_binding": "titan.ledger.gst-tax-ledger.v1",
+    "ato_lodgement_authority": false,
+    "cash_basis_supported": false,
+    "negative_label_policy": "review_required"
+  },
+  "financial_reporting": {
+    "read_binding": "titan.ledger.financial-reporting.v1",
+    "source": "posted_double_entry_journals_only",
+    "trial_balance": true,
+    "profit_loss": true,
+    "balance_sheet": true,
+    "retained_earnings_roll_forward": true,
+    "comparatives": [
+      "previous_period",
+      "prior_year"
+    ],
+    "account_drilldown": true,
+    "management_pack": true,
+    "snapshot_table": "titan_ledger_financial_report_snapshots",
+    "snapshot_mutations": "command_bus_only",
+    "finalizable_currency": "AUD",
+    "foreign_currency_policy": "read_separately_and_mark_incomplete_until_fx_normalized"
+  },
+  "forecasting": {
+    "binding": "titan.ledger.cashflow-forecasting.v1",
+    "contract": "resources/forecasting/cashflow-forecasting-contract.v1.json",
+    "authority": "read-only-advisory",
+    "sources": [
+      "posted-ledger-journals",
+      "titan_ledger_receivables",
+      "titan_ledger_payables",
+      "titan_ledger_accounts"
+    ],
+    "forecast_snapshot_table": "titan_ledger_forecast_snapshots",
+    "snapshot_commands": [
+      "ledger.forecast.snapshot.prepare",
+      "ledger.forecast.snapshot.finalize",
+      "ledger.forecast.snapshot.supersede"
+    ],
+    "probability_weighted": false,
+    "confidence_semantics": "evidence_coverage_only",
+    "accounting_mutation_authority": false,
+    "customer_job_profitability": "foundation_requires_authoritative_dimension_mapping"
+  },
+  "production_certification": {
+    "binding": "titan.ledger.production-certification.v1",
+    "command": "titan-ledger:production-certify",
+    "repair_flag": "--repair",
+    "json_output_flag": "--json",
+    "database_driver": "mysql",
+    "required_trigger_count": 63,
+    "canonical_tenant_key": "company_id",
+    "rollback_policy": "non_destructive_retain_financial_and_forensic_evidence",
+    "required_gateways": [
+      "titan-command-bus",
+      "titan-risk",
+      "titan-assurance"
+    ],
+    "optional_transport": [
+      "titan-signal"
+    ],
+    "rewind": "read_only_source",
+    "host_certified_only_when_live_checks_pass": true,
+    "contract": "resources/certification/production-host-contract.v1.json"
+  },
+  "cumulative_pass": 20,
+  "previous_plan": {
+    "plan_id": "9dfe6bc2-8fcf-4e77-869b-d523b1c14727",
+    "completed_passes": 15,
+    "total_passes": 16,
+    "final_pass_folded_into_new_step_1": true
+  },
+  "financial_year_close": {
+    "binding": "titan.ledger.financial-year-close.v1",
+    "contract": "resources/accounting/financial-year-close-contract.v1.json",
+    "close_table": "titan_ledger_financial_year_closes",
+    "event_table": "titan_ledger_financial_year_close_events",
+    "commands": [
+      "ledger.financial_year.close.prepare",
+      "ledger.financial_year.close",
+      "ledger.financial_year.reopen"
+    ],
+    "journal_types": [
+      "year_end_close",
+      "year_end_reopen"
+    ],
+    "retained_earnings_system_key": "retained_earnings",
+    "close_gate": [
+      "periods_soft_locked",
+      "no_unposted_journals",
+      "trial_balance_balanced",
+      "no_open_bank_reconciliation",
+      "no_prepared_gst_snapshot",
+      "aud_normalized",
+      "source_fingerprint_unchanged"
+    ],
+    "historical_profit_loss_policy": "exclude_year_end_close_and_reopen_mechanics",
+    "closed_evidence_immutable": true,
+    "reopen_policy": "append_event_and_new_reopen_journal_no_delete"
+  },
+  "advanced_gst": {
+    "reporting_methods": [
+      "simpler_bas",
+      "full_bas"
+    ],
+    "full_bas_labels": [
+      "G1",
+      "G2",
+      "G3",
+      "G10",
+      "G11",
+      "1A",
+      "1B"
+    ],
+    "adjustment_review": "append_only_accountant_review",
+    "tax_adjustment_table": "titan_ledger_gst_adjustments",
+    "review_table": "titan_ledger_gst_adjustment_reviews",
+    "snapshot_detail_table": "titan_ledger_gst_snapshot_details",
+    "ato_lodgement_authority": "none"
+  },
+  "multi_account_banking": {
+    "read_port_binding": "titan.ledger.multi-account-banking.v1",
+    "registry_table": "titan_ledger_financial_accounts",
+    "movement_table": "titan_ledger_banking_movements",
+    "account_kinds": [
+      "bank",
+      "credit_card",
+      "clearing"
+    ],
+    "payment_clearing_supported": true,
+    "credit_card_reconciliation_balance_convention": "signed_debit_minus_credit",
+    "payment_initiation_authority": false
+  },
+  "advanced_reconciliation": {
+    "read_port_binding": "titan.ledger.advanced-reconciliation.v1",
+    "contract": "resources/banking/advanced-reconciliation-contract.v1.json",
+    "group_table": "titan_ledger_reconciliation_groups",
+    "group_event_table": "titan_ledger_reconciliation_group_events",
+    "active_member_table": "titan_ledger_reconciliation_active_members",
+    "matching_shapes": [
+      "one_to_one",
+      "one_to_many",
+      "many_to_one"
+    ],
+    "many_to_many_supported": false,
+    "duplicate_statement_policy": "sha256_canonical_economic_statement_v1_fail_closed",
+    "transfer_recognition": "deterministic_opposite_amount_bounded_date",
+    "adjustment_types": [
+      "bank_fee",
+      "interest_income",
+      "interest_expense"
+    ],
+    "group_evidence": "immutable_append_only",
+    "bank_statement_import_authority": "evidence_only_no_journal",
+    "payment_authority": false,
+    "tenant_key": "company_id"
+  }
+}

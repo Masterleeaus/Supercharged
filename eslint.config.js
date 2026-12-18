@@ -111,6 +111,8 @@ export default tseslint.config(
       // Issue #699: reference material and vendored third-party code, not part of the app's own source.
       "_TITAN_HANDOFF/",
       "Chatbot Source Files/", // Reference snapshots; active app source remains linted.
+      // Sorted donor engines kept as reference source to port, never run (Workforce-Source/BLUEPRINT.md).
+      "Workforce-Source/port/",
       "vendor/",
       "**/*.min.js",
       "**/*.config.js",

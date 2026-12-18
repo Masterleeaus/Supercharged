@@ -40,6 +40,10 @@ import type { AuditSink, RunStore } from './store.ts';
 import type { BudgetLedger } from './budgets.ts';
 import { canStartWork, createControlState, isRunStopped, seedControls, type ControlState, type RosterSeed } from './controls.ts';
 import { recoverInterruptedRuns } from './recovery.ts';
+import { siteModelRunId, siteReviewRunId, SITE_DRAFT_ROLE, type SiteModelIdentity } from './site-model-identity.ts';
+import { SITE_REVIEWS, isSiteReview, reviewSummary, encodeReviewSummary, type SiteReviewId, type SiteReviewAssignment } from '../../infrastructure/front-desk/site-team-review.ts';
+import { DUTY_DRAFT_TOOL, TEAM_DUTY_RUNS, dutyOfRun, dutyOutcome, dutyReads, dutyTools, encodeDutyReceipt, isTeamDuty,
+  type DutyAssignment, type DutyDraft, type DutyFinding, type DutyInput, type DutyReceipt, type TeamDutyId } from '../capabilities/mvp-duty-runs.ts';
 
 export type PolicyEvaluator = typeof evaluatePolicy;
 
@@ -121,6 +125,14 @@ export interface WorkforceEngine extends Omit<RunEngine, 'startRun' | 'handoff' 
   handoff(companyId: unknown, runId: string, input: { actor: unknown; toRole: string }): Promise<RunResult | RosterRefusal>;
 }
 
+/**
+ * A team duty run. Drafts staged for review are returned here once; nothing was sent. A run that waits for an
+ * owner or admin approval returns the draft it waits on; resumeTeamDuty stages it once the approval is granted.
+ */
+export type TeamDutyResult =
+  | { status: 'completed'; run: RunRecord; receipt: DutyReceipt; drafts: DutyDraft[]; pending: null; findings: DutyFinding[] }
+  | { status: 'awaiting_approval'; run: RunRecord; receipt: null; drafts: DutyDraft[]; pending: { approvalId: string; draft: DutyDraft }; findings: DutyFinding[] };
+
 export interface WorkforceRuntime {
   companyScope: CompanyId | null;
   store: RunStore;
@@ -135,6 +147,17 @@ export interface WorkforceRuntime {
   model: Readonly<Pick<ModelProvider, 'version' | 'model'>> | null;
   /** Trusted server caller only: creates its own persisted run, never accepts a client run id or team. */
   draftForActor(companyId: unknown, actorId: string, input: ModelDraftInput): Promise<ModelRunResult>;
+  /** Trusted signed site adapter only. Recheck the live site grant before every protected model effect. */
+  draftForSite(companyId: unknown, identity: SiteModelIdentity, authorize: () => Promise<boolean>, input: ModelDraftInput): Promise<ModelRunResult>;
+  /** A bounded canonical read performed by an assigned Team specialist, with no model or write tools. */
+  runSiteReview(companyId:unknown,identity:SiteModelIdentity,review:SiteReviewId,authorize:()=>Promise<boolean>,resolve:()=>Promise<SiteReviewAssignment|null>):Promise<RunRecord|null>;
+  /**
+   * One fixed MVP team duty, run by its assigned specialist with fixed canonical reads, staged drafts only and no
+   * model. authorize must check the current owner/admin and paid plan; resolve the current roster assignment.
+   */
+  runTeamDuty(companyId:unknown,duty:TeamDutyId,input:DutyInput,authorize:()=>Promise<boolean>,resolve:()=>Promise<DutyAssignment|null>):Promise<TeamDutyResult|null>;
+  /** Stages the draft a duty run waits on, once a person approved it, and finishes the run. Same checks as runTeamDuty. */
+  resumeTeamDuty(companyId:unknown,runId:string,draft:DutyDraft,authorize:()=>Promise<boolean>,resolve:()=>Promise<DutyAssignment|null>):Promise<TeamDutyResult|null>;
   /** Model receives only server-prepared business context; live owner/admin required. */
   draftForBusiness(companyId: unknown, actorId: string, input: ModelDraftInput): Promise<ModelRunResult>;
   /** Explicit text-only request; current native owner/admin and persisted active coordinator required. */
@@ -280,8 +303,8 @@ export function composeWorkforceRuntime(deps: WorkforceRuntimeDeps): WorkforceRu
       return result;
     };
 
-  async function startDraft(companyId: unknown, runId: string, input?: ModelDraftInput, actorId?: string, agentId?: string, businessContext = false): Promise<ModelRunResult> {
-    if (!modelConfig || (actorId === undefined ? !configuredModel || scoped === null : !actorDraftConfigured)) return { ok: false, reason: 'model_not_configured', run: null };
+  async function startDraft(companyId: unknown, runId: string, input?: ModelDraftInput, actorId?: string, agentId?: string, businessContext = false, site?: {identity:SiteModelIdentity;authorize:()=>Promise<boolean>}): Promise<ModelRunResult> {
+    if (!modelConfig || (actorId === undefined && !site ? !configuredModel || scoped === null : !actorDraftConfigured)) return { ok: false, reason: 'model_not_configured', run: null };
     const company = tryCompanyId(companyId);
     if (company === null || (scoped !== null && company !== scoped) || typeof runId !== 'string' ||
         !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(runId)) {
@@ -302,6 +325,14 @@ export function composeWorkforceRuntime(deps: WorkforceRuntimeDeps): WorkforceRu
     // random replay id or additional call record can grant another dispatch.
     const allowed = async (run: RunRecord): Promise<boolean> => {
       try {
+        if (site) {
+          const creation = (await deps.store.listAudit(company,runId)).filter(event=>event.kind==='run.created');
+          if (creation.length!==1 || creation[0].companyId!==company || creation[0].runId!==runId ||
+              creation[0].data.modelSiteConnectionId!==site.identity.connectionId ||
+              creation[0].data.modelSiteRequestId!==site.identity.requestId ||
+              creation[0].data.modelRequestedBy!==undefined || run.team.coordinator!==SITE_DRAFT_ROLE ||
+              siteModelRunId(company,site.identity)!==runId || (await site.authorize())!==true) return false;
+        } else if (run.team.coordinator===SITE_DRAFT_ROLE) return false;
         if (actorId !== undefined) {
           // The actor is bound to the immutable creation audit of this run, not to prompt/body metadata.
           const creation = (await deps.store.listAudit(company, runId)).filter(event => event.kind === 'run.created');
@@ -319,7 +350,7 @@ export function composeWorkforceRuntime(deps: WorkforceRuntimeDeps): WorkforceRu
         if (controls) {
           const state = controls.state();
           if (isRunStopped(state,runId,company)) return false;
-          if (actorId === undefined) {
+          if (actorId === undefined && !site) {
             const agents = rosterAgents(company,run.team.coordinator);
             if (agents.length !== 1 || !canStartWork(state,company,agents[0]).allowed) return false;
           }
@@ -367,7 +398,7 @@ export function composeWorkforceRuntime(deps: WorkforceRuntimeDeps): WorkforceRu
       if (!ended.ok) return ended;
       if (result.ok === false) return { ok:false,reason:result.reason,run:ended.run };
       // A membership or entitlement change during final settlement must not deliver the draft.
-      if (actorId !== undefined && !(await allowed(ended.run))) return { ok:false,reason:'model_authorization_denied',run:ended.run };
+      if ((actorId !== undefined || site) && !(await allowed(ended.run))) return { ok:false,reason:'model_authorization_denied',run:ended.run };
       return { ok:true,run:ended.run,detail:{draft:result.text,usage:result.usage} };
     } catch {
       // A lost commit response or a competing run change cannot authorize replay
@@ -415,6 +446,259 @@ export function composeWorkforceRuntime(deps: WorkforceRuntimeDeps): WorkforceRu
     }
   }
 
+  async function draftForSite(companyId:unknown,identity:SiteModelIdentity,authorize:()=>Promise<boolean>,input:ModelDraftInput):Promise<ModelRunResult> {
+    if (!actorDraftConfigured || !modelConfig) return {ok:false,reason:'model_not_configured',run:null};
+    const company=tryCompanyId(companyId);
+    if(!company || (scoped!==null && scoped!==company) || typeof authorize!=='function' || !siteModelRunId(company,identity))
+      return {ok:false,reason:'model_authorization_denied',run:null};
+    try {
+      if((await authorize())!==true || (modelConfig.authorizeBeforeRun && (await modelConfig.authorizeBeforeRun(company))!==true))
+        return {ok:false,reason:'model_authorization_denied',run:null};
+      const bound=Object.freeze({connectionId:identity.connectionId,requestId:identity.requestId});
+      await ready(company);
+      const runId=siteModelRunId(company,bound)!;
+      // The existing run store's unique insert is the durable idempotency claim. Never redispatch
+      // a repeated/uncertain request, even if its previous result could not be returned.
+      if(await engineCore.getRun(company,runId)) return {ok:false,reason:'run_not_queued',run:null};
+      const created=await engineCore.createRun({
+        companyId:company,
+        team:{id:'front-desk-assistant',name:'Front Desk Assistant',coordinator:SITE_DRAFT_ROLE,members:[SITE_DRAFT_ROLE],
+          roles:{[SITE_DRAFT_ROLE]:{id:SITE_DRAFT_ROLE,handoffTo:[],tools:[]}}},
+        budget:{maxTokens:modelConfig.policy.maxRunTokens,maxToolCalls:0},
+        modelSiteRequest:bound,
+      });
+      if(!created.ok) return created;
+      const result=await startDraft(company,created.run.id,input,undefined,undefined,false,{identity:bound,authorize});
+      if(!result.ok) {
+        const saved=await engineCore.getRun(company,created.run.id);
+        if(saved?.status==='queued') await engineCore.cancel(company,created.run.id,'site_draft_refused');
+      }
+      return result;
+    } catch { return {ok:false,reason:'outcome_uncertain',run:null}; }
+  }
+
+  async function runSiteReview(companyId:unknown,identity:SiteModelIdentity,reviewId:SiteReviewId,authorize:()=>Promise<boolean>,resolve:()=>Promise<SiteReviewAssignment|null>):Promise<RunRecord|null> {
+    const company=tryCompanyId(companyId);
+    const reviewControls=controls;
+    if(!company || (scoped!==null && scoped!==company) || !isSiteReview(reviewId) || !reviewControls) return null;
+    const runId=siteReviewRunId(company,identity);
+    if(!runId) return null;
+    const review=SITE_REVIEWS[reviewId];
+    const role=deps.catalogue.get(review.role);
+    if(!role || !role.tools.includes(review.tool) || role.toolAccess?.[review.tool]!=='read' ||
+       role.toolRisk?.[review.tool]!=='low' || !registry.has(review.tool)) return null;
+    try {
+      const assignment=await resolve();
+      if(!assignment) return null;
+      const allowed=async()=>{
+        if((await authorize())!==true) return false;
+        const current=await resolve();
+        return !!current && current.agentId===assignment.agentId && current.leadId===assignment.leadId &&
+          canStartWork(reviewControls.state(),company,assignment.agentId).allowed &&
+          canStartWork(reviewControls.state(),company,assignment.leadId).allowed &&
+          !isRunStopped(reviewControls.state(),runId,company);
+      };
+      if(!(await allowed())) return null;
+      await ready(company);
+      if(await engineCore.getRun(company,runId)) return null; // adapter reconciles existing runs, never starts again
+      const created=await engineCore.createRun({
+        companyId:company,
+        team:{id:review.team,name:review.team,coordinator:review.role,members:[review.role],
+          roles:{[review.role]:{id:review.role,autonomy:'suggest',handoffTo:[],tools:[review.tool],
+            toolAccess:{[review.tool]:'read'},toolRisk:{[review.tool]:'low'}}}},
+        budget:{maxTokens:0,maxToolCalls:1},retry:{maxAttempts:1},
+        siteReviewRequest:{connectionId:identity.connectionId,requestId:identity.requestId,review:reviewId,agentId:assignment.agentId,leadId:assignment.leadId},
+      });
+      if(!created.ok) return null;
+      if(!(await allowed())) {
+        await engineCore.cancel(company,runId,'site_review_permission_withdrawn');return null;
+      }
+      const started=await engineCore.startRun(company,runId);
+      if(!started.ok) return null;
+      if(!(await allowed())) {
+        await engineCore.cancel(company,runId,'site_review_permission_withdrawn');return null;
+      }
+      const result=await engineCore.callTool(company,runId,{toolId:review.tool,params:{...review.params},
+        actor:{kind:'agent',agentId:assignment.agentId,roleId:review.role}});
+      // No rows or draft text are persisted or returned. A revoked grant suppresses even the count.
+      if(!(await allowed())) {
+        if(result.run?.status==='running') await engineCore.cancel(company,runId,'site_review_permission_withdrawn');
+        return null;
+      }
+      if(!result.ok || result.tool?.outcome!=='executed' || result.run.status!=='running') {
+        if(result.run?.status==='running') await engineCore.fail(company,runId,'site_review_read_failed');
+        return null;
+      }
+      const summary=reviewSummary(reviewId,result.tool.output);
+      if(!summary) {await engineCore.fail(company,runId,'site_review_read_invalid');return null;}
+      const completed=await engineCore.complete(company,runId,encodeReviewSummary(summary));
+      notifyFinished(company,runId,completed);
+      if(!completed.ok || !(await allowed()))return null;
+      return completed.run;
+    } catch { return null; }
+  }
+
+  /** The duty's fixed team snapshot: one role, the duty tools only, with catalogue risk and access. Null on any drift. */
+  function dutyTeam(dutyId:TeamDutyId,autonomy:DutyAssignment['autonomy']) {
+    const def=TEAM_DUTY_RUNS[dutyId];
+    const tools=dutyTools(dutyId);
+    const role=deps.catalogue.get(def.role);
+    if(!tools || !role) return null;
+    // Every duty tool must be one the catalogue role has, as low risk, with the access the duty uses it for.
+    for(const tool of tools) {
+      const access=tool===DUTY_DRAFT_TOOL ? 'write' : 'read';
+      if(!role.tools.includes(tool) || role.toolRisk?.[tool]!=='low' || role.toolAccess?.[tool]!==access || !registry.has(tool)) return null;
+    }
+    return {id:def.team,name:def.name,coordinator:def.role,members:[def.role],
+      roles:{[def.role]:{id:def.role,autonomy,handoffTo:[],tools:[...tools],
+        toolAccess:Object.fromEntries(tools.map(t=>[t,t===DUTY_DRAFT_TOOL?'write':'read'])),
+        toolRisk:Object.fromEntries(tools.map(t=>[t,'low']))}}};
+  }
+
+  /** Live recheck before every effect: the caller's plan and owner check, the same roster assignment, no pause or stop. */
+  function dutyAllowed(company:CompanyId,dutyControls:ControlSource,assignment:DutyAssignment,authorize:()=>Promise<boolean>,
+    resolve:()=>Promise<DutyAssignment|null>,runId:()=>string|null) {
+    return async():Promise<boolean>=>{
+      if((await authorize())!==true) return false;
+      const current=await resolve();
+      const state=dutyControls.state();
+      const id=runId();
+      return !!current && current.agentId===assignment.agentId && current.leadId===assignment.leadId &&
+        current.autonomy===assignment.autonomy &&
+        canStartWork(state,company,assignment.agentId).allowed && canStartWork(state,company,assignment.leadId).allowed &&
+        (id===null || !isRunStopped(state,id,company));
+    };
+  }
+
+  /** Stages drafts in order until one waits for approval. Returns the drafts staged, the one waiting, or null on failure. */
+  async function stageDutyDrafts(company:CompanyId,runId:string,drafts:readonly DutyDraft[],actor:{kind:'agent';agentId:string;roleId:string},
+    allowed:()=>Promise<boolean>,withdrawn:(run:RunRecord|null)=>Promise<null>):Promise<{staged:DutyDraft[];pending:{approvalId:string;draft:DutyDraft}|null}|null> {
+    const staged:DutyDraft[]=[];
+    for(const draft of drafts) {
+      const result=await engineCore.callTool(company,runId,{toolId:DUTY_DRAFT_TOOL,
+        params:{clientId:draft.clientId,channel:draft.channel,body:draft.body},actor});
+      if(!(await allowed())) return withdrawn(result.run);
+      // The team rule asks before a Finance Administration change: the run waits, nothing is staged yet.
+      if(result.ok && result.tool?.outcome==='awaiting_approval' && result.run.status==='awaiting_approval')
+        return {staged,pending:{approvalId:result.tool.approvalId,draft}};
+      // Otherwise a draft is only ever staged. A refusal or an execution stops the duty.
+      if(!result.ok || result.tool?.outcome!=='staged' || result.run.status!=='running') {
+        if(result.run?.status==='running') await engineCore.fail(company,runId,'team_duty_draft_refused');
+        return null;
+      }
+      staged.push(draft);
+    }
+    return {staged,pending:null};
+  }
+
+  async function finishDuty(company:CompanyId,runId:string,receipt:DutyReceipt,allowed:()=>Promise<boolean>):Promise<RunRecord|null> {
+    const completed=await engineCore.complete(company,runId,encodeDutyReceipt(receipt));
+    notifyFinished(company,runId,completed);
+    if(!completed.ok || !(await allowed())) return null;
+    return completed.run;
+  }
+
+  async function runTeamDuty(companyId:unknown,dutyId:TeamDutyId,input:DutyInput,authorize:()=>Promise<boolean>,resolve:()=>Promise<DutyAssignment|null>):Promise<TeamDutyResult|null> {
+    const company=tryCompanyId(companyId);
+    const dutyControls=controls;
+    if(!company || (scoped!==null && scoped!==company) || !isTeamDuty(dutyId) || !dutyControls ||
+       typeof authorize!=='function' || typeof resolve!=='function') return null;
+    const def=TEAM_DUTY_RUNS[dutyId];
+    const reads=dutyReads(dutyId,input);
+    const tools=dutyTools(dutyId);
+    if(!reads || !tools || !reads.every(read=>tools.includes(read.tool))) return null;
+    let runId:string|null=null;
+    try {
+      const assignment=await resolve();
+      if(!assignment || (def.drafts && assignment.autonomy!=='auto')) return null;
+      const team=dutyTeam(dutyId,assignment.autonomy);
+      if(!team) return null;
+      const allowed=dutyAllowed(company,dutyControls,assignment,authorize,resolve,()=>runId);
+      if(!(await allowed())) return null;
+      await ready(company);
+      const created=await engineCore.createRun({companyId:company,team,
+        // A draft that waits for approval is counted twice: once when it asks and once when it is resumed.
+        budget:{maxTokens:0,maxToolCalls:reads.length+def.maxDrafts*2},retry:{maxAttempts:1}});
+      if(!created.ok) return null;
+      runId=created.run.id;
+      const id=runId;
+      const withdrawn=async(current:RunRecord|null)=>{
+        if(current && ['queued','running','awaiting_approval'].includes(current.status)) await engineCore.cancel(company,id,'team_duty_permission_withdrawn');
+        return null;
+      };
+      if(!(await allowed())) return withdrawn(created.run);
+      const started=await engineCore.startRun(company,id);
+      if(!started.ok) return null;
+      if(!(await allowed())) return withdrawn(started.run);
+      const actor={kind:'agent' as const,agentId:assignment.agentId,roleId:def.role};
+      const outputs:unknown[]=[];
+      for(const read of reads) {
+        const result=await engineCore.callTool(company,id,{toolId:read.tool,params:{...read.params},actor});
+        if(!(await allowed())) return withdrawn(result.run);
+        if(!result.ok || result.tool?.outcome!=='executed' || result.run.status!=='running') {
+          if(result.run?.status==='running') await engineCore.fail(company,id,'team_duty_read_failed');
+          return null;
+        }
+        outputs.push(result.tool.output);
+      }
+      const outcome=dutyOutcome(dutyId,outputs,(deps.now??(()=>new Date()))());
+      if(!outcome || outcome.drafts.length>def.maxDrafts) {
+        await engineCore.fail(company,id,'team_duty_read_invalid');return null;
+      }
+      const staging=await stageDutyDrafts(company,id,outcome.drafts,actor,allowed,withdrawn);
+      if(!staging) return null;
+      if(staging.pending) {
+        const waiting=await engineCore.getRun(company,id);
+        if(!waiting || waiting.status!=='awaiting_approval') return null;
+        return {status:'awaiting_approval',run:waiting,receipt:null,drafts:staging.staged,pending:staging.pending,findings:[]};
+      }
+      const receipt:DutyReceipt={duty:dutyId,items:def.drafts?staging.staged.length:outcome.findings.length,
+        drafts:staging.staged.length,truncated:outcome.truncated};
+      const run=await finishDuty(company,id,receipt,allowed);
+      return run ? {status:'completed',run,receipt,drafts:staging.staged,pending:null,findings:outcome.findings} : null;
+    } catch { return null; }
+  }
+
+  async function resumeTeamDuty(companyId:unknown,runId:string,draft:DutyDraft,authorize:()=>Promise<boolean>,resolve:()=>Promise<DutyAssignment|null>):Promise<TeamDutyResult|null> {
+    const company=tryCompanyId(companyId);
+    const dutyControls=controls;
+    if(!company || (scoped!==null && scoped!==company) || !dutyControls || typeof runId!=='string' ||
+       typeof authorize!=='function' || typeof resolve!=='function' || !draft || typeof draft!=='object') return null;
+    try {
+      await ready(company);
+      const run=await engineCore.getRun(company,runId);
+      const dutyId=run ? dutyOfRun(run.team) : null;
+      if(!run || !dutyId || run.companyId!==company || run.status!=='awaiting_approval' || run.pendingApproval?.toolId!==DUTY_DRAFT_TOOL) return null;
+      const def=TEAM_DUTY_RUNS[dutyId];
+      const assignment=await resolve();
+      if(!assignment || assignment.autonomy!=='auto' || run.team.roles[def.role]?.autonomy!==assignment.autonomy) return null;
+      const allowed=dutyAllowed(company,dutyControls,assignment,authorize,resolve,()=>runId);
+      const withdrawn=async(current:RunRecord|null)=>{
+        if(current && ['running','awaiting_approval'].includes(current.status)) await engineCore.cancel(company,runId,'team_duty_permission_withdrawn');
+        return null;
+      };
+      if(!(await allowed())) return withdrawn(run);
+      // Still waiting for a person: leave the run as it is. Asking the engine would spend a tool call for nothing.
+      const decision=await gate.readApproval(company,run.pendingApproval.approvalId);
+      if(!decision || decision.status==='pending') return null;
+      const actor={kind:'agent' as const,agentId:assignment.agentId,roleId:def.role};
+      // The engine binds the resume to the waiting call: same agent, same tool, same draft text, approved by a person.
+      const result=await engineCore.resumeAfterApproval(company,runId,{toolId:DUTY_DRAFT_TOOL,
+        params:{clientId:draft.clientId,channel:draft.channel,body:draft.body},actor});
+      if(!(await allowed())) return withdrawn(result.run);
+      if(!result.ok || result.tool?.outcome!=='staged' || result.run.status!=='running') {
+        if(result.run?.status==='running') await engineCore.fail(company,runId,'team_duty_draft_refused');
+        return null;
+      }
+      const staged=(await deps.store.listAudit(company,runId))
+        .filter(event=>event.kind==='tool.decision' && event.data.toolId===DUTY_DRAFT_TOOL && event.data.outcome==='staged').length;
+      if(staged<1 || staged>def.maxDrafts) {await engineCore.fail(company,runId,'team_duty_draft_refused');return null;}
+      const receipt:DutyReceipt={duty:dutyId,items:staged,drafts:staged,truncated:false};
+      const done=await finishDuty(company,runId,receipt,allowed);
+      return done ? {status:'completed',run:done,receipt,drafts:[draft],pending:null,findings:[]} : null;
+    } catch { return null; }
+  }
+
   const engine: WorkforceEngine = {
     createRun: gated(engineCore.createRun),
     getRun: gated(engineCore.getRun),
@@ -449,6 +733,10 @@ export function composeWorkforceRuntime(deps: WorkforceRuntimeDeps): WorkforceRu
     controls,
     model: configuredModel ? Object.freeze({model:configuredModel.model,version:configuredModel.version}) : actorDraftConfigured && modelConfig ? Object.freeze({model:modelConfig.policy.model,version:'workforce-model-v1' as const}) : null,
     draftForActor: (companyId,actorId,input) => draftForActor(companyId,actorId,input),
+    draftForSite,
+    runSiteReview,
+    runTeamDuty,
+    resumeTeamDuty,
     draftForBusiness: (companyId,actorId,input) => draftForActor(companyId,actorId,input,undefined,true),
     draftForTeam: (companyId,actorId,teamId,input) => typeof teamId === 'string' && teamId.length > 0 ? draftForActor(companyId,actorId,input,teamId) : Promise.resolve({ok:false,reason:'model_authorization_denied',run:null}),
   };

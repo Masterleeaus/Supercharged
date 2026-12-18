@@ -14,7 +14,7 @@ import { createCatalogueQuote, quoteProjection } from "../../modules/business/qu
 import { createMultilineQuote } from "../../modules/business/multiline-quote-store.mjs";
 import { bindBookingCustomer, createQuoteForBooking, createJobWithBookingVisit, lockQuoteForTransition, inspectBookingQuoteReissue, reissueBookingQuote } from "../../modules/business/booking-quote-store.mjs";
 import { createJobVisit, assignJobVisit, changeJobVisit, changeWorkOrder, getJobVisitPage } from "../../modules/business/job-visit-store.mjs";
-import { createServiceInvoice, changeServiceInvoice, recordServicePayment } from "../../modules/business/service-invoice-store.mjs";
+import { createServiceInvoice, changeServiceInvoice, recordServicePayment, listServiceInvoiceReceipts } from "../../modules/business/service-invoice-store.mjs";
 import { getJobFinancialSummary, saveJobCosts } from "../../modules/business/job-financial-summary.mjs";
 
 const uuid = z.string().uuid();
@@ -138,6 +138,8 @@ export function registerBusinessWorkflowRoutes(app: Express): void {
   },"business.quote.transition");
   register("post","/quotes/:quoteId/job",input(quoteId,z.object({title:z.string().trim().min(1).max(200)}).strict()),(c,co,i)=>createJobWithBookingVisit(c,co,i.quoteId,i.title),"business.job.create",data=>data.id,data=>data.created !== false);
   register("get","/jobs",input(empty),async(c,co)=>(await c.query('SELECT '+jobColumns+' FROM work_orders WHERE company_id=$1 ORDER BY updated_at DESC,id DESC LIMIT 100',[co])).rows);
+  register("get","/jobs/:jobId",req=>({...checked(jobId,req.params),...checked(empty,req.query)}),
+    async(c,co,i)=>(await c.query('SELECT '+jobColumns+' FROM work_orders WHERE company_id=$1 AND id=$2',[co,i.jobId])).rows[0]??null);
   // Optional financial package activation is explicit; keep default MVP routes unchanged.
   if(process.env.JOB_COST_ASSESSMENTS_ENABLED==="true"){
     const costBucket=z.object({labour:money.nullable(),materials:money.nullable(),equipment:money.nullable(),transport:money.nullable(),overhead:money.nullable(),other:money.nullable()}).strict();
@@ -200,6 +202,9 @@ export function registerBusinessWorkflowRoutes(app: Express): void {
     async(c,co,i)=>(await c.query('SELECT '+invoiceColumns+' FROM service_invoices WHERE company_id=$1 ORDER BY updated_at DESC,id DESC LIMIT $2 OFFSET $3',[co,i.limit??100,i.offset??0])).rows);
   register("get","/invoices/:invoiceId",req=>({...checked(invoiceId,req.params),...checked(empty,req.query)}),
     async(c,co,i)=>(await c.query('SELECT '+invoiceColumns+' FROM service_invoices WHERE company_id=$1 AND id=$2',[co,i.invoiceId])).rows[0]??null);
+  // Recorded receipts only; read-only, admin-only and company-scoped like the invoice read.
+  register("get","/invoices/:invoiceId/payments",req=>({...checked(invoiceId,req.params),...checked(empty,req.query)}),
+    (c,co,i)=>listServiceInvoiceReceipts(c,co,i.invoiceId));
   register("post","/quotes/:quoteId/invoice",input(quoteId,z.object({dueAt:date.nullable().optional()}).strict()),(c,co,i)=>createServiceInvoice(c,co,i.quoteId,i.dueAt??null),"business.invoice.create",data=>data.invoice.id,data=>data.created !== false);
   register("patch","/invoices/:invoiceId/status",input(invoiceId,z.object({action:z.enum(["issue","mark_overdue","void"])}).strict()),(c,co,i)=>changeServiceInvoice(c,co,i.invoiceId,i.action),"business.invoice.transition");
   register("post","/invoices/:invoiceId/payments",input(invoiceId,payment),(c,co,{invoiceId,...p})=>recordServicePayment(c,co,invoiceId,p),"business.payment.record",data=>data.paymentId,data=>data.created !== false);
