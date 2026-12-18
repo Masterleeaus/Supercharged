@@ -136,10 +136,44 @@ export function verifiedInvoice(value: Invoice, companyId: string, id: string): 
   invoiceBalance(value);
   return value;
 }
-export function invoiceExport(i: Invoice, customer: {id:string;companyId:string;name:string}, now = new Date()) {
+export type InvoiceReceipt = { id: string; amountCents: number; currency: string; method: PaymentMethod; recordedAt: string };
+export type InvoiceReceipts = { evidence: "recorded"; receipts: InvoiceReceipt[] } | { evidence: "unverified"; receipts: null };
+const receiptLimit = 500;
+/** Check the server's receipt history against the invoice on screen. Recorded money only, never bank settlement. */
+export function verifiedInvoiceReceipts(value: unknown, invoice: Invoice): InvoiceReceipts {
+  invoiceBalance(invoice);
+  const changed = () => { throw new Error("Invoice balance changed. Refresh the invoice."); };
+  if (!value || typeof value !== "object") throw new Error("Receipt history unavailable. Refresh the invoice.");
+  const v = value as { invoiceId?: unknown; companyId?: unknown; currency?: unknown; totalCents?: unknown; paidCents?: unknown;
+    evidence?: unknown; receiptCount?: unknown; receipts?: unknown };
+  if (v.invoiceId !== invoice.id || v.companyId !== invoice.companyId) throw new Error("Invoice or company changed.");
+  if (v.currency !== invoice.currency || v.totalCents !== invoice.totalCents || v.paidCents !== invoice.paidCents) return changed();
+  if (v.evidence === "unverified") {
+    if (v.receipts !== null || v.receiptCount !== null) throw new Error("Receipt history unavailable. Refresh the invoice.");
+    return { evidence: "unverified", receipts: null };
+  }
+  if (v.evidence !== "recorded" || !Array.isArray(v.receipts) || v.receipts.length > receiptLimit || v.receiptCount !== v.receipts.length)
+    throw new Error("Receipt history unavailable. Refresh the invoice.");
+  const seen = new Set<string>();
+  let sum = 0;
+  const receipts = v.receipts.map((raw): InvoiceReceipt => {
+    const r = raw as Partial<InvoiceReceipt> | null;
+    if (!r || typeof r.id !== "string" || !UUID.test(r.id) || seen.has(r.id) || typeof r.amountCents !== "number" ||
+      !money(r.amountCents) || r.amountCents === 0 || r.currency !== invoice.currency ||
+      !paymentMethods.includes(r.method as PaymentMethod) || typeof r.recordedAt !== "string" || !Number.isFinite(Date.parse(r.recordedAt)))
+      throw new Error("Receipt history unavailable. Refresh the invoice.");
+    seen.add(r.id); sum += r.amountCents;
+    return { id: r.id, amountCents: r.amountCents, currency: r.currency, method: r.method as PaymentMethod, recordedAt: r.recordedAt };
+  });
+  if (sum !== invoice.paidCents) return changed();
+  return { evidence: "recorded", receipts };
+}
+export function invoiceExport(i: Invoice, customer: {id:string;companyId:string;name:string}, now = new Date(), receipts: InvoiceReceipt[] | null = null) {
   if (customer.companyId !== i.companyId || customer.id !== i.clientId || typeof customer.name !== "string" || !customer.name.trim())
     throw new Error("Verify the invoice customer before exporting.");
   const balance=invoiceBalance(i);
+  if(receipts!==null&&(receipts.some(r=>r.currency!==i.currency)||receipts.reduce((sum,r)=>sum+r.amountCents,0)!==i.paidCents))
+    throw new Error("Receipt history does not match the invoice. Refresh before exporting.");
   const amount=(cents:number)=>i.currency+" "+(cents/100).toFixed(2);
   const date=(v:string|null)=>{if(v===null)return "Not recorded";const d=new Date(v);if(!Number.isFinite(d.getTime()))throw new Error("Invalid invoice date.");return d.toISOString();};
   const name=customer.name.replace(/[\r\n\t]/g," ").trim();
@@ -150,6 +184,8 @@ export function invoiceExport(i: Invoice, customer: {id:string;companyId:string;
     "Subtotal: "+amount(i.subtotalCents),"Tax: "+amount(i.taxCents),"Total: "+amount(i.totalCents),
     "Recorded payments: "+amount(i.paidCents),"Outstanding: "+(i.status==="void"?"Not payable":amount(balance)),
     "Due (UTC): "+date(i.dueAt),"Issued (UTC): "+date(i.issuedAt),"Settled (UTC): "+date(i.paidAt),
+    ...(receipts===null?["Recorded receipts: not included"]:receipts.length===0?["Recorded receipts: none"]:
+      ["Recorded receipts:",...receipts.map(r=>"- "+date(r.recordedAt)+" · "+r.method.replaceAll("_"," ")+" · "+amount(r.amountCents)+" · "+r.id)]),
     "Exported (UTC): "+now.toISOString(),
     "Manual handoff copy of recorded invoice details. Not proof of delivery or independent bank settlement.",
   ].join("\n")+"\n";
