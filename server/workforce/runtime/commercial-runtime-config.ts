@@ -10,7 +10,7 @@ import { createSecretBox } from '../../modules/chatbot/secrets/secret-box.ts';
 import { resolveFieldTokenPolicy, validTokenCeiling, type TokenCeiling, type TokenScope, type TokenPolicyResolver } from './domain-token-policy.ts';
 import { siteModelRunId, SITE_DRAFT_ROLE } from './site-model-identity.ts';
 import type { CommercialProviderConfig } from './commercial-provider-policy.ts';
-import type { CommercialTier } from './commercial-entitlement.ts';
+import type { CommercialGrant, CommercialTier } from './commercial-entitlement.ts';
 
 export const COMMERCIAL_OPENAI_CONNECTOR = 'workforce-openai';
 type Env = Readonly<Record<string,string|undefined>>;
@@ -147,11 +147,11 @@ export function createCommercialRuntimeConfig(env:Env,pool:TenantPool):Readonly<
   const commercial:CommercialProviderConfig=Object.freeze({
     priceCurrency:'AUD',priceRevision:env.WORKFORCE_MODEL_PRICE_REVISION,
     managedCeilings:Object.freeze(managedCeilings),
-    async managedCredential(grant){
+    async managedCredential(grant:CommercialGrant){
       if(grant.funding!=='managed')return null;
       return env.WORKFORCE_MANAGED_OPENAI_API_KEY??null;
     },
-    async byokCredential(grant){
+    async byokCredential(grant:CommercialGrant){
       if(grant.funding!=='byok'||!isCompanyId(grant.companyId)||grant.companyId!==grant.companyId.toLowerCase())return null;
       try{
         const settings=await stores.settings.get(grant.companyId,COMMERCIAL_OPENAI_CONNECTOR);
