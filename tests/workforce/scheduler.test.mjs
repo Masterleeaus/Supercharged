@@ -318,3 +318,59 @@ test('a job scheduled from inside running work waits for the next tick', async (
   await s.tick();
   assert.equal(childRuns, 1);
 });
+
+test('scheduled occurrence identity survives retry, worker reassignment and scheduler reconstruction', async () => {
+  const c = clock(1000);
+  const first = createScheduler({ now: c.now, retry: RETRY });
+  const seen = [];
+  first.schedule(job({ kind: 'recurring', intervalMs: 100, work: ctx => {
+    seen.push(ctx);
+    if (ctx.attempt === 1 && ctx.slotAt === 1000) throw new Error('retry');
+  } }));
+  await first.tick();
+  c.t = 1010;
+  await first.tick();
+  c.t = 1100;
+  await first.tick();
+  assert.deepEqual(seen.map(ctx => [ctx.slotAt, ctx.attempt]), [[1000,1],[1000,2],[1100,1]]);
+  assert.match(seen[0].occurrenceKey, /^[0-9a-f]{64}$/);
+  assert.equal(seen[0].occurrenceKey, seen[1].occurrenceKey);
+  assert.notEqual(seen[1].occurrenceKey, seen[2].occurrenceKey);
+
+  const reconstructed = createScheduler({ now: c.now, retry: RETRY });
+  const replayed = [];
+  for (const spec of [job({agentId:'replacement'}), job({companyId:'co-b'}), job({id:'different'})]) {
+    reconstructed.schedule({...spec, work: ctx => replayed.push(ctx)});
+  }
+  await reconstructed.tick();
+  assert.equal(replayed[0].occurrenceKey, seen[0].occurrenceKey);
+  assert.notEqual(replayed[1].occurrenceKey, seen[0].occurrenceKey);
+  assert.notEqual(replayed[2].occurrenceKey, seen[0].occurrenceKey);
+});
+
+test('late initial dispatch and delayed retry are dead-lettered without calling the worker', async () => {
+  const c = clock(0);
+  const s = createScheduler({ now: c.now, retry: RETRY });
+  let calls = 0;
+  s.schedule(job({id:'retry',runAt:0,deadlineAt:15,work:()=>{calls++;throw new Error('retry');}}));
+  s.schedule(job({id:'initial',runAt:11,deadlineAt:15,work:()=>calls++}));
+  await s.tick();
+  assert.equal(calls,1);
+  c.t=16;
+  await s.tick();
+  assert.equal(calls,1);
+  assert.deepEqual(s.list('co-a'),[]);
+  assert.deepEqual(s.deadLetters('co-a').map(x=>[x.jobId,x.error]),[
+    ['retry','job deadline elapsed before dispatch'],['initial','job deadline elapsed before dispatch'],
+  ]);
+});
+
+test('work is still allowed at the exact deadline', async () => {
+  const c=clock(1000);
+  const s=createScheduler({now:c.now,retry:RETRY});
+  let calls=0;
+  s.schedule(job({deadlineAt:1000,work:()=>calls++}));
+  await s.tick();
+  assert.equal(calls,1);
+  assert.equal(s.deadLetters('co-a').length,0);
+});
