@@ -211,6 +211,10 @@ test('other questions get one bounded general reply with only the question text,
     assert.equal((await (await send('How many customers?')).json()).data.count, 3);
     assert.equal((await (await send('number of customers')).json()).data.count, 3);
     assert.deepEqual((await (await send('how many')).json()).data, { kind: 'clarify', reason: 'choose_count' });
+    // Record questions and commands abstain without a model call.
+    for (const text of ['count jobs and delete them', 'How many jobs did we finish last week?', 'Send the overdue invoices', 'please delete my customers', 'List my bookings']) {
+      assert.deepEqual((await (await send(text)).json()).data, { kind: 'unsupported' }, text);
+    }
     // Team-prefixed text without a draft request stays unsupported.
     assert.deepEqual((await (await send('Sales team: what should we do?')).json()).data, { kind: 'unsupported' });
     assert.equal(calls.length, 1);
@@ -266,6 +270,11 @@ test('follow-up history is bounded, strict, never stored and reaches only the ge
     assert.equal(ok.status, 200);
     assert.deepEqual((await ok.json()).data, { kind: 'reply', text: 'Shorter: follow up in three days.' });
     assert.deepEqual(JSON.parse(calls[0]), { earlier, question: 'Make that shorter' });
+    // In a follow-up, editing words reach the general reply; record questions still abstain.
+    assert.equal((await (await send({ text: 'Change that to sound friendlier', history: earlier })).json()).data.kind, 'reply');
+    assert.deepEqual((await (await send({ text: 'Count jobs and delete them', history: earlier })).json()).data, { kind: 'unsupported' });
+    assert.deepEqual((await (await send({ text: 'Change my prices' })).json()).data, { kind: 'unsupported' });
+    calls.splice(1);
     // Empty history keeps the plain question prompt.
     await send({ text: 'What is a deposit?', history: [] });
     assert.equal(calls[1], 'What is a deposit?');

@@ -73,7 +73,7 @@ export function registerAssistantReadRoutes(app: Express, deps: { authenticate: 
     // A question the verified reads and explicit drafting can't handle may get one bounded
     // general reply on a paid plan. Only the user's own question goes to the provider: no
     // records, counts, tool output, company or actor details. Nothing is written or sent.
-    if (answer.kind === 'unsupported' && !teamPrefix.test(text.trim())) {
+    if (answer.kind === 'unsupported' && !teamPrefix.test(text.trim()) && !(history.length ? recordOrActionFollowUp : recordOrAction).test(text.trim())) {
       const runtime = getActiveWorkforceRuntime();
       if (!runtime) return res.json({ data: answer });
       const result = await runtime.draftForActor(companyId, req.userId, { system: GENERAL_REPLY_SYSTEM, prompt: history.length ? JSON.stringify({ earlier: history, question: text.trim() }) : text.trim(), maxOutputTokens: 256 });
@@ -92,6 +92,12 @@ export function registerAssistantReadRoutes(app: Express, deps: { authenticate: 
 }
 
 const teamPrefix = /^(sales|operations|finance administration) team:/i;
+// Record questions and commands abstain deterministically: the model can't see records or act,
+// so they never reach it (e.g. "count jobs and delete them", "send the invoice").
+// In a follow-up, text-editing words (add, change, edit, remove, update, move, mark) may refer to
+// the earlier AI answer, so only record questions and outward or money actions abstain there.
+const recordOrAction = /^(?:please\s+)?(?:how\s+many|count|number\s+of|total|list|show|find|look\s+up|delete|remove|send|email|text|sms|pay|refund|charge|transfer|cancel|book|create|add|update|change|edit|mark|approve|assign|schedule|move|close|archive|invite|run|execute)\b/i;
+const recordOrActionFollowUp = /^(?:please\s+)?(?:how\s+many|count|number\s+of|total|list|show|find|look\s+up|delete|send|email|text|sms|pay|refund|charge|transfer|cancel|book|create|approve|assign|schedule|close|archive|invite|run|execute)\b/i;
 type HistoryTurn = { question: string; answer: string };
 const HISTORY_TURNS = 3, HISTORY_QUESTION = 256, HISTORY_ANSWER = 1000;
 /** Earlier general question-and-answer turns the user's screen still shows, sent back by the
