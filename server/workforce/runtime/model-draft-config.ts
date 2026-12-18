@@ -22,7 +22,7 @@ export type ModelDraftConfig = Omit<TenantModelDeps, 'companyId' | 'allowance'> 
 /** Current native owner/admin and one active coordinator; returns its persisted roster identity. */
 export type TeamAgentResolver = (companyId: string, actorId: string, teamId: string, roleId: string) => Promise<string | null>;
 
-export type ModelDraftProblem = ModelPolicyProblem | 'key_missing' | 'reasoning_effort_invalid';
+export type ModelDraftProblem = ModelPolicyProblem | 'key_missing' | 'reasoning_effort_invalid' | 'domain_policy_missing';
 
 export type ModelDraftResult = { ok: true; draft: ModelDraftConfig } | { ok: false; problem: ModelDraftProblem };
 
@@ -35,9 +35,11 @@ export interface ModelDraftDeps {
   redact: TenantModelDeps['redact'];
   fetch?: TenantModelDeps['fetch'];
   sleep?: TenantModelDeps['sleep'];
+  resolveTokenPolicy?: TenantModelDeps['resolveTokenPolicy'];
 }
 
 export function buildModelDraft(env: Record<string, string | undefined>, deps: ModelDraftDeps): ModelDraftResult {
+  if (env.WORKFORCE_MODEL_DOMAIN_POLICY_REQUIRED === 'true' && typeof deps.resolveTokenPolicy !== 'function') return { ok:false, problem:'domain_policy_missing' };
   const policy = readModelPolicy(env);
   if (policy.ok === false) return { ok: false, problem: policy.problem };
   const key = env.WORKFORCE_OPENAI_API_KEY;
@@ -54,6 +56,7 @@ export function buildModelDraft(env: Record<string, string | undefined>, deps: M
     pool: deps.pool,
     policy: policy.policy,
     redact: deps.redact,
+    ...(deps.resolveTokenPolicy ? { resolveTokenPolicy: deps.resolveTokenPolicy } : {}),
     ...(deps.authorizeActor ? { authorizeActor: deps.authorizeActor } : {}),
     ...(deps.resolveTeamAgent ? { resolveTeamAgent: deps.resolveTeamAgent } : {}),
     ...(deps.authorizeBusinessActor ? { authorizeBusinessActor: deps.authorizeBusinessActor } : {}),
@@ -68,6 +71,7 @@ export function buildModelDraft(env: Record<string, string | undefined>, deps: M
 
 /** A safe line for logs: names what is missing, never echoes a value. */
 export function describeModelDraftProblem(problem: ModelDraftProblem): string {
+  if (problem === 'domain_policy_missing') return 'Required trusted domain token policy resolver is unavailable';
   if (problem === 'key_missing') return 'AI provider key is missing (WORKFORCE_OPENAI_API_KEY)';
   if (problem === 'reasoning_effort_invalid') return 'AI reasoning effort is not an allowed value (WORKFORCE_MODEL_REASONING_EFFORT)';
   return describeModelPolicyProblem(problem);
