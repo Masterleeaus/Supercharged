@@ -7,7 +7,8 @@
  */
 import { withTenant } from '../../infrastructure/database/tenant-context.ts';
 import type { SqlExecutor } from '../runtime/pg-store.ts';
-import { overdueMinimum } from './overdue-configuration.ts';
+import { reviewMinimum } from './overdue-configuration.ts';
+import { OVERDUE_REVIEW_SPEC, type ReviewTaskSpec } from './review-task-spec.ts';
 import { createCalendarCursorStore, type CalendarCursor } from './calendar-cursor-store.ts';
 import { recoverCalendarTask, type CalendarRecoveryResult } from './calendar-recovery.ts';
 import { createDefinitionStore } from './definition-store.ts';
@@ -15,11 +16,12 @@ import { createDurableClaims } from './durable-claims.ts';
 import { dueWallClockSlots } from './schedule-slots.ts';
 import { runTenantOverdueReview, type OverdueActivation, type TenantOverdueRunnerDeps } from './tenant-overdue-runner.ts';
 
-const TASK = 'overdue-invoice-check';
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
-function boundary(companyId: string, deps: TenantOverdueRunnerDeps) {
+function boundary(companyId: string, deps: TenantOverdueRunnerDeps, spec: ReviewTaskSpec) {
+  const TASK = spec.taskId;
+  const fail: (code: string) => never = code => {throw Error(spec.prefix + '_schedule_' + code);};
   if (typeof companyId !== 'string' || !UUID.test(companyId) ||
-      typeof deps.authorize !== 'function' || typeof deps.now !== 'function') throw Error('overdue_schedule_scope_required');
+      typeof deps.authorize !== 'function' || typeof deps.now !== 'function') fail('scope_required');
   function transaction<T>(work: (db: SqlExecutor) => Promise<T>): Promise<T> {
     return withTenant(deps.pool,companyId,client=>work({
       async query(sql,values) {return {rows:(await client.query<Record<string,unknown>>(sql,[...values])).rows,rowCount:null};},
@@ -32,43 +34,44 @@ function boundary(companyId: string, deps: TenantOverdueRunnerDeps) {
     if (!current || current.head.state !== 'active' || current.head.revision !== expected.headRevision ||
         current.head.currentVersion !== expected.version) return null;
     const {head,definition} = current;
-    if (overdueMinimum(definition)===null) throw Error('overdue_schedule_definition_not_supported');
-    if (await deps.authorize({companyId,ownerUserId:head.ownerUserId}) !== true) throw Error('overdue_schedule_authorization_denied');
+    if (reviewMinimum(spec,definition)===null) fail('definition_not_supported');
+    if (await deps.authorize({companyId,ownerUserId:head.ownerUserId}) !== true) fail('authorization_denied');
     return transaction(async db=>{
       const rows = (await db.query('SELECT revision,current_version,owner_user_id,state FROM public.smart_task_heads WHERE company_id=$1 AND task_id=$2 FOR SHARE',[companyId,TASK])).rows;
       if (rows.length !== 1 || rows[0].revision !== head.revision || rows[0].current_version !== head.currentVersion ||
           rows[0].owner_user_id !== head.ownerUserId || rows[0].state !== 'active') return null;
       const role = (await db.query('SELECT public.business_actor_role($1,$2) AS role',[companyId,head.ownerUserId])).rows;
-      if (role.length !== 1 || !['owner','admin'].includes(String(role[0].role))) throw Error('overdue_schedule_authorization_denied');
+      if (role.length !== 1 || !['owner','admin'].includes(String(role[0].role))) fail('authorization_denied');
       const ready = (await db.query("SELECT to_regclass('public.smart_task_effect_receipts') IS NOT NULL AS ready",[])).rows;
-      if (ready.length !== 1 || ready[0].ready !== true) throw Error('overdue_schedule_effect_migration_missing');
+      if (ready.length !== 1 || ready[0].ready !== true) fail('effect_migration_missing');
       return work(db);
     });
   }
-  return {transaction,authorized};
+  return {transaction,authorized,fail,TASK};
 }
 
 /** Register a verified active head and trusted business timezone once. */
 export async function initializeTenantOverdueSchedule(companyId: string, activation: OverdueActivation,
-    timezone: string, deps: TenantOverdueRunnerDeps): Promise<CalendarCursor | null> {
-  const {authorized} = boundary(companyId,deps);
+    timezone: string, deps: TenantOverdueRunnerDeps, spec: ReviewTaskSpec = OVERDUE_REVIEW_SPEC): Promise<CalendarCursor | null> {
+  const {authorized,fail,TASK} = boundary(companyId,deps,spec);
   if (!activation || !Number.isSafeInteger(activation.headRevision) || activation.headRevision < 1 ||
-      typeof activation.version !== 'string') throw Error('overdue_schedule_activation_required');
+      typeof activation.version !== 'string') fail('activation_required');
   return authorized(activation,db=>createCalendarCursorStore(db).initialize(companyId,TASK,activation.headRevision,timezone));
 }
 
 /** One bounded recovery tick; never activates tasks, accepts a user slot or creates a timer. */
-export async function tickTenantOverdueSchedule(companyId: string,deps: TenantOverdueRunnerDeps): Promise<CalendarRecoveryResult> {
-  const {transaction,authorized} = boundary(companyId,deps);
+export async function tickTenantOverdueSchedule(companyId: string,deps: TenantOverdueRunnerDeps,
+    spec: ReviewTaskSpec = OVERDUE_REVIEW_SPEC): Promise<CalendarRecoveryResult> {
+  const {transaction,authorized,fail,TASK} = boundary(companyId,deps,spec);
   const now = deps.now();
-  if (!Number.isSafeInteger(now) || now < 0) throw Error('overdue_schedule_clock_invalid');
+  if (!Number.isSafeInteger(now) || now < 0) fail('clock_invalid');
   const clock = await transaction(async db=>(await db.query("SELECT floor(extract(epoch FROM clock_timestamp())*1000)::bigint::text AS ms",[])).rows);
   const dbNow = Number(clock[0]?.ms);
-  if (clock.length !== 1 || !Number.isSafeInteger(dbNow) || dbNow < 0) throw Error('overdue_schedule_clock_invalid');
+  if (clock.length !== 1 || !Number.isSafeInteger(dbNow) || dbNow < 0) fail('clock_invalid');
   const through = Math.min(now,dbNow);
   const activation = (cursor: CalendarCursor): OverdueActivation=>({version:cursor.version,headRevision:cursor.headRevision});
   const assertScope = (co:string,id:string) => {
-    if (co !== companyId || id !== TASK) throw Error('overdue_schedule_scope_mismatch');
+    if (co !== companyId || id !== TASK) fail('scope_mismatch');
   };
   return recoverCalendarTask(companyId,TASK,through,{
     cursors:{
@@ -93,9 +96,9 @@ export async function tickTenantOverdueSchedule(companyId: string,deps: TenantOv
       // eligible. The native runner rechecks the head at each domain effect.
       if (!dueWallClockSlots(expected.schedule,expected.watermark,through)
           .some(s=>s.ref===slot.ref && s.dueAt===slot.dueAt && s.localDate===slot.localDate)) {
-        throw Error('overdue_schedule_slot_mismatch');
+        fail('slot_mismatch');
       }
-      await runTenantOverdueReview(companyId,slot.ref,activation(expected),deps);
+      await runTenantOverdueReview(companyId,slot.ref,activation(expected),deps,spec);
     },
   });
 }

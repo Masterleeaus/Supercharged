@@ -1,0 +1,16 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": true,
+  "properties": {
+    "scope": {"enum": ["tenant", "system"]},
+    "company_id": {"type": ["integer", "null"]},
+    "metrics": {"type": "object"},
+    "latency": {"type": "object"},
+    "health": {"type": "object"},
+    "attention": {"type": "object"},
+    "sources": {"type": "array", "items": {"type": "object"}},
+    "top_event_types": {"type": "array", "items": {"type": "object"}},
+    "generated_at": {"type": "string"}
+  }
+}

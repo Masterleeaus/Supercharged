@@ -1,0 +1,8 @@
+{
+  "canonical_installer": "1.7.8",
+  "canonical_manifest": "extension.json",
+  "legacy_installer": "1.7.6",
+  "legacy_manifest_template": "docs/reference/installer-1.7.6-extension.json",
+  "packaging_rule": "compatibility ZIP differs only by root extension.json and integrity metadata is not present in the legacy manifest",
+  "domain_files_must_be_byte_identical": true
+}

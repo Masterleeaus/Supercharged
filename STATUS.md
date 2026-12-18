@@ -1,18 +1,8 @@
-> **Current MVP scope (matches [docs/MVP_SCOPE.md](docs/MVP_SCOPE.md), 15 December 2026):** The MVP covers native auth and tenancy, the customer → service → booking → quote → job → staff assignment → completion → invoice → payment-status workflow, the minimum Front Desk connection, release safety, and the AI scope added on 14 December: the reactive Assistant (#474), the three original Smart Task templates plus safe Job Completion (#613, #722), simple Smart Task settings (#732), plug-and-play onboarding (#733), and the Sales, Operations and Finance Administration Agent Teams (#489). Core workflows must keep working without a model provider. Post-MVP work (Growth and Customer Service teams, hosted voice, customer chatbot/RAG, campaigns, broad connectors, advanced workflow editors, adaptive learning #738) is tracked in [#637](https://github.com/Masterleeaus/Supercharged/issues/637). Release gates: [#473](https://github.com/Masterleeaus/Supercharged/issues/473). Roadmap: [#615](https://github.com/Masterleeaus/Supercharged/issues/615). Deploy procedure: [docs/DEPLOY_PROCEDURE.md](docs/DEPLOY_PROCEDURE.md). Settings template: [.env.example](.env.example).
->
-> The sections below are a historical code snapshot. They are not the current scope and do not prove that any feature is live.
+# Titan Zero — code and verification status
 
-> **Verification limitation:** Existing code observations below are historical snapshots (13 December 2026, commit ce12b00 / PR #600) and were not revalidated against the current main head during this scope audit. Do not use old [verified] tags or historical CI counts as proof that current MVP acceptance is met. Re-run current-main checks and inspect the actual implementation before closing any MVP issue.
+Current product scope: [final architecture](docs/FINAL_PRODUCT_ARCHITECTURE.md), [technical MVP](docs/MVP_SCOPE.md), #615/#473. Technical MVP includes required Assistant, four Smart Tasks and Sales/Operations/Finance teams. Flagship and Free plugin certification are separate gates. The observations below are dated code/test evidence, not current deployment claims or instructions.
 
-> **Architecture note — 14 December 2026:** This file contains historical Desk/Synced hostnames and earlier status snapshots. They describe code and prior observations only; they are not current public URLs or separate product boundaries. Current public site: https://titanzero.io. Current Supercharged login/workspace entry: https://titanzero.pro. Supercharged is the only business application. Central/Logto are retired from the target architecture; Sorted/Scheduled/Skilled are donor repositories. See [README](README.md), [#615](https://github.com/Masterleeaus/Supercharged/issues/615) and [current architecture](docs/UNIFIED_WORKSPACE_ARCHITECTURE.md).
-
-# Supercharged — code and verification status
-
-Date: 13 December 2026. Refreshed against origin/main at ce12b00 (PR #600). The "Changes since 15 November" section below was checked by reading code and by the CI run on that commit (40 of 40 checks passed). Sections after it are carried over from the 15 November refresh at 41d034a: their file line numbers may have moved, and anything there that conflicts with the new section is out of date.
-
-This file describes code, not a deployment. Nothing here certifies that a feature works in production, that a flag is set, or that a migration has been applied to a live database. Where this file and the code disagree, the code is right.
-
-## Historical snapshot (not current): changes since 15 November (checked 13 December 2026 at ce12b00)
+## Changes since 15 November (checked 13 December 2026 at ce12b00)
 
 - [verified] Migrations: numbered files now run to 0033. 0010a_inbox.sql, 0010b_approvals.sql and 0010c_chatbot.sql promote the inbox, approvals and chatbot tables that were drafts on 15 November. migrations/meta/_journal.json has 33 entries (idx 0 to 32) and scripts/run-safe-migration.mjs names the same chain. 0032 is still a candidate (migrations/candidates/0032_legacy_company_id_not_null.sql). The drafts in migrations/archive/ that remain are not promoted.
 - [verified] Tenant isolation: 0031_tenant_rls_company_tables.sql enables and forces row-level security on 172 company tables. Queries reach them through withTenant, which sets app.company_id and the desk_app role per transaction. CI runs tests/postgres/tenant-rls-company-tables.test.mjs against it on PostgreSQL.
@@ -165,48 +155,3 @@ Date: 18 November 2026. Phase 0 only. Nothing is mounted and no flag is on.
 - 2026-11-18 [#391] VoltAgent integration record: R1 gate defined; main 123/123 narrow tests pass; no workstream additions integrated (see docs/generated/voltagent-integration-391.md).
 - 2026-11-18 [#391] Integration: R1 gate defined; W2 approval step integrated with 13 tests; W13 harness test rewritten against main; main 123/123 and branch 145/145 narrow tests pass. W3, W4, W7 not integrated; W8, W10 no spec. See docs/generated/voltagent-integration-391.md.
 - 2026-12-13 [#389, #390, #386] All Phase 1 workstreams are on main through #593 and #594 (CI green). G5 security review written (docs/security/VOLTAGENT_G5_REVIEW.md); one hardening fix in approval-flow.ts. VoltAgent tests: 273 pass, 0 fail; storage candidates now run against PostgreSQL in CI. Nothing is mounted; staging rollout (#392) and counsel review (#395) remain.
-
-
-## Current owner architecture — 14 December 2026
-
-This section is the current product and architecture authority. It supersedes all older architecture statements in this file and historical notes. It describes the target, not a claim that migration, deployment or production cutover is complete.
-
-- **Supercharged:** the only Titan Zero business application. It owns native user authentication, sessions, account recovery, companies, memberships, roles, permissions, entitlements, audit, the application database and ordered schema migration registry.
-- **titanzero.io:** the public marketing, product, pricing, documentation and support website.
-- **titanzero.pro:** the Supercharged registration, login, account recovery and authenticated workspace entry point.
-- **Sorted, Scheduled and Skilled:** donor/source repositories only. Their retained capabilities are being ported into Supercharged modules. No separate customer apps, logins, subscriptions, permanent API authorities or duplicate writers remain in the target architecture.
-- **Central and Logto:** retired from the target architecture. Required platform capabilities are implemented natively in Supercharged; do not implement Central OIDC, Logto, Central entitlements or Central migration authority.
-- **External provider OAuth:** handled per company by Supercharged's connector platform and encrypted credential vault. This is distinct from user sign-in.
-- **Front Desk:** remains the WordPress plugin/distribution channel. Standalone Free local booking must continue to work without Supercharged; connected/hosted features use authenticated, tenant-scoped Supercharged APIs.
-
-### Product modes and AI operating model
-
-- Assistant = reactive and user-directed.
-- Agent Teams = proactive and goal-driven, triggered by authorised events or approved objectives, with checkpoints and human oversight.
-- Smart Tasks = scheduled/event-triggered workflows, deterministic first and AI only when necessary.
-- Five functional teams in the long-run target: Sales, Customer Service, Growth, Operations and Finance Administration. MVP ships only Sales, Operations and Finance Administration (#489); Customer Service and Growth are Post-MVP (#637).
-- Nine reusable capability domains are shared skill/tool packs, not nine separate products or independent AI runtimes.
-- All modes share one governed runtime, permissioned tool handlers, connectors, policy, approvals, budgets, audit and context.
-
-### Required migration discipline
-
-The migration workstreams are:
-- Sorted → [#629 Business Management](https://github.com/Masterleeaus/Supercharged/issues/629), source [Masterleeaus/Sorted](https://github.com/Masterleeaus/Sorted).
-- Scheduled → [#630 Scheduling & Dispatch](https://github.com/Masterleeaus/Supercharged/issues/630), source [Masterleeaus/Scheduled](https://github.com/Masterleeaus/Scheduled).
-- Skilled → [#631 Workforce, Learning & Competency](https://github.com/Masterleeaus/Supercharged/issues/631), source [Masterleeaus/Skilled](https://github.com/Masterleeaus/Skilled).
-- Central → [#632 extract required capabilities and retire dependencies](https://github.com/Masterleeaus/Supercharged/issues/632), source [Masterleeaus/Central](https://github.com/Masterleeaus/Central).
-
-Preserve donor code/data until source inventory, provenance/licensing, target implementation, data reconciliation, two-company isolation, rollback and staging acceptance are evidenced. Do not keep donor services as permanent authorities. Use one canonical writer per entity and the Supercharged-owned migration registry.
-
-### Roadmap records
-
-- Master roadmap: [#615](https://github.com/Masterleeaus/Supercharged/issues/615).
-- Native identity and tenant security: [#471](https://github.com/Masterleeaus/Supercharged/issues/471), [#51](https://github.com/Masterleeaus/Supercharged/issues/51).
-- Shared AI runtime: [#474](https://github.com/Masterleeaus/Supercharged/issues/474).
-- Connector platform: [#476](https://github.com/Masterleeaus/Supercharged/issues/476).
-- Front Desk integration: [#477](https://github.com/Masterleeaus/Supercharged/issues/477).
-- Five Agent Teams and nine capability domains: [#489](https://github.com/Masterleeaus/Supercharged/issues/489).
-- Smart Tasks: [#613](https://github.com/Masterleeaus/Supercharged/issues/613).
-- Unified workspace acceptance: [#614](https://github.com/Masterleeaus/Supercharged/issues/614).
-
-Older sections of this file that name Central, Logto, Sorted, Scheduled or Skilled as current authorities are historical observations, not current instructions. Deployment, migration and production readiness remain unverified until their issue-specific evidence is recorded.

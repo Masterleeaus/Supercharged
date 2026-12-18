@@ -1,5 +1,9 @@
 # Supercharged Installation Guide
 
+> **Historical compatibility guide, not a current runbook.** The legacy title and examples below are preserved for source and migration reference. Do not use the archived ZIP, database, or server steps to install or update Titan Zero.
+>
+> For current ownership and domains, use the [Titan Zero architecture](docs/FINAL_PRODUCT_ARCHITECTURE.md). For release work, use the [current deploy path](docs/DEPLOY_PACK.md), [hosting evidence checklist](docs/HOSTING_INVENTORY.md), and [staging acceptance](docs/MVP_STAGING_ACCEPTANCE.md). Follow the [#473 release gate](https://github.com/Masterleeaus/Titan-Zero/issues/473); a documented command, package or CI run is not approval to launch.
+
 **Version:** 5.4.5  
 **Last Updated:** not verified in this repo (this guide was last dated December 2025)
 

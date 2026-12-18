@@ -20,6 +20,28 @@ test('suggestions prefill the existing service form but require a confirmed rate
   assert.throws(() => servicePayload(fields));
   assert.equal(servicePayload({ ...fields, rate: '85.50' }).rateCents, 8550);
 });
+test('editable starter drafts do not share state or change the verified proposal', () => {
+  const response = proposal();
+  Object.assign(response.data, { staffing: 'solo', hours: [{ day: 1, start: '07:30', end: '15:30' }] });
+  const original = structuredClone(response);
+  const [editedService] = starterServiceFields(response, selection);
+  const editedCalendar = starterCalendarDraft(response, selection);
+  const [otherService] = starterServiceFields(response, selection);
+  const otherCalendar = starterCalendarDraft(response, selection);
+
+  editedService.name = 'Edited service';
+  editedService.rate = '85.50';
+  const editedDay = editedCalendar.hours.find(row => row.day === 1);
+  editedDay.start = '08:30';
+  editedDay.enabled = false;
+
+  assert.deepEqual(response, original);
+  assert.equal(otherService.name, 'Regular clean');
+  assert.equal(otherService.rate, '');
+  assert.deepEqual(otherCalendar.hours.find(row => row.day === 1), {
+    day: 1, enabled: true, start: '07:30', end: '15:30',
+  });
+});
 test('reject stale, unconfirmed, mismatched or priced proposals', () => {
   for (const patch of [{ version: 2 }, { requiresConfirmation: false }, { currency: 'USD' }, { industry: 'trades' }, { timezone: 'UTC' },
     { taxRegistration: true }, { externalConsent: true }, { services: [] }]) {

@@ -34,8 +34,10 @@ export interface JobSpec {
   /** Epoch milliseconds. The job is not run before this instant. */
   runAt: number;
   kind: JobKind;
-  /** Required for recurring jobs: the next slot is the previous slot plus intervalMs. */
+  /** Fixed recurring interval. Mutually exclusive with nextSlotAt. */
   intervalMs?: number;
+  /** Calendar recurrence, calculated from the original scheduled slot (not a retry time). */
+  nextSlotAt?: (slotAt: number) => number | null;
   workKind: WorkKind;
   /** Optional: no retry may start after this epoch-milliseconds instant. Defaults to no deadline. */
   deadlineAt?: number;
@@ -112,6 +114,7 @@ interface Job {
   kind: JobKind;
   workKind: WorkKind;
   intervalMs?: number;
+  nextSlotAt?: (slotAt: number) => number | null;
   deadlineAt: number;
   work: (ctx: JobContext) => unknown;
   /** Next due time. Moves on retry (now plus backoff) and on success (slot plus interval). */
@@ -157,8 +160,11 @@ function validateSpec(spec: JobSpec): void {
   nonEmptyString(spec.agentId, 'agentId');
   if (!isFiniteNumber(spec.runAt)) throw new TypeError('runAt must be a finite epoch-milliseconds number');
   if (spec.kind !== 'once' && spec.kind !== 'recurring') throw new TypeError("kind must be 'once' or 'recurring'");
-  if (spec.kind === 'recurring' && !isPositiveInteger(spec.intervalMs)) {
-    throw new TypeError('recurring jobs need a positive integer intervalMs');
+  if (spec.nextSlotAt !== undefined && (spec.kind !== 'recurring' || typeof spec.nextSlotAt !== 'function' || spec.intervalMs !== undefined)) {
+    throw new TypeError('nextSlotAt requires a recurring job without intervalMs');
+  }
+  if (spec.kind === 'recurring' && spec.nextSlotAt === undefined && !isPositiveInteger(spec.intervalMs)) {
+    throw new TypeError('recurring jobs need a positive integer intervalMs or nextSlotAt');
   }
   if (!WORK_KINDS.includes(spec.workKind)) {
     throw new TypeError("workKind must be 'scheduled', 'predictive', 'delayed' or 'retryable'");
@@ -206,7 +212,14 @@ export function createScheduler(options: SchedulerOptions): Scheduler {
     const attempt = job.failures + 1;
     let failed = false;
     let error = '';
+    let nextSlot = job.slotAt;
     try {
+      // Validate the next occurrence before doing work. An invalid calendar cannot dispatch effects.
+      if (job.kind === 'recurring') {
+        const candidate = job.nextSlotAt ? job.nextSlotAt(job.slotAt) : job.slotAt + (job.intervalMs as number);
+        if (!isFiniteNumber(candidate) || candidate <= job.slotAt) throw new Error('invalid recurring slot');
+        nextSlot = candidate;
+      }
       await job.work({ companyId: job.companyId, jobId: job.id, agentId: job.agentId, attempt });
     } catch (err) {
       failed = true;
@@ -229,7 +242,7 @@ export function createScheduler(options: SchedulerOptions): Scheduler {
       if (job.kind === 'once') {
         remove(job);
       } else {
-        job.slotAt += job.intervalMs as number;
+        job.slotAt = nextSlot;
         job.runAt = job.slotAt;
       }
       return;
@@ -298,6 +311,7 @@ export function createScheduler(options: SchedulerOptions): Scheduler {
         kind: spec.kind,
         workKind: spec.workKind,
         intervalMs: spec.kind === 'recurring' ? spec.intervalMs : undefined,
+        nextSlotAt: spec.nextSlotAt,
         deadlineAt: spec.deadlineAt ?? NO_DEADLINE,
         work: spec.work,
         runAt: spec.runAt,

@@ -1,0 +1,19 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": true,
+  "required": ["engine", "status", "version", "delivery", "pulse", "backpressure", "historical_incidents", "captured_at"],
+  "properties": {
+    "engine": {"const": "titan-signal-engine"},
+    "status": {"enum": ["healthy", "degraded"]},
+    "version": {"type": "string"},
+    "delivery": {"type": "object"},
+    "pulse": {"type": "object"},
+    "anomaly": {"type": "object"},
+    "trace_evaluation": {"type": "object"},
+    "lifecycle": {"type": "object"},
+    "backpressure": {"type": "object"},
+    "historical_incidents": {"type": "object"},
+    "captured_at": {"type": ["string", "null"]}
+  }
+}

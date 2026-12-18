@@ -1,0 +1,45 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "required": [
+    "company_id",
+    "idempotency_key",
+    "assessment_id",
+    "feedback_type",
+    "accepted"
+  ],
+  "properties": {
+    "company_id": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "idempotency_key": {
+      "type": "string",
+      "minLength": 8
+    },
+    "assessment_id": {
+      "type": [
+        "integer",
+        "string"
+      ]
+    },
+    "feedback_type": {
+      "type": "string"
+    },
+    "source_ref": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "accepted": {
+      "type": "boolean"
+    },
+    "outcome": {
+      "type": [
+        "object",
+        "null"
+      ]
+    }
+  }
+}

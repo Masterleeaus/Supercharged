@@ -1,41 +1,25 @@
-> **Current deploy procedure: [DEPLOY_PROCEDURE.md](DEPLOY_PROCEDURE.md).** The sections below describe the current `deploy.sh` path and an older manual pack.
->
-> **The manual pack further down is SUPERSEDED (14 December 2026).** That DirectAdmin upload/SQL pack predates the single-app deployment boundary. It has not been run and is not an approved release procedure. The target is one Supercharged application at https://titanzero.pro; https://titanzero.io is the separate public website. Do not execute these historical steps without a new owner-approved deployment plan, current migration review and verified host inventory. See [current InterServer deployment architecture](INTERSERVER-DEPLOYMENT.md) and [master roadmap #615](https://github.com/Masterleeaus/Supercharged/issues/615).
+> **Historical pack below: superseded.** The archived DirectAdmin upload/SQL steps predate the single-app architecture and are not an approved deployment path. Titan Zero targets `titanzero.pro`; the separate public site is `titanzero.io`. See [deployment architecture](INTERSERVER-DEPLOYMENT.md) and [roadmap #615](https://github.com/Masterleeaus/Titan-Zero/issues/615).
 
+## Current manual deploy path
 
-## Current deploy path (deploy.sh), updated 14 December 2026 for issue #702
+Reference for [#702](https://github.com/Masterleeaus/Titan-Zero/issues/702) and the [#473 release gate](https://github.com/Masterleeaus/Titan-Zero/issues/473), based on [deploy.sh](../deploy.sh). This is not a GO, a live host inventory, or proof of staging, recovery, or deployment. Use the [hosting evidence checklist](HOSTING_INVENTORY.md) and [staging acceptance runbook](MVP_STAGING_ACCEPTANCE.md); production requires verified gates and explicit owner approval.
 
-This section says what actually happens today. It does not change the release rules in [INTERSERVER-DEPLOYMENT.md](INTERSERVER-DEPLOYMENT.md): staging first, a verified backup, and the owner's approval before production.
+### What the script does
 
-### Who starts a deploy
+1. Selects the existing checkout and PM2 application. The production defaults are `agentlabs` and port 5000. The script validates the selected PM2 name and requires a numeric port other than 5000 for a non-production name. This check alone does **not** isolate staging.
+2. Requires Node 22.13+ within major 22 and a lockfile. Uses locked installation (`npm ci`) and builds the application and plugin backend before touching the database. It does not fetch or select a revision.
+3. Resolves `DATABASE_URL` from the environment or checkout-local `.env` file, refusing if it is missing. Checks PM2 registration before backup and migration; malformed, ambiguous or duplicate state stops the run.
+4. Creates a private pre-deploy archive, verifies its catalogue and decodes it without a database connection, then publishes a complete backup. An incomplete backup is never a recovery point. This is not off-host protection or a verified restore.
+5. Applies tracked migrations via the migration runner. If a migration fails, it does not restart the app. Earlier migrations may have committed; stop and assess compatibility before retrying.
+6. Rechecks PM2 registration after migration. Restarts the selected app if exactly one exists, or starts it if absent. A failed restart is never treated as absence and never falls back to starting a second process. A successful restart does not prove health or acceptance.
 
-- **No workflow in this repository deploys.** Nothing in `.github/workflows` copies code to a server or runs `deploy.sh`. The old first line of `deploy.sh` ("code already synced from GitHub Actions") was not true and has been removed.
-- A deploy is manual. Someone with access to the server puts the reviewed revision in the app folder (for example `git fetch` and `git checkout <reviewed commit SHA>`), then runs `./deploy.sh` from that folder.
-- Not yet confirmed (owner to fill in, see the hosting inventory in INTERSERVER-DEPLOYMENT.md): which server account runs it, the app folder, and how the code gets there today.
+### Same-host staging is still gated
 
-### What deploy.sh does, in order
+[#473](https://github.com/Masterleeaus/Titan-Zero/issues/473) records the separate process and database decision. Current name and port checks are not enough to prove separate checkouts, backup destinations, main/auth database pools, or first-start/restart environment isolation. [#1087](https://github.com/Masterleeaus/Titan-Zero/pull/1087) tracks that work; proposed safeguards are not treated as active until merged and verified. Do not use the production launcher as a staging fallback. If target identity or isolation is uncertain, **HOLD** and record only redacted evidence.
 
-1. Checks Node 22.13 or newer within major 22 and that `package-lock.json` exists.
-2. `npm ci`: installs exactly the locked packages that CI tested. It refuses to run when `package.json` and `package-lock.json` disagree. Fix that in a pull request; never run `npm install` on the server.
-3. `npm run build` and `node scripts/build-plugin-backend.js`. A failed build stops here, before the database is touched.
-4. Reads `DATABASE_URL` from the environment, or from `.env` the same way the migration runner does.
-5. Backs up the database with `pg_dump --format=custom` into `$DEPLOY_BACKUP_DIR` (default `~/supercharged-backups`, readable only by the deploy user), then checks the catalogue with `pg_restore --list` and decodes the archive data with `pg_restore --file=/dev/null` (no database connection). Each attempt reserves a private mode-0600 `.partial` file and publishes a distinct `.dump` atomically only after both checks pass. Failed attempts do not publish recovery points. A decoded archive is not a successful restore rehearsal; verify restoration separately. No decoded backup, no migration.
-6. `npm run db:migrate` (`scripts/run-safe-migration.mjs`). If a migration fails, the deploy stops and the app is **not** restarted. Earlier migration files may already have committed; verify database and old-app compatibility and follow the approved recovery procedure before retrying.
-7. Inspects the PM2 registration before backup/migration and again before restart. If exactly one `agentlabs` process is registered, restart it; if none is registered, start it. Inspection errors, ambiguous duplicate registrations, and restart/start failures stop the script. A failed restart never triggers a second start. A successful PM2 command is not a substitute for the separate health and staging checks.
+### Backup and recovery
 
-Any step that fails stops the script with a message saying what to do next.
-
-### Things deploy.sh does not do
-
-- It does not pull or choose the code. Check the commit SHA before running it.
-- It does not set up a new database. A brand-new database needs the base schema first (`migrations/0000_damp_spectrum.sql`), then `npm run db:migrate`; see INSTALLATION.md.
-- It does not copy backups off the server. The daily off-host backup in [BACKUP_PLAN.md](BACKUP_PLAN.md) still applies; the pre-deploy dump is a local restore point for this deploy only.
-- It does not roll back. Do not blindly deploy an earlier revision: later migrations can change grants, indexes and invariants, and older code is not automatically compatible. Follow the reviewed recovery plan and rollback floor; restore or roll forward where required. To undo the database, restore the pre-deploy dump with `pg_restore --clean --if-exists --no-owner --dbname="$DATABASE_URL" <file>`, which replaces everything written since the dump. Rollback limits for individual migrations are tracked in #700.
-
-### Before the first deploy with this script
-
-- Install the PostgreSQL client tools (`pg_dump`, `pg_restore`) on the server, matching or newer than the server's PostgreSQL version.
-- Run it on staging first, as INTERSERVER-DEPLOYMENT.md requires.
+The script keeps a local pre-deploy backup in its configured backup directory; it does not provision a fresh database, copy archives off host or roll back a release. Use the [backup plan](BACKUP_PLAN.md) and [migration rollback guidance](MIGRATION_ROLLBACK.md). Rehearse restore into a separate isolated database and verify key records and relationships before any live recovery decision. Do not blindly replay against production or redeploy incompatible older code. A production recovery action requires explicit approval and a separately verified target and recovery point.
 
 ### Historical pack (do not run)
 

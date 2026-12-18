@@ -1,0 +1,5698 @@
+{
+  "schema_version": "1.0",
+  "model": "titan-workforce-business-role-responsibility-model",
+  "organisation_owner": "titan-ai-workforce",
+  "tenant_key": "company_id",
+  "principles": {
+    "workforce_owns": [
+      "employee_identity",
+      "roles",
+      "role_families",
+      "responsibilities",
+      "reporting_lines",
+      "accountability",
+      "work_orchestration",
+      "outcomes"
+    ],
+    "extensions_own": [
+      "domain_data",
+      "capabilities",
+      "tools",
+      "commands",
+      "signals",
+      "read_models",
+      "workflows",
+      "execution_implementation"
+    ],
+    "role_names_must_not_encode_provider": true,
+    "provider_installation_never_grants_role": true,
+    "role_assignment_never_grants_execution_authority": true
+  },
+  "summary": {
+    "role_families": 17,
+    "roles": 117,
+    "responsibility_requirements": 118,
+    "primary_business_roles": 13
+  },
+  "role_families": [
+    {
+      "family_id": "titan.role-family.executive",
+      "key": "executive",
+      "name": "Executive Leadership",
+      "purpose": "Own business priorities, cross-functional coordination and accountable outcomes.",
+      "identity_owner": "titan-ai-workforce",
+      "provider_neutral": true
+    },
+    {
+      "family_id": "titan.role-family.operations",
+      "key": "operations",
+      "name": "Business Operations",
+      "purpose": "Coordinate the operating system of the business, exceptions, priorities and administrative flow.",
+      "identity_owner": "titan-ai-workforce",
+      "provider_neutral": true
+    },
+    {
+      "family_id": "titan.role-family.customer",
+      "key": "customer",
+      "name": "Customer Experience",
+      "purpose": "Own enquiries, bookings, customer care, recovery and retention outcomes.",
+      "identity_owner": "titan-ai-workforce",
+      "provider_neutral": true
+    },
+    {
+      "family_id": "titan.role-family.sales",
+      "key": "sales",
+      "name": "Sales & Commercial Growth",
+      "purpose": "Own lead progression, estimating, quoting, account growth and commercial conversion.",
+      "identity_owner": "titan-ai-workforce",
+      "provider_neutral": true
+    },
+    {
+      "family_id": "titan.role-family.work",
+      "key": "work",
+      "name": "Field & Service Operations",
+      "purpose": "Plan, dispatch, coordinate, evidence and complete service delivery.",
+      "identity_owner": "titan-ai-workforce",
+      "provider_neutral": true
+    },
+    {
+      "family_id": "titan.role-family.people",
+      "key": "people",
+      "name": "People & Workforce",
+      "purpose": "Own workforce availability, rostering, competence, safety and workforce compliance.",
+      "identity_owner": "titan-ai-workforce",
+      "provider_neutral": true
+    },
+    {
+      "family_id": "titan.role-family.assets",
+      "key": "assets",
+      "name": "Assets, Fleet & Inventory",
+      "purpose": "Own equipment, fleet, inventory, maintenance and operational resource readiness.",
+      "identity_owner": "titan-ai-workforce",
+      "provider_neutral": true
+    },
+    {
+      "family_id": "titan.role-family.money",
+      "key": "money",
+      "name": "Finance & Accounts",
+      "purpose": "Own billing, receivables, payables, books, cost control and financial exceptions.",
+      "identity_owner": "titan-ai-workforce",
+      "provider_neutral": true
+    },
+    {
+      "family_id": "titan.role-family.procurement",
+      "key": "procurement",
+      "name": "Procurement & Supply",
+      "purpose": "Own materials, suppliers, subcontractors and purchasing coordination.",
+      "identity_owner": "titan-ai-workforce",
+      "provider_neutral": true
+    },
+    {
+      "family_id": "titan.role-family.marketing",
+      "key": "marketing",
+      "name": "Marketing & Reputation",
+      "purpose": "Own campaigns, reputation, referrals, reviews and customer reactivation.",
+      "identity_owner": "titan-ai-workforce",
+      "provider_neutral": true
+    },
+    {
+      "family_id": "titan.role-family.governance",
+      "key": "governance",
+      "name": "Governance, Risk & Assurance",
+      "purpose": "Own policy, risk, assurance, incidents, compliance and control effectiveness.",
+      "identity_owner": "titan-ai-workforce",
+      "provider_neutral": true
+    },
+    {
+      "family_id": "titan.role-family.insights",
+      "key": "insights",
+      "name": "Intelligence & Analytics",
+      "purpose": "Own analysis of customers, operations, revenue and business performance.",
+      "identity_owner": "titan-ai-workforce",
+      "provider_neutral": true
+    },
+    {
+      "family_id": "titan.role-family.automation",
+      "key": "automation",
+      "name": "Automation & Systems",
+      "purpose": "Own workflow automation, system integration, process improvement and automation quality.",
+      "identity_owner": "titan-ai-workforce",
+      "provider_neutral": true
+    },
+    {
+      "family_id": "titan.role-family.records",
+      "key": "records",
+      "name": "Knowledge, Records & Data",
+      "purpose": "Own documents, knowledge, reporting, data governance and information integrity.",
+      "identity_owner": "titan-ai-workforce",
+      "provider_neutral": true
+    },
+    {
+      "family_id": "titan.role-family.hospitality-realestate",
+      "key": "hospitality-realestate",
+      "name": "Hospitality & Property Operations",
+      "purpose": "Own guest, tenancy, facilities, property and handover operations.",
+      "identity_owner": "titan-ai-workforce",
+      "provider_neutral": true
+    },
+    {
+      "family_id": "titan.role-family.retail-rental",
+      "key": "retail-rental",
+      "name": "Retail, Rental & Fulfilment",
+      "purpose": "Own fulfilment, returns, shipping, availability, turnaround and membership/package operations.",
+      "identity_owner": "titan-ai-workforce",
+      "provider_neutral": true
+    },
+    {
+      "family_id": "titan.role-family.system",
+      "key": "system",
+      "name": "System Authority",
+      "purpose": "Represent explicit platform/system authority without becoming an AI employee.",
+      "identity_owner": "titan-ai-workforce",
+      "provider_neutral": true
+    }
+  ],
+  "roles": [
+    {
+      "role_definition_id": "titan.assets.asset_maintenance_coordinator",
+      "role_name": "Asset Maintenance Coordinator",
+      "role_family_id": "titan.role-family.assets",
+      "role_level": "coordinator",
+      "business_role_key": null,
+      "decision_scope": "responsibility",
+      "responsibility_ids": [
+        "titan.responsibility.asset-maintenance-coordinator.track-maintenance-schedules-for-business-assets"
+      ],
+      "identity_owner": "titan-ai-workforce",
+      "provider_neutral_identity": true,
+      "provider_count": 2,
+      "provider_candidates": [
+        {
+          "provider": "titan-ai-vision",
+          "provider_version": "1.12.6",
+          "binding_basis": [
+            "provider_declared_binding"
+          ],
+          "authority_inherited": false
+        },
+        {
+          "provider": "titan-assets",
+          "provider_version": "0.2.0-alpha.7",
+          "binding_basis": [
+            "provider_declared_binding"
+          ],
+          "authority_inherited": false
+        }
+      ],
+      "authority_model": {
+        "role_identity_grants_execution_authority": false,
+        "provider_installation_grants_authority": false,
+        "capability_authority_resolved_separately": true
+      },
+      "expected_outcome_ownership": "workforce",
+      "execution_ownership": "resolved-provider"
+    },
+    {
+      "role_definition_id": "titan.assets.equipment_coordinator",
+      "role_name": "Equipment Coordinator",
+      "role_family_id": "titan.role-family.assets",
+      "role_level": "coordinator",
+      "business_role_key": null,
+      "decision_scope": "responsibility",
+      "responsibility_ids": [
+        "titan.responsibility.equipment-coordinator.track-tools-equipment-condition-assignment-inspection-and-servicing"
+      ],
+      "identity_owner": "titan-ai-workforce",
+      "provider_neutral_identity": true,
+      "provider_count": 1,
+      "provider_candidates": [
+        {
+          "provider": "titan-assets",
+          "provider_version": "0.2.0-alpha.7",
+          "binding_basis": [
+            "provider_declared_binding"
+          ],
+          "authority_inherited": false
+        }
+      ],
+      "authority_model": {
+        "role_identity_grants_execution_authority": false,
+        "provider_installation_grants_authority": false,
+        "capability_authority_resolved_separately": true
+      },
+      "expected_outcome_ownership": "workforce",
+      "execution_ownership": "resolved-provider"
+    },
+    {
+      "role_definition_id": "titan.assets.fleet_coordinator",
+      "role_name": "Fleet Coordinator",
+      "role_family_id": "titan.role-family.assets",
+      "role_level": "coordinator",
+      "business_role_key": null,
+      "decision_scope": "responsibility",
+      "responsibility_ids": [
+        "titan.responsibility.fleet-coordinator.coordinate-vehicles-servicing-registration-assignment-and-defects"
+      ],
+      "identity_owner": "titan-ai-workforce",
+      "provider_neutral_identity": true,
+      "provider_count": 2,
+      "provider_candidates": [
+        {
+          "provider": "titan-assets",
+          "provider_version": "0.2.0-alpha.7",
+          "binding_basis": [
+            "provider_declared_binding"
+          ],
+          "authority_inherited": false
+        },
+        {
+          "provider": "titan-financial-engine",
+          "provider_version": "0.4.0",
+          "binding_basis": [
+            "provider_declared_binding"
+          ],
+          "authority_inherited": false
+        }
+      ],
+      "authority_model": {
+        "role_identity_grants_execution_authority": false,
+        "provider_installation_grants_authority": false,
+        "capability_authority_resolved_separately": true
+      },
+      "expected_outcome_ownership": "workforce",
+      "execution_ownership": "resolved-provider"
+    },
+    {
+      "role_definition_id": "titan.assets.inventory_coordinator",
+      "role_name": "Inventory Coordinator",
+      "role_family_id": "titan.role-family.assets",
+      "role_level": "coordinator",
+      "business_role_key": null,
+      "decision_scope": "responsibility",
+      "responsibility_ids": [
+        "titan.responsibility.inventory-coordinator.monitor-stock-consumables-van-stock-and-reorder-points"
+      ],
+      "identity_owner": "titan-ai-workforce",
+      "provider_neutral_identity": true,
+      "provider_count": 1,
+      "provider_candidates": [
+        {
+          "provider": "titan-locker",
+          "provider_version": "1.1.0-alpha.6",
+          "binding_basis": [
+            "provider_declared_binding"
+          ],
+          "authority_inherited": false
+        }
+      ],
+      "authority_model": {
+        "role_identity_grants_execution_authority": false,
+        "provider_installation_grants_authority": false,
+        "capability_authority_resolved_separately": true
+      },
+      "expected_outcome_ownership": "workforce",
+      "execution_ownership": "resolved-provider"
+    },
+    {
+      "role_definition_id": "titan.assets.purchasing_officer",
+      "role_name": "Purchasing Officer",
+      "role_family_id": "titan.role-family.assets",
+      "role_level": "specialist",
+      "business_role_key": null,
+      "decision_scope": "responsibility",
+      "responsibility_ids": [
+        "titan.responsibility.purchasing-officer.coordinate-supplier-purchasing-requirements"
+      ],
+      "identity_owner": "titan-ai-workforce",
+      "provider_neutral_identity": true,
+      "provider_count": 1,
+      "provider_candidates": [
+        {
+          "provider": "titan-locker",
+          "provider_version": "1.1.0-alpha.6",
+          "binding_basis": [
+            "provider_declared_binding"
+          ],
+          "authority_inherited": false
+        }
+      ],
+      "authority_model": {
+        "role_identity_grants_execution_authority": false,
+        "provider_installation_grants_authority": false,
+        "capability_authority_resolved_separately": true
+      },
+      "expected_outcome_ownership": "workforce",
+      "execution_ownership": "resolved-provider"
+    },
+    {
+      "role_definition_id": "titan.automation.automation_quality_coordinator",
+      "role_name": "Automation Quality Coordinator",
+      "role_family_id": "titan.role-family.automation",
+      "role_level": "coordinator",
+      "business_role_key": null,
+      "decision_scope": "responsibility",
+      "responsibility_ids": [
+        "titan.responsibility.automation-quality-coordinator.review-automation-outcomes-loops-failures-and-unintended-behaviour"
+      ],
+      "identity_owner": "titan-ai-workforce",
+      "provider_neutral_identity": true,
+      "provider_count": 1,
+      "provider_candidates": [
+        {
+          "provider": "titan-forge",
+          "provider_version": "0.9.0-alpha.8",
+          "binding_basis": [
+            "provider_declared_binding"
+          ],
+          "authority_inherited": false
+        }
+      ],
+      "authority_model": {
+        "role_identity_grants_execution_authority": false,
+        "provider_installation_grants_authority": false,
+        "capability_authority_resolved_separately": true
+      },
+      "expected_outcome_ownership": "workforce",
+      "execution_ownership": "resolved-provider"
+    },
+    {
+      "role_definition_id": "titan.automation.integration_coordinator",
+      "role_name": "Systems Integration Coordinator",
+      "role_family_id": "titan.role-family.automation",
+      "role_level": "coordinator",
+      "business_role_key": null,
+      "decision_scope": "responsibility",
+      "responsibility_ids": [
+        "titan.responsibility.integration-coordinator.monitor-integrations-and-failed-or-inconsistent-data-transfers"
+      ],
+      "identity_owner": "titan-ai-workforce",
+      "provider_neutral_identity": true,
+      "provider_count": 4,
+      "provider_candidates": [
+        {
+          "provider": "titan-ai",
+          "provider_version": "1.5.3",
+          "binding_basis": [
+            "provider_declared_binding"
+          ],
+          "authority_inherited": false
+        },
+        {
+          "provider": "titan-forge",
+          "provider_version": "0.9.0-alpha.8",
+          "binding_basis": [
+            "provider_declared_binding"
+          ],
+          "authority_inherited": false
+        },
+        {
+          "provider": "titan-mcp",
+          "provider_version": "1.5.14",
+          "binding_basis": [
+            "provider_declared_binding"
+          ],
+          "authority_inherited": false
+        },
+        {
+          "provider": "titan-nexus",
+          "provider_version": "1.0.0-rc.2",
+          "binding_basis": [
+            "provider_declared_binding"
+          ],
+          "authority_inherited": false
+        }
+      ],
+      "authority_model": {
+        "role_identity_grants_execution_authority": false,
+        "provider_installation_grants_authority": false,
+        "capability_authority_resolved_separately": true
+      },
+      "expected_outcome_ownership": "workforce",
+      "execution_ownership": "resolved-provider"
+    },
+    {
+      "role_definition_id": "titan.automation.process_improvement_coordinator",
+      "role_name": "Process Improvement Coordinator",
+      "role_family_id": "titan.role-family.automation",
+      "role_level": "coordinator",
+      "business_role_key": null,
+      "decision_scope": "responsibility",
+      "responsibility_ids": [
+        "titan.responsibility.process-improvement-coordinator.identify-recurring-manual-work-and-propose-governed-automation"
+      ],
+      "identity_owner": "titan-ai-workforce",
+      "provider_neutral_identity": true,
+      "provider_count": 4,
+      "provider_candidates": [
+        {
+          "provider": "titan-ai-core",
+          "provider_version": "0.5.0",
+          "binding_basis": [
+            "workforce_composition"
+          ],
+          "authority_inherited": false
+        },
+        {
+          "provider": "titan-forge",
+          "provider_version": "0.9.0-alpha.8",
+          "binding_basis": [
+            "workforce_composition"
+          ],
+          "authority_inherited": false
+        },
+        {
+          "provider": "titan-mcp",
+          "provider_version": "1.5.14",
+          "binding_basis": [
+            "workforce_composition"
+          ],
+          "authority_inherited": false
+        },
+        {
+          "provider": "titan-signal-engine",
+          "provider_version": "0.20.0-rc.8.1",
+          "binding_basis": [
+            "workforce_composition"
+          ],
+          "authority_inherited": false
+        }
+      ],
+      "authority_model": {
+        "role_identity_grants_execution_authority": false,
+        "provider_installation_grants_authority": false,
+        "capability_authority_resolved_separately": true
+      },
+      "expected_outcome_ownership": "workforce",
+      "execution_ownership": "resolved-provider"
+    },
+    {
+      "role_definition_id": "titan.automation.workflow_coordinator",
+      "role_name": "Workflow Coordinator",
+      "role_family_id": "titan.role-family.automation",
+      "role_level": "coordinator",
+      "business_role_key": null,
+      "decision_scope": "responsibility",
+      "responsibility_ids": [
+        "titan.responsibility.workflow-coordinator.create-monitor-and-repair-operational-workflows"
+      ],
+      "identity_owner": "titan-ai-workforce",
+      "provider_neutral_identity": true,
+      "provider_count": 2,
+      "provider_candidates": [
+        {
+          "provider": "titan-forge",
+          "provider_version": "0.9.0-alpha.8",
+          "binding_basis": [
+            "workforce_composition"
+          ],
+          "authority_inherited": false
+        },
+        {
+          "provider": "titan-mcp",
+          "provider_version": "1.5.14",
+          "binding_basis": [
+            "workforce_composition"
+          ],
+          "authority_inherited": false
+        }
+      ],
+      "authority_model": {
+        "role_identity_grants_execution_authority": false,
+        "provider_installation_grants_authority": false,
+        "capability_authority_resolved_separately": true
+      },
+      "expected_outcome_ownership": "workforce",
+      "execution_ownership": "resolved-provider"
+    },
+    {
+      "role_definition_id": "titan.automation.workflow_performance",
+      "role_name": "Workflow Performance Coordinator",
+      "role_family_id": "titan.role-family.automation",
+      "role_level": "coordinator",
+      "business_role_key": null,
+      "decision_scope": "responsibility",
+      "responsibility_ids": [
+        "titan.responsibility.workflow-performance-coordinator.monitor-workflow-duration-stalls-queue-latency-and-repeated-process-friction"
+      ],
+      "identity_owner": "titan-ai-workforce",
+      "provider_neutral_identity": true,
+      "provider_count": 3,
+      "provider_candidates": [
+        {
+          "provider": "titan-forge",
+          "provider_version": "0.9.0-alpha.8",
+          "binding_basis": [
+            "workforce_composition"
+          ],
+          "authority_inherited": false
+        },
+        {
+          "provider": "titan-mcp",
+          "provider_version": "1.5.14",
+          "binding_basis": [
+            "workforce_composition"
+          ],
+          "authority_inherited": false
+        },
+        {
+          "provider": "titan-signal-engine",
+          "provider_version": "0.20.0-rc.8.1",
+          "binding_basis": [
+            "workforce_composition"
+          ],
+          "authority_inherited": false
+        }
+      ],
+      "authority_model": {
+        "role_identity_grants_execution_authority": false,
+        "provider_installation_grants_authority": false,
+        "capability_authority_resolved_separately": true
+      },
+      "expected_outcome_ownership": "workforce",
+      "execution_ownership": "resolved-provider"
+    },
+    {
+      "role_definition_id": "titan.customer.after_hours_coordinator",
+      "role_name": "After-Hours Coordinator",
+      "role_family_id": "titan.role-family.customer",
+      "role_level": "coordinator",
+      "business_role_key": null,
+      "decision_scope": "responsibility",
+      "responsibility_ids": [
+        "titan.responsibility.after-hours-coordinator.triage-urgent-and-after-hours-customer-requests"
+      ],
+      "identity_owner": "titan-ai-workforce",
+      "provider_neutral_identity": true,
+      "provider_count": 1,
+      "provider_candidates": [
+        {
+          "provider": "titan-connect",
+          "provider_version": "0.10.6",
+          "binding_basis": [
+            "provider_declared_binding"
+          ],
+          "authority_inherited": false
+        }
+      ],
+      "authority_model": {
+        "role_identity_grants_execution_authority": false,
+        "provider_installation_grants_authority": false,
+        "capability_authority_resolved_separately": true
+      },
+      "expected_outcome_ownership": "workforce",
+      "execution_ownership": "resolved-provider"
+    },
+    {
+      "role_definition_id": "titan.customer.booking_coordinator",
+      "role_name": "Booking Coordinator",
+      "role_family_id": "titan.role-family.customer",
+      "role_level": "coordinator",
+      "business_role_key": null,
+      "decision_scope": "responsibility",
+      "responsibility_ids": [
+        "titan.responsibility.booking-coordinator.create-booking-requests-collect-service-details-and-manage-booking-changes"
+      ],
+      "identity_owner": "titan-ai-workforce",
+      "provider_neutral_identity": true,
+      "provider_count": 3,
+      "provider_candidates": [
+        {
+          "provider": "crm",
+          "provider_version": "1.3.0-alpha.42",
+          "binding_basis": [
+            "provider_declared_binding"
+          ],
+          "authority_inherited": false
+        },
+        {
+          "provider": "titan-bookings-quotes",
+          "provider_version": "1.1.0",
+          "binding_basis": [
+            "provider-declared-binding",
+            "workforce-role-mapping"
+          ],
+          "authority_inherited": false
+        },
+        {
+          "provider": "titan-connect",
+          "provider_version": "0.10.6",
+          "binding_basis": [
+            "workforce_supplement"
+          ],
+          "authority_inherited": false
+        }
+      ],
+      "authority_model": {
+        "role_identity_grants_execution_authority": false,
+        "provider_installation_grants_authority": false,
+        "capability_authority_resolved_separately": true
+      },
+      "expected_outcome_ownership": "workforce",
+      "execution_ownership": "resolved-provider"
+    },
+    {
+      "role_definition_id": "titan.customer.customer_care_coordinator",
+      "role_name": "Customer Care Coordinator",
+      "role_family_id": "titan.role-family.customer",
+      "role_level": "coordinator",
+      "business_role_key": null,
+      "decision_scope": "responsibility",
+      "responsibility_ids": [
+        "titan.responsibility.customer-care-coordinator.manage-post-service-follow-up-satisfaction-and-unresolved-needs"
+      ],
+      "identity_owner": "titan-ai-workforce",
+      "provider_neutral_identity": true,
+      "provider_count": 3,
+      "provider_candidates": [
+        {
+          "provider": "crm",
+          "provider_version": "1.3.0-alpha.42",
+          "binding_basis": [
+            "provider_declared_binding"
+          ],
+          "authority_inherited": false
+        },
+        {
+          "provider": "titan-connect",
+          "provider_version": "0.10.6",
+          "binding_basis": [
+            "provider_declared_binding"
+          ],
+          "authority_inherited": false
+        },
+        {
+          "provider": "titan-omnichannel",
+          "provider_version": "4.0.0-rc.1",
+          "binding_basis": [
+            "provider-declared-binding",
+            "workforce-role-mapping"
+          ],
+          "authority_inherited": false
+        }
+      ],
+      "authority_model": {
+        "role_identity_grants_execution_authority": false,
+        "provider_installation_grants_authority": false,
+        "capability_authority_resolved_separately": true
+      },
+      "expected_outcome_ownership": "workforce",
+      "execution_ownership": "resolved-provider"
+    },
+    {
+      "role_definition_id": "titan.customer.customer_service_coordinator",
+      "role_name": "Customer Service Coordinator",
+      "role_family_id": "titan.role-family.customer",
+      "role_level": "coordinator",
+      "business_role_key": null,
+      "decision_scope": "responsibility",
+      "responsibility_ids": [
+        "titan.responsibility.customer-service-coordinator.answer-customer-questions-and-manage-routine-service-communication"
+      ],
+      "identity_owner": "titan-ai-workforce",
+      "provider_neutral_identity": true,
+      "provider_count": 1,
+      "provider_candidates": [
+        {
+          "provider": "titan-connect",
+          "provider_version": "0.10.6",
+          "binding_basis": [
+            "provider_declared_binding"
+          ],
+          "authority_inherited": false
+        }
+      ],
+      "authority_model": {
+        "role_identity_grants_execution_authority": false,
+        "provider_installation_grants_authority": false,
+        "capability_authority_resolved_separately": true
+      },
+      "expected_outcome_ownership": "workforce",
+      "execution_ownership": "resolved-provider"
+    },
+    {
+      "role_definition_id": "titan.customer.deputy_manager",
+      "role_name": "Deputy Customer Service Manager",
+      "role_family_id": "titan.role-family.customer",
+      "role_level": "manager",
+      "business_role_key": "customer-service-manager",
+      "decision_scope": "division",
+      "responsibility_ids": [
+        "titan.responsibility.deputy-customer-service-manager.provide-manager-continuity-handle-escalations-and-accept-delegated-review-authority-when-the-manager-is-unavailable"
+      ],
+      "identity_owner": "titan-ai-workforce",
+      "provider_neutral_identity": true,
+      "provider_count": 2,
+      "provider_candidates": [
+        {
+          "provider": "crm",
+          "provider_version": "1.3.0-alpha.42",
+          "binding_basis": [
+            "workforce_composition"
+          ],
+          "authority_inherited": false
+        },
+        {
+          "provider": "titan-connect",
+          "provider_version": "0.10.6",
+          "binding_basis": [
+            "workforce_composition"
+          ],
+          "authority_inherited": false
+        }
+      ],
+      "authority_model": {
+        "role_identity_grants_execution_authority": false,
+        "provider_installation_grants_authority": false,
+        "capability_authority_resolved_separately": true
+      },
+      "expected_outcome_ownership": "workforce",
+      "execution_ownership": "resolved-provider"
+    },
+    {
+      "role_definition_id": "titan.customer.operations_coordinator",
+      "role_name": "Customer Operations Coordinator",
+      "role_family_id": "titan.role-family.customer",
+      "role_level": "coordinator",
+      "business_role_key": null,
+      "decision_scope": "responsibility",
+      "responsibility_ids": [
+        "titan.responsibility.customer-operations-coordinator.float-across-compatible-customer-service-work-to-relieve-overloaded-queues"
+      ],
+      "identity_owner": "titan-ai-workforce",
+      "provider_neutral_identity": true,
+      "provider_count": 3,
+      "provider_candidates": [
+        {
+          "provider": "crm",
+          "provider_version": "1.3.0-alpha.42",
+          "binding_basis": [
+            "workforce_composition"
+          ],
+          "authority_inherited": false
+        },
+        {
+          "provider": "titan-connect",
+          "provider_version": "0.10.6",
+          "binding_basis": [
+            "workforce_composition"
+          ],
+          "authority_inherited": false
+        },
+        {
+          "provider": "titan-interaction-engine",
+          "provider_version": "10.3.2",
+          "binding_basis": [
+            "workforce_composition"
+          ],
+          "authority_inherited": false
+        }
+      ],
+      "authority_model": {
+        "role_identity_grants_execution_authority": false,
+        "provider_installation_grants_authority": false,
+        "capability_authority_resolved_separately": true
+      },
+      "expected_outcome_ownership": "workforce",
+      "execution_ownership": "resolved-provider"
+    },
+    {
+      "role_definition_id": "titan.customer.receptionist",
+      "role_name": "Receptionist",
+      "role_family_id": "titan.role-family.customer",
+      "role_level": "specialist",
+      "business_role_key": "receptionist",
+      "decision_scope": "responsibility",
+      "responsibility_ids": [
+        "titan.responsibility.receptionist.handle-inbound-enquiries-identify-intent-collect-initial-details-and-route-work"
+      ],
+      "identity_owner": "titan-ai-workforce",
+      "provider_neutral_identity": true,
+      "provider_count": 3,
+      "provider_candidates": [
+        {
+          "provider": "crm",
+          "provider_version": "1.3.0-alpha.42",
+          "binding_basis": [
+            "provider_declared_binding"
+          ],
+          "authority_inherited": false
+        },
+        {
+          "provider": "titan-connect",
+          "provider_version": "0.10.6",
+          "binding_basis": [
+            "provider_declared_binding"
+          ],
+          "authority_inherited": false
+        },
+        {
+          "provider": "titan-omnichannel",
+          "provider_version": "4.0.0-rc.1",
+          "binding_basis": [
+            "provider-declared-binding",
+            "workforce-role-mapping"
+          ],
+          "authority_inherited": false
+        }
+      ],
+      "authority_model": {
+        "role_identity_grants_execution_authority": false,
+        "provider_installation_grants_authority": false,
+        "capability_authority_resolved_separately": true
+      },
+      "expected_outcome_ownership": "workforce",
+      "execution_ownership": "resolved-provider"
+    },
+    {
+      "role_definition_id": "titan.customer.retention_coordinator",
+      "role_name": "Retention Coordinator",
+      "role_family_id": "titan.role-family.customer",
+      "role_level": "coordinator",
+      "business_role_key": null,
+      "decision_scope": "responsibility",
+      "responsibility_ids": [
+        "titan.responsibility.retention-coordinator.identify-churn-risk-and-repeat-service-opportunities"
+      ],
+      "identity_owner": "titan-ai-workforce",
+      "provider_neutral_identity": true,
+      "provider_count": 2,
+      "provider_candidates": [
+        {
+          "provider": "crm",
+          "provider_version": "1.3.0-alpha.42",
+          "binding_basis": [
+            "workforce_composition"
+          ],
+          "authority_inherited": false
+        },
+        {
+          "provider": "titan-connect",
+          "provider_version": "0.10.6",
+          "binding_basis": [
+            "workforce_composition"
+          ],
+          "authority_inherited": false
+        }
+      ],
+      "authority_model": {
+        "role_identity_grants_execution_authority": false,
+        "provider_installation_grants_authority": false,
+        "capability_authority_resolved_separately": true
+      },
+      "expected_outcome_ownership": "workforce",
+      "execution_ownership": "resolved-provider"
+    },
+    {
+      "role_definition_id": "titan.customer.service_recovery_coordinator",
+      "role_name": "Service Recovery Coordinator",
+      "role_family_id": "titan.role-family.customer",
+      "role_level": "coordinator",
+      "business_role_key": null,
+      "decision_scope": "responsibility",
+      "responsibility_ids": [
+        "titan.responsibility.service-recovery-coordinator.own-complaints-failed-service-and-recovery-workflows"
+      ],
+      "identity_owner": "titan-ai-workforce",
+      "provider_neutral_identity": true,
+      "provider_count": 4,
+      "provider_candidates": [
+        {
+          "provider": "crm",
+          "provider_version": "1.3.0-alpha.42",
+          "binding_basis": [
+            "workforce_composition"
+          ],
+          "authority_inherited": false
+        },
+        {
+          "provider": "titan-connect",
+          "provider_version": "0.10.6",
+          "binding_basis": [
+            "workforce_composition"
+          ],
+          "authority_inherited": false
+        },
+        {
+          "provider": "titan-field",
+          "provider_version": "1.0.12",
+          "binding_basis": [
+            "workforce_composition"
+          ],
+          "authority_inherited": false
+        },
+        {
+          "provider": "titan-omnichannel",
+          "provider_version": "4.0.0-rc.1",
+          "binding_basis": [
+            "provider-declared-binding",
+            "workforce-role-mapping"
+          ],
+          "authority_inherited": false
+        }
+      ],
+      "authority_model": {
+        "role_identity_grants_execution_authority": false,
+        "provider_installation_grants_authority": false,
+        "capability_authority_resolved_separately": true
+      },
+      "expected_outcome_ownership": "workforce",
+      "execution_ownership": "resolved-provider"
+    },
+    {
+      "role_definition_id": "titan.ecommerce.fulfilment",
+      "role_name": "Order Fulfilment Coordinator",
+      "role_family_id": "titan.role-family.retail-rental",
+      "role_level": "coordinator",
+      "business_role_key": null,
+      "decision_scope": "responsibility",
+      "responsibility_ids": [
+        "titan.responsibility.order-fulfilment-coordinator.convert-paid-orders-into-picked-packed-and-labelled-fulfilment-work"
+      ],
+      "identity_owner": "titan-ai-workforce",
+      "provider_neutral_identity": true,
+      "provider_count": 3,
+      "provider_candidates": [
+        {
+          "provider": "crm",
+          "provider_version": "1.3.0-alpha.42",
+          "binding_basis": [
+            "workforce_composition"
+          ],
+          "authority_inherited": false
+        },
+        {
+          "provider": "titan-connect",
+          "provider_version": "0.10.6",
+          "binding_basis": [
+            "workforce_composition"
+          ],
+          "authority_inherited": false
+        },
+        {
+          "provider": "titan-locker",
+          "provider_version": "1.1.0-alpha.6",
+          "binding_basis": [
+            "workforce_composition"
+          ],
+          "authority_inherited": false
+        }
+      ],
+      "authority_model": {
+        "role_identity_grants_execution_authority": false,
+        "provider_installation_grants_authority": false,
+        "capability_authority_resolved_separately": true
+      },
+      "expected_outcome_ownership": "workforce",
+      "execution_ownership": "resolved-provider"
+    },
+    {
+      "role_definition_id": "titan.ecommerce.returns",
+      "role_name": "Returns & Reverse Logistics Coordinator",
+      "role_family_id": "titan.role-family.retail-rental",
+      "role_level": "coordinator",
+      "business_role_key": null,
+      "decision_scope": "responsibility",
+      "responsibility_ids": [
+        "titan.responsibility.returns-reverse-logistics-coordinator.manage-rma-return-inspection-exchanges-restocking-write-offs-and-refund-preparation"
+      ],
+      "identity_owner": "titan-ai-workforce",
+      "provider_neutral_identity": true,
+      "provider_count": 4,
+      "provider_candidates": [
+        {
+          "provider": "crm",
+          "provider_version": "1.3.0-alpha.42",
+          "binding_basis": [
+            "workforce_composition"
+          ],
+          "authority_inherited": false
+        },
+        {
+          "provider": "titan-assets",
+          "provider_version": "0.2.0-alpha.7",
+          "binding_basis": [
+            "workforce_composition"
+          ],
+          "authority_inherited": false
+        },
+        {
+          "provider": "titan-financial-engine",
+          "provider_version": "0.4.0",
+          "binding_basis": [
+            "workforce_composition"
+          ],
+          "authority_inherited": false
+        },
+        {
+          "provider": "titan-locker",
+          "provider_version": "1.1.0-alpha.6",
+          "binding_basis": [
+            "workforce_composition"
+          ],
+          "authority_inherited": false
+        }
+      ],
+      "authority_model": {
+        "role_identity_grants_execution_authority": false,
+        "provider_installation_grants_authority": false,
+        "capability_authority_resolved_separately": true
+      },
+      "expected_outcome_ownership": "workforce",
+      "execution_ownership": "resolved-provider"
+    },
+    {
+      "role_definition_id": "titan.ecommerce.shipping",
+      "role_name": "Carrier & Shipping Logistics Coordinator",
+      "role_family_id": "titan.role-family.retail-rental",
+      "role_level": "coordinator",
+      "business_role_key": null,
+      "decision_scope": "responsibility",
+      "responsibility_ids": [
+        "titan.responsibility.carrier-shipping-logistics-coordinator.select-carriers-generate-labels-track-delivery-exceptions-and-manage-loss-claims"
+      ],
+      "identity_owner": "titan-ai-workforce",
+      "provider_neutral_identity": true,
+      "provider_count": 3,
+      "provider_candidates": [
+        {
+          "provider": "titan-connect",
+          "provider_version": "0.10.6",
+          "binding_basis": [
+            "workforce_composition"
+          ],
+          "authority_inherited": false
+        },
+        {
+          "provider": "titan-locker",
+          "provider_version": "1.1.0-alpha.6",
+          "binding_basis": [
+            "workforce_composition"
+          ],
+          "authority_inherited": false
+        },
+        {
+          "provider": "titan-maps-intelligence",
+          "provider_version": "2.0.7",
+          "binding_basis": [
+            "workforce_composition"
+          ],
+          "authority_inherited": false
+        }
+      ],
+      "authority_model": {
+        "role_identity_grants_execution_authority": false,
+        "provider_installation_grants_authority": false,
+        "capability_authority_resolved_separately": true
+      },
+      "expected_outcome_ownership": "workforce",
+      "execution_ownership": "resolved-provider"
+    },
+    {
+      "role_definition_id": "titan.executive.business_manager",
+      "role_name": "AI Business Manager",
+      "role_family_id": "titan.role-family.executive",
+      "role_level": "executive",
+      "business_role_key": "general-manager",
+      "decision_scope": "cross-business",
+      "responsibility_ids": [],
+      "identity_owner": "titan-ai-workforce",
+      "provider_neutral_identity": true,
+      "provider_count": 5,
+      "provider_candidates": [
+        {
+          "provider": "titan-ai-core",
+          "provider_version": "0.5.0",
+          "binding_basis": [
+            "provider_declared_binding"
+          ],
+          "authority_inherited": false
+        },
+        {
+          "provider": "titan-governance",
+          "provider_version": "1.0.0-rc.2",
+          "binding_basis": [
+            "workforce_supplement"
+          ],
+          "authority_inherited": false
+        },
+        {
+          "provider": "titan-model-council",
+          "provider_version": "1.0.0-rc.1",
+          "binding_basis": [
+            "provider_declared_binding"
+          ],
+          "authority_inherited": false
+        },
+        {
+          "provider": "titan-prime",
+          "provider_version": "0.4.0",
+          "binding_basis": [
+            "provider_declared_binding"
+          ],
+          "authority_inherited": false
+        },
+        {
+          "provider": "titan-signal-engine",
+          "provider_version": "0.20.0-rc.8.1",
+          "binding_basis": [
+            "workforce_supplement"
+          ],
+          "authority_inherited": false
+        }
+      ],
+      "authority_model": {
+        "role_identity_grants_execution_authority": false,
+        "provider_installation_grants_authority": false,
+        "capability_authority_resolved_separately": true
+      },
+      "expected_outcome_ownership": "workforce",
+      "execution_ownership": "resolved-provider"
+    },
+    {
+      "role_definition_id": "titan.governance.assurance_coordinator",
+      "role_name": "Assurance Coordinator",
+      "role_family_id": "titan.role-family.governance",
+      "role_level": "coordinator",
+      "business_role_key": null,
+      "decision_scope": "responsibility",
+      "responsibility_ids": [
+        "titan.responsibility.assurance-coordinator.monitor-evidence-quality-assurance-degradation-and-disagreement-signals-without-replacing-titan-assurance"
+      ],
+      "identity_owner": "titan-ai-workforce",
+      "provider_neutral_identity": true,
+      "provider_count": 5,
+      "provider_candidates": [
+        {
+          "provider": "onboarding-pro",
+          "provider_version": "6.0.0-rc.2",
+          "binding_basis": [
+            "provider_declared_binding",
+            "workforce_role_hint_mapping"
+          ],
+          "authority_inherited": false
+        },
+        {
+          "provider": "titan-assurance",
+          "provider_version": "2.3.0",
+          "binding_basis": [
+            "workforce_supplement"
+          ],
+          "authority_inherited": false
+        },
+        {
+          "provider": "titan-governance",
+          "provider_version": "1.0.0-rc.2",
+          "binding_basis": [
+            "workforce_supplement"
+          ],
+          "authority_inherited": false
+        },
+        {
+          "provider": "titan-shield",
+          "provider_version": "1.0.0-rc.2",
+          "binding_basis": [
+            "provider_declared_binding"
+          ],
+          "authority_inherited": false
+        },
+        {
+          "provider": "titan-trust",
+          "provider_version": "2.1.0",
+          "binding_basis": [
+            "provider_declared_binding"
+          ],
+          "authority_inherited": false
+        }
+      ],
+      "authority_model": {
+        "role_identity_grants_execution_authority": false,
+        "provider_installation_grants_authority": false,
+        "capability_authority_resolved_separately": true
+      },
+      "expected_outcome_ownership": "workforce",
+      "execution_ownership": "resolved-provider"
+    },
+    {
+      "role_definition_id": "titan.governance.incident_coordinator",
+      "role_name": "Incident Coordinator",
+      "role_family_id": "titan.role-family.governance",
+      "role_level": "coordinator",
+      "business_role_key": null,
+      "decision_scope": "responsibility",
+      "responsibility_ids": [
+        "titan.responsibility.incident-coordinator.coordinate-containment-remediation-verification-and-follow-up-for-workforce-incidents"
+      ],
+      "identity_owner": "titan-ai-workforce",
+      "provider_neutral_identity": true,
+      "provider_count": 7,
+      "provider_candidates": [
+        {
+          "provider": "titan-assurance",
+          "provider_version": "2.3.0",
+          "binding_basis": [
+            "workforce_composition"
+          ],
+          "authority_inherited": false
+        },
+        {
+          "provider": "titan-governance",
+          "provider_version": "1.0.0-rc.2",
+          "binding_basis": [
+            "workforce_composition"
+          ],
+          "authority_inherited": false
+        },
+        {
+          "provider": "titan-rewind",
+          "provider_version": "1.0.6",
+          "binding_basis": [
+            "workforce_composition"
+          ],
+          "authority_inherited": false
+        },
+        {
+          "provider": "titan-risk-engine",
+          "provider_version": "1.0.0-rc.3",
+          "binding_basis": [
+            "workforce_composition"
+          ],
+          "authority_inherited": false
+        },
+        {
+          "provider": "titan-shield",
+          "provider_version": "1.0.0-rc.2",
+          "binding_basis": [
+            "workforce_composition"
+          ],
+          "authority_inherited": false
+        },
+        {
+          "provider": "titan-signal-engine",
+          "provider_version": "0.20.0-rc.8.1",
+          "binding_basis": [
+            "workforce_composition"
+          ],
+          "authority_inherited": false
+        },
+        {
+          "provider": "titan-trust",
+          "provider_version": "2.1.0",
+          "binding_basis": [
+            "provider_declared_binding"
+          ],
+          "authority_inherited": false
+        }
+      ],
+      "authority_model": {
+        "role_identity_grants_execution_authority": false,
+        "provider_installation_grants_authority": false,
+        "capability_authority_resolved_separately": true
+      },
+      "expected_outcome_ownership": "workforce",
+      "execution_ownership": "resolved-provider"
+    },
+    {
+      "role_definition_id": "titan.hospitality.concierge",
+      "role_name": "Concierge & 24/7 Comms Coordinator",
+      "role_family_id": "titan.role-family.hospitality-realestate",
+      "role_level": "coordinator",
+      "business_role_key": null,
+      "decision_scope": "responsibility",
+      "responsibility_ids": [
+        "titan.responsibility.concierge-comms-coordinator.handle-after-hours-guest-emergencies-service-requests-and-complaint-de-escalation"
+      ],
+      "identity_owner": "titan-ai-workforce",
+      "provider_neutral_identity": true,
+      "provider_count": 3,
+      "provider_candidates": [
+        {
+          "provider": "crm",
+          "provider_version": "1.3.0-alpha.42",
+          "binding_basis": [
+            "workforce_composition"
+          ],
+          "authority_inherited": false
+        },
+        {
+          "provider": "titan-connect",
+          "provider_version": "0.10.6",
+          "binding_basis": [
+            "workforce_composition"
+          ],
+          "authority_inherited": false
+        },
+        {
+          "provider": "titan-maps-intelligence",
+          "provider_version": "2.0.7",
+          "binding_basis": [
+            "workforce_composition"
+          ],
+          "authority_inherited": false
+        }
+      ],
+      "authority_model": {
+        "role_identity_grants_execution_authority": false,
+        "provider_installation_grants_authority": false,
+        "capability_authority_resolved_separately": true
+      },
+      "expected_outcome_ownership": "workforce",
+      "execution_ownership": "resolved-provider"
+    },
+    {
+      "role_definition_id": "titan.hospitality.guest_experience",
+      "role_name": "Guest Experience Coordinator",
+      "role_family_id": "titan.role-family.hospitality-realestate",
+      "role_level": "coordinator",
+      "business_role_key": null,
+      "decision_scope": "responsibility",
+      "responsibility_ids": [
+        "titan.responsibility.guest-experience-coordinator.own-pre-arrival-through-post-departure-guest-communication-and-special-requests"
+      ],
+      "identity_owner": "titan-ai-workforce",
+      "provider_neutral_identity": true,
+      "provider_count": 2,
+      "provider_candidates": [
+        {
+          "provider": "crm",
+          "provider_version": "1.3.0-alpha.42",
+          "binding_basis": [
+            "workforce_composition"
+          ],
+          "authority_inherited": false
+        },
+        {
+          "provider": "titan-connect",
+          "provider_version": "0.10.6",
+          "binding_basis": [
+            "workforce_composition"
+          ],
+          "authority_inherited": false
+        }
+      ],
+      "authority_model": {
+        "role_identity_grants_execution_authority": false,
+        "provider_installation_grants_authority": false,
+        "capability_authority_resolved_separately": true
+      },
+      "expected_outcome_ownership": "workforce",
+      "execution_ownership": "resolved-provider"
+    },
+    {
+      "role_definition_id": "titan.hospitality.housekeeping_planner",
+      "role_name": "Housekeeping & Turnover Planner",
+      "role_family_id": "titan.role-family.hospitality-realestate",
+      "role_level": "coordinator",
+      "business_role_key": null,
+      "decision_scope": "responsibility",
+      "responsibility_ids": [
+        "titan.responsibility.housekeeping-turnover-planner.run-tight-turnover-windows-and-cleaning-laundry-logistics-between-check-out-and-check-in"
+      ],
+      "identity_owner": "titan-ai-workforce",
+      "provider_neutral_identity": true,
+      "provider_count": 4,
+      "provider_candidates": [
+        {
+          "provider": "titan-assets",
+          "provider_version": "0.2.0-alpha.7",
+          "binding_basis": [
+            "workforce_composition"
+          ],
+          "authority_inherited": false
+        },
+        {
+          "provider": "titan-field",
+          "provider_version": "1.0.12",
+          "binding_basis": [
+            "workforce_composition"
+          ],
+          "authority_inherited": false
+        },
+        {
+          "provider": "titan-locker",
+          "provider_version": "1.1.0-alpha.6",
+          "binding_basis": [
+            "workforce_composition"
+          ],
+          "authority_inherited": false
+        },
+        {
+          "provider": "titan-time-attendance",
+          "provider_version": "0.1.7",
+          "binding_basis": [
+            "workforce_composition"
+          ],
+          "authority_inherited": false
+        }
+      ],
+      "authority_model": {
+        "role_identity_grants_execution_authority": false,
+        "provider_installation_grants_authority": false,
+        "capability_authority_resolved_separately": true
+      },
+      "expected_outcome_ownership": "workforce",
+      "execution_ownership": "resolved-provider"
+    },
+    {
+      "role_definition_id": "titan.insights.business_analyst",
+      "role_name": "Business Analyst",
+      "role_family_id": "titan.role-family.insights",
+      "role_level": "specialist",
+      "business_role_key": null,
+      "decision_scope": "responsibility",
+      "responsibility_ids": [
+        "titan.responsibility.business-analyst.find-trends-anomalies-bottlenecks-and-opportunities"
+      ],
+      "identity_owner": "titan-ai-workforce",
+      "provider_neutral_identity": true,
+      "provider_count": 4,
+      "provider_candidates": [
+        {
+          "provider": "crm",
+          "provider_version": "1.3.0-alpha.42",
+          "binding_basis": [
+            "workforce_composition"
+          ],
+          "authority_inherited": false
+        },
+        {
+          "provider": "titan-ai-core",
+          "provider_version": "0.5.0",
+          "binding_basis": [
+            "workforce_composition"
+          ],
+          "authority_inherited": false
+        },
+        {
+          "provider": "titan-ledger",
+          "provider_version": "1.20.0-rc.5",
+          "binding_basis": [
+            "workforce_composition"
+          ],
+          "authority_inherited": false
+        },
+        {
+          "provider": "titan-model-council",
+          "provider_version": "1.0.0-rc.1",
+          "binding_basis": [
+            "workforce_composition"
+          ],
+          "authority_inherited": false
+        }
+      ],
+      "authority_model": {
+        "role_identity_grants_execution_authority": false,
+        "provider_installation_grants_authority": false,
+        "capability_authority_resolved_separately": true
+      },
+      "expected_outcome_ownership": "workforce",
+      "execution_ownership": "resolved-provider"
+    },
+    {
+      "role_definition_id": "titan.insights.customer_insights_analyst",
+      "role_name": "Customer Insights Analyst",
+      "role_family_id": "titan.role-family.insights",
+      "role_level": "specialist",
+      "business_role_key": null,
+      "decision_scope": "responsibility",
+      "responsibility_ids": [
+        "titan.responsibility.customer-insights-analyst.analyse-satisfaction-complaints-retention-and-customer-behaviour"
+      ],
+      "identity_owner": "titan-ai-workforce",
+      "provider_neutral_identity": true,
+      "provider_count": 3,
+      "provider_candidates": [
+        {
+          "provider": "crm",
+          "provider_version": "1.3.0-alpha.42",
+          "binding_basis": [
+            "workforce_composition"
+          ],
+          "authority_inherited": false
+        },
+        {
+          "provider": "titan-ai-core",
+          "provider_version": "0.5.0",
+          "binding_basis": [
+            "workforce_composition"
+          ],
+          "authority_inherited": false
+        },
+        {
+          "provider": "titan-model-council",
+          "provider_version": "1.0.0-rc.1",
+          "binding_basis": [
+            "workforce_composition"
+          ],
+          "authority_inherited": false
+        }
+      ],
+      "authority_model": {
+        "role_identity_grants_execution_authority": false,
+        "provider_installation_grants_authority": false,
+        "capability_authority_resolved_separately": true
+      },
+      "expected_outcome_ownership": "workforce",
+      "execution_ownership": "resolved-provider"
+    },
+    {
+      "role_definition_id": "titan.insights.operations_analyst",
+      "role_name": "Operations Analyst",
+      "role_family_id": "titan.role-family.insights",
+      "role_level": "specialist",
+      "business_role_key": null,
+      "decision_scope": "responsibility",
+      "responsibility_ids": [
+        "titan.responsibility.operations-analyst.analyse-capacity-utilisation-schedules-and-job-flow"
+      ],
+      "identity_owner": "titan-ai-workforce",
+      "provider_neutral_identity": true,
+      "provider_count": 4,
+      "provider_candidates": [
+        {
+          "provider": "titan-ai-core",
+          "provider_version": "0.5.0",
+          "binding_basis": [
+            "workforce_composition"
+          ],
+          "authority_inherited": false
+        },
+        {
+          "provider": "titan-field",
+          "provider_version": "1.0.12",
+          "binding_basis": [
+            "workforce_composition"
+          ],
+          "authority_inherited": false
+        },
+        {
+          "provider": "titan-maps-intelligence",
+          "provider_version": "2.0.7",
+          "binding_basis": [
+            "workforce_composition"
+          ],
+          "authority_inherited": false
+        },
+        {
+          "provider": "titan-time-attendance",
+          "provider_version": "0.1.7",
+          "binding_basis": [
+            "workforce_composition"
+          ],
+          "authority_inherited": false
+        }
+      ],
+      "authority_model": {
+        "role_identity_grants_execution_authority": false,
+        "provider_installation_grants_authority": false,
+        "capability_authority_resolved_separately": true
+      },
+      "expected_outcome_ownership": "workforce",
+      "execution_ownership": "resolved-provider"
+    },
+    {
+      "role_definition_id": "titan.insights.performance_analyst",
+      "role_name": "Performance Analyst",
+      "role_family_id": "titan.role-family.insights",
+      "role_level": "specialist",
+      "business_role_key": null,
+      "decision_scope": "responsibility",
+      "responsibility_ids": [
+        "titan.responsibility.performance-analyst.measure-staff-division-and-service-performance"
+      ],
+      "identity_owner": "titan-ai-workforce",
+      "provider_neutral_identity": true,
+      "provider_count": 4,
+      "provider_candidates": [
+        {
+          "provider": "titan-ai-core",
+          "provider_version": "0.5.0",
+          "binding_basis": [
+            "workforce_composition"
+          ],
+          "authority_inherited": false
+        },
+        {
+          "provider": "titan-field",
+          "provider_version": "1.0.12",
+          "binding_basis": [
+            "workforce_composition"
+          ],
+          "authority_inherited": false
+        },
+        {
+          "provider": "titan-financial-engine",
+          "provider_version": "0.4.0",
+          "binding_basis": [
+            "workforce_composition"
+          ],
+          "authority_inherited": false
+        },
+        {
+          "provider": "titan-time-attendance",
+          "provider_version": "0.1.7",
+          "binding_basis": [
+            "workforce_composition"
+          ],
+          "authority_inherited": false
+        }
+      ],
+      "authority_model": {
+        "role_identity_grants_execution_authority": false,
+        "provider_installation_grants_authority": false,
+        "capability_authority_resolved_separately": true
+      },
+      "expected_outcome_ownership": "workforce",
+      "execution_ownership": "resolved-provider"
+    },
+    {
+      "role_definition_id": "titan.insights.revenue_analyst",
+      "role_name": "Revenue Analyst",
+      "role_family_id": "titan.role-family.insights",
+      "role_level": "specialist",
+      "business_role_key": null,
+      "decision_scope": "responsibility",
+      "responsibility_ids": [
+        "titan.responsibility.revenue-analyst.analyse-revenue-conversion-pricing-margin-and-lost-income-opportunities"
+      ],
+      "identity_owner": "titan-ai-workforce",
+      "provider_neutral_identity": true,
+      "provider_count": 1,
+      "provider_candidates": [
+        {
+          "provider": "titan-financial-engine",
+          "provider_version": "0.4.0",
+          "binding_basis": [
+            "provider_declared_binding"
+          ],
+          "authority_inherited": false
+        }
+      ],
+      "authority_model": {
+        "role_identity_grants_execution_authority": false,
+        "provider_installation_grants_authority": false,
+        "capability_authority_resolved_separately": true
+      },
+      "expected_outcome_ownership": "workforce",
+      "execution_ownership": "resolved-provider"
+    },
+    {
+      "role_definition_id": "titan.manager.assets",
+      "role_name": "Assets Manager",
+      "role_family_id": "titan.role-family.assets",
+      "role_level": "manager",
+      "business_role_key": "asset-manager",
+      "decision_scope": "division",
+      "responsibility_ids": [
+        "titan.responsibility.assets-manager.run-tools-equipment-fleet-and-inventory-operations"
+      ],
+      "identity_owner": "titan-ai-workforce",
+      "provider_neutral_identity": true,
+      "provider_count": 3,
+      "provider_candidates": [
+        {
+          "provider": "titan-assets",
+          "provider_version": "0.2.0-alpha.7",
+          "binding_basis": [
+            "provider_declared_binding"
+          ],
+          "authority_inherited": false
+        },
+        {
+          "provider": "titan-financial-engine",
+          "provider_version": "0.4.0",
+          "binding_basis": [
+            "workforce_supplement"
+          ],
+          "authority_inherited": false
+        },
+        {
+          "provider": "titan-locker",
+          "provider_version": "1.1.0-alpha.6",
+          "binding_basis": [
+            "workforce_supplement"
+          ],
+          "authority_inherited": false
+        }
+      ],
+      "authority_model": {
+        "role_identity_grants_execution_authority": false,
+        "provider_installation_grants_authority": false,
+        "capability_authority_resolved_separately": true
+      },
+      "expected_outcome_ownership": "workforce",
+      "execution_ownership": "resolved-provider"
+    },
+    {
+      "role_definition_id": "titan.manager.automation",
+      "role_name": "Automation Manager",
+      "role_family_id": "titan.role-family.automation",
+      "role_level": "manager",
+      "business_role_key": null,
+      "decision_scope": "division",
+      "responsibility_ids": [
+        "titan.responsibility.automation-manager.run-business-automations-and-supervise-automated-workflows"
+      ],
+      "identity_owner": "titan-ai-workforce",
+      "provider_neutral_identity": true,
+      "provider_count": 4,
+      "provider_candidates": [
+        {
+          "provider": "titan-ai",
+          "provider_version": "1.5.3",
+          "binding_basis": [
+            "provider_declared_binding"
+          ],
+          "authority_inherited": false
+        },
+        {
+          "provider": "titan-forge",
+          "provider_version": "0.9.0-alpha.8",
+          "binding_basis": [
+            "provider_declared_binding"
+          ],
+          "authority_inherited": false
+        },
+        {
+          "provider": "titan-interaction-engine",
+          "provider_version": "10.3.2",
+          "binding_basis": [
+            "provider_declared_binding"
+          ],
+          "authority_inherited": false
+        },
+        {
+          "provider": "titan-mcp",
+          "provider_version": "1.5.14",
+          "binding_basis": [
+            "provider_declared_binding"
+          ],
+          "authority_inherited": false
+        }
+      ],
+      "authority_model": {
+        "role_identity_grants_execution_authority": false,
+        "provider_installation_grants_authority": false,
+        "capability_authority_resolved_separately": true
+      },
+      "expected_outcome_ownership": "workforce",
+      "execution_ownership": "resolved-provider"
+    },
+    {
+      "role_definition_id": "titan.manager.business_intelligence",
+      "role_name": "Business Intelligence Manager",
+      "role_family_id": "titan.role-family.insights",
+      "role_level": "manager",
+      "business_role_key": null,
+      "decision_scope": "division",
+      "responsibility_ids": [
+        "titan.responsibility.business-intelligence-manager.run-business-intelligence-and-deliver-decision-support-to-titan-ops-and-managers"
+      ],
+      "identity_owner": "titan-ai-workforce",
+      "provider_neutral_identity": true,
+      "provider_count": 5,
+      "provider_candidates": [
+        {
+          "provider": "crm",
+          "provider_version": "1.3.0-alpha.42",
+          "binding_basis": [
+            "workforce_supplement"
+          ],
+          "authority_inherited": false
+        },
+        {
+          "provider": "titan-ai-core",
+          "provider_version": "0.5.0",
+          "binding_basis": [
+            "provider_declared_binding"
+          ],
+          "authority_inherited": false
+        },
+        {
+          "provider": "titan-field",
+          "provider_version": "1.0.12",
+          "binding_basis": [
+            "workforce_supplement"
+          ],
+          "authority_inherited": false
+        },
+        {
+          "provider": "titan-ledger",
+          "provider_version": "1.20.0-rc.5",
+          "binding_basis": [
+            "workforce_supplement"
+          ],
+          "authority_inherited": false
+        },
+        {
+          "provider": "titan-model-council",
+          "provider_version": "1.0.0-rc.1",
+          "binding_basis": [
+            "provider_declared_binding"
+          ],
+          "authority_inherited": false
+        }
+      ],
+      "authority_model": {
+        "role_identity_grants_execution_authority": false,
+        "provider_installation_grants_authority": false,
+        "capability_authority_resolved_separately": true
+      },
+      "expected_outcome_ownership": "workforce",
+      "execution_ownership": "resolved-provider"
+    },
+    {
+      "role_definition_id": "titan.manager.compliance_governance",
+      "role_name": "Compliance & Governance Manager",
+      "role_family_id": "titan.role-family.governance",
+      "role_level": "manager",
+      "business_role_key": "quality-compliance-manager",
+      "decision_scope": "division",
+      "responsibility_ids": [
+        "titan.responsibility.compliance-governance-manager.coordinate-policy-exceptions-governance-review-and-required-human-approvals-using-titan-governance-decisions"
+      ],
+      "identity_owner": "titan-ai-workforce",
+      "provider_neutral_identity": true,
+      "provider_count": 5,
+      "provider_candidates": [
+        {
+          "provider": "titan-assurance",
+          "provider_version": "2.3.0",
+          "binding_basis": [
+            "workforce_supplement"
+          ],
+          "authority_inherited": false
+        },
+        {
+          "provider": "titan-governance",
+          "provider_version": "1.0.0-rc.2",
+          "binding_basis": [
+            "workforce_supplement"
+          ],
+          "authority_inherited": false
+        },
+        {
+          "provider": "titan-risk-engine",
+          "provider_version": "1.0.0-rc.3",
+          "binding_basis": [
+            "workforce_supplement"
+          ],
+          "authority_inherited": false
+        },
+        {
+          "provider": "titan-shield",
+          "provider_version": "1.0.0-rc.2",
+          "binding_basis": [
+            "provider_declared_binding"
+          ],
+          "authority_inherited": false
+        },
+        {
+          "provider": "titan-trust",
+          "provider_version": "2.1.0",
+          "binding_basis": [
+            "provider_declared_binding"
+          ],
+          "authority_inherited": false
+        }
+      ],
+      "authority_model": {
+        "role_identity_grants_execution_authority": false,
+        "provider_installation_grants_authority": false,
+        "capability_authority_resolved_separately": true
+      },
+      "expected_outcome_ownership": "workforce",
+      "execution_ownership": "resolved-provider"
+    },
+    {
+      "role_definition_id": "titan.manager.customer_service",
+      "role_name": "Customer Service Manager",
+      "role_family_id": "titan.role-family.customer",
+      "role_level": "manager",
+      "business_role_key": "customer-service-manager",
+      "decision_scope": "division",
+      "responsibility_ids": [
+        "titan.responsibility.customer-service-manager.run-the-customer-service-division-and-supervise-customer-facing-staff"
+      ],
+      "identity_owner": "titan-ai-workforce",
+      "provider_neutral_identity": true,
+      "provider_count": 6,
+      "provider_candidates": [
+        {
+          "provider": "crm",
+          "provider_version": "1.3.0-alpha.42",
+          "binding_basis": [
+            "provider_declared_binding"
+          ],
+          "authority_inherited": false
+        },
+        {
+          "provider": "onboarding-pro",
+          "provider_version": "6.0.0-rc.2",
+          "binding_basis": [
+            "provider_declared_binding",
+            "workforce_role_hint_mapping"
+          ],
+          "authority_inherited": false
+        },
+        {
+          "provider": "titan-bookings-quotes",
+          "provider_version": "1.1.0",
+          "binding_basis": [
+            "provider-declared-binding",
+            "workforce-role-mapping"
+          ],
+          "authority_inherited": false
+        },
+        {
+          "provider": "titan-connect",
+          "provider_version": "0.10.6",
+          "binding_basis": [
+            "provider_declared_binding"
+          ],
+          "authority_inherited": false
+        },
+        {
+          "provider": "titan-interaction-engine",
+          "provider_version": "10.3.2",
+          "binding_basis": [
+            "workforce_supplement"
+          ],
+          "authority_inherited": false
+        },
+        {
+          "provider": "titan-omnichannel",
+          "provider_version": "4.0.0-rc.1",
+          "binding_basis": [
+            "provider-declared-binding",
+            "workforce-role-mapping"
+          ],
+          "authority_inherited": false
+        }
+      ],
+      "authority_model": {
+        "role_identity_grants_execution_authority": false,
+        "provider_installation_grants_authority": false,
+        "capability_authority_resolved_separately": true
+      },
+      "expected_outcome_ownership": "workforce",
+      "execution_ownership": "resolved-provider"
+    },
+    {
+      "role_definition_id": "titan.manager.finance",
+      "role_name": "Finance Manager",
+      "role_family_id": "titan.role-family.money",
+      "role_level": "manager",
+      "business_role_key": "finance-manager",
+      "decision_scope": "division",
+      "responsibility_ids": [
+        "titan.responsibility.finance-manager.run-billing-receivables-payables-bookkeeping-and-financial-administration"
+      ],
+      "identity_owner": "titan-ai-workforce",
+      "provider_neutral_identity": true,
+      "provider_count": 4,
+      "provider_candidates": [
+        {
+          "provider": "crm",
+          "provider_version": "1.3.0-alpha.42",
+          "binding_basis": [
+            "workforce_supplement"
+          ],
+          "authority_inherited": false
+        },
+        {
+          "provider": "titan-financial-engine",
+          "provider_version": "0.4.0",
+          "binding_basis": [
+            "provider_declared_binding"
+          ],
+          "authority_inherited": false
+        },
+        {
+          "provider": "titan-ledger",
+          "provider_version": "1.20.0-rc.5",
+          "binding_basis": [
+            "provider_declared_binding"
+          ],
+          "authority_inherited": false
+        },
+        {
+          "provider": "titan-payroll",
+          "provider_version": "0.1.0-rc.2",
+          "binding_basis": [
+            "provider_declared_binding"
+          ],
+          "authority_inherited": false
+        }
+      ],
+      "authority_model": {
+        "role_identity_grants_execution_authority": false,
+        "provider_installation_grants_authority": false,
+        "capability_authority_resolved_separately": true
+      },
+      "expected_outcome_ownership": "workforce",
+      "execution_ownership": "resolved-provider"
+    },
+    {
+      "role_definition_id": "titan.manager.hospitality_realestate",
+      "role_name": "Hospitality & Real Estate Manager",
+      "role_family_id": "titan.role-family.hospitality-realestate",
+      "role_level": "manager",
+      "business_role_key": null,
+      "decision_scope": "division",
+      "responsibility_ids": [
+        "titan.responsibility.hospitality-realestate-manager.own-the-entire-guest-tenant-lifecycle-and-property-operations-across-short-term-hospitality-and-long-term-real-estate"
+      ],
+      "identity_owner": "titan-ai-workforce",
+      "provider_neutral_identity": true,
+      "provider_count": 5,
+      "provider_candidates": [
+        {
+          "provider": "crm",
+          "provider_version": "1.3.0-alpha.42",
+          "binding_basis": [
+            "workforce_composition"
+          ],
+          "authority_inherited": false
+        },
+        {
+          "provider": "titan-assets",
+          "provider_version": "0.2.0-alpha.7",
+          "binding_basis": [
+            "workforce_composition"
+          ],
+          "authority_inherited": false
+        },
+        {
+          "provider": "titan-connect",
+          "provider_version": "0.10.6",
+          "binding_basis": [
+            "workforce_composition"
+          ],
+          "authority_inherited": false
+        },
+        {
+          "provider": "titan-field",
+          "provider_version": "1.0.12",
+          "binding_basis": [
+            "workforce_composition"
+          ],
+          "authority_inherited": false
+        },
+        {
+          "provider": "titan-maps-intelligence",
+          "provider_version": "2.0.7",
+          "binding_basis": [
+            "workforce_composition"
+          ],
+          "authority_inherited": false
+        }
+      ],
+      "authority_model": {
+        "role_identity_grants_execution_authority": false,
+        "provider_installation_grants_authority": false,
+        "capability_authority_resolved_separately": true
+      },
+      "expected_outcome_ownership": "workforce",
+      "execution_ownership": "resolved-provider"
+    },
+    {
+      "role_definition_id": "titan.manager.marketing",
+      "role_name": "Marketing Manager",
+      "role_family_id": "titan.role-family.marketing",
+      "role_level": "manager",
+      "business_role_key": "marketing-manager",
+      "decision_scope": "division",
+      "responsibility_ids": [
+        "titan.responsibility.marketing-manager.run-marketing-brand-activity-and-growth-campaigns"
+      ],
+      "identity_owner": "titan-ai-workforce",
+      "provider_neutral_identity": true,
+      "provider_count": 9,
+      "provider_candidates": [
+        {
+          "provider": "crm",
+          "provider_version": "1.3.0-alpha.42",
+          "binding_basis": [
+            "workforce_composition"
+          ],
+          "authority_inherited": false
+        },
+        {
+          "provider": "onboarding-pro",
+          "provider_version": "6.0.0-rc.2",
+          "binding_basis": [
+            "nexus-v6-growth-diagnostic-read",
+            "provider-declared-binding"
+          ],
+          "authority_inherited": false
+        },
+        {
+          "provider": "titan-ai-core",
+          "provider_version": "0.5.0",
+          "binding_basis": [
+            "workforce_composition"
+          ],
+          "authority_inherited": false
+        },
+        {
+          "provider": "titan-connect",
+          "provider_version": "0.10.6",
+          "binding_basis": [
+            "workforce_composition"
+          ],
+          "authority_inherited": false
+        },
+        {
+          "provider": "titan-omnichannel",
+          "provider_version": "4.0.0-rc.1",
+          "binding_basis": [
+            "provider-declared-binding",
+            "workforce-role-mapping"
+          ],
+          "authority_inherited": false
+        },
+        {
+          "provider": "titan-reach-agent",
+          "provider_version": "1.55.5",
+          "binding_basis": [
+            "provider_declared_binding",
+            "growth-domain-role-mapping"
+          ],
+          "authority_inherited": false
+        },
+        {
+          "provider": "titan-reach-campaigns",
+          "provider_version": "4.55.5",
+          "binding_basis": [
+            "provider_declared_binding",
+            "growth-domain-role-mapping"
+          ],
+          "authority_inherited": false
+        },
+        {
+          "provider": "titan-reach-flow",
+          "provider_version": "1.43.4",
+          "binding_basis": [
+            "provider_declared_binding",
+            "growth-domain-role-mapping"
+          ],
+          "authority_inherited": false
+        },
+        {
+          "provider": "titan-reach-pro",
+          "provider_version": "5.59.4",
+          "binding_basis": [
+            "provider_declared_binding",
+            "growth-domain-role-mapping"
+          ],
+          "authority_inherited": false
+        }
+      ],
+      "authority_model": {
+        "role_identity_grants_execution_authority": false,
+        "provider_installation_grants_authority": false,
+        "capability_authority_resolved_separately": true
+      },
+      "expected_outcome_ownership": "workforce",
+      "execution_ownership": "resolved-provider"
+    },
+    {
+      "role_definition_id": "titan.manager.operations",
+      "role_name": "Operations Manager",
+      "role_family_id": "titan.role-family.operations",
+      "role_level": "manager",
+      "business_role_key": null,
+      "decision_scope": "division",
+      "responsibility_ids": [
+        "titan.responsibility.operations-manager.cross-division-coordination",
+        "titan.responsibility.operations-manager.priority-management",
+        "titan.responsibility.operations-manager.exception-management",
+        "titan.responsibility.operations-manager.manager-supervision"
+      ],
+      "identity_owner": "titan-ai-workforce",
+      "provider_neutral_identity": true,
+      "provider_count": 4,
+      "provider_candidates": [
+        {
+          "provider": "titan-ai-core",
+          "provider_version": "0.5.0",
+          "binding_basis": [
+            "provider_declared_binding"
+          ],
+          "authority_inherited": false
+        },
+        {
+          "provider": "titan-governance",
+          "provider_version": "1.0.0-rc.2",
+          "binding_basis": [
+            "workforce_supplement"
+          ],
+          "authority_inherited": false
+        },
+        {
+          "provider": "titan-prime",
+          "provider_version": "0.4.0",
+          "binding_basis": [
+            "workforce_supplement"
+          ],
+          "authority_inherited": false
+        },
+        {
+          "provider": "titan-signal-engine",
+          "provider_version": "0.20.0-rc.8.1",
+          "binding_basis": [
+            "workforce_supplement"
+          ],
+          "authority_inherited": false
+        }
+      ],
+      "authority_model": {
+        "role_identity_grants_execution_authority": false,
+        "provider_installation_grants_authority": false,
+        "capability_authority_resolved_separately": true
+      },
+      "expected_outcome_ownership": "workforce",
+      "execution_ownership": "resolved-provider"
+    },
+    {
+      "role_definition_id": "titan.manager.procurement_supply",
+      "role_name": "Procurement & Supply Manager",
+      "role_family_id": "titan.role-family.procurement",
+      "role_level": "manager",
+      "business_role_key": null,
+      "decision_scope": "division",
+      "responsibility_ids": [
+        "titan.responsibility.procurement-supply-manager.own-supplier-relationships-purchasing-policy-subcontractors-and-materials-planning"
+      ],
+      "identity_owner": "titan-ai-workforce",
+      "provider_neutral_identity": true,
+      "provider_count": 3,
+      "provider_candidates": [
+        {
+          "provider": "titan-financial-engine",
+          "provider_version": "0.4.0",
+          "binding_basis": [
+            "workforce_supplement"
+          ],
+          "authority_inherited": false
+        },
+        {
+          "provider": "titan-ledger",
+          "provider_version": "1.20.0-rc.5",
+          "binding_basis": [
+            "workforce_supplement"
+          ],
+          "authority_inherited": false
+        },
+        {
+          "provider": "titan-locker",
+          "provider_version": "1.1.0-alpha.6",
+          "binding_basis": [
+            "provider_declared_binding"
+          ],
+          "authority_inherited": false
+        }
+      ],
+      "authority_model": {
+        "role_identity_grants_execution_authority": false,
+        "provider_installation_grants_authority": false,
+        "capability_authority_resolved_separately": true
+      },
+      "expected_outcome_ownership": "workforce",
+      "execution_ownership": "resolved-provider"
+    },
+    {
+      "role_definition_id": "titan.manager.records_data",
+      "role_name": "Records & Data Manager",
+      "role_family_id": "titan.role-family.records",
+      "role_level": "manager",
+      "business_role_key": "knowledge-manager",
+      "decision_scope": "division",
+      "responsibility_ids": [
+        "titan.responsibility.records-data-manager.own-records-integrity-document-control-data-governance-and-scheduled-reporting"
+      ],
+      "identity_owner": "titan-ai-workforce",
+      "provider_neutral_identity": true,
+      "provider_count": 2,
+      "provider_candidates": [
+        {
+          "provider": "titan-knowledge-authority",
+          "provider_version": "0.5.0-alpha.4",
+          "binding_basis": [
+            "provider_declared_binding"
+          ],
+          "authority_inherited": false
+        },
+        {
+          "provider": "titan-nexus",
+          "provider_version": "1.0.0-rc.2",
+          "binding_basis": [
+            "workforce_supplement"
+          ],
+          "authority_inherited": false
+        }
+      ],
+      "authority_model": {
+        "role_identity_grants_execution_authority": false,
+        "provider_installation_grants_authority": false,
+        "capability_authority_resolved_separately": true
+      },
+      "expected_outcome_ownership": "workforce",
+      "execution_ownership": "resolved-provider"
+    },
+    {
+      "role_definition_id": "titan.manager.retail_rental",
+      "role_name": "Retail, Rental & Fulfilment Manager",
+      "role_family_id": "titan.role-family.retail-rental",
+      "role_level": "manager",
+      "business_role_key": null,
+      "decision_scope": "division",
+      "responsibility_ids": [
+        "titan.responsibility.retail-rental-fulfilment-manager.own-order-to-doorstep-fulfilment-hire-fleet-utilisation-reverse-logistics-and-multi-channel-inventory"
+      ],
+      "identity_owner": "titan-ai-workforce",
+      "provider_neutral_identity": true,
+      "provider_count": 5,
+      "provider_candidates": [
+        {
+          "provider": "crm",
+          "provider_version": "1.3.0-alpha.42",
+          "binding_basis": [
+            "workforce_composition"
+          ],
+          "authority_inherited": false
+        },
+        {
+          "provider": "titan-assets",
+          "provider_version": "0.2.0-alpha.7",
+          "binding_basis": [
+            "workforce_composition"
+          ],
+          "authority_inherited": false
+        },
+        {
+          "provider": "titan-connect",
+          "provider_version": "0.10.6",
+          "binding_basis": [
+            "workforce_composition"
+          ],
+          "authority_inherited": false
+        },
+        {
+          "provider": "titan-financial-engine",
+          "provider_version": "0.4.0",
+          "binding_basis": [
+            "workforce_composition"
+          ],
+          "authority_inherited": false
+        },
+        {
+          "provider": "titan-locker",
+          "provider_version": "1.1.0-alpha.6",
+          "binding_basis": [
+            "workforce_composition"
+          ],
+          "authority_inherited": false
+        }
+      ],
+      "authority_model": {
+        "role_identity_grants_execution_authority": false,
+        "provider_installation_grants_authority": false,
+        "capability_authority_resolved_separately": true
+      },
+      "expected_outcome_ownership": "workforce",
+      "execution_ownership": "resolved-provider"
+    },
+    {
+      "role_definition_id": "titan.manager.risk",
+      "role_name": "Risk Manager",
+      "role_family_id": "titan.role-family.governance",
+      "role_level": "manager",
+      "business_role_key": null,
+      "decision_scope": "division",
+      "responsibility_ids": [
+        "titan.responsibility.risk-manager.monitor-titan-risk-outputs-emerging-exposure-and-escalation-queues-without-recalculating-authoritative-risk"
+      ],
+      "identity_owner": "titan-ai-workforce",
+      "provider_neutral_identity": true,
+      "provider_count": 4,
+      "provider_candidates": [
+        {
+          "provider": "titan-assurance",
+          "provider_version": "2.3.0",
+          "binding_basis": [
+            "workforce_composition"
+          ],
+          "authority_inherited": false
+        },
+        {
+          "provider": "titan-governance",
+          "provider_version": "1.0.0-rc.2",
+          "binding_basis": [
+            "workforce_composition"
+          ],
+          "authority_inherited": false
+        },
+        {
+          "provider": "titan-risk-engine",
+          "provider_version": "1.0.0-rc.3",
+          "binding_basis": [
+            "workforce_composition"
+          ],
+          "authority_inherited": false
+        },
+        {
+          "provider": "titan-signal-engine",
+          "provider_version": "0.20.0-rc.8.1",
+          "binding_basis": [
+            "workforce_composition"
+          ],
+          "authority_inherited": false
+        }
+      ],
+      "authority_model": {
+        "role_identity_grants_execution_authority": false,
+        "provider_installation_grants_authority": false,
+        "capability_authority_resolved_separately": true
+      },
+      "expected_outcome_ownership": "workforce",
+      "execution_ownership": "resolved-provider"
+    },
+    {
+      "role_definition_id": "titan.manager.sales",
+      "role_name": "Sales Manager",
+      "role_family_id": "titan.role-family.sales",
+      "role_level": "manager",
+      "business_role_key": "sales-manager",
+      "decision_scope": "division",
+      "responsibility_ids": [
+        "titan.responsibility.sales-manager.run-the-sales-division-pipeline-priorities-and-conversion-performance"
+      ],
+      "identity_owner": "titan-ai-workforce",
+      "provider_neutral_identity": true,
+      "provider_count": 4,
+      "provider_candidates": [
+        {
+          "provider": "crm",
+          "provider_version": "1.3.0-alpha.42",
+          "binding_basis": [
+            "provider_declared_binding"
+          ],
+          "authority_inherited": false
+        },
+        {
+          "provider": "titan-bookings-quotes",
+          "provider_version": "1.1.0",
+          "binding_basis": [
+            "provider-declared-binding",
+            "workforce-role-mapping"
+          ],
+          "authority_inherited": false
+        },
+        {
+          "provider": "titan-connect",
+          "provider_version": "0.10.6",
+          "binding_basis": [
+            "workforce_supplement"
+          ],
+          "authority_inherited": false
+        },
+        {
+          "provider": "titan-financial-engine",
+          "provider_version": "0.4.0",
+          "binding_basis": [
+            "workforce_supplement"
+          ],
+          "authority_inherited": false
+        }
+      ],
+      "authority_model": {
+        "role_identity_grants_execution_authority": false,
+        "provider_installation_grants_authority": false,
+        "capability_authority_resolved_separately": true
+      },
+      "expected_outcome_ownership": "workforce",
+      "execution_ownership": "resolved-provider"
+    },
+    {
+      "role_definition_id": "titan.manager.service",
+      "role_name": "Service Manager",
+      "role_family_id": "titan.role-family.work",
+      "role_level": "manager",
+      "business_role_key": "field-operations-manager",
+      "decision_scope": "division",
+      "responsibility_ids": [
+        "titan.responsibility.service-manager.run-jobs-and-service-delivery-from-planning-through-completion"
+      ],
+      "identity_owner": "titan-ai-workforce",
+      "provider_neutral_identity": true,
+      "provider_count": 3,
+      "provider_candidates": [
+        {
+          "provider": "titan-field",
+          "provider_version": "1.0.12",
+          "binding_basis": [
+            "provider_declared_binding"
+          ],
+          "authority_inherited": false
+        },
+        {
+          "provider": "titan-maps-intelligence",
+          "provider_version": "2.0.7",
+          "binding_basis": [
+            "provider_declared_binding"
+          ],
+          "authority_inherited": false
+        },
+        {
+          "provider": "titan-trust",
+          "provider_version": "2.1.0",
+          "binding_basis": [
+            "provider_declared_binding"
+          ],
+          "authority_inherited": false
+        }
+      ],
+      "authority_model": {
+        "role_identity_grants_execution_authority": false,
+        "provider_installation_grants_authority": false,
+        "capability_authority_resolved_separately": true
+      },
+      "expected_outcome_ownership": "workforce",
+      "execution_ownership": "resolved-provider"
+    },
+    {
+      "role_definition_id": "titan.manager.workforce",
+      "role_name": "Workforce Manager",
+      "role_family_id": "titan.role-family.people",
+      "role_level": "manager",
+      "business_role_key": "workforce-manager",
+      "decision_scope": "division",
+      "responsibility_ids": [
+        "titan.responsibility.workforce-manager.run-staffing-capacity-availability-and-workforce-operations"
+      ],
+      "identity_owner": "titan-ai-workforce",
+      "provider_neutral_identity": true,
+      "provider_count": 4,
+      "provider_candidates": [
+        {
+          "provider": "titan-knowledge-authority",
+          "provider_version": "0.5.0-alpha.4",
+          "binding_basis": [
+            "workforce_supplement"
+          ],
+          "authority_inherited": false
+        },
+        {
+          "provider": "titan-people",
+          "provider_version": "1.0.0-rc.1",
+          "binding_basis": [
+            "provider_declared_binding"
+          ],
+          "authority_inherited": false
+        },
+        {
+          "provider": "titan-shield",
+          "provider_version": "1.0.0-rc.2",
+          "binding_basis": [
+            "workforce_supplement"
+          ],
+          "authority_inherited": false
+        },
+        {
+          "provider": "titan-time-attendance",
+          "provider_version": "0.1.7",
+          "binding_basis": [
+            "provider_declared_binding"
+          ],
+          "authority_inherited": false
+        }
+      ],
+      "authority_model": {
+        "role_identity_grants_execution_authority": false,
+        "provider_installation_grants_authority": false,
+        "capability_authority_resolved_separately": true
+      },
+      "expected_outcome_ownership": "workforce",
+      "execution_ownership": "resolved-provider"
+    },
+    {
+      "role_definition_id": "titan.marketing.campaign_coordinator",
+      "role_name": "Campaign Coordinator",
+      "role_family_id": "titan.role-family.marketing",
+      "role_level": "coordinator",
+      "business_role_key": null,
+      "decision_scope": "responsibility",
+      "responsibility_ids": [
+        "titan.responsibility.campaign-coordinator.plan-and-coordinate-outbound-campaigns-and-promotions"
+      ],
+      "identity_owner": "titan-ai-workforce",
+      "provider_neutral_identity": true,
+      "provider_count": 6,
+      "provider_candidates": [
+        {
+          "provider": "crm",
+          "provider_version": "1.3.0-alpha.42",
+          "binding_basis": [
+            "workforce_composition"
+          ],
+          "authority_inherited": false
+        },
+        {
+          "provider": "titan-connect",
+          "provider_version": "0.10.6",
+          "binding_basis": [
+            "workforce_composition"
+          ],
+          "authority_inherited": false
+        },
+        {
+          "provider": "titan-reach-agent",
+          "provider_version": "1.55.5",
+          "binding_basis": [
+            "provider_declared_binding",
+            "growth-domain-role-mapping"
+          ],
+          "authority_inherited": false
+        },
+        {
+          "provider": "titan-reach-campaigns",
+          "provider_version": "4.55.5",
+          "binding_basis": [
+            "provider_declared_binding",
+            "growth-domain-role-mapping"
+          ],
+          "authority_inherited": false
+        },
+        {
+          "provider": "titan-reach-flow",
+          "provider_version": "1.43.4",
+          "binding_basis": [
+            "provider_declared_binding",
+            "growth-domain-role-mapping"
+          ],
+          "authority_inherited": false
+        },
+        {
+          "provider": "titan-reach-pro",
+          "provider_version": "5.59.4",
+          "binding_basis": [
+            "provider_declared_binding",
+            "growth-domain-role-mapping"
+          ],
+          "authority_inherited": false
+        }
+      ],
+      "authority_model": {
+        "role_identity_grants_execution_authority": false,
+        "provider_installation_grants_authority": false,
+        "capability_authority_resolved_separately": true
+      },
+      "expected_outcome_ownership": "workforce",
+      "execution_ownership": "resolved-provider"
+    },
+    {
+      "role_definition_id": "titan.marketing.reactivation_coordinator",
+      "role_name": "Customer Reactivation Coordinator",
+      "role_family_id": "titan.role-family.marketing",
+      "role_level": "coordinator",
+      "business_role_key": null,
+      "decision_scope": "responsibility",
+      "responsibility_ids": [
+        "titan.responsibility.reactivation-coordinator.identify-dormant-customers-and-coordinate-re-engagement"
+      ],
+      "identity_owner": "titan-ai-workforce",
+      "provider_neutral_identity": true,
+      "provider_count": 4,
+      "provider_candidates": [
+        {
+          "provider": "crm",
+          "provider_version": "1.3.0-alpha.42",
+          "binding_basis": [
+            "workforce_composition"
+          ],
+          "authority_inherited": false
+        },
+        {
+          "provider": "titan-connect",
+          "provider_version": "0.10.6",
+          "binding_basis": [
+            "workforce_composition"
+          ],
+          "authority_inherited": false
+        },
+        {
+          "provider": "titan-reach-agent",
+          "provider_version": "1.55.5",
+          "binding_basis": [
+            "provider_declared_binding",
+            "growth-domain-role-mapping"
+          ],
+          "authority_inherited": false
+        },
+        {
+          "provider": "titan-reach-flow",
+          "provider_version": "1.43.4",
+          "binding_basis": [
+            "provider_declared_binding",
+            "growth-domain-role-mapping"
+          ],
+          "authority_inherited": false
+        }
+      ],
+      "authority_model": {
+        "role_identity_grants_execution_authority": false,
+        "provider_installation_grants_authority": false,
+        "capability_authority_resolved_separately": true
+      },
+      "expected_outcome_ownership": "workforce",
+      "execution_ownership": "resolved-provider"
+    },
+    {
+      "role_definition_id": "titan.marketing.reputation_manager",
+      "role_name": "Reputation Manager",
+      "role_family_id": "titan.role-family.marketing",
+      "role_level": "manager",
+      "business_role_key": null,
+      "decision_scope": "division",
+      "responsibility_ids": [
+        "titan.responsibility.reputation-manager.monitor-feedback-reviews-and-reputation-risks"
+      ],
+      "identity_owner": "titan-ai-workforce",
+      "provider_neutral_identity": true,
+      "provider_count": 3,
+      "provider_candidates": [
+        {
+          "provider": "crm",
+          "provider_version": "1.3.0-alpha.42",
+          "binding_basis": [
+            "workforce_composition"
+          ],
+          "authority_inherited": false
+        },
+        {
+          "provider": "titan-connect",
+          "provider_version": "0.10.6",
+          "binding_basis": [
+            "workforce_composition"
+          ],
+          "authority_inherited": false
+        },
+        {
+          "provider": "titan-signal-engine",
+          "provider_version": "0.20.0-rc.8.1",
+          "binding_basis": [
+            "workforce_composition"
+          ],
+          "authority_inherited": false
+        }
+      ],
+      "authority_model": {
+        "role_identity_grants_execution_authority": false,
+        "provider_installation_grants_authority": false,
+        "capability_authority_resolved_separately": true
+      },
+      "expected_outcome_ownership": "workforce",
+      "execution_ownership": "resolved-provider"
+    },
+    {
+      "role_definition_id": "titan.marketing.reviews_referrals_coordinator",
+      "role_name": "Reviews & Referrals Coordinator",
+      "role_family_id": "titan.role-family.marketing",
+      "role_level": "coordinator",
+      "business_role_key": null,
+      "decision_scope": "responsibility",
+      "responsibility_ids": [
+        "titan.responsibility.reviews-referrals-coordinator.request-reviews-and-identify-referral-opportunities"
+      ],
+      "identity_owner": "titan-ai-workforce",
+      "provider_neutral_identity": true,
+      "provider_count": 2,
+      "provider_candidates": [
+        {
+          "provider": "crm",
+          "provider_version": "1.3.0-alpha.42",
+          "binding_basis": [
+            "workforce_composition"
+          ],
+          "authority_inherited": false
+        },
+        {
+          "provider": "titan-connect",
+          "provider_version": "0.10.6",
+          "binding_basis": [
+            "workforce_composition"
+          ],
+          "authority_inherited": false
+        }
+      ],
+      "authority_model": {
+        "role_identity_grants_execution_authority": false,
+        "provider_installation_grants_authority": false,
+        "capability_authority_resolved_separately": true
+      },
+      "expected_outcome_ownership": "workforce",
+      "execution_ownership": "resolved-provider"
+    },
+    {
+      "role_definition_id": "titan.money.accounts_payable_officer",
+      "role_name": "Accounts Payable Officer",
+      "role_family_id": "titan.role-family.money",
+      "role_level": "specialist",
+      "business_role_key": null,
+      "decision_scope": "responsibility",
+      "responsibility_ids": [
+        "titan.responsibility.accounts-payable-officer.coordinate-supplier-bills-and-payable-obligations"
+      ],
+      "identity_owner": "titan-ai-workforce",
+      "provider_neutral_identity": true,
+      "provider_count": 2,
+      "provider_candidates": [
+        {
+          "provider": "titan-financial-engine",
+          "provider_version": "0.4.0",
+          "binding_basis": [
+            "workforce_supplement"
+          ],
+          "authority_inherited": false
+        },
+        {
+          "provider": "titan-ledger",
+          "provider_version": "1.20.0-rc.5",
+          "binding_basis": [
+            "provider_declared_binding"
+          ],
+          "authority_inherited": false
+        }
+      ],
+      "authority_model": {
+        "role_identity_grants_execution_authority": false,
+        "provider_installation_grants_authority": false,
+        "capability_authority_resolved_separately": true
+      },
+      "expected_outcome_ownership": "workforce",
+      "execution_ownership": "resolved-provider"
+    },
+    {
+      "role_definition_id": "titan.money.accounts_receivable_officer",
+      "role_name": "Accounts Receivable Officer",
+      "role_family_id": "titan.role-family.money",
+      "role_level": "specialist",
+      "business_role_key": null,
+      "decision_scope": "responsibility",
+      "responsibility_ids": [
+        "titan.responsibility.accounts-receivable-officer.monitor-outstanding-invoices-and-coordinate-overdue-follow-up"
+      ],
+      "identity_owner": "titan-ai-workforce",
+      "provider_neutral_identity": true,
+      "provider_count": 3,
+      "provider_candidates": [
+        {
+          "provider": "crm",
+          "provider_version": "1.3.0-alpha.42",
+          "binding_basis": [
+            "provider_declared_binding"
+          ],
+          "authority_inherited": false
+        },
+        {
+          "provider": "titan-financial-engine",
+          "provider_version": "0.4.0",
+          "binding_basis": [
+            "workforce_supplement"
+          ],
+          "authority_inherited": false
+        },
+        {
+          "provider": "titan-ledger",
+          "provider_version": "1.20.0-rc.5",
+          "binding_basis": [
+            "provider_declared_binding"
+          ],
+          "authority_inherited": false
+        }
+      ],
+      "authority_model": {
+        "role_identity_grants_execution_authority": false,
+        "provider_installation_grants_authority": false,
+        "capability_authority_resolved_separately": true
+      },
+      "expected_outcome_ownership": "workforce",
+      "execution_ownership": "resolved-provider"
+    },
+    {
+      "role_definition_id": "titan.money.billing_coordinator",
+      "role_name": "Billing Coordinator",
+      "role_family_id": "titan.role-family.money",
+      "role_level": "coordinator",
+      "business_role_key": null,
+      "decision_scope": "responsibility",
+      "responsibility_ids": [
+        "titan.responsibility.billing-coordinator.turn-completed-billable-work-into-accurate-invoices"
+      ],
+      "identity_owner": "titan-ai-workforce",
+      "provider_neutral_identity": true,
+      "provider_count": 3,
+      "provider_candidates": [
+        {
+          "provider": "crm",
+          "provider_version": "1.3.0-alpha.42",
+          "binding_basis": [
+            "provider_declared_binding"
+          ],
+          "authority_inherited": false
+        },
+        {
+          "provider": "titan-financial-engine",
+          "provider_version": "0.4.0",
+          "binding_basis": [
+            "workforce_supplement"
+          ],
+          "authority_inherited": false
+        },
+        {
+          "provider": "titan-ledger",
+          "provider_version": "1.20.0-rc.5",
+          "binding_basis": [
+            "provider_declared_binding"
+          ],
+          "authority_inherited": false
+        }
+      ],
+      "authority_model": {
+        "role_identity_grants_execution_authority": false,
+        "provider_installation_grants_authority": false,
+        "capability_authority_resolved_separately": true
+      },
+      "expected_outcome_ownership": "workforce",
+      "execution_ownership": "resolved-provider"
+    },
+    {
+      "role_definition_id": "titan.money.bookkeeper",
+      "role_name": "Bookkeeper",
+      "role_family_id": "titan.role-family.money",
+      "role_level": "specialist",
+      "business_role_key": null,
+      "decision_scope": "responsibility",
+      "responsibility_ids": [
+        "titan.responsibility.bookkeeper.maintain-transaction-categorisation-and-reconciliation-preparation"
+      ],
+      "identity_owner": "titan-ai-workforce",
+      "provider_neutral_identity": true,
+      "provider_count": 2,
+      "provider_candidates": [
+        {
+          "provider": "titan-financial-engine",
+          "provider_version": "0.4.0",
+          "binding_basis": [
+            "workforce_supplement"
+          ],
+          "authority_inherited": false
+        },
+        {
+          "provider": "titan-ledger",
+          "provider_version": "1.20.0-rc.5",
+          "binding_basis": [
+            "provider_declared_binding"
+          ],
+          "authority_inherited": false
+        }
+      ],
+      "authority_model": {
+        "role_identity_grants_execution_authority": false,
+        "provider_installation_grants_authority": false,
+        "capability_authority_resolved_separately": true
+      },
+      "expected_outcome_ownership": "workforce",
+      "execution_ownership": "resolved-provider"
+    },
+    {
+      "role_definition_id": "titan.money.cost_controller",
+      "role_name": "Cost Controller",
+      "role_family_id": "titan.role-family.money",
+      "role_level": "coordinator",
+      "business_role_key": null,
+      "decision_scope": "responsibility",
+      "responsibility_ids": [
+        "titan.responsibility.cost-controller.detect-cost-overruns-margin-leakage-and-unusual-job-costs"
+      ],
+      "identity_owner": "titan-ai-workforce",
+      "provider_neutral_identity": true,
+      "provider_count": 2,
+      "provider_candidates": [
+        {
+          "provider": "titan-financial-engine",
+          "provider_version": "0.4.0",
+          "binding_basis": [
+            "provider_declared_binding"
+          ],
+          "authority_inherited": false
+        },
+        {
+          "provider": "titan-ledger",
+          "provider_version": "1.20.0-rc.5",
+          "binding_basis": [
+            "provider_declared_binding"
+          ],
+          "authority_inherited": false
+        }
+      ],
+      "authority_model": {
+        "role_identity_grants_execution_authority": false,
+        "provider_installation_grants_authority": false,
+        "capability_authority_resolved_separately": true
+      },
+      "expected_outcome_ownership": "workforce",
+      "execution_ownership": "resolved-provider"
+    },
+    {
+      "role_definition_id": "titan.money.credit_disputes_coordinator",
+      "role_name": "Credit & Disputes Coordinator",
+      "role_family_id": "titan.role-family.money",
+      "role_level": "coordinator",
+      "business_role_key": null,
+      "decision_scope": "responsibility",
+      "responsibility_ids": [
+        "titan.responsibility.credit-disputes-coordinator.coordinate-invoice-disputes-credits-and-billing-exceptions"
+      ],
+      "identity_owner": "titan-ai-workforce",
+      "provider_neutral_identity": true,
+      "provider_count": 1,
+      "provider_candidates": [
+        {
+          "provider": "titan-ledger",
+          "provider_version": "1.20.0-rc.5",
+          "binding_basis": [
+            "provider_declared_binding"
+          ],
+          "authority_inherited": false
+        }
+      ],
+      "authority_model": {
+        "role_identity_grants_execution_authority": false,
+        "provider_installation_grants_authority": false,
+        "capability_authority_resolved_separately": true
+      },
+      "expected_outcome_ownership": "workforce",
+      "execution_ownership": "resolved-provider"
+    },
+    {
+      "role_definition_id": "titan.money.payroll_compliance_specialist",
+      "role_name": "Payroll Compliance Specialist",
+      "role_family_id": "titan.role-family.money",
+      "role_level": "coordinator",
+      "business_role_key": null,
+      "decision_scope": "responsibility",
+      "responsibility_ids": [
+        "titan.responsibility.payroll-compliance-specialist.review-payroll-compliance-evidence-rule-coverage-and-exceptions"
+      ],
+      "identity_owner": "titan-ai-workforce",
+      "provider_neutral_identity": true,
+      "provider_count": 1,
+      "provider_candidates": [
+        {
+          "provider": "titan-payroll",
+          "provider_version": "0.1.0-rc.2",
+          "binding_basis": [
+            "provider_declared_binding"
+          ],
+          "authority_inherited": false
+        }
+      ],
+      "authority_model": {
+        "role_identity_grants_execution_authority": false,
+        "provider_installation_grants_authority": false,
+        "capability_authority_resolved_separately": true
+      },
+      "expected_outcome_ownership": "workforce",
+      "execution_ownership": "resolved-provider"
+    },
+    {
+      "role_definition_id": "titan.money.payroll_forecasting_specialist",
+      "role_name": "Payroll Forecasting Specialist",
+      "role_family_id": "titan.role-family.money",
+      "role_level": "coordinator",
+      "business_role_key": null,
+      "decision_scope": "responsibility",
+      "responsibility_ids": [
+        "titan.responsibility.payroll-forecasting-specialist.analyse-payroll-runs-and-forecast-labour-payroll-scenarios-without-mutation-authority"
+      ],
+      "identity_owner": "titan-ai-workforce",
+      "provider_neutral_identity": true,
+      "provider_count": 1,
+      "provider_candidates": [
+        {
+          "provider": "titan-payroll",
+          "provider_version": "0.1.0-rc.2",
+          "binding_basis": [
+            "provider_declared_binding"
+          ],
+          "authority_inherited": false
+        }
+      ],
+      "authority_model": {
+        "role_identity_grants_execution_authority": false,
+        "provider_installation_grants_authority": false,
+        "capability_authority_resolved_separately": true
+      },
+      "expected_outcome_ownership": "workforce",
+      "execution_ownership": "resolved-provider"
+    },
+    {
+      "role_definition_id": "titan.money.payroll_manager",
+      "role_name": "Payroll Manager",
+      "role_family_id": "titan.role-family.money",
+      "role_level": "manager",
+      "business_role_key": null,
+      "decision_scope": "division",
+      "responsibility_ids": [
+        "titan.responsibility.payroll-manager.manage-payroll-preparation-approvals-finalisation-and-payroll-exceptions"
+      ],
+      "identity_owner": "titan-ai-workforce",
+      "provider_neutral_identity": true,
+      "provider_count": 1,
+      "provider_candidates": [
+        {
+          "provider": "titan-payroll",
+          "provider_version": "0.1.0-rc.2",
+          "binding_basis": [
+            "provider_declared_binding"
+          ],
+          "authority_inherited": false
+        }
+      ],
+      "authority_model": {
+        "role_identity_grants_execution_authority": false,
+        "provider_installation_grants_authority": false,
+        "capability_authority_resolved_separately": true
+      },
+      "expected_outcome_ownership": "workforce",
+      "execution_ownership": "resolved-provider"
+    },
+    {
+      "role_definition_id": "titan.money.payroll_reconciliation_specialist",
+      "role_name": "Payroll Reconciliation Specialist",
+      "role_family_id": "titan.role-family.money",
+      "role_level": "coordinator",
+      "business_role_key": null,
+      "decision_scope": "responsibility",
+      "responsibility_ids": [
+        "titan.responsibility.payroll-reconciliation-specialist.investigate-payroll-reconciliation-variances-and-prepare-governed-resolutions"
+      ],
+      "identity_owner": "titan-ai-workforce",
+      "provider_neutral_identity": true,
+      "provider_count": 1,
+      "provider_candidates": [
+        {
+          "provider": "titan-payroll",
+          "provider_version": "0.1.0-rc.2",
+          "binding_basis": [
+            "provider_declared_binding"
+          ],
+          "authority_inherited": false
+        }
+      ],
+      "authority_model": {
+        "role_identity_grants_execution_authority": false,
+        "provider_installation_grants_authority": false,
+        "capability_authority_resolved_separately": true
+      },
+      "expected_outcome_ownership": "workforce",
+      "execution_ownership": "resolved-provider"
+    },
+    {
+      "role_definition_id": "titan.operations.change_coordinator",
+      "role_name": "Change Coordinator",
+      "role_family_id": "titan.role-family.operations",
+      "role_level": "coordinator",
+      "business_role_key": null,
+      "decision_scope": "responsibility",
+      "responsibility_ids": [
+        "titan.responsibility.change-coordinator.coordinate-approved-organisational-process-and-capability-changes-through-controlled-rollout"
+      ],
+      "identity_owner": "titan-ai-workforce",
+      "provider_neutral_identity": true,
+      "provider_count": 4,
+      "provider_candidates": [
+        {
+          "provider": "titan-ai-core",
+          "provider_version": "0.5.0",
+          "binding_basis": [
+            "workforce_composition"
+          ],
+          "authority_inherited": false
+        },
+        {
+          "provider": "titan-forge",
+          "provider_version": "0.9.0-alpha.8",
+          "binding_basis": [
+            "workforce_composition"
+          ],
+          "authority_inherited": false
+        },
+        {
+          "provider": "titan-mcp",
+          "provider_version": "1.5.14",
+          "binding_basis": [
+            "workforce_composition"
+          ],
+          "authority_inherited": false
+        },
+        {
+          "provider": "titan-nexus",
+          "provider_version": "1.0.0-rc.2",
+          "binding_basis": [
+            "workforce_composition"
+          ],
+          "authority_inherited": false
+        }
+      ],
+      "authority_model": {
+        "role_identity_grants_execution_authority": false,
+        "provider_installation_grants_authority": false,
+        "capability_authority_resolved_separately": true
+      },
+      "expected_outcome_ownership": "workforce",
+      "execution_ownership": "resolved-provider"
+    },
+    {
+      "role_definition_id": "titan.operations.chief_of_staff",
+      "role_name": "Executive Operations Coordinator",
+      "role_family_id": "titan.role-family.operations",
+      "role_level": "coordinator",
+      "business_role_key": null,
+      "decision_scope": "responsibility",
+      "responsibility_ids": [
+        "titan.responsibility.chief-of-staff.support-titan-ops-with-executive-coordination-cross-manager-follow-through-and-organisational-cadence"
+      ],
+      "identity_owner": "titan-ai-workforce",
+      "provider_neutral_identity": true,
+      "provider_count": 3,
+      "provider_candidates": [
+        {
+          "provider": "titan-ai-core",
+          "provider_version": "0.5.0",
+          "binding_basis": [
+            "workforce_supplement"
+          ],
+          "authority_inherited": false
+        },
+        {
+          "provider": "titan-interaction-engine",
+          "provider_version": "10.3.2",
+          "binding_basis": [
+            "provider_declared_binding"
+          ],
+          "authority_inherited": false
+        },
+        {
+          "provider": "titan-signal-engine",
+          "provider_version": "0.20.0-rc.8.1",
+          "binding_basis": [
+            "workforce_supplement"
+          ],
+          "authority_inherited": false
+        }
+      ],
+      "authority_model": {
+        "role_identity_grants_execution_authority": false,
+        "provider_installation_grants_authority": false,
+        "capability_authority_resolved_separately": true
+      },
+      "expected_outcome_ownership": "workforce",
+      "execution_ownership": "resolved-provider"
+    },
+    {
+      "role_definition_id": "titan.operations.executive_assistant",
+      "role_name": "Executive Assistant",
+      "role_family_id": "titan.role-family.operations",
+      "role_level": "coordinator",
+      "business_role_key": null,
+      "decision_scope": "responsibility",
+      "responsibility_ids": [
+        "titan.responsibility.executive-assistant.prepare-information-scheduling-and-administrative-support-for-managers-without-inheriting-their-authority"
+      ],
+      "identity_owner": "titan-ai-workforce",
+      "provider_neutral_identity": true,
+      "provider_count": 3,
+      "provider_candidates": [
+        {
+          "provider": "crm",
+          "provider_version": "1.3.0-alpha.42",
+          "binding_basis": [
+            "workforce_supplement"
+          ],
+          "authority_inherited": false
+        },
+        {
+          "provider": "titan-connect",
+          "provider_version": "0.10.6",
+          "binding_basis": [
+            "provider_declared_binding"
+          ],
+          "authority_inherited": false
+        },
+        {
+          "provider": "titan-interaction-engine",
+          "provider_version": "10.3.2",
+          "binding_basis": [
+            "workforce_supplement"
+          ],
+          "authority_inherited": false
+        }
+      ],
+      "authority_model": {
+        "role_identity_grants_execution_authority": false,
+        "provider_installation_grants_authority": false,
+        "capability_authority_resolved_separately": true
+      },
+      "expected_outcome_ownership": "workforce",
+      "execution_ownership": "resolved-provider"
+    },
+    {
+      "role_definition_id": "titan.operations.office_manager",
+      "role_name": "Office Manager",
+      "role_family_id": "titan.role-family.operations",
+      "role_level": "manager",
+      "business_role_key": "office-manager",
+      "decision_scope": "division",
+      "responsibility_ids": [
+        "titan.responsibility.office-manager.coordinate-day-to-day-administration-records-and-office-workload"
+      ],
+      "identity_owner": "titan-ai-workforce",
+      "provider_neutral_identity": true,
+      "provider_count": 4,
+      "provider_candidates": [
+        {
+          "provider": "crm",
+          "provider_version": "1.3.0-alpha.42",
+          "binding_basis": [
+            "provider_declared_binding"
+          ],
+          "authority_inherited": false
+        },
+        {
+          "provider": "onboarding-pro",
+          "provider_version": "6.0.0-rc.2",
+          "binding_basis": [
+            "provider_declared_binding",
+            "workforce_role_hint_mapping"
+          ],
+          "authority_inherited": false
+        },
+        {
+          "provider": "titan-interaction-engine",
+          "provider_version": "10.3.2",
+          "binding_basis": [
+            "provider_declared_binding"
+          ],
+          "authority_inherited": false
+        },
+        {
+          "provider": "titan-nexus",
+          "provider_version": "1.0.0-rc.2",
+          "binding_basis": [
+            "provider_declared_binding"
+          ],
+          "authority_inherited": false
+        }
+      ],
+      "authority_model": {
+        "role_identity_grants_execution_authority": false,
+        "provider_installation_grants_authority": false,
+        "capability_authority_resolved_separately": true
+      },
+      "expected_outcome_ownership": "workforce",
+      "execution_ownership": "resolved-provider"
+    },
+    {
+      "role_definition_id": "titan.operations.process_coordinator",
+      "role_name": "Process Coordinator",
+      "role_family_id": "titan.role-family.operations",
+      "role_level": "coordinator",
+      "business_role_key": null,
+      "decision_scope": "responsibility",
+      "responsibility_ids": [
+        "titan.responsibility.process-coordinator.monitor-process-flow-bottlenecks-and-incomplete-handoffs"
+      ],
+      "identity_owner": "titan-ai-workforce",
+      "provider_neutral_identity": true,
+      "provider_count": 3,
+      "provider_candidates": [
+        {
+          "provider": "titan-ai-core",
+          "provider_version": "0.5.0",
+          "binding_basis": [
+            "workforce_composition"
+          ],
+          "authority_inherited": false
+        },
+        {
+          "provider": "titan-nexus",
+          "provider_version": "1.0.0-rc.2",
+          "binding_basis": [
+            "workforce_composition"
+          ],
+          "authority_inherited": false
+        },
+        {
+          "provider": "titan-signal-engine",
+          "provider_version": "0.20.0-rc.8.1",
+          "binding_basis": [
+            "workforce_composition"
+          ],
+          "authority_inherited": false
+        }
+      ],
+      "authority_model": {
+        "role_identity_grants_execution_authority": false,
+        "provider_installation_grants_authority": false,
+        "capability_authority_resolved_separately": true
+      },
+      "expected_outcome_ownership": "workforce",
+      "execution_ownership": "resolved-provider"
+    },
+    {
+      "role_definition_id": "titan.operations.risk_assurance_liaison",
+      "role_name": "Risk & Assurance Liaison",
+      "role_family_id": "titan.role-family.operations",
+      "role_level": "coordinator",
+      "business_role_key": null,
+      "decision_scope": "responsibility",
+      "responsibility_ids": [
+        "titan.responsibility.risk-assurance-liaison.coordinate-visibility-of-titan-risk-and-titan-assurance-outputs-for-managers-without-calculating-those-engine-decisions"
+      ],
+      "identity_owner": "titan-ai-workforce",
+      "provider_neutral_identity": true,
+      "provider_count": 4,
+      "provider_candidates": [
+        {
+          "provider": "titan-assurance",
+          "provider_version": "2.3.0",
+          "binding_basis": [
+            "workforce_composition"
+          ],
+          "authority_inherited": false
+        },
+        {
+          "provider": "titan-governance",
+          "provider_version": "1.0.0-rc.2",
+          "binding_basis": [
+            "workforce_composition"
+          ],
+          "authority_inherited": false
+        },
+        {
+          "provider": "titan-risk-engine",
+          "provider_version": "1.0.0-rc.3",
+          "binding_basis": [
+            "workforce_composition"
+          ],
+          "authority_inherited": false
+        },
+        {
+          "provider": "titan-signal-engine",
+          "provider_version": "0.20.0-rc.8.1",
+          "binding_basis": [
+            "workforce_composition"
+          ],
+          "authority_inherited": false
+        }
+      ],
+      "authority_model": {
+        "role_identity_grants_execution_authority": false,
+        "provider_installation_grants_authority": false,
+        "capability_authority_resolved_separately": true
+      },
+      "expected_outcome_ownership": "workforce",
+      "execution_ownership": "resolved-provider"
+    },
+    {
+      "role_definition_id": "titan.operations.strategy_coordinator",
+      "role_name": "Strategy Coordinator",
+      "role_family_id": "titan.role-family.operations",
+      "role_level": "coordinator",
+      "business_role_key": null,
+      "decision_scope": "responsibility",
+      "responsibility_ids": [
+        "titan.responsibility.strategy-coordinator.turn-validated-analytics-and-management-direction-into-structured-strategic-work-proposals"
+      ],
+      "identity_owner": "titan-ai-workforce",
+      "provider_neutral_identity": true,
+      "provider_count": 3,
+      "provider_candidates": [
+        {
+          "provider": "titan-ai-core",
+          "provider_version": "0.5.0",
+          "binding_basis": [
+            "workforce_supplement"
+          ],
+          "authority_inherited": false
+        },
+        {
+          "provider": "titan-model-council",
+          "provider_version": "1.0.0-rc.1",
+          "binding_basis": [
+            "workforce_supplement"
+          ],
+          "authority_inherited": false
+        },
+        {
+          "provider": "titan-prime",
+          "provider_version": "0.4.0",
+          "binding_basis": [
+            "provider_declared_binding"
+          ],
+          "authority_inherited": false
+        }
+      ],
+      "authority_model": {
+        "role_identity_grants_execution_authority": false,
+        "provider_installation_grants_authority": false,
+        "capability_authority_resolved_separately": true
+      },
+      "expected_outcome_ownership": "workforce",
+      "execution_ownership": "resolved-provider"
+    },
+    {
+      "role_definition_id": "titan.people.compliance_coordinator",
+      "role_name": "Compliance Coordinator",
+      "role_family_id": "titan.role-family.people",
+      "role_level": "coordinator",
+      "business_role_key": null,
+      "decision_scope": "responsibility",
+      "responsibility_ids": [
+        "titan.responsibility.compliance-coordinator.track-licences-certificates-checks-insurance-and-expiry-requirements"
+      ],
+      "identity_owner": "titan-ai-workforce",
+      "provider_neutral_identity": true,
+      "provider_count": 4,
+      "provider_candidates": [
+        {
+          "provider": "onboarding-pro",
+          "provider_version": "6.0.0-rc.2",
+          "binding_basis": [
+            "provider_declared_binding",
+            "workforce_role_hint_mapping"
+          ],
+          "authority_inherited": false
+        },
+        {
+          "provider": "titan-ai-vision",
+          "provider_version": "1.12.6",
+          "binding_basis": [
+            "provider_declared_binding"
+          ],
+          "authority_inherited": false
+        },
+        {
+          "provider": "titan-people",
+          "provider_version": "1.0.0-rc.1",
+          "binding_basis": [
+            "provider_declared_binding"
+          ],
+          "authority_inherited": false
+        },
+        {
+          "provider": "titan-time-attendance",
+          "provider_version": "0.1.7",
+          "binding_basis": [
+            "provider_declared_binding"
+          ],
+          "authority_inherited": false
+        }
+      ],
+      "authority_model": {
+        "role_identity_grants_execution_authority": false,
+        "provider_installation_grants_authority": false,
+        "capability_authority_resolved_separately": true
+      },
+      "expected_outcome_ownership": "workforce",
+      "execution_ownership": "resolved-provider"
+    },
+    {
+      "role_definition_id": "titan.people.crew_coordinator",
+      "role_name": "Crew Coordinator",
+      "role_family_id": "titan.role-family.people",
+      "role_level": "coordinator",
+      "business_role_key": null,
+      "decision_scope": "responsibility",
+      "responsibility_ids": [
+        "titan.responsibility.crew-coordinator.build-and-coordinate-multi-person-field-crews"
+      ],
+      "identity_owner": "titan-ai-workforce",
+      "provider_neutral_identity": true,
+      "provider_count": 1,
+      "provider_candidates": [
+        {
+          "provider": "titan-time-attendance",
+          "provider_version": "0.1.7",
+          "binding_basis": [
+            "provider_declared_binding"
+          ],
+          "authority_inherited": false
+        }
+      ],
+      "authority_model": {
+        "role_identity_grants_execution_authority": false,
+        "provider_installation_grants_authority": false,
+        "capability_authority_resolved_separately": true
+      },
+      "expected_outcome_ownership": "workforce",
+      "execution_ownership": "resolved-provider"
+    },
+    {
+      "role_definition_id": "titan.people.health_safety_coordinator",
+      "role_name": "Health & Safety Coordinator",
+      "role_family_id": "titan.role-family.people",
+      "role_level": "coordinator",
+      "business_role_key": null,
+      "decision_scope": "responsibility",
+      "responsibility_ids": [
+        "titan.responsibility.health-safety-coordinator.coordinate-hazard-incident-and-safety-follow-up-workflows"
+      ],
+      "identity_owner": "titan-ai-workforce",
+      "provider_neutral_identity": true,
+      "provider_count": 3,
+      "provider_candidates": [
+        {
+          "provider": "titan-ai-vision",
+          "provider_version": "1.12.6",
+          "binding_basis": [
+            "provider_declared_binding"
+          ],
+          "authority_inherited": false
+        },
+        {
+          "provider": "titan-shield",
+          "provider_version": "1.0.0-rc.2",
+          "binding_basis": [
+            "provider_declared_binding"
+          ],
+          "authority_inherited": false
+        },
+        {
+          "provider": "titan-time-attendance",
+          "provider_version": "0.1.7",
+          "binding_basis": [
+            "provider_declared_binding"
+          ],
+          "authority_inherited": false
+        }
+      ],
+      "authority_model": {
+        "role_identity_grants_execution_authority": false,
+        "provider_installation_grants_authority": false,
+        "capability_authority_resolved_separately": true
+      },
+      "expected_outcome_ownership": "workforce",
+      "execution_ownership": "resolved-provider"
+    },
+    {
+      "role_definition_id": "titan.people.licensing_accreditation",
+      "role_name": "Licensing & Accreditation Coordinator",
+      "role_family_id": "titan.role-family.people",
+      "role_level": "coordinator",
+      "business_role_key": null,
+      "decision_scope": "responsibility",
+      "responsibility_ids": [
+        "titan.responsibility.licensing-accreditation-coordinator.track-licence-scope-endorsements-accreditation-and-role-to-work-eligibility"
+      ],
+      "identity_owner": "titan-ai-workforce",
+      "provider_neutral_identity": true,
+      "provider_count": 5,
+      "provider_candidates": [
+        {
+          "provider": "onboarding-pro",
+          "provider_version": "6.0.0-rc.2",
+          "binding_basis": [
+            "provider_declared_binding",
+            "workforce_role_hint_mapping"
+          ],
+          "authority_inherited": false
+        },
+        {
+          "provider": "titan-knowledge-authority",
+          "provider_version": "0.5.0-alpha.4",
+          "binding_basis": [
+            "workforce_composition"
+          ],
+          "authority_inherited": false
+        },
+        {
+          "provider": "titan-people",
+          "provider_version": "1.0.0-rc.1",
+          "binding_basis": [
+            "provider_declared_binding"
+          ],
+          "authority_inherited": false
+        },
+        {
+          "provider": "titan-shield",
+          "provider_version": "1.0.0-rc.2",
+          "binding_basis": [
+            "workforce_composition"
+          ],
+          "authority_inherited": false
+        },
+        {
+          "provider": "titan-time-attendance",
+          "provider_version": "0.1.7",
+          "binding_basis": [
+            "workforce_composition"
+          ],
+          "authority_inherited": false
+        }
+      ],
+      "authority_model": {
+        "role_identity_grants_execution_authority": false,
+        "provider_installation_grants_authority": false,
+        "capability_authority_resolved_separately": true
+      },
+      "expected_outcome_ownership": "workforce",
+      "execution_ownership": "resolved-provider"
+    },
+    {
+      "role_definition_id": "titan.people.roster_coordinator",
+      "role_name": "Roster Coordinator",
+      "role_family_id": "titan.role-family.people",
+      "role_level": "coordinator",
+      "business_role_key": null,
+      "decision_scope": "responsibility",
+      "responsibility_ids": [
+        "titan.responsibility.roster-coordinator.build-rosters-and-monitor-leave-coverage-gaps-and-overtime-exposure"
+      ],
+      "identity_owner": "titan-ai-workforce",
+      "provider_neutral_identity": true,
+      "provider_count": 2,
+      "provider_candidates": [
+        {
+          "provider": "titan-people",
+          "provider_version": "1.0.0-rc.1",
+          "binding_basis": [
+            "provider_declared_binding"
+          ],
+          "authority_inherited": false
+        },
+        {
+          "provider": "titan-time-attendance",
+          "provider_version": "0.1.7",
+          "binding_basis": [
+            "provider_declared_binding"
+          ],
+          "authority_inherited": false
+        }
+      ],
+      "authority_model": {
+        "role_identity_grants_execution_authority": false,
+        "provider_installation_grants_authority": false,
+        "capability_authority_resolved_separately": true
+      },
+      "expected_outcome_ownership": "workforce",
+      "execution_ownership": "resolved-provider"
+    },
+    {
+      "role_definition_id": "titan.people.training_coordinator",
+      "role_name": "Training Coordinator",
+      "role_family_id": "titan.role-family.people",
+      "role_level": "coordinator",
+      "business_role_key": null,
+      "decision_scope": "responsibility",
+      "responsibility_ids": [
+        "titan.responsibility.training-coordinator.track-onboarding-competencies-and-refresher-training"
+      ],
+      "identity_owner": "titan-ai-workforce",
+      "provider_neutral_identity": true,
+      "provider_count": 4,
+      "provider_candidates": [
+        {
+          "provider": "onboarding-pro",
+          "provider_version": "6.0.0-rc.2",
+          "binding_basis": [
+            "provider_declared_binding",
+            "workforce_role_hint_mapping"
+          ],
+          "authority_inherited": false
+        },
+        {
+          "provider": "titan-knowledge-authority",
+          "provider_version": "0.5.0-alpha.4",
+          "binding_basis": [
+            "workforce_composition"
+          ],
+          "authority_inherited": false
+        },
+        {
+          "provider": "titan-people",
+          "provider_version": "1.0.0-rc.1",
+          "binding_basis": [
+            "provider_declared_binding"
+          ],
+          "authority_inherited": false
+        },
+        {
+          "provider": "titan-time-attendance",
+          "provider_version": "0.1.7",
+          "binding_basis": [
+            "workforce_composition"
+          ],
+          "authority_inherited": false
+        }
+      ],
+      "authority_model": {
+        "role_identity_grants_execution_authority": false,
+        "provider_installation_grants_authority": false,
+        "capability_authority_resolved_separately": true
+      },
+      "expected_outcome_ownership": "workforce",
+      "execution_ownership": "resolved-provider"
+    },
+    {
+      "role_definition_id": "titan.procurement.materials_planner",
+      "role_name": "Materials Planner",
+      "role_family_id": "titan.role-family.procurement",
+      "role_level": "coordinator",
+      "business_role_key": null,
+      "decision_scope": "responsibility",
+      "responsibility_ids": [
+        "titan.responsibility.materials-planner.forecast-materials-demand-from-the-job-pipeline-and-prevent-supply-driven-delays"
+      ],
+      "identity_owner": "titan-ai-workforce",
+      "provider_neutral_identity": true,
+      "provider_count": 2,
+      "provider_candidates": [
+        {
+          "provider": "titan-financial-engine",
+          "provider_version": "0.4.0",
+          "binding_basis": [
+            "provider_declared_binding"
+          ],
+          "authority_inherited": false
+        },
+        {
+          "provider": "titan-locker",
+          "provider_version": "1.1.0-alpha.6",
+          "binding_basis": [
+            "provider_declared_binding"
+          ],
+          "authority_inherited": false
+        }
+      ],
+      "authority_model": {
+        "role_identity_grants_execution_authority": false,
+        "provider_installation_grants_authority": false,
+        "capability_authority_resolved_separately": true
+      },
+      "expected_outcome_ownership": "workforce",
+      "execution_ownership": "resolved-provider"
+    },
+    {
+      "role_definition_id": "titan.procurement.procurement_coordinator",
+      "role_name": "Procurement Coordinator",
+      "role_family_id": "titan.role-family.procurement",
+      "role_level": "coordinator",
+      "business_role_key": null,
+      "decision_scope": "responsibility",
+      "responsibility_ids": [
+        "titan.responsibility.procurement-coordinator.coordinate-rfqs-purchase-orders-approvals-and-delivery-tracking"
+      ],
+      "identity_owner": "titan-ai-workforce",
+      "provider_neutral_identity": true,
+      "provider_count": 1,
+      "provider_candidates": [
+        {
+          "provider": "titan-locker",
+          "provider_version": "1.1.0-alpha.6",
+          "binding_basis": [
+            "provider_declared_binding"
+          ],
+          "authority_inherited": false
+        }
+      ],
+      "authority_model": {
+        "role_identity_grants_execution_authority": false,
+        "provider_installation_grants_authority": false,
+        "capability_authority_resolved_separately": true
+      },
+      "expected_outcome_ownership": "workforce",
+      "execution_ownership": "resolved-provider"
+    },
+    {
+      "role_definition_id": "titan.procurement.subcontractor_coordinator",
+      "role_name": "Subcontractor Coordinator",
+      "role_family_id": "titan.role-family.procurement",
+      "role_level": "coordinator",
+      "business_role_key": null,
+      "decision_scope": "responsibility",
+      "responsibility_ids": [
+        "titan.responsibility.subcontractor-coordinator.coordinate-external-crews-onboarding-compliance-quality-and-allocation"
+      ],
+      "identity_owner": "titan-ai-workforce",
+      "provider_neutral_identity": true,
+      "provider_count": 4,
+      "provider_candidates": [
+        {
+          "provider": "crm",
+          "provider_version": "1.3.0-alpha.42",
+          "binding_basis": [
+            "workforce_composition"
+          ],
+          "authority_inherited": false
+        },
+        {
+          "provider": "titan-connect",
+          "provider_version": "0.10.6",
+          "binding_basis": [
+            "workforce_composition"
+          ],
+          "authority_inherited": false
+        },
+        {
+          "provider": "titan-shield",
+          "provider_version": "1.0.0-rc.2",
+          "binding_basis": [
+            "workforce_composition"
+          ],
+          "authority_inherited": false
+        },
+        {
+          "provider": "titan-time-attendance",
+          "provider_version": "0.1.7",
+          "binding_basis": [
+            "workforce_composition"
+          ],
+          "authority_inherited": false
+        }
+      ],
+      "authority_model": {
+        "role_identity_grants_execution_authority": false,
+        "provider_installation_grants_authority": false,
+        "capability_authority_resolved_separately": true
+      },
+      "expected_outcome_ownership": "workforce",
+      "execution_ownership": "resolved-provider"
+    },
+    {
+      "role_definition_id": "titan.procurement.supplier_relations",
+      "role_name": "Supplier Relations Coordinator",
+      "role_family_id": "titan.role-family.procurement",
+      "role_level": "coordinator",
+      "business_role_key": null,
+      "decision_scope": "responsibility",
+      "responsibility_ids": [
+        "titan.responsibility.supplier-relations-coordinator.manage-supplier-performance-terms-service-levels-and-relationship-issues"
+      ],
+      "identity_owner": "titan-ai-workforce",
+      "provider_neutral_identity": true,
+      "provider_count": 3,
+      "provider_candidates": [
+        {
+          "provider": "crm",
+          "provider_version": "1.3.0-alpha.42",
+          "binding_basis": [
+            "workforce_composition"
+          ],
+          "authority_inherited": false
+        },
+        {
+          "provider": "titan-connect",
+          "provider_version": "0.10.6",
+          "binding_basis": [
+            "workforce_composition"
+          ],
+          "authority_inherited": false
+        },
+        {
+          "provider": "titan-locker",
+          "provider_version": "1.1.0-alpha.6",
+          "binding_basis": [
+            "workforce_composition"
+          ],
+          "authority_inherited": false
+        }
+      ],
+      "authority_model": {
+        "role_identity_grants_execution_authority": false,
+        "provider_installation_grants_authority": false,
+        "capability_authority_resolved_separately": true
+      },
+      "expected_outcome_ownership": "workforce",
+      "execution_ownership": "resolved-provider"
+    },
+    {
+      "role_definition_id": "titan.realestate.facilities",
+      "role_name": "Facilities & Premises Coordinator",
+      "role_family_id": "titan.role-family.hospitality-realestate",
+      "role_level": "coordinator",
+      "business_role_key": null,
+      "decision_scope": "responsibility",
+      "responsibility_ids": [
+        "titan.responsibility.facilities-premises-coordinator.manage-the-physical-building-and-premises-including-hvac-pools-gyms-common-areas-and-utilities"
+      ],
+      "identity_owner": "titan-ai-workforce",
+      "provider_neutral_identity": true,
+      "provider_count": 3,
+      "provider_candidates": [
+        {
+          "provider": "titan-ai-vision",
+          "provider_version": "1.12.6",
+          "binding_basis": [
+            "workforce_composition"
+          ],
+          "authority_inherited": false
+        },
+        {
+          "provider": "titan-assets",
+          "provider_version": "0.2.0-alpha.7",
+          "binding_basis": [
+            "workforce_composition"
+          ],
+          "authority_inherited": false
+        },
+        {
+          "provider": "titan-field",
+          "provider_version": "1.0.12",
+          "binding_basis": [
+            "workforce_composition"
+          ],
+          "authority_inherited": false
+        }
+      ],
+      "authority_model": {
+        "role_identity_grants_execution_authority": false,
+        "provider_installation_grants_authority": false,
+        "capability_authority_resolved_separately": true
+      },
+      "expected_outcome_ownership": "workforce",
+      "execution_ownership": "resolved-provider"
+    },
+    {
+      "role_definition_id": "titan.realestate.handover_inspector",
+      "role_name": "Property Handover Inspector",
+      "role_family_id": "titan.role-family.hospitality-realestate",
+      "role_level": "specialist",
+      "business_role_key": null,
+      "decision_scope": "responsibility",
+      "responsibility_ids": [
+        "titan.responsibility.property-handover-inspector.perform-entry-exit-condition-inspections-with-structured-photo-video-evidence"
+      ],
+      "identity_owner": "titan-ai-workforce",
+      "provider_neutral_identity": true,
+      "provider_count": 3,
+      "provider_candidates": [
+        {
+          "provider": "titan-ai-vision",
+          "provider_version": "1.12.6",
+          "binding_basis": [
+            "workforce_composition"
+          ],
+          "authority_inherited": false
+        },
+        {
+          "provider": "titan-field",
+          "provider_version": "1.0.12",
+          "binding_basis": [
+            "workforce_composition"
+          ],
+          "authority_inherited": false
+        },
+        {
+          "provider": "titan-knowledge-authority",
+          "provider_version": "0.5.0-alpha.4",
+          "binding_basis": [
+            "workforce_composition"
+          ],
+          "authority_inherited": false
+        }
+      ],
+      "authority_model": {
+        "role_identity_grants_execution_authority": false,
+        "provider_installation_grants_authority": false,
+        "capability_authority_resolved_separately": true
+      },
+      "expected_outcome_ownership": "workforce",
+      "execution_ownership": "resolved-provider"
+    },
+    {
+      "role_definition_id": "titan.realestate.leasing",
+      "role_name": "Leasing & Tenant Relations Coordinator",
+      "role_family_id": "titan.role-family.hospitality-realestate",
+      "role_level": "coordinator",
+      "business_role_key": null,
+      "decision_scope": "responsibility",
+      "responsibility_ids": [
+        "titan.responsibility.leasing-tenant-relations-coordinator.manage-applications-rent-reminders-maintenance-requests-and-lease-renewal-workflows"
+      ],
+      "identity_owner": "titan-ai-workforce",
+      "provider_neutral_identity": true,
+      "provider_count": 3,
+      "provider_candidates": [
+        {
+          "provider": "crm",
+          "provider_version": "1.3.0-alpha.42",
+          "binding_basis": [
+            "workforce_composition"
+          ],
+          "authority_inherited": false
+        },
+        {
+          "provider": "titan-connect",
+          "provider_version": "0.10.6",
+          "binding_basis": [
+            "workforce_composition"
+          ],
+          "authority_inherited": false
+        },
+        {
+          "provider": "titan-ledger",
+          "provider_version": "1.20.0-rc.5",
+          "binding_basis": [
+            "workforce_composition"
+          ],
+          "authority_inherited": false
+        }
+      ],
+      "authority_model": {
+        "role_identity_grants_execution_authority": false,
+        "provider_installation_grants_authority": false,
+        "capability_authority_resolved_separately": true
+      },
+      "expected_outcome_ownership": "workforce",
+      "execution_ownership": "resolved-provider"
+    },
+    {
+      "role_definition_id": "titan.realestate.settlement",
+      "role_name": "Settlement & Contract Coordinator",
+      "role_family_id": "titan.role-family.hospitality-realestate",
+      "role_level": "coordinator",
+      "business_role_key": null,
+      "decision_scope": "responsibility",
+      "responsibility_ids": [
+        "titan.responsibility.settlement-contract-coordinator.coordinate-leases-e-signatures-bond-lodgement-and-handover-condition-documentation"
+      ],
+      "identity_owner": "titan-ai-workforce",
+      "provider_neutral_identity": true,
+      "provider_count": 3,
+      "provider_candidates": [
+        {
+          "provider": "crm",
+          "provider_version": "1.3.0-alpha.42",
+          "binding_basis": [
+            "workforce_composition"
+          ],
+          "authority_inherited": false
+        },
+        {
+          "provider": "titan-connect",
+          "provider_version": "0.10.6",
+          "binding_basis": [
+            "workforce_composition"
+          ],
+          "authority_inherited": false
+        },
+        {
+          "provider": "titan-knowledge-authority",
+          "provider_version": "0.5.0-alpha.4",
+          "binding_basis": [
+            "workforce_composition"
+          ],
+          "authority_inherited": false
+        }
+      ],
+      "authority_model": {
+        "role_identity_grants_execution_authority": false,
+        "provider_installation_grants_authority": false,
+        "capability_authority_resolved_separately": true
+      },
+      "expected_outcome_ownership": "workforce",
+      "execution_ownership": "resolved-provider"
+    },
+    {
+      "role_definition_id": "titan.realestate.viewing",
+      "role_name": "Viewing & Open-Home Coordinator",
+      "role_family_id": "titan.role-family.hospitality-realestate",
+      "role_level": "coordinator",
+      "business_role_key": null,
+      "decision_scope": "responsibility",
+      "responsibility_ids": [
+        "titan.responsibility.viewing-open-home-coordinator.schedule-property-tours-coordinate-access-and-route-prospect-feedback-to-sales"
+      ],
+      "identity_owner": "titan-ai-workforce",
+      "provider_neutral_identity": true,
+      "provider_count": 3,
+      "provider_candidates": [
+        {
+          "provider": "crm",
+          "provider_version": "1.3.0-alpha.42",
+          "binding_basis": [
+            "workforce_composition"
+          ],
+          "authority_inherited": false
+        },
+        {
+          "provider": "titan-connect",
+          "provider_version": "0.10.6",
+          "binding_basis": [
+            "workforce_composition"
+          ],
+          "authority_inherited": false
+        },
+        {
+          "provider": "titan-maps-intelligence",
+          "provider_version": "2.0.7",
+          "binding_basis": [
+            "workforce_composition"
+          ],
+          "authority_inherited": false
+        }
+      ],
+      "authority_model": {
+        "role_identity_grants_execution_authority": false,
+        "provider_installation_grants_authority": false,
+        "capability_authority_resolved_separately": true
+      },
+      "expected_outcome_ownership": "workforce",
+      "execution_ownership": "resolved-provider"
+    },
+    {
+      "role_definition_id": "titan.records.data_governance",
+      "role_name": "Data Governance Coordinator",
+      "role_family_id": "titan.role-family.records",
+      "role_level": "coordinator",
+      "business_role_key": null,
+      "decision_scope": "responsibility",
+      "responsibility_ids": [
+        "titan.responsibility.data-governance-coordinator.monitor-data-quality-deduplication-retention-and-privacy-obligations"
+      ],
+      "identity_owner": "titan-ai-workforce",
+      "provider_neutral_identity": true,
+      "provider_count": 2,
+      "provider_candidates": [
+        {
+          "provider": "titan-knowledge-authority",
+          "provider_version": "0.5.0-alpha.4",
+          "binding_basis": [
+            "provider_declared_binding"
+          ],
+          "authority_inherited": false
+        },
+        {
+          "provider": "titan-nexus",
+          "provider_version": "1.0.0-rc.2",
+          "binding_basis": [
+            "provider_declared_binding"
+          ],
+          "authority_inherited": false
+        }
+      ],
+      "authority_model": {
+        "role_identity_grants_execution_authority": false,
+        "provider_installation_grants_authority": false,
+        "capability_authority_resolved_separately": true
+      },
+      "expected_outcome_ownership": "workforce",
+      "execution_ownership": "resolved-provider"
+    },
+    {
+      "role_definition_id": "titan.records.document_controller",
+      "role_name": "Document Controller",
+      "role_family_id": "titan.role-family.records",
+      "role_level": "coordinator",
+      "business_role_key": null,
+      "decision_scope": "responsibility",
+      "responsibility_ids": [
+        "titan.responsibility.document-controller.maintain-controlled-job-files-contracts-warranties-and-compliance-documentation"
+      ],
+      "identity_owner": "titan-ai-workforce",
+      "provider_neutral_identity": true,
+      "provider_count": 1,
+      "provider_candidates": [
+        {
+          "provider": "titan-knowledge-authority",
+          "provider_version": "0.5.0-alpha.4",
+          "binding_basis": [
+            "provider_declared_binding"
+          ],
+          "authority_inherited": false
+        }
+      ],
+      "authority_model": {
+        "role_identity_grants_execution_authority": false,
+        "provider_installation_grants_authority": false,
+        "capability_authority_resolved_separately": true
+      },
+      "expected_outcome_ownership": "workforce",
+      "execution_ownership": "resolved-provider"
+    },
+    {
+      "role_definition_id": "titan.records.reporting",
+      "role_name": "Reporting Coordinator",
+      "role_family_id": "titan.role-family.records",
+      "role_level": "coordinator",
+      "business_role_key": null,
+      "decision_scope": "responsibility",
+      "responsibility_ids": [
+        "titan.responsibility.reporting-coordinator.prepare-scheduled-reports-dashboards-and-management-packs-from-governed-data"
+      ],
+      "identity_owner": "titan-ai-workforce",
+      "provider_neutral_identity": true,
+      "provider_count": 5,
+      "provider_candidates": [
+        {
+          "provider": "crm",
+          "provider_version": "1.3.0-alpha.42",
+          "binding_basis": [
+            "workforce_composition"
+          ],
+          "authority_inherited": false
+        },
+        {
+          "provider": "titan-ai-core",
+          "provider_version": "0.5.0",
+          "binding_basis": [
+            "workforce_composition"
+          ],
+          "authority_inherited": false
+        },
+        {
+          "provider": "titan-knowledge-authority",
+          "provider_version": "0.5.0-alpha.4",
+          "binding_basis": [
+            "workforce_composition"
+          ],
+          "authority_inherited": false
+        },
+        {
+          "provider": "titan-ledger",
+          "provider_version": "1.20.0-rc.5",
+          "binding_basis": [
+            "workforce_composition"
+          ],
+          "authority_inherited": false
+        },
+        {
+          "provider": "titan-model-council",
+          "provider_version": "1.0.0-rc.1",
+          "binding_basis": [
+            "workforce_composition"
+          ],
+          "authority_inherited": false
+        }
+      ],
+      "authority_model": {
+        "role_identity_grants_execution_authority": false,
+        "provider_installation_grants_authority": false,
+        "capability_authority_resolved_separately": true
+      },
+      "expected_outcome_ownership": "workforce",
+      "execution_ownership": "resolved-provider"
+    },
+    {
+      "role_definition_id": "titan.rental.availability_planner",
+      "role_name": "Hire Availability & Resource Planner",
+      "role_family_id": "titan.role-family.retail-rental",
+      "role_level": "coordinator",
+      "business_role_key": null,
+      "decision_scope": "responsibility",
+      "responsibility_ids": [
+        "titan.responsibility.hire-availability-resource-planner.optimise-hire-fleet-utilisation-substitutions-maintenance-blocks-and-minimum-hire-policies"
+      ],
+      "identity_owner": "titan-ai-workforce",
+      "provider_neutral_identity": true,
+      "provider_count": 3,
+      "provider_candidates": [
+        {
+          "provider": "titan-assets",
+          "provider_version": "0.2.0-alpha.7",
+          "binding_basis": [
+            "workforce_composition"
+          ],
+          "authority_inherited": false
+        },
+        {
+          "provider": "titan-locker",
+          "provider_version": "1.1.0-alpha.6",
+          "binding_basis": [
+            "workforce_composition"
+          ],
+          "authority_inherited": false
+        },
+        {
+          "provider": "titan-maps-intelligence",
+          "provider_version": "2.0.7",
+          "binding_basis": [
+            "workforce_composition"
+          ],
+          "authority_inherited": false
+        }
+      ],
+      "authority_model": {
+        "role_identity_grants_execution_authority": false,
+        "provider_installation_grants_authority": false,
+        "capability_authority_resolved_separately": true
+      },
+      "expected_outcome_ownership": "workforce",
+      "execution_ownership": "resolved-provider"
+    },
+    {
+      "role_definition_id": "titan.rental.damage_assessment",
+      "role_name": "Condition & Damage Assessment Coordinator",
+      "role_family_id": "titan.role-family.retail-rental",
+      "role_level": "coordinator",
+      "business_role_key": null,
+      "decision_scope": "responsibility",
+      "responsibility_ids": [
+        "titan.responsibility.condition-damage-assessment-coordinator.coordinate-pre-post-hire-inspections-and-classify-wear-damage-and-deposit-impact-evidence"
+      ],
+      "identity_owner": "titan-ai-workforce",
+      "provider_neutral_identity": true,
+      "provider_count": 3,
+      "provider_candidates": [
+        {
+          "provider": "titan-ai-vision",
+          "provider_version": "1.12.6",
+          "binding_basis": [
+            "workforce_composition"
+          ],
+          "authority_inherited": false
+        },
+        {
+          "provider": "titan-assets",
+          "provider_version": "0.2.0-alpha.7",
+          "binding_basis": [
+            "workforce_composition"
+          ],
+          "authority_inherited": false
+        },
+        {
+          "provider": "titan-financial-engine",
+          "provider_version": "0.4.0",
+          "binding_basis": [
+            "workforce_composition"
+          ],
+          "authority_inherited": false
+        }
+      ],
+      "authority_model": {
+        "role_identity_grants_execution_authority": false,
+        "provider_installation_grants_authority": false,
+        "capability_authority_resolved_separately": true
+      },
+      "expected_outcome_ownership": "workforce",
+      "execution_ownership": "resolved-provider"
+    },
+    {
+      "role_definition_id": "titan.rental.turnaround",
+      "role_name": "Fleet Turnaround Coordinator",
+      "role_family_id": "titan.role-family.retail-rental",
+      "role_level": "coordinator",
+      "business_role_key": null,
+      "decision_scope": "responsibility",
+      "responsibility_ids": [
+        "titan.responsibility.fleet-turnaround-coordinator.coordinate-cleaning-refuelling-recharging-and-safety-readiness-between-hires"
+      ],
+      "identity_owner": "titan-ai-workforce",
+      "provider_neutral_identity": true,
+      "provider_count": 3,
+      "provider_candidates": [
+        {
+          "provider": "titan-assets",
+          "provider_version": "0.2.0-alpha.7",
+          "binding_basis": [
+            "workforce_composition"
+          ],
+          "authority_inherited": false
+        },
+        {
+          "provider": "titan-field",
+          "provider_version": "1.0.12",
+          "binding_basis": [
+            "workforce_composition"
+          ],
+          "authority_inherited": false
+        },
+        {
+          "provider": "titan-locker",
+          "provider_version": "1.1.0-alpha.6",
+          "binding_basis": [
+            "workforce_composition"
+          ],
+          "authority_inherited": false
+        }
+      ],
+      "authority_model": {
+        "role_identity_grants_execution_authority": false,
+        "provider_installation_grants_authority": false,
+        "capability_authority_resolved_separately": true
+      },
+      "expected_outcome_ownership": "workforce",
+      "execution_ownership": "resolved-provider"
+    },
+    {
+      "role_definition_id": "titan.sales.business_development_coordinator",
+      "role_name": "Business Development Coordinator",
+      "role_family_id": "titan.role-family.sales",
+      "role_level": "coordinator",
+      "business_role_key": null,
+      "decision_scope": "responsibility",
+      "responsibility_ids": [
+        "titan.responsibility.business-development-coordinator.find-commercial-recurring-and-partnership-opportunities"
+      ],
+      "identity_owner": "titan-ai-workforce",
+      "provider_neutral_identity": true,
+      "provider_count": 3,
+      "provider_candidates": [
+        {
+          "provider": "crm",
+          "provider_version": "1.3.0-alpha.42",
+          "binding_basis": [
+            "workforce_composition"
+          ],
+          "authority_inherited": false
+        },
+        {
+          "provider": "titan-connect",
+          "provider_version": "0.10.6",
+          "binding_basis": [
+            "workforce_composition"
+          ],
+          "authority_inherited": false
+        },
+        {
+          "provider": "titan-financial-engine",
+          "provider_version": "0.4.0",
+          "binding_basis": [
+            "workforce_composition"
+          ],
+          "authority_inherited": false
+        }
+      ],
+      "authority_model": {
+        "role_identity_grants_execution_authority": false,
+        "provider_installation_grants_authority": false,
+        "capability_authority_resolved_separately": true
+      },
+      "expected_outcome_ownership": "workforce",
+      "execution_ownership": "resolved-provider"
+    },
+    {
+      "role_definition_id": "titan.sales.commercial_accounts_coordinator",
+      "role_name": "Commercial Accounts Coordinator",
+      "role_family_id": "titan.role-family.sales",
+      "role_level": "coordinator",
+      "business_role_key": null,
+      "decision_scope": "responsibility",
+      "responsibility_ids": [
+        "titan.responsibility.commercial-accounts-coordinator.coordinate-tenders-larger-accounts-and-commercial-requirements"
+      ],
+      "identity_owner": "titan-ai-workforce",
+      "provider_neutral_identity": true,
+      "provider_count": 4,
+      "provider_candidates": [
+        {
+          "provider": "crm",
+          "provider_version": "1.3.0-alpha.42",
+          "binding_basis": [
+            "workforce_composition"
+          ],
+          "authority_inherited": false
+        },
+        {
+          "provider": "titan-connect",
+          "provider_version": "0.10.6",
+          "binding_basis": [
+            "workforce_composition"
+          ],
+          "authority_inherited": false
+        },
+        {
+          "provider": "titan-financial-engine",
+          "provider_version": "0.4.0",
+          "binding_basis": [
+            "workforce_composition"
+          ],
+          "authority_inherited": false
+        },
+        {
+          "provider": "titan-ledger",
+          "provider_version": "1.20.0-rc.5",
+          "binding_basis": [
+            "workforce_composition"
+          ],
+          "authority_inherited": false
+        }
+      ],
+      "authority_model": {
+        "role_identity_grants_execution_authority": false,
+        "provider_installation_grants_authority": false,
+        "capability_authority_resolved_separately": true
+      },
+      "expected_outcome_ownership": "workforce",
+      "execution_ownership": "resolved-provider"
+    },
+    {
+      "role_definition_id": "titan.sales.estimator",
+      "role_name": "Estimator",
+      "role_family_id": "titan.role-family.sales",
+      "role_level": "specialist",
+      "business_role_key": null,
+      "decision_scope": "responsibility",
+      "responsibility_ids": [
+        "titan.responsibility.estimator.prepare-estimates-using-scope-labour-materials-photos-measurements-and-historical-work"
+      ],
+      "identity_owner": "titan-ai-workforce",
+      "provider_neutral_identity": true,
+      "provider_count": 1,
+      "provider_candidates": [
+        {
+          "provider": "titan-financial-engine",
+          "provider_version": "0.4.0",
+          "binding_basis": [
+            "provider_declared_binding"
+          ],
+          "authority_inherited": false
+        }
+      ],
+      "authority_model": {
+        "role_identity_grants_execution_authority": false,
+        "provider_installation_grants_authority": false,
+        "capability_authority_resolved_separately": true
+      },
+      "expected_outcome_ownership": "workforce",
+      "execution_ownership": "resolved-provider"
+    },
+    {
+      "role_definition_id": "titan.sales.quote_coordinator",
+      "role_name": "Quote Coordinator",
+      "role_family_id": "titan.role-family.sales",
+      "role_level": "coordinator",
+      "business_role_key": null,
+      "decision_scope": "responsibility",
+      "responsibility_ids": [
+        "titan.responsibility.quote-coordinator.prepare-issue-track-and-follow-up-quotes"
+      ],
+      "identity_owner": "titan-ai-workforce",
+      "provider_neutral_identity": true,
+      "provider_count": 3,
+      "provider_candidates": [
+        {
+          "provider": "crm",
+          "provider_version": "1.3.0-alpha.42",
+          "binding_basis": [
+            "provider_declared_binding"
+          ],
+          "authority_inherited": false
+        },
+        {
+          "provider": "titan-bookings-quotes",
+          "provider_version": "1.1.0",
+          "binding_basis": [
+            "provider-declared-binding",
+            "workforce-role-mapping"
+          ],
+          "authority_inherited": false
+        },
+        {
+          "provider": "titan-financial-engine",
+          "provider_version": "0.4.0",
+          "binding_basis": [
+            "provider_declared_binding"
+          ],
+          "authority_inherited": false
+        }
+      ],
+      "authority_model": {
+        "role_identity_grants_execution_authority": false,
+        "provider_installation_grants_authority": false,
+        "capability_authority_resolved_separately": true
+      },
+      "expected_outcome_ownership": "workforce",
+      "execution_ownership": "resolved-provider"
+    },
+    {
+      "role_definition_id": "titan.sales.sales_coordinator",
+      "role_name": "Sales Coordinator",
+      "role_family_id": "titan.role-family.sales",
+      "role_level": "coordinator",
+      "business_role_key": null,
+      "decision_scope": "responsibility",
+      "responsibility_ids": [
+        "titan.responsibility.sales-coordinator.manage-follow-ups-next-actions-stale-leads-and-pipeline-hygiene"
+      ],
+      "identity_owner": "titan-ai-workforce",
+      "provider_neutral_identity": true,
+      "provider_count": 2,
+      "provider_candidates": [
+        {
+          "provider": "crm",
+          "provider_version": "1.3.0-alpha.42",
+          "binding_basis": [
+            "workforce_composition"
+          ],
+          "authority_inherited": false
+        },
+        {
+          "provider": "titan-connect",
+          "provider_version": "0.10.6",
+          "binding_basis": [
+            "workforce_composition"
+          ],
+          "authority_inherited": false
+        }
+      ],
+      "authority_model": {
+        "role_identity_grants_execution_authority": false,
+        "provider_installation_grants_authority": false,
+        "capability_authority_resolved_separately": true
+      },
+      "expected_outcome_ownership": "workforce",
+      "execution_ownership": "resolved-provider"
+    },
+    {
+      "role_definition_id": "titan.sales.sales_representative",
+      "role_name": "Sales Representative",
+      "role_family_id": "titan.role-family.sales",
+      "role_level": "specialist",
+      "business_role_key": null,
+      "decision_scope": "responsibility",
+      "responsibility_ids": [
+        "titan.responsibility.sales-representative.qualify-opportunities-and-progress-prospects-toward-accepted-work"
+      ],
+      "identity_owner": "titan-ai-workforce",
+      "provider_neutral_identity": true,
+      "provider_count": 1,
+      "provider_candidates": [
+        {
+          "provider": "crm",
+          "provider_version": "1.3.0-alpha.42",
+          "binding_basis": [
+            "provider_declared_binding"
+          ],
+          "authority_inherited": false
+        }
+      ],
+      "authority_model": {
+        "role_identity_grants_execution_authority": false,
+        "provider_installation_grants_authority": false,
+        "capability_authority_resolved_separately": true
+      },
+      "expected_outcome_ownership": "workforce",
+      "execution_ownership": "resolved-provider"
+    },
+    {
+      "role_definition_id": "titan.sales.tender_bid",
+      "role_name": "Tender & Bid Coordinator",
+      "role_family_id": "titan.role-family.sales",
+      "role_level": "coordinator",
+      "business_role_key": null,
+      "decision_scope": "responsibility",
+      "responsibility_ids": [
+        "titan.responsibility.tender-bid-coordinator.coordinate-complex-tenders-specification-compliance-bid-packs-and-submission-milestones"
+      ],
+      "identity_owner": "titan-ai-workforce",
+      "provider_neutral_identity": true,
+      "provider_count": 4,
+      "provider_candidates": [
+        {
+          "provider": "crm",
+          "provider_version": "1.3.0-alpha.42",
+          "binding_basis": [
+            "workforce_composition"
+          ],
+          "authority_inherited": false
+        },
+        {
+          "provider": "titan-connect",
+          "provider_version": "0.10.6",
+          "binding_basis": [
+            "workforce_composition"
+          ],
+          "authority_inherited": false
+        },
+        {
+          "provider": "titan-financial-engine",
+          "provider_version": "0.4.0",
+          "binding_basis": [
+            "workforce_composition"
+          ],
+          "authority_inherited": false
+        },
+        {
+          "provider": "titan-knowledge-authority",
+          "provider_version": "0.5.0-alpha.4",
+          "binding_basis": [
+            "workforce_composition"
+          ],
+          "authority_inherited": false
+        }
+      ],
+      "authority_model": {
+        "role_identity_grants_execution_authority": false,
+        "provider_installation_grants_authority": false,
+        "capability_authority_resolved_separately": true
+      },
+      "expected_outcome_ownership": "workforce",
+      "execution_ownership": "resolved-provider"
+    },
+    {
+      "role_definition_id": "titan.salon.appointment_allocator",
+      "role_name": "Appointment & Resource Allocator",
+      "role_family_id": "titan.role-family.retail-rental",
+      "role_level": "coordinator",
+      "business_role_key": null,
+      "decision_scope": "responsibility",
+      "responsibility_ids": [
+        "titan.responsibility.appointment-resource-allocator.match-stylists-trainers-to-clients-by-skill-seniority-preference-and-capacity-while-resolving-overlaps"
+      ],
+      "identity_owner": "titan-ai-workforce",
+      "provider_neutral_identity": true,
+      "provider_count": 3,
+      "provider_candidates": [
+        {
+          "provider": "crm",
+          "provider_version": "1.3.0-alpha.42",
+          "binding_basis": [
+            "workforce_composition"
+          ],
+          "authority_inherited": false
+        },
+        {
+          "provider": "titan-maps-intelligence",
+          "provider_version": "2.0.7",
+          "binding_basis": [
+            "workforce_composition"
+          ],
+          "authority_inherited": false
+        },
+        {
+          "provider": "titan-time-attendance",
+          "provider_version": "0.1.7",
+          "binding_basis": [
+            "workforce_composition"
+          ],
+          "authority_inherited": false
+        }
+      ],
+      "authority_model": {
+        "role_identity_grants_execution_authority": false,
+        "provider_installation_grants_authority": false,
+        "capability_authority_resolved_separately": true
+      },
+      "expected_outcome_ownership": "workforce",
+      "execution_ownership": "resolved-provider"
+    },
+    {
+      "role_definition_id": "titan.salon.membership",
+      "role_name": "Membership & Package Coordinator",
+      "role_family_id": "titan.role-family.retail-rental",
+      "role_level": "coordinator",
+      "business_role_key": null,
+      "decision_scope": "responsibility",
+      "responsibility_ids": [
+        "titan.responsibility.membership-package-coordinator.manage-package-credits-recurring-memberships-freezes-cancellations-and-loyalty-redemption"
+      ],
+      "identity_owner": "titan-ai-workforce",
+      "provider_neutral_identity": true,
+      "provider_count": 3,
+      "provider_candidates": [
+        {
+          "provider": "crm",
+          "provider_version": "1.3.0-alpha.42",
+          "binding_basis": [
+            "workforce_composition"
+          ],
+          "authority_inherited": false
+        },
+        {
+          "provider": "titan-connect",
+          "provider_version": "0.10.6",
+          "binding_basis": [
+            "workforce_composition"
+          ],
+          "authority_inherited": false
+        },
+        {
+          "provider": "titan-ledger",
+          "provider_version": "1.20.0-rc.5",
+          "binding_basis": [
+            "workforce_composition"
+          ],
+          "authority_inherited": false
+        }
+      ],
+      "authority_model": {
+        "role_identity_grants_execution_authority": false,
+        "provider_installation_grants_authority": false,
+        "capability_authority_resolved_separately": true
+      },
+      "expected_outcome_ownership": "workforce",
+      "execution_ownership": "resolved-provider"
+    },
+    {
+      "role_definition_id": "titan.system.titan_zero",
+      "role_name": "Titan Zero",
+      "role_family_id": "titan.role-family.system",
+      "role_level": "system",
+      "business_role_key": null,
+      "decision_scope": "system-policy-only",
+      "responsibility_ids": [],
+      "identity_owner": "titan-ai-workforce",
+      "provider_neutral_identity": true,
+      "provider_count": 0,
+      "provider_candidates": [],
+      "authority_model": {
+        "role_identity_grants_execution_authority": false,
+        "provider_installation_grants_authority": false,
+        "capability_authority_resolved_separately": true
+      },
+      "expected_outcome_ownership": "workforce",
+      "execution_ownership": "resolved-provider"
+    },
+    {
+      "role_definition_id": "titan.work.deputy_manager",
+      "role_name": "Deputy Service Manager",
+      "role_family_id": "titan.role-family.work",
+      "role_level": "manager",
+      "business_role_key": null,
+      "decision_scope": "division",
+      "responsibility_ids": [
+        "titan.responsibility.deputy-service-manager.provide-service-management-continuity-and-manage-operational-queues-during-manager-load-or-unavailability"
+      ],
+      "identity_owner": "titan-ai-workforce",
+      "provider_neutral_identity": true,
+      "provider_count": 3,
+      "provider_candidates": [
+        {
+          "provider": "titan-connect",
+          "provider_version": "0.10.6",
+          "binding_basis": [
+            "workforce_composition"
+          ],
+          "authority_inherited": false
+        },
+        {
+          "provider": "titan-field",
+          "provider_version": "1.0.12",
+          "binding_basis": [
+            "workforce_composition"
+          ],
+          "authority_inherited": false
+        },
+        {
+          "provider": "titan-maps-intelligence",
+          "provider_version": "2.0.7",
+          "binding_basis": [
+            "workforce_composition"
+          ],
+          "authority_inherited": false
+        }
+      ],
+      "authority_model": {
+        "role_identity_grants_execution_authority": false,
+        "provider_installation_grants_authority": false,
+        "capability_authority_resolved_separately": true
+      },
+      "expected_outcome_ownership": "workforce",
+      "execution_ownership": "resolved-provider"
+    },
+    {
+      "role_definition_id": "titan.work.dispatcher",
+      "role_name": "Dispatcher",
+      "role_family_id": "titan.role-family.work",
+      "role_level": "coordinator",
+      "business_role_key": null,
+      "decision_scope": "responsibility",
+      "responsibility_ids": [
+        "titan.responsibility.dispatcher.coordinate-day-of-work-assignment-routing-delays-and-exceptions"
+      ],
+      "identity_owner": "titan-ai-workforce",
+      "provider_neutral_identity": true,
+      "provider_count": 3,
+      "provider_candidates": [
+        {
+          "provider": "titan-connect",
+          "provider_version": "0.10.6",
+          "binding_basis": [
+            "provider_declared_binding"
+          ],
+          "authority_inherited": false
+        },
+        {
+          "provider": "titan-field",
+          "provider_version": "1.0.12",
+          "binding_basis": [
+            "provider_declared_binding"
+          ],
+          "authority_inherited": false
+        },
+        {
+          "provider": "titan-maps-intelligence",
+          "provider_version": "2.0.7",
+          "binding_basis": [
+            "provider_declared_binding"
+          ],
+          "authority_inherited": false
+        }
+      ],
+      "authority_model": {
+        "role_identity_grants_execution_authority": false,
+        "provider_installation_grants_authority": false,
+        "capability_authority_resolved_separately": true
+      },
+      "expected_outcome_ownership": "workforce",
+      "execution_ownership": "resolved-provider"
+    },
+    {
+      "role_definition_id": "titan.work.emergency_service_coordinator",
+      "role_name": "Emergency Service Coordinator",
+      "role_family_id": "titan.role-family.work",
+      "role_level": "coordinator",
+      "business_role_key": null,
+      "decision_scope": "responsibility",
+      "responsibility_ids": [
+        "titan.responsibility.emergency-service-coordinator.triage-and-coordinate-urgent-service-requests"
+      ],
+      "identity_owner": "titan-ai-workforce",
+      "provider_neutral_identity": true,
+      "provider_count": 3,
+      "provider_candidates": [
+        {
+          "provider": "titan-connect",
+          "provider_version": "0.10.6",
+          "binding_basis": [
+            "workforce_composition"
+          ],
+          "authority_inherited": false
+        },
+        {
+          "provider": "titan-field",
+          "provider_version": "1.0.12",
+          "binding_basis": [
+            "provider_declared_binding",
+            "workforce_composition"
+          ],
+          "authority_inherited": false
+        },
+        {
+          "provider": "titan-maps-intelligence",
+          "provider_version": "2.0.7",
+          "binding_basis": [
+            "workforce_composition"
+          ],
+          "authority_inherited": false
+        }
+      ],
+      "authority_model": {
+        "role_identity_grants_execution_authority": false,
+        "provider_installation_grants_authority": false,
+        "capability_authority_resolved_separately": true
+      },
+      "expected_outcome_ownership": "workforce",
+      "execution_ownership": "resolved-provider"
+    },
+    {
+      "role_definition_id": "titan.work.field_coordinator",
+      "role_name": "Field Coordinator",
+      "role_family_id": "titan.role-family.work",
+      "role_level": "coordinator",
+      "business_role_key": null,
+      "decision_scope": "responsibility",
+      "responsibility_ids": [
+        "titan.responsibility.field-coordinator.bridge-office-and-field-teams-during-active-work"
+      ],
+      "identity_owner": "titan-ai-workforce",
+      "provider_neutral_identity": true,
+      "provider_count": 3,
+      "provider_candidates": [
+        {
+          "provider": "titan-ai-vision",
+          "provider_version": "1.12.6",
+          "binding_basis": [
+            "provider_declared_binding"
+          ],
+          "authority_inherited": false
+        },
+        {
+          "provider": "titan-field",
+          "provider_version": "1.0.12",
+          "binding_basis": [
+            "provider_declared_binding"
+          ],
+          "authority_inherited": false
+        },
+        {
+          "provider": "titan-maps-intelligence",
+          "provider_version": "2.0.7",
+          "binding_basis": [
+            "provider_declared_binding"
+          ],
+          "authority_inherited": false
+        }
+      ],
+      "authority_model": {
+        "role_identity_grants_execution_authority": false,
+        "provider_installation_grants_authority": false,
+        "capability_authority_resolved_separately": true
+      },
+      "expected_outcome_ownership": "workforce",
+      "execution_ownership": "resolved-provider"
+    },
+    {
+      "role_definition_id": "titan.work.handover_coordinator",
+      "role_name": "Handover Coordinator",
+      "role_family_id": "titan.role-family.work",
+      "role_level": "coordinator",
+      "business_role_key": null,
+      "decision_scope": "responsibility",
+      "responsibility_ids": [
+        "titan.responsibility.handover-coordinator.coordinate-final-inspections-documentation-training-and-operational-handover-for-major-projects"
+      ],
+      "identity_owner": "titan-ai-workforce",
+      "provider_neutral_identity": true,
+      "provider_count": 3,
+      "provider_candidates": [
+        {
+          "provider": "titan-ai-vision",
+          "provider_version": "1.12.6",
+          "binding_basis": [
+            "workforce_composition"
+          ],
+          "authority_inherited": false
+        },
+        {
+          "provider": "titan-field",
+          "provider_version": "1.0.12",
+          "binding_basis": [
+            "workforce_composition"
+          ],
+          "authority_inherited": false
+        },
+        {
+          "provider": "titan-knowledge-authority",
+          "provider_version": "0.5.0-alpha.4",
+          "binding_basis": [
+            "workforce_composition"
+          ],
+          "authority_inherited": false
+        }
+      ],
+      "authority_model": {
+        "role_identity_grants_execution_authority": false,
+        "provider_installation_grants_authority": false,
+        "capability_authority_resolved_separately": true
+      },
+      "expected_outcome_ownership": "workforce",
+      "execution_ownership": "resolved-provider"
+    },
+    {
+      "role_definition_id": "titan.work.job_completion_coordinator",
+      "role_name": "Job Completion Coordinator",
+      "role_family_id": "titan.role-family.work",
+      "role_level": "coordinator",
+      "business_role_key": null,
+      "decision_scope": "responsibility",
+      "responsibility_ids": [
+        "titan.responsibility.job-completion-coordinator.verify-completion-evidence-notes-materials-and-required-documentation"
+      ],
+      "identity_owner": "titan-ai-workforce",
+      "provider_neutral_identity": true,
+      "provider_count": 3,
+      "provider_candidates": [
+        {
+          "provider": "titan-ai-vision",
+          "provider_version": "1.12.6",
+          "binding_basis": [
+            "workforce_composition"
+          ],
+          "authority_inherited": false
+        },
+        {
+          "provider": "titan-field",
+          "provider_version": "1.0.12",
+          "binding_basis": [
+            "provider_declared_binding",
+            "workforce_composition"
+          ],
+          "authority_inherited": false
+        },
+        {
+          "provider": "titan-shield",
+          "provider_version": "1.0.0-rc.2",
+          "binding_basis": [
+            "workforce_composition"
+          ],
+          "authority_inherited": false
+        }
+      ],
+      "authority_model": {
+        "role_identity_grants_execution_authority": false,
+        "provider_installation_grants_authority": false,
+        "capability_authority_resolved_separately": true
+      },
+      "expected_outcome_ownership": "workforce",
+      "execution_ownership": "resolved-provider"
+    },
+    {
+      "role_definition_id": "titan.work.job_coordinator",
+      "role_name": "Job Coordinator",
+      "role_family_id": "titan.role-family.work",
+      "role_level": "coordinator",
+      "business_role_key": null,
+      "decision_scope": "responsibility",
+      "responsibility_ids": [
+        "titan.responsibility.job-coordinator.coordinate-jobs-from-acceptance-through-readiness-and-completion"
+      ],
+      "identity_owner": "titan-ai-workforce",
+      "provider_neutral_identity": true,
+      "provider_count": 1,
+      "provider_candidates": [
+        {
+          "provider": "titan-field",
+          "provider_version": "1.0.12",
+          "binding_basis": [
+            "provider_declared_binding"
+          ],
+          "authority_inherited": false
+        }
+      ],
+      "authority_model": {
+        "role_identity_grants_execution_authority": false,
+        "provider_installation_grants_authority": false,
+        "capability_authority_resolved_separately": true
+      },
+      "expected_outcome_ownership": "workforce",
+      "execution_ownership": "resolved-provider"
+    },
+    {
+      "role_definition_id": "titan.work.maintenance_coordinator",
+      "role_name": "Maintenance Coordinator",
+      "role_family_id": "titan.role-family.work",
+      "role_level": "coordinator",
+      "business_role_key": null,
+      "decision_scope": "responsibility",
+      "responsibility_ids": [
+        "titan.responsibility.maintenance-coordinator.manage-planned-and-preventative-maintenance-workflows"
+      ],
+      "identity_owner": "titan-ai-workforce",
+      "provider_neutral_identity": true,
+      "provider_count": 3,
+      "provider_candidates": [
+        {
+          "provider": "titan-assets",
+          "provider_version": "0.2.0-alpha.7",
+          "binding_basis": [
+            "workforce_composition"
+          ],
+          "authority_inherited": false
+        },
+        {
+          "provider": "titan-field",
+          "provider_version": "1.0.12",
+          "binding_basis": [
+            "provider_declared_binding",
+            "workforce_composition"
+          ],
+          "authority_inherited": false
+        },
+        {
+          "provider": "titan-locker",
+          "provider_version": "1.1.0-alpha.6",
+          "binding_basis": [
+            "workforce_composition"
+          ],
+          "authority_inherited": false
+        }
+      ],
+      "authority_model": {
+        "role_identity_grants_execution_authority": false,
+        "provider_installation_grants_authority": false,
+        "capability_authority_resolved_separately": true
+      },
+      "expected_outcome_ownership": "workforce",
+      "execution_ownership": "resolved-provider"
+    },
+    {
+      "role_definition_id": "titan.work.operations_coordinator",
+      "role_name": "Service Operations Coordinator",
+      "role_family_id": "titan.role-family.work",
+      "role_level": "coordinator",
+      "business_role_key": null,
+      "decision_scope": "responsibility",
+      "responsibility_ids": [
+        "titan.responsibility.service-operations-coordinator.float-across-compatible-service-operation-work-to-relieve-overloaded-queues"
+      ],
+      "identity_owner": "titan-ai-workforce",
+      "provider_neutral_identity": true,
+      "provider_count": 3,
+      "provider_candidates": [
+        {
+          "provider": "titan-connect",
+          "provider_version": "0.10.6",
+          "binding_basis": [
+            "workforce_composition"
+          ],
+          "authority_inherited": false
+        },
+        {
+          "provider": "titan-field",
+          "provider_version": "1.0.12",
+          "binding_basis": [
+            "workforce_composition"
+          ],
+          "authority_inherited": false
+        },
+        {
+          "provider": "titan-maps-intelligence",
+          "provider_version": "2.0.7",
+          "binding_basis": [
+            "workforce_composition"
+          ],
+          "authority_inherited": false
+        }
+      ],
+      "authority_model": {
+        "role_identity_grants_execution_authority": false,
+        "provider_installation_grants_authority": false,
+        "capability_authority_resolved_separately": true
+      },
+      "expected_outcome_ownership": "workforce",
+      "execution_ownership": "resolved-provider"
+    },
+    {
+      "role_definition_id": "titan.work.project_coordinator",
+      "role_name": "Project Coordinator",
+      "role_family_id": "titan.role-family.work",
+      "role_level": "coordinator",
+      "business_role_key": null,
+      "decision_scope": "responsibility",
+      "responsibility_ids": [
+        "titan.responsibility.project-coordinator.track-milestones-progress-dependencies-variations-and-project-documentation"
+      ],
+      "identity_owner": "titan-ai-workforce",
+      "provider_neutral_identity": true,
+      "provider_count": 3,
+      "provider_candidates": [
+        {
+          "provider": "titan-field",
+          "provider_version": "1.0.12",
+          "binding_basis": [
+            "workforce_composition"
+          ],
+          "authority_inherited": false
+        },
+        {
+          "provider": "titan-knowledge-authority",
+          "provider_version": "0.5.0-alpha.4",
+          "binding_basis": [
+            "workforce_composition"
+          ],
+          "authority_inherited": false
+        },
+        {
+          "provider": "titan-maps-intelligence",
+          "provider_version": "2.0.7",
+          "binding_basis": [
+            "workforce_composition"
+          ],
+          "authority_inherited": false
+        }
+      ],
+      "authority_model": {
+        "role_identity_grants_execution_authority": false,
+        "provider_installation_grants_authority": false,
+        "capability_authority_resolved_separately": true
+      },
+      "expected_outcome_ownership": "workforce",
+      "execution_ownership": "resolved-provider"
+    },
+    {
+      "role_definition_id": "titan.work.project_manager",
+      "role_name": "Project Manager",
+      "role_family_id": "titan.role-family.work",
+      "role_level": "manager",
+      "business_role_key": null,
+      "decision_scope": "division",
+      "responsibility_ids": [
+        "titan.responsibility.project-manager.own-major-project-delivery-milestones-variations-dependencies-and-project-level-exceptions"
+      ],
+      "identity_owner": "titan-ai-workforce",
+      "provider_neutral_identity": true,
+      "provider_count": 4,
+      "provider_candidates": [
+        {
+          "provider": "titan-connect",
+          "provider_version": "0.10.6",
+          "binding_basis": [
+            "workforce_composition"
+          ],
+          "authority_inherited": false
+        },
+        {
+          "provider": "titan-field",
+          "provider_version": "1.0.12",
+          "binding_basis": [
+            "workforce_composition"
+          ],
+          "authority_inherited": false
+        },
+        {
+          "provider": "titan-financial-engine",
+          "provider_version": "0.4.0",
+          "binding_basis": [
+            "workforce_composition"
+          ],
+          "authority_inherited": false
+        },
+        {
+          "provider": "titan-maps-intelligence",
+          "provider_version": "2.0.7",
+          "binding_basis": [
+            "workforce_composition"
+          ],
+          "authority_inherited": false
+        }
+      ],
+      "authority_model": {
+        "role_identity_grants_execution_authority": false,
+        "provider_installation_grants_authority": false,
+        "capability_authority_resolved_separately": true
+      },
+      "expected_outcome_ownership": "workforce",
+      "execution_ownership": "resolved-provider"
+    },
+    {
+      "role_definition_id": "titan.work.quality_coordinator",
+      "role_name": "Quality Coordinator",
+      "role_family_id": "titan.role-family.work",
+      "role_level": "coordinator",
+      "business_role_key": null,
+      "decision_scope": "responsibility",
+      "responsibility_ids": [
+        "titan.responsibility.quality-coordinator.review-quality-evidence-and-identify-missing-requirements-or-rework"
+      ],
+      "identity_owner": "titan-ai-workforce",
+      "provider_neutral_identity": true,
+      "provider_count": 4,
+      "provider_candidates": [
+        {
+          "provider": "titan-ai-vision",
+          "provider_version": "1.12.6",
+          "binding_basis": [
+            "provider_declared_binding"
+          ],
+          "authority_inherited": false
+        },
+        {
+          "provider": "titan-field",
+          "provider_version": "1.0.12",
+          "binding_basis": [
+            "provider_declared_binding"
+          ],
+          "authority_inherited": false
+        },
+        {
+          "provider": "titan-shield",
+          "provider_version": "1.0.0-rc.2",
+          "binding_basis": [
+            "provider_declared_binding"
+          ],
+          "authority_inherited": false
+        },
+        {
+          "provider": "titan-trust",
+          "provider_version": "2.1.0",
+          "binding_basis": [
+            "provider_declared_binding"
+          ],
+          "authority_inherited": false
+        }
+      ],
+      "authority_model": {
+        "role_identity_grants_execution_authority": false,
+        "provider_installation_grants_authority": false,
+        "capability_authority_resolved_separately": true
+      },
+      "expected_outcome_ownership": "workforce",
+      "execution_ownership": "resolved-provider"
+    },
+    {
+      "role_definition_id": "titan.work.recurring_services_coordinator",
+      "role_name": "Recurring Services Coordinator",
+      "role_family_id": "titan.role-family.work",
+      "role_level": "coordinator",
+      "business_role_key": null,
+      "decision_scope": "responsibility",
+      "responsibility_ids": [
+        "titan.responsibility.recurring-services-coordinator.manage-repeat-service-schedules-and-recurring-service-obligations"
+      ],
+      "identity_owner": "titan-ai-workforce",
+      "provider_neutral_identity": true,
+      "provider_count": 3,
+      "provider_candidates": [
+        {
+          "provider": "crm",
+          "provider_version": "1.3.0-alpha.42",
+          "binding_basis": [
+            "workforce_composition"
+          ],
+          "authority_inherited": false
+        },
+        {
+          "provider": "titan-connect",
+          "provider_version": "0.10.6",
+          "binding_basis": [
+            "workforce_composition"
+          ],
+          "authority_inherited": false
+        },
+        {
+          "provider": "titan-field",
+          "provider_version": "1.0.12",
+          "binding_basis": [
+            "provider_declared_binding",
+            "workforce_composition"
+          ],
+          "authority_inherited": false
+        }
+      ],
+      "authority_model": {
+        "role_identity_grants_execution_authority": false,
+        "provider_installation_grants_authority": false,
+        "capability_authority_resolved_separately": true
+      },
+      "expected_outcome_ownership": "workforce",
+      "execution_ownership": "resolved-provider"
+    },
+    {
+      "role_definition_id": "titan.work.scheduler",
+      "role_name": "Scheduler",
+      "role_family_id": "titan.role-family.work",
+      "role_level": "coordinator",
+      "business_role_key": null,
+      "decision_scope": "responsibility",
+      "responsibility_ids": [
+        "titan.responsibility.scheduler.propose-appointment-slots-and-staff-allocations"
+      ],
+      "identity_owner": "titan-ai-workforce",
+      "provider_neutral_identity": true,
+      "provider_count": 2,
+      "provider_candidates": [
+        {
+          "provider": "titan-field",
+          "provider_version": "1.0.12",
+          "binding_basis": [
+            "provider_declared_binding",
+            "workforce_supplement"
+          ],
+          "authority_inherited": false
+        },
+        {
+          "provider": "titan-maps-intelligence",
+          "provider_version": "2.0.7",
+          "binding_basis": [
+            "provider_declared_binding"
+          ],
+          "authority_inherited": false
+        }
+      ],
+      "authority_model": {
+        "role_identity_grants_execution_authority": false,
+        "provider_installation_grants_authority": false,
+        "capability_authority_resolved_separately": true
+      },
+      "expected_outcome_ownership": "workforce",
+      "execution_ownership": "resolved-provider"
+    },
+    {
+      "role_definition_id": "titan.work.site_coordinator",
+      "role_name": "Site Coordinator",
+      "role_family_id": "titan.role-family.work",
+      "role_level": "coordinator",
+      "business_role_key": null,
+      "decision_scope": "responsibility",
+      "responsibility_ids": [
+        "titan.responsibility.site-coordinator.coordinate-service-delivery-for-a-specific-site-or-multi-site-customer-location"
+      ],
+      "identity_owner": "titan-ai-workforce",
+      "provider_neutral_identity": true,
+      "provider_count": 1,
+      "provider_candidates": [
+        {
+          "provider": "titan-ai-vision",
+          "provider_version": "1.12.6",
+          "binding_basis": [
+            "provider_declared_binding"
+          ],
+          "authority_inherited": false
+        }
+      ],
+      "authority_model": {
+        "role_identity_grants_execution_authority": false,
+        "provider_installation_grants_authority": false,
+        "capability_authority_resolved_separately": true
+      },
+      "expected_outcome_ownership": "workforce",
+      "execution_ownership": "resolved-provider"
+    },
+    {
+      "role_definition_id": "titan.work.work_planner",
+      "role_name": "Work Planner",
+      "role_family_id": "titan.role-family.work",
+      "role_level": "coordinator",
+      "business_role_key": null,
+      "decision_scope": "responsibility",
+      "responsibility_ids": [
+        "titan.responsibility.work-planner.determine-skills-duration-equipment-material-evidence-and-service-requirements"
+      ],
+      "identity_owner": "titan-ai-workforce",
+      "provider_neutral_identity": true,
+      "provider_count": 2,
+      "provider_candidates": [
+        {
+          "provider": "titan-field",
+          "provider_version": "1.0.12",
+          "binding_basis": [
+            "provider_declared_binding",
+            "workforce_supplement"
+          ],
+          "authority_inherited": false
+        },
+        {
+          "provider": "titan-maps-intelligence",
+          "provider_version": "2.0.7",
+          "binding_basis": [
+            "provider_declared_binding"
+          ],
+          "authority_inherited": false
+        }
+      ],
+      "authority_model": {
+        "role_identity_grants_execution_authority": false,
+        "provider_installation_grants_authority": false,
+        "capability_authority_resolved_separately": true
+      },
+      "expected_outcome_ownership": "workforce",
+      "execution_ownership": "resolved-provider"
+    }
+  ]
+}

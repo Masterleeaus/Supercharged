@@ -1,0 +1,7 @@
+{
+    "name": "Chatbot",
+    "type": "extension",
+    "version": "7.0.0-five-application-registry",
+    "description": "Unified Titan chatbot with five canonical applications (Titan Zero, Titan Go, Titan Launch, Titan Desk and Titan Hub), legacy app-slug migration, offline WorkCore PWA, shared five-tier AI convergence, governance, generative UI, staff inbox, team chat and business channels.",
+    "support_telegram": "heew_support"
+}

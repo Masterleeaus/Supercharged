@@ -22,6 +22,7 @@ import { createTeam, type RoleSource, type Team } from '../runtime/team.ts';
 import type { AssignmentPlan, PlannedDuty } from './assign.ts';
 import type { PackContext, TeamId } from './types.ts';
 import { parseAt, parseEvery } from './validate.ts';
+import { isKnownTimeZone, nextOccurrence } from '../runtime/local-schedule.ts';
 
 const MINUTE_MS = 60_000;
 const DAY_MS = 24 * 60 * MINUTE_MS;
@@ -54,6 +55,8 @@ export interface ProactiveDeps {
   now: () => number;
   /** Company's offset from UTC in minutes (e.g. 660 for Melbourne in summer). Defaults to 0. */
   localOffsetMinutes?: (companyId: string) => number;
+  /** Trusted business IANA zone. When supplied, invalid/missing values refuse runner construction. */
+  timeZoneForCompany?: (companyId: string) => string | undefined;
   onQueued?: (item: QueuedDuty) => void | Promise<void>;
 }
 
@@ -143,9 +146,12 @@ export function createProactiveRunner(plan: AssignmentPlan, deps: ProactiveDeps)
     );
   }
 
-  const counters = new Map<TeamId, { day: number; count: number }>();
+  const timeZone = deps.timeZoneForCompany?.(plan.companyId);
+  if (deps.timeZoneForCompany && !isKnownTimeZone(timeZone)) throw new TypeError('invalid company time zone');
+  const calendarDay = timeZone ? new Intl.DateTimeFormat('en-CA', { timeZone, year: 'numeric', month: '2-digit', day: '2-digit' }) : null;
+  const counters = new Map<TeamId, { day: string | number; count: number }>();
   const offsetOf = () => deps.localOffsetMinutes?.(plan.companyId) ?? 0;
-  const today = () => Math.floor((deps.now() + offsetOf() * MINUTE_MS) / DAY_MS);
+  const today = () => calendarDay ? calendarDay.format(new Date(deps.now())) : Math.floor((deps.now() + offsetOf() * MINUTE_MS) / DAY_MS);
 
   async function queue(duty: PlannedDuty, trigger: string, eventRef?: string): Promise<DutyOutcome> {
     const limits = plan.limits[duty.teamId];
@@ -182,14 +188,31 @@ export function createProactiveRunner(plan: AssignmentPlan, deps: ProactiveDeps)
   const jobs: JobSpec[] = [];
   for (const duty of plan.duties) {
     if (duty.trigger.type !== 'schedule') continue;
-    const minutes = parseEvery(duty.trigger.every) as number;
+    const minutes = parseEvery(duty.trigger.every);
+    if (minutes === null) throw new TypeError(`invalid every: ${duty.trigger.every}`);
+    let initial = firstRunAt(deps.now(), duty.trigger.every, duty.trigger.at, offsetOf());
+    let recurrence: Pick<JobSpec, 'intervalMs' | 'nextSlotAt'> = { intervalMs: minutes * MINUTE_MS };
+    if (timeZone && duty.trigger.at !== undefined) {
+      const time = duty.trigger.at;
+      const days = minutes / (24 * 60);
+      if (!Number.isInteger(days) || days < 1 || days > 31 || parseAt(time) === null) throw new TypeError('invalid local recurrence');
+      const nextDaily = (after: number) => nextOccurrence({ frequency: 'daily', time }, after, timeZone);
+      const first = nextDaily(deps.now());
+      if (first === null) throw new TypeError('no local occurrence');
+      initial = first;
+      recurrence = { nextSlotAt: (slot) => {
+        let next: number | null = slot;
+        for (let day = 0; day < days && next !== null; day++) next = nextDaily(next);
+        return next;
+      } };
+    }
     jobs.push({
       id: `team-${duty.teamId}:${duty.key}`,
       companyId: plan.companyId,
       agentId: duty.agentId,
-      runAt: firstRunAt(deps.now(), duty.trigger.every, duty.trigger.at, offsetOf()),
+      runAt: initial,
       kind: 'recurring',
-      intervalMs: minutes * MINUTE_MS,
+      ...recurrence,
       workKind: 'scheduled',
       work: async () => {
         const outcome = await queue(duty, 'schedule');

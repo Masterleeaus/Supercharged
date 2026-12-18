@@ -24,6 +24,16 @@ This inventory covers the reviewed core producers and the required Smart Task in
 * Booking reminder checks current booking status/time; quote follow-up checks current quote status; overdue invoice reminder checks current due date and outstanding amount. Cancellation, acceptance or payment between queue and delivery must suppress obsolete actions. External communications remain draft or require configured consent/approval.
 * Persist delivery outcome/retry schedule and bounded attempts under tenant-scoped claims; expose failure and reconciliation instead of silent drop. No generic new watch service, no competing scheduler or domain writer. #735/#736 resolve deterministic facts first; #737 measures zero model calls for supported structured paths.
 
+## Implemented contract (#196)
+
+[`committed-transition.mjs`](../server/modules/business/committed-transition.mjs) is the shared, pure contract for the minimum above. It is not a bus, queue or scheduler and has no production consumer yet; #613, #722, #489 and #735 adopt it in their own changes.
+
+* `deriveCommittedTransitions` turns the locked prior row and the committed resulting row into typed kinds (for example `job.completed`, `quote.approved`, `invoice.payment_recorded`, `invoice.paid`, `booking.rescheduled`). A partial payment is never `invoice.paid`. A no-op, a replay or an identical row gives nothing. A row from another company, another record, an unknown status, a falling balance or an unversioned booking change is refused. Transitions carry references only.
+* `semanticEffectKey` / `transitionEffectKey` hash company, record kind and ID, effect and business occurrence. Task ID, task version, run key and attempt are not inputs, so the same effect keeps one key across templates, versions and retries.
+* `checkTransitionFresh` is the consumer's last check on a row re-read under its own tenant: `missing` for no row or another company, `superseded` when a booking was cancelled or moved, a quote was decided or an overdue invoice was paid, otherwise `current`.
+
+Evidence: [unit tests](../tests/business/committed-transition.test.mjs) and the [disposable PostgreSQL scenario](../tests/postgres/support/committed-transition-scenario.mjs), which drives the mounted business routes and checks committed versus rolled-back writes, replays, concurrent duplicate payments, partial versus full payment and two-company denial.
+
 ## Evidence required before checking off #196
 
 1. Inventory mounted producers/consumers, including booking confirmation/move/cancel, completion and invoice transitions, and document any legacy path explicitly disabled or deferred. Confirm exact current head and active feature flags; do not infer a mount from a helper.

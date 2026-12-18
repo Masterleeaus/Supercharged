@@ -1,0 +1,12 @@
+{
+  "$schema":"https://json-schema.org/draft/2020-12/schema",
+  "type":"object",
+  "required":["schema_version","model","tenant_key","authority_inherited","requirements"],
+  "properties":{
+    "schema_version":{"const":"1.0"},
+    "model":{"const":"titan-workforce-responsibility-capability-requirements"},
+    "tenant_key":{"const":"company_id"},
+    "authority_inherited":{"const":false},
+    "requirements":{"type":"array","items":{"type":"object","required":["responsibility_id","role_definition_id","requirement_semantics","candidate_providers","authority_inherited","execution_authority_granted","completion_contract"]}}
+  }
+}

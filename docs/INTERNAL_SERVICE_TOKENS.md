@@ -11,8 +11,37 @@ Code:
 - `server/infrastructure/service-auth/require-service-token.ts` is the route guard.
 - Tests: `tests/infrastructure/service-token.test.mjs`.
 
-Nothing is wired to a route yet. Each route that takes internal calls adds the guard when it is
-built, with its own scope and a policy entry. That entry is reviewed like a permission change.
+Nothing is wired to a route yet, on purpose (see the caller inventory below). Each route that takes
+internal calls adds the guard when it is built, with its own scope and a policy entry. That entry is
+reviewed like a permission change.
+
+## Caller inventory (18 December 2026, main 758d630)
+
+The app runs as one process (`npm start`). Background jobs (chatbot workers, inbox outbound worker,
+BullMQ jobs, workforce scheduler) run inside it and call services directly, not over HTTP. No code
+issues a service token today. So no route needs this guard yet. The entry points that other systems
+call are each guarded by their own checked scheme:
+
+| Entry point | Caller | Guard |
+| --- | --- | --- |
+| `POST /api/tzfd/pair`, `POST /api/tzfd/v1/ai`, `GET /api/tzfd/entitlements` | Front Desk WordPress plugin | Pairing code, then per-site HMAC or bearer secret, timestamp window, single-use nonce, live binding (#477) |
+| `POST /api/tzfd/v1/bookings` | Front Desk WordPress plugin | Same site signature and nonce, booking contract (has its own disposable-Postgres HTTP test) |
+| `GET /api/titan-bridge/v1/capabilities` | Desk and Field local link | `TITAN_LOCAL_LINK_SECRET` HMAC, off unless `TITAN_LOCAL_LINK_ENABLED=1` |
+| `POST /api/internal/mcp` | Signed-in company admin's MCP client | User session, admin role, company scope; off unless `VOLTAGENT_MCP_ENABLED=true` |
+| Provider and bridge webhooks | Stripe, Twilio, Meta, Zapier and others | Each provider's own signature |
+
+Mount this guard when the first real internal HTTP caller is built, for example a worker split into
+its own process. Do not add it as a second check on the routes above.
+
+Evidence:
+
+- `tests/infrastructure/front-desk-mounted-auth.test.mjs`: the production Front Desk plugin handlers in a
+  real Express app over HTTP. Wrong site, body naming another site, replay, stale time, revoked site,
+  re-pairing with a new secret, a company id in headers or payload, missing encryption key or plan store,
+  store failure and no JSON body.
+- `tests/infrastructure/service-token-express.test.mjs`: this guard in a real Express app. Wrong audience,
+  replay, expiry, key rotation, revoked and removed keys, revoked membership, another company in a
+  header, query or body, no keys set, and receipts without secrets.
 
 ## The token
 

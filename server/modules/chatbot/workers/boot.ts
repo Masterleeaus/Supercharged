@@ -6,7 +6,8 @@
  *   CHATBOT_OUTBOUND_WEBHOOKS_ENABLED  the event outbox drain (webhook dispatch). Off means it is not passed in.
  *   CHATBOT_REMINDERS_ENABLED          the appointment reminder pipeline (booking-providers/reminder-pipeline.ts).
  *                                      Built only when this is "true" and the workers flag is on, because the reminders
- *                                      job runs inside the workers runner.
+ *                                      job runs inside the workers runner. Each company's reminders send only while
+ *                                      its owner has the booking reminder Smart Task switched on (reminderActivation).
  *
  * Services built here use the existing Drizzle adapters and the existing factories only. No business logic lives here.
  *
@@ -43,6 +44,7 @@ import { createDrizzleChannelAccountStorage, type ChannelDb } from "../channels/
 import { createDrizzleProviderStore, type BookingProvidersDb } from "../booking-providers/drizzle-store.ts";
 import { createDrizzleAttemptLog } from "../booking-providers/reminder-attempt-log.ts";
 import { createReminderPipeline } from "../booking-providers/reminder-pipeline.ts";
+import type { ReminderDispatcher } from "../booking-providers/reminders.ts";
 import {
   createEmailReminderSender,
   createNotWiredReminderSender,
@@ -92,6 +94,11 @@ export interface ChatbotBootDeps {
    * passed, every email reminder is checked for suppression, consent and quiet hours before it is sent.
    */
   reminderGate?: PreSendGate;
+  /**
+   * The owner's per-company switch for booking reminders (#613): the booking-confirmation-reminder Smart Task is
+   * active. Read on every tick. Without it no reminder is sent, so no company gets reminders it did not switch on.
+   */
+  reminderActivation?: (companyId: string) => Promise<boolean>;
   /** Passed from mountChatbotModule(...).voiceCall. Only the demo cap options are read. */
   voiceCall?: { demoMode: boolean; demoSecondsLimit?: number };
 }
@@ -127,8 +134,9 @@ export function buildChatbotWorkerServices(deps: ChatbotBootDeps): ChatbotWorker
 
   // Appointment reminders. Off unless CHATBOT_REMINDERS_ENABLED is exactly "true".
   if (readFlag(CONTRACT_FLAGS.REMINDERS_ENABLED, deps.env)) {
-    if(deps.reminderGate)services.reminders = buildReminderService(deps, store, events, clock);
-    else deps.logger?.warn("workers.reminders_gate_unavailable", {});
+    if (!deps.reminderGate) deps.logger?.warn("workers.reminders_gate_unavailable", {});
+    else if (!deps.reminderActivation) deps.logger?.warn("workers.reminders_activation_unavailable", {});
+    else services.reminders = gateRemindersByActivation(buildReminderService(deps, store, events, clock), deps.reminderActivation);
   }
 
   // Channel send drain. Off unless CHATBOT_CHANNELS_ENABLED is exactly "true".
@@ -212,6 +220,22 @@ function lazyEmailSend(): ReminderEmailSend {
       sender = undefined;
       throw err;
     }
+  };
+}
+
+/**
+ * Sends a company's due reminders only while its owner has the booking reminder Smart Task switched on. A company
+ * that has not switched it on, or paused it, gets an empty run and nothing is claimed or sent.
+ */
+export function gateRemindersByActivation(
+  dispatcher: Pick<ReminderDispatcher, "runDue">,
+  active: (companyId: string) => Promise<boolean>,
+): Pick<ReminderDispatcher, "runDue"> {
+  return {
+    async runDue(companyId) {
+      if ((await active(companyId)) !== true) return { due: 0, sent: 0, failed: 0, skipped: 0 };
+      return dispatcher.runDue(companyId);
+    },
   };
 }
 
