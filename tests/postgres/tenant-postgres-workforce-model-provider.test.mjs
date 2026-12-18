@@ -111,7 +111,7 @@ test('mounted Assistant uses real persisted runs, native paid entitlement and te
   await db.query("INSERT INTO users(id) VALUES('owner-a'),('owner-b')");
   await db.query("INSERT INTO user_company_memberships(user_id,company_id,role) VALUES('owner-a',$1,'owner'),('owner-b',$2,'owner')",[A,B]);
   await db.query("INSERT INTO plans VALUES('paid','paid',49,490,true),('free','free',0,0,true)");
-  await db.query("INSERT INTO user_subscriptions(user_id,plan_id,status,current_period_end) VALUES('owner-a','paid','active',now()+interval '1 day'),('owner-b','free','active',now()+interval '1 day')");
+  await db.query("INSERT INTO user_subscriptions(user_id,plan_id,status,current_period_end,company_id) VALUES('owner-a','paid','active',now()+interval '1 day',$1),('owner-b','free','active',now()+interval '1 day',$2)",[A,B]);
   await db.query("INSERT INTO clients(company_id,name) VALUES($1,'private A'),($2,'private B')",[A,B]);
   const env={WORKFORCE_MODEL_ENABLED:'true',WORKFORCE_OPENAI_MODEL:'approved',WORKFORCE_OPENAI_API_KEY:'synthetic-key',
    WORKFORCE_MODEL_INPUT_MICROS_PER_MILLION:'1000000',WORKFORCE_MODEL_OUTPUT_MICROS_PER_MILLION:'1000000',

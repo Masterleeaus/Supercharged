@@ -1,6 +1,6 @@
 // Issue 710 on real PostgreSQL. Owner decision, 16 December 2026: AI for paid-plan businesses only.
 // A business has a paid plan when an active owner holds an active, unexpired subscription on an active, priced plan
-// that is not named free. Subscriptions are kept per user, so the check reads through the owner.
+// that is not named free. Subscriptions must explicitly belong to the requested company.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import pg from 'pg';
@@ -44,12 +44,12 @@ test('paid plan only: owner, active, unexpired, priced and not free', { skip: en
       const user = `u${n}`;
       await db.query('INSERT INTO users VALUES($1,$2,$3)', [user, active, deleted]);
       await db.query('INSERT INTO user_company_memberships VALUES($1,$2,$3)', [user, co(n), role]);
-      await db.query('INSERT INTO user_subscriptions(user_id,plan_id,status,current_period_end) VALUES($1,$2,$3,$4)', [user, plan, status, end]);
+      await db.query('INSERT INTO user_subscriptions(user_id,plan_id,status,current_period_end,company_id) VALUES($1,$2,$3,$4,$5)', [user, plan, status, end, co(n)]);
     }
     // A starter plan priced at zero, and a plan named FREE in capitals, are not paid.
     await db.query("INSERT INTO users VALUES('zero',true,false),('caps',true,false),('none',true,false)");
     await db.query("INSERT INTO user_company_memberships VALUES('zero',$1,'owner'),('caps',$2,'owner'),('none',$3,'owner')", [co('a'), co('b'), co('c')]);
-    await db.query("INSERT INTO user_subscriptions(user_id,plan_id,current_period_end) VALUES('zero','zero',$1),('caps','freecaps',$1)", [LATER]);
+    await db.query("INSERT INTO user_subscriptions(user_id,plan_id,current_period_end,company_id) VALUES('zero','zero',$1,$2),('caps','freecaps',$1,$3)", [LATER, co('a'), co('b')]);
 
     const entitlement = createPaidPlanEntitlement({ db, now: () => NOW });
     for (const [n, , , , , , , expected] of cases) assert.equal(await entitlement.hasPaidPlan(co(n)), expected, `company ${n}`);
@@ -57,6 +57,13 @@ test('paid plan only: owner, active, unexpired, priced and not free', { skip: en
     assert.equal(await entitlement.hasPaidPlan(co('b')), false, 'plan named FREE');
     assert.equal(await entitlement.hasPaidPlan(co('c')), false, 'owner with no subscription');
     assert.equal(await entitlement.hasPaidPlan(co('d')), false, 'unknown business');
+
+    // Same owner, different business: neither another company's paid subscription nor an unbound legacy subscription grants access.
+    await db.query("INSERT INTO user_company_memberships VALUES('u1',$1,'owner')", [co('e')]);
+    assert.equal(await entitlement.hasPaidPlan(co('e')), false, 'cross-company subscription');
+    await db.query("INSERT INTO user_subscriptions(user_id,plan_id,current_period_end) VALUES('u1','pro',$1)", [LATER]);
+    assert.equal(await entitlement.hasPaidPlan(co('e')), false, 'unbound subscription');
+    assert.equal(await entitlement.hasPaidPlan(co(1)), true, 'explicitly bound subscription');
 
     // A plan that lapses stops AI at the next check, with no cache.
     await db.query("UPDATE user_subscriptions SET current_period_end=$1 WHERE user_id='u1'", [EARLIER]);

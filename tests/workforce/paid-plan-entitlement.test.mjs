@@ -55,5 +55,6 @@ test('the check reads through the business owner and requires an active, unexpir
     "lower(p.name) <> 'free'",
     '(p.monthly_price > 0 OR COALESCE(p.yearly_price, 0) > 0)',
     'm.company_id = $1::uuid',
+    's.company_id = m.company_id',
   ]) assert.ok(PAID_PLAN_SQL.includes(part), part);
 });

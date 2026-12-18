@@ -6,9 +6,7 @@
  *   - a provider key in WORKFORCE_OPENAI_API_KEY (checked present, never read into logs);
  *   - the AI feature access check (ai-feature-access.ts, owner decisions 16 December 2026) as the authorize step,
  *     asked on every model call. This runtime serves the Assistant and the Agent Teams, so it asks for
- *     `workforce_run`, which needs a paid plan; a lapsed plan stops at the next call. Free plans keep the
- *     low-token features (Smart Task AI steps and setup, Front Desk Free answers), which do not use this runtime's
- *     paid gate.
+ *     `workforce_run`, which needs a paid plan; a lapsed plan stops at the next call. Free deterministic workflows remain local. Hosted Smart Task AI and FAQ processing require paid admission, too.
  *
  * This builds configuration only. It makes no model call, and the runtime still needs a business-scoped run before
  * any call can happen.

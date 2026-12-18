@@ -43,14 +43,14 @@ Reading these settings grants no entitlement and starts nothing. Which businesse
 
 ### Which businesses may use AI
 
-Owner decisions, 16 December 2026: only businesses on a paid plan may use the heavier AI, the Agent Teams and the Assistant. Free plans keep Smart Tasks and the low-token AI features the repository defines. The list is in server/workforce/runtime/ai-feature-access.ts:
+Current policy #1089: all hosted AI requires paid admission, including Assistant, Team, Smart Task AI and FAQ inference. Local deterministic operations remain independent. The recognized identifiers are in server/workforce/runtime/ai-feature-access.ts:
 
 - Paid plan only: `assistant`, `agent_team`, and `workforce_run` (the shared runtime that serves both).
-- Every business, free plans included: `smart_task_step` (a Smart Task's narrow AI step to classify, extract, summarise or draft, only when its deterministic checks could not decide, capped per step by MAX_AI_TOKENS in server/workforce/smart-tasks/validate.ts; #613 "Low-token architecture"), `smart_task_setup` (the AI free-text addition in Smart Task outcome settings, #732) and `front_desk_faq` (Front Desk Free answers, which also stay under their own monthly meter, docs/FRONT_DESK_FREE_AI_BUDGET.md). Smart Tasks' deterministic steps make no model call at all.
+- Also paid only: `smart_task_step` (a Smart Task's narrow AI step to classify, extract, summarise or draft, only when its deterministic checks could not decide, capped per step by MAX_AI_TOKENS in server/workforce/smart-tasks/validate.ts; #613 "Low-token architecture"), `smart_task_setup` (the AI free-text addition in Smart Task outcome settings, #732) and `front_desk_faq` (Front Desk Free answers, which also stay under their own monthly meter, docs/FRONT_DESK_FREE_AI_BUDGET.md). Smart Tasks' deterministic steps make no model call at all.
 
-A free feature keeps its own token caps and budgets; the list only says that no paid plan is needed. An unknown feature means no.
+No hosted AI feature is included in Free. An unknown feature means no.
 
-A business has a paid plan when one of its owners (an active account that is not deleted) holds a subscription that is active and not past its period end, on a plan that is active, is not named free, and has a monthly or yearly price above zero. Subscriptions are kept per user, so the check reads through the business owner. A missing plan, an unreadable price or a database error means no AI.
+A business has a paid plan when one of its owners (an active account that is not deleted) holds a subscription that is active and not past its period end, on a plan that is active, is not named free, and has a monthly or yearly price above zero. Subscriptions must explicitly bind to the requested business and its owner; unbound or cross-company subscriptions are denied. A missing plan, an unreadable price or a database error means no AI.
 
 Server start builds the model draft settings from the settings above plus WORKFORCE_OPENAI_API_KEY (server/workforce/runtime/model-draft-config.ts) and asks for `workforce_run` through the feature access check as the authorize step, so this runtime is paid plan only. It is asked again on every model call, so a plan that lapses stops AI at the next call. The startup log says either "AI model settings found: Assistant and Agent Teams AI is for paid-plan businesses only" or which setting is missing, never a value. The process-wide runtime resolves company and actor from authenticated requests, checks current paid entitlement before run creation and throughout inference, and binds run UUIDs to durable audit and priced receipts. Team drafts additionally require a current owner/admin and exactly one active matching persisted coordinator.
 
