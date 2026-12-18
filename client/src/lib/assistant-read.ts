@@ -74,3 +74,7 @@ export function parseAssistantRead(body: unknown): AssistantReadResult {
   const noun = nouns[source];
   return { kind: "answer", text: "Your company has " + result.count + " " + noun + (result.count === 1 ? "." : "s."), source };
 }
+
+/** Jason, 18 Dec 2026: every AI output carries this notice. Same wording as the earned-autonomy
+ * CONDITIONAL_AI_NOTICE proposed in #1101; use one shared constant once that lands. */
+export const AI_OUTPUT_NOTICE = 'This AI-generated output is subject to site viewing or staff confirmation.';
