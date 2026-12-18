@@ -12,7 +12,7 @@ import { Label } from "@/components/ui/label";
 import { canRemoveCustomer, scopedRows, customerPath, type CustomerDetail } from "@/lib/customer-directory";
 import { quotesPath, quoteMoney, type Quote } from "@/lib/business-quote-form";
 import { jobsPath, type Job } from "@/lib/business-job-form";
-import { invoiceListPath, invoicePageSize, invoiceDetailPath, verifiedInvoice, invoiceExport, invoicePath, quoteInvoicePath, invoiceCandidates, verifyInvoiceCreation, invoiceBalance, invoiceActions, duePayload, canRecordPayment, paymentMethods, paymentPayload, paymentStorageKey, readPaymentJournal, executePaymentAttempt, requireFreshPaymentInvoice, paymentReceipt, type Invoice, type InvoiceAction, type Payment, type PaymentMethod } from "@/lib/business-invoice-form";
+import { invoiceListPath, invoicePageSize, invoiceDetailPath, verifiedInvoice, invoiceExport, invoicePath, quoteInvoicePath, invoiceCandidates, verifyInvoiceCreation, invoiceBalance, invoiceActions, duePayload, canRecordPayment, paymentMethods, paymentPayload, paymentStorageKey, readPaymentJournal, executePaymentAttempt, requireFreshPaymentInvoice, paymentReceipt, verifiedInvoiceReceipts, type Invoice, type InvoiceAction, type Payment, type PaymentMethod } from "@/lib/business-invoice-form";
 
 type CompanyList = { activeCompanyId: string | null; companies: Array<{ id: string; role: string | null }> };
 type PaymentRetry = { payment: Payment | null; error: string | null };
@@ -200,12 +200,16 @@ function InvoiceEditor({invoice:i,refresh,busy,actorId}:{invoice:Invoice;refresh
     if(row.id!==i.clientId)throw new Error("Invoice customer changed.");
     return row;
   },retry:false,staleTime:0,refetchOnMount:"always"});
+  const receipts=useQuery({queryKey:["business-invoice-receipts",i.companyId,actorId,i.id,i.paidCents,i.status],queryFn:async()=>
+    verifiedInvoiceReceipts((await read<{data:unknown}>(invoicePath(i.id,"payments"),{companyId:i.companyId,actorId})).data,i),
+    retry:false,staleTime:0,refetchOnMount:"always"});
+  const receiptData=receipts.isSuccess&&receipts.isFetchedAfterMount&&!receipts.isFetching?receipts.data:null;
   const exportCopy=()=>{
     setError(null);
     try{
       verifyScope({companyId:i.companyId,actorId});
       if(!customer.isSuccess||!customer.isFetchedAfterMount||customer.isFetching||locked)throw new Error("Refresh invoice and customer first.");
-      const copy=invoiceExport(i,customer.data);
+      const copy=invoiceExport(i,customer.data,new Date(),receiptData?.evidence==="recorded"?receiptData.receipts:null);
       const url=URL.createObjectURL(new Blob([copy],{type:"text/plain;charset=utf-8"}));
       const link=document.createElement("a");link.href=url;link.download="service-invoice-"+i.id+".txt";
       try{document.body.appendChild(link);link.click();}finally{link.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);}
@@ -225,6 +229,16 @@ function InvoiceEditor({invoice:i,refresh,busy,actorId}:{invoice:Invoice;refresh
       <dt>Outstanding</dt><dd className="font-semibold">{i.status==="void"?"Not payable":quoteMoney(invoiceBalance(i),i.currency)}</dd>
       <dt>Due</dt><dd>{localTime(i.dueAt)}</dd><dt>Issued</dt><dd>{localTime(i.issuedAt)}</dd><dt>Settled</dt><dd>{localTime(i.paidAt)}</dd>
     </dl>
+    <section className="space-y-2 rounded border p-3" aria-label="Recorded receipts">
+      <h3 className="font-semibold">Recorded receipts</h3>
+      {receipts.isPending&&<p role="status" className="text-sm">Loading recorded receipts…</p>}
+      <ErrorNotice error={receipts.error}/>
+      {receiptData&&(receiptData.evidence==="unverified"
+        ?<p role="alert" className="text-sm">Recorded receipts do not match the invoice balance. Reconcile before relying on them or recording another payment.</p>
+        :receiptData.receipts.length===0?<p className="text-sm text-muted-foreground">No payments recorded.</p>
+        :<ul className="space-y-1 text-sm">{receiptData.receipts.map(r=><li key={r.id} className="break-all">{localTime(r.recordedAt)} · {r.method.replaceAll("_"," ")} · {quoteMoney(r.amountCents,r.currency)} · {r.id}{r.id===receipt?" (just recorded)":""}</li>)}</ul>)}
+      <p className="text-xs text-muted-foreground">Money recorded by your team. Each receipt appears once. This is not bank or card settlement.</p>
+    </section>
     <CustomerCareEvidence key={`${i.companyId}:${actorId}:${i.clientId}:${i.workOrderId}`} invoice={i} actorId={actorId} busy={locked}/>
     {i.status==="draft"&&i.dueAt&&!actions.includes("issue")&&<p role="alert" className="text-sm">The due date has passed or is invalid. Issuance is unavailable; reconcile with the business owner.</p>}
     {!retry.payment&&!retry.error&&(confirm?<div className="space-y-2 rounded border p-3"><p>Confirm: {labels[confirm]}. This records the invoice status only; no message or refund is sent.</p><div className="flex gap-2"><Button disabled={locked||!actions.includes(confirm)} onClick={()=>status.mutate(confirm)}>Confirm</Button><Button variant="outline" disabled={locked} onClick={()=>setConfirm(null)}>Back</Button></div></div>:<div className="flex flex-wrap gap-2">{actions.map(a=><Button key={a} variant="outline" disabled={locked} onClick={()=>setConfirm(a)}>{labels[a]}</Button>)}</div>)}
@@ -273,6 +287,7 @@ function Workspace({companyId,actorId}:{companyId:string;actorId:string}){
   const refresh=()=>Promise.all([
     client.invalidateQueries({queryKey:["business-invoices",companyId]}),
     client.invalidateQueries({queryKey:["business-invoice-detail",companyId]}),
+    client.invalidateQueries({queryKey:["business-invoice-receipts",companyId]}),
     client.invalidateQueries({queryKey:["customer-care-evidence",companyId,actorId]}),
     client.invalidateQueries({queryKey:["business-job-completion-review",companyId,actorId]}),
     client.invalidateQueries({queryKey:["business-job-financial",companyId,actorId]}),
