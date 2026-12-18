@@ -1,5 +1,6 @@
 /**
- * Owner settings boundary for the supported overdue-review outcome (#613/#732).
+ * Owner settings boundary for a supported daily review outcome (#613/#732):
+ * overdue invoices by default, or another ReviewTaskSpec such as quote follow-up.
  * Only the canonical template can be activated. The activation head and
  * calendar cursor are committed together; a pause never needs entitlement.
  * A trusted server caller supplies session identity, current policy and the
@@ -7,7 +8,8 @@
  */
 import { withTenant, type TenantPool } from '../../infrastructure/database/tenant-context.ts';
 import type { SqlExecutor } from '../runtime/pg-store.ts';
-import { overdueDefinition, overdueMinimum, nextOverdueVersion, validOverdueMinimum } from './overdue-configuration.ts';
+import { reviewDefinition, reviewMinimum, nextOverdueVersion, validOverdueMinimum } from './overdue-configuration.ts';
+import { OVERDUE_REVIEW_SPEC, type ReviewTaskSpec } from './review-task-spec.ts';
 import { createDefinitionStore, type DefinitionHead } from './definition-store.ts';
 import { createCalendarCursorStore, type CalendarCursor } from './calendar-cursor-store.ts';
 import { getTemplate } from './templates.ts';
@@ -15,7 +17,6 @@ import type { SmartTaskDefinition } from './types.ts';
 import type { CheckpointPhase } from './durable-claims.ts';
 import type { TenantOverdueRunnerDeps } from './tenant-overdue-runner.ts';
 
-const TASK = 'overdue-invoice-check';
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const ACTOR = /^[A-Za-z0-9][A-Za-z0-9_.-]{0,127}$/;
 
@@ -33,7 +34,7 @@ export interface OverdueSettingsView {
   version: string | null;
   scheduleRegistered: boolean;
   timezone: string | null;
-  at: '09:00';
+  at: string;
   minimumCount:number;
   customerContact: false;
 }
@@ -67,11 +68,6 @@ export class OverdueSettingsError extends Error {
   constructor(code: OverdueSettingsErrorCode) {super(code);this.name='OverdueSettingsError';this.code=code;}
 }
 function invalid(code: OverdueSettingsErrorCode): never {throw new OverdueSettingsError(code);}
-function view(head: DefinitionHead | null, cursor: CalendarCursor | null, minimumCount=1): OverdueSettingsView {
-  return {taskId:TASK,state:head?.state ?? 'not_configured',revision:head?.revision ?? null,
-    version:head?.currentVersion ?? null,scheduleRegistered:cursor !== null,
-    timezone:cursor?.schedule.timezone ?? null,at:'09:00',minimumCount,customerContact:false};
-}
 function validateChange(input: OverdueSettingsChange): OverdueSettingsChange {
   if (!input || typeof input !== 'object' || Object.getPrototypeOf(input) !== Object.prototype) return invalid('invalid_change');
   const own = Object.getOwnPropertyDescriptors(input);
@@ -87,8 +83,16 @@ function validateChange(input: OverdueSettingsChange): OverdueSettingsChange {
   return invalid('invalid_change');
 }
 
-export function createOverdueSettings(scope: OverdueSettingsScope, deps: OverdueSettingsDeps) {
+export function createOverdueSettings(scope: OverdueSettingsScope, deps: OverdueSettingsDeps, spec: ReviewTaskSpec = OVERDUE_REVIEW_SPEC) {
   const {companyId,actorUserId}=scope;
+  const TASK=spec.taskId;
+  const overdueMinimum=(definition:SmartTaskDefinition)=>reviewMinimum(spec,definition);
+  const overdueDefinition=(version:string,minimumCount:number)=>reviewDefinition(spec,version,minimumCount);
+  function view(head: DefinitionHead | null, cursor: CalendarCursor | null, minimumCount=1): OverdueSettingsView {
+    return {taskId:TASK,state:head?.state ?? 'not_configured',revision:head?.revision ?? null,
+      version:head?.currentVersion ?? null,scheduleRegistered:cursor !== null,
+      timezone:cursor?.schedule.timezone ?? null,at:spec.at,minimumCount,customerContact:false};
+  }
   if (typeof companyId!=='string' || !UUID.test(companyId) ||
       typeof actorUserId!=='string' || !ACTOR.test(actorUserId)) invalid('invalid_scope');
   const template = getTemplate(TASK);
@@ -206,7 +210,7 @@ export function createOverdueSettings(scope: OverdueSettingsScope, deps: Overdue
       const owner=initial?.head.ownerUserId??actorUserId;
       if (typeof deps.authorize!=='function' || typeof deps.timezone!=='function') return invalid('unavailable');
       if (await deps.authorize({companyId,ownerUserId:owner})!==true ||
-          await deps.authorize({companyId,ownerUserId:owner,action:'invoices.overdue_summary'})!==true ||
+          await deps.authorize({companyId,ownerUserId:owner,action:spec.readAction})!==true ||
           await deps.authorize({companyId,ownerUserId:owner,action:'staff_tasks.create'})!==true) return invalid('forbidden');
       const timezone=await deps.timezone(companyId);
       if (typeof timezone!=='string' || timezone.length===0 || timezone.length>64) return invalid('unavailable');

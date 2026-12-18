@@ -21,6 +21,7 @@ import { registerOverdueSettingsRoutes } from "./overdue-settings-routes.ts";
 import { registerSmartTaskObservabilityRoutes } from "./smart-task-observability-routes.ts";
 import { createOverdueRollout, createOverdueTimezoneResolver } from "../../workforce/smart-tasks/overdue-rollout.ts";
 import { OVERDUE_SWEEP_JOB_ID } from "../../workforce/smart-tasks/overdue-sweep.ts";
+import { QUOTE_REVIEW_SPEC } from "../../workforce/smart-tasks/review-task-spec.ts";
 import { createDurableSuppressionList } from "../../modules/comms/suppression.ts";
 import { createPostgresSuppressionPersistence } from "../../modules/comms/suppression-postgres.ts";
 import { logAuditEvent } from "../../services/audit-log";
@@ -38,6 +39,7 @@ export async function registerWorkforceCommsRoutes(app: Express, deps: { commsAu
 
   await loadCatalogueAtStartup();
   const overdueRollout = createOverdueRollout();
+  const quoteRollout = createOverdueRollout(process.env, QUOTE_REVIEW_SPEC);
   const companyDb: SqlExecutor = {
     async query(text, values) {
       const result = await pool.query<Record<string, unknown>>(text, [...values]);
@@ -46,13 +48,19 @@ export async function registerWorkforceCommsRoutes(app: Express, deps: { commsAu
   };
   const workforce = await (await import("../../workforce/runtime/startup.ts")).startWorkforceRuntime({
     overdueSweep: { pool, companyDb, ...overdueRollout },
+    quoteSweep: { pool, companyDb, ...quoteRollout },
   });
+  const quoteMounted = () => workforce.jobs.includes(QUOTE_REVIEW_SPEC.sweepJobId);
   registerOverdueSettingsRoutes(app, {
     completionAvailable:companyId=>workforce.jobs.includes(COMPLETION_SWEEP_JOB_ID)&&completionRollout().includes(companyId),
     pool, authenticate: authenticateToken as RequestHandler,
     enabled: () => workforce.jobs.includes(OVERDUE_SWEEP_JOB_ID) && overdueRollout.enabled(),
     authorize: async input => workforce.jobs.includes(OVERDUE_SWEEP_JOB_ID) && await overdueRollout.authorize(input),
     timezone: createOverdueTimezoneResolver(pool),
+    quote: {
+      enabled: () => quoteMounted() && quoteRollout.enabled(),
+      authorize: async input => quoteMounted() && await quoteRollout.authorize(input),
+    },
   });
   registerSmartTaskObservabilityRoutes(app, {
     pool, authenticate: authenticateToken as RequestHandler,
