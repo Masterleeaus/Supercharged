@@ -63,6 +63,6 @@ export async function commercialCredential(grant:CommercialGrant,config:Commerci
       if(!credential||credential.companyId!==grant.companyId)return null;
       key=credential.key;
     }
-    return typeof key==='string'&&key.length>0&&key.length<=4096&&key.trim()===key&&!/[\s\x00-\x1f\x7f]/.test(key)?key:null;
+    return typeof key==='string'&&key.length>0&&key.length<=4096&&key.trim()===key&&!/\s/.test(key)&&![...key].some(c=>c.charCodeAt(0)<32||c.charCodeAt(0)===127)?key:null;
   }catch{return null;}
 }
