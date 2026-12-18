@@ -110,6 +110,7 @@ export default tseslint.config(
       "build/",
       // Issue #699: reference material and vendored third-party code, not part of the app's own source.
       "_TITAN_HANDOFF/",
+      "Chatbot Source Files/", // Reference snapshots; active app source remains linted.
       "vendor/",
       "**/*.min.js",
       "**/*.config.js",
