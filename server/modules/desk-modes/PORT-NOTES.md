@@ -4,7 +4,7 @@ One Desk codebase, two modes, two domains.
 
 | Mode | Domain | Purpose |
 |---|---|---|
-| workforce | SuperchargedAt.Work | AI workforce: agents, runtime, catalogue, embed |
+| workforce | Titan Zero | AI workforce: agents, runtime, catalogue, embed |
 | comms | SyncedAt.Work | Omnichannel inbox, comms campaigns, marketing |
 
 ## Decisions (for review)
