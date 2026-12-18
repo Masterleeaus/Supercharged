@@ -1,17 +1,18 @@
-/** Explicit, default-off operator rollout for the one safe internal overdue task.
+/** Explicit, default-off operator rollout for one safe internal review task (overdue by default).
  * This is not a subscription entitlement system or general agent permission.
  * Both activation and every scheduled effect use the same live gate. */
 import { withTenant, type TenantPool } from '../../infrastructure/database/tenant-context.ts';
 import type { TenantOverdueRunnerDeps } from './tenant-overdue-runner.ts';
+import { OVERDUE_REVIEW_SPEC, type ReviewTaskSpec } from './review-task-spec.ts';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
-const ACTIONS = new Set(['invoices.overdue_summary','staff_tasks.create']);
 type Env = Record<string,string|undefined>;
 
-export function createOverdueRollout(env: Env = process.env) {
+export function createOverdueRollout(env: Env = process.env, spec: ReviewTaskSpec = OVERDUE_REVIEW_SPEC) {
+  const ACTIONS = new Set<string>([spec.readAction,'staff_tasks.create']);
   function allowed(): Set<string> {
-    if (env.SMART_TASK_OVERDUE_ENABLED !== 'true') return new Set();
-    const raw = env.SMART_TASK_OVERDUE_COMPANY_IDS;
+    if (env[spec.rolloutEnv.enabled] !== 'true') return new Set();
+    const raw = env[spec.rolloutEnv.companies];
     if (!raw || raw.length > 37000) return new Set();
     const ids = raw.split(',').map(value=>value.trim());
     if (ids.length > 1000 || !ids.every(id=>UUID.test(id)) || new Set(ids).size !== ids.length) return new Set();

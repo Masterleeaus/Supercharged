@@ -2,16 +2,19 @@
  * is unchanged; the client checks the selected company and revision before any
  * confirmed change and never substitutes a different task or tenant. */
 export const OVERDUE_TASK_PATH = "/api/desk/business/smart-tasks/overdue-invoice-check";
+/** The daily internal review tasks that share this contract (#613). */
+export type ReviewTaskId = "overdue-invoice-check" | "quote-follow-up";
+export const REVIEW_TASK_AT: Readonly<Record<ReviewTaskId,string>> = Object.freeze({"overdue-invoice-check":"09:00","quote-follow-up":"09:30"});
 export type OverdueState = "not_configured" | "draft" | "active" | "paused" | "cancelled";
 export interface OverdueTaskView {
   companyId:string;
-  taskId:"overdue-invoice-check";
+  taskId:ReviewTaskId;
   state:OverdueState;
   revision:number|null;
   version:string|null;
   scheduleRegistered:boolean;
   timezone:string|null;
-  at:"09:00";
+  at:string;
   minimumCount:number;
   customerContact:false;
   rolloutEnabled:boolean;
@@ -23,13 +26,13 @@ const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const revision=(value:unknown):value is number=>typeof value==="number"&&Number.isInteger(value)&&value>0&&value<2147483647;
 function fail():never {throw new Error("Smart Task settings could not be verified. Reload before changing them.");}
 function object(value:unknown):value is Record<string,unknown>{return !!value&&typeof value==="object"&&!Array.isArray(value);}
-export function checkedOverdueTask(payload:unknown,companyId:string):OverdueTaskView {
-  if(!uuid.test(companyId)||!object(payload)||!object(payload.data))return fail();
-  const v=payload.data;
-  if(v.companyId!==companyId||v.taskId!=="overdue-invoice-check"||
+export function checkedOverdueTask(payload:unknown,companyId:string,taskId:ReviewTaskId="overdue-invoice-check"):OverdueTaskView {
+  if(!uuid.test(companyId)||!object(payload)||!object(payload.data)||!Object.hasOwn(REVIEW_TASK_AT,taskId))return fail();
+  const v=payload.data,at=REVIEW_TASK_AT[taskId];
+  if(v.companyId!==companyId||v.taskId!==taskId||
       typeof v.state!=="string"||!["not_configured","draft","active","paused","cancelled"].includes(v.state)||
       typeof v.scheduleRegistered!=="boolean"||typeof v.rolloutEnabled!=="boolean"||
-      v.at!=="09:00"||v.customerContact!==false)return fail();
+      v.at!==at||v.customerContact!==false)return fail();
   if(v.state==="not_configured"){
     if(v.revision!==null||v.version!==null)return fail();
   }else if(!revision(v.revision)||typeof v.version!=="string"||!/^1\.0\.(0|[1-9][0-9]{0,8})$/.test(v.version))return fail();
@@ -39,9 +42,9 @@ export function checkedOverdueTask(payload:unknown,companyId:string):OverdueTask
     if(v.state!=="active"||typeof v.timezone!=="string"||!v.timezone||v.timezone.length>64)return fail();
     try{new Intl.DateTimeFormat("en",{timeZone:v.timezone});}catch{return fail();}
   }else if(v.timezone!==null)return fail();
-  return {companyId,taskId:"overdue-invoice-check",state:v.state as OverdueState,
+  return {companyId,taskId,state:v.state as OverdueState,
     revision:v.revision as number|null,version:v.version as string|null,scheduleRegistered:v.scheduleRegistered,
-    timezone:v.timezone as string|null,at:"09:00",minimumCount,customerContact:false,rolloutEnabled:v.rolloutEnabled};
+    timezone:v.timezone as string|null,at,minimumCount,customerContact:false,rolloutEnabled:v.rolloutEnabled};
 }
 export function nextOverdueAction(view:OverdueTaskView):"activate"|"pause"|null{
   if(view.state==="active")return "pause";
@@ -58,7 +61,7 @@ export function overdueChangePayload(confirmed:OverdueTaskView,fresh:OverdueTask
   return fail();
 }
 export function checkedOverdueChange(payload:unknown,previous:OverdueTaskView,change:OverdueTaskChange):OverdueTaskView{
-  const result=checkedOverdueTask(payload,previous.companyId);
+  const result=checkedOverdueTask(payload,previous.companyId,previous.taskId);
   const expected=change.expectedRevision===null?2:change.expectedRevision+1;
   if(result.revision!==expected)return fail();
   if(change.action==="activate"&&(result.state!=="active"||!result.scheduleRegistered))return fail();
@@ -91,8 +94,8 @@ export const OVERDUE_HISTORY_PATH=OVERDUE_TASK_PATH+"/history";
 export const overdueRunPhases=["ready","executing","awaiting_approval","completed","failed","cancelled","uncertain"] as const;
 export type OverdueRunPhase=typeof overdueRunPhases[number];
 export type OverdueHistoryRow={runRef:string;version:string;phase:OverdueRunPhase;createdAt:string;updatedAt:string};
-export function checkedOverdueHistory(payload:unknown,companyId:string):OverdueHistoryRow[]{
-  if(!uuid.test(companyId)||!object(payload)||!object(payload.data)||payload.data.companyId!==companyId||payload.data.taskId!=="overdue-invoice-check"||
+export function checkedOverdueHistory(payload:unknown,companyId:string,taskId:ReviewTaskId="overdue-invoice-check"):OverdueHistoryRow[]{
+  if(!uuid.test(companyId)||!object(payload)||!object(payload.data)||payload.data.companyId!==companyId||payload.data.taskId!==taskId||
     !Array.isArray(payload.data.runs)||payload.data.runs.length>20)return fail();
   const seen=new Set<string>();
   const iso=(value:unknown):value is string=>{
@@ -118,7 +121,7 @@ export function overdueConfigurationPayload(preview:Extract<OverdueRequestPrevie
  return {minimumCount:preview.minimumCount,expectedRevision:fresh.revision,confirmed:true};
 }
 export function checkedOverdueConfiguration(payload:unknown,previous:OverdueTaskView,minimumCount:number){
- const current=checkedOverdueTask(payload,previous.companyId);
+ const current=checkedOverdueTask(payload,previous.companyId,previous.taskId);
  const revision=(previous.revision??1)+(previous.minimumCount===minimumCount?0:1);
  if(current.revision!==revision||current.minimumCount!==minimumCount||current.scheduleRegistered||
     current.state!==(previous.state==="not_configured"?"draft":previous.state))return fail();

@@ -6,9 +6,14 @@ import { getTenantJobCompletionSettings, changeTenantJobCompletionSettings, conf
 import type { AuthRequest } from '../../middleware/auth';
 import { getCompanyScope, CompanyScopeError } from '../../middleware/company-scope.ts';
 import { createOverdueSettings, OverdueSettingsError, type OverdueSettingsDeps, type OverdueSettingsChange } from '../../workforce/smart-tasks/overdue-settings.ts';
+import { OVERDUE_REVIEW_SPEC, QUOTE_REVIEW_SPEC, type ReviewTaskSpec } from '../../workforce/smart-tasks/review-task-spec.ts';
+import { reviewDefinition } from '../../workforce/smart-tasks/overdue-configuration.ts';
 
-export function registerOverdueSettingsRoutes(app:Express,deps:OverdueSettingsDeps & {authenticate:RequestHandler; enabled:()=>boolean; setupModelEnv?:Record<string,string|undefined>; setupModelFetch?:typeof fetch;completionAvailable?:(companyId:string)=>boolean}):void {
-  const handle=(mode:'read'|'write'|'preview'|'history'|'configure'|'versions'|'restore'):RequestHandler=>async(req:AuthRequest,res:Response)=>{
+/** Live rollout and policy for the quote follow-up review, separate from overdue. */
+export interface QuoteReviewRouteDeps { enabled:()=>boolean; authorize:OverdueSettingsDeps['authorize']; }
+
+export function registerOverdueSettingsRoutes(app:Express,deps:OverdueSettingsDeps & {authenticate:RequestHandler; enabled:()=>boolean; setupModelEnv?:Record<string,string|undefined>; setupModelFetch?:typeof fetch;completionAvailable?:(companyId:string)=>boolean;quote?:QuoteReviewRouteDeps}):void {
+  const reviewHandler=(spec:ReviewTaskSpec,policy:{enabled:()=>boolean;authorize:OverdueSettingsDeps['authorize']})=>(mode:'read'|'write'|'preview'|'history'|'configure'|'versions'|'restore'):RequestHandler=>async(req:AuthRequest,res:Response)=>{
     res.setHeader('Cache-Control','no-store');
     const actor=req.userId;
     if(typeof actor!=='string'||!actor||req.user?.id!==actor){res.status(401).json({error:'Authentication required'});return;}
@@ -17,14 +22,24 @@ export function registerOverdueSettingsRoutes(app:Express,deps:OverdueSettingsDe
       if(Object.keys(req.query).length||((mode==='read'||mode==='history'||mode==='versions')&&req.body!==undefined&&(req.body===null||typeof req.body!=='object'||Array.isArray(req.body)||Object.keys(req.body).length))){
         res.status(400).json({error:'invalid_change'});return;
       }
-      const settings=createOverdueSettings({companyId,actorUserId:actor},deps);
-      if(mode==='versions'){res.json({data:{companyId,taskId:'overdue-invoice-check',...await settings.versions()}});return;}
+      const settings=createOverdueSettings({companyId,actorUserId:actor},{...deps,authorize:policy.authorize},spec);
+      if(mode==='versions'){res.json({data:{companyId,taskId:spec.taskId,...await settings.versions()}});return;}
       if(mode==='history'){
-        res.json({data:{companyId,taskId:'overdue-invoice-check',runs:await settings.history()}});return;
+        res.json({data:{companyId,taskId:spec.taskId,runs:await settings.history()}});return;
       }
       const data=mode==='write'?await settings.change(req.body as OverdueSettingsChange):mode==='configure'?await settings.configure(req.body):mode==='restore'?await settings.restore(req.body):await settings.get();
       // Report only this caller's rollout permission, not the allowlist.
-      const rolloutEnabled=deps.enabled()===true&&await deps.authorize({companyId,ownerUserId:actor})===true;
+      const rolloutEnabled=policy.enabled()===true&&await policy.authorize({companyId,ownerUserId:actor})===true;
+      if(mode==='preview'&&spec!==OVERDUE_REVIEW_SPEC){
+        // Quote follow-up has no free-text setup; preview only describes the stored definition.
+        if(req.body!==undefined&&(req.body===null||typeof req.body!=='object'||Array.isArray(req.body)||Object.keys(req.body).length)){
+          res.status(400).json({error:'invalid_request'});return;
+        }
+        const preview=previewOutcomeSettings(reviewDefinition(spec,data.version??'1.0.0',data.minimumCount));
+        res.json({data:{companyId,kind:'matched',settings:{...data,companyId,rolloutEnabled},
+          objective:preview.objective,steps:preview.steps.map(step=>({description:step.description,approvalRequired:step.approvalRequired})),
+          requiresConfirmation:true}});return;
+      }
       if(mode==='preview'){
         const input:unknown=req.body;
         if(!input||typeof input!=='object'||Array.isArray(input)||Object.getPrototypeOf(input)!==Object.prototype||
@@ -71,6 +86,7 @@ export function registerOverdueSettingsRoutes(app:Express,deps:OverdueSettingsDe
       res.status(503).json({error:'Smart Task settings unavailable'});
     }
   };
+  const handle=reviewHandler(OVERDUE_REVIEW_SPEC,{enabled:deps.enabled,authorize:deps.authorize});
   app.get('/api/desk/business/smart-tasks/overdue-invoice-check',deps.authenticate,handle('read'));
   app.put('/api/desk/business/smart-tasks/overdue-invoice-check',deps.authenticate,handle('write'));
   app.post('/api/desk/business/smart-tasks/overdue-invoice-check/preview',deps.authenticate,handle('preview'));
@@ -78,6 +94,15 @@ export function registerOverdueSettingsRoutes(app:Express,deps:OverdueSettingsDe
   app.put('/api/desk/business/smart-tasks/overdue-invoice-check/configuration',deps.authenticate,handle('configure'));
   app.get('/api/desk/business/smart-tasks/overdue-invoice-check/versions',deps.authenticate,handle('versions'));
   app.put('/api/desk/business/smart-tasks/overdue-invoice-check/versions',deps.authenticate,handle('restore'));
+  // Without trusted quote policy the quote routes still answer, but every activation is forbidden.
+  const quote=reviewHandler(QUOTE_REVIEW_SPEC,deps.quote??{enabled:()=>false,authorize:async()=>false});
+  app.get('/api/desk/business/smart-tasks/quote-follow-up',deps.authenticate,quote('read'));
+  app.put('/api/desk/business/smart-tasks/quote-follow-up',deps.authenticate,quote('write'));
+  app.post('/api/desk/business/smart-tasks/quote-follow-up/preview',deps.authenticate,quote('preview'));
+  app.get('/api/desk/business/smart-tasks/quote-follow-up/history',deps.authenticate,quote('history'));
+  app.put('/api/desk/business/smart-tasks/quote-follow-up/configuration',deps.authenticate,quote('configure'));
+  app.get('/api/desk/business/smart-tasks/quote-follow-up/versions',deps.authenticate,quote('versions'));
+  app.put('/api/desk/business/smart-tasks/quote-follow-up/versions',deps.authenticate,quote('restore'));
   const completion=(write:boolean,configure=false):RequestHandler=>async(req:AuthRequest,res:Response)=>{
     res.setHeader('Cache-Control','no-store');
     const actor=req.userId;
