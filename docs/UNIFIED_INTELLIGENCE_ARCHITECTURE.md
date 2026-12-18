@@ -1,6 +1,9 @@
-# Unified intelligence architecture — owner decision 15 December 2026
+# Titan Zero — unified intelligence architecture
 
-Roadmap #615; implementation #735–#737, deferred #738; existing owners #613/#722/#732/#733/#474/#489/#710/#196; release #473. One Supercharged application at titanzero.pro; titanzero.io public site. Both donor engines owner-authored and authorised for adaptation; preserve applicable third-party notices. Decision Engine MIT at reviewed pin; Interaction Engine proprietary at reviewed pin. No second PHP runtime, identity, database authority, scheduler, tool registry or AI provider layer.
+Roadmap #615; implementation #735–#737, deferred #738; existing owners #613/#722/#732/#733/#474/#489/#710/#196; release #473. One Titan Zero application at titanzero.pro; titanzero.io public site. Both donor engines owner-authored and authorised for adaptation; preserve applicable third-party notices. Decision Engine MIT at reviewed pin; Interaction Engine proprietary at reviewed pin. No second identity, database authority, scheduler, tool registry or AI provider layer. Optional governed donor runtimes follow #851/#864; native MVP must operate without them.
+
+## Shared reasoning roles
+Zero constructs; Infinity adversarially tests assumptions and produces an alternative; Unity receives both complete proposals and synthesises a third path. Variation creates viable options; measured outcomes calibrate learning. These capabilities are selectively routed within native departmental teams; no additional provider runtime, agent swarm or compulsory model calls. Free is deterministic local only. Paid managed AI by default or optional BYOK, separate provider-cost allowances and logical quotas #707/#1089, explicit approvals, cost/receipt controls and graceful no-provider operation. See [final architecture](FINAL_PRODUCT_ARCHITECTURE.md).
 
 ## Design and selection
 1. Structured UI/event -> trusted tenant/actor -> canonical facts and revision -> deterministic resolver -> only if needed, evidence/options/objective/preference/constraint evaluation -> recommendation or abstain -> fresh native capability/permission/consent/approval checks -> canonical transaction -> receipt and verified outcome.
@@ -191,3 +194,23 @@ Paths: src/Engines/Planning/Implementations/ (Engine.php suffix except Cognitive
 - #733, #732, #474, #489, #613 and #722 integrate in parallel after their respective contracts and canonical handlers are ready. #722 safe core owner notice + invoice preparation under approval; optional timesheets, next-job, customer delivery/report depend on real capability, never fabricate. Three original #613 templates plus safe Job Completion launch. #720/#721/#723/#724 extend existing outcomes after MVP; all 50 prior IDs preserved; #725–#729 superseded. #738 advanced learning, watches and optimisation deferred.
 - #473 verify actual desktop/mobile first-run and end-to-end, provider off, real bounded model, two-company isolation, approvals, replay and exact main CI. Public website #182 marketing follows evidence.
 - Evaluation #737: identical synthetic corpus before/after; record calls, tokens, cost, p50/p95, accuracy/completion, intervention count and unsafe writes. Mandatory zero external model calls for declared structured supported paths and zero unauthorized writes. Unknown baseline remains unknown; no advertised percentage until measured. Keep model-off fallback and exact audit receipts. Staging approval required before GO.
+
+
+## Reasoning integration contract — 19 December
+
+Existing native `server/intelligence/contracts.ts` validates bounded tenant evidence and proposals; `best-action.ts` selects or abstains on scoped fresh ranking; `server/workforce/runtime/compose.ts` currently describes single-turn drafting. Extend these boundaries rather than invent a second orchestration service. See [reuse map](FINAL_ARCHITECTURE_REUSE_MAP.md).
+
+| Stage | Required artifact | Existing owner / reuse candidate |
+|---|---|---|
+| Deterministic gate | Canonical facts, constraints, resolution or explicit reason to escalate | #735/#736 |
+| Zero | Complete independently usable proposal with assumptions, evidence, costs, risks and action candidates | #930 governed proposer |
+| Infinity | Independent alternative plus explicit challenges to Zero; not merely a critique | #930 critic/participant orchestration |
+| Unity | Both complete immutable proposal artifacts, synthesized third proposal with retained/rejected elements and reasons | #930 arbiter/orchestrator adaptation |
+| Variation | Distinct feasible options evaluated against actual capacity, scope, margin and consent | #735/#792/#738 |
+| Verification | Deterministic constraints, evidence provenance, unresolved contradictions and abstention | #737/#920/#859 |
+| Authorization | Fresh canonical policy and approval, separate from recommendation | #364/#489/#966 |
+| Learning | Verified outcome linkage, dedupe and shadow evaluation | #922/#738 |
+
+Infinity should form its alternative from the common evidence before comparing Zero where practical; Unity must receive both complete proposals, not only scores or summaries. Independence is a property of evidence and process, not role labels. Budget exhaustion or missing required artifacts yields explicit abstention or separately permitted lower-assurance path, never a false Unity result. Reserve all required calls within #710 company/run/month limits; no Free hosted inference, no direct participant tool writes. Preserve full proposal lineage within bounded tenant retention and redaction. No automatic learning-driven permission expansion.
+
+Prior donor audit evidence: #930 records five passing isolated runners but risk/early-synthesis bypass probes and unsafe local-provider defaults; #931 records six of eight passing smoke files, missing dependencies and scope/consent/dedup defects; #920 records nonfinite evidence and false independence risks; #922 records duplicate outcomes and missing scope. Do not import these behaviors unchanged. Original tests and mounted native integration remain required. This is a contract target, not proof of runtime implementation.

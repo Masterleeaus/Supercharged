@@ -1,37 +1,33 @@
 # Front Desk connection
 
-Supercharged hosts the endpoints the Front Desk WordPress plugin calls: pairing (`central-pairing/1`) and AI
+Titan Zero hosts the endpoints the Front Desk WordPress plugin calls: pairing (`central-pairing/1`) and AI
 answers (`tzfd-ai/1`). The contract names keep the word "central" because the plugin sends them; they are
-names only. Titan Central sign-in was removed (#471). Supercharged's own email and password login is the only
+names only. Titan Central sign-in was removed (#471). Titan Zero's own email and password login is the only
 login, and Front Desk does not need Central or Logto.
 
 ## How it works
 
-- An admin creates a connection in Supercharged under **Settings > Front Desk** (or
+- An admin creates a connection in Titan Zero under **Settings > Front Desk** (or
   `POST /api/front-desk/connections` with `{"label": "..."}`).
   The answer holds, once only, the site secret, a single-use pairing code (valid 24 hours) and the two
   `wp-config.php` lines to paste.
 - In WordPress, the site owner pastes those lines and enters the pairing code on **Front Desk > AI Services**.
-  The plugin calls `POST /api/tzfd/pair`. Supercharged answers the signed eight-field assertion, which ties
+  The plugin calls `POST /api/tzfd/pair`. Titan Zero answers the signed eight-field assertion, which ties
   the site to the company.
-- The plugin then signs each AI call to `POST /api/tzfd/v1/ai`. Supercharged checks the signature, the
+- The plugin then signs each AI call to `POST /api/tzfd/v1/ai`. Titan Zero checks the signature, the
   five-minute window and the nonce, and answers a signed reply.
-- Built features: `faq.answer` and `faq.embed_query`. The others answer `service_error`, so the plugin
-  falls back to its local behaviour.
+- Source contains FAQ/embedding and bounded paid Assistant/Team paths; #1014/#1030 determine verified paid capability. Standalone Free must never call hosted AI or telemetry. Only advertise and enable tested paid operations; fail closed and retain local behaviour.
 - Other admin calls: `GET /api/front-desk/connections`, `POST /api/front-desk/connections/:id/pairing-code`
   (new code, same secret), `DELETE /api/front-desk/connections/:id` (revoke).
 
 Secrets are stored encrypted with `CREDENTIAL_ENCRYPTION_KEY`. Pairing codes are stored only as hashes.
 
-Every hosted AI call is metered against a monthly Free AI cap per site, per company and for the whole
-service. At a cap the site gets a signed `allowance_exhausted` with a reason, and the plugin holds hosted AI
-until the cap resets. See `docs/FRONT_DESK_FREE_AI_BUDGET.md`. The endpoint accepts both contract names,
-`tzfd-ai/1` and the renamed plugin's `tzsem-ai/1`, and echoes the one it was sent.
+Paid-only hosted admission uses customer-owned provider keys, explicit entitlement, configured budgets and durable metering. No Free allowance or included provider credits. See [hosted AI controls](FRONT_DESK_FREE_AI_BUDGET.md), #707/#1089/#1014. The endpoint accepts both contract names, `tzfd-ai/1` and `tzsem-ai/1`, and echoes the incoming version.
 
 ## Environment
 
 ```
-OPENAI_API_KEY=<key>                 # without it, AI calls answer service_error
+# Production paid provider credentials are tenant-owned in the encrypted server vault; no platform-funded fallback.
 CREDENTIAL_ENCRYPTION_KEY=<base64 32 bytes>   # already used elsewhere
 # optional model
 TZFD_AI_MODEL=gpt-4o-mini
@@ -82,11 +78,9 @@ define( 'TZSEM_CENTRAL_SITE_SECRET', '<site secret>' );
 define( 'TZSEM_AI_PAIRING_ENDPOINT', 'https://titanzero.pro/api/tzfd/pair' );
 ```
 
-To let the answer box use the hosted answer when the local FAQ has none, add to a small must-use plugin:
+Legacy hosted fallback must not be enabled for Free. Paid fallback requires entitlement and explicit scope.
 
-```php
-add_filter( 'tzfd_ai_fallback_enabled', '__return_true' );
-```
+
 
 Note: Front Desk keeps a pairing for one hour unless its own fix (stored pairing valid for a year) is merged.
 
