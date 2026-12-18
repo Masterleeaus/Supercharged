@@ -1,6 +1,6 @@
 # Zapier, Make and n8n bridge (#359)
 
-A bridge lets an outside automation put a lead into Supercharged and hear about new bookings. Every request is
+A bridge lets an outside automation put a lead into Titan Zero and hear about new bookings. Every request is
 signed with a secret that only the company admin and the automation know.
 
 ## Set one up [admin]
@@ -10,7 +10,7 @@ signed with a secret that only the company admin and the automation know.
    "outboundUrl": "https://hooks.zapier.com/...", "outboundEvents": ["booking.created"] }`.
    `outboundUrl` and `outboundEvents` are optional. The events you can receive today are `booking.created`
    and `message.received` (a customer's own chat message). `job.completed`, `quote.accepted` and
-   `invoice.paid` are refused for now, because Supercharged has no jobs, quotes or customer invoices yet.
+   `invoice.paid` are refused for now, because Titan Zero has no jobs, quotes or customer invoices yet.
 2. The answer holds `address` and `secret`. The secret is shown this once. Put it in the automation's secret
    store, not in a step's plain text.
 3. `GET /api/connectors/bridges` lists bridges without secrets. `DELETE /api/connectors/bridges/<bridge>` removes

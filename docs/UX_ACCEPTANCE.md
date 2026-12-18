@@ -1,6 +1,6 @@
-# Supercharged UX acceptance
+# Titan Zero UX acceptance
 
-Scope: native Supercharged MVP, one app. Front Desk connected mode remains a separate plugin acceptance surface. This is a test checklist, not a release certificate. Record exact merged main SHA, staging build, date, role, device, result and evidence for each item in #473 before launch.
+Scope: native Titan Zero MVP, one app. Front Desk connected mode remains a separate plugin acceptance surface. This is a test checklist, not a release certificate. Record exact merged main SHA, staging build, date, role, device, result and evidence for each item in #473 before launch.
 
 ## Integration sequence
 

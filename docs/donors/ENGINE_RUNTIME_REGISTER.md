@@ -1,6 +1,6 @@
 # Engine runtime register
 
-Owner directive 2026-12-16: preserve original engines wherever practical; selective conversion is an evidence-based exception. Programme #851, contract #853, PHP runtime #856, importer #857, pilots #859. Post-MVP implementation and activation after #473 GO. The authoritative capability ownership registry is [CAPABILITY_REGISTRY.json](CAPABILITY_REGISTRY.json) on main; all claims use current blob SHA and normal path claims. Production routing uses approved manifests, never development claims. Prior [conversion assessment PR #850](https://github.com/Masterleeaus/Supercharged/pull/850) is preserved; its conversion preference is superseded, not its evidence.
+Owner directive 2026-12-16: preserve original engines wherever practical; selective conversion is an evidence-based exception. Programme #851, contract #853, PHP runtime #856, importer #857, pilots #859. Post-MVP implementation and activation after #473 GO. The authoritative capability ownership registry is [CAPABILITY_REGISTRY.json](CAPABILITY_REGISTRY.json) on main; all claims use current blob SHA and normal path claims. Production routing uses approved manifests, never development claims. Prior [conversion assessment PR #850](https://github.com/Masterleeaus/Titan-Zero/pull/850) is preserved; its conversion preference is superseded, not its evidence.
 
 ## Pass 01 — dependencies and runtime qualification (not integrated)
 
@@ -76,7 +76,7 @@ Re-read discovery README; Titan Prime gateway identified. Gateway lead has claim
 | Locker: php -n tests/standalone-agent3-titan-apps-convergence.php | PASS |
 | Locker: python tests/standalone/verify_locker_assets_convergence.py . | FAIL (one failure: version) |
 
-Original archives path/symlink and aggregate expansion checks performed before extraction; execution bounded with timeout and PHP memory limit, allow_url_fopen=0, no host bootstrap. These are targeted original tests, not full package, production sandbox or Supercharged integration tests. Locker manifest reports 1.1.0-alpha.7; Python test explicitly expects 1.1.0-alpha.6. Preserve failure; verify lineage before correcting test.
+Original archives path/symlink and aggregate expansion checks performed before extraction; execution bounded with timeout and PHP memory limit, allow_url_fopen=0, no host bootstrap. These are targeted original tests, not full package, production sandbox or Titan Zero integration tests. Locker manifest reports 1.1.0-alpha.7; Python test explicitly expects 1.1.0-alpha.6. Preserve failure; verify lineage before correcting test.
 
 ### Observed dependency closure
 Risk benchmark loaded 12 donor source files, no Laravel: System/Enums/{ConnectivityState,Reversibility,RiskDecision,RiskLevel}.php; System/Services/{BaselineRiskScorer,MitigationSuggestionGenerator}.php; System/ValueObjects/{RiskAssessment,RiskContext,RiskFieldConstraints,RiskImpactVector,RiskReason,RiskRemediation}.php. Preserve actual scorer, but context/impact provenance must be host-derived, risk recommendation never authority. Score benchmark measures assess() only, not gateway overhead. Risk manifest no mandatory extension dependencies; optional signal/command-bus/assurance/autonomy/shield/model-council/rewind dependencies must remain optional. Full policy/runtime closure not proven.

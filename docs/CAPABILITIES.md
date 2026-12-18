@@ -1,4 +1,4 @@
-# Titan Desk: capability map
+# Titan Zero: capability map
 
 Status key (four words):
 
