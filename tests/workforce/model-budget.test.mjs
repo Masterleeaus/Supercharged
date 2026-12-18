@@ -12,10 +12,11 @@ function fixture(scope=A,overrides={},clock={day:'2026-12-14'},rows=new Map()) {
   if(sql.startsWith("SELECT current_setting"))return {rows:[{company_id:scope,isolation:"read committed"}]};
   if(sql.startsWith("SELECT pg_advisory")){if(clock.onLock)clock.onLock();return {rows:[{}]};}
   if(sql.startsWith("SELECT to_char(clock_timestamp()"))return {rows:[{budget_day:clock.day}]};
-  if(sql.startsWith("SELECT 1 FROM")){const previous=rows.get(JSON.stringify([...args.slice(0,3),1]));return {rows:previous?.outcome==="rate_limited"&&previous.model===args[3]&&previous.input===args[4]&&previous.output===args[5]&&previous.pool===args[6]?[{}]:[]};}
+  if(sql.startsWith("SELECT 1 FROM")){const previous=rows.get(JSON.stringify([...args.slice(0,3),1]));return {rows:previous?.outcome==="rate_limited"&&previous.model===args[3]&&previous.input===args[4]&&previous.output===args[5]&&previous.pool===args[6]&&(args.length===7?previous.funding==='legacy':previous.funding===args[7]&&previous.currency===args[8]&&previous.revision===args[9])?[{}]:[]};}
+  if(sql.startsWith("SELECT COALESCE")&&sql.includes('AS managed_micros')){let rt=0n,mm=0n,unresolved=0n;for(const row of rows.values()){if(row.company!==args[0])continue;if(row.run===args[1])rt+=row.tokens;if(row.day>=args[3]&&row.day<=args[2]){if(row.funding==='managed'&&row.currency==='AUD')mm+=row.micros;else if(row.funding==='legacy'||row.funding==='managed')unresolved++;}}return {rows:[{run_tokens:String(rt),managed_micros:String(mm),unresolved:String(unresolved)}]};}
   if(sql.startsWith("SELECT COALESCE")){let rt=0n,rm=0n,dt=0n,dm=0n;for(const row of rows.values()){if(row.company!==args[0])continue;if(row.pool===args[4]&&row.day>=args[3]&&row.day<=args[2]){dt+=row.tokens;dm+=row.micros;}if(row.run===args[1]){rt+=row.tokens;rm+=row.micros;}}return {rows:[{run_tokens:String(rt),run_micros:String(rm),period_tokens:String(dt),period_micros:String(dm)}]};}
   const key=JSON.stringify(args.slice(0,4));
-  if(sql.startsWith("INSERT")){if(rows.has(key))return {rows:[]};rows.set(key,{company:args[0],run:args[1],model:args[4],input:args[5],output:args[6],tokens:BigInt(args[9]),micros:BigInt(args[10]),day:args[11],pool:args[12],outcome:null});return {rows:[{call_id:args[2]}]};}
+  if(sql.startsWith("INSERT")){if(rows.has(key))return {rows:[]};rows.set(key,{company:args[0],run:args[1],model:args[4],input:args[5],output:args[6],tokens:BigInt(args[9]),micros:BigInt(args[10]),day:args[11],pool:args[12],funding:args[13]??'legacy',currency:args[14]??null,revision:args[15]??null,outcome:null});return {rows:[{call_id:args[2]}]};}
   if(sql.startsWith("UPDATE")){const row=rows.get(key);if(!row||row.outcome!==null)return {rows:[]};row.outcome=args[4];row.tokens=BigInt(args[7]);row.micros=BigInt(args[8]);return {rows:[{call_id:args[2]}]};}
   throw Error("unexpected SQL");
  }};
@@ -92,4 +93,33 @@ test("an unknown allowance or window is refused at construction",()=>{
  assert.throws(()=>fixture(A,{pool:undefined}),/configuration/);
  assert.throws(()=>fixture(A,{period:"week"}),/configuration/);
  assert.throws(()=>fixture(A,{maxPeriodMicros:0}),/configuration/);
+});
+
+const commercial = (funding,tier='agent_team',priceCurrency='AUD') => ({funding,tier,priceCurrency,priceRevision:'price-v1'});
+const large = {inputMicrosPerMillion:500000000000,outputMicrosPerMillion:500000000000,maxRunTokens:100};
+test("commercial Team has one 50 AUD monthly allowance across assistant, team and smart task; BYOK is independent",async()=>{
+ const rows=new Map(),clock={day:'2026-12-14'};
+ const mk=(pool,funding='managed',tier='agent_team')=>fixture(A,{...large,pool,commercial:commercial(funding,tier)},clock,rows).port;
+ const next=n=>({...request,runId:'run-'+n,callId:'cccccccc-cccc-4ccc-8ccc-'+String(n).padStart(12,'0')});
+ // Each reservation is 20 AUD. The third managed call would make 60 AUD.
+ assert.ok(await mk('assistant').reserve(next(1)));
+ assert.ok(await mk('team').reserve(next(2)));
+ assert.equal(await mk('smart_task').reserve(next(3)),null);
+ // BYOK has neither monthly token ceiling nor managed-spend ceiling, even after managed exhaustion.
+ for(let n=4;n<=10;n++)assert.ok(await mk('team','byok').reserve(next(n)));
+ assert.equal(await mk('assistant').reserve(next(11)),null);
+ clock.day='2027-01-01';
+ assert.ok(await mk('assistant').reserve(next(12)));
+});
+test("Assistant is capped at 20 AUD; missing currency, legacy spend, and tier misuse fail closed",async()=>{
+ const rows=new Map(),clock={day:'2026-12-14'};
+ const f=fixture(A,{...large,commercial:commercial('managed','assistant')},clock,rows);
+ assert.ok(await f.port.reserve(request));
+ assert.equal(await f.port.reserve({...request,runId:'next',callId:D}),null);
+ assert.throws(()=>fixture(A,{pool:'team',commercial:commercial('managed','assistant')}),/configuration/);
+ assert.throws(()=>fixture(A,{commercial:commercial('managed','agent_team','USD')}),/configuration/);
+ const legacyRows=new Map();
+ assert.ok(await fixture(A,{},clock,legacyRows).port.reserve(request));
+ assert.equal(await fixture(A,{...large,commercial:commercial('managed')},clock,legacyRows).port.reserve({...request,runId:'next',callId:D}),null);
+ assert.ok(await fixture(A,{...large,commercial:commercial('byok')},clock,legacyRows).port.reserve({...request,runId:'next',callId:D}));
 });

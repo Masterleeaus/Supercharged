@@ -68,3 +68,7 @@ Fixed HTTPS endpoint, no redirects, no tool definitions, no raw provider error r
 ## Verification
 
 Run `node --experimental-transform-types --test tests/workforce/model-provider.test.mjs tests/workforce/model-draft-config.test.mjs tests/workforce/compose-model-draft.test.mjs`. The disposable PostgreSQL suite mounts the actual Assistant route and persists run/audit/price receipts (`tests/postgres/tenant-postgres-workforce-model-provider.test.mjs`); use the disposable-only CI setup. Transport is synthetic; no production key is needed. See [staging acceptance](MVP_STAGING_ACCEPTANCE.md) for configured-provider and browser evidence.
+
+
+## Commercial ledger foundation (draft, not mounted)
+The same priced ledger now accepts an explicit commercial funding policy with workload attribution, funding mode, price currency and price revision. Managed reservations use the company lock and aggregate all managed AUD pools over the UTC month (A$20 Assistant, A$50 Team). BYOK reservations do not check a plan monthly token or provider-spend limit, and do not consume the managed allowance. Bounded per-run work still applies. Unknown current-month legacy receipts block managed admission until reconciled; no implicit USD/AUD conversion or relabelling. Existing legacy policy remains for pre-commercial callers/tests and must not be used for activated subscriptions. Wire verified live grant, provider price/FX revision, credential selection, customer budget preference and all hosted callers before activation; this is not proof of end-to-end enforcement.

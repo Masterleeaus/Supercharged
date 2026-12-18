@@ -1,19 +1,25 @@
 import type { TenantQueryClient } from '../../infrastructure/database/tenant-context.ts';
 import type { ModelBudgetPort } from './model-provider.ts';
 
-export interface ModelBudgetPolicy {
+interface ModelBudgetBase {
   model: string;
   inputMicrosPerMillion: number;
   outputMicrosPerMillion: number;
   maxRunTokens: number;
-  maxRunMicros: number;
-  /** The allowance this call spends. */
+  /** Workload attribution, never a separate commercial allowance. */
   pool: 'assistant' | 'team' | 'smart_task';
-  /** The UTC window the period caps cover. */
+}
+
+export type ModelBudgetPolicy = ModelBudgetBase & ({
+  commercial?: undefined;
+  maxRunMicros: number;
+  /** The legacy UTC window the period caps cover. */
   period: 'day' | 'month';
   maxPeriodTokens: number;
   maxPeriodMicros: number;
-}
+} | {
+  commercial: Readonly<{ funding: 'managed' | 'byok'; tier: 'assistant' | 'agent_team'; priceCurrency: string; priceRevision: string }>;
+});
 
 export function createModelBudgetPort(
   companyId: string,
