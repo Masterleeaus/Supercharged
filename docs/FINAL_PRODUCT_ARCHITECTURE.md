@@ -35,3 +35,8 @@ One native identity, PostgreSQL migration registry, company scope, canonical wri
 | Monthly included AI provider-cost allowance | 0 | 20 | 0 | 50 |
 
 Two tiers, two AI funding modes. Managed AI is default; optional discounted BYOK. Communications always customer-funded and directly billed. Plugin-origin voice and missed-call automation excluded. Free has zero Titan-hosted processing. Existing logical quotas unchanged. Deterministic-first routing, lightweight AI, advanced AI, selective Zero/Infinity/Unity reasoning. Atomically reserve and settle actual AI provider costs, including embeddings and fan-out; hard caps, receipts, alerts, encrypted keys, tenant isolation. Optional prepaid top-ups or explicitly authorised BYOK fallback; otherwise pause affected inference only. Preserve deterministic/manual workflows and export. Benchmark costs and GST before public billing. [Canonical catalogue #707](https://github.com/Masterleeaus/Titan-Zero/issues/707), [admission #1089](https://github.com/Masterleeaus/Titan-Zero/issues/1089), [plugin #584](https://github.com/Masterleeaus/Scheduling-Enquiries-Manager/issues/584).
+
+
+## Existing code and product reuse
+
+Use the [final architecture reuse map](FINAL_ARCHITECTURE_REUSE_MAP.md) to navigate all 24 registered product integration packages and their existing owners. The [canonical capability registry](donors/CAPABILITY_REGISTRY.json) retains claims, source provenance, lifecycle and release gates; the [native integration register](donors/NATIVE_INTEGRATION_REGISTER.md) tracks integration. Reuse complete compatible modules through canonical native authority, not parallel products. Inventory presence is not implementation or activation.
