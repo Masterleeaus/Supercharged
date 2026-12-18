@@ -8,6 +8,9 @@ The native runtime mounts the authenticated reactive Assistant and explicit Sale
 - WORKFORCE_OPENAI_API_KEY: provision as an owner-managed secret. No default or reuse of legacy keys.
 - WORKFORCE_OPENAI_MODEL: explicit approved Chat Completions model identifier; no default.
 - WORKFORCE_MODEL_TIMEOUT_MS: 100–30000, default 10000.
+- WORKFORCE_MODEL_REASONING_EFFORT: optional; one of none, minimal, low, medium, high or xhigh (case-insensitive). Sent as `reasoning_effort` only when set. Reasoning models spend hidden reasoning tokens inside `max_completion_tokens`, so at their default effort a short draft can stop with `finish_reason: "length"` and the adapter reports `incomplete`. Leave it unset for models without reasoning; any other value keeps the model off and startup logs say why. Accepted values depend on the model; check the provider's model page before changing it.
+
+Owner decision, 18 December 2026 (#710): first live setup uses `gpt-6-luna` with `WORKFORCE_MODEL_REASONING_EFFORT=low` and a $1 per business per day cap (`WORKFORCE_MODEL_MAX_COMPANY_DAY_MICROS=1000000`). Prices read 17 December 2026: input 100000 and output 500000 micros per million tokens; recheck before go-live.
 
 ### Approved price and spend caps
 

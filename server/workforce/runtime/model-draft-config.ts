@@ -17,13 +17,14 @@ import { readModelPolicy, describeModelPolicyProblem, type ModelPolicyProblem } 
 import { createAiFeatureAccess } from './ai-feature-access.ts';
 import type { PaidPlanEntitlement } from './paid-plan-entitlement.ts';
 import type { TenantModelDeps } from './tenant-model-provider.ts';
+import { readReasoningEffort } from './model-provider.ts';
 
 export type ModelDraftConfig = Omit<TenantModelDeps, 'companyId'> & { env: Record<string, string | undefined>; authorizeBeforeRun?: (companyId: string) => Promise<boolean>; authorizeActor?: (companyId: string, actorId: string) => Promise<boolean>; resolveTeamAgent?: TeamAgentResolver; authorizeBusinessActor?: (companyId: string, actorId: string) => Promise<boolean> };
 
 /** Current native owner/admin and one active coordinator; returns its persisted roster identity. */
 export type TeamAgentResolver = (companyId: string, actorId: string, teamId: string, roleId: string) => Promise<string | null>;
 
-export type ModelDraftProblem = ModelPolicyProblem | 'key_missing';
+export type ModelDraftProblem = ModelPolicyProblem | 'key_missing' | 'reasoning_effort_invalid';
 
 export type ModelDraftResult = { ok: true; draft: ModelDraftConfig } | { ok: false; problem: ModelDraftProblem };
 
@@ -43,6 +44,7 @@ export function buildModelDraft(env: Record<string, string | undefined>, deps: M
   if (policy.ok === false) return { ok: false, problem: policy.problem };
   const key = env.WORKFORCE_OPENAI_API_KEY;
   if (typeof key !== 'string' || key.trim() === '') return { ok: false, problem: 'key_missing' };
+  if (readReasoningEffort(env) === null) return { ok: false, problem: 'reasoning_effort_invalid' };
   const access = createAiFeatureAccess({ entitlement: deps.entitlement });
   // Share the current paid entitlement predicate between admission and dispatch.
   const authorizePaid = async (companyId: string): Promise<boolean> => {
@@ -69,5 +71,6 @@ export function buildModelDraft(env: Record<string, string | undefined>, deps: M
 /** A safe line for logs: names what is missing, never echoes a value. */
 export function describeModelDraftProblem(problem: ModelDraftProblem): string {
   if (problem === 'key_missing') return 'AI provider key is missing (WORKFORCE_OPENAI_API_KEY)';
+  if (problem === 'reasoning_effort_invalid') return 'AI reasoning effort is not an allowed value (WORKFORCE_MODEL_REASONING_EFFORT)';
   return describeModelPolicyProblem(problem);
 }
