@@ -17,8 +17,9 @@
  *   WORKFORCE_MODEL_TEAMS_MONTH_TOKENS         most tokens one business's Agent Teams may use in a UTC calendar month
  *   WORKFORCE_MODEL_TEAMS_MONTH_MICROS         most one business's Agent Teams may spend in a UTC calendar month
  *
- * The Assistant and Agent Teams are separate allowances: one running out never blocks the other.
- * Owner decision (18 December 2026): $8 and $25 per business per month, i.e. 8000000 and 25000000 micros.
+ * Legacy-only compatibility settings above are not the commercial contract. Commercial pricing uses
+ * the four common price/run settings; monthly caps are read from the shared company ledger policy.
+ * No fixed monthly amounts are approved here. Never infer funding or a company budget from these values.
  *
  * This only reads configuration. It grants no entitlement, mounts nothing and makes no model call.
  */
@@ -61,17 +62,26 @@ function wholeNumber(raw: string | undefined): number | 'missing' | 'not_a_whole
 }
 
 /** Reads the approved policy, or says which setting stopped it. Never throws. */
-export function readModelPolicy(env: Record<string, string | undefined>): ModelPolicyResult {
+export function readModelPolicy(env: Record<string, string | undefined>, mode: 'legacy' | 'commercial' = 'legacy'): ModelPolicyResult {
   if (!env || env.WORKFORCE_MODEL_ENABLED !== 'true') return { ok: false, problem: 'model_disabled' };
   const model = env.WORKFORCE_OPENAI_MODEL?.trim();
   if (!model || !/^[A-Za-z0-9._:-]{1,128}$/.test(model)) return { ok: false, problem: 'model_missing' };
   const values: Partial<Record<keyof typeof KEYS, number>> = {};
   for (const [field, setting] of Object.entries(KEYS) as [keyof typeof KEYS, string][]) {
+    if (mode === 'commercial' && (field.startsWith('assistantMonth') || field.startsWith('teamsMonth'))) continue;
     const value = wholeNumber(env[setting]);
     if (typeof value !== 'number') return { ok: false, problem: { setting, problem: value } };
     values[field] = value;
   }
   const v = values as Record<keyof typeof KEYS, number>;
+  if (mode === 'commercial') {
+    // No legacy allowance may be consumed by a commercial draft. Keep the existing
+    // approved price/run shape, with empty pools; the tenant commercial provider
+    // resolves the actual owner cap, funding, and managed ceiling at reservation.
+    return { ok: true, policy: Object.freeze({ model, inputMicrosPerMillion: v.inputMicrosPerMillion,
+      outputMicrosPerMillion: v.outputMicrosPerMillion, maxRunTokens: v.maxRunTokens,
+      maxRunMicros: v.maxRunMicros, caps: Object.freeze({}) }) };
+  }
   // A run cap above a monthly cap is a configuration mistake: the monthly cap would silently become the run cap.
   if (v.maxRunTokens > Math.min(v.assistantMonthTokens, v.teamsMonthTokens) ||
       v.maxRunMicros > Math.min(v.assistantMonthMicros, v.teamsMonthMicros)) {

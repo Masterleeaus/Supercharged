@@ -84,3 +84,29 @@ test('an unknown reasoning effort keeps the model off with a safe log line; a va
   assert.equal(buildModelDraft({ ...ENV, WORKFORCE_MODEL_REASONING_EFFORT: 'low' }, { pool, entitlement, redact }).ok, true);
   assert.equal(entitlement.asked.length, 0);
 });
+
+test('commercial draft requires explicit trusted config and domain policy, not legacy pools or a global key', async () => {
+  const env = {...Object.fromEntries(Object.entries(ENV).filter(([key]) => !key.includes('_MONTH_') && key !== 'WORKFORCE_OPENAI_API_KEY')), WORKFORCE_MODEL_COMMERCIAL_REQUIRED:'true'};
+  const entitlement = entitlementOf(true);
+  const deps = {pool, entitlement, redact};
+  assert.deepEqual(buildModelDraft({...ENV,WORKFORCE_MODEL_COMMERCIAL_REQUIRED:'true'},deps),{ok:false,problem:'commercial_config_missing'});
+  const commercial = {priceCurrency:'AUD',priceRevision:'approved-test-v1',managedCeilings:{},
+    managedCredential:async()=>{throw Error('no credential read during configuration');},byokCredential:async()=>{throw Error('no credential read during configuration');}};
+  assert.deepEqual(buildModelDraft(env,{...deps,commercial}),{ok:false,problem:'domain_policy_missing'});
+  const resolveTokenPolicy = async()=>null;
+  for (const config of [{...commercial,priceCurrency:'USD'},{...commercial,priceRevision:''},{...commercial,byokCredential:undefined}]) {
+    assert.deepEqual(buildModelDraft(env,{...deps,commercial:config,resolveTokenPolicy}),{ok:false,problem:'commercial_config_missing'});
+  }
+  for (const input of [env,{...env,WORKFORCE_OPENAI_API_KEY:'legacy-fixture-key'}]) {
+    const built=buildModelDraft(input,{...deps,commercial,resolveTokenPolicy});
+    assert.equal(built.ok,true);
+    assert.deepEqual(built.draft.policy.caps,{});
+    assert.equal(built.draft.commercial,commercial);
+    assert.equal(built.draft.resolveTokenPolicy,resolveTokenPolicy);
+    assert.equal(built.draft.env.WORKFORCE_OPENAI_API_KEY,undefined);
+    assert.equal(built.draft.env.WORKFORCE_MODEL_COMMERCIAL_REQUIRED,'true');
+    assert.equal(await built.draft.authorize(CO,'run','call'),true);
+  }
+  assert.equal(entitlement.asked.length,2);
+  assert.equal(buildModelDraft({...env,WORKFORCE_MODEL_ENABLED:'false'},{...deps,commercial,resolveTokenPolicy}).ok,false);
+});

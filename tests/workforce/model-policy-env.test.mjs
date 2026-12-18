@@ -98,3 +98,16 @@ test('problem descriptions name the setting and never echo a value', () => {
   assert.match(describeModelPolicyProblem('model_disabled'), /switched off/);
   assert.match(describeModelPolicyProblem({ setting: 'caps', problem: 'run_cap_above_month_cap' }), /monthly cap/);
 });
+
+test('commercial mode reads explicit prices without any legacy pool or fixed monthly allowance', () => {
+  const env = Object.fromEntries(Object.entries(GOOD).filter(([key]) => !key.includes('_MONTH_') && key !== 'WORKFORCE_OPENAI_API_KEY'));
+  const result = readModelPolicy(env, 'commercial');
+  assert.equal(result.ok, true);
+  assert.deepEqual(result.policy.caps, {});
+  assert.equal(result.policy.maxRunTokens, 20000);
+  assert.ok(Object.isFrozen(result.policy.caps));
+  assert.equal(readModelPolicy(env).ok, false);
+  for (const key of MODEL_POLICY_ENV_KEYS.filter(key => !key.includes('_MONTH_'))) {
+    assert.deepEqual(readModelPolicy({...env,[key]:undefined}, 'commercial'), {ok:false,problem:{setting:key,problem:'missing'}});
+  }
+});
