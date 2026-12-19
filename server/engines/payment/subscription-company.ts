@@ -17,6 +17,16 @@ export interface CompanyQuery {
   query(text: string, values: readonly unknown[]): Promise<{ rows: Array<Record<string, unknown>> }>;
 }
 
+/** Adapt the callback client from withTenant() to the owner-check queries below. */
+export function companyQuery(client: { query<R = unknown>(text: string, values?: unknown[]): Promise<{ rows: R[] }> }): CompanyQuery {
+  return {
+    async query(text, values) {
+      const result = await client.query<Record<string, unknown>>(text, [...values]);
+      return { rows: result.rows };
+    },
+  };
+}
+
 const COMPANY_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export function isCompanyUuid(value: unknown): value is string {

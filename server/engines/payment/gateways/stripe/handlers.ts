@@ -14,8 +14,11 @@ import { PaymentAuditService } from '../../audit';
 import { getStripeCurrency, getStripeClient } from './service';
 import { logger } from '../../../../utils/logger';
 import { pool } from '../../../../db';
+import { withTenant } from '../../../../infrastructure/database/tenant-context';
 import {
   bindSubscriptionCompany,
+  companyQuery,
+  isCompanyUuid,
   resolveSubscriptionCompany,
   stripeInvoicePaymentIntentId,
   stripeInvoiceSubscriptionId,
@@ -91,7 +94,11 @@ async function handleSubscriptionCheckout(
   const periodEnd = period.end;
 
   // The business this plan pays for: the company chosen at checkout, only while the buyer still owns it (#707).
-  const companyId = await resolveSubscriptionCompany(pool, metadata.userId, metadata.companyId);
+  const companyId = isCompanyUuid(metadata.companyId)
+    ? await withTenant(pool, metadata.companyId, client =>
+        resolveSubscriptionCompany(companyQuery(client), metadata.userId, metadata.companyId),
+      )
+    : await resolveSubscriptionCompany(pool, metadata.userId, metadata.companyId);
   if (!companyId) {
     logger.warn(`[Stripe] Subscription ${subscriptionId}: buyer does not own the checkout business; saved without a business, so no paid AI until an admin binds it`);
   }
