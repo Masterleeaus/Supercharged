@@ -1,10 +1,14 @@
 # Titan Zero plugin catalogue: website against code (#489 task 1)
 
+> **Current architecture (19 December 2026):** [Cleaning-only Titan Zero](https://github.com/Masterleeaus/Titan-Zero/blob/main/docs/FINAL_PRODUCT_ARCHITECTURE.md) and [roadmap #615](https://github.com/Masterleeaus/Titan-Zero/issues/615) govern. One native company/data/runtime; independent Free Scheduling and technical MVP first, opt-in draft trials and approved cleaning Service DNA, paid Booking to Payment, staged cleaning packs and five-plugin suite; public API and advanced P3 last. No old app, industry, entitlement or deployment direction below authorizes current work.
+
+**Current portfolio:** [five-plugin suite](WORDPRESS_PLUGIN_SUITE.md). Scheduling & Enquiries Manager, Titan Quotes, Titan Checklists, Titan Money, optional Titan Safety. The nine legacy internal capability packs below are technical inventory, not products, price plans or acquisition plugins. Launch Sales/Operations/Finance only. Other packs remain candidates for cleaning workflows.
+
 Checked on 14 December 2026 against the website source (`Masterleeaus/Titan-zero-website`, `plugins/index.html`, commit 49a192e) and this repository. A page or a pack file is not proof that something works. Every capability below stays planned until its handlers, permissions, tests and deployment are checked (#489 task 18).
 
-Updated the same day for the new direction in #489: the nine plugins are nine capability packs that five shared Agent Teams use (Sales, Customer Service, Growth, Operations, Finance Administration). They are not nine separate AI teams. Each plugin is a planned plugin connection in `server/workforce/capabilities/connections/` that brings its pack. All packs and connections are `planned`. The guide is `docs/CAPABILITY_PACKS.md`.
+Historical #489 mapping: nine internal capability packs that five shared Agent Teams use (Sales, Customer Service, Growth, Operations, Finance Administration). They are not nine separate AI teams. Each plugin is a planned plugin connection in `server/workforce/capabilities/connections/` that brings its pack. All packs and connections are `planned`. The guide is `docs/CAPABILITY_PACKS.md`.
 
-Updated again for #615: Supercharged is the one app, and Sorted, Scheduled and Skilled become its modules, so each pack names the module that holds its records. The donor app stays the authority behind a module until its move is accepted. The website catalogue should market one platform at titanzero.pro (#615 workstream 9).
+Current #615: Titan Zero is the one cleaning-business app, and Sorted, Scheduled and Skilled become its modules, so each pack names the module that holds its records. The donor app stays the authority behind a module until its move is accepted. The website catalogue should market one platform at titanzero.pro (#615 workstream 9).
 
 ## Scheduling & Enquiries
 

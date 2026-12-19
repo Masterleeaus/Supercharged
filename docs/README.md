@@ -1,5 +1,7 @@
 # Titan Zero — documentation index
 
+> **Current scope (19 December 2026):** [Cleaning-only product architecture](https://github.com/Masterleeaus/Titan-Zero/blob/main/docs/FINAL_PRODUCT_ARCHITECTURE.md) and [#615](https://github.com/Masterleeaus/Titan-Zero/issues/615) govern. Independent Free Scheduling and technical MVP first; draft trials/cleaning Service DNA, paid Booking to Payment, then cleaning packs and staged plugins; external API and advanced P3 last. Technical evidence and historical names below do not authorize superseded products.
+
 Start with [final architecture](FINAL_PRODUCT_ARCHITECTURE.md), [interface specification](../Titan-Zero.md), [technical MVP](MVP_SCOPE.md) and #615. Documents describe target scope, not production certification. Current authority: one native platform, three role profiles, local Free plugin, paid BYOK hosted AI/communications and complete commercial lifecycle.
 
 ## Key references

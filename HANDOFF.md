@@ -1,5 +1,7 @@
 # Desk chatbot port: COMPLETE package (2026-11-09-r3)
 
+> **Historical source/evidence only.** This file records a prior implementation or package; it does not authorize deployment or revive the previous product. Current product scope is [here](https://github.com/Masterleeaus/Titan-Zero/blob/main/docs/FINAL_PRODUCT_ARCHITECTURE.md); use START_HERE and #473 for current release work.
+
 This zip is the whole Desk working tree (desk-review). Extract it and install dependencies as usual.
 
 ## What is in it

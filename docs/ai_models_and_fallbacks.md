@@ -1,3 +1,7 @@
+> **Current product authority (19 December 2026):** [Titan Zero cleaning-business architecture](https://github.com/Masterleeaus/Titan-Zero/blob/main/docs/FINAL_PRODUCT_ARCHITECTURE.md), [MVP scope](https://github.com/Masterleeaus/Titan-Zero/blob/main/docs/MVP_SCOPE.md), and issues #615/#637. One native application; cleaning only; independent Free Scheduling & Enquiries Manager; governed hosted trials, paid Assistant/Team, Booking to Payment. Other verticals and superseded products are source material only. Historical technical evidence below is not a competing product roadmap. Public APIs and advanced P3 extensions are deferred.
+
+Provider and funding changes must be explicitly authorised; never switch automatically to bypass tenant entitlement, company budget, managed ceiling or request limits. All hosted calls use canonical admission and accounting (#710/#1089).
+
 # AI Models & Fallback Behavior
 
 This document explains how AI models are configured, registered, and managed in the product, how fallback mechanics handle unrecognized or deprecated models, how buyers can audit the models in use, and compatibility limitations.

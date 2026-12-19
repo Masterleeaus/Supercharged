@@ -1,9 +1,16 @@
 # Titan Zero — shared AI workforce architecture
 
-**Current target architecture — 14 December 2026.** This document is governed by the root [README](../README.md) and master roadmap [#615](https://github.com/Masterleeaus/Titan-Zero/issues/615). It defines intended architecture, not a claim that every route, handler, provider or workflow is deployed and live.
+> **Current scope (19 December 2026):** [Cleaning-only product architecture](https://github.com/Masterleeaus/Titan-Zero/blob/main/docs/FINAL_PRODUCT_ARCHITECTURE.md) and [#615](https://github.com/Masterleeaus/Titan-Zero/issues/615) govern. Independent Free Scheduling and technical MVP first; draft trials/cleaning Service DNA, paid Booking to Payment, then cleaning packs and staged plugins; external API and advanced P3 last. Technical evidence and historical names below do not authorize superseded products.
+
+## Four workforce levels
+
+L1 reactive specialists/Assistant; L2 suggestive managers; L3 automated supervisors; L4 predictive orchestrators. Separate reporting rank from autonomy, capabilities, tenant permissions, entitlement, budget and verified evidence. The retained 146-agent catalogue is source material, not a launch gate. One runtime serves scoped Sales, Operations and Finance Administration. Other departments are post-MVP cleaning only. Governed autonomy requires 20 distinct independently verified correct outcomes and 30 supervised days, then explicit owner grant; fresh exact-transfer approval always required. #489/#958/#931/#966/#920; #1113 workflow instances. #1120 draft trials are separate and never grant action authority.
+
+
+**Current target architecture — 19 December 2026.** This document is governed by the root [README](../README.md) and master roadmap [#615](https://github.com/Masterleeaus/Titan-Zero/issues/615). It defines intended architecture, not a claim that every route, handler, provider or workflow is deployed and live.
 
 ## Product contract
-See [final product architecture](FINAL_PRODUCT_ARCHITECTURE.md). Zero constructs, Infinity challenges and offers an alternative, Unity synthesises both; Variation creates validated choices. These are shared reasoning orientations within operational teams, not separate products. Free is local deterministic; paid BYOK and owner-controlled budgets, consent/approval and receipts. Technical MVP and flagship have separate gates.
+See [final product architecture](FINAL_PRODUCT_ARCHITECTURE.md). Zero constructs, Infinity challenges and offers an alternative, Unity synthesises both; Variation creates validated choices. These are shared reasoning orientations within operational teams, not separate products. Free is local deterministic; paid managed or BYOK with mandatory owner-set company monthly budgets and per-request limits, consent/approval and receipts. Technical MVP and flagship have separate gates.
 
 ## Product boundary and authority
 
@@ -17,7 +24,7 @@ Sorted, Scheduled and Skilled are donor repositories only. Required capabilities
 - Skilled Workforce/Learning/Competency — [#631](https://github.com/Masterleeaus/Titan-Zero/issues/631), [donor source](https://github.com/Masterleeaus/Skilled).
 - Central capability extraction and dependency retirement — [#632](https://github.com/Masterleeaus/Titan-Zero/issues/632), [donor source](https://github.com/Masterleeaus/Central).
 
-Front Desk remains the WordPress plugin and distribution channel. Its standalone Free local booking must continue to work without Titan Zero. Connected/hosted functionality uses signed, authenticated and tenant-scoped Titan Zero APIs. External provider OAuth (Google, Microsoft, Xero, calendars, messaging, etc.) is per-company in Titan Zero's encrypted connector credential vault and is separate from user authentication.
+Scheduling & Enquiries Manager is the first independent WordPress acquisition channel in the five-plugin suite. Its standalone Free local booking must continue to work without Titan Zero. Connected/hosted functionality uses signed, authenticated and tenant-scoped Titan Zero APIs. External provider OAuth (Google, Microsoft, Xero, calendars, messaging, etc.) is per-company in Titan Zero's encrypted connector credential vault and is separate from user authentication.
 
 During staged migration, donor APIs may exist as temporary adapters only. They are not permanent authorities. Do not create duplicate canonical records, dual writers or direct cross-product database writes. Do not retire donor code/data until migration, reconciliation, rollback, licensing/provenance and staging acceptance are evidenced.
 
@@ -29,11 +36,11 @@ During staged migration, donor APIs may exist as temporary adapters only. They a
 
 All modes share one runtime, context/knowledge layer, policy engine, permissioned tool registry, connectors, usage budgets, approvals, audit and execution pipeline.
 
-### Five functional Agent Teams
+### Three launch teams and deferred cleaning teams
 
 1. Sales — enquiry qualification, lead follow-up, quote preparation and pipeline support.
-2. Customer Service — customer questions, booking assistance, status updates and escalation.
-3. Growth — consent-safe campaigns, reviews, reputation and retention workflows.
+2. Customer Service (post-MVP) — customer questions, booking assistance, status updates and escalation.
+3. Growth (post-MVP) — consent-safe campaigns, reviews, reputation and retention workflows.
 4. Operations — scheduling, dispatch, job coordination, staff workflows and exceptions.
 5. Finance Administration — invoice preparation, payment-status monitoring, reconciliation support and approval-routed finance administration.
 

@@ -1,9 +1,15 @@
 # Titan Zero — unified intelligence architecture
 
+> **Current scope (19 December 2026):** [Cleaning-only product architecture](https://github.com/Masterleeaus/Titan-Zero/blob/main/docs/FINAL_PRODUCT_ARCHITECTURE.md) and [#615](https://github.com/Masterleeaus/Titan-Zero/issues/615) govern. Independent Free Scheduling and technical MVP first; draft trials/cleaning Service DNA, paid Booking to Payment, then cleaning packs and staged plugins; external API and advanced P3 last. Technical evidence and historical names below do not authorize superseded products.
+
 Roadmap #615; implementation #735–#737, deferred #738; existing owners #613/#722/#732/#733/#474/#489/#710/#196; release #473. One Titan Zero application at titanzero.pro; titanzero.io public site. Both donor engines owner-authored and authorised for adaptation; preserve applicable third-party notices. Decision Engine MIT at reviewed pin; Interaction Engine proprietary at reviewed pin. No second identity, database authority, scheduler, tool registry or AI provider layer. Optional governed donor runtimes follow #851/#864; native MVP must operate without them.
 
 ## Shared reasoning roles
 Zero constructs; Infinity adversarially tests assumptions and produces an alternative; Unity receives both complete proposals and synthesises a third path. Variation creates viable options; measured outcomes calibrate learning. These capabilities are selectively routed within native departmental teams; no additional provider runtime, agent swarm or compulsory model calls. Free is deterministic local only. Paid managed AI by default or optional BYOK, separate provider-cost allowances and logical quotas #707/#1089, explicit approvals, cost/receipt controls and graceful no-provider operation. See [final architecture](FINAL_PRODUCT_ARCHITECTURE.md).
+
+## Earned autonomy and transfer approvals (#931/#966/#927)
+
+Twenty independently verified distinct correct outcomes and 30 supervised days per company/domain/action/risk are review evidence only; neither creates eligibility or permission by itself. Before issuing any scoped grant, require the authoritative persisted supervision interval (start, current status, continuity/interruptions and policy revision), independently verified evidence for the exact scope, current effect classification, current owner approval, and current revocation/expiry checks. A projection is advisory until these authorities exist. Regression, changed scope or uncertain classification fails closed. AI outputs that need site viewing or staff confirmation remain qualified. Every outgoing business-money transfer still needs fresh authenticated owner approval of the exact transaction at dispatch; no autonomy tier, standing approval or lower threshold bypasses that check.
 
 ## Design and selection
 1. Structured UI/event -> trusted tenant/actor -> canonical facts and revision -> deterministic resolver -> only if needed, evidence/options/objective/preference/constraint evaluation -> recommendation or abstain -> fresh native capability/permission/consent/approval checks -> canonical transaction -> receipt and verified outcome.

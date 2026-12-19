@@ -1,8 +1,10 @@
+> **Current product authority (19 December 2026):** [Titan Zero cleaning-business architecture](https://github.com/Masterleeaus/Titan-Zero/blob/main/docs/FINAL_PRODUCT_ARCHITECTURE.md), [MVP scope](https://github.com/Masterleeaus/Titan-Zero/blob/main/docs/MVP_SCOPE.md), and issues #615/#637. One native application; cleaning only; independent Free Scheduling & Enquiries Manager; governed hosted trials, paid Assistant/Team, Booking to Payment. Other verticals and superseded products are source material only. Historical technical evidence below is not a competing product roadmap. Public APIs and advanced P3 extensions are deferred.
+
 # Workforce runtime adapter
 
 Status: **port and fail-closed default in place. HTTP client written, not enabled. Endpoints ASSUMED.**
 
-The canonical runtime is GitHub `services/workforce`, and it is not in this workspace. This workspace has a runtime module at `server/workforce/runtime/`, but nothing here has been run against the canonical runtime. The adapter is a port (interface) with a disabled default, plus an HTTP client that is built only when configuration is explicitly valid.
+Historical adapter context: `services/workforce` is a donor/reference implementation, not a separate production authority. The canonical Titan Zero runtime is `server/workforce/runtime/`; reuse its contracts rather than creating another runtime. This workspace has a runtime module at `server/workforce/runtime/`, but nothing here has been run against the canonical runtime. The adapter is a port (interface) with a disabled default, plus an HTTP client that is built only when configuration is explicitly valid.
 
 ## Files
 

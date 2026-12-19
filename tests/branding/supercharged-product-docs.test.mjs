@@ -17,7 +17,8 @@ test("the admin branding form displays the active product identity", () => {
 
 test("the root README identifies Titan Zero, the one-app boundary and release evidence", () => {
   assert.match(readme, /^# Titan Zero$/m);
-  assert.match(readme, /One adaptive conversational service-business platform\./);
+  assert.match(readme, /Titan Zero is one \*\*cleaning-business operating system\*\*/);
+  assert.match(readme, /Non-cleaning verticals remain donor material only\./);
   assert.match(readme, /No separate donor application or identity\./);
   assert.match(readme, /source presence is not release certification/i);
   assert.match(readme, /\[Technical MVP\]\(docs\/MVP_SCOPE\.md\)/);

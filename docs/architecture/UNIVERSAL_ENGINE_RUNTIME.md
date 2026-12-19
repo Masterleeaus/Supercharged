@@ -1,3 +1,7 @@
+> **Current product authority (19 December 2026):** [Titan Zero cleaning-business architecture](https://github.com/Masterleeaus/Titan-Zero/blob/main/docs/FINAL_PRODUCT_ARCHITECTURE.md), [MVP scope](https://github.com/Masterleeaus/Titan-Zero/blob/main/docs/MVP_SCOPE.md), and issues #615/#637. One native application; cleaning only; independent Free Scheduling & Enquiries Manager; governed hosted trials, paid Assistant/Team, Booking to Payment. Other verticals and superseded products are source material only. Historical technical evidence below is not a competing product roadmap. Public APIs and advanced P3 extensions are deferred.
+
+This is a reusable technical contract, not authority to build or launch an independent runtime. Integrate only through the canonical Titan Zero runtime and current cleaning-product priorities.
+
 # Universal Engine Runtime — proposed contract v1
 
 Owner decision 16 December 2026. Programme #851, contract #853, gateway #854, broker #855, PHP #856, importer #857, health #858, pilot #859, specialist #860, release #861. Post-MVP only; #473 GO remains the deployment/implementation gate unless owner explicitly authorizes a narrower preparation slice. This document is a proposed contract, not an approved production manifest or a frozen interface.

@@ -1,3 +1,5 @@
+> **Current product authority (19 December 2026):** [Titan Zero cleaning-business architecture](https://github.com/Masterleeaus/Titan-Zero/blob/main/docs/FINAL_PRODUCT_ARCHITECTURE.md), [MVP scope](https://github.com/Masterleeaus/Titan-Zero/blob/main/docs/MVP_SCOPE.md), and issues #615/#637. One native application; cleaning only; independent Free Scheduling & Enquiries Manager; governed hosted trials, paid Assistant/Team, Booking to Payment. Other verticals and superseded products are source material only. Historical technical evidence below is not a competing product roadmap. Public APIs and advanced P3 extensions are deferred.
+
 # Final architecture — reusable product integration map
 
 Source of truth: [capability registry](donors/CAPABILITY_REGISTRY.json), [native integration register](donors/NATIVE_INTEGRATION_REGISTER.md), [donor inventory](donors/README.md). This is a navigation projection of 24 registered packages, not a second ownership registry or a claim of implementation. All original release gates, claims and issue owners remain unchanged. Review current source, licensing, tests and canonical boundaries before reuse.

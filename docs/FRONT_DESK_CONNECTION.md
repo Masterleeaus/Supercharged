@@ -1,3 +1,5 @@
+> **Current product authority (19 December 2026):** [Titan Zero cleaning-business architecture](https://github.com/Masterleeaus/Titan-Zero/blob/main/docs/FINAL_PRODUCT_ARCHITECTURE.md), [MVP scope](https://github.com/Masterleeaus/Titan-Zero/blob/main/docs/MVP_SCOPE.md), and issues #615/#637. One native application; cleaning only; independent Free Scheduling & Enquiries Manager; governed hosted trials, paid Assistant/Team, Booking to Payment. Other verticals and superseded products are source material only. Historical technical evidence below is not a competing product roadmap. Public APIs and advanced P3 extensions are deferred.
+
 # Front Desk connection
 
 Titan Zero hosts the endpoints the Front Desk WordPress plugin calls: pairing (`central-pairing/1`) and AI
@@ -11,6 +13,7 @@ login, and Front Desk does not need Central or Logto.
   `POST /api/front-desk/connections` with `{"label": "..."}`).
   The answer holds, once only, the site secret, a single-use pairing code (valid 24 hours) and the two
   `wp-config.php` lines to paste.
+- Before entering the pairing code, verify that the plugin's signed endpoint host is in its exact-host allowlist. For a controlled staging site that needs an additional host, add the exact host with the `tzsem_ai_feature_hosts` filter before pairing, as shown in the cutover preflight below. Never use a wildcard or disable signature, nonce or tenant checks.
 - In WordPress, the site owner pastes those lines and enters the pairing code on **Front Desk > AI Services**.
   The plugin calls `POST /api/tzfd/pair`. Titan Zero answers the signed eight-field assertion, which ties
   the site to the company.
@@ -22,7 +25,7 @@ login, and Front Desk does not need Central or Logto.
 
 Secrets are stored encrypted with `CREDENTIAL_ENCRYPTION_KEY`. Pairing codes are stored only as hashes.
 
-Paid-only hosted admission uses customer-owned provider keys, explicit entitlement, configured budgets and durable metering. No Free allowance or included provider credits. See [hosted AI controls](FRONT_DESK_FREE_AI_BUDGET.md), #707/#1089/#1014. The endpoint accepts both contract names, `tzfd-ai/1` and `tzsem-ai/1`, and echoes the incoming version.
+Hosted admission is limited to explicitly entitled paid Assistant/Team or approved, separately funded draft-only trials (#1120). Both managed and BYOK require an owner-configured monthly company AI cap, request/field limits and durable shared accounting; managed also has an internal ceiling. Free local use has zero hosted AI. No fixed included provider allowance is approved. See [hosted AI controls](FRONT_DESK_FREE_AI_BUDGET.md), #707/#1089/#1014. The endpoint accepts both contract names, `tzfd-ai/1` and `tzsem-ai/1`, and echoes the incoming version.
 
 ## Environment
 

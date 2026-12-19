@@ -1,9 +1,7 @@
-# ARCHIVED — Central/Logto login and legacy Front Desk pairing guide
+# Retired Central/Logto design — migration reference only
 
-> **Do not execute any instruction in this file.** This guide describes a retired authentication and deployment design. It is retained solely for historical investigation and migration inventory. It is not a supported setup procedure, and its hostnames, callback URLs, endpoints, environment variables, scripts, credentials workflow and code paths must not be treated as current or re-enabled.
->
-> **Current architecture:** Supercharged is the only Titan Zero business application. Public website: https://titanzero.io. Login/workspace entry: https://titanzero.pro. Supercharged owns native authentication, sessions, companies, memberships, roles, permissions, entitlements and migration registry. Central and Logto are retired from the target architecture. External provider OAuth belongs to Supercharged's per-company connector credential vault.
->
-> Required replacement work is tracked in [#471 native authentication](https://github.com/Masterleeaus/Supercharged/issues/471), [#476 connector platform](https://github.com/Masterleeaus/Supercharged/issues/476), [#477 Front Desk integration](https://github.com/Masterleeaus/Supercharged/issues/477), and [#632 Central capability extraction and dependency retirement](https://github.com/Masterleeaus/Supercharged/issues/632).
->
-> Any code referenced by this historical guide must be independently inventoried and removed/replaced only through the migration issues. Do not infer that a legacy route, variable, host or deployment is still active merely because it appears below in Git history.
+Central/Logto are retired. Titan Zero owns native authentication, sessions, company membership, roles, entitlements and its migration registry. Scheduling & Enquiries Manager is the first of five independent local-first WordPress plugins; optional connected mode uses native signed tenant-bound contracts. Do not re-enable the retired identity provider or use its legacy pairing/setup instructions.
+
+Current owners: [#471](https://github.com/Masterleeaus/Titan-Zero/issues/471), [#477](https://github.com/Masterleeaus/Titan-Zero/issues/477), [#632](https://github.com/Masterleeaus/Titan-Zero/issues/632). Original historical design remains in [Git history](https://github.com/Masterleeaus/Titan-Zero/commits/main/README_CENTRAL_LOGIN.md).
+
+> **Current architecture (19 December 2026):** [Cleaning-only Titan Zero](https://github.com/Masterleeaus/Titan-Zero/blob/main/docs/FINAL_PRODUCT_ARCHITECTURE.md) and [roadmap #615](https://github.com/Masterleeaus/Titan-Zero/issues/615) govern. One native company/data/runtime; independent Free Scheduling and technical MVP first, opt-in draft trials and approved cleaning Service DNA, paid Booking to Payment, staged cleaning packs and five-plugin suite; public API and advanced P3 last. No old app, industry, entitlement or deployment direction below authorizes current work.
