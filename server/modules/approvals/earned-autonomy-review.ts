@@ -3,13 +3,14 @@
  * must return the latest verified record per logical output, within the exact scope.
  * Never pass client-provided evidence or action effects to this service.
  */
-import { summarizeAutonomyEvidence, type AutonomyScope, type EvidenceRecord, type EffectKind } from './earned-autonomy.ts';
+import { summarizeAutonomyEvidence, qualifySupervision, type SupervisionEpoch, type AutonomyScope, type EvidenceRecord, type EffectKind } from './earned-autonomy.ts';
 import { hashAction } from './approval-signing.ts';
 export interface ReviewCandidate { scope:AutonomyScope; effect:EffectKind }
 export interface AutonomyReviewDeps {
   currentOwner(companyId:string,actorId:string):Promise<boolean>;
   candidates(companyId:string):Promise<readonly ReviewCandidate[]>;
   evidence(scope:AutonomyScope):Promise<readonly EvidenceRecord[]>;
+  supervision?(scope:AutonomyScope):Promise<SupervisionEpoch|null>;
   now?:()=>Date;
 }
 export async function listEarnedAutonomyReviews(deps:AutonomyReviewDeps,companyId:string,actorId:string) {
@@ -39,7 +40,9 @@ export async function listEarnedAutonomyReviews(deps:AutonomyReviewDeps,companyI
     if(!evidenceSummary.evidenceThresholdsMet)continue;
     const ordered=[...evidence].sort((a,b)=>a.outputId.localeCompare(b.outputId));
     const evidenceDigest=hashAction('autonomy.evidence',ordered);
-    reviews.push(Object.freeze({id:key,scope:Object.freeze({...candidate.scope}),evidenceDigest,evidenceSummary,
+    const epoch=deps.supervision?await deps.supervision(candidate.scope):null;
+    const qualification=qualifySupervision(candidate.scope,candidate.effect,evidence,epoch,now);
+    reviews.push(Object.freeze({qualification,id:key,scope:Object.freeze({...candidate.scope}),evidenceDigest,evidenceSummary,
       evaluatedAt:now.toISOString(),status:'advisory_evidence_review' as const,
       supervisionIntervalRequired:true as const,grantReady:false as const}));
   }
