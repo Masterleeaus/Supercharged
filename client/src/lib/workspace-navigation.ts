@@ -22,10 +22,11 @@ export const WORKSPACE_FEATURES: readonly Feature[] = [
 export function workspaceRole(value: unknown): WorkspaceRole {
   return value === "owner" || value === "admin" || value === "member" ? value : null;
 }
-export function workspaceFeatures(role: WorkspaceRole, offlineEnabled: boolean): Feature[] {
+export function workspaceFeatures(role: WorkspaceRole, offlineEnabled: boolean, procurementEnabled = false): Feature[] {
   const verified = workspaceRole(role);
   const manager = verified === "owner" || verified === "admin";
-  return WORKSPACE_FEATURES.filter(feature =>
+  const features: readonly Feature[] = procurementEnabled ? [...WORKSPACE_FEATURES, { id: "procurement", href: "/app/procurement", labelKey: "nav.procurement", label: "Materials & procurement", icon: "service", access: "manager" }] : WORKSPACE_FEATURES;
+  return features.filter(feature =>
     (!feature.offline || offlineEnabled) &&
     (feature.access === "all" || (feature.access === "membership" && verified !== null) || (feature.access === "manager" && manager))
   );

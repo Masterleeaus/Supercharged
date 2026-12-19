@@ -24,7 +24,7 @@ export async function listJobMaterials(client,companyId,jobId,input={}){
  const rows=[];
  for(const line of out.rows){
   if(line.jobId!==jobId||!materialStatuses.includes(line.status))throw Error('Invalid job material');
-  const stock=(await client.query('SELECT '+stockColumns+' FROM public.inventory_items WHERE company_id=$1 AND lower(btrim(unit_label))=lower(btrim($2)) AND CASE WHEN $3::text IS NOT NULL AND btrim($3)<>\\'\\' THEN lower(btrim(sku))=lower(btrim($3)) ELSE lower(btrim(name))=lower(btrim($4)) END ORDER BY id LIMIT 2',[companyId,line.unitLabel,line.sku,line.name])).rows;
+  const stock=(await client.query("SELECT "+stockColumns+" FROM public.inventory_items WHERE company_id=$1 AND lower(btrim(unit_label))=lower(btrim($2)) AND CASE WHEN $3::text IS NOT NULL AND btrim($3)<>'' THEN lower(btrim(sku))=lower(btrim($3)) ELSE lower(btrim(name))=lower(btrim($4)) END ORDER BY id LIMIT 2",[companyId,line.unitLabel,line.sku,line.name])).rows;
   rows.push({...line,availability:materialAvailability(line,stock)});
  }
  return {...out,jobId,jobStatus:parent.status,rows};
