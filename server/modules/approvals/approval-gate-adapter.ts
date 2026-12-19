@@ -15,7 +15,7 @@ import type { ApprovalGate, ApprovalRecord, ApprovalRequest } from '../../workfo
 import type { ApprovalService, ApprovalView } from './approval-service';
 
 /** The subset of ApprovalService the gate needs. Lets tests supply an in-memory service. */
-export type ApprovalServiceLike = Pick<ApprovalService, 'gateAction' | 'getApproval' | 'markExecuted'>;
+export type ApprovalServiceLike = Pick<ApprovalService, 'gateAction' | 'getApproval' | 'markExecuted'> & Partial<Pick<ApprovalService,'markOwnerTransferExecuted'>>;
 
 function toRecord(companyId: CompanyId, view: ApprovalView): ApprovalRecord {
   return {
@@ -50,6 +50,11 @@ export function createApprovalGate(service: ApprovalServiceLike): ApprovalGate {
     async readApproval(companyId: CompanyId, approvalId: string): Promise<ApprovalRecord | null> {
       const view = await service.getApproval(companyId, approvalId);
       return view ? toRecord(companyId, view) : null;
+    },
+
+    async claimOwnerTransferApproval(companyId:CompanyId,approvalId:string,actorId:string|null,action:string,paramsSha256:string,teamId:string|null):Promise<boolean> {
+      if(typeof service.markOwnerTransferExecuted!=='function')return false;
+      return (await service.markOwnerTransferExecuted(companyId,approvalId,actorId,action,paramsSha256,teamId))!==null;
     },
 
     async claimApproval(companyId: CompanyId, approvalId: string, actorId: string | null): Promise<boolean> {

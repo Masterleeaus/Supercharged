@@ -1,0 +1,43 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {listEarnedAutonomyReviews} from '../../server/modules/approvals/earned-autonomy-review.ts';
+const scope={companyId:'a',domain:'quotes',action:'draft',risk:'low',policyRevision:'v1'};
+const time='2026-11-19T00:00:00Z';
+const evidence=Array.from({length:20},(_,i)=>({scope,outputId:'o'+i,outputVersion:'v1',observedAt:time,verifiedAt:time,verdict:'correct',verifier:'owner',final:true,supervised:true}));
+function deps(overrides={}) {return {currentOwner:async()=>true,candidates:async()=>[{scope,effect:'non_transfer'},{scope,effect:'non_transfer'},{scope:{...scope,companyId:'b'},effect:'non_transfer'},{scope:{...scope,domain:'finance'},effect:'outgoing_transfer'}],evidence:async()=>evidence,now:()=>new Date('2026-12-19T00:00:00Z'),...overrides};}
+test('one advisory evidence review per exact scope, no grant readiness, transfer or foreign company',async()=>{
+ const rows=await listEarnedAutonomyReviews(deps(),'a','owner');
+ assert.equal(rows.length,1);assert.equal(rows[0].status,'advisory_evidence_review');assert.equal(rows[0].evidenceSummary.correctOutputs,20);
+ assert.equal(rows[0].evidenceSummary.evidenceThresholdsMet,true);assert.equal(rows[0].supervisionIntervalRequired,true);assert.equal(rows[0].grantReady,false);
+ assert.match(rows[0].evidenceDigest,/^[0-9a-f]{64}$/);assert.equal(Object.hasOwn(rows[0],'granted'),false);
+});
+test('no evidence query for non-owner; revoked owner receives no review',async()=>{
+ assert.deepEqual(await listEarnedAutonomyReviews(deps({currentOwner:async()=>false,evidence:async()=>{throw Error('must not read');}}),'a','admin'),[]);
+ let calls=0;assert.deepEqual(await listEarnedAutonomyReviews(deps({currentOwner:async()=>++calls===1}),'a','owner'),[]);
+});
+test('digest is order-independent and changes after correction; insufficient evidence never qualifies',async()=>{
+ const [a]=await listEarnedAutonomyReviews(deps(),'a','owner');
+ const [b]=await listEarnedAutonomyReviews(deps({evidence:async()=>[...evidence].reverse()}),'a','owner');
+ assert.equal(a.evidenceDigest,b.evidenceDigest);
+ assert.deepEqual(await listEarnedAutonomyReviews(deps({evidence:async()=>evidence.slice(1)}),'a','owner'),[]);
+ const [c]=await listEarnedAutonomyReviews(deps({evidence:async()=>[...evidence,{...evidence[0],outputId:'incorrect',verdict:'incorrect'}]}),'a','owner');
+ assert.notEqual(a.evidenceDigest,c.evidenceDigest);
+});
+
+test('conflicting outgoing or unknown effect classifications block a scope before evidence reads, independent of order',async()=>{
+ for(const effect of ['outgoing_transfer','unknown']){
+  const entries=[{scope,effect:'non_transfer'},{scope:{...scope,incidentalMetadata:'other-row'},effect}];
+  for(const candidates of [entries,[...entries].reverse()]){
+   let reads=0;
+   assert.deepEqual(await listEarnedAutonomyReviews(deps({candidates:async()=>candidates,evidence:async()=>{reads++;return evidence;}}),'a','owner'),[]);
+   assert.equal(reads,0);
+  }
+ }
+});
+
+test('review reads and presents only canonical policy scope fields',async()=>{
+ let received;
+ const rows=await listEarnedAutonomyReviews(deps({candidates:async()=>[{scope:{...scope,incidentalMetadata:'extra'},effect:'non_transfer'}],evidence:async s=>{received=s;return evidence;}}),'a','owner');
+ assert.deepEqual(received,scope);
+ assert.deepEqual(rows[0].scope,scope);
+});

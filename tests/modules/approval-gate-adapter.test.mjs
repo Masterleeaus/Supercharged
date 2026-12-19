@@ -140,3 +140,12 @@ test('readApproval returns null for an unknown id', async () => {
   const gate = createApprovalGate(memoryService());
   assert.equal(await gate.readApproval(COMPANY_A, 'missing'), null);
 });
+
+test('owner transfer claim never falls back to the ordinary claim',async()=>{
+ const svc=memoryService(),args=[COMPANY_A,'ap-1',null,'refunds.issue','a'.repeat(64),null];
+ assert.equal(await createApprovalGate(svc).claimOwnerTransferApproval(...args),false);
+ let seen;
+ svc.markOwnerTransferExecuted=async(...input)=>{seen=input;return {id:'ap-1'};};
+ assert.equal(await createApprovalGate(svc).claimOwnerTransferApproval(...args),true);
+ assert.deepEqual(seen,args);
+});
