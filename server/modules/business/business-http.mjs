@@ -36,7 +36,7 @@ const lifecycleConflicts=new Map([
 export class BusinessHttpError extends Error {
  constructor(status,message){super(message);this.status=status;}
 }
-export function businessHandler({transact,parse,run,action=null,resource=null,shouldAudit=()=>true,log=()=>{}}){
+export function businessHandler({transact,parse,run,action=null,resource=null,shouldAudit=()=>true,requiredRole=null,log=()=>{}}){
  if(action&&!resource)throw Error('Audit resource required');
  return async(req,res)=>{
   const actor=req.user?.id, companyId=req.user?.companyId;
@@ -46,8 +46,9 @@ export function businessHandler({transact,parse,run,action=null,resource=null,sh
    const input=parse(req);
    const result=await transact(companyId,async client=>{
     const role=(await client.query('SELECT public.business_actor_role($1,$2) AS role',[companyId,actor])).rows[0]?.role;
-    if(role!=='owner'&&role!=='admin')throw new BusinessHttpError(403,'Business administrator required');
-    const data=await run(client,companyId,input);
+    if(requiredRole ? role!==requiredRole : role!=='owner'&&role!=='admin')
+     throw new BusinessHttpError(403,requiredRole==='owner'?'Business owner required':'Business administrator required');
+    const data=await run(client,companyId,input,actor);
     if(data==null)throw new BusinessHttpError(404,'Record not found');
     // Replay-aware routes explicitly distinguish a committed mutation from a successful no-op.
     if(action && !isUnchangedBusinessRow(data) && shouldAudit(data,input)){

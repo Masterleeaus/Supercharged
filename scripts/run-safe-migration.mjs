@@ -160,6 +160,7 @@ const MIGRATIONS = [
   { file: '0075_smart_task_quote_review.sql', required: true },
   { file: '0076_workforce_model_budget_pool.sql', required: true },
   { file: '0077_company_ai_monthly_budget.sql', required: true },
+  { file: '0078_service_payment_methods.sql', required: true },
 ];
 
 const migrationPath = (file) => resolve(rootDir, 'migrations', file);

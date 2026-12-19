@@ -6,6 +6,8 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const MAX = 2147483647;
 export const paymentMethods = ["cash", "payid", "bank_transfer", "card", "other"] as const;
 export type PaymentMethod = typeof paymentMethods[number];
+export const directPaymentMethods = ["cash", "payid", "bank_transfer"] as const;
+export type DirectPaymentMethod = typeof directPaymentMethods[number];
 export type InvoiceStatus = "draft" | "sent" | "partial" | "overdue" | "paid" | "void";
 export type InvoiceAction = "issue" | "mark_overdue" | "void";
 export type Invoice = {
@@ -16,9 +18,14 @@ export type Invoice = {
 export type Payment = { amountCents: number; currency: string; method: PaymentMethod; idempotencyKey: string };
 const money = (v: number) => Number.isSafeInteger(v) && v >= 0 && v <= MAX;
 const validCurrency = (v: string) => /^[A-Z]{3}$/.test(v);
-export function invoicePath(id: string, action: "status" | "payments") {
+export function invoicePath(id: string, action: "status" | "payments" | "payment-instructions") {
   if (!UUID.test(id)) throw new Error("Invalid invoice identifier.");
   return invoicesPath + "/" + id + "/" + action;
+}
+export const paymentMethodSettingsPath = "/api/desk/business/payment-methods";
+export function paymentMethodPath(method: DirectPaymentMethod) {
+  if (!directPaymentMethods.includes(method)) throw new Error("Invalid payment method.");
+  return paymentMethodSettingsPath + "/" + method;
 }
 export function quoteInvoicePath(id: string) {
   if (!UUID.test(id)) throw new Error("Invalid quote identifier.");
@@ -168,12 +175,81 @@ export function verifiedInvoiceReceipts(value: unknown, invoice: Invoice): Invoi
   if (sum !== invoice.paidCents) return changed();
   return { evidence: "recorded", receipts };
 }
-export function invoiceExport(i: Invoice, customer: {id:string;companyId:string;name:string}, now = new Date(), receipts: InvoiceReceipt[] | null = null) {
+export type InvoicePaymentInstruction = {method:DirectPaymentMethod;version:number;currency:string;recipientName:string;
+  payidValue:string|null;bankBsb:string|null;bankAccountNumber:string|null;paymentTerms:string};
+export type VerifiedInvoicePaymentInstructions = {companyId:string;invoiceId:string;
+  evidence:"not_issued"|"not_payable"|"paid"|"configured"|"not_configured";methods:InvoicePaymentInstruction[]};
+const safeText = (value:unknown,max:number) => typeof value === "string" && value.length <= max && !/[\u0000-\u001f\u007f]/.test(value);
+export function verifiedInvoicePaymentInstructions(value:unknown,invoice:Invoice):VerifiedInvoicePaymentInstructions {
+  invoiceBalance(invoice);
+  const fail=():never=>{throw new Error("Payment instructions could not be verified for this invoice. Refresh before exporting.");};
+  if(!value||typeof value!=="object")return fail();
+  const response=value as {companyId?:unknown;invoiceId?:unknown;evidence?:unknown;methods?:unknown};
+  const allowed=["not_issued","not_payable","paid","configured","not_configured"];
+  if(response.companyId!==invoice.companyId||response.invoiceId!==invoice.id||!allowed.includes(String(response.evidence))||!Array.isArray(response.methods))return fail();
+  const methods:InvoicePaymentInstruction[]=[],seen=new Set<string>();
+  for(const entry of response.methods){
+    if(!entry||typeof entry!=="object")return fail();
+    const method=entry as Partial<InvoicePaymentInstruction>;
+    if(!directPaymentMethods.includes(method.method as DirectPaymentMethod)||seen.has(String(method.method))||
+      !Number.isSafeInteger(method.version)||method.version!<1||method.currency!==invoice.currency||
+      !safeText(method.recipientName,200)||!method.recipientName?.trim()||!safeText(method.paymentTerms,2000))return fail();
+    if(method.method==="cash"&&(method.payidValue!=null||method.bankBsb!=null||method.bankAccountNumber!=null))return fail();
+    if(method.method==="payid"&&(!safeText(method.payidValue,254)||!method.payidValue?.trim()||method.bankBsb!=null||method.bankAccountNumber!=null))return fail();
+    if(method.method==="bank_transfer"&&(method.payidValue!=null||typeof method.bankBsb!=="string"||!/^\d{6}$/.test(method.bankBsb)||
+      typeof method.bankAccountNumber!=="string"||!/^\d{6,10}$/.test(method.bankAccountNumber)))return fail();
+    seen.add(String(method.method));
+    methods.push({method:method.method as DirectPaymentMethod,version:method.version!,currency:method.currency!,recipientName:method.recipientName!,
+      payidValue:method.payidValue??null,bankBsb:method.bankBsb??null,bankAccountNumber:method.bankAccountNumber??null,paymentTerms:method.paymentTerms!});
+  }
+  const evidence=response.evidence as VerifiedInvoicePaymentInstructions["evidence"];
+  if((evidence==="configured")!==(methods.length>0)||
+    (["not_issued","not_payable","paid","not_configured"].includes(evidence)&&methods.length!==0)||
+    evidence==="not_issued"&&invoice.status!=="draft"||evidence==="not_payable"&&invoice.status!=="void"||
+    evidence==="paid"&&invoice.status!=="paid"||["configured","not_configured"].includes(evidence)&&!["sent","partial","overdue"].includes(invoice.status))return fail();
+  return Object.freeze({companyId:invoice.companyId,invoiceId:invoice.id,evidence,methods:Object.freeze(methods)});
+}
+export type ServicePaymentMethodSetting = {id:string;companyId:string;method:DirectPaymentMethod;version:number;enabled:boolean;currency:"AUD";
+  recipientName:string;payidValue:string|null;bankBsb:string|null;bankAccountNumber:string|null;paymentTerms:string;verifiedBy:string;verifiedAt:string};
+export function verifiedServicePaymentMethods(value:unknown,companyId:string):ServicePaymentMethodSetting[] {
+  const fail=():never=>{throw new Error("Payment settings could not be verified. Refresh before changing them.");};
+  if(!value||typeof value!=="object")return fail();
+  const response=value as {companyId?:unknown;methods?:unknown};
+  if(response.companyId!==companyId||!Array.isArray(response.methods)||response.methods.length>3)return fail();
+  const seen=new Set<string>();
+  return response.methods.map(entry=>{
+    if(!entry||typeof entry!=="object")return fail();
+    const method=entry as Partial<ServicePaymentMethodSetting>;
+    if(typeof method.id!=="string"||!UUID.test(method.id)||method.companyId!==companyId||
+      !directPaymentMethods.includes(method.method as DirectPaymentMethod)||seen.has(String(method.method))||
+      !Number.isSafeInteger(method.version)||method.version!<1||typeof method.enabled!=="boolean"||method.currency!=="AUD"||
+      !safeText(method.recipientName,200)||!safeText(method.paymentTerms,2000)||!safeText(method.verifiedBy,255)||!method.verifiedBy||
+      typeof method.verifiedAt!=="string"||!Number.isFinite(Date.parse(method.verifiedAt)))return fail();
+    if(method.method==="cash"&&(method.payidValue!=null||method.bankBsb!=null||method.bankAccountNumber!=null))return fail();
+    if(method.method==="payid"&&(method.bankBsb!=null||method.bankAccountNumber!=null||method.enabled&&(!safeText(method.payidValue,254)||!method.payidValue?.trim())))return fail();
+    if(method.method==="bank_transfer"&&(method.payidValue!=null||method.enabled&&
+      (typeof method.bankBsb!=="string"||!/^\d{6}$/.test(method.bankBsb)||typeof method.bankAccountNumber!=="string"||!/^\d{6,10}$/.test(method.bankAccountNumber))))return fail();
+    if(method.enabled&&!method.recipientName.trim())return fail();
+    seen.add(String(method.method));
+    return {id:method.id,companyId,method:method.method as DirectPaymentMethod,version:method.version!,enabled:method.enabled!,currency:"AUD",
+      recipientName:method.recipientName!,payidValue:method.payidValue??null,bankBsb:method.bankBsb??null,
+      bankAccountNumber:method.bankAccountNumber??null,paymentTerms:method.paymentTerms!,verifiedBy:method.verifiedBy!,verifiedAt:method.verifiedAt!};
+  });
+}
+export function invoiceExport(i: Invoice, customer: {id:string;companyId:string;name:string}, now = new Date(), receipts: InvoiceReceipt[] | null = null, instructions:InvoicePaymentInstruction[] = []) {
   if (customer.companyId !== i.companyId || customer.id !== i.clientId || typeof customer.name !== "string" || !customer.name.trim())
     throw new Error("Verify the invoice customer before exporting.");
   const balance=invoiceBalance(i);
   if(receipts!==null&&(receipts.some(r=>r.currency!==i.currency)||receipts.reduce((sum,r)=>sum+r.amountCents,0)!==i.paidCents))
     throw new Error("Receipt history does not match the invoice. Refresh before exporting.");
+  const seenMethods=new Set<string>();
+  if(!Array.isArray(instructions)||instructions.some(m=>m.currency!==i.currency||!directPaymentMethods.includes(m.method)||seenMethods.has(m.method)||
+    !safeText(m.recipientName,200)||!m.recipientName.trim()||!Number.isSafeInteger(m.version)||m.version<1||!safeText(m.paymentTerms,2000)||
+    m.method==="cash"&&(m.payidValue!==null||m.bankBsb!==null||m.bankAccountNumber!==null)||
+    m.method==="payid"&&(!safeText(m.payidValue,254)||!m.payidValue?.trim()||m.bankBsb!==null||m.bankAccountNumber!==null)||
+    m.method==="bank_transfer"&&(m.payidValue!==null||typeof m.bankBsb!=="string"||!/^\d{6}$/.test(m.bankBsb)||typeof m.bankAccountNumber!=="string"||!/^\d{6,10}$/.test(m.bankAccountNumber))))
+    throw new Error("Payment instructions do not match the invoice. Refresh before exporting.");
+  instructions.forEach(m=>seenMethods.add(m.method));
   const amount=(cents:number)=>i.currency+" "+(cents/100).toFixed(2);
   const date=(v:string|null)=>{if(v===null)return "Not recorded";const d=new Date(v);if(!Number.isFinite(d.getTime()))throw new Error("Invalid invoice date.");return d.toISOString();};
   const name=customer.name.replace(/[\r\n\t]/g," ").trim();
@@ -186,6 +262,17 @@ export function invoiceExport(i: Invoice, customer: {id:string;companyId:string;
     "Due (UTC): "+date(i.dueAt),"Issued (UTC): "+date(i.issuedAt),"Settled (UTC): "+date(i.paidAt),
     ...(receipts===null?["Recorded receipts: not included"]:receipts.length===0?["Recorded receipts: none"]:
       ["Recorded receipts:",...receipts.map(r=>"- "+date(r.recordedAt)+" · "+r.method.replaceAll("_"," ")+" · "+amount(r.amountCents)+" · "+r.id)]),
+    "Payment instructions:",
+    ...(i.status==="draft"?["Payment methods are captured when the invoice is issued."]:
+      i.status==="void"||i.status==="paid"?["No new payment instructions are payable for this invoice."]:
+      instructions.length===0?["No direct payment method was captured when this invoice was issued. Contact the business to confirm current instructions."]:
+      instructions.flatMap(m=>[
+        "- "+m.method.replaceAll("_"," ")+" · expected recipient: "+m.recipientName,
+        ...(m.method==="payid"?["  PayID: "+m.payidValue]:[]),
+        ...(m.method==="bank_transfer"?["  BSB: "+m.bankBsb!.slice(0,3)+"-"+m.bankBsb!.slice(3),"  Account number: "+m.bankAccountNumber]:[]),
+        ...(m.paymentTerms?["  Terms: "+m.paymentTerms]:[]),
+        "  Amount due: "+amount(balance),"  Payment reference: "+i.id,
+      ])),
     "Exported (UTC): "+now.toISOString(),
     "Manual handoff copy of recorded invoice details. Not proof of delivery or independent bank settlement.",
   ].join("\n")+"\n";

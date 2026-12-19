@@ -12,7 +12,7 @@ import { Label } from "@/components/ui/label";
 import { canRemoveCustomer, scopedRows, customerPath, type CustomerDetail } from "@/lib/customer-directory";
 import { quotesPath, quoteMoney, type Quote } from "@/lib/business-quote-form";
 import { jobsPath, type Job } from "@/lib/business-job-form";
-import { invoiceListPath, invoicePageSize, invoiceDetailPath, verifiedInvoice, invoiceExport, invoicePath, quoteInvoicePath, invoiceCandidates, verifyInvoiceCreation, invoiceBalance, invoiceActions, duePayload, canRecordPayment, paymentMethods, paymentPayload, paymentStorageKey, readPaymentJournal, executePaymentAttempt, requireFreshPaymentInvoice, paymentReceipt, verifiedInvoiceReceipts, type Invoice, type InvoiceAction, type Payment, type PaymentMethod } from "@/lib/business-invoice-form";
+import { invoiceListPath, invoicePageSize, invoiceDetailPath, verifiedInvoice, invoiceExport, invoicePath, quoteInvoicePath, invoiceCandidates, verifyInvoiceCreation, invoiceBalance, invoiceActions, duePayload, canRecordPayment, paymentMethods, paymentPayload, paymentStorageKey, readPaymentJournal, executePaymentAttempt, requireFreshPaymentInvoice, paymentReceipt, verifiedInvoiceReceipts, verifiedInvoicePaymentInstructions, verifiedServicePaymentMethods, paymentMethodSettingsPath, paymentMethodPath, directPaymentMethods, type DirectPaymentMethod, type Invoice, type InvoiceAction, type Payment, type PaymentMethod } from "@/lib/business-invoice-form";
 
 type CompanyList = { activeCompanyId: string | null; companies: Array<{ id: string; role: string | null }> };
 type PaymentRetry = { payment: Payment | null; error: string | null };
@@ -203,13 +203,17 @@ function InvoiceEditor({invoice:i,refresh,busy,actorId}:{invoice:Invoice;refresh
   const receipts=useQuery({queryKey:["business-invoice-receipts",i.companyId,actorId,i.id,i.paidCents,i.status],queryFn:async()=>
     verifiedInvoiceReceipts((await read<{data:unknown}>(invoicePath(i.id,"payments"),{companyId:i.companyId,actorId})).data,i),
     retry:false,staleTime:0,refetchOnMount:"always"});
+  const instructions=useQuery({queryKey:["invoice-payment-instructions",i.companyId,actorId,i.id,i.status,i.issuedAt],queryFn:async()=>
+    verifiedInvoicePaymentInstructions((await read<{data:unknown}>(invoicePath(i.id,"payment-instructions"),{companyId:i.companyId,actorId})).data,i),
+    retry:false,staleTime:0,refetchOnMount:"always"});
   const receiptData=receipts.isSuccess&&receipts.isFetchedAfterMount&&!receipts.isFetching?receipts.data:null;
+  const instructionData=instructions.isSuccess&&instructions.isFetchedAfterMount&&!instructions.isFetching?instructions.data:null;
   const exportCopy=()=>{
     setError(null);
     try{
       verifyScope({companyId:i.companyId,actorId});
-      if(!customer.isSuccess||!customer.isFetchedAfterMount||customer.isFetching||locked)throw new Error("Refresh invoice and customer first.");
-      const copy=invoiceExport(i,customer.data,new Date(),receiptData?.evidence==="recorded"?receiptData.receipts:null);
+      if(!customer.isSuccess||!customer.isFetchedAfterMount||customer.isFetching||!instructionData||locked)throw new Error("Refresh invoice, customer and payment instructions first.");
+      const copy=invoiceExport(i,customer.data,new Date(),receiptData?.evidence==="recorded"?receiptData.receipts:null,instructionData.methods);
       const url=URL.createObjectURL(new Blob([copy],{type:"text/plain;charset=utf-8"}));
       const link=document.createElement("a");link.href=url;link.download="service-invoice-"+i.id+".txt";
       try{document.body.appendChild(link);link.click();}finally{link.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);}
@@ -221,7 +225,7 @@ function InvoiceEditor({invoice:i,refresh,busy,actorId}:{invoice:Invoice;refresh
     <p className="break-all text-xs text-muted-foreground">Reference {i.id}</p>
     <p className="text-sm">Customer: {customer.data?.name??"Checking customer…"}</p><ErrorNotice error={customer.error}/>
     <div className="flex flex-wrap gap-2">{customer.isSuccess&&!customer.isFetching&&<BusinessRecordLink kind="customer" id={i.clientId} companyId={i.companyId} disabled={locked}/>}<BusinessRecordLink kind="quote" id={i.quoteId} companyId={i.companyId} disabled={locked}/><BusinessRecordLink kind="job" id={i.workOrderId} companyId={i.companyId} disabled={locked}/></div>
-    <Button type="button" variant="outline" disabled={locked||!customer.isSuccess||customer.isFetching} onClick={exportCopy}>Export printable invoice</Button>
+    <Button type="button" variant="outline" disabled={locked||!customer.isSuccess||customer.isFetching||!instructionData} onClick={exportCopy}>Export printable invoice</Button>
     <p className="capitalize">{i.status==="sent"?"Issued":i.status}</p>
     <dl className="grid grid-cols-2 gap-2 text-sm">
       <dt>Subtotal</dt><dd>{quoteMoney(i.subtotalCents,i.currency)}</dd><dt>Tax</dt><dd>{quoteMoney(i.taxCents,i.currency)}</dd>
@@ -238,6 +242,22 @@ function InvoiceEditor({invoice:i,refresh,busy,actorId}:{invoice:Invoice;refresh
         :receiptData.receipts.length===0?<p className="text-sm text-muted-foreground">No payments recorded.</p>
         :<ul className="space-y-1 text-sm">{receiptData.receipts.map(r=><li key={r.id} className="break-all">{localTime(r.recordedAt)} · {r.method.replaceAll("_"," ")} · {quoteMoney(r.amountCents,r.currency)} · {r.id}{r.id===receipt?" (just recorded)":""}</li>)}</ul>)}
       <p className="text-xs text-muted-foreground">Money recorded by your team. Each receipt appears once. This is not bank or card settlement.</p>
+    </section>
+    <section className="space-y-2 rounded border p-3" aria-label="Customer payment instructions">
+      <h3 className="font-semibold">Customer payment instructions</h3>
+      <ErrorNotice error={instructions.error}/>
+      {!instructionData?<p role="status" className="text-sm">Checking the invoice’s recorded payment instructions…</p>:
+        instructionData.evidence==="configured"?<ul className="space-y-2 text-sm">{instructionData.methods.map(m=><li key={m.method}>
+          <span className="font-medium">{m.method.replaceAll("_"," ")} · expected recipient: {m.recipientName}</span>
+          {m.method==="payid"&&<p>PayID: {m.payidValue}</p>}
+          {m.method==="bank_transfer"&&<p>BSB: {m.bankBsb!.slice(0,3)}-{m.bankBsb!.slice(3)} · Account: {m.bankAccountNumber}</p>}
+          {m.paymentTerms&&<p>{m.paymentTerms}</p>}
+          <p>{quoteMoney(invoiceBalance(i),i.currency)} due · reference {i.id}</p>
+        </li>)}</ul>:instructionData.evidence==="not_issued"?<p className="text-sm text-muted-foreground">Payment instructions are captured when the invoice is issued.</p>:
+        instructionData.evidence==="paid"?<p className="text-sm text-muted-foreground">This invoice is recorded as paid; new payment instructions are hidden.</p>:
+        instructionData.evidence==="not_payable"?<p className="text-sm text-muted-foreground">This invoice is void; payment instructions are hidden.</p>:
+        <p role="alert" className="text-sm">No direct payment methods were captured when this invoice was issued. Contact the business to confirm current instructions.</p>}
+      <p className="text-xs text-muted-foreground">These are owner-confirmed, issue-time instructions. This platform does not process or verify settlement.</p>
     </section>
     <CustomerCareEvidence key={`${i.companyId}:${actorId}:${i.clientId}:${i.workOrderId}`} invoice={i} actorId={actorId} busy={locked}/>
     {i.status==="draft"&&i.dueAt&&!actions.includes("issue")&&<p role="alert" className="text-sm">The due date has passed or is invalid. Issuance is unavailable; reconcile with the business owner.</p>}
@@ -256,7 +276,46 @@ function InvoiceEditor({invoice:i,refresh,busy,actorId}:{invoice:Invoice;refresh
     </form>}
   </Card>;
 }
-function Workspace({companyId,actorId}:{companyId:string;actorId:string}){
+function PaymentMethodSettings({companyId,actorId}:{companyId:string;actorId:string}){
+  const client=useQueryClient(),scope={companyId,actorId};
+  const [method,setMethod]=useState<DirectPaymentMethod>("payid");
+  const [draft,setDraft]=useState({enabled:false,recipientName:"",payidValue:"",bankBsb:"",bankAccountNumber:"",paymentTerms:"",confirmedRecipient:false});
+  const [error,setError]=useState<string|null>(null),[notice,setNotice]=useState<string|null>(null);
+  const settings=useQuery({queryKey:["business-payment-method-settings",companyId,actorId],queryFn:async()=>
+    verifiedServicePaymentMethods((await read<{data:unknown}>(paymentMethodSettingsPath,scope)).data,companyId),retry:false,staleTime:0,gcTime:0,refetchOnMount:"always",refetchOnWindowFocus:true,refetchInterval:60000});
+  const current=settings.data?.find(s=>s.method===method);
+  useEffect(()=>{setDraft({enabled:current?.enabled??false,recipientName:current?.recipientName??"",payidValue:current?.payidValue??"",
+    bankBsb:current?.bankBsb??"",bankAccountNumber:current?.bankAccountNumber??"",paymentTerms:current?.paymentTerms??"",confirmedRecipient:false});
+    setError(null);setNotice(null);
+  },[method,current]);
+  const save=useMutation({mutationFn:async()=>{
+    verifyScope(scope);
+    const body={...draft,currency:"AUD"};
+    const result=await(await apiRequest("PUT",paymentMethodPath(method),body,{expectedCompanyId:companyId,expectedActorId:actorId})).json() as {data:unknown};
+    verifyScope(scope);
+    const saved=verifiedServicePaymentMethods({companyId,methods:[result.data]},companyId)[0];
+    if(!saved||saved.method!==method)throw new Error("Payment settings response changed.");
+    return saved;
+  },onSuccess:async(saved)=>{setNotice(`${saved.method.replaceAll("_"," ")} settings saved at version ${saved.version}. Existing issued invoices keep their recorded recipient.`);setDraft({enabled:saved.enabled,recipientName:saved.recipientName,payidValue:saved.payidValue??"",bankBsb:saved.bankBsb??"",bankAccountNumber:saved.bankAccountNumber??"",paymentTerms:saved.paymentTerms,confirmedRecipient:false});await client.invalidateQueries({queryKey:["business-payment-method-settings",companyId,actorId]});},onError:e=>setError(message(e)),retry:false});
+  const locked=settings.isFetching||save.isPending;
+  const submit=(e:FormEvent)=>{e.preventDefault();setError(null);setNotice(null);try{verifyScope(scope);if(locked)throw new Error("Refresh payment settings before saving.");if(draft.enabled&&!draft.confirmedRecipient)throw new Error("Confirm the recipient details before enabling this method.");save.mutate();}catch(e){setError(message(e));}};
+  return <Card className="space-y-3 p-4 md:p-6"><h2 className="text-lg font-semibold">Direct payment instructions</h2>
+    <p className="text-sm text-muted-foreground">Set up PayID, bank transfer or cash instructions for customers. Only the current company owner can view or change these details. Confirming records your check; Titan Zero does not verify account ownership with a bank or PayID provider. An invoice keeps the instructions that were active when it was issued.</p>
+    <ErrorNotice error={settings.error}/><ErrorNotice error={error}/>{notice&&<p role="status" className="text-sm">{notice}</p>}
+    {settings.isPending||settings.isFetching?<p role="status">Checking current owner authority for payment settings…</p>:settings.isError?<p role="alert" className="text-sm">Owner payment settings are unavailable for this session. Sign in as the current company owner and refresh.</p>:<form className="space-y-3" onSubmit={submit}>
+      <Label className="grid gap-2">Method<select className="h-11 rounded border bg-background px-3" value={method} onChange={e=>setMethod(e.target.value as DirectPaymentMethod)} disabled={locked}>{directPaymentMethods.map(m=><option key={m} value={m}>{m.replaceAll("_"," ")}</option>)}</select></Label>
+      <Label className="flex items-center gap-2"><input type="checkbox" checked={draft.enabled} onChange={e=>setDraft(v=>({...v,enabled:e.target.checked,confirmedRecipient:false}))} disabled={locked}/>Offer this method on invoices issued from now on</Label>
+      <Label className="grid gap-2">Expected recipient name<Input value={draft.recipientName} maxLength={200} onChange={e=>setDraft(v=>({...v,recipientName:e.target.value}))} disabled={locked} required={draft.enabled}/></Label>
+      {method==="payid"&&<Label className="grid gap-2">PayID (email, phone or business identifier)<Input value={draft.payidValue} maxLength={254} onChange={e=>setDraft(v=>({...v,payidValue:e.target.value}))} disabled={locked} required={draft.enabled}/></Label>}
+      {method==="bank_transfer"&&<><Label className="grid gap-2">BSB (six digits)<Input inputMode="numeric" value={draft.bankBsb} maxLength={6} onChange={e=>setDraft(v=>({...v,bankBsb:e.target.value.replace(/\D/g,"")}))} disabled={locked} required={draft.enabled}/></Label><Label className="grid gap-2">Account number<Input inputMode="numeric" value={draft.bankAccountNumber} maxLength={10} onChange={e=>setDraft(v=>({...v,bankAccountNumber:e.target.value.replace(/\D/g,"")}))} disabled={locked} required={draft.enabled}/></Label></>}
+      <Label className="grid gap-2">Payment terms or instructions<Input value={draft.paymentTerms} maxLength={2000} onChange={e=>setDraft(v=>({...v,paymentTerms:e.target.value}))} disabled={locked}/></Label>
+      {draft.enabled&&<Label className="flex items-start gap-2 text-sm"><input type="checkbox" checked={draft.confirmedRecipient} onChange={e=>setDraft(v=>({...v,confirmedRecipient:e.target.checked}))} disabled={locked} required/><span>I have checked that these details belong to my business and are the intended payment recipient.</span></Label>}
+      <p className="text-xs text-muted-foreground">Issued invoice references use the invoice ID. Direct transfer fees may vary. Do not claim zero total cost unless verified.</p>
+      <Button type="submit" disabled={locked||settings.isError}>Save {method.replaceAll("_"," ")} settings</Button>
+    </form>}
+  </Card>;
+}
+function Workspace({companyId,actorId,isOwner}:{companyId:string;actorId:string;isOwner:boolean}){
   const client=useQueryClient();
   const scope={companyId,actorId};
   const [scopeLost,setScopeLost]=useState(false);
@@ -288,6 +347,7 @@ function Workspace({companyId,actorId}:{companyId:string;actorId:string}){
     client.invalidateQueries({queryKey:["business-invoices",companyId]}),
     client.invalidateQueries({queryKey:["business-invoice-detail",companyId]}),
     client.invalidateQueries({queryKey:["business-invoice-receipts",companyId]}),
+    client.invalidateQueries({queryKey:["invoice-payment-instructions",companyId]}),
     client.invalidateQueries({queryKey:["customer-care-evidence",companyId,actorId]}),
     client.invalidateQueries({queryKey:["business-job-completion-review",companyId,actorId]}),
     client.invalidateQueries({queryKey:["business-job-financial",companyId,actorId]}),
@@ -320,6 +380,7 @@ function Workspace({companyId,actorId}:{companyId:string;actorId:string}){
   if(scopeLost)return <p role="alert">Your company or user session changed. Reload the invoice workspace.</p>;
   try{verifyScope(scope);}catch{return <p role="alert">Your company or user session changed. Reload the invoice workspace.</p>;}
   return <div className="space-y-5"><header><h1 className="text-2xl font-semibold">Service invoices</h1><p className="text-muted-foreground">Create invoices from completed jobs and track money received. Separate from platform subscription billing.</p></header>
+    {isOwner&&<PaymentMethodSettings companyId={companyId} actorId={actorId}/>}
     <ErrorNotice error={invoices.error}/><ErrorNotice error={quotes.error}/><ErrorNotice error={jobs.error}/><ErrorNotice error={create.error}/><ErrorNotice error={error}/>
     {notice&&<p role="status">{notice}</p>}
     <Button variant="outline" disabled={busy&&invoices.isFetching} onClick={()=>void Promise.all([invoices.refetch(),quotes.refetch(),jobs.refetch(),...(selected?[detail.refetch()]:[])])}>Refresh records</Button>
@@ -350,5 +411,5 @@ export default function BusinessInvoicesPage(){
   if(!active||!canRemoveCustomer(active.role))return <p role="alert">A company owner or administrator is required to manage service invoices.</p>;
   let actorId:string;
   try{actorId=workspaceActorId(AuthStorage.getAuthHeader(),active.id);}catch(e){return <ErrorNotice error={e}/>;}
-  return <Workspace key={active.id+":"+actorId} companyId={active.id} actorId={actorId}/>;
+  return <Workspace key={active.id+":"+actorId} companyId={active.id} actorId={actorId} isOwner={active.role==="owner"}/>;
 }

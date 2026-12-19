@@ -15,6 +15,7 @@ import { createMultilineQuote } from "../../modules/business/multiline-quote-sto
 import { bindBookingCustomer, createQuoteForBooking, createJobWithBookingVisit, lockQuoteForTransition, inspectBookingQuoteReissue, reissueBookingQuote } from "../../modules/business/booking-quote-store.mjs";
 import { createJobVisit, assignJobVisit, changeJobVisit, changeWorkOrder, getJobVisitPage } from "../../modules/business/job-visit-store.mjs";
 import { createServiceInvoice, changeServiceInvoice, recordServicePayment, listServiceInvoiceReceipts } from "../../modules/business/service-invoice-store.mjs";
+import { listServicePaymentMethods, replaceServicePaymentMethod, readServiceInvoicePaymentInstructions } from "../../modules/business/service-payment-method-store.mjs";
 import { getJobFinancialSummary, saveJobCosts } from "../../modules/business/job-financial-summary.mjs";
 
 const uuid = z.string().uuid();
@@ -34,6 +35,13 @@ const payment = z.object({
   amountCents: money.min(1), currency: z.string().regex(/^[A-Z]{3}$/),
   method: z.enum(["cash","payid","bank_transfer","card","other"]),
   idempotencyKey: z.string().regex(/^[A-Za-z0-9_-]{1,128}$/),
+}).strict();
+const directPaymentMethod=z.enum(["cash","payid","bank_transfer"]);
+const paymentMethodParams=z.object({method:directPaymentMethod}).strict();
+const paymentMethodSettings=z.object({
+  enabled:z.boolean(),currency:z.literal("AUD"),recipientName:z.string().max(200),
+  payidValue:z.string().max(254).optional(),bankBsb:z.string().max(7).optional(),bankAccountNumber:z.string().max(10).optional(),
+  paymentTerms:z.string().max(2000),confirmedRecipient:z.boolean(),
 }).strict();
 
 function checked<T>(schema: z.ZodType<T>, value: unknown): T {
@@ -57,8 +65,8 @@ const invoiceColumns = 'id,company_id AS "companyId",quote_id AS "quoteId",work_
 export function registerBusinessWorkflowRoutes(app: Express): void {
   const prefix = "/api/desk/business";
   const transact = (companyId, work) => withTenant(pool,companyId,work);
-  const register = (method: "get"|"post"|"patch"|"put", path: string, parse, run, action: string|null = null, resource = (data,input)=>data.id, shouldAudit = (data,input)=>true) => {
-    const handler = businessHandler({transact,parse,run,action,resource,shouldAudit,log:error=>logger.error("[Business workflow] request failed",error)});
+  const register = (method: "get"|"post"|"patch"|"put", path: string, parse, run, action: string|null = null, resource = (data,input)=>data.id, shouldAudit = (data,input)=>true, requiredRole: "owner"|"admin"|null = null) => {
+    const handler = businessHandler({transact,parse,run,action,resource,shouldAudit,requiredRole,log:error=>logger.error("[Business workflow] request failed",error)});
     app[method](prefix+path,authenticateToken as RequestHandler,handler as RequestHandler);
   };
   // Only the authenticated actor and company can select current eligible staff.
@@ -205,6 +213,11 @@ export function registerBusinessWorkflowRoutes(app: Express): void {
   // Recorded receipts only; read-only, admin-only and company-scoped like the invoice read.
   register("get","/invoices/:invoiceId/payments",req=>({...checked(invoiceId,req.params),...checked(empty,req.query)}),
     (c,co,i)=>listServiceInvoiceReceipts(c,co,i.invoiceId));
+  register("get","/invoices/:invoiceId/payment-instructions",req=>({...checked(invoiceId,req.params),...checked(empty,req.query)}),
+    (c,co,i)=>readServiceInvoicePaymentInstructions(c,co,i.invoiceId));
+  register("get","/payment-methods",req=>checked(empty,req.query),(c,co)=>listServicePaymentMethods(c,co),null,undefined,undefined,"owner");
+  register("put","/payment-methods/:method",input(paymentMethodParams,paymentMethodSettings),
+    (c,co,{method,...settings},actor)=>replaceServicePaymentMethod(c,co,actor,method,settings),null,undefined,undefined,"owner");
   register("post","/quotes/:quoteId/invoice",input(quoteId,z.object({dueAt:date.nullable().optional()}).strict()),(c,co,i)=>createServiceInvoice(c,co,i.quoteId,i.dueAt??null),"business.invoice.create",data=>data.invoice.id,data=>data.created !== false);
   register("patch","/invoices/:invoiceId/status",input(invoiceId,z.object({action:z.enum(["issue","mark_overdue","void"])}).strict()),(c,co,i)=>changeServiceInvoice(c,co,i.invoiceId,i.action),"business.invoice.transition");
   register("post","/invoices/:invoiceId/payments",input(invoiceId,payment),(c,co,{invoiceId,...p})=>recordServicePayment(c,co,invoiceId,p),"business.payment.record",data=>data.paymentId,data=>data.created !== false);

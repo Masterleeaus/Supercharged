@@ -20,7 +20,7 @@ function setup(options={}){
   transact:async(co,work)=>{calls.push(['begin',co]);try{const value=await work(client);calls.push(['commit']);return value;}catch(e){calls.push(['rollback']);throw e;}},
   parse:options.parse??(()=>({})),
   run:async(c,co,i)=>{assert.equal(c,client);calls.push(['run',co,i]);if(options.runError)throw options.runError;return options.notFound?null:options.result??{id:record};},
-  action:options.read?null:'business.job.create',resource:options.resource??(data=>data.id),shouldAudit:options.shouldAudit,log:e=>logs.push(e)
+  action:options.read?null:'business.job.create',resource:options.resource??(data=>data.id),shouldAudit:options.shouldAudit,requiredRole:options.requiredRole,log:e=>logs.push(e)
  });
  return {req,res,handler,calls,logs};
 }
@@ -35,6 +35,14 @@ test('request tenant cannot override authenticated company; receipt precedes com
 });
 test('stale owner claim and ordinary member denied by current membership',async()=>{
  for(const role of [null,'member']){const s=await invoke(setup({role}));assert.equal(s.res.statusCode,403);assert.deepEqual(s.calls.map(x=>x[0]),['begin','role','rollback']);}
+});
+test('an exact owner-only boundary rejects admins and admits the current owner',async()=>{
+ const admin=await invoke(setup({role:'admin',requiredRole:'owner',read:true}));
+ assert.equal(admin.res.statusCode,403);
+ assert.deepEqual(admin.calls.map(x=>x[0]),['begin','role','rollback']);
+ const owner=await invoke(setup({role:'owner',requiredRole:'owner',read:true}));
+ assert.equal(owner.res.statusCode,200);
+ assert.deepEqual(owner.calls.map(x=>x[0]),['begin','role','run','commit']);
 });
 test('admin read is authorized and produces no mutation receipt',async()=>{
  const s=await invoke(setup({role:'admin',read:true}));assert.equal(s.res.statusCode,200);assert.deepEqual(s.calls.map(x=>x[0]),['begin','role','run','commit']);
