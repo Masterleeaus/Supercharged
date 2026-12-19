@@ -34,7 +34,7 @@ export function registerAttendanceRoutes(app:Express,deps:{pool:Pool;authenticat
    if(typeof actor!=='string'||!actor||req.user?.id!==actor){res.status(401).json({error:'Authentication required'});return;}
    try{
     const co=getCompanyScope(req),input=parse(req);
-    const target=manager?checked(staff,req.params.staffId):actor;
+    const target=manager&&req.params.staffId!==undefined?checked(staff,req.params.staffId):actor;
     const data=await withTenant(deps.pool,co,async c=>{
      const identity=await attendanceIdentity(c,co,actor,target,manager);
      return run(c,identity,input);
@@ -56,6 +56,10 @@ export function registerAttendanceRoutes(app:Express,deps:{pool:Pool;authenticat
  mount('get','/self',false,getRange,(c,i,p)=>readAttendance(c,i,p.from,p.to));
  mount('post','/self/clock-in',false,post(command),(c,i,p)=>clockIn(c,i,p.commandId));
  mount('post','/self/clock-out',false,post(change),(c,i,p)=>clockOut(c,i,p.commandId,p.sessionId,p.version));
+ mount('get','/staff-directory',true,r=>checked(z.object({search:z.string().trim().max(100)}).strict(),r.query),async(c,i,p)=>{
+  const rows=(await c.query('SELECT * FROM public.business_list_staff($1,$2,$3,$4,$5)',[i.companyId,i.actorId,p.search,100,0])).rows;
+  return rows;
+ });
  mount('get','/staff/:staffId',true,getRange,(c,i,p)=>readAttendance(c,i,p.from,p.to));
  mount('get','/staff/:staffId/events/:sessionId',true,r=>{checked(empty,r.query);return checked(id,r.params.sessionId);},(c,i,p)=>readAttendanceEvents(c,i,p));
  mount('post','/staff/:staffId/correct',true,post(correction),(c,i,p)=>correctClock(c,i,p.commandId,p.sessionId,p.version,p.clockInAt,p.clockOutAt,p.reason));
