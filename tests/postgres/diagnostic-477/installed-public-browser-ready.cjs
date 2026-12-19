@@ -20,7 +20,8 @@ async function main() {
   const setup = seeded('setup');
   const id = setup.match(/^TZSEM_OS_PAGE=(\d+)$/m)?.[1];
   const date = setup.match(/^TZSEM_OS_DATE=(\d{4}-\d{2}-\d{2})$/m)?.[1];
-  assert.ok(id && date,'Pinned public booking setup did not produce page/date');
+  const hasName = setup.match(/^TZSEM_OS_HAS_NAME=([01])$/m)?.[1];
+  assert.ok(id && date && hasName,'Pinned public booking setup did not produce page/date/control metadata');
   const php = spawn('php', ['-S', '127.0.0.1:8090', '-t', wpRoot], {stdio:'ignore'});
   let browser;
   try {
@@ -45,7 +46,9 @@ async function main() {
     const form=page.locator('form.tz_sem_p_form');
     await form.waitFor({state:'visible',timeout:30000});
     const seq=await form.locator('input[name="tz_sem_pform_psequence"]').inputValue();
-    await form.locator(`[name="name${seq}"]`).fill('Synthetic browser visitor');
+    const name = form.locator(`[name="name${seq}"]`);
+    if (hasName === '1') await name.fill('Synthetic browser visitor');
+    else assert.equal(await name.count(),0,'Fixture reports no name field');
     await form.locator(`[name="email${seq}"]`).fill('browser@example.test');
     const service=form.locator('.tz_sem_field_service');
     await service.selectOption({label:'Oversell visit'});
