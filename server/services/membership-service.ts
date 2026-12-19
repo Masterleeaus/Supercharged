@@ -13,7 +13,14 @@
 import { logger } from '../utils/logger';
 import { storage } from '../storage';
 import { PaymentAuditService } from '../engines/payment/audit';
-import { db } from '../db';
+import { db, pool } from '../db';
+import {
+  bindSubscriptionCompany,
+  ownsCompany,
+  resolveSubscriptionCompany,
+  syncFrontDeskPlanLevel,
+  withPaymentEventLock,
+} from '../engines/payment/subscription-company';
 import { campaigns, phoneNumbers } from '../../shared/schema';
 import { eq, and, isNull } from 'drizzle-orm';
 
@@ -377,4 +384,35 @@ export async function removeSystemPoolNumbersFromCampaigns(userId: string): Prom
     logger.error(`❌ [Membership] Error removing system pool numbers from campaigns:`, error instanceof Error ? error.message : String(error));
     return 0;
   }
+}
+
+// ─── Paid plans belong to one business (#707) ──────────────────────────────────────────────────────────
+// These read memberships and write subscriptions across businesses for the platform's billing, so they use the
+// owner pool rather than withTenant(): the restricted tenant role has no grant on users, user_company_memberships
+// or tzfd_company_plans, and a subscription row with no business yet is invisible under its RLS policy. The
+// business checked is always the signed-in one or the one checkout recorded, and only its owner qualifies.
+
+/** True only when the user owns that business right now. */
+export function ownsBusiness(userId: string, companyId: unknown): Promise<boolean> {
+  return ownsCompany(pool, userId, companyId);
+}
+
+/** The business a subscription should pay for (see resolveSubscriptionCompany). */
+export function resolvePlanBusiness(userId: string, requested?: unknown): Promise<string | null> {
+  return resolveSubscriptionCompany(pool, userId, requested);
+}
+
+/** Sets or clears the business on one subscription row. */
+export function bindPlanBusiness(subscriptionId: string, companyId: string | null): Promise<void> {
+  return bindSubscriptionCompany(pool, subscriptionId, companyId);
+}
+
+/** Keeps the Front Desk plugin's plan level in step with the subscription (see syncFrontDeskPlanLevel). */
+export function syncFrontDeskPlanFromSubscription(companyId: string | null | undefined, planId: string | null | undefined, paid: boolean): Promise<void> {
+  return syncFrontDeskPlanLevel(pool, companyId, planId, paid);
+}
+
+/** One Stripe payment event at a time per key (see withPaymentEventLock). */
+export function withPaymentEvent<T>(key: string, fn: () => Promise<T>): Promise<T> {
+  return withPaymentEventLock(pool, key, fn);
 }
