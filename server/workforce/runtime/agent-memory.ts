@@ -48,6 +48,8 @@ export type MemoryErrorCode =
   | 'human_only'
   | 'not_found'
   | 'not_pending'
+  | 'expired'
+  | 'invalid_clock'
 
 export type MemoryResult<T = unknown> =
   | ({ ok: true } & T)
@@ -104,13 +106,20 @@ const copyEntry = (entry: MemoryEntry): MemoryEntry => ({
 
 export function createAgentMemory(options: AgentMemoryOptions): AgentMemory {
   const { now, retentionMs } = options
+  if (!Number.isSafeInteger(retentionMs) || retentionMs <= 0 || typeof now !== 'function') throw new TypeError('Invalid memory retention or clock')
   const entries = new Map<string, MemoryEntry>()
+  const clock = (): number | null => {
+    try {
+      const at = now()
+      return Number.isSafeInteger(at) && at >= 0 ? at : null
+    } catch { return null }
+  }
 
   const companyOk = (companyId: unknown): companyId is string =>
     typeof companyId === 'string' && UUID.test(companyId)
 
   const isExpired = (entry: MemoryEntry, at: number): boolean =>
-    at - entry.createdAt >= retentionMs
+    at < entry.createdAt || at - entry.createdAt >= retentionMs
 
   const propose: AgentMemory['propose'] = (companyId, input) => {
     if (!companyOk(companyId)) return { ok: false, error: 'invalid_company' }
@@ -127,6 +136,8 @@ export function createAgentMemory(options: AgentMemoryOptions): AgentMemory {
       return { ok: false, error: 'record_id_required' }
     }
 
+    const createdAt = clock()
+    if (createdAt === null) return { ok: false, error: 'invalid_clock' }
     const id = crypto.randomUUID()
     entries.set(id, {
       id,
@@ -137,7 +148,7 @@ export function createAgentMemory(options: AgentMemoryOptions): AgentMemory {
         ? { kind: 'record', recordId: source.recordId }
         : { kind: source.kind },
       status: 'pending',
-      createdAt: now(),
+      createdAt,
       approvedBy: null,
       approvedAt: null,
     })
@@ -155,9 +166,12 @@ export function createAgentMemory(options: AgentMemoryOptions): AgentMemory {
     if (!entry || entry.companyId !== companyId) return { ok: false, error: 'not_found' }
     if (entry.status !== 'pending') return { ok: false, error: 'not_pending' }
 
+    const at = clock()
+    if (at === null) return { ok: false, error: 'invalid_clock' }
+    if (isExpired(entry, at)) return { ok: false, error: 'expired' }
     entry.status = 'approved'
     entry.approvedBy = approverId
-    entry.approvedAt = now()
+    entry.approvedAt = at
     return { ok: true, entry: copyEntry(entry) }
   }
 
@@ -165,13 +179,14 @@ export function createAgentMemory(options: AgentMemoryOptions): AgentMemory {
     if (!companyOk(companyId)) return { ok: false, error: 'invalid_company' }
     if (!isNonEmptyString(agentId)) return { ok: false, error: 'invalid_agent' }
 
-    const at = now()
+    const at = clock()
+    if (at === null) return { ok: false, error: 'invalid_clock' }
     const found: MemoryEntry[] = []
     for (const entry of entries.values()) {
       if (entry.companyId !== companyId) continue
       if (entry.agentId !== agentId) continue
       if (entry.status !== 'approved') continue
-      if (isExpired(entry, at)) continue
+      if (isExpired(entry, at) || entry.approvedAt === null || entry.approvedAt > at) continue
       found.push(copyEntry(entry))
     }
     return { ok: true, entries: found }
