@@ -156,6 +156,7 @@ const MIGRATIONS = [
   { file: '0071_restrict_business_credentials.sql', required: true },
   { file: '0072_booking_quote_reissue.sql', required: true },
   { file: '0073_tzfd_paid_site_grants.sql', required: true },
+  { file: '0074_auth_login_restricted_role.sql', required: true },
   // Issue #613: quote follow-up review effect in the daily receipt subsystem.
   { file: '0075_smart_task_quote_review.sql', required: true },
   { file: '0076_workforce_model_budget_pool.sql', required: true },

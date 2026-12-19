@@ -523,19 +523,26 @@
     {
       "idx": 74,
       "version": "7",
+      "when": 1797250019002,
+      "tag": "0074_auth_login_restricted_role",
+      "breakpoints": true
+    },
+    {
+      "idx": 75,
+      "version": "7",
       "when": 1797250019003,
       "tag": "0075_smart_task_quote_review",
       "breakpoints": true
     },
     {
-      "idx": 75,
+      "idx": 76,
       "version": "7",
       "when": 1797250020001,
       "tag": "0076_workforce_model_budget_pool",
       "breakpoints": true
     },
     {
-      "idx": 76,
+      "idx": 77,
       "version": "7",
       "when": 1797250020002,
       "tag": "0077_company_ai_monthly_budget",
