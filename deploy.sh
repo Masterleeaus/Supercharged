@@ -7,9 +7,8 @@
 #   4. restart the app only after every migration succeeded.
 # Any failed step stops the deploy, and the running app keeps running on the old code.
 #
-# Same-host staging (#473): run as the staging server user with DEPLOY_PM2_NAME set (for example
-# DEPLOY_PM2_NAME=titanzero-staging) and PORT set to a port other than production's 5000. Unset, the
-# script deploys production exactly as before (PM2 app "agentlabs").
+# Same-host staging (#473) requires explicit DEPLOY_ENV=staging and isolated STAGING_* values.
+# Name-only staging is refused; unset DEPLOY_ENV keeps the production default.
 set -euo pipefail
 
 cd "$(dirname "$0")"
@@ -32,24 +31,132 @@ read_env_file() {
 
 PRODUCTION_APP_NAME="agentlabs"
 PRODUCTION_PORT="5000"
-APP_NAME="${DEPLOY_PM2_NAME:-$PRODUCTION_APP_NAME}"
-if ! [[ "$APP_NAME" =~ ^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$ ]]; then
-  echo "Stopped: DEPLOY_PM2_NAME may only use letters, digits, dot, dash and underscore. Nothing was changed." >&2
-  exit 1
-fi
-APP_PORT="${PORT:-$(read_env_file PORT)}"
-if [ "$APP_NAME" != "$PRODUCTION_APP_NAME" ]; then
-  # A second app on the same server must not take production's port.
-  if ! [[ "$APP_PORT" =~ ^[0-9]+$ ]] || [ "$APP_PORT" = "$PRODUCTION_PORT" ]; then
-    echo "Stopped: PM2 app \"$APP_NAME\" needs PORT (environment or .env) set to a number other than $PRODUCTION_PORT, so it can't take production's port. Nothing was changed." >&2
-    exit 1
-  fi
-fi
+DEPLOY_ENV="${DEPLOY_ENV:-production}"
+case "$DEPLOY_ENV" in
+  production)
+    APP_NAME="${DEPLOY_PM2_NAME:-$PRODUCTION_APP_NAME}"
+    if ! [[ "$APP_NAME" =~ ^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$ ]]; then
+      echo "Stopped: DEPLOY_PM2_NAME may only use letters, digits, dot, dash and underscore." >&2
+      exit 1
+    fi
+    if [ "$APP_NAME" != "$PRODUCTION_APP_NAME" ]; then
+      echo "Stopped: named staging requires explicit DEPLOY_ENV=staging." >&2
+      exit 1
+    fi
+    APP_PORT="${PORT:-$(read_env_file PORT)}"
+    ;;
+  staging)
+    APP_NAME="${STAGING_PM2_NAME:-}"
+    if ! [[ "$APP_NAME" =~ ^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$ ]] || [ "$APP_NAME" = agentlabs ]; then
+      echo "Stopped: STAGING_PM2_NAME must be a separate valid name, not agentlabs." >&2
+      exit 1
+    fi
+    if [ -n "${DEPLOY_PM2_NAME:-}" ] && [ "$DEPLOY_PM2_NAME" != "$APP_NAME" ]; then
+      echo "Stopped: conflicting PM2 names." >&2
+      exit 1
+    fi
+    source ./scripts/staging-deployment-env.sh
+    STAGING_PM2_CWD="$(pwd -P)"
+    require_staging_config "$STAGING_PM2_CWD"
+    STAGING_PM2_NPM="$(command -v npm || true)"
+    STAGING_PM2_NODE="$(node -p 'require("node:fs").realpathSync(process.execPath)')"
+    if [[ "$STAGING_PM2_NPM" != /* || "$STAGING_PM2_NODE" != /* ]]; then
+      echo "Stopped: cannot resolve staging npm and Node executable paths." >&2
+      exit 1
+    fi
+    APP_PORT="$STAGING_PORT"
+    ;;
+  *) echo "Stopped: DEPLOY_ENV must be 'production' or 'staging'." >&2; exit 1 ;;
+esac
 
 echo "Deploying the code already in $(pwd) as PM2 app \"$APP_NAME\". This script does not pull code."
 
 echo "Checking Node version (Node 22.13+ required)..."
 node -e 'const [major, minor] = process.versions.node.split(".").map(Number); if (major !== 22 || minor < 13) { console.error("Node 22.13+ is required, found " + process.versions.node); process.exit(1); }'
+
+# Inspect PM2 locally without logging environment variables. A staging name alone
+# does not establish that the registered process belongs to the staging checkout.
+pm2_presence() {
+  pm2 jlist | APP_NAME="$APP_NAME" TARGET_ENV="$DEPLOY_ENV" EXPECTED_CWD="$(pwd -P)" EXPECTED_NPM="${STAGING_PM2_NPM:-$(command -v npm || true)}" node -e '
+    try {
+      const fs = require("fs"), path = require("path");
+      const rows = JSON.parse(fs.readFileSync(0, "utf8"));
+      if (!Array.isArray(rows) || rows.some(row => !row || typeof row.name !== "string")) process.exit(1);
+      const matches = rows.filter(row => row.name === process.env.APP_NAME);
+      if (matches.length > 1) process.exit(1);
+      if (matches.length === 1 && process.env.TARGET_ENV === "staging") {
+        const config = matches[0].pm2_env;
+        const cwd = config?.pm_cwd, executable = config?.pm_exec_path;
+        const expected = process.env.EXPECTED_CWD;
+        if (typeof cwd !== "string" || !path.isAbsolute(cwd) ||
+            fs.realpathSync(cwd) !== expected ||
+            typeof executable !== "string" || !path.isAbsolute(executable)) process.exit(1);
+        // PM2 fork mode launches this effective interpreter with node_args before script args.
+        const interpreter = config.exec_interpreter;
+        const interpreterArgs = config.node_args;
+        const aliasArgs = config.interpreter_args;
+        const emptyArgs = args => args === "" || (Array.isArray(args) && args.length === 0);
+        if (config.exec_mode !== "fork_mode" ||
+            typeof interpreter !== "string" || !path.isAbsolute(interpreter) ||
+            fs.realpathSync(interpreter) !== fs.realpathSync(process.execPath) ||
+            !emptyArgs(interpreterArgs) || (aliasArgs != null && !emptyArgs(aliasArgs))) process.exit(1);
+        const entry = fs.realpathSync(executable), npm = process.env.EXPECTED_NPM;
+        const args = config.args;
+        const npmStart = args === "run start" ||
+          (Array.isArray(args) && args.length === 2 && args[0] === "run" && args[1] === "start");
+        const noArgs = args == null || args === "" || (Array.isArray(args) && args.length === 0);
+        const direct = entry === path.join(expected, "dist/index.js");
+        if (!(direct && noArgs) &&
+            !(npmStart && npm && path.isAbsolute(npm) && entry === fs.realpathSync(npm))) process.exit(1);
+      }
+      process.stdout.write(matches.length === 1 ? "present" : "absent");
+    } catch { process.exit(1); }'
+}
+
+if [ "$DEPLOY_ENV" = staging ]; then
+  # Compare physical paths, including existing symlinks and not-yet-created directories.
+  # Explicit production location is mandatory for a custom staging backup location.
+  if [ -n "${DEPLOY_BACKUP_DIR:-}" ] && [ -z "${PRODUCTION_BACKUP_DIR:-}" ]; then
+    echo "Stopped: custom staging backup needs PRODUCTION_BACKUP_DIR." >&2
+    exit 1
+  fi
+  BACKUP_DIR="${DEPLOY_BACKUP_DIR:-$HOME/supercharged-backups-$APP_NAME}"
+  if ! BACKUP_DIR="$(STAGE_BACKUP="$BACKUP_DIR" PROD_DEFAULT="$HOME/supercharged-backups" \
+    PROD_CUSTOM="${PRODUCTION_BACKUP_DIR:-}" node -e '
+      const fs=require("fs"), path=require("path");
+      function physical(p) {
+        if (!path.isAbsolute(p) || p.split(path.sep).includes("..")) throw Error();
+        p=path.resolve(p);
+        const suffix=[];
+        for (;;) {
+          let exists;
+          try { fs.lstatSync(p); exists=true; } catch(e) { if(e.code!=="ENOENT")throw e; exists=false; }
+          if(exists) return path.join(fs.realpathSync(p),...suffix);
+          const parent=path.dirname(p);
+          if(parent===p)throw Error();
+          suffix.unshift(path.basename(p));p=parent;
+        }
+      }
+      function contains(a,b) {const r=path.relative(a,b);return r===""||(!r.startsWith(".."+path.sep)&&r!==".."&&!path.isAbsolute(r));}
+      try {
+        const stage=physical(process.env.STAGE_BACKUP);
+        for(const p of [process.env.PROD_DEFAULT,process.env.PROD_CUSTOM].filter(Boolean)){
+          const prod=physical(p);
+          if(contains(prod,stage)||contains(stage,prod))process.exit(1);
+        }
+        process.stdout.write(stage);
+      }catch{process.exit(1);}')"; then
+    echo "Stopped: staging backup directory overlaps production or is ambiguous." >&2
+    exit 1
+  fi
+  unset PRODUCTION_BACKUP_DIR
+  if ! pm2_presence >/dev/null; then
+    echo "Stopped: cannot verify staging PM2 registration and checkout." >&2
+    exit 1
+  fi
+else
+  BACKUP_DIR="${DEPLOY_BACKUP_DIR:-$HOME/supercharged-backups}"
+fi
 
 echo "Checking the lockfile..."
 if [ ! -f package-lock.json ]; then
@@ -80,29 +187,11 @@ if [ -z "${DATABASE_URL:-}" ]; then
   exit 1
 fi
 
-# Never interpret a PM2 inspection failure as evidence that the application is absent.
-# jlist can contain environment variables: parse locally without logging its contents.
-pm2_presence() {
-  pm2 jlist | APP_NAME="$APP_NAME" node -e '
-    try {
-      const rows = JSON.parse(require("fs").readFileSync(0, "utf8"));
-      if (!Array.isArray(rows) || rows.some(row => !row || typeof row.name !== "string")) process.exit(1);
-      const count = rows.filter(row => row.name === process.env.APP_NAME).length;
-      if (count > 1) process.exit(1);
-      process.stdout.write(count === 1 ? "present" : "absent");
-    } catch { process.exit(1); }'
-}
-
 if ! pm2_presence >/dev/null; then
   echo "Stopped: cannot verify a unique PM2 application registration. Check PM2 before migrating." >&2
   exit 1
 fi
 
-if [ "$APP_NAME" = "$PRODUCTION_APP_NAME" ]; then
-  BACKUP_DIR="${DEPLOY_BACKUP_DIR:-$HOME/supercharged-backups}"
-else
-  BACKUP_DIR="${DEPLOY_BACKUP_DIR:-$HOME/supercharged-backups-$APP_NAME}"
-fi
 if ! command -v pg_dump >/dev/null 2>&1 || ! command -v pg_restore >/dev/null 2>&1; then
   echo "Stopped: pg_dump and pg_restore are needed for the backup before migrations. Install the PostgreSQL client tools." >&2
   exit 1
@@ -139,12 +228,22 @@ if ! presence="$(pm2_presence)"; then
   exit 1
 fi
 if [ "$presence" = "present" ]; then
-  if ! pm2 restart "$APP_NAME"; then
+  restart_args=()
+  if [ "$DEPLOY_ENV" = staging ]; then restart_args=(--update-env); fi
+  if ! pm2 restart "$APP_NAME" "${restart_args[@]}"; then
     echo "Stopped: PM2 restart failed. No fallback start attempted; inspect PM2 and the backup." >&2
     exit 1
   fi
 else
-  if ! pm2 start npm --name "$APP_NAME" -- run start; then
+  started=false
+  if [ "$DEPLOY_ENV" = staging ]; then
+    # Pin the same fork configuration that every subsequent staging inspection verifies.
+    if pm2 start "$STAGING_PM2_NPM" --name "$APP_NAME" --cwd "$STAGING_PM2_CWD" \
+      --execute-command --interpreter "$STAGING_PM2_NODE" --node-args "" -- run start; then started=true; fi
+  elif pm2 start npm --name "$APP_NAME" -- run start; then
+    started=true
+  fi
+  if [ "$started" != true ]; then
     echo "Stopped: PM2 initial start failed. Inspect PM2 and the backup." >&2
     exit 1
   fi
