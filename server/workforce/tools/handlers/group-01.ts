@@ -90,13 +90,13 @@ export interface Group01Options {
   /** Executor for reads, and for writes outside a journal transaction. Absent: those calls throw before any SQL. */
   db?: SqlExecutor;
   /**
-   * Email delivery for customer_messages.send (tools/customer-email.ts). Absent: the send returns not_implemented
+   * Receipt-backed email delivery for customer_messages.send (tools/customer-email.ts). Absent: send returns not_implemented
    * and nothing is sent. SMS is never sent here.
    */
   customerEmail?: CustomerEmailSend;
 }
 
-/** Send timeout when email delivery is wired: long enough that a slow provider is not cut off and retried. */
+/** Bounded timeout; safety relies on durable keyed receipt reconciliation, not timeout length. */
 export const GROUP01_CUSTOMER_EMAIL_TIMEOUT_MS = 60_000;
 
 // ---- Input schemas (strict: unknown keys, companyId included, are rejected) ---------------------------------------
@@ -737,7 +737,8 @@ export function createGroup01ToolDefinitions(options: Group01Options = {}): Tool
         if (emails) {
           const message = args as z.output<typeof messageInput>;
           if (message.channel !== 'email') return notImplemented('Only email is wired for customer messages. Nothing was sent.');
-          return customerEmail(companyId, { clientId: message.clientId, body: message.body, subject: message.subject }, db, context.humanActorId ?? 'agent-team');
+          return customerEmail(companyId, { clientId: message.clientId, body: message.body, subject: message.subject }, db,
+            context.humanActorId ?? 'agent-team', context.idempotencyKey, context.signal);
         }
         return spec.run(args, companyId, db);
       },
