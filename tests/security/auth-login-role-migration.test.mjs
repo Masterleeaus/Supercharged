@@ -39,16 +39,16 @@ test('row policies are company-scoped by app.company_id, not open', () => {
   assert.doesNotMatch(up, /WITH CHECK \(true\)/);
 });
 
-test('down file revokes every grant and policy before dropping the role', () => {
+test('down file revokes database grants and policies while preserving the cluster-wide role', () => {
   for (const needle of [
     'DROP POLICY IF EXISTS auth_login_credential_access ON public.refresh_tokens',
     'DROP POLICY IF EXISTS auth_login_credential_access ON public.otp_verifications',
     'REVOKE SELECT, INSERT, UPDATE, DELETE ON public.otp_verifications, public.refresh_tokens FROM auth_login',
     'REVOKE SELECT (id, email, password) ON public.users FROM auth_login',
     'REVOKE UPDATE (password, updated_at) ON public.users FROM auth_login',
-    'DROP ROLE IF EXISTS auth_login',
   ]) assert.ok(down.includes(needle), `down missing: ${needle}`);
-  assert.ok(down.indexOf('REVOKE UPDATE') < down.indexOf('DROP ROLE'));
+  assert.doesNotMatch(down, /DROP ROLE IF EXISTS auth_login/);
+  assert.match(read('migrations/0074_auth_login_restricted_role.down.sql'), /PostgreSQL roles are cluster-wide/);
 });
 
 test('journal and runner both register 0074 after 0073', () => {
