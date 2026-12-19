@@ -21,7 +21,7 @@ test('equal timestamps remain in deterministic lifecycle order', () => {
   assert.deepEqual(buildFieldVisitTimeline({...blank, scheduledStart:at, arrivedAt:at, completedAt:at}).map(r=>r.kind), ['scheduled','arrived','completed']);
 });
 test('invalid dates and reversed ranges never become fabricated events', () => {
-  for (const bad of ['not a date','2026-02-30T08:00:00Z','2026-12-19T12:00:00','2026-12-19','2026-12-19T00:00:99Z']) {
+  for (const bad of ['not a date','2026-02-30T08:00:00Z','2026-12-19T12:00:00','2026-12-19','2026-12-19T00:00:99Z','2026-12-19T24:00:00Z','2026-12-19T24:00:00+11:00']) {
     assert.deepEqual(buildFieldVisitTimeline({...blank, arrivedAt:bad}), []);
   }
   assert.equal(buildFieldVisitTimeline({...blank, scheduledStart:at, scheduledEnd:'2026-12-18T23:00:00Z'})[0].end, null);
