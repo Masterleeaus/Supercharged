@@ -84,6 +84,24 @@ test('service invoices and payment receipts have active tenant migration coverag
   assert.match(sql, /BEFORE UPDATE OR DELETE ON public\.service_invoice_payments/);
   assert.match(sql, /BEFORE TRUNCATE ON public\.service_invoice_payments/);
 });
+test('direct payment instructions are versioned, tenant scoped and pinned to invoices', () => {
+  const sql = read('migrations/0078_service_payment_methods.sql');
+  const down = read('migrations/0078_service_payment_methods.down.sql');
+  const journal = read('migrations/meta/_journal.json');
+  assert.match(runner, /file: '0078_service_payment_methods\.sql', required: true/);
+  assert.match(journal, /"tag": "0078_service_payment_methods"/);
+  for (const table of ['service_payment_method_versions','service_payment_method_current','service_invoice_payment_instructions']) {
+    assert.match(sql, new RegExp(`CREATE TABLE IF NOT EXISTS public\\.${table} \\(`));
+    assert.match(sql, new RegExp(`CREATE POLICY %I ON public\\.%I FOR ALL TO desk_app USING`));
+  }
+  assert.match(sql, /FOREIGN KEY\(company_id,invoice_id\)[\s\S]*REFERENCES public\.service_invoices\(company_id,id\)/);
+  assert.match(sql, /business_actor_role\(p_company,p_actor\) IS DISTINCT FROM 'owner'/);
+  assert.match(sql, /business\.payment_method\.replace/);
+  assert.match(sql, /service_invoice_payment_instructions_immutable/);
+  assert.match(sql, /service_payment_method_version_immutable/);
+  assert.match(down, /0078 down refused, nothing was dropped/);
+  assert.match(read('docs/TENANCY-INVENTORY.md'), /Direct customer payment instructions \(#1115\)/);
+});
 test('job cost assessments have active restricted tenant migration coverage', () => {
   const sql = read('migrations/0064_job_cost_assessments.sql');
   assert.match(runner, /file: '0064_job_cost_assessments\.sql', required: true/);
