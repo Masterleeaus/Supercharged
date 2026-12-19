@@ -53,3 +53,16 @@ test('stale cost version or currency cannot overwrite; invalid cost data never r
   const d=db([]);await assert.rejects(saveJobCosts(d,co,j,{...payload,actual}),TypeError);assert.equal(d.calls.length,0);
  }
 });
+
+
+test('donor-style bucket variance preserves independently known costs and never assumes missing values are zero',async()=>{
+ const assessment={version:3,currency:'AUD',estimated:{...costs(8000),materials:1500,equipment:null,transport:900},actual:{...costs(12000),materials:1000,equipment:500,transport:null}};
+ const s=await load({assessment});
+ assert.deepEqual(s.varianceByBucket,{labour:4000,materials:-500,equipment:null,transport:null,overhead:0,other:0});
+ assert.equal(s.variance,null);assert.equal(s.grossContribution,null);
+ const missing=await load({assessment:null});
+ assert.deepEqual(missing.varianceByBucket,{labour:null,materials:null,equipment:null,transport:null,overhead:null,other:null});
+ const conflict=await load({assessment:{...assessment,currency:'USD'}});
+ assert.deepEqual(conflict.varianceByBucket,missing.varianceByBucket);
+ assert.equal(conflict.costReconciliationRequired,true);
+});
