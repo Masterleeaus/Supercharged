@@ -5,6 +5,7 @@
  * The caller must read current scoped evidence from the authoritative store and classify effects
  * from the registered domain command, not from AI/client-supplied claims.
  */
+import {evaluateOutcomeAssurance} from './earned-autonomy-assurance.ts';
 export const MIN_VERIFIED_OUTPUTS=20;
 export const MIN_ELAPSED_SPAN_DAYS=30;
 const DAY=86400000;
@@ -104,7 +105,7 @@ export function qualifySupervision(
   // A correct outcome requires a distinct authoritative receipt and a verifier
   // other than its producer. Draft/failed/disputed outcomes stay in the tally.
   if(e.verdict!=='correct')return e;
-  if(e.sourceValidated!==true||!id(e.producerId)||!id(e.verifierId)||e.producerId===e.verifierId||!id(e.sourceReceiptId)||receipts.has(e.sourceReceiptId))return {...e,verdict:'unconfirmed' as const};
+  if(!evaluateOutcomeAssurance(scope,epoch.id,e,new Date(through)).evidenceSupported||!id(e.sourceReceiptId)||receipts.has(e.sourceReceiptId))return {...e,verdict:'unconfirmed' as const};
   receipts.add(e.sourceReceiptId);
   return e;
  });

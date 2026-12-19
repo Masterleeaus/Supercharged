@@ -72,3 +72,19 @@ test('fresh epoch qualification remains visible after historic revocation, with 
  assert.equal(row.qualification.qualifiedForOwnerReview,true);
  assert.equal(row.grantReady,false);
 });
+
+test('owner review exposes independent assurance evidence and bounded diagnostic samples, not authority or fabricated calibration',async()=>{
+ const epoch={scope,id:'e1',status:'active',startedAt:time,observedThrough:'2026-12-19T00:00:00Z'};
+ const bound=evidence.map(e=>({...e,supervisionEpochId:epoch.id,sourceValidated:true,producerId:'agent',verifierId:'owner',sourceReceiptId:'r-'+e.outputId}));
+ const bad={...bound[0],outputId:'bad',sourceReceiptId:'bad-r',sourceValidated:false,verifierId:'agent'};
+ const [row]=await listEarnedAutonomyReviews(deps({snapshot:async()=>({evidence:[...bound,bad],epoch})}),'a','owner');
+ assert.equal(row.assurance.status,'supported');
+ assert.equal(row.assurance.sourceSupportedOutputs,20);
+ assert.equal(row.assurance.currentOutputs,21);
+ assert.equal(row.assurance.reasonCounts.source_unvalidated,1);
+ assert.equal(row.assurance.reasonCounts.self_verification,1);
+ assert.equal(row.assurance.examples[0].outputId,'bad');
+ assert.equal(row.assurance.calibrationStatus,'not_assessed');
+ assert.equal(row.assurance.authorityGranted,false);
+ assert.equal(row.grantReady,false);
+});
