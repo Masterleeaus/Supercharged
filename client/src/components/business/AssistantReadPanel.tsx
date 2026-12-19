@@ -9,7 +9,7 @@ import { AuthStorage } from "@/lib/auth-storage";
 import { TeamAuth } from "@/lib/team-auth";
 import { IntelligenceHomeLink, IntelligenceNavigation } from "./IntelligenceNavigation";
 import { checkedWorkspaceAuthorization, workspaceActorId } from "@/lib/workspace-company-request";
-import { assistantReadPath, assistantQuestion, parseAssistantRead, draftContext, addTurn, conversationHistory, type ConversationTurn, type DraftContext, type AssistantReadResult, type AssistantOverview } from "@/lib/assistant-read";
+import { assistantReadPath, assistantQuestion, parseAssistantRead, draftContext, addTurn, conversationHistory, AI_OUTPUT_NOTICE, type ConversationTurn, type DraftContext, type AssistantReadResult, type AssistantOverview } from "@/lib/assistant-read";
 
 type CompanyList = { activeCompanyId: string | null; companies: Array<{ id: string; role: string | null }> };
 
@@ -23,12 +23,16 @@ function currentScope(companyId: string, actorId: string): boolean {
 function Overview({ facts }: { facts: AssistantOverview }) {
   return <div className="space-y-2"><p className="font-medium">Verified business counts</p><dl className="grid grid-cols-1 gap-2 sm:grid-cols-3"><div><dt>Customers</dt><dd className="font-semibold">{facts.customers}</dd></div><div><dt>Total jobs</dt><dd className="font-semibold">{facts.jobs}</dd></div><div><dt>Overdue invoices</dt><dd className="font-semibold">{facts.overdueInvoices}</dd></div></dl><p className="text-xs text-muted-foreground">Fresh separate reads, not a simultaneous snapshot.</p>{facts.recommendation === 'review_overdue' && <p>Review overdue invoices in your invoice workspace before contacting customers.</p>}</div>;
 }
+/** Shown with every AI output, inside the same block so a copied draft keeps it. */
+function AiNotice() {
+  return <p className="whitespace-pre-wrap text-xs text-muted-foreground mt-2">{AI_OUTPUT_NOTICE}</p>;
+}
 function TurnResult({ result, administrator, busy, onPrepareReview }: { result: AssistantReadResult; administrator: boolean; busy: boolean; onPrepareReview: () => void }) {
   if (result.kind === "answer") return <p className="text-sm">{result.text}</p>;
-  if (result.kind === "overview" || result.kind === "review") return <div className="text-sm space-y-3"><Overview facts={result.kind === "overview" ? result : result.overview} />{result.kind === "review" ? <div><p className="font-medium">AI suggestions — review before use</p><p className="whitespace-pre-wrap">{result.text}</p></div> : administrator && <Button type="button" variant="outline" size="sm" disabled={busy} onClick={onPrepareReview}>Prepare AI review request</Button>}</div>;
-  if (result.kind === "draft") return <div className="text-sm"><p className="font-medium">AI draft — review before use</p><p className="whitespace-pre-wrap">{result.text}</p></div>;
-  if (result.kind === "reply") return <div className="text-sm"><p className="font-medium">AI answer: general guidance, it can't see your records</p><p className="whitespace-pre-wrap">{result.text}</p></div>;
-  if (result.kind === "limit") return <p className="text-sm">Your business has used today's AI allowance. Verified counts and the business overview still work. AI answers come back when the daily allowance resets.</p>;
+  if (result.kind === "overview" || result.kind === "review") return <div className="text-sm space-y-3"><Overview facts={result.kind === "overview" ? result : result.overview} />{result.kind === "review" ? <div><p className="font-medium">AI suggestions — review before use</p><p className="whitespace-pre-wrap">{result.text}</p><AiNotice /></div> : administrator && <Button type="button" variant="outline" size="sm" disabled={busy} onClick={onPrepareReview}>Prepare AI review request</Button>}</div>;
+  if (result.kind === "draft") return <div className="text-sm"><p className="font-medium">AI draft — review before use</p><p className="whitespace-pre-wrap">{result.text}</p><AiNotice /></div>;
+  if (result.kind === "reply") return <div className="text-sm"><p className="font-medium">AI answer: general guidance, it can't see your records</p><p className="whitespace-pre-wrap">{result.text}</p><AiNotice /></div>;
+  if (result.kind === "limit") return <p className="text-sm">Your business has reached its AI usage limit for now. Verified counts and the business overview still work, and AI answers come back when the limit resets.</p>;
   if (result.kind === "clarify") return <p className="text-sm">Which count do you need? {administrator ? "Choose customer count, job count or overdue invoice count above. Total invoice count is not supported." : "Choose customer count above. Other business counts require additional access."} No records were changed.</p>;
   return <p className="text-sm text-muted-foreground">This question isn't covered by the verified read tools, and AI answers aren't available for your business right now (they need a paid plan with AI set up). Try one of the suggested questions.</p>;
 }

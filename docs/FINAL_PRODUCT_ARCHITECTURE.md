@@ -4,6 +4,15 @@
 
 Titan Zero is one conversational service-business operating platform: **from the first enquiry to the final payment.** The public site is https://titanzero.io; the application is https://titanzero.pro. Cleaning and related mobile/recurring services are the first market (residential, commercial, pool, car detailing, pressure washing). Other industries use configurable profiles, not separate apps.
 
+
+## WordPress acquisition suite — 19 December 2026
+
+The [canonical five-plugin suite specification](https://github.com/Masterleeaus/Titan-Zero/blob/main/docs/WORDPRESS_PLUGIN_SUITE.md) governs distribution, scope, connector ownership and sequencing. The planned portfolio is [Scheduling & Enquiries Manager](https://github.com/Masterleeaus/Scheduling-Enquiries-Manager), [Titan Quotes](https://github.com/Masterleeaus/Titan-Quotes), [Titan Checklists](https://github.com/Masterleeaus/Titan-Checklists), [Titan Money](https://github.com/Masterleeaus/Titan-Money) and [Titan Safety](https://github.com/Masterleeaus/Titan-Safety), in that proposed release order. Scheduling is the primary independently useful release; additional tools do not block the technical MVP or first plugin. Safety remains conditional on owner approval, demand and qualified content review.
+
+Each package has permanent local functionality: reception/booking, indicative estimating, checklist/QA, manual billing/payment records or reviewed cleaning knowledge respectively. The paid native lifecycle (enquiry → quote → booking → job → completion → invoice/payment → retention) remains one Titan Zero application, database, intelligence and workforce. Scheduling customers can purchase native quoting and payments without installing Quotes or Money. No mandatory siblings, duplicated advanced financial writer, second RAG/workforce, new SaaS plans, or local trialware.
+
+Shared versioned bundled connector uses existing signed pairing/entitlements as baseline, proposed shared site metadata with separate protected credentials, explicit scopes/consent, stable record mapping, idempotency, one subscription, native company-wide budget and trial ledger. Free has no Titan-hosted processing. Connected authority changes only through explicit cutover; no uncertain remote-write fallback. Hosted trials remain draft-only under #1120; Checklists and Money share equivalent completion trial identity, and Safety method planning is not yet approved. See [suite #1121](https://github.com/Masterleeaus/Titan-Zero/issues/1121), [workflow #1113](https://github.com/Masterleeaus/Titan-Zero/issues/1113) and [connector #597](https://github.com/Masterleeaus/Scheduling-Enquiries-Manager/issues/597).
+
 ## Experience and distribution
 One adaptive application, three server-scoped profiles: Business (exception-first activity, inbox, work, money, approvals), Field (next job, checklist, directions, photos, time, offline pending sync), Customer (services, quotes, bookings, invoices, payments, asset history, support). Persistent conversational composer plus structured screens; not chat-only. Business-branded portable Customer Manager works as website popup, embedded/full-page and optional installable PWA, with verified scoped context across channels. Secure links allow quote/payment actions without mandatory install or conventional account. No separate Solo/Go/Command/Hub application. See [Titan-Zero.md](../Titan-Zero.md) and #788/#790–#802. Use graphite/semantic discipline and accessible alternatives to swipe; separate needs-attention from governance approvals.
 
@@ -32,7 +41,8 @@ One native identity, PostgreSQL migration registry, company scope, canonical wri
 | Monthly | 79 | 99 | 199 | 249 |
 | Annual | 790 | 990 | 1990 | 2490 |
 | Founding monthly (12 months) | 59 | 79 | 149 | 199 |
-| Monthly included AI provider-cost allowance | 0 | 20 | 0 | 50 |
+
+**AI budget policy:** Managed and BYOK both require a mandatory owner-configured monthly company budget and per-request domain/field limits; managed additionally requires an approved internal cost ceiling. No fixed included provider-cost allowance is approved. Logical quotas remain separate. Canonical policy: Titan Zero #707/#1089.
 
 Two tiers, two AI funding modes. Managed AI is default; optional discounted BYOK. Communications always customer-funded and directly billed. Plugin-origin voice and missed-call automation excluded. Free has zero Titan-hosted processing. Existing logical quotas unchanged. Deterministic-first routing, lightweight AI, advanced AI, selective Zero/Infinity/Unity reasoning. Atomically reserve and settle actual AI provider costs, including embeddings and fan-out; hard caps, receipts, alerts, encrypted keys, tenant isolation. Optional prepaid top-ups or explicitly authorised BYOK fallback; otherwise pause affected inference only. Preserve deterministic/manual workflows and export. Benchmark costs and GST before public billing. [Canonical catalogue #707](https://github.com/Masterleeaus/Titan-Zero/issues/707), [admission #1089](https://github.com/Masterleeaus/Titan-Zero/issues/1089), [plugin #584](https://github.com/Masterleeaus/Scheduling-Enquiries-Manager/issues/584).
 

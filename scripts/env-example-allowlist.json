@@ -1,0 +1,9 @@
+{
+  "entries": [
+    { "name": "NODE_ENV", "reason": "Set by npm scripts and the hosting runtime, not chosen per deploy in .env." },
+    { "name": "TS_NODE_PROJECT", "reason": "Tooling override for the TypeScript loader used in local scripts; not a runtime setting." },
+    { "name": "TESTING_STRIPE_SECRET_KEY", "reason": "Test-only Stripe key read by the payment gateway in test runs; production uses STRIPE_SECRET_KEY." },
+    { "name": "CHATBOT_HARNESS_DATABASE_URL", "reason": "Local chatbot harness script only; points at a developer database, never a deploy setting." },
+    { "name": "CHATBOT_HARNESS_DB", "reason": "Local chatbot harness script only; selects a developer database, never a deploy setting." }
+  ]
+}

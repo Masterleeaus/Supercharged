@@ -289,3 +289,31 @@ test('finance duty agrees with canonical overdue status and date rules',()=>{
  for(const dueAt of [daysAgo(-1),daysAgo(0),null]) assert.equal(drafts({...row,status:'overdue',dueAt}).length,0);
  assert.equal(drafts({...row,status:'partial',outstanding:'0.00'}).length,0);
 });
+
+test('canonical duty reads refuse malformed rows and duplicate logical records before drafting',()=>{
+ const quote={id:'q',clientId:C1,status:'sent',totalCents:100,sentAt:daysAgo(5),expiresAt:null};
+ const list=rows=>({rows,truncated:false});
+ assert.equal(dutyOutcome('quiet-quote-follow-up',[list([quote])],NOW).drafts.length,1);
+ for(const bad of [null,[],{status:'sent'},{...quote,id:' '},quote,{...quote,totalCents:200}])
+  assert.equal(dutyOutcome('quiet-quote-follow-up',[list([quote,bad])],NOW),null);
+ const invoice={id:'i',clientId:C2,status:'overdue',outstanding:'10.00',dueAt:daysAgo(1),currency:'AUD'};
+ assert.equal(dutyOutcome('overdue-reminders',[list([invoice,invoice])],NOW),null);
+ assert.equal(dutyOutcome('quiet-quote-follow-up',[list([quote])],new Date(NaN)),null);
+});
+
+test('Operations refuses ambiguous staff identities rather than reporting false off-roster findings',()=>{
+ const list=rows=>({rows,truncated:false});
+ const visit={id:'v',status:'scheduled',assignedUserId:'u'};
+ for(const staff of [[null],[{isActive:true}],[{id:'u',isActive:true},{id:'u',isActive:false}]])
+  assert.equal(dutyOutcome('morning-schedule-brief',[list([visit]),list([]),list(staff)],NOW),null);
+ assert.deepEqual(dutyOutcome('morning-schedule-brief',[list([visit]),list([]),list([{id:'u',isActive:true}])],NOW).findings,[]);
+});
+
+test('duplicate quote rows stop the canonical runtime before any draft is staged',async()=>{
+ const quote={company_id:A,id:'q-dup',client_id:C1,status:'sent',total_cents:100,sent_at:daysAgo(5),expires_at:null,created_at:daysAgo(6)};
+ const f=fixture({estimates:[quote,quote]});
+ assert.equal(await f.run('quiet-quote-follow-up'),null);
+ const [run]=await f.store.listRuns(A);
+ assert.equal(run.status,'failed');
+ assert.ok(!(await f.store.listAudit(A,run.id)).some(e=>e.data?.outcome==='staged'));
+});

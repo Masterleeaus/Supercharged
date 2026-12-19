@@ -998,9 +998,6 @@
   "tests/titan-workforce/github-revenue-integration.test.mjs": {
     "semi": 11
   },
-  "tests/workforce/agent-memory.test.mjs": {
-    "semi": 115
-  },
   "tests/workforce/export.test.mjs": {
     "no-duplicate-imports": 1
   }

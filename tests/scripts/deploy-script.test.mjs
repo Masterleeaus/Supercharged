@@ -20,7 +20,7 @@ function stub(bin, name, body) {
   chmodSync(path, 0o755);
 }
 
-function run({ lockfile = true, databaseUrl = 'postgres://deploy-test/none', envFile = null, fail = {}, repeat = 1, pm2Count = 1, pm2Name = 'agentlabs', extraEnv = {}, backupFolder = 'supercharged-backups' } = {}) {
+function run({ lockfile = true, databaseUrl = 'postgres://deploy-test/none', envFile = null, fail = {}, repeat = 1, pm2Count = 1, pm2Name = 'agentlabs', trackRegistration = false, extraEnv = {}, backupFolder = 'supercharged-backups' } = {}) {
   const dir = mkdtempSync(join(tmpdir(), 'deploy-sh-'));
   try {
     const app = join(dir, 'app');
@@ -28,6 +28,7 @@ function run({ lockfile = true, databaseUrl = 'postgres://deploy-test/none', env
     mkdirSync(join(app, 'scripts'), { recursive: true });
     mkdirSync(bin);
     copyFileSync(SCRIPT, join(app, 'deploy.sh'));
+    copyFileSync(new URL('../../scripts/staging-deployment-env.sh', import.meta.url), join(app, 'scripts', 'staging-deployment-env.sh'));
     if (lockfile) writeFileSync(join(app, 'package-lock.json'), '{}');
     if (envFile !== null) writeFileSync(join(app, '.env'), envFile);
     writeFileSync(join(app, 'scripts', 'build-plugin-backend.js'),
@@ -43,12 +44,24 @@ esac
 exit 0`);
     stub(bin, 'pm2', `case "$1" in
   jlist)
+    ${trackRegistration ? 'if [ -f "$DEPLOY_TEST_LOG.pm2" ]; then cat "$DEPLOY_TEST_LOG.pm2"; exit 0; fi' : ''}
     ${fail.pm2Registry ? 'exit 1' : ''}
     ${fail.pm2PostRegistry ? `if [ "$(grep -c '^pm2 jlist$' "$DEPLOY_TEST_LOG")" -gt 1 ]; then exit 1; fi` : ''}
     ${fail.pm2Malformed ? "echo invalid-json; exit 0" : ''}
-    echo '${JSON.stringify(Array.from({length:pm2Count},()=>({name:pm2Name})))}' ;;
+    echo '${JSON.stringify(Array.from({length:pm2Count},()=>({name:pm2Name,pm2_env:{pm_cwd:app,pm_exec_path:join(bin,'npm'),args:['run','start'],exec_mode:'fork_mode',exec_interpreter:process.execPath,node_args:[]}})))}' ;;
   restart) ${failIf('restart')} ;;
-  start) ${failIf('start')} ;;
+  start) ${trackRegistration ? `node -e '
+    const fs = require("node:fs");
+    const a = process.argv.slice(1);
+    const option = name => a[a.indexOf(name) + 1];
+    const at = a.indexOf("--");
+    if (a[0] !== "start" || !a.includes("--execute-command") || !a.includes("--node-args") ||
+        option("--node-args") !== "" || at < 0) process.exit(87);
+    fs.writeFileSync(process.env.DEPLOY_TEST_LOG + ".pm2", JSON.stringify([{
+      name: option("--name"), pm2_env: {pm_cwd: option("--cwd"), pm_exec_path: a[1],
+        args: a.slice(at + 1), exec_mode: "fork_mode", exec_interpreter: option("--interpreter"), node_args: []}
+    }]));
+  ' -- "$@"` : failIf('start')} ;;
   *) exit 2 ;;
 esac`);
     writeFileSync(join(bin, 'date'), '#!/bin/bash\necho 20261214T173800Z\n', { mode: 0o755 });
@@ -62,6 +75,7 @@ exit 0`);
 esac`);
     const env = { PATH: `${bin}:${process.env.PATH}`, HOME: dir, DEPLOY_TEST_LOG: log, ...extraEnv };
     if (databaseUrl) env.DATABASE_URL = databaseUrl;
+    if (env.DEPLOY_ENV === 'staging') env.STAGING_APP_DIR = app;
     let result;
     for (let i = 0; i < repeat; i++) {
       result = spawnSync('bash', [join(app, 'deploy.sh')], { env, encoding: 'utf8' });
@@ -200,45 +214,41 @@ test('deploy.sh: post-migration PM2 inspection failure retains backup and refuse
   assert.ok(!r.calls.some(c => /^pm2 (start|restart)/.test(c)));
 });
 
-// Issue #473: staging runs on the production server as its own PM2 app, port and backup folder.
-test('deploy.sh: a named staging app restarts only that app and keeps its own backup folder', { skip }, () => {
-  const r = run({ pm2Name: 'titanzero-staging', extraEnv: { DEPLOY_PM2_NAME: 'titanzero-staging', PORT: '5100' }, backupFolder: 'supercharged-backups-titanzero-staging' });
+// #473: explicit staging keeps its own PM2 registration and backup directory.
+const explicit = { DEPLOY_ENV: 'staging', STAGING_PM2_NAME: 'titanzero-staging', STAGING_PORT: '5100',
+  STAGING_DATABASE_URL: 'postgres://stage/staging_db', STAGING_AUTH_DATABASE_URL: '',
+  PRODUCTION_DATABASE_URL: 'postgres://prod/production_db', PRODUCTION_AUTH_DATABASE_URL: '' };
+test('deploy.sh: staging restarts only its own app and backup directory', { skip }, () => {
+  const r = run({ pm2Name: 'titanzero-staging', extraEnv: explicit, backupFolder: 'supercharged-backups-titanzero-staging' });
   assert.equal(r.status, 0, r.stderr);
-  assert.equal(r.calls.at(-1), 'pm2 restart titanzero-staging');
-  assert.ok(!r.calls.some((c) => c.includes('agentlabs')), r.calls.join('\n'));
-  assert.equal(r.files.length, 1, 'backup written to the staging folder');
-  assert.equal(r.productionBackups, false, 'production backup folder untouched');
-  assert.match(r.stdout, /PM2 app "titanzero-staging" \(app listens on port 5100\)/);
+  assert.equal(r.calls.at(-1), 'pm2 restart titanzero-staging --update-env');
+  assert.ok(r.calls.includes('migrate-url postgres://stage/staging_db'));
+  assert.equal(r.files.length, 1);
+  assert.equal(r.productionBackups, false);
 });
-
-test('deploy.sh: a named app whose registration is absent starts once under that name', { skip }, () => {
-  const r = run({ pm2Count: 0, extraEnv: { DEPLOY_PM2_NAME: 'titanzero-staging', PORT: '5100' }, backupFolder: 'supercharged-backups-titanzero-staging' });
+test('deploy.sh: staging starts once under its own name', { skip }, () => {
+  const r = run({ pm2Count: 0, extraEnv: explicit, backupFolder: 'supercharged-backups-titanzero-staging' });
   assert.equal(r.status, 0, r.stderr);
-  assert.equal(r.calls.at(-1), 'pm2 start npm --name titanzero-staging -- run start');
+  assert.match(r.calls.at(-1), /^pm2 start \/.+\/npm --name titanzero-staging --cwd \/.+ --execute-command --interpreter \/.+ --node-args {2}-- run start$/);
 });
-
-test('deploy.sh: a named app reads PORT from .env', { skip }, () => {
-  const r = run({ pm2Name: 'titanzero-staging', envFile: 'PORT=5100\n', extraEnv: { DEPLOY_PM2_NAME: 'titanzero-staging' }, backupFolder: 'supercharged-backups-titanzero-staging' });
+test('deploy.sh: first staging registration passes the next staging restart inspection', { skip }, () => {
+  const r = run({ pm2Count: 0, trackRegistration: true, repeat: 2, extraEnv: explicit, backupFolder: 'supercharged-backups-titanzero-staging' });
   assert.equal(r.status, 0, r.stderr);
-  assert.equal(r.calls.at(-1), 'pm2 restart titanzero-staging');
+  assert.equal(r.calls.filter(call => call.startsWith('pm2 start')).length, 1);
+  assert.equal(r.calls.filter(call => call === 'pm2 restart titanzero-staging --update-env').length, 1);
+  assert.equal(r.productionBackups, false);
 });
-
-test("deploy.sh: a named app without its own port stops before anything is installed", { skip }, () => {
-  for (const port of [undefined, '5000', 'abc', '']) {
-    const extraEnv = { DEPLOY_PM2_NAME: 'titanzero-staging' };
-    if (port !== undefined) extraEnv.PORT = port;
-    const r = run({ extraEnv });
-    assert.notEqual(r.status, 0, String(port));
-    assert.deepEqual(r.calls, [], `port ${port}: ${r.calls.join(', ')}`);
-    assert.match(r.stderr, /needs PORT/);
-  }
+test('deploy.sh: legacy name-only staging fails closed even with .env port', { skip }, () => {
+  const r = run({ extraEnv: { DEPLOY_PM2_NAME: 'titanzero-staging' }, envFile: 'PORT=5100\n' });
+  assert.notEqual(r.status, 0);
+  assert.deepEqual(r.calls, []);
+  assert.match(r.stderr, /requires explicit DEPLOY_ENV=staging/);
 });
-
-test('deploy.sh: an unsafe PM2 name stops before anything is installed', { skip }, () => {
+test('deploy.sh: an unsafe PM2 name stops before install', { skip }, () => {
   for (const name of ['-staging', 'a b', 'x;rm', 'a/b', 'x'.repeat(65)]) {
-    const r = run({ extraEnv: { DEPLOY_PM2_NAME: name, PORT: '5100' } });
-    assert.notEqual(r.status, 0, name);
-    assert.deepEqual(r.calls, [], name);
+    const r = run({ extraEnv: { DEPLOY_PM2_NAME: name } });
+    assert.notEqual(r.status, 0);
+    assert.deepEqual(r.calls, []);
     assert.match(r.stderr, /DEPLOY_PM2_NAME may only use/);
   }
 });

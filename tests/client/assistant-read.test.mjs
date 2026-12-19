@@ -76,3 +76,15 @@ test('conversation keeps the last six turns on screen and sends back only earlie
  const prior={text:'Thanks.',teamPrefix:''};
  assert.deepEqual(assistantQuestion('revise previous draft: warmer',prior,history),{text:'revise previous draft: warmer',previousDraft:'Thanks.'});
 });
+
+test('every AI output on the Assistant panel shows the site viewing notice',async()=>{
+ const {readFileSync}=await import('node:fs');const {AI_OUTPUT_NOTICE}=await import('../../client/src/lib/assistant-read.ts');
+ assert.equal(AI_OUTPUT_NOTICE,'This AI-generated output is subject to site viewing or staff confirmation.');
+ const source=readFileSync(new URL('../../client/src/components/business/AssistantReadPanel.tsx',import.meta.url),'utf8');
+ for(const label of ['AI suggestions — review before use','AI draft — review before use',"AI answer: general guidance, it can't see your records"]){
+  const at=source.indexOf(label);assert.ok(at>0,label);
+  assert.match(source.slice(at,source.indexOf('</div>',at)),/\{result\.text\}<\/p><AiNotice \/>/,label);
+ }
+ assert.match(source,/function AiNotice\(\) \{\n\s*return <p[^>]*>\{AI_OUTPUT_NOTICE\}<\/p>;/);
+ assert.doesNotMatch(source,/daily allowance|today's AI allowance/);
+});

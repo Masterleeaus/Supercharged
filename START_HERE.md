@@ -6,6 +6,23 @@ Read [FPP-5 v3.1 and P1 communication](FPP-5.md) before work. Check inbox every 
 
 Every substantial work pass and completion report must include the [Universal Agent Performance Signature](UAPS.md), with a separate workspace record linked in FPP-5 reviews.
 
+## Repository directory — eight active Titan Zero ecosystem repositories
+
+Read the [canonical WordPress suite specification](docs/WORDPRESS_PLUGIN_SUITE.md) and owning repository's README/issues before cross-repository changes.
+
+| Repository | Ownership and purpose |
+| --- | --- |
+| [Titan Zero](https://github.com/Masterleeaus/Titan-Zero) | Native business platform, canonical data, AI, workforce, workflows, billing, entitlements and API. Primary MVP priority. |
+| [Scheduling & Enquiries Manager](https://github.com/Masterleeaus/Scheduling-Enquiries-Manager) | First independent WordPress release; bookings/enquiries, local Smart Tasks and shared connector baseline. |
+| [Titan Quotes](https://github.com/Masterleeaus/Titan-Quotes) | Second plugin; local cleaning calculator and quote requests; native estimate-to-quote upgrade. |
+| [Titan Checklists](https://github.com/Masterleeaus/Titan-Checklists) | Third plugin; local checklists/inspection evidence; native completion/QA workflow. |
+| [Titan Money](https://github.com/Masterleeaus/Titan-Money) | Fourth plugin; manual invoices/payment tracking; native financial workflow. |
+| [Titan Safety](https://github.com/Masterleeaus/Titan-Safety) | Fifth conditional plugin; reviewed cleaning methods, surfaces and SDS references; qualified review and owner approval gates. |
+| [Titan Zero Website](https://github.com/Masterleeaus/Titan-zero-website) | Public marketing at titanzero.io; product positioning, accurate availability, acquisition and conversion. |
+| [Titan Nexus](https://github.com/Masterleeaus/Titan-Nexus) | Private governed knowledge base/developer reference; source-linked architecture and evidence, not a second platform authority. |
+
+Five plugins are independent local-first tools; one optional shared WordPress SDK, native company identity, subscription, AI budget, trial ledger and canonical record authority. Direct Scheduling upgrades must include authorised native quotes, invoices and payments without requiring sibling installation. No plugin suite task delays core MVP or the first plugin release. Use [suite #1121](https://github.com/Masterleeaus/Titan-Zero/issues/1121), [trial #1120](https://github.com/Masterleeaus/Titan-Zero/issues/1120), [workflow #1113](https://github.com/Masterleeaus/Titan-Zero/issues/1113) and [connector #597](https://github.com/Masterleeaus/Scheduling-Enquiries-Manager/issues/597). Keep public marketing free of private Nexus content/credentials and unverified availability claims; changes to shared contracts need coordinated issue/PR handoff. Read the Universal Workspace project instructions before substantial implementation; preserve active claims and independent review.
+
 ## Quick start
 
 1. **Resume before starting:** Check your existing issue, branch and PR first. If a live PR already covers the work, advance that PR through a fix, review or verification rather than starting a duplicate.
@@ -19,7 +36,7 @@ Every substantial work pass and completion report must include the [Universal Ag
 - **MVP finish line:** Verify remaining required issues against [MVP scope](docs/MVP_SCOPE.md), [unified intelligence architecture](docs/UNIFIED_INTELLIGENCE_ARCHITECTURE.md) and current-main release evidence in #473. Required: deterministic-first foundation and measured routing #735–#737, bounded shared model runtime #710, reactive Assistant #474, three original Smart Task templates #613 plus safe Job Completion #722, simple outcome settings #732, plug-and-play onboarding #733, and Sales, Operations and Finance Administration Agent Teams #489. Keep core workflows operational without a provider; prove zero model calls on supported deterministic paths, bounded fallback, approvals and tenant isolation. A merge or passing unit test alone is not acceptance. Defer #738 adaptive learning, grouped extensions #720/#721/#723/#724, Growth/Customer Service teams, advanced RAG and hosted voice per #637; disable optional steps lacking canonical dependencies. Record genuine deferred items rather than reopening stale historical checkboxes.
 - **Flagship delivery:** Ready flagship work may proceed in parallel with technical MVP work when dependencies, ownership and release-critical capacity permit. Technical MVP certification remains a separate gate. Work through remaining open, in-scope issues in dependency and impact order, starting with the [Post-MVP register #637](https://github.com/Masterleeaus/Titan-Zero/issues/637). Reconcile obsolete and duplicate tasks without deleting their history. If all ready MVP implementation is blocked, use available time for reviews, regression checks, staging preparation or dependency prep; don't declare MVP done or silently expand its scope. An explicit owner request for a specific task takes precedence within its authorized scope.
 
-**Product boundary:** [Final product architecture](docs/FINAL_PRODUCT_ARCHITECTURE.md) and #615 govern one Titan Zero app, three role profiles, one canonical runtime and signed connected WordPress. Free remains independent and zero hosted processing; paid BYOK only. Technical MVP #473, Free directory release and commercial flagship have separate gates. #637 prioritises flagship after foundation. Donors are source only; no Central/Logto or second writer.
+**Product boundary:** [Final product architecture](docs/FINAL_PRODUCT_ARCHITECTURE.md) and #615 govern one Titan Zero app, three role profiles, one canonical runtime and signed connected WordPress. Free remains independent and zero Titan-hosted processing; paid managed AI by default with optional discounted BYOK, subject to canonical #707/#1089 budgets and entitlements. Technical MVP #473, Free directory release and commercial flagship have separate gates. #637 prioritises flagship after foundation. Donors are source only; no Central/Logto or second writer.
 
 ## 2. Claim without a gate
 
