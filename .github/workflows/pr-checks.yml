@@ -163,6 +163,36 @@ jobs:
       - name: Verify Postgres RLS, isolation and lifecycle
         run: node --test --experimental-transform-types tests/postgres/marketing-postgres-*.test.mjs tests/postgres/marketing-routes-startup.test.mjs
 
+  payment-postgres:
+    name: Stripe subscription checkout on PostgreSQL
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: ci-only-throwaway-password
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      PAYMENT_PG_DISPOSABLE: 'true'
+      PAYMENT_PG_INTEGRATION_URL: postgres://postgres:ci-only-throwaway-password@localhost:5432/postgres
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Build the full schema on a disposable database
+        run: node scripts/payment-postgres-prepare.mjs
+      - name: Checkout, renewal, failed payment and cancellation against a local Stripe stand-in
+        run: node --test --test-force-exit tests/payment/stripe-subscription-postgres.test.mjs
+
   inbox-postgres:
     name: Inbox PostgreSQL tenant isolation
     runs-on: ubuntu-latest

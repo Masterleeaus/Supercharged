@@ -53,7 +53,13 @@ A service business can sign in to Titan Zero, manage its customers and services,
    - External communications stay drafts unless an approval or consent policy allows sending; sensitive or irreversible actions need human approval.
    - If the model is unavailable, the core business workflow keeps working.
 
-5. **Release safety**
+5. **Paid plans and subscription checkout (moved into MVP on 18 December 2026, #707)**
+   - A business owner buys the Assistant or Agent Teams plan for their business through the existing Stripe checkout on the Billing page, renewing monthly. Only the owner can buy, and the subscription belongs to that business.
+   - Paid AI follows the subscription: on when paid, kept through a renewal, paused on a failed payment, off when cancelled. Tier, admission and usage limits are #1089.
+   - A Scheduling & Enquiries Manager site paired to the business gets the same plan for its paid AI (#477, Front Desk #571). The plugin takes no payment itself.
+   - The admin manual plan switch stays as a fallback. Live payment keys are set on the server, never in the repository.
+
+6. **Release safety**
    - CI, typecheck, functional/integration tests, security checks, tenant isolation, migration/recovery and staging verification.
    - Verify `titanzero.io` and `titanzero.pro` routing and authentication boundaries.
 
@@ -83,6 +89,7 @@ Track these in [#637](https://github.com/Masterleeaus/Titan-Zero/issues/637). Th
 - A fresh disposable PostgreSQL database can bootstrap and migrate cleanly; rollback/recovery procedures are tested.
 - No production auth, business workflow or schema migration depends on Central/Logto.
 - The Assistant, four launch Smart Task outcomes and Sales, Operations and Finance Administration teams operate on real records; supported deterministic paths prove zero model calls and core business works without a provider. Exercise bounded real-model fallback, budgets, approvals, two-company denial and #732/#733 onboarding/settings on staging; #737 records measured evidence.
+- In Stripe test mode on staging, an owner buys, renews, misses a payment on and cancels the Assistant and Agent Teams plans, and paid AI in the app and on a paired plugin site turns on and off with each; a non-owner cannot buy.
 - No feature is called live based only on a UI, stub, issue, README or unverified PR.
 
 ## Workstream owners
@@ -92,6 +99,7 @@ Track these in [#637](https://github.com/Masterleeaus/Titan-Zero/issues/637). Th
 - Unified workspace and core workflow: #614, #629, #630.
 - Front Desk contract: #477.
 - Central/Logto dependency retirement: #632.
+- Paid plans and subscription checkout: #707 (admission and limits #1089).
 - AI: #735 intelligence contracts, #736 deterministic routing, #737 benchmarks, model #710, Assistant #474, Smart Tasks #613/#722/#732, teams #489; plug-and-play onboarding #733.
 - CI/release and coordinated execution: #473, #636.
 - All deferred work: #637.
