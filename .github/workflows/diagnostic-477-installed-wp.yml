@@ -69,10 +69,22 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          # The runner checkout and runner.temp may not be traversable by nobody.
+          STAGE="$(mktemp -d /tmp/477-wp-pilot.XXXXXXXX)"
+          chmod 755 "$STAGE"
+          cp -a "$WP_DIR" "$STAGE/wp"
+          cp "$WP_CLI" "$STAGE/wp-cli.phar"
+          mkdir -p "$STAGE/diagnostic-477" "$STAGE/support"
+          cp tests/postgres/diagnostic-477/* "$STAGE/diagnostic-477/"
+          cp tests/postgres/support/front-desk-booking-reply-relay.mjs "$STAGE/support/"
+          chmod -R a+rX "$STAGE"
+          diff -qr "$WP_DIR/wp-content/plugins/titan-zero-scheduling-enquiries-manager" "$STAGE/wp/wp-content/plugins/titan-zero-scheduling-enquiries-manager"
+          WP_DIR="$STAGE/wp"
+          WP_CLI="$STAGE/wp-cli.phar"
           TEST_UID="$(id -u nobody)"
           NODE="$(command -v node)"
           sudo iptables -I OUTPUT -m owner --uid-owner "$TEST_UID" ! -d 127.0.0.0/8 -j REJECT
-          trap 'sudo iptables -D OUTPUT -m owner --uid-owner "$TEST_UID" ! -d 127.0.0.0/8 -j REJECT; sudo ip6tables -D OUTPUT -m owner --uid-owner "$TEST_UID" ! -d ::1/128 -j REJECT || true' EXIT
+          trap 'sudo iptables -D OUTPUT -m owner --uid-owner "$TEST_UID" ! -d 127.0.0.0/8 -j REJECT; sudo ip6tables -D OUTPUT -m owner --uid-owner "$TEST_UID" ! -d ::1/128 -j REJECT || true; rm -rf "$STAGE"' EXIT
           sudo ip6tables -I OUTPUT -m owner --uid-owner "$TEST_UID" ! -d ::1/128 -j REJECT
           sudo -u nobody env WP_CLI="$WP_CLI" WP_DIR="$WP_DIR" php "$WP_CLI" --path="$WP_DIR" plugin activate titan-zero-scheduling-enquiries-manager
-          sudo -u nobody env WP_CLI="$WP_CLI" WP_DIR="$WP_DIR" "$NODE" tests/postgres/diagnostic-477/installed-booking-transport.mjs
+          sudo -u nobody env WP_CLI="$WP_CLI" WP_DIR="$WP_DIR" "$NODE" "$STAGE/diagnostic-477/installed-booking-transport.mjs"
