@@ -3,7 +3,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  ownsCompany, resolveSubscriptionCompany, stripeInvoiceSubscriptionId, stripeSubscriptionPeriod,
+  ownsCompany, resolveSubscriptionCompany, stripeInvoicePaymentIntentId, stripeInvoiceSubscriptionId, stripeSubscriptionPeriod,
 } from '../../server/engines/payment/subscription-company.ts';
 
 const A = '11111111-1111-4111-8111-111111111111', B = '22222222-2222-4222-8222-222222222222';
@@ -37,6 +37,14 @@ test('an invoice names its subscription under parent in the current API, or dire
   assert.equal(stripeInvoiceSubscriptionId({ subscription: 'sub_3' }), 'sub_3');
   assert.equal(stripeInvoiceSubscriptionId({ parent: null }), null);
   assert.equal(stripeInvoiceSubscriptionId(undefined), null);
+});
+
+test('an invoice payment intent is read from the current payments collection or older field', () => {
+  assert.equal(stripeInvoicePaymentIntentId({ payments: { data: [{ payment: { payment_intent: 'pi_current' } }] } }), 'pi_current');
+  assert.equal(stripeInvoicePaymentIntentId({ payment_intent: { id: 'pi_legacy' } }), 'pi_legacy');
+  assert.equal(stripeInvoicePaymentIntentId({ payment_intent: 'pi_legacy_string' }), 'pi_legacy_string');
+  assert.equal(stripeInvoicePaymentIntentId({ payments: { data: [{ payment: { type: 'payment_record' } }] } }), null);
+  assert.equal(stripeInvoicePaymentIntentId(null), null);
 });
 
 function fakeDb(rows, { fail = false } = {}) {

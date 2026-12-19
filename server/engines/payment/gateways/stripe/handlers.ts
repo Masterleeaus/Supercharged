@@ -17,6 +17,7 @@ import { pool } from '../../../../db';
 import {
   bindSubscriptionCompany,
   resolveSubscriptionCompany,
+  stripeInvoicePaymentIntentId,
   stripeInvoiceSubscriptionId,
   stripeSubscriptionPeriod,
   syncFrontDeskPlanLevel,
@@ -297,7 +298,7 @@ export async function handleInvoicePaymentSucceeded(
     return { success: true, action: 'not_renewal_invoice' };
   }
   // A redelivered renewal must not record the payment twice (#707).
-  const gatewayId = ((invoice as any).payment_intent as string) || invoice.id;
+  const gatewayId = stripeInvoicePaymentIntentId(invoice) || invoice.id;
   return withPaymentEventLock(pool, gatewayId, async () => {
     const existing = await storage.getPaymentTransactionByGatewayId('stripe', gatewayId);
     if (existing) {
@@ -352,7 +353,7 @@ async function applyRenewal(invoice: Stripe.Invoice): Promise<HandlerResult> {
         userId,
         type: 'subscription',
         gateway: 'stripe',
-        gatewayTransactionId: (invoice as any).payment_intent as string || invoice.id,
+        gatewayTransactionId: stripeInvoicePaymentIntentId(invoice) || invoice.id,
         gatewaySubscriptionId: subscriptionId,
         amount: amount.toFixed(2),
         currency: currencyConfig.currency.toUpperCase(),

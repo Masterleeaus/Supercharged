@@ -109,6 +109,27 @@ export function stripeInvoiceSubscriptionId(invoice: unknown): string | null {
   return idOf(inv.parent?.subscription_details?.subscription) ?? idOf(inv.subscription);
 }
 
+/** Payment intent for an invoice in either the current payments collection or the older top-level field. */
+export function stripeInvoicePaymentIntentId(invoice: unknown): string | null {
+  if (!invoice || typeof invoice !== 'object') return null;
+  const inv = invoice as Record<string, unknown>;
+  const direct = idOf(inv.payment_intent);
+  if (direct) return direct;
+
+  const payments = inv.payments;
+  if (!payments || typeof payments !== 'object') return null;
+  const data = (payments as { data?: unknown }).data;
+  if (!Array.isArray(data)) return null;
+  for (const raw of data) {
+    if (!raw || typeof raw !== 'object') continue;
+    const payment = (raw as Record<string, unknown>).payment;
+    if (!payment || typeof payment !== 'object') continue;
+    const paymentIntentId = idOf((payment as Record<string, unknown>).payment_intent);
+    if (paymentIntentId) return paymentIntentId;
+  }
+  return null;
+}
+
 export interface LockPool {
   connect(): Promise<{ query(text: string, values?: readonly unknown[]): Promise<unknown>; release(): void }>;
 }
