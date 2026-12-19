@@ -15,6 +15,14 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 12
     services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: ci-only-throwaway-password
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s --health-timeout 5s --health-retries 10
       mariadb:
         image: mariadb:10.11
         env:
@@ -40,6 +48,8 @@ jobs:
         with:
           php-version: '8.3'
           extensions: mysqli, xml, mbstring, curl, zip, gd, intl
+      - name: Install exact native test dependencies
+        run: npm ci
       - name: Provision public fixture tools and exact checkout ZIP
         shell: bash
         run: |
@@ -81,6 +91,7 @@ jobs:
           diff -qr "$WP_DIR/wp-content/plugins/titan-zero-scheduling-enquiries-manager" "$STAGE/wp/wp-content/plugins/titan-zero-scheduling-enquiries-manager"
           WP_DIR="$STAGE/wp"
           WP_CLI="$STAGE/wp-cli.phar"
+          export WP_DIR WP_CLI
           TEST_UID="$(id -u nobody)"
           NODE="$(command -v node)"
           sudo iptables -I OUTPUT -m owner --uid-owner "$TEST_UID" ! -d 127.0.0.0/8 -j REJECT
@@ -88,3 +99,5 @@ jobs:
           sudo ip6tables -I OUTPUT -m owner --uid-owner "$TEST_UID" ! -d ::1/128 -j REJECT
           sudo -u nobody env WP_CLI="$WP_CLI" WP_DIR="$WP_DIR" php "$WP_CLI" --path="$WP_DIR" plugin activate titan-zero-scheduling-enquiries-manager
           sudo -u nobody env WP_CLI="$WP_CLI" WP_DIR="$WP_DIR" "$NODE" "$STAGE/diagnostic-477/installed-booking-transport.mjs"
+          TENANT_PG_DISPOSABLE=true TENANT_PG_INTEGRATION_URL=postgres://postgres:ci-only-throwaway-password@127.0.0.1:5432/postgres \
+            "$NODE" --experimental-transform-types tests/postgres/diagnostic-477/installed-native-booking.mjs
