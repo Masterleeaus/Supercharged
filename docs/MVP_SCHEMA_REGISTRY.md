@@ -1,6 +1,6 @@
 # MVP schema registry — canonical active domains
 
-Refs #250, #251, #252, #253, #254, #629, #630, #477. Source baseline: [72a93e5](https://github.com/Masterleeaus/Supercharged/tree/72a93e5210c948c9f745704dd5d08d7ca5c914ef) (booking handoff merged). This is a source reconciliation, not a live database audit or a declaration of release acceptance. The [MVP scope](MVP_SCOPE.md) takes precedence over the historical [tenancy inventory](TENANCY-INVENTORY.md); the [safe migration runner](../scripts/run-safe-migration.mjs) is the ordered source of migration authority. No Central/Logto approval or schema authority is required. Do not alter historical migration files to correct this inventory.
+Refs #250, #251, #252, #253, #254, #629, #630, #477. Source baseline for this update: [ed0ce8b](https://github.com/Masterleeaus/Supercharged/tree/ed0ce8b0377d4bf3363c9aa401311bf71fe8e360). This is a source reconciliation, not a live database audit or a declaration of release acceptance. The [MVP scope](MVP_SCOPE.md) takes precedence over the historical [tenancy inventory](TENANCY-INVENTORY.md); the [safe migration runner](../scripts/run-safe-migration.mjs) is the ordered source of migration authority. No Central/Logto approval or schema authority is required. Do not alter historical migration files to correct this inventory.
 
 ## Classification and ownership
 
@@ -14,12 +14,13 @@ Refs #250, #251, #252, #253, #254, #629, #630, #477. Source baseline: [72a93e5](
 
 | Table | Class / owner | Ordered source and key / access notes |
 | --- | --- | --- |
-| users | A / native auth #471 | Existing base account table; varchar account ID referenced by 0017 and 0042; legacy company_id is a backfill input, not membership authority. Base creation and recovery/session coverage require separate reconciliation. |
+| users | A / native auth #471 | Existing base account table; varchar account ID referenced by 0017 and 0042; legacy company_id is a backfill input, not membership authority. 0071 revokes PUBLIC/desk_app access to `password` and fails if effective desk_app access remains; 0074 later grants the separate NOLOGIN `auth_login` role SELECT on (id,email,password) and UPDATE on (password,updated_at). Effective catalog/connection verification remains #254 work. |
 | companies | T registry / #471, #250 | 0014 and 0041a; UUID id is the tenant key itself, not an additional company_id. Restricted role SELECT policy matches id to app.company_id. |
 | user_company_memberships | T relationship / #471 | 0017, 0040, 0041, 0041a; PK (user_id, company_id), company index, user FK and company FK; role is non-null. Membership resolution precedes tenant context; don't grant generic user-directory access. |
-| company_invitations | T / #471 | 0041, 0041a; company index, one open invitation per email constraint, user and company FKs, restricted tenant policy. |
+| company_invitations | T / #471 | 0041, 0041a; company index, one open invitation per email constraint, user and company FKs, restricted tenant policy. 0071 revokes all table and column privileges from PUBLIC/desk_app and fails closed if effective desk_app access remains; 0071 rollback does not restore invitation privileges. |
 | company_role_changes | T / #471 | 0041, 0041a; company/time index, company FK, restricted SELECT/INSERT, no UPDATE/DELETE/TRUNCATE for desk_app. |
-| user_two_step; user_two_step_backup_codes; two_step_challenges | A / #471 | 0042; account FK; unique account/code hash or token hash, challenge expiration index; PUBLIC access revoked. Not tenant CRUD. |
+| user_two_step; user_two_step_backup_codes; two_step_challenges | A / #471 | 0042; account FK; unique account/code hash or token hash, challenge expiration index. 0071 revokes all table and column privileges from PUBLIC/desk_app and checks for remaining effective desk_app access. Not tenant CRUD; 0074 does not grant auth_login access to these tables. |
+| otp_verifications; refresh_tokens | A / native auth #471 | Base records in 0000; 0031/0055 add tenant-era policy/company metadata. 0071 revokes all table and column privileges from PUBLIC/desk_app and fails if effective desk_app access remains. 0074 grants table CRUD to separate NOLOGIN `auth_login` and company-scoped RLS policies; its provisioned LOGIN member must use the separate auth connection and must not be linked to desk_app. |
 | audit_logs | T receipts with legacy unscoped rows / #251, #629 | 0031, 0044a, 0050; company index and scoped read/insert policies; 0050 business actor and append functions. 0044a allows nullable legacy company_id and retains earlier policies: do not claim globally append-only or universally NOT NULL. |
 
 ## Business management — one canonical writer (#629)
@@ -30,7 +31,7 @@ Refs #250, #251, #252, #253, #254, #629, #630, #477. Source baseline: [72a93e5](
 | properties | T | 0014, 0044, 0047; same-company client FK, company index and composite unique keys, non-null company/client/address, tenant policy. |
 | property_contacts | T, deferred unless active route established | 0014; company/property/client FKs and company index. Do not infer mounted contact CRUD or effective RLS from declaration. |
 | business_services | T | 0046; canonical quote and booking catalogue, company FK, composite unique company/id, tenant policy. |
-| estimates | T | 0014, 0047, 0051, 0054; same-company customer/property/job/service/booking/visit FKs, one linked job and booking per quote linkage, scoped creation key, price snapshot, total consistency and tenant policy. |
+| estimates | T | 0014, 0047, 0051, 0054, 0072; same-company customer/property/job/service/booking/visit FKs, scoped creation key, price snapshot and tenant policy. 0072 adds `supersedes_quote_id` with same-company predecessor FK, unique (company_id,booking_id,booking_version), at most one linked job per booking, and one successor per predecessor. Its trigger validates the confirmed booking snapshot and customer/property link, requires the latest quote as predecessor for a reissue, and makes that predecessor immutable. There is no separate quote-history table: the successor pointer is stored on the canonical estimate. The down migration refuses rollback if successor links or multiple quotes for one booking exist. |
 | work_orders | T | 0014, 0047, 0049; company/customer/property FKs, composite company/client/id, tenant policy and guarded completion. |
 | visits | T | 0014, 0049; same-company job FK, company/job index, positive interval, tenant policy, staff membership and status/evidence trigger. |
 | visit_checklist_items; job_signoffs | T | 0014, 0049; company/visit linkage, restricted read access used by completion guard; not evidence of a mounted editing feature. |
@@ -38,6 +39,16 @@ Refs #250, #251, #252, #253, #254, #629, #630, #477. Source baseline: [72a93e5](
 | service_invoice_payments | T | 0048; same-company invoice FK, tenant policy; receipt ledger, not an external payment processor. |
 
 Staff identity is the native user plus current company membership. 0049 and 0050 expose narrow membership/role/staff functions instead of granting the business role unrestricted users-table access. Quote and job identity remain distinct; booking conversion preserves the immutable service and price snapshot. No new Sorted tables or duplicate domain writers.
+
+## Smart Task effects — #613, #722
+
+| Table | Class / owner | Ordered source and key / access notes |
+| --- | --- | --- |
+| staff_tasks | T | 0014, 0061, 0070, 0075; company/id unique key, same-company work-order and visit FKs, company index. 0061 enables RLS and retains a migration-role legacy policy; desk_app receives narrow column grants and company-scoped policies for the permitted task kinds/titles. RLS is not forced on this table. |
+| smart_task_effect_receipts | T / #613 | 0061, 0075; daily idempotency key PK (company_id,effect,review_day), unique (company_id,staff_task_id), same-company task FK and actor-user FK. RLS enabled and forced; desk_app SELECT plus narrow INSERT, constrained to current company and owner/admin actor. 0075 adds `quote_follow_up_review` to the allowed effects. |
+| smart_task_record_effect_receipts | T / #722 | 0070; migration-only table (not a second Drizzle writer). PK (company_id,effect,record_id), unique (company_id,staff_task_id), same-company task FK, actor-user FK, 64-character lowercase hex run key; effects are completed-visit and completed-job review. RLS enabled and forced; desk_app SELECT plus narrow INSERT for current company, owner/admin actor and matching completed source record. 0070 widens allowed staff-task titles. Its down migration refuses to drop nonempty receipts and restores the earlier overdue-only task policy. |
+
+The 0070–0072 entries are journal indices 70–72 (`0070_smart_task_record_effects`, `0071_restrict_business_credentials`, `0072_booking_quote_reissue`). For 0071, the down migration is explicitly operator-reviewed: it restores only SELECT/INSERT/UPDATE/DELETE on `otp_verifications` and `refresh_tokens` to desk_app; it does not restore invitation/two-step/password grants. These source-level statements do not prove the live role graph, applied migration state or runtime connection selection; #251/#252/#254 remain responsible for migration, enforcement and integrated evidence.
 
 ## Scheduling and booking — #630
 
@@ -67,7 +78,7 @@ Standalone WordPress booking remains locally owned when disconnected. Connected 
 
 ## Migration order and verification gaps
 
-The active business migration subsequence is 0044 → 0044a → 0046 → 0047 → 0048 → 0049 → 0050 → 0051 → 0052 → 0053 → 0054. The omitted 0045 is not a registered migration. Preserve published filenames, journal indices and runner order; use forward migrations for corrections. 0014 is an earlier creation source for companies and field-work records even though later migrations create/reconcile and constrain them again. The earlier historical statement that 0014 did not create those tables is stale.
+The active business migration subsequence is 0044 → 0044a → 0046 → 0047 → 0048 → 0049 → 0050 → 0051 → 0052 → 0053 → 0054. The omitted 0045 is not a registered migration. Preserve published filenames, journal indices and runner order; use forward migrations for corrections. 0014 is an earlier creation source for companies and field-work records even though later migrations create/reconcile and constrain them again. The earlier historical statement that 0014 did not create those tables is stale. The 0070–0072 journal entries described above are later, separate schema/security/booking changes; they do not make the intervening registered migration sequence optional.
 
 Remaining #250/#251–#254 work:
 
