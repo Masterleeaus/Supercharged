@@ -76,7 +76,8 @@ export default function JobCompetencyPanel({companyId,actorId,jobId,jobStatus,bu
    return {skillCode:row.skillCode,matched:row.matched};
   });
   const missing=required.filter(row=>!row.matched).map(row=>row.skillCode);
-  if(new Set(required.map(row=>row.skillCode)).size!==required.length||r.missing.length!==missing.length||missing.some((v,i)=>v!==r.missing[i])||
+  const reportedMissing=r.missing;
+  if(new Set(required.map(row=>row.skillCode)).size!==required.length||reportedMissing.length!==missing.length||missing.some((v,i)=>v!==reportedMissing[i])||
     r.competencySatisfied!==(r.staffActive&&missing.length===0))throw Error("Inconsistent competency preview.");
   return {required,missing,staffActive:r.staffActive,competencySatisfied:r.competencySatisfied,assessedAt:r.assessedAt,requiredThrough:r.requiredThrough};
  }});
