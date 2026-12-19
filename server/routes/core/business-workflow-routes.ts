@@ -17,6 +17,7 @@ import { createJobVisit, assignJobVisit, changeJobVisit, changeWorkOrder, getJob
 import { createServiceInvoice, changeServiceInvoice, recordServicePayment, listServiceInvoiceReceipts } from "../../modules/business/service-invoice-store.mjs";
 import { listServicePaymentMethods, replaceServicePaymentMethod, readServiceInvoicePaymentInstructions } from "../../modules/business/service-payment-method-store.mjs";
 import { getJobFinancialSummary, saveJobCosts } from "../../modules/business/job-financial-summary.mjs";
+import { registerNativeReportingRoutes } from "./native-reporting-routes";
 
 const uuid = z.string().uuid();
 const money = z.number().int().min(0).max(2147483647);
@@ -63,6 +64,7 @@ const visitColumns = 'id,company_id AS "companyId",work_order_id AS "workOrderId
 const invoiceColumns = 'id,company_id AS "companyId",quote_id AS "quoteId",work_order_id AS "workOrderId",client_id AS "clientId",status,currency,subtotal_cents AS "subtotalCents",tax_cents AS "taxCents",total_cents AS "totalCents",paid_cents AS "paidCents",due_at AS "dueAt",issued_at AS "issuedAt",paid_at AS "paidAt"';
 
 export function registerBusinessWorkflowRoutes(app: Express): void {
+  registerNativeReportingRoutes(app);
   const prefix = "/api/desk/business";
   const transact = (companyId, work) => withTenant(pool,companyId,work);
   const register = (method: "get"|"post"|"patch"|"put", path: string, parse, run, action: string|null = null, resource = (data,input)=>data.id, shouldAudit = (data,input)=>true, requiredRole: "owner"|"admin"|null = null) => {
