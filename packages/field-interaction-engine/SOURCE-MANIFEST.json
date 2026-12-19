@@ -1,0 +1,287 @@
+{
+  "source": "Masterleeaus/Titan-Zero-Field-Service-Workforce",
+  "revision": "e74cfa4523de1fc33fa7c7b867cc90accecc2923",
+  "disposition": "isolated native integration candidate; not production activation",
+  "files": [
+    {
+      "source": "packages/titan-platform/migration-tests/titan-runtime/tests/step11-interaction-contracts.test.mjs",
+      "target": "tests/donors/field-interaction-engine/step11-interaction-contracts.test.mjs",
+      "sourceBlob": "14f2340d36697c448b0dada9191a94811331edc7",
+      "targetBlob": "86dadc820cfa933283313d3dc3ddfa1faac2d94f",
+      "bytes": 2908,
+      "disposition": "adapted import paths and provenance"
+    },
+    {
+      "source": "packages/titan-platform/migration-tests/titan-runtime/tests/step12-deterministic-intent-classifier.test.mjs",
+      "target": "tests/donors/field-interaction-engine/step12-deterministic-intent-classifier.test.mjs",
+      "sourceBlob": "8ca7fa50c7a53b7fbe425fa82c4803d81bb328b8",
+      "targetBlob": "e7dcc42665ff2856b3e4a2cad098e95c4e3cc416",
+      "bytes": 2524,
+      "disposition": "adapted import paths and provenance"
+    },
+    {
+      "source": "packages/titan-platform/migration-tests/titan-runtime/tests/step13-localbrain-runtime.test.mjs",
+      "target": "tests/donors/field-interaction-engine/step13-localbrain-runtime.test.mjs",
+      "sourceBlob": "b10e891ef01de43217e50e757c6aa0214d478d0f",
+      "targetBlob": "64601045d88d004533f60aed0e8fea14887b6bd2",
+      "bytes": 1877,
+      "disposition": "adapted import paths and provenance"
+    },
+    {
+      "source": "packages/titan-platform/migration-tests/titan-runtime/tests/step14-conversation-state-runtime.test.mjs",
+      "target": "packages/field-interaction-engine/reference/step14-conversation-state-runtime.mjs",
+      "sourceBlob": "5e8b6fc3afc58290f55605adaf94b08c1e13e432",
+      "targetBlob": "8dfe7d3acf6a6cd5ee94ce6cdf9089ada69797de",
+      "bytes": 5127,
+      "disposition": "reference-only fixture; donor storage harness required"
+    },
+    {
+      "source": "packages/titan-platform/migration-tests/titan-runtime/tests/step15-journey-engine.test.mjs",
+      "target": "packages/field-interaction-engine/reference/step15-journey-engine.mjs",
+      "sourceBlob": "d35ec3349da242a14360796393a546de973cce66",
+      "targetBlob": "a440a5650a319a3772afda36850d636853ffacd5",
+      "bytes": 6348,
+      "disposition": "reference-only fixture; donor storage harness required"
+    },
+    {
+      "source": "packages/titan-platform/migration-tests/titan-runtime/tests/step16-universal-wizard-engine.test.mjs",
+      "target": "packages/field-interaction-engine/reference/step16-universal-wizard-engine.mjs",
+      "sourceBlob": "5884338fce285c8559e396f80ef2c1bc86f7f7d0",
+      "targetBlob": "a8c2992f264052659fba688193fe81587c86bfcb",
+      "bytes": 7256,
+      "disposition": "reference-only fixture; donor storage harness required"
+    },
+    {
+      "source": "packages/titan-platform/src/ported/titan-capabilities/intent-capability-router.ts",
+      "target": "packages/field-interaction-engine/src/ported/titan-capabilities/intent-capability-router.ts",
+      "sourceBlob": "1f69d1b2fa709ebc58fda381a157c7539c979cf3",
+      "targetBlob": "17b8af840cc315259ffb652615cc8a936853ecb0",
+      "bytes": 5455,
+      "disposition": "adapted import paths and provenance"
+    },
+    {
+      "source": "packages/titan-platform/src/ported/titan-runtime/boundary.ts",
+      "target": "packages/field-interaction-engine/src/ported/titan-runtime/boundary.ts",
+      "sourceBlob": "c23f18a23a943da4bd820abfdc319f9eca969529",
+      "targetBlob": "bb3979edce4df1a5c0000cfe872b29c8d4b78065",
+      "bytes": 1933,
+      "disposition": "adapted import paths and provenance"
+    },
+    {
+      "source": "packages/titan-platform/src/ported/titan-runtime/interaction-engine/adaptive-intelligence.ts",
+      "target": "packages/field-interaction-engine/src/ported/titan-runtime/interaction-engine/adaptive-intelligence.ts",
+      "sourceBlob": "0cffcd70b766572ca791be3d165a356b967c50f6",
+      "targetBlob": "96014755f0a0f8c458172b04d20afeead0445e93",
+      "bytes": 5719,
+      "disposition": "adapted import paths and provenance"
+    },
+    {
+      "source": "packages/titan-platform/src/ported/titan-runtime/interaction-engine/capability-intent-bridge.ts",
+      "target": "packages/field-interaction-engine/src/ported/titan-runtime/interaction-engine/capability-intent-bridge.ts",
+      "sourceBlob": "ae946e19c0d2a1f1fde979d8a558e7d7fda63885",
+      "targetBlob": "a84b71b97aa5a5a55a6bc3b88b880db72410bdbd",
+      "bytes": 4086,
+      "disposition": "adapted import paths and provenance"
+    },
+    {
+      "source": "packages/titan-platform/src/ported/titan-runtime/interaction-engine/chat-protocol.ts",
+      "target": "packages/field-interaction-engine/src/ported/titan-runtime/interaction-engine/chat-protocol.ts",
+      "sourceBlob": "edfd0c63a89d330757fdc766847acc0145972413",
+      "targetBlob": "2987b9abe05331c5e95adbe619e607d3492c3453",
+      "bytes": 4876,
+      "disposition": "adapted import paths and provenance"
+    },
+    {
+      "source": "packages/titan-platform/src/ported/titan-runtime/interaction-engine/chat-state.ts",
+      "target": "packages/field-interaction-engine/src/ported/titan-runtime/interaction-engine/chat-state.ts",
+      "sourceBlob": "877831965e430e2c6843cafebc75a3b7c7f9670c",
+      "targetBlob": "2ea43a7aa686d6c3fc46f0be64efc5fc6d370c0b",
+      "bytes": 21476,
+      "disposition": "adapted import paths and provenance"
+    },
+    {
+      "source": "packages/titan-platform/src/ported/titan-runtime/interaction-engine/contracts.ts",
+      "target": "packages/field-interaction-engine/src/ported/titan-runtime/interaction-engine/contracts.ts",
+      "sourceBlob": "8d1b2c33875d2dac50f221bb0a7f02f9364c7d71",
+      "targetBlob": "c3ccb605ddd5ed0e62c1237d39994b91444398e9",
+      "bytes": 4257,
+      "disposition": "adapted import paths and provenance"
+    },
+    {
+      "source": "packages/titan-platform/src/ported/titan-runtime/interaction-engine/conversation-state-runtime.ts",
+      "target": "packages/field-interaction-engine/src/ported/titan-runtime/interaction-engine/conversation-state-runtime.ts",
+      "sourceBlob": "bc3a500a857d0c64c09fa22f151463f8cc74f661",
+      "targetBlob": "b16702cfbefe79b167d66fbec84c99ecba0921e7",
+      "bytes": 7339,
+      "disposition": "adapted import paths and provenance"
+    },
+    {
+      "source": "packages/titan-platform/src/ported/titan-runtime/interaction-engine/deterministic-intent-classifier.ts",
+      "target": "packages/field-interaction-engine/src/ported/titan-runtime/interaction-engine/deterministic-intent-classifier.ts",
+      "sourceBlob": "a01efbb484b9a64f438ea653b0be218622de07f8",
+      "targetBlob": "e71076cba43e4b34107ef718576445d414517f10",
+      "bytes": 10768,
+      "disposition": "adapted import paths and provenance"
+    },
+    {
+      "source": "packages/titan-platform/src/ported/titan-runtime/interaction-engine/generated-ui-presenter.ts",
+      "target": "packages/field-interaction-engine/src/ported/titan-runtime/interaction-engine/generated-ui-presenter.ts",
+      "sourceBlob": "eb9eeb76ac9fcbc0298f45dd3a37cd26a01406a0",
+      "targetBlob": "f719f24f0187071be2e40cc174d193016f030508",
+      "bytes": 2395,
+      "disposition": "adapted import paths and provenance"
+    },
+    {
+      "source": "packages/titan-platform/src/ported/titan-runtime/interaction-engine/governed-completion.ts",
+      "target": "packages/field-interaction-engine/src/ported/titan-runtime/interaction-engine/governed-completion.ts",
+      "sourceBlob": "aa003c52c8ffdc6461fe97167072dc9f203e3287",
+      "targetBlob": "485067feea8aec943dbe153f2adaf22e2396e7c7",
+      "bytes": 3120,
+      "disposition": "adapted import paths and provenance"
+    },
+    {
+      "source": "packages/titan-platform/src/ported/titan-runtime/interaction-engine/index.ts",
+      "target": "packages/field-interaction-engine/src/ported/titan-runtime/interaction-engine/index.ts",
+      "sourceBlob": "0f81acf64676b77db4ceffa842857af03b9ed736",
+      "targetBlob": "64f10dc37413c42fce0a0b0821ea10c776876cf2",
+      "bytes": 4197,
+      "disposition": "adapted import paths and provenance"
+    },
+    {
+      "source": "packages/titan-platform/src/ported/titan-runtime/interaction-engine/interaction-event-bridge.ts",
+      "target": "packages/field-interaction-engine/src/ported/titan-runtime/interaction-engine/interaction-event-bridge.ts",
+      "sourceBlob": "dd80b7084c9e7f147927881bb52f4545fb61e936",
+      "targetBlob": "4c60978af78449abb32b5227f29836e6e215e3e2",
+      "bytes": 1768,
+      "disposition": "adapted import paths and provenance"
+    },
+    {
+      "source": "packages/titan-platform/src/ported/titan-runtime/interaction-engine/interpretation.ts",
+      "target": "packages/field-interaction-engine/src/ported/titan-runtime/interaction-engine/interpretation.ts",
+      "sourceBlob": "6a34f0358f280581f278c1473cc060bf285a744c",
+      "targetBlob": "dd7b15ba4771890354935c922d997b8999869042",
+      "bytes": 3180,
+      "disposition": "adapted import paths and provenance"
+    },
+    {
+      "source": "packages/titan-platform/src/ported/titan-runtime/interaction-engine/journey-runtime.ts",
+      "target": "packages/field-interaction-engine/src/ported/titan-runtime/interaction-engine/journey-runtime.ts",
+      "sourceBlob": "1d6771309c7e0fc31f74b244f689f614914d035c",
+      "targetBlob": "8ccc7308f4111cf1aff96bc1248d93db9eadd70b",
+      "bytes": 10338,
+      "disposition": "adapted import paths and provenance"
+    },
+    {
+      "source": "packages/titan-platform/src/ported/titan-runtime/interaction-engine/local-intelligence.ts",
+      "target": "packages/field-interaction-engine/src/ported/titan-runtime/interaction-engine/local-intelligence.ts",
+      "sourceBlob": "6d0445b019528923214375bd9792d49246c47ce9",
+      "targetBlob": "c0e7d2a493f70224a90c97f7e31ab3719c77e91d",
+      "bytes": 4516,
+      "disposition": "adapted import paths and provenance"
+    },
+    {
+      "source": "packages/titan-platform/src/ported/titan-runtime/interaction-engine/localbrain.ts",
+      "target": "packages/field-interaction-engine/src/ported/titan-runtime/interaction-engine/localbrain.ts",
+      "sourceBlob": "49d44a98f7528fec811af6e0f831b411266c26d2",
+      "targetBlob": "80861d6bcac926164bb1a93e38de90c5bb1f82ee",
+      "bytes": 3694,
+      "disposition": "adapted import paths and provenance"
+    },
+    {
+      "source": "packages/titan-platform/src/ported/titan-runtime/interaction-engine/offline-command-bridge.ts",
+      "target": "packages/field-interaction-engine/src/ported/titan-runtime/interaction-engine/offline-command-bridge.ts",
+      "sourceBlob": "1161cb2d2ce29b5c4d1a6d4e89f3dc3de31ca342",
+      "targetBlob": "b5fa09d69c2790973201e705fa49e6d06f4879dd",
+      "bytes": 5299,
+      "disposition": "adapted import paths and provenance"
+    },
+    {
+      "source": "packages/titan-platform/src/ported/titan-runtime/interaction-engine/presentation-guard.ts",
+      "target": "packages/field-interaction-engine/src/ported/titan-runtime/interaction-engine/presentation-guard.ts",
+      "sourceBlob": "b2d9d1f02ac74efc651ebfe79e4123c708ed41e5",
+      "targetBlob": "5a85b95da3221eb898430ff64ba47fdbcff7d84d",
+      "bytes": 2520,
+      "disposition": "adapted import paths and provenance"
+    },
+    {
+      "source": "packages/titan-platform/src/ported/titan-runtime/interaction-engine/presentation-intent.ts",
+      "target": "packages/field-interaction-engine/src/ported/titan-runtime/interaction-engine/presentation-intent.ts",
+      "sourceBlob": "cd088fdda93bbc3564f85a177a957d45e8939220",
+      "targetBlob": "2435d91b8426b9e6d597e76be57408a7f0dad86f",
+      "bytes": 2547,
+      "disposition": "adapted import paths and provenance"
+    },
+    {
+      "source": "packages/titan-platform/src/ported/titan-runtime/interaction-engine/question-resolver.ts",
+      "target": "packages/field-interaction-engine/src/ported/titan-runtime/interaction-engine/question-resolver.ts",
+      "sourceBlob": "2eed610ea036373e52b9b876f3a9ff175ed207f5",
+      "targetBlob": "891ff18b64ab255736ef0398947ae3f2a6b7fad7",
+      "bytes": 2338,
+      "disposition": "adapted import paths and provenance"
+    },
+    {
+      "source": "packages/titan-platform/src/ported/titan-runtime/interaction-engine/security-boundary-hardening.ts",
+      "target": "packages/field-interaction-engine/src/ported/titan-runtime/interaction-engine/security-boundary-hardening.ts",
+      "sourceBlob": "43bd2ab6c36a02a0b0b27f5b967772089372a8e2",
+      "targetBlob": "bc758cc5e23e7c1241cdf1df8df7af777073128b",
+      "bytes": 5172,
+      "disposition": "adapted import paths and provenance"
+    },
+    {
+      "source": "packages/titan-platform/src/ported/titan-runtime/interaction-engine/state.ts",
+      "target": "packages/field-interaction-engine/src/ported/titan-runtime/interaction-engine/state.ts",
+      "sourceBlob": "f4cc6415d63aceb5248dbaf037c80a6b24fe0edd",
+      "targetBlob": "9b62ec87c9dbf545586916b7ac141971aad07100",
+      "bytes": 2220,
+      "disposition": "adapted import paths and provenance"
+    },
+    {
+      "source": "packages/titan-platform/src/ported/titan-runtime/interaction-engine/template-runtime.ts",
+      "target": "packages/field-interaction-engine/src/ported/titan-runtime/interaction-engine/template-runtime.ts",
+      "sourceBlob": "b531cdd16bbcf59bc4dde43e853636c97c3c7344",
+      "targetBlob": "6fe1a0d7b2871e4736ed02166e708d63be5e7144",
+      "bytes": 4227,
+      "disposition": "adapted import paths and provenance"
+    },
+    {
+      "source": "packages/titan-platform/src/ported/titan-runtime/interaction-engine/wizard-renderers.ts",
+      "target": "packages/field-interaction-engine/src/ported/titan-runtime/interaction-engine/wizard-renderers.ts",
+      "sourceBlob": "2beccc6e1ef4971c96ef2144a4015321361fd343",
+      "targetBlob": "f19f897cfe9fcc5d3ec8109652da3034ec27d0fc",
+      "bytes": 1189,
+      "disposition": "adapted import paths and provenance"
+    },
+    {
+      "source": "packages/titan-platform/src/ported/titan-runtime/interaction-engine/wizard-runtime.ts",
+      "target": "packages/field-interaction-engine/src/ported/titan-runtime/interaction-engine/wizard-runtime.ts",
+      "sourceBlob": "7781bcde0b406a3f2f0caa96df8eaa816de22936",
+      "targetBlob": "8b2d913b16bfa14a1587bc8c1c3487183f351d0f",
+      "bytes": 13912,
+      "disposition": "adapted import paths and provenance"
+    },
+    {
+      "source": "packages/titan-platform/src/ported/titan-runtime/interaction-engine/zero-authority-bridge.ts",
+      "target": "packages/field-interaction-engine/src/ported/titan-runtime/interaction-engine/zero-authority-bridge.ts",
+      "sourceBlob": "fd1095d9abaee92ad2e6e008355a19229ae4591a",
+      "targetBlob": "b275fce5f52dc99b2547c4256258f7ed30babe0c",
+      "bytes": 3854,
+      "disposition": "adapted import paths and provenance"
+    },
+    {
+      "source": "packages/titan-platform/src/ported/titan-runtime/interaction-engine/zero-interaction.ts",
+      "target": "packages/field-interaction-engine/src/ported/titan-runtime/interaction-engine/zero-interaction.ts",
+      "sourceBlob": "ab15fc94d980a3a9c2d799db9cbd177da8262a50",
+      "targetBlob": "df2078561c5218c599695284b1b127262e1849f0",
+      "bytes": 2186,
+      "disposition": "adapted import paths and provenance"
+    },
+    {
+      "source": "packages/titan-platform/src/ported/titan-runtime/interaction-engine/zero-runtime-events.ts",
+      "target": "packages/field-interaction-engine/src/ported/titan-runtime/interaction-engine/zero-runtime-events.ts",
+      "sourceBlob": "41507431598883210e5b4e150de516ebaa4a9ba3",
+      "targetBlob": "244e16dfa056faee0762d22e8d01f5b66b6aebda",
+      "bytes": 2670,
+      "disposition": "adapted import paths and provenance"
+    }
+  ]
+}
