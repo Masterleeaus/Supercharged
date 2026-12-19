@@ -25,3 +25,12 @@ test('review requests and responses check current session; stale scope cannot re
   assert.match(panel,/const data=!lost&&query\.isSuccess&&query\.isFetchedAfterMount/);
   assert.match(panel,/window\.addEventListener\("storage",check\)/);
 });
+
+
+test('completion review renders recorded checklist counts without a new writer or completion authority',()=>{
+  assert.match(panel,/checklist:z\.object/);
+  assert.match(panel,/data\.checklist\.completed/);
+  assert.match(panel,/data\.checklist\.outstanding/);
+  assert.match(panel,/No checklist items recorded/);
+  assert.match(panel,/completion still uses the existing job rules/);
+});
