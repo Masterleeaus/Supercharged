@@ -23,10 +23,6 @@ jobs:
         options: >-
           --health-cmd="healthcheck.sh --connect --innodb_initialized"
           --health-interval=5s --health-timeout=5s --health-retries=20
-    env:
-      WP_CLI: ${{ runner.temp }}/477-wp-cli.phar
-      WP_DIR: ${{ runner.temp }}/477-wp
-      PILOT_ZIP: ${{ runner.temp }}/477-scheduling.zip
     steps:
       - uses: actions/checkout@v4
         with:
@@ -48,6 +44,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          export WP_CLI="$RUNNER_TEMP/477-wp-cli.phar" WP_DIR="$RUNNER_TEMP/477-wp" PILOT_ZIP="$RUNNER_TEMP/477-scheduling.zip"
+          printf 'WP_CLI=%s\nWP_DIR=%s\nPILOT_ZIP=%s\n' "$WP_CLI" "$WP_DIR" "$PILOT_ZIP" >> "$GITHUB_ENV"
           test "$(git -C pinned-scheduling rev-parse HEAD)" = 2daff57efc36807d48975195657d439168828f2d
           bash pinned-scheduling/tools/release/build-zip.sh pinned-scheduling/titan-zero-scheduling-enquiries-manager "$PILOT_ZIP"
           echo "PLUGIN_PIN=2daff57efc36807d48975195657d439168828f2d ZIP_SHA256=$(sha256sum "$PILOT_ZIP" | cut -d' ' -f1)"
