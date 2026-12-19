@@ -12,6 +12,7 @@
 import { createContext, useContext, useEffect, useState, useCallback, useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useTheme } from "./ThemeProvider";
+import { normalizePlatformAppName, PLATFORM_UI_NAME } from "@shared/brand";
 
 interface BrandingData {
   app_name: string;
@@ -56,7 +57,7 @@ const CACHE_KEY = "agentlabs-branding:v3";
 const CACHE_TTL = 1000 * 60 * 60 * 24;
 
 const defaultBranding: BrandingData = {
-  app_name: "Supercharged",
+  app_name: PLATFORM_UI_NAME,
   app_tagline: "",
   logo_url: null,
   logo_url_light: null,
@@ -155,8 +156,7 @@ function applyThemeColors(branding: BrandingData): void {
 
 // Global platform branding only; customer/company names are not transformed.
 function normalizePlatformName(value: unknown): string {
-  if (typeof value !== "string" || !value.trim() || /^agentlabs$/i.test(value.trim())) return "Supercharged";
-  return value;
+  return normalizePlatformAppName(value);
 }
 
 function readCache(): BrandingData | null {

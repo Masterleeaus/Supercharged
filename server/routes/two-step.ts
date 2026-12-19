@@ -15,6 +15,7 @@
 //   ahead). See docs/TWO_STEP_LOGIN.md.
 
 import { createHash, createHmac, randomBytes, randomInt, timingSafeEqual } from "node:crypto";
+import { PLATFORM_UI_NAME } from "../../shared/brand.ts";
 
 export const TOTP_STEP_SECONDS = 30;
 export const TOTP_DIGITS = 6;
@@ -24,7 +25,7 @@ export const BACKUP_CODE_COUNT = 10;
 export const BACKUP_CODE_LENGTH = 10;
 export const CHALLENGE_TTL_SECONDS = 5 * 60;
 export const CHALLENGE_MAX_ATTEMPTS = 5;
-export const TOTP_ISSUER = "Supercharged";
+export const TOTP_ISSUER = PLATFORM_UI_NAME;
 
 const BASE32 = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
 // No 0/O, 1/I/L, so codes read back clearly.

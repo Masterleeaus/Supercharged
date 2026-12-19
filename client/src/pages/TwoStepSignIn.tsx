@@ -149,7 +149,7 @@ export default function TwoStepSignIn() {
         ) : challenge.mode === "verify" ? (
           <>
             <h1 className="text-2xl font-semibold">{t("twoStep.verifyTitle", { defaultValue: "Enter your sign-in code" })}</h1>
-            <p>{t("twoStep.verifyBody", { defaultValue: "Open your authenticator app and type the 6-digit code for Supercharged. You can also use one of your backup codes." })}</p>
+            <p>{t("twoStep.verifyBody", { defaultValue: "Open your authenticator app and type the 6-digit code for Titan Zero. You can also use one of your backup codes." })}</p>
             {codeField(t("twoStep.codeLabel", { defaultValue: "Code" }))}
             <Button className="w-full" size="lg" disabled={busy || code.trim().length < 6} onClick={verify} data-testid="button-two-step-verify">
               {t("twoStep.verify", { defaultValue: "Sign in" })}
@@ -165,7 +165,7 @@ export default function TwoStepSignIn() {
           </>
         ) : (
           <>
-            <h1 className="text-2xl font-semibold">{t("twoStep.enrolAddTitle", { defaultValue: "Add Supercharged to your app" })}</h1>
+            <h1 className="text-2xl font-semibold">{t("twoStep.enrolAddTitle", { defaultValue: "Add Titan Zero to your app" })}</h1>
             <ol className="list-decimal space-y-2 pl-6">
               <li>{t("twoStep.enrolStep1", { defaultValue: "On this device, tap the button below. On another device, type the key into your app." })}</li>
               <li>{t("twoStep.enrolStep2", { defaultValue: "Type the 6-digit code your app shows." })}</li>

@@ -10,7 +10,7 @@ const installation = read("../../INSTALLATION.md");
 const status = read("../../STATUS.md");
 
 test("the admin branding form displays the active product identity", () => {
-  assert.match(admin, /placeholder="Supercharged"/);
+  assert.match(admin, /placeholder="Titan Zero"/);
   assert.doesNotMatch(admin, /placeholder="AgentLabs"/);
   assert.match(admin, /apiRequest\("PATCH", "\/api\/admin\/branding", data\)/);
 });

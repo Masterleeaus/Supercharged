@@ -46,9 +46,9 @@ test('a code is accepted for one step either side, and never replayed', () => {
 
 test('the authenticator link names the app and the account', () => {
   const uri = otpauthUri('jo@example.test', 'ABCDEF');
-  assert.match(uri, /^otpauth:\/\/totp\/Supercharged%3Ajo%40example\.test\?/);
+  assert.match(uri, /^otpauth:\/\/totp\/Titan%20Zero%3Ajo%40example\.test\?/);
   assert.match(uri, /secret=ABCDEF/);
-  assert.match(uri, /issuer=Supercharged/);
+  assert.match(uri, /issuer=Titan\+Zero/);
   assert.match(uri, /digits=6/);
   assert.match(uri, /period=30/);
 });

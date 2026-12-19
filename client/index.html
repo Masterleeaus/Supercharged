@@ -21,8 +21,8 @@
   </script>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1" />
-  <title>Supercharged</title>
-  <meta name="description" content="Supercharged business communications and AI operations workspace." />
+  <title>Titan Zero</title>
+  <meta name="description" content="Titan Zero cleaning-business workspace." />
   <link rel="icon" type="image/png" href="/favicon.png" id="dynamic-favicon" />
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -39,10 +39,10 @@
         var parsed = JSON.parse(cached);
         var age = Date.now() - parsed.timestamp;
         if (!Number.isFinite(age) || age < 0 || age > 24 * 60 * 60 * 1000 || !parsed.data) return;
-        // Keep the same exact legacy-label rule as BrandingProvider.
+        // Keep the same exact legacy-label rules as BrandingProvider.
         if (typeof parsed.data.app_name === 'string') {
           var name = parsed.data.app_name;
-          if (!name.trim() || /^agentlabs$/i.test(name.trim())) name = 'Supercharged';
+          if (!name.trim() || /^(agentlabs|supercharged)$/i.test(name.trim())) name = 'Titan Zero';
           document.title = parsed.data.app_tagline
             ? name + ' - ' + parsed.data.app_tagline
             : name;
