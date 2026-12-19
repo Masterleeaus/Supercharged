@@ -61,3 +61,14 @@ test('owner review consumes a durable epoch but remains non-authorizing even whe
  const [legacy]=await listEarnedAutonomyReviews(deps(),'a','owner');
  assert.equal(legacy.qualification.reason,'missing_or_invalid_epoch');
 });
+
+test('fresh epoch qualification remains visible after historic revocation, with historic failure disclosed',async()=>{
+ const epoch={scope,id:'new-epoch',status:'active',startedAt:time,observedThrough:'2026-12-19T00:00:00Z'};
+ const bound=evidence.map(e=>({...e,supervisionEpochId:epoch.id,sourceValidated:true,producerId:'agent',verifierId:'owner',sourceReceiptId:'receipt-'+e.outputId}));
+ const historic={...evidence[0],outputId:'old',supervisionEpochId:'old-epoch',verdict:'revoked'};
+ const [row]=await listEarnedAutonomyReviews(deps({snapshot:async()=>({evidence:[historic,...bound],epoch})}),'a','owner');
+ assert.equal(row.evidenceSummary.reason,'unresolved_evidence');
+ assert.equal(row.qualification.currentEpochSummary.correctOutputs,20);
+ assert.equal(row.qualification.qualifiedForOwnerReview,true);
+ assert.equal(row.grantReady,false);
+});

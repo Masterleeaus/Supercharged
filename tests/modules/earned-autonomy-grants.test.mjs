@@ -8,14 +8,14 @@ const epoch={scope,id:'epoch1',status:'active',startedAt:from,observedThrough:no
 const evidence=Array.from({length:20},(_,i)=>({scope,outputId:'o'+i,outputVersion:'v1',observedAt:from,verifiedAt:from,verdict:'correct',verifier:'owner',
  final:true,supervised:true,supervisionEpochId:epoch.id,sourceValidated:true,producerId:'agent',verifierId:'owner',sourceReceiptId:'r'+i}));
 const snapshot={epoch,evidence};
-const policy={scope,effect:'non_transfer',constraintsDigest:'a'.repeat(64),maxLevel:'auto',maxActions:5};
+const policy={scope,effect:'non_transfer',constraintsDigest:'a'.repeat(64),maxLevel:'auto',maxActions:5,latestExpiry:'2026-12-21T00:00:00Z'};
 const decision={grantId:'grant1',expectedSnapshotDigest:autonomySnapshotDigest(scope,'non_transfer',evidence,epoch),expectedConstraintsDigest:policy.constraintsDigest,
  maxLevel:'auto',maxActions:3,expiresAt:'2026-12-20T00:00:00Z',confirmed:true};
 test('owner decision is bounded by exact current evidence, effect and policy; no dispatch authority',()=>{
  const g=buildReviewedGrant(scope,'owner',snapshot,policy,decision,now);
  assert.equal(g.maxActions,3);assert.equal(g.status,'recorded');assert.equal(g.epochId,'epoch1');
  assert.equal(assessReviewedGrant(scope,g,policy,snapshot,true,now).authorityGranted,false);
- for(const changes of [{confirmed:false},{maxActions:6},{maxLevel:'predictive'},{expiresAt:now.toISOString()},{expectedSnapshotDigest:'b'.repeat(64)},{expectedConstraintsDigest:'b'.repeat(64)}])
+ for(const changes of [{confirmed:false},{maxActions:6},{maxLevel:'predictive'},{expiresAt:now.toISOString()},{expiresAt:'2026-12-22T00:00:00Z'},{expectedSnapshotDigest:'b'.repeat(64)},{expectedConstraintsDigest:'b'.repeat(64)}])
   assert.equal(buildReviewedGrant(scope,'owner',snapshot,policy,{...decision,...changes},now),null);
  assert.equal(buildReviewedGrant(scope,'owner',snapshot,{...policy,effect:'outgoing_transfer'},decision,now),null);
  assert.equal(buildReviewedGrant(scope,'owner',{...snapshot,evidence:evidence.slice(1)},policy,decision,now),null);

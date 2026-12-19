@@ -93,6 +93,9 @@ export function qualifySupervision(
  if(!Number.isFinite(start)||!Number.isFinite(through)||start>through||through>now.getTime())return result('missing_or_invalid_epoch');
  if(epoch.status!=='active')return result('interrupted',0,0,epoch.id);
  const observedDays=Math.floor((through-start)/DAY);
+ // Invalid history must not disappear by filtering to the current epoch.
+ // A valid old revocation remains visible in history without poisoning a fresh epoch.
+ if(summarizeAutonomyEvidence(scope,effect,evidence,now).reason==='invalid_evidence')return result('missing_or_invalid_epoch',observedDays,0,epoch.id);
  // Old epochs and unbound legacy records cannot be inherited after interruption.
  const current=evidence.filter(e=>e?.supervisionEpochId===epoch.id);
  if(current.some(e=>!inScope(e.scope,scope)||!Number.isFinite(timestamp(e.observedAt))||timestamp(e.observedAt)<start||timestamp(e.observedAt)>through))return result('missing_or_invalid_epoch',observedDays,0,epoch.id);

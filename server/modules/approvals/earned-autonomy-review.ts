@@ -43,10 +43,10 @@ export async function listEarnedAutonomyReviews(deps:AutonomyReviewDeps,companyI
     const snapshot=deps.snapshot?await deps.snapshot(candidate.scope):{evidence:await deps.evidence(candidate.scope),epoch:null};
     const {evidence,epoch}=snapshot;
     const evidenceSummary=summarizeAutonomyEvidence(candidate.scope,candidate.effect,evidence,now);
-    if(!evidenceSummary.evidenceThresholdsMet)continue;
+    const qualification=qualifySupervision(candidate.scope,candidate.effect,evidence,epoch,now);
+    if(!evidenceSummary.evidenceThresholdsMet&&!qualification.qualifiedForOwnerReview)continue;
     const ordered=[...evidence].sort((a,b)=>a.outputId.localeCompare(b.outputId));
     const evidenceDigest=hashAction('autonomy.evidence',ordered);
-    const qualification=qualifySupervision(candidate.scope,candidate.effect,evidence,epoch,now);
     const snapshotDigest=autonomySnapshotDigest(candidate.scope,candidate.effect,ordered,epoch);
     reviews.push(Object.freeze({qualification,snapshotDigest,id:key,scope:Object.freeze({...candidate.scope}),evidenceDigest,evidenceSummary,
       evaluatedAt:now.toISOString(),status:'advisory_evidence_review' as const,

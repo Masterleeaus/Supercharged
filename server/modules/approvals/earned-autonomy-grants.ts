@@ -8,7 +8,7 @@ import {qualifySupervision,type AutonomyScope,type EffectKind,type SupervisionEp
 import {autonomySnapshotDigest} from './earned-autonomy-review.ts';
 import {validTrustScope,validTrustId,sameTrustScope,trustTime} from './earned-autonomy-intake.ts';
 export type GrantLevel='auto'|'predictive';
-export interface GrantPolicy {scope:AutonomyScope;effect:EffectKind;constraintsDigest:string;maxLevel:GrantLevel|null;maxActions:number;}
+export interface GrantPolicy {scope:AutonomyScope;effect:EffectKind;constraintsDigest:string;maxLevel:GrantLevel|null;maxActions:number;latestExpiry:string;}
 export interface GrantSnapshot {evidence:readonly EvidenceRecord[];epoch:SupervisionEpoch|null;}
 export interface OwnerGrantDecision {
  grantId:string;expectedSnapshotDigest:string;expectedConstraintsDigest:string;
@@ -23,13 +23,13 @@ const LEVELS:readonly GrantLevel[]=['auto','predictive'];
 const count=(v:unknown):v is number=>typeof v==='number'&&Number.isInteger(v)&&v>0&&v<=2147483647;
 function currentPolicy(scope:AutonomyScope,p:GrantPolicy|null):p is GrantPolicy{
  return !!p&&validTrustScope(scope)&&sameTrustScope(scope,p.scope)&&p.effect==='non_transfer'&&HASH.test(p.constraintsDigest)&&
- p.maxLevel!==null&&LEVELS.includes(p.maxLevel)&&count(p.maxActions);
+ p.maxLevel!==null&&LEVELS.includes(p.maxLevel)&&count(p.maxActions)&&Number.isFinite(trustTime(p.latestExpiry));
 }
 export function buildReviewedGrant(scope:AutonomyScope,ownerId:string,snapshot:GrantSnapshot,p:GrantPolicy|null,d:OwnerGrantDecision,now:Date):ReviewedGrant|null{
  if(!d||d.confirmed!==true||!validTrustId(ownerId)||!validTrustId(d.grantId)||!currentPolicy(scope,p)||
  !LEVELS.includes(d.maxLevel)||!count(d.maxActions)||d.maxActions>p.maxActions||
  LEVELS.indexOf(d.maxLevel)>LEVELS.indexOf(p.maxLevel as GrantLevel)||d.expectedConstraintsDigest!==p.constraintsDigest||
- !Number.isFinite(now.getTime())||!Number.isFinite(trustTime(d.expiresAt))||trustTime(d.expiresAt)<=now.getTime())return null;
+ !Number.isFinite(now.getTime())||!Number.isFinite(trustTime(d.expiresAt))||trustTime(d.expiresAt)<=now.getTime()||trustTime(d.expiresAt)>trustTime(p.latestExpiry))return null;
  const q=qualifySupervision(scope,p.effect,snapshot.evidence,snapshot.epoch,now);
  if(!q.qualifiedForOwnerReview||!q.epochId)return null;
  const digest=autonomySnapshotDigest(scope,p.effect,snapshot.evidence,snapshot.epoch);
@@ -43,7 +43,7 @@ export function assessReviewedGrant(scope:AutonomyScope,grant:ReviewedGrant,p:Gr
  if(!grant||!sameTrustScope(scope,grant.scope)||!currentPolicy(scope,p)||p.constraintsDigest!==grant.constraintsDigest)return result('scope_or_policy_changed');
  if(ownerStillCurrent!==true)return result('owner_changed');
  if(grant.status!=='recorded'||!Number.isFinite(now.getTime())||!Number.isFinite(trustTime(grant.expiresAt))||trustTime(grant.expiresAt)<=now.getTime())return result('expired_or_revoked');
- if(!count(grant.maxActions)||grant.maxActions>p.maxActions||!LEVELS.includes(grant.maxLevel)||LEVELS.indexOf(grant.maxLevel)>LEVELS.indexOf(p.maxLevel as GrantLevel))return result('ceiling_changed');
+ if(trustTime(grant.expiresAt)>trustTime(p.latestExpiry)||!count(grant.maxActions)||grant.maxActions>p.maxActions||!LEVELS.includes(grant.maxLevel)||LEVELS.indexOf(grant.maxLevel)>LEVELS.indexOf(p.maxLevel as GrantLevel))return result('ceiling_changed');
  const q=qualifySupervision(scope,p.effect,snapshot.evidence,snapshot.epoch,now);
  if(!q.qualifiedForOwnerReview||q.epochId!==grant.epochId)return result('supervision_changed');
  if(autonomySnapshotDigest(scope,p.effect,snapshot.evidence,snapshot.epoch)!==grant.reviewDigest)return result('evidence_changed');
