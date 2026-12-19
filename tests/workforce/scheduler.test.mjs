@@ -374,3 +374,44 @@ test('work is still allowed at the exact deadline', async () => {
   assert.equal(calls,1);
   assert.equal(s.deadLetters('co-a').length,0);
 });
+
+test('recurrence calculation that crosses the deadline cannot dispatch a worker', async () => {
+  const c = clock(1000);
+  const s = createScheduler({now:c.now,retry:RETRY});
+  let calls=0;
+  s.schedule(job({kind:'recurring',deadlineAt:1005,nextSlotAt:slot=>{
+    c.t=1006;
+    return slot+100;
+  },work:()=>calls++}));
+  await s.tick();
+  assert.equal(calls,0);
+  assert.equal(s.deadLetters('co-a')[0].error,'job deadline elapsed before dispatch');
+  assert.deepEqual(s.list('co-a'),[]);
+});
+
+test('absolute recurring deadline admits the boundary and stops scheduling beyond it', async () => {
+  const c=clock(1000);
+  const s=createScheduler({now:c.now,retry:RETRY});
+  const slots=[];
+  s.schedule(job({kind:'recurring',intervalMs:100,deadlineAt:1100,work:ctx=>slots.push(ctx.slotAt)}));
+  await s.tick();
+  assert.equal(s.list('co-a')[0].runAt,1100);
+  c.t=1100;
+  await s.tick();
+  c.t=1200;
+  await s.tick();
+  assert.deepEqual(slots,[1000,1100]);
+  assert.deepEqual(s.list('co-a'),[]);
+  assert.deepEqual(s.deadLetters('co-a'),[]);
+});
+
+test('nonfinite dispatch clock refuses work without a retry', async () => {
+  const c=clock(1000);
+  const s=createScheduler({now:c.now,retry:RETRY});
+  let calls=0;
+  s.schedule(job({kind:'recurring',nextSlotAt:slot=>{c.t=NaN;return slot+100;},work:()=>calls++}));
+  await s.tick();
+  assert.equal(calls,0);
+  assert.equal(s.deadLetters('co-a')[0].error,'invalid dispatch clock');
+  assert.deepEqual(s.list('co-a'),[]);
+});
