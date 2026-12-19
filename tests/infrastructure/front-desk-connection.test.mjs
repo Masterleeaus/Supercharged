@@ -71,7 +71,7 @@ const pairBody = (code, nonce = hex(16), site = SITE) => JSON.stringify({contrac
 const phpSign = (secret, ts, nonce, body) => `sha256=${createHmac('sha256', secret).update(`${ts}.${nonce}.${body}`).digest('hex')}`;
 
 async function paired(opts) {
- const s = setup(opts);
+ const s = setup({plans: {async planLevel() { return 'free'; }}, paidAccess: async () => false, ...opts});
  const c = await s.service.createConnection(COMPANY, 'user-1', 'Main site');
  const r = await s.service.pair(pairBody(c.pairingCode), {'X-TZFD-Contract': PAIRING_CONTRACT});
  assert.equal(r.status, 200);
@@ -162,25 +162,39 @@ test('a revoked connection stops answering, and a new code re-pairs it', async (
 
 // ---- AI calls ----
 
-test('faq.answer returns a signed ok the plugin can verify', async () => {
- const {service, secret} = await paired();
+test('Free faq.answer is signed plan_required before the model or meter is used', async () => {
+ let modelCalls = 0, meterCalls = 0;
+ const {service, secret} = await paired({
+  model: {async answer() { modelCalls++; return {text: 'unexpected'}; }, async embed() { modelCalls++; return {embedding: [1]}; }},
+  meter: {async run() { meterCalls++; return {ok: true, value: {text: 'unexpected'}}; }},
+ });
  const q = aiRequest(secret);
  const r = await service.handleAi(Buffer.from(q.body), q.headers);
  assert.equal(r.status, 200);
  const body = JSON.parse(r.body);
  assert.equal(body.contract, AI_CONTRACT);
  assert.equal(body.site, SITE);
- assert.equal(body.status, 'ok');
- assert.deepEqual(body.data, {answer: 'Answer: Open on Sunday?'});
- assert.equal(body.usage.tokens_in, 5);
+ assert.equal(body.status, 'service_error');
+ assert.deepEqual(body.data, {reason: 'plan_required'});
+ assert.equal(modelCalls, 0);
+ assert.equal(meterCalls, 0);
  assert.equal(r.headers['X-TZFD-Nonce'], q.nonce);
  assert.equal(r.headers['X-TZFD-Signature'], phpSign(secret, r.headers['X-TZFD-Timestamp'], q.nonce, r.body));
 });
 
-test('faq.embed_query returns a rounded vector', async () => {
- const {service, secret} = await paired();
+test('paid faq.embed_query remains unavailable before provider or meter dispatch', async () => {
+ let modelCalls = 0, meterCalls = 0;
+ const {service, secret} = await paired({
+  plans: {async planLevel() { return 'assistant'; }}, paidAccess: async () => true,
+  model: {async answer() { modelCalls++; return {text: 'unexpected'}; }, async embed() { modelCalls++; return {embedding: [1]}; }},
+  meter: {async run() { meterCalls++; return {ok: true, value: {embedding: [1]}}; }},
+ });
  const q = aiRequest(secret, {feature: 'faq.embed_query', payload: {text: 'hours'}});
- assert.deepEqual(JSON.parse((await service.handleAi(q.body, q.headers)).body).data, {embedding: [0.123457, 1]});
+ const r = await service.handleAi(q.body, q.headers);
+ assert.equal(JSON.parse(r.body).status, 'service_error');
+ assert.deepEqual(JSON.parse(r.body).data, {reason: 'feature_unavailable'});
+ assert.equal(modelCalls, 0);
+ assert.equal(meterCalls, 0);
 });
 
 test('replay, stale time, wrong key, unknown site and header/body site mismatch are unauthorised', async () => {
@@ -206,15 +220,15 @@ test('a forged request does not burn a real nonce', async () => {
  assert.equal((await service.handleAi(real.body, real.headers)).status, 200);
 });
 
-test('contract, scope, budget and model problems answer signed statuses', async () => {
+test('contract, scope, rate limit and unavailable legacy routes answer signed statuses', async () => {
  const statusOf = async (s, q) => JSON.parse((await s.service.handleAi(q.body, q.headers)).body).status;
  let s = await paired();
  assert.equal(await statusOf(s, aiRequest(s.secret, {contract: 'tzfd-ai/2'})), 'contract_unsupported');
  assert.equal(await statusOf(s, aiRequest(s.secret, {scopes: []})), 'service_error');
  assert.equal(await statusOf(s, aiRequest(s.secret, {feature: 'agent.run', scopes: ['booking.read', 'booking.write', 'customer.read']})), 'service_error');
  assert.equal(await statusOf(s, aiRequest(s.secret, {payload: {question: ''}})), 'service_error');
- s = await paired({allowRequest: () => false});
- assert.equal(await statusOf(s, aiRequest(s.secret)), 'allowance_exhausted');
+ s = await paired({plans: {async planLevel() { return 'assistant'; }}, paidAccess: async () => true, allowRequest: () => false});
+ assert.equal(await statusOf(s, aiRequest(s.secret, {feature: 'assistant.turn', scopes: ['faq.read', 'customer.read']})), 'allowance_exhausted');
  s = await paired({model: null});
  assert.equal(await statusOf(s, aiRequest(s.secret)), 'service_error');
  s = await paired({model: {answer: async () => { throw new Error('down'); }, embed: async () => ({embedding: []})}});
@@ -227,6 +241,7 @@ test('paid admission uses the bound company and current plan; unsupported featur
  const lookups = [];
  const s = await paired({
   plans: {async planLevel(companyId) { lookups.push(companyId); return level; }},
+  paidAccess: async () => true,
   model: {async answer() { providerCalls++; throw new Error('unexpected'); }, async embed() { providerCalls++; throw new Error('unexpected'); }},
  });
  const ask = async (feature, scopes, payload = {}) => {
@@ -249,7 +264,7 @@ test('paid admission uses the bound company and current plan; unsupported featur
  assert.deepEqual((await ask('assistant.turn', assistant)).data, {reason: 'plan_required'});
  assert.deepEqual(lookups, Array(6).fill(COMPANY));
  assert.deepEqual((await ask('faq.suggest_batch', ['faq.read'])).data, {reason: 'feature_unavailable'});
- assert.deepEqual((await ask('insight.monthly', ['reports.read'])).data, {reason: 'invalid_payload'});
+ assert.deepEqual((await ask('insight.monthly', ['reports.read'])).data, {reason: 'plan_required'});
  for (const name of ['constructor', 'toString', '__proto__']) assert.equal((await ask(name, [])).status, 'service_error');
  assert.equal(providerCalls, 0);
  const unavailable = await paired({plans: {async planLevel() { throw new Error('down'); }}});
@@ -261,7 +276,7 @@ test('paid admission uses the bound company and current plan; unsupported featur
 });
 
 test('monthly insight uses fixed aggregate categories, no model and no meter', async () => {
- const {service, secret} = await paired({model: null, meter: null});
+ const {service, secret} = await paired({plans: {async planLevel() { return 'assistant'; }}, paidAccess: async () => true, model: null, meter: null});
  const row = {section:'Enquiries by source', label:'web', count:5, base:12};
  const payload = {month:'2026-11',base:12,rows:[row,{section:'Call outcomes',label:'missed',count:6,base:15}]};
  const ask = async (value, scopes = ['reports.read']) => {
@@ -356,25 +371,22 @@ test('revocation during signed request nonce/touch prevents provider dispatch an
  const monthly=aiRequest(d.secret,{feature:'insight.monthly',scopes:['reports.read'],payload:{month:'2026-11',base:12,rows:[{section:'Enquiries by source',label:'web',count:5,base:12}]}});
  assert.equal((await d.service.handleAi(monthly.body,monthly.headers)).status,401);
 });
-test('replacement binding during model call suppresses old response, but retains provider settlement',async()=>{
- let s,calls=0;
- s=await paired({model:{async answer(){
-  calls++;const replacement=await s.service.createConnection(COMPANY,'u','replacement');
-  assert.equal((await s.service.pair(pairBody(replacement.pairingCode),{})).status,200);
-  return {text:'old response',tokensIn:5,tokensOut:3};
- },async embed(){throw Error('unexpected');}}});
+test('injected legacy model is never called for a paid FAQ request',async()=>{
+ let calls=0;
+ const s=await paired({plans:{async planLevel(){return 'agent_team';}},paidAccess:async()=>true,model:{async answer(){calls++;return {text:'unexpected'};},async embed(){calls++;return {embedding:[1]};}}});
  const q=aiRequest(s.secret);const result=await s.service.handleAi(q.body,q.headers);
- assert.equal(result.status,401);assert.deepEqual(JSON.parse(result.body),{error:'unauthorised'});assert.equal(calls,1);
- assert.equal((await s.service.handleAi(q.body,q.headers)).status,401);
- assert.equal(s.budget.receipts().length,1);assert.equal(s.budget.receipts()[0].status,'settled');assert.equal(s.budget.receipts()[0].companyId,COMPANY);
+ assert.equal(result.status,200);assert.equal(JSON.parse(result.body).data.reason,'feature_unavailable');assert.equal(calls,0);
+ assert.equal(s.budget.receipts().length,0);
 });
-test('service refuses invalid injected provider vectors instead of silently replacing entries',async()=>{
+test('injected embeddings are never invoked for legacy paid routes',async()=>{
+ let calls=0;
  for(const embedding of [[1,NaN],[1,'2'],[Infinity],[Number.MAX_VALUE]]){
-  const s=await paired({model:{async answer(){throw Error('unexpected');},async embed(){return {embedding,tokens:2};}}});
+  const s=await paired({plans:{async planLevel(){return 'assistant';}},paidAccess:async()=>true,model:{async answer(){throw Error('unexpected');},async embed(){calls++;return {embedding,tokens:2};}}});
   const q=aiRequest(s.secret,{feature:'faq.embed_query',payload:{text:'hours'}});
   const result=await s.service.handleAi(q.body,q.headers);
-  assert.equal(result.status,200);assert.equal(JSON.parse(result.body).status,'service_error');
+  assert.equal(result.status,200);assert.equal(JSON.parse(result.body).status,'service_error');assert.equal(JSON.parse(result.body).data.reason,'feature_unavailable');
  }
+ assert.equal(calls,0);
 });
 test('binding lookup failure after initial authentication is unavailable, not a revocation',async()=>{
  const s=await paired();

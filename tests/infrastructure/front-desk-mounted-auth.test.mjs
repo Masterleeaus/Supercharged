@@ -57,17 +57,19 @@ async function mount({decrypt = (x) => x.slice(4), plans = true} = {}) {
  const store = memoryStore();
  const levels = new Map([[COMPANY_B, 'agent_team']]);
  const modelCalls = [];
+ let meterCalls = 0;
  const logged = [];
  const service = createFrontDeskService({
   store,
   plans: plans ? {planLevel: async (c) => levels.get(c) ?? null, setPlanLevel: async (c, l) => { levels.set(c, l); }} : null,
+  paidAccess: async (c) => (levels.get(c) ?? 'free') !== 'free',
   crypto: {encrypt: (x) => `enc:${x}`, decrypt},
   model: {
    answer: async ({question}) => { modelCalls.push(question); return {text: `Answer: ${question}`, tokensIn: 5, tokensOut: 3}; },
    embed: async () => ({embedding: [0.5], tokens: 1}),
   },
   // No spending cap in these tests: the meter just runs the call once.
-  meter: {config: {maxAttempts: 1}, run: async (_input, call) => ({ok: true, value: (await call()).value})},
+  meter: {config: {maxAttempts: 1}, run: async (_input, call) => { meterCalls++; return {ok: true, value: (await call()).value}; }},
   featureEndpoint: FEATURE,
  });
  const handlers = createFrontDeskPluginHandlers(service, (message, error) => logged.push({message, error: String(error)}));
@@ -98,7 +100,7 @@ async function mount({decrypt = (x) => x.slice(4), plans = true} = {}) {
   return {id: created.id, secret: created.siteSecret};
  }
 
- return {service, store, levels, modelCalls, logged, call, connect, close: () => new Promise((r) => server.close(r))};
+ return {service, store, levels, modelCalls, meterCalls: () => meterCalls, logged, call, connect, close: () => new Promise((r) => server.close(r))};
 }
 
 /** Signed exactly as the plugin signs: "sha256=" + HMAC-SHA256(secret, "<ts>.<nonce>.<body>"). */
@@ -125,16 +127,25 @@ function assertSignedAnswer(r, secret, nonce) {
  assert.equal(r.headers.get('x-tzfd-signature'), sign(secret, r.headers.get('x-tzfd-timestamp'), nonce, r.text));
 }
 
-test('a paired site gets a signed answer over HTTP, and the plan check answers its own company', async () => {
+test('Free FAQ is denied over HTTP; paid FAQ is unavailable until customer-funded routing exists', async () => {
  const m = await mount();
  try {
   const a = await m.connect(COMPANY_A, SITE_A);
   const req = aiRequest(a.secret);
   const r = await m.call('POST', AI_PATH, req);
   assert.equal(r.status, 200);
-  assert.equal(r.json.status, 'ok');
-  assert.equal(r.json.data.answer, 'Answer: Open on Sunday?');
+  assert.equal(r.json.status, 'service_error');
+  assert.deepEqual(r.json.data, {reason: 'plan_required'});
   assertSignedAnswer(r, a.secret, req.headers['X-TZFD-Nonce']);
+
+  const b = await m.connect(COMPANY_B, SITE_B);
+  const paidFaq = aiRequest(b.secret, {site: SITE_B});
+  const paid = await m.call('POST', AI_PATH, paidFaq);
+  assert.equal(paid.json.status, 'service_error');
+  assert.deepEqual(paid.json.data, {reason: 'feature_unavailable'});
+  assertSignedAnswer(paid, b.secret, paidFaq.headers['X-TZFD-Nonce']);
+  assert.equal(m.modelCalls.length, 0);
+  assert.equal(m.meterCalls(), 0);
 
   const p = planRequest(a.secret);
   const plan = await m.call('GET', PLAN_PATH, p);
@@ -173,7 +184,8 @@ test('replay: the same signed request or plan-check nonce works once', async () 
   assert.equal((await m.call('POST', AI_PATH, req)).status, 200);
   const again = await m.call('POST', AI_PATH, req);
   assert.equal(again.status, 401);
-  assert.equal(m.modelCalls.length, 1, 'a replay never reaches the model');
+  assert.equal(m.modelCalls.length, 0, 'Free FAQ never reaches the model');
+  assert.equal(m.meterCalls(), 0, 'Free FAQ never reaches the meter');
 
   const p = planRequest(a.secret);
   assert.equal((await m.call('GET', PLAN_PATH, p)).status, 200);
@@ -203,7 +215,8 @@ test('revoked: a disconnected site is refused at once on both routes', async () 
   assert.equal(await m.service.revokeConnection(COMPANY_A, a.id), true);
   assert.equal((await m.call('POST', AI_PATH, aiRequest(a.secret))).status, 401);
   assert.equal((await m.call('GET', PLAN_PATH, planRequest(a.secret))).status, 401);
-  assert.equal(m.modelCalls.length, 1);
+  assert.equal(m.modelCalls.length, 0);
+  assert.equal(m.meterCalls(), 0);
  } finally { await m.close(); }
 });
 
