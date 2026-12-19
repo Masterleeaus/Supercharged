@@ -4,7 +4,10 @@ import { validateCalendarInput } from "../chatbot/bookings/validation.ts";
 
 export const STARTER_VERSION = 1;
 const PROFILES = Object.freeze({
-  cleaning: [["Regular clean", 120], ["Deep clean", 180]],
+  // #1118: adapt the bond_end_of_lease and commercial_clean variants from the native Field donor
+  // catalogue (e74cfa4523de1fc33fa7c7b867cc90accecc2923). These are editable base-duration
+  // suggestions only, not verified production rates or staffing/dispatch commitments.
+  cleaning: [["Regular clean", 120], ["Deep clean", 180], ["End-of-lease / bond clean", 480], ["Commercial clean", 240]],
   gardening: [["Garden maintenance", 60], ["Lawn mowing", 60]],
   trades: [["Site assessment", 60], ["General service visit", 60]],
   general: [["Standard service", 60]],

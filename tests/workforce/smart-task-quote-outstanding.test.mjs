@@ -29,7 +29,8 @@ test('quote count is pinned to the company, reads only sent unexpired estimates 
   assert.match(sql, /q\.status='sent'/);
   assert.match(sql, /q\.expires_at IS NOT NULL AND q\.expires_at>now\(\)/);
   assert.doesNotMatch(sql, /q\.expires_at IS NULL OR/);
-  assert.match(sql, /coalesce\(q\.sent_at,q\.updated_at\)<=now\(\)-make_interval\(days=>3\)/);
+  assert.match(sql, /q\.sent_at IS NOT NULL AND q\.sent_at<=now\(\)-make_interval\(days=>3\)/);
+  assert.doesNotMatch(sql, /q\.updated_at/);
   assert.doesNotMatch(sql, /\b(?:INSERT|UPDATE|DELETE)\b/);
 });
 

@@ -8,7 +8,8 @@ test("versioned independent suggestions are deterministic and never publish gues
   const plan = suggestStarter(input);
   assert.deepEqual(plan, suggestStarter(input));
   assert.equal(plan.version, 1);
-  assert.equal(plan.services.length, 2);
+  assert.deepEqual(plan.services.map(service => service.name), ["Regular clean", "Deep clean", "End-of-lease / bond clean", "Commercial clean"]);
+  assert.deepEqual(plan.services.map(service => service.durationMinutes), [120, 180, 480, 240]);
   assert.equal(plan.staffing, "solo");
   assert.equal(plan.taxRegistration, null);
   assert.equal(plan.externalConsent, null);
@@ -76,4 +77,19 @@ test("confirmation rejects stale versions, duplicate days, unsafe hours and impl
   const hours = [];
   Object.defineProperty(hours, "0", { get() { throw new Error("getter executed"); } });
   assert.throws(() => confirmedStarterCalendar({ ...base, hours }), error => error.message !== "getter executed");
+});
+
+
+test("new cleaning variants remain editable, unpriced and require explicit confirmation", () => {
+  const variants = suggestStarter(input).services.slice(2);
+  assert.equal(variants.length, 2);
+  for (const variant of variants) {
+    assert.equal(variant.currency, "AUD");
+    assert.equal(variant.rateCents, null);
+    assert.equal(variant.pricingMode, null);
+    assert.throws(() => confirmedStarterService(variant));
+    const confirmed = confirmedStarterService({ ...variant, durationMinutes: 90, pricingMode: "fixed", rateCents: 10000 });
+    assert.equal(confirmed.durationMinutes, 90);
+    assert.equal(confirmed.rateCents, 10000);
+  }
 });
