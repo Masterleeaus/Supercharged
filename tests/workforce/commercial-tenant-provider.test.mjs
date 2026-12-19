@@ -14,7 +14,7 @@ function fixture(){
   if(sql.includes('company_ai_commercial_grants'))return {rows:s.grant?[{company_id:company,subscription_id:'sub',plan_id:'plan',features:{titan_zero_commercial:{catalogue_version:'2026-12-19',tier:s.tier,funding:s.funding,origin:s.origin,currency:'AUD'}}}]:[]};
   if(sql.includes('company_ai_monthly_budgets'))return {rows:s.cap===null?[]:[{company_id:company,monthly_tokens:String(s.cap),monthly_aud_micros:null,revision:s.rev}]};
   if(sql.includes('clock_timestamp()'))return {rows:[{budget_day:'2026-12-19'}]};
-  if(sql.startsWith('SELECT COALESCE'))return {rows:[{run_tokens:'0',month_tokens:'0',month_aud_micros:'0',unresolved_company:'0',managed_micros:'0',unresolved:'0'}]};
+  if(sql.startsWith('SELECT COALESCE'))return {rows:[{run_tokens:'0',run_micros:'0',unresolved_run:'0',month_tokens:'0',month_aud_micros:'0',unresolved_company:'0',managed_micros:'0',unresolved:'0'}]};
   if(sql.startsWith('INSERT INTO public.workforce_model_budget')){s.reservations.push(args);if(s.afterReserve)s.afterReserve();return {rows:[{call_id:args[2]}]};}
   if(sql.startsWith('UPDATE public.workforce_model_budget')){s.settles++;return {rows:[{call_id:args[2]}]};}
   throw Error('unexpected SQL '+sql);
@@ -23,7 +23,7 @@ function fixture(){
   async managedCredential(){s.managedReads++;return s.managedKey;},
   async byokCredential(){s.byokReads++;return s.credential?{companyId:A,key:s.key}:null;}};
  const deps={pool,companyId:A,origin:'native',allowance:'assistant',commercial,
-  policy:{model:'approved',inputMicrosPerMillion:1000000,outputMicrosPerMillion:1000000,maxRunTokens:1000,maxRunMicros:1000,caps:{}},
+  policy:{model:'approved',inputMicrosPerMillion:1000000,outputMicrosPerMillion:1000000,maxRunTokens:2000,maxRunMicros:2000,caps:{}},
   authorize:async()=>s.authorized,redact:(_co,t)=>t,resolveTokenPolicy:async()=>({revision:'r1',maxInputTokens:1000,maxOutputTokens:10,maxTotalTokens:1010}),
   async fetch(_url,opt){s.fetches.push(opt.headers.Authorization??opt.headers.authorization);return Response.json({usage:{prompt_tokens:5,completion_tokens:2,total_tokens:7},choices:[{finish_reason:'stop',message:{content:'answer'}}]});}};
  return {s,deps,provider:()=>createTenantModelProvider(env,deps)};
@@ -56,4 +56,10 @@ test('owner token cap blocks the commercial reservation and there is no legacy f
  const f=fixture();f.s.cap=1;
  assert.equal((await f.provider().complete(request)).ok,false);
  assert.equal(f.s.reservations.length,0);assert.equal(f.s.fetches.length,0);
+});
+test('per-run commercial cost cap refuses before provider transport',async()=>{
+ const f=fixture();f.deps.policy.maxRunMicros=1;
+ assert.equal((await f.provider().complete(request)).ok,false);
+ assert.equal(f.s.reservations.length,0);
+ assert.equal(f.s.fetches.length,0);
 });

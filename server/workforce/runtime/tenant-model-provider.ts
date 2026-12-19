@@ -118,7 +118,7 @@ function createCommercialTenantProvider(env:Record<string,string|undefined>,deps
     (origin!=='native'&&origin!=='plugin')||!['assistant','team','smart_task'].includes(allowance)||
     typeof pool?.connect!=='function'||typeof authorize!=='function'||typeof redact!=='function'||
     typeof deps.resolveTokenPolicy!=='function')return null;
-  const pricing={model,inputMicrosPerMillion:deps.policy.inputMicrosPerMillion,outputMicrosPerMillion:deps.policy.outputMicrosPerMillion,maxRunTokens:deps.policy.maxRunTokens,pool:allowance};
+  const pricing={model,inputMicrosPerMillion:deps.policy.inputMicrosPerMillion,outputMicrosPerMillion:deps.policy.outputMicrosPerMillion,maxRunTokens:deps.policy.maxRunTokens,maxRunMicros:deps.policy.maxRunMicros,pool:allowance};
   const transact=<T>(work:(client:import('../../infrastructure/database/tenant-context.ts').TenantQueryClient)=>Promise<T>)=>
     withTenant(pool,companyId,work,{appRole:'desk_app'});
   const allowed=(run:string,call:string)=>authorize(companyId,run,call);

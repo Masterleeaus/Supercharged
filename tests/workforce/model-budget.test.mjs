@@ -13,7 +13,7 @@ function fixture(scope=A,overrides={},clock={day:'2026-12-14'},rows=new Map()) {
   if(sql.startsWith("SELECT pg_advisory")){if(clock.onLock)clock.onLock();return {rows:[{}]};}
   if(sql.startsWith("SELECT to_char(clock_timestamp()"))return {rows:[{budget_day:clock.day}]};
   if(sql.startsWith("SELECT 1 FROM")){const previous=rows.get(JSON.stringify([...args.slice(0,3),1]));return {rows:previous?.outcome==="rate_limited"&&previous.model===args[3]&&previous.input===args[4]&&previous.output===args[5]&&previous.pool===args[6]&&(args.length===7?previous.funding==='legacy':previous.funding===args[7]&&previous.currency===args[8]&&previous.revision===args[9])?[{}]:[]};}
-  if(sql.startsWith("SELECT COALESCE")&&sql.includes('AS managed_micros')){let rt=0n,mt=0n,ma=0n,mm=0n,unresolved=0n,uc=0n;for(const row of rows.values()){if(row.company!==args[0])continue;if(row.run===args[1])rt+=row.tokens;if(row.day>=args[3]&&row.day<=args[2]){mt+=row.tokens;if(row.currency==='AUD')ma+=row.micros;else uc++;if(row.funding==='managed'&&row.currency==='AUD')mm+=row.micros;else if(row.funding==='legacy'||row.funding==='managed')unresolved++;}}return {rows:[{run_tokens:String(rt),month_tokens:String(mt),month_aud_micros:String(ma),managed_micros:String(mm),unresolved:String(unresolved),unresolved_company:String(uc)}]};}
+  if(sql.startsWith("SELECT COALESCE")&&sql.includes('AS managed_micros')){let rt=0n,rm=0n,ur=0n,mt=0n,ma=0n,mm=0n,unresolved=0n,uc=0n;for(const row of rows.values()){if(row.company!==args[0])continue;if(row.run===args[1]){rt+=row.tokens;if(row.currency===args[4])rm+=row.micros;else ur++;}if(row.day>=args[3]&&row.day<=args[2]){mt+=row.tokens;if(row.currency==='AUD')ma+=row.micros;else uc++;if(row.funding==='managed'&&row.currency==='AUD')mm+=row.micros;else if(row.funding==='legacy'||row.funding==='managed')unresolved++;}}return {rows:[{run_tokens:String(rt),run_micros:String(rm),unresolved_run:String(ur),month_tokens:String(mt),month_aud_micros:String(ma),managed_micros:String(mm),unresolved:String(unresolved),unresolved_company:String(uc)}]};}
   if(sql.startsWith("SELECT COALESCE")){let rt=0n,rm=0n,dt=0n,dm=0n;for(const row of rows.values()){if(row.company!==args[0])continue;if(row.pool===args[4]&&row.day>=args[3]&&row.day<=args[2]){dt+=row.tokens;dm+=row.micros;}if(row.run===args[1]){rt+=row.tokens;rm+=row.micros;}}return {rows:[{run_tokens:String(rt),run_micros:String(rm),period_tokens:String(dt),period_micros:String(dm)}]};}
   const key=JSON.stringify(args.slice(0,4));
   if(sql.startsWith("INSERT")){if(rows.has(key))return {rows:[]};rows.set(key,{company:args[0],run:args[1],model:args[4],input:args[5],output:args[6],tokens:BigInt(args[9]),micros:BigInt(args[10]),day:args[11],pool:args[12],funding:args[13]??'legacy',currency:args[14]??null,revision:args[15]??null,outcome:null});return {rows:[{call_id:args[2]}]};}
@@ -98,7 +98,7 @@ test("an unknown allowance or window is refused at construction",()=>{
 
 // Monetary values are test fixtures, not product defaults.
 const commercial = (funding,tier='agent_team',priceCurrency='AUD',caps={companyMonthlyTokens:120}) => ({funding,tier,priceCurrency,priceRevision:'price-v1',...caps,...(funding==='managed'?{managedMonthlyAudMicros:tier==='assistant'?20000000:50000000}:{})});
-const large = {inputMicrosPerMillion:500000000000,outputMicrosPerMillion:500000000000,maxRunTokens:100};
+const large = {inputMicrosPerMillion:500000000000,outputMicrosPerMillion:500000000000,maxRunTokens:100,maxRunMicros:100000000};
 const next=n=>({...request,runId:'run-'+n,callId:'cccccccc-cccc-4ccc-8ccc-'+String(n).padStart(12,'0')});
 test("company monthly tokens span funding modes and pools; rollover restores room",async()=>{
  const rows=new Map(),clock={day:'2026-12-14'};
@@ -134,11 +134,25 @@ test("missing or invalid caps, absent managed ceiling and unknown legacy costs f
  assert.throws(()=>fixture(A,{pool:'team',commercial:commercial('managed','assistant')}),/configuration/);
  assert.throws(()=>fixture(A,{commercial:commercial('managed','agent_team','USD')}),/configuration/);
  assert.throws(()=>fixture(A,{commercial:commercial('byok','agent_team','USD',{companyMonthlyAudMicros:1})}),/configuration/);
+ assert.throws(()=>fixture(A,{...large,maxRunMicros:undefined,commercial:commercial('byok')}),/configuration/);
+ assert.throws(()=>fixture(A,{...large,maxRunMicros:0,commercial:commercial('byok')}),/configuration/);
  const rows=new Map(),clock={day:'2026-12-14'};
  assert.ok(await fixture(A,{},clock,rows).port.reserve(request));
  assert.equal(await fixture(A,{...large,commercial:commercial('managed')},clock,rows).port.reserve(next(8)),null);
  assert.equal(await fixture(A,{...large,commercial:commercial('byok','agent_team','AUD',{companyMonthlyAudMicros:100000000})},clock,rows).port.reserve(next(9)),null);
  assert.ok(await fixture(A,{...large,commercial:commercial('byok')},clock,rows).port.reserve(next(10)));
+});
+test("commercial run cost is shared across funding modes and unresolved currency fails closed",async()=>{
+ const clock={day:'2026-12-14'},rows=new Map(),runId='shared-commercial-run';
+ const mk=(funding,currency='AUD',caps={companyMonthlyTokens:1000,companyMonthlyAudMicros:100000000})=>
+  fixture(A,{...large,maxRunMicros:30000000,commercial:commercial(funding,'agent_team',currency,caps)},clock,rows).port;
+ assert.ok(await mk('managed').reserve({...next(21),runId}));
+ assert.equal(await mk('byok').reserve({...next(22),runId}),null);
+ const foreignRows=new Map(),foreignRun='mixed-currency-run';
+ const usd=fixture(A,{...large,maxRunMicros:30000000,commercial:commercial('byok','agent_team','USD')},clock,foreignRows).port;
+ const aud=fixture(A,{...large,maxRunMicros:30000000,commercial:commercial('byok','agent_team','AUD')},clock,foreignRows).port;
+ assert.ok(await usd.reserve({...next(23),runId:foreignRun}));
+ assert.equal(await aud.reserve({...next(24),runId:foreignRun}),null);
 });
 
 test("commercial admission requires a live resolver, rechecks caps after the lock and refuses changed identity",async()=>{

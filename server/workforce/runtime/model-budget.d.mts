@@ -6,6 +6,7 @@ interface ModelBudgetBase {
   inputMicrosPerMillion: number;
   outputMicrosPerMillion: number;
   maxRunTokens: number;
+  maxRunMicros: number;
   /** Workload attribution, never a separate commercial allowance. */
   pool: 'assistant' | 'team' | 'smart_task';
 }
@@ -18,7 +19,6 @@ export type CommercialBudgetPolicy = Readonly<{
 
 export type ModelBudgetPolicy = ModelBudgetBase & ({
   commercial?: undefined;
-  maxRunMicros: number;
   /** The legacy UTC window the period caps cover. */
   period: 'day' | 'month';
   maxPeriodTokens: number;

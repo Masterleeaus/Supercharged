@@ -29,8 +29,8 @@ export function createModelBudgetPort(companyId, transact, policy) {
   if (typeof companyId !== "string" || !uuid.test(companyId) || typeof transact !== "function" || !policy ||
       typeof policy.model !== "string" || !/^[A-Za-z0-9._:-]{1,128}$/.test(policy.model) ||
       !integer(policy.inputMicrosPerMillion,1) || !integer(policy.outputMicrosPerMillion,1) ||
-      !integer(policy.maxRunTokens,1) || !POOLS.has(policy.pool) || !commercialValid ||
-      (!hasCommercial && (!integer(policy.maxRunMicros,1) || !PERIODS.has(policy.period) ||
+      !integer(policy.maxRunTokens,1) || !integer(policy.maxRunMicros,1) || !POOLS.has(policy.pool) || !commercialValid ||
+      (!hasCommercial && (!PERIODS.has(policy.period) ||
       !integer(policy.maxPeriodTokens,1) || !integer(policy.maxPeriodMicros,1)))) throw new TypeError("invalid model budget configuration");
   const cfg = Object.freeze({...policy, ...(hasCommercial ? {commercial:Object.freeze({...commercial})} : {})});
   const funding = cfg.commercial?.funding;
@@ -82,11 +82,12 @@ export function createModelBudgetPort(companyId, transact, policy) {
           const from = day.slice(0,8) + "01";
           // One lock and UTC month across all funding modes and pools for the owner budget.
           // Unknown/non-AUD costs require reconciliation before applying an AUD cost cap.
-          const sum = await db.query("SELECT COALESCE(SUM(accounted_tokens) FILTER (WHERE run_id=$2),0)::text AS run_tokens, COALESCE(SUM(accounted_tokens) FILTER (WHERE budget_day BETWEEN $4::date AND $3::date),0)::text AS month_tokens, COALESCE(SUM(accounted_micros) FILTER (WHERE price_currency='AUD' AND budget_day BETWEEN $4::date AND $3::date),0)::text AS month_aud_micros, COUNT(*) FILTER (WHERE price_currency IS DISTINCT FROM 'AUD' AND budget_day BETWEEN $4::date AND $3::date)::text AS unresolved_company, COALESCE(SUM(accounted_micros) FILTER (WHERE funding_mode='managed' AND price_currency='AUD' AND budget_day BETWEEN $4::date AND $3::date),0)::text AS managed_micros, COUNT(*) FILTER (WHERE (funding_mode='legacy' OR (funding_mode='managed' AND price_currency IS DISTINCT FROM 'AUD')) AND budget_day BETWEEN $4::date AND $3::date)::text AS unresolved FROM public.workforce_model_budget WHERE company_id=$1 AND (run_id=$2 OR budget_day BETWEEN $4::date AND $3::date)",[companyId,runId,day,from]);
+          const sum = await db.query("SELECT COALESCE(SUM(accounted_tokens) FILTER (WHERE run_id=$2),0)::text AS run_tokens, COALESCE(SUM(accounted_micros) FILTER (WHERE run_id=$2 AND price_currency=$5),0)::text AS run_micros, COUNT(*) FILTER (WHERE run_id=$2 AND price_currency IS DISTINCT FROM $5)::text AS unresolved_run, COALESCE(SUM(accounted_tokens) FILTER (WHERE budget_day BETWEEN $4::date AND $3::date),0)::text AS month_tokens, COALESCE(SUM(accounted_micros) FILTER (WHERE price_currency='AUD' AND budget_day BETWEEN $4::date AND $3::date),0)::text AS month_aud_micros, COUNT(*) FILTER (WHERE price_currency IS DISTINCT FROM 'AUD' AND budget_day BETWEEN $4::date AND $3::date)::text AS unresolved_company, COALESCE(SUM(accounted_micros) FILTER (WHERE funding_mode='managed' AND price_currency='AUD' AND budget_day BETWEEN $4::date AND $3::date),0)::text AS managed_micros, COUNT(*) FILTER (WHERE (funding_mode='legacy' OR (funding_mode='managed' AND price_currency IS DISTINCT FROM 'AUD')) AND budget_day BETWEEN $4::date AND $3::date)::text AS unresolved FROM public.workforce_model_budget WHERE company_id=$1 AND (run_id=$2 OR budget_day BETWEEN $4::date AND $3::date)",[companyId,runId,day,from,cfg.commercial.priceCurrency]);
           if (sum.rows.length !== 1) throw new Error("missing commercial budget totals");
           const totals = sum.rows[0];
           // Both configured owner caps apply independently; funding switches cannot reset them.
           if (decode(totals.run_tokens)+tokens > BigInt(cfg.maxRunTokens)) return false;
+          if (decode(totals.unresolved_run) !== 0n || decode(totals.run_micros)+micros > BigInt(cfg.maxRunMicros)) return false;
           if (live.companyMonthlyTokens !== undefined &&
               decode(totals.month_tokens)+tokens > BigInt(live.companyMonthlyTokens)) return false;
           if (live.companyMonthlyAudMicros !== undefined &&

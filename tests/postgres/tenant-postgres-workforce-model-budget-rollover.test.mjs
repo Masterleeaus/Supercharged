@@ -14,6 +14,7 @@ import { createScratchDatabase, enabled, ensureRestrictedRole, readMigration } f
 
 const A = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
 const B = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
+const C = 'cccccccc-cccc-4ccc-8ccc-cccccccccccc';
 const DAY1 = '2031-03-09';
 const DAY2 = '2031-03-10';
 // One reservation of 30 input + 10 output tokens costs 50 micros; the daily cap fits one, not two.
@@ -238,18 +239,18 @@ test('commercial reservations atomically share owner budget across funding modes
     await ensureRestrictedRole(admin);
     await admin.query('CREATE TABLE public.companies(id uuid PRIMARY KEY)');
     await admin.query('GRANT USAGE ON SCHEMA public TO desk_app');
-    await admin.query('INSERT INTO public.companies(id) VALUES($1),($2)', [A, B]);
+    await admin.query('INSERT INTO public.companies(id) VALUES($1),($2),($3)', [A, B, C]);
     await admin.query(readMigration('0057_workforce_model_budget'));
     await admin.query(readMigration('0076_workforce_model_budget_pool'));
     // Fixture-only policy table: real owner settings/policy authority will be mounted separately.
     await admin.query('CREATE TABLE public.budget_test_policy(company_id uuid PRIMARY KEY, cap bigint NOT NULL)');
-    await admin.query('INSERT INTO public.budget_test_policy VALUES($1,60000000),($2,60000000)',[A,B]);
+    await admin.query('INSERT INTO public.budget_test_policy VALUES($1,60000000),($2,60000000),($3,60000000)',[A,B,C]);
     await admin.query('GRANT SELECT ON public.budget_test_policy TO desk_app');
-    const port = (co, lane, funding='managed', tier='agent_team') => {
+    const port = (co, lane, funding='managed', tier='agent_team', maxRunMicros=50000000) => {
       const commercial={funding,tier,priceCurrency:'AUD',priceRevision:'fixture-v1',companyMonthlyAudMicros:60000000,
         ...(funding==='managed'?{managedMonthlyAudMicros:tier==='assistant'?20000000:50000000}:{})};
       return createModelBudgetPort(co,fn=>withTenant(pool,co,fn,{appRole:'desk_app'}),{
-        model:'approved',inputMicrosPerMillion:500000000000,outputMicrosPerMillion:500000000000,maxRunTokens:1000,pool:lane,commercial,
+        model:'approved',inputMicrosPerMillion:500000000000,outputMicrosPerMillion:500000000000,maxRunTokens:1000,maxRunMicros,pool:lane,commercial,
         resolveCommercialUnderLock:async(db,companyId)=>{
           const result=await db.query('SELECT cap::text FROM public.budget_test_policy WHERE company_id=$1',[companyId]);
           return result.rows.length===1?{...commercial,companyMonthlyAudMicros:Number(result.rows[0].cap)}:null;
@@ -297,6 +298,17 @@ test('commercial reservations atomically share owner budget across funding modes
       await writer.end();
       if(pending)await pending.catch(()=>{});
     }
+    // Two concurrent lanes in one run share the run-cost cap across funding modes.
+    // The monthly company cap and managed ceiling would allow both; only the run cap rejects the second.
+    const sharedRun = 'same-run-mixed-funding';
+    n++;
+    const managedReservation = port(C,'team','managed','agent_team',30000000).reserve(request(C,sharedRun,call(n)));
+    n++;
+    const byokReservation = port(C,'team','byok','agent_team',30000000).reserve(request(C,sharedRun,call(n)));
+    const runAdmission = await Promise.all([managedReservation,byokReservation]);
+    assert.equal(runAdmission.filter(Boolean).length,1);
+    const runTotals = await admin.query("SELECT count(*)::int AS entries,sum(accounted_micros)::text AS micros,count(*) FILTER (WHERE price_currency IS DISTINCT FROM 'AUD')::int AS unresolved FROM public.workforce_model_budget WHERE company_id=$1 AND run_id=$2",[C,sharedRun]);
+    assert.deepEqual(runTotals.rows,[{entries:1,micros:'20000000',unresolved:0}]);
     await assert.rejects(admin.query(readMigration('0076_workforce_model_budget_pool','down')),{code:'55000'});
     await admin.query('ROLLBACK');
   } finally {
