@@ -5,7 +5,7 @@ const date = v => v instanceof Date && Number.isFinite(v.getTime());
 
 // Adapted from Field Service Workforce e74cfa4523de1fc33fa7c7b867cc90accecc2923,
 // packages/workforce/starter-agents/rebooking/rebooking-due-date-candidates.mjs:
-// medianHistoryGap, using the native read-only tenant/customer/service snapshot.
+// historyInterval and median, using the native read-only tenant/customer/service snapshot.
 // UTC calendar dates are explicitly advisory; no change to the existing elapsed
 // time threshold, eligibility status, customer contact or approval authority.
 const DAY_MS = 86400000;
@@ -46,7 +46,7 @@ const SNAPSHOT_SQL = `WITH customer AS (
 )
 SELECT c.company_id AS "companyId", c.id AS "clientId", now() AS "assessedAt",
        l.service_id AS "serviceId", l.job_id AS "jobId", l.completed_at AS "completedAt", s.name AS "serviceName",
-       ARRAY(SELECT DISTINCT (wh.completed_at AT TIME ZONE 'UTC')::date::text
+       ARRAY(SELECT DISTINCT to_char(wh.completed_at AT TIME ZONE 'UTC', 'YYYY-MM-DD')
          FROM public.estimates qh JOIN public.work_orders wh ON wh.company_id=qh.company_id
            AND wh.id=qh.work_order_id AND wh.client_id=qh.client_id
          WHERE qh.company_id=c.company_id AND qh.client_id=c.id AND qh.service_id=l.service_id
