@@ -1,0 +1,54 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import pg from 'pg';
+import {withTenant} from '../../server/infrastructure/database/tenant-context.ts';
+import {createScratchDatabase,enabled,ensureRestrictedRole,readMigration} from './support/tenancy-migration-chain.mjs';
+import {createJobVisit,assignJobVisit,changeJobVisit} from '../../server/modules/business/job-visit-store.mjs';
+import {readVisitDispatchPreview} from '../../server/modules/business/visit-dispatch-preview.mjs';
+const A='11111111-1111-4111-8111-111111111111',B='22222222-2222-4222-8222-222222222222';
+const U='33333333-3333-4333-8333-333333333333',W='44444444-4444-4444-8444-444444444444',X='55555555-5555-4555-8555-555555555555';
+test('native dispatch preview: real tenant SQL, overlapping visits, adjacency, cancellation, no authority or write',{skip:!enabled},async()=>{
+ const scratch=await createScratchDatabase(),db=new pg.Client({connectionString:scratch.url}),pool=new pg.Pool({connectionString:scratch.url});
+ await db.connect();
+ try{
+  await ensureRestrictedRole(db);
+  await db.query("CREATE TABLE users(id varchar PRIMARY KEY,name text NOT NULL DEFAULT '',is_active boolean NOT NULL DEFAULT true,is_deleted boolean NOT NULL DEFAULT false)");
+  await db.query('CREATE TABLE user_company_memberships(user_id varchar NOT NULL REFERENCES users(id),company_id uuid NOT NULL,role text NOT NULL,PRIMARY KEY(user_id,company_id))');
+  await db.query("CREATE TABLE audit_logs(id varchar PRIMARY KEY DEFAULT gen_random_uuid()::text,company_id uuid NOT NULL,user_id varchar REFERENCES users(id),action text NOT NULL,resource_type text,resource_id varchar,metadata jsonb,severity text)");
+  await db.query(readMigration('0014_workforce_tool_tables'));
+  await db.query("INSERT INTO companies(id,name) VALUES($1,'A'),($2,'B')",[A,B]);
+  for(const m of ['0044_clients_properties','0047_quote_job_foundation','0049_job_visits','0050_business_api_authority']) await db.query(readMigration(m));
+  await db.query("INSERT INTO users(id,name) VALUES('a-owner','Owner A'),('b-owner','Owner B'),($1,'Alex'),($2,'Wren'),($3,'Outside')",[U,W,X]);
+  await db.query("INSERT INTO user_company_memberships VALUES('a-owner',$1,'owner'),('b-owner',$2,'owner'),($3,$1,'member'),($4,$1,'member'),($5,$2,'member')",[A,B,U,W,X]);
+  const scope=(co,fn)=>withTenant(pool,co,fn,{appRole:'desk_app'});
+  const client=(await db.query("INSERT INTO clients(company_id,name) VALUES($1,'Customer') RETURNING id",[A])).rows[0].id;
+  const job=async()=> (await db.query("INSERT INTO work_orders(company_id,client_id,title,status,total_cents,currency) VALUES($1,$2,'Clean','draft',11000,'AUD') RETURNING id",[A,client])).rows[0].id;
+  const j1=await job(),j2=await job(),j3=await job();
+  const start=new Date('2030-01-01T00:00:00Z'),end=new Date('2030-01-01T01:00:00Z'),later=new Date('2030-01-01T02:00:00Z');
+  const target=await scope(A,c=>createJobVisit(c,A,j1,start,end));
+  const occupied=await scope(A,c=>createJobVisit(c,A,j2,start,end));
+  const adjacent=await scope(A,c=>createJobVisit(c,A,j3,end,later));
+  await scope(A,c=>assignJobVisit(c,A,j2,occupied.id,U));
+  await scope(A,c=>assignJobVisit(c,A,j3,adjacent.id,W));
+  const input={jobId:j1,visitId:target.id};
+  const read=(options=input)=>scope(A,c=>readVisitDispatchPreview(c,A,'a-owner',options));
+  const before=(await db.query('SELECT * FROM visits ORDER BY id')).rows;
+  const data=await read();
+  assert.deepEqual(data.rows.map(r=>[r.id,r.conflict]),[[U,'overlapping_active_visit'],[W,'no_visit_overlap_observed']]);
+  assert.equal(data.proposalOnly,true);assert.equal(data.grantsAuthority,false);
+  assert.deepEqual(await scope(B,c=>readVisitDispatchPreview(c,B,'b-owner',input)),null);
+  await assert.rejects(scope(A,c=>readVisitDispatchPreview(c,A,U,input)),{code:'42501'});
+  assert.deepEqual((await read({...input,search:'Wren',limit:1})).rows.map(r=>r.id),[W]);
+  assert.deepEqual((await read({...input,limit:1,offset:1})).rows.map(r=>r.id),[W]);
+  assert.deepEqual((await db.query('SELECT * FROM visits ORDER BY id')).rows,before);
+  assert.equal((await db.query('SELECT count(*)::int AS n FROM audit_logs')).rows[0].n,0);
+  // Preview is advisory; actual assignment still refuses a conflicting worker.
+  await assert.rejects(scope(A,c=>assignJobVisit(c,A,j1,target.id,U)),/overlapping visit/);
+  await scope(A,c=>changeJobVisit(c,A,j2,occupied.id,'cancelled'));
+  assert.equal((await read()).rows[0].conflict,'no_visit_overlap_observed');
+  await scope(A,c=>assignJobVisit(c,A,j1,target.id,U));
+  assert.equal((await read()).rows[0].conflict,'no_visit_overlap_observed');
+  await scope(A,c=>changeJobVisit(c,A,j1,target.id,'cancelled'));
+  assert.equal(await read(),null);
+ }finally{await pool.end();await db.end();await scratch.drop();}
+});
