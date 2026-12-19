@@ -209,4 +209,77 @@ BEGIN
  RETURN FOUND;
 END $fn$;
 REVOKE ALL ON FUNCTION public.interrupt_autonomy_supervision(uuid,text,text,text,text,text,text,text) FROM PUBLIC,desk_app;
+
+-- Owner-reviewed grants are recorded but NOT connected to dispatch. The canonical
+-- policy gate must subsequently revalidate every grant and enforce its budget.
+CREATE TABLE public.autonomy_reviewed_grants (
+ company_id uuid NOT NULL, domain text NOT NULL, action text NOT NULL, risk text NOT NULL, policy_revision text NOT NULL,
+ grant_id text NOT NULL CHECK(grant_id ~ '^[A-Za-z0-9._:-]{1,128}$'),
+ epoch_id text NOT NULL, owner_id text NOT NULL,
+ review_digest text NOT NULL CHECK(review_digest ~ '^[0-9a-f]{64}$'),
+ constraints_digest text NOT NULL CHECK(constraints_digest ~ '^[0-9a-f]{64}$'),
+ max_level text NOT NULL CHECK(max_level IN ('auto','predictive')),
+ max_actions integer NOT NULL CHECK(max_actions>0),
+ granted_at timestamptz NOT NULL DEFAULT clock_timestamp(),
+ expires_at timestamptz NOT NULL CHECK(expires_at>granted_at),
+ status text NOT NULL DEFAULT 'recorded' CHECK(status IN ('recorded','revoked')),
+ revoked_at timestamptz, revoked_by text, revocation_reason text,
+ PRIMARY KEY(company_id,domain,action,risk,policy_revision,grant_id),
+ FOREIGN KEY(company_id,domain,action,risk,policy_revision,epoch_id)
+ REFERENCES public.autonomy_supervision_epochs(company_id,domain,action,risk,policy_revision,epoch_id),
+ CHECK ((status='recorded' AND revoked_at IS NULL AND revoked_by IS NULL AND revocation_reason IS NULL)
+ OR (status='revoked' AND revoked_at IS NOT NULL AND revoked_by IS NOT NULL AND revocation_reason IS NOT NULL))
+);
+CREATE UNIQUE INDEX autonomy_one_recorded_grant ON public.autonomy_reviewed_grants(company_id,domain,action,risk,policy_revision) WHERE status='recorded';
+ALTER TABLE public.autonomy_reviewed_grants ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.autonomy_reviewed_grants FORCE ROW LEVEL SECURITY;
+CREATE POLICY autonomy_grants_tenant ON public.autonomy_reviewed_grants
+ USING(company_id=nullif(current_setting('app.company_id',true),'')::uuid)
+ WITH CHECK(company_id=nullif(current_setting('app.company_id',true),'')::uuid);
+REVOKE ALL ON public.autonomy_reviewed_grants FROM PUBLIC,desk_app;
+GRANT SELECT ON public.autonomy_reviewed_grants TO desk_app;
+
+CREATE FUNCTION public.record_reviewed_autonomy_grant(p_company uuid,p_domain text,p_action text,p_risk text,p_policy text,
+ p_epoch text,p_grant text,p_owner text,p_review text,p_constraints text,p_level text,p_max_actions integer,p_expires timestamptz)
+RETURNS boolean LANGUAGE plpgsql SECURITY DEFINER SET search_path=pg_catalog AS $fn$
+BEGIN
+ IF p_company IS DISTINCT FROM nullif(current_setting('app.company_id',true),'')::uuid
+ OR public.business_actor_role(p_company,p_owner) IS DISTINCT FROM 'owner' THEN RAISE EXCEPTION 'Owner required' USING ERRCODE='42501'; END IF;
+ IF p_expires IS NULL OR p_expires<=clock_timestamp() THEN RAISE EXCEPTION 'Expiry required' USING ERRCODE='22023'; END IF;
+ PERFORM pg_advisory_xact_lock(hashtextextended(jsonb_build_array(p_company,p_domain,p_action,p_risk,p_policy)::text,931));
+ IF NOT EXISTS(SELECT 1 FROM public.autonomy_supervision_epochs WHERE company_id=p_company AND domain=p_domain AND action=p_action AND risk=p_risk AND policy_revision=p_policy AND epoch_id=p_epoch AND status='active')
+ THEN RAISE EXCEPTION 'Supervision changed' USING ERRCODE='40001'; END IF;
+ -- Expired records remain in the ledger, but cannot occupy the single reviewed-grant slot.
+ UPDATE public.autonomy_reviewed_grants SET status='revoked',revoked_at=clock_timestamp(),revoked_by='system:expiry',revocation_reason='expired'
+ WHERE company_id=p_company AND domain=p_domain AND action=p_action AND risk=p_risk AND policy_revision=p_policy AND status='recorded' AND expires_at<=clock_timestamp();
+ INSERT INTO public.autonomy_reviewed_grants(company_id,domain,action,risk,policy_revision,epoch_id,grant_id,owner_id,review_digest,constraints_digest,max_level,max_actions,expires_at)
+ VALUES(p_company,p_domain,p_action,p_risk,p_policy,p_epoch,p_grant,p_owner,p_review,p_constraints,p_level,p_max_actions,p_expires);
+ RETURN true;
+END $fn$;
+REVOKE ALL ON FUNCTION public.record_reviewed_autonomy_grant(uuid,text,text,text,text,text,text,text,text,text,text,integer,timestamptz) FROM PUBLIC,desk_app;
+
+CREATE FUNCTION public.revoke_reviewed_autonomy_grant(p_company uuid,p_domain text,p_action text,p_risk text,p_policy text,p_grant text,p_owner text)
+RETURNS boolean LANGUAGE plpgsql SECURITY DEFINER SET search_path=pg_catalog AS $fn$
+BEGIN
+ IF p_company IS DISTINCT FROM nullif(current_setting('app.company_id',true),'')::uuid
+ OR public.business_actor_role(p_company,p_owner) IS DISTINCT FROM 'owner' THEN RAISE EXCEPTION 'Owner required' USING ERRCODE='42501'; END IF;
+ PERFORM pg_advisory_xact_lock(hashtextextended(jsonb_build_array(p_company,p_domain,p_action,p_risk,p_policy)::text,931));
+ UPDATE public.autonomy_reviewed_grants SET status='revoked',revoked_at=clock_timestamp(),revoked_by=p_owner,revocation_reason='owner_revoked'
+ WHERE company_id=p_company AND domain=p_domain AND action=p_action AND risk=p_risk AND policy_revision=p_policy AND grant_id=p_grant AND status='recorded';
+ RETURN FOUND;
+END $fn$;
+REVOKE ALL ON FUNCTION public.revoke_reviewed_autonomy_grant(uuid,text,text,text,text,text,text) FROM PUBLIC,desk_app;
+
+CREATE FUNCTION public.regress_reviewed_autonomy_grants()
+RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path=pg_catalog AS $fn$
+BEGIN
+ IF OLD.status='active' AND NEW.status<>'active' THEN
+  UPDATE public.autonomy_reviewed_grants SET status='revoked',revoked_at=clock_timestamp(),revoked_by='system:supervision',revocation_reason='epoch_interrupted'
+   WHERE company_id=NEW.company_id AND domain=NEW.domain AND action=NEW.action AND risk=NEW.risk AND policy_revision=NEW.policy_revision AND epoch_id=NEW.epoch_id AND status='recorded';
+ END IF;
+ RETURN NEW;
+END $fn$;
+REVOKE ALL ON FUNCTION public.regress_reviewed_autonomy_grants() FROM PUBLIC,desk_app;
+CREATE TRIGGER autonomy_epoch_regression AFTER UPDATE OF status ON public.autonomy_supervision_epochs
+ FOR EACH ROW EXECUTE FUNCTION public.regress_reviewed_autonomy_grants();
 COMMIT;

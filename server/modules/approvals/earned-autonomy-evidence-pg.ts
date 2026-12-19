@@ -1,5 +1,5 @@
 /** Draft read adapter for the proposed evidence migration. No direct writes or grant authority. */
-import {withTenant,type TenantPool} from '../../infrastructure/database/tenant-context.ts';
+import {withTenant,type TenantPool,type TenantQueryClient} from '../../infrastructure/database/tenant-context.ts';
 import type {AutonomyScope,EvidenceRecord,SupervisionEpoch} from './earned-autonomy.ts';
 const QUERY=`SELECT o.output_id,o.output_version,o.observed_at,o.final,o.supervised,o.supervision_epoch_id,o.producer_id,o.source_receipt_id,o.source_validated,v.verdict,v.verifier_role,v.verifier_id,v.verified_at
  FROM public.autonomy_output_evidence o
@@ -58,9 +58,9 @@ export function createAutonomySupervisionReader(pool:TenantPool){
 type EpochSnapshotRow=EvidenceRow&{
  active_epoch_id:string|null;active_started_at:Date|string|null;active_observed_through:Date|string|null;
 };
-export function createAutonomyReviewSnapshotReader(pool:TenantPool){
- return async function snapshot(scope:AutonomyScope):Promise<Readonly<{evidence:readonly EvidenceRecord[];epoch:SupervisionEpoch|null}>>{
-  return withTenant(pool,scope.companyId,async client=>{
+export type AutonomyReviewSnapshot=Readonly<{evidence:readonly EvidenceRecord[];epoch:SupervisionEpoch|null}>;
+/** Reuse this statement inside a trusted tenant transaction. */
+export async function readAutonomyReviewSnapshot(client:TenantQueryClient,scope:AutonomyScope):Promise<AutonomyReviewSnapshot>{
    const {rows}=await client.query<EpochSnapshotRow>(`WITH evidence AS (${QUERY}),
     active_epoch AS (
      SELECT epoch_id,started_at,observed_through FROM public.autonomy_supervision_epochs
@@ -75,6 +75,7 @@ export function createAutonomyReviewSnapshotReader(pool:TenantPool){
    const epoch=first.active_epoch_id!==null&&first.active_started_at!==null&&first.active_observed_through!==null
     ?{scope:{...scope},id:first.active_epoch_id,status:'active' as const,startedAt:iso(first.active_started_at),observedThrough:iso(first.active_observed_through)}:null;
    return Object.freeze({epoch,evidence:mapEvidenceRows(scope,rows.filter(row=>row.output_id!==null))});
-  },{appRole:'desk_app'});
- };
+}
+export function createAutonomyReviewSnapshotReader(pool:TenantPool){
+ return (scope:AutonomyScope)=>withTenant(pool,scope.companyId,client=>readAutonomyReviewSnapshot(client,scope),{appRole:'desk_app'});
 }
