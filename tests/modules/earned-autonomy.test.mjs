@@ -73,3 +73,15 @@ test('self-verification, missing receipts, repeated receipts and disputed eviden
  assert.equal(qualifySupervision(scope,'outgoing_transfer',a,epoch,day30).reason,'effect_excluded');
  assert.equal(qualifySupervision(scope,'unknown',a,epoch,day30).reason,'effect_excluded');
 });
+
+test('current epoch summary separates legacy history from qualified evidence',()=>{
+ const history=records(20).map(e=>({...e,outputId:'legacy-'+e.outputId}));
+ const result=qualifySupervision(scope,'non_transfer',[...history,...bound(19)],epoch,day30);
+ assert.equal(result.qualifiedForOwnerReview,false);
+ assert.equal(result.currentEpochSummary.correctOutputs,19);
+ assert.equal(result.currentEpochSummary.totalOutputs,19);
+ const qualified=qualifySupervision(scope,'non_transfer',[...history,...bound(20)],epoch,day30);
+ assert.equal(qualified.currentEpochSummary.correctOutputs,20);
+ assert.equal(qualified.qualifiedForOwnerReview,true);
+ assert.equal(qualified.currentEpochSummary.grantReady,false);
+});
