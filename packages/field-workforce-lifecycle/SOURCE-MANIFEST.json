@@ -31,9 +31,9 @@
       "source": "packages/titan-platform/src/ported/titan-workforce/starter-agents/starter-agent-registry.ts",
       "target": "packages/field-workforce-lifecycle/src/ported/titan-workforce/starter-agents/starter-agent-registry.ts",
       "sourceBlob": "90539c233f44b0fa5b7b762de71e0ba2691ed2b8",
-      "targetBlob": "119eba20a6f85a4efde07149b05aa3196489798a",
-      "bytes": 876,
-      "disposition": "adapted import paths and provenance"
+      "targetBlob": "919b8144d1545e0e3c77deef96500b0515a24bc2",
+      "bytes": 907,
+      "disposition": "adapted import paths and provenance; explicit TypeScript inputs instead of legacy nocheck"
     },
     {
       "source": "packages/titan-platform/src/workforce-delegation/certification.ts",
