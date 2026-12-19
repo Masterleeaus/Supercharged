@@ -1,6 +1,15 @@
-# Titan Zero — code and verification status
+# Titan Zero — status
 
-Current product scope: [final architecture](docs/FINAL_PRODUCT_ARCHITECTURE.md), [technical MVP](docs/MVP_SCOPE.md), #615/#473. Technical MVP includes required Assistant, four Smart Tasks and Sales/Operations/Finance teams. Flagship and Free plugin certification are separate gates. The observations below are dated code/test evidence, not current deployment claims or instructions.
+Current product scope and acceptance criteria are maintained in [MVP_SCOPE.md](docs/MVP_SCOPE.md). Product architecture and priority decisions are in [#615](https://github.com/Masterleeaus/Titan-Zero/issues/615); release readiness is tracked in [#473](https://github.com/Masterleeaus/Titan-Zero/issues/473). Operators should use the [current deployment procedure](docs/DEPLOY_PROCEDURE.md), [staging acceptance runbook](docs/MVP_STAGING_ACCEPTANCE.md), [backup plan](docs/BACKUP_PLAN.md), and [migration rollback guide](docs/MIGRATION_ROLLBACK.md).
+
+The dated observations below are a historical snapshot, not current status or deployment guidance.
+
+## Historical snapshot — 13 December 2026
+
+<details>
+<summary>Open the historical code and verification snapshot (checked at ce12b00)</summary>
+
+The following record is preserved for context. Its migration counts, CI counts, dates and readiness notes are historical.
 
 ## Changes since 15 November (checked 13 December 2026 at ce12b00)
 
@@ -155,3 +164,5 @@ Date: 18 November 2026. Phase 0 only. Nothing is mounted and no flag is on.
 - 2026-11-18 [#391] VoltAgent integration record: R1 gate defined; main 123/123 narrow tests pass; no workstream additions integrated (see docs/generated/voltagent-integration-391.md).
 - 2026-11-18 [#391] Integration: R1 gate defined; W2 approval step integrated with 13 tests; W13 harness test rewritten against main; main 123/123 and branch 145/145 narrow tests pass. W3, W4, W7 not integrated; W8, W10 no spec. See docs/generated/voltagent-integration-391.md.
 - 2026-12-13 [#389, #390, #386] All Phase 1 workstreams are on main through #593 and #594 (CI green). G5 security review written (docs/security/VOLTAGENT_G5_REVIEW.md); one hardening fix in approval-flow.ts. VoltAgent tests: 273 pass, 0 fail; storage candidates now run against PostgreSQL in CI. Nothing is mounted; staging rollout (#392) and counsel review (#395) remain.
+
+</details>

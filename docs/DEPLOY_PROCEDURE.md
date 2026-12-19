@@ -1,0 +1,100 @@
+# Current deployment procedure
+
+This is the operator guide for [`deploy.sh`](../deploy.sh) and the documentation outcome tracked in [#1052](https://github.com/Masterleeaus/Titan-Zero/issues/1052). It describes the checked-in script; it is not a release approval or evidence that a host, backup, restore, or deployment has been verified. Read the [staging acceptance runbook](MVP_STAGING_ACCEPTANCE.md) and [environment template](../.env.example) alongside it. Use the release gates in [#473](https://github.com/Masterleeaus/Titan-Zero/issues/473) and the current [MVP scope](MVP_SCOPE.md).
+
+## What the script deploys
+
+`deploy.sh` deploys the revision already checked out in its own directory. It does not fetch a branch, select a release, or verify that the checkout is the intended revision. Before running it, an authorized operator must select the reviewed candidate and record its commit SHA. Do not treat a successful command as staging acceptance or a production GO.
+
+The order is:
+
+1. Validate deployment mode, Node version, lockfile and PM2 registration.
+2. Run `npm ci`, build the app, and build the plugin backend. A failure here stops before database backup or migration.
+3. Resolve the database target, create and decode a pre-migration PostgreSQL archive, and publish it as a `.dump` file.
+4. Apply `npm run db:migrate`.
+5. Recheck PM2, then restart the selected process or start it if it is absent. The script never starts a second process as a fallback after a failed restart.
+
+The script uses `set -euo pipefail`. A command that exits unsuccessfully stops the run even when there is no custom `Stopped:` message. A build failure occurs before database changes. A migration failure can occur after earlier migrations have committed; the app is not restarted in that case.
+
+## Prerequisites
+
+- The reviewed revision is already checked out in the intended deployment directory. Confirm its commit SHA before proceeding.
+- Node.js **22.13 or newer in major version 22**, npm, and the tracked `package-lock.json` are available. The script uses `npm ci`; it does not change the lockfile.
+- PM2 is installed and available to the deployment user. The script must be able to inspect a unique process registration and then restart or start it.
+- PostgreSQL client tools `pg_dump` and `pg_restore` are installed and available in `PATH`.
+- The intended `DATABASE_URL` is supplied by the approved environment or the checkout-local `.env` file. For staging, follow the separate staging requirements below; do not copy production values into a staging file.
+- Required host, process, database, backup and recovery access has been verified by the authorized operator. Put secrets in the approved secret store or host environment; never commit values to `.env.example`, this document, or GitHub comments.
+
+The `.env.example` file documents names and safe placeholders only. It does not establish which values are present on a live host.
+
+## Production run
+
+Production is the default when `DEPLOY_ENV` is unset. The default PM2 name is `agentlabs`. The script's status output uses `PORT` from the environment or `.env`, falling back to `5000`; that displayed port is not a health check or proof of the process's actual listener. Verify the live listener separately. The production path accepts only the default PM2 name; a different name is not a staging configuration.
+
+From the selected checkout, after confirming the reviewed SHA and the approved production target, an authorized operator runs:
+
+```sh
+./deploy.sh
+```
+
+The script reads `DATABASE_URL` from the process environment first and then from `.env`. It checks PM2 before it creates the backup or applies migrations. It does not prove that the URL identifies the intended production database, so verify the target through the approved operator process without printing or recording the connection string.
+
+## Staging run
+
+Use the staging mode only after following [MVP_STAGING_ACCEPTANCE.md](MVP_STAGING_ACCEPTANCE.md) and verifying an isolated checkout, process, database target, both database pools, environment, and backup destination. A separate PM2 name or port alone does not prove isolation.
+
+The checked-in staging guard requires `DEPLOY_ENV=staging`, a distinct `STAGING_PM2_NAME`, `STAGING_APP_DIR`, `STAGING_PORT`, `STAGING_DATABASE_URL`, `PRODUCTION_DATABASE_URL`, and explicit `STAGING_AUTH_DATABASE_URL` and `PRODUCTION_AUTH_DATABASE_URL` settings (an empty auth URL means that pool shares its environment's main database). It rejects staging main/auth database names that match production. The staging directory must resolve to this separate checkout; the registered PM2 process must use that checkout and the expected Node/npm configuration.
+
+The script supplies the staging database URL and port to the process. Do not rely on an inherited production URL, use production data as a fixture, or treat the script's name/port checks as proof of host or role isolation. Record acceptance only from the synthetic-data cases in the staging runbook.
+
+## Pre-migration backup
+
+The default production backup directory is `$HOME/supercharged-backups`. Set `DEPLOY_BACKUP_DIR` to use an approved alternative. In staging the default is `$HOME/supercharged-backups-$STAGING_PM2_NAME`; a custom staging backup directory also requires `PRODUCTION_BACKUP_DIR` so the script can reject physical overlap with production.
+
+The script creates a private custom-format dump named `pre-deploy-<UTC timestamp>-<random suffix>.dump`. It uses restrictive directory and file permissions, checks the archive catalogue, decodes the archive without connecting to a database, and publishes the finished file atomically. An interrupted or incomplete `.partial` file is removed. Continue only after the script prints `Backup archive decoded successfully` and gives the final path.
+
+That message proves the archive could be read; it does **not** prove a restore. The deploy-time backup is local to the host and is not an off-host copy. The [backup plan](BACKUP_PLAN.md) records the intended off-host copies and the current gaps; this deploy script does not create the daily backup job, copy archives elsewhere, or rehearse a restore.
+
+## Stop messages and next steps
+
+Do not work around a stop message by changing the database, PM2 registry, or script on the host. Correct the reviewed configuration or escalate through the release owner. The script deliberately refuses to continue when it cannot establish the expected boundary. Table entries quote the full text after `Stopped:` unless identified as a Node diagnostic; the staging guard uses the same prefix.
+
+| Message or failure | Meaning and next step |
+| --- | --- |
+| `DEPLOY_PM2_NAME may only use letters, digits, dot, dash and underscore.` | The requested process name is invalid. Correct the value in the approved deployment configuration. |
+| `named staging requires explicit DEPLOY_ENV=staging.` | Production mode refuses a non-default PM2 name. Use the reviewed staging setup only if its full isolation checks are satisfied. |
+| `STAGING_PM2_NAME must be a separate valid name, not agentlabs.` | Staging has no distinct valid PM2 name. Choose the approved staging process name. |
+| `conflicting PM2 names.` | `DEPLOY_PM2_NAME` and `STAGING_PM2_NAME` disagree. Remove the conflict; do not guess which process to deploy. |
+| `cannot resolve staging npm and Node executable paths.` | The staging environment cannot resolve absolute executable paths. Fix the deployment user's PATH/toolchain before retrying. |
+| `DEPLOY_ENV must be 'production' or 'staging'.` | The mode value is unsupported. Use one of the two documented modes. |
+| `Node 22.13+ is required, found ...` | The active Node version is below the supported 22.13 minimum or is not major version 22. Select the reviewed Node runtime. |
+| `staging needs STAGING_APP_DIR, STAGING_PORT, STAGING_DATABASE_URL, PRODUCTION_DATABASE_URL and explicit STAGING_AUTH_DATABASE_URL/PRODUCTION_AUTH_DATABASE_URL (empty means shared).` | One or more required staging settings are absent. Supply each explicitly; empty auth URLs are allowed only to mean shared-with-main for that environment. |
+| `STAGING_PORT must be a canonical TCP port other than production port 5000.` | The staging port is malformed, outside the TCP range, or uses production's port. Correct it in the approved staging settings. |
+| `STAGING_APP_DIR must exist.` | The configured staging checkout is missing or unreadable. Restore the intended checkout before deployment. |
+| `STAGING_APP_DIR must identify this separate physical checkout, not production.` | The directory does not resolve to this staging checkout or resolves to production. Stop; re-establish checkout isolation. |
+| `database references must be unambiguous PostgreSQL URLs.` | A database URL is malformed or contains an unsupported identity override. Correct it without putting the value in logs or GitHub. |
+| `staging main or auth database name matches production.` | At least one staging database name matches a production database name. Select distinct staging databases and re-verify both pools. |
+| `custom staging backup needs PRODUCTION_BACKUP_DIR.` | A custom staging backup directory was set without an explicit production backup location for overlap checks. Supply and verify both paths. |
+| `staging backup directory overlaps production or is ambiguous.` | The script cannot prove the staging backup path is separate. Stop and have the operator establish distinct physical paths. |
+| `cannot verify staging PM2 registration and checkout.` | The PM2 process is duplicated, malformed, or not bound to the expected staging checkout/runtime. Inspect PM2; do not start another process. |
+| `package-lock.json is missing, so the packages CI tested can't be installed.` | The checkout is incomplete or not the reviewed revision. Restore the tracked lockfile through a reviewed change. |
+| `npm ci failed. If it says package.json and package-lock.json are out of sync, fix the lockfile in a pull request; don't run npm install on the server.` | The locked dependency install failed or package and lockfile differ. Fix the lockfile in a pull request; do not run `npm install` on the server. |
+| `DATABASE_URL is not set (environment or .env). Nothing was migrated or restarted.` | No migration target is configured. Supply the approved target; no migration or restart was performed. |
+| `cannot verify a unique PM2 application registration. Check PM2 before migrating.` | PM2 could not confirm exactly one matching process entry. Inspect PM2 and resolve ambiguity before another attempt. |
+| `pg_dump and pg_restore are needed for the backup before migrations. Install the PostgreSQL client tools.` | PostgreSQL client tools are missing. Install the approved tools before retrying; migration has not started. |
+| `a migration failed. The app was not restarted; verify the database and old app before retrying.` then `Earlier migrations may have committed. Investigate and follow the approved recovery procedure. The pre-migration backup is <path>` | Stop. Record the migration output privately, verify the database and old app, and follow the recovery decision below before retrying. Do not assume the whole migration set rolled back. |
+| `cannot verify PM2 registration after migration. Do not start a second process; inspect PM2 and the backup.` | Migration completed, but process state is ambiguous. Inspect PM2 and the verified backup; do not create another process. |
+| `PM2 restart failed. No fallback start attempted; inspect PM2 and the backup.` | The existing app restart failed. Inspect the current process and backup; do not start a duplicate process. |
+| `PM2 initial start failed. Inspect PM2 and the backup.` | No prior app entry was found, but the new process failed to start. Inspect PM2 and the backup; do not retry blindly. |
+
+The script also stops on a non-zero app build, plugin backend build, `pg_dump`, archive verification, or unexpected shell command. Those failures happen before migration unless the failing operation is itself `npm run db:migrate`.
+
+## Recovery and rollback
+
+`deploy.sh` does not restore a database or roll code back. Preserve the final `.dump` path from the backup message. If migration fails, earlier migrations may already have committed and the old app was not restarted. Hold further deploys, verify the current database and old app, and have the release owner choose a recovery path.
+
+For a restore rehearsal, create a separate empty scratch database, restore the verified archive there with the approved PostgreSQL role, and compare expected records and relationships. Do not restore over production as a first test. The [backup plan](BACKUP_PLAN.md) requires a scratch restore before recovery and notes that a restore has not yet been tested. A production restore needs a verified recovery point, confirmed target, and explicit owner decision.
+
+For a targeted schema rollback instead of restoring the pre-deploy archive, follow [MIGRATION_ROLLBACK.md](MIGRATION_ROLLBACK.md): back up first, apply down files newest-first, and stop at its supported rollback floor. Do not bypass a down migration's dependency refusal or drop business tables by hand. Migrations before 0014 have no down files; recovery below the documented floor requires a suitable backup and an approved restore plan.
+
+After any recovery, repeat the relevant staging acceptance against the exact candidate and record evidence in #473. A successful build, migration, PM2 restart, or archive decode by itself is not a release GO.
