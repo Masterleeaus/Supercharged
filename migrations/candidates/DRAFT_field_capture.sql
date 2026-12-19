@@ -1,6 +1,7 @@
 -- #1162 candidate only. Internal manager text evidence; no binary media storage.
 BEGIN;
 DO $guard$ BEGIN IF NOT EXISTS(SELECT 1 FROM pg_roles WHERE rolname='desk_app' AND NOT rolsuper AND NOT rolbypassrls) THEN RAISE EXCEPTION 'Restricted desk_app required'; END IF; END $guard$;
+CREATE UNIQUE INDEX IF NOT EXISTS visits_field_capture_parent_uidx ON public.visits(company_id,work_order_id,id);
 CREATE TABLE IF NOT EXISTS public.field_capture_notes(
  id uuid PRIMARY KEY,company_id uuid NOT NULL,job_id uuid NOT NULL,visit_id uuid,
  actor_id text NOT NULL CHECK(length(actor_id) BETWEEN 1 AND 255),
@@ -10,7 +11,7 @@ CREATE TABLE IF NOT EXISTS public.field_capture_notes(
  created_at timestamptz NOT NULL DEFAULT now(),
  UNIQUE(company_id,job_id,id),
  FOREIGN KEY(company_id,job_id) REFERENCES public.work_orders(company_id,id) ON DELETE RESTRICT,
- FOREIGN KEY(company_id,visit_id) REFERENCES public.visits(company_id,id) ON DELETE RESTRICT
+ FOREIGN KEY(company_id,job_id,visit_id) REFERENCES public.visits(company_id,work_order_id,id) ON DELETE RESTRICT
 );
 CREATE TABLE IF NOT EXISTS public.field_capture_reviews(
  id uuid PRIMARY KEY,company_id uuid NOT NULL,job_id uuid NOT NULL,capture_id uuid NOT NULL,

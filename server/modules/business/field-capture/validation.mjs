@@ -8,7 +8,7 @@ export function text(v,max,original=false){
 export function pick(v,values){if(!values.includes(v))throw TypeError('Invalid capture option');return v;}
 export function timestamp(v){
  if(v instanceof Date&&Number.isFinite(v.getTime()))return v.toISOString();
- if(typeof v!=='string'||!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,3})?(?:Z|[+-]\d{2}:\d{2})$/.test(v)||!Number.isFinite(Date.parse(v)))throw TypeError('Explicit timestamp required');
+ if(typeof v!=='string'||!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,6})?(?:Z|[+-]\d{2}:\d{2})$/.test(v)||!Number.isFinite(Date.parse(v)))throw TypeError('Explicit timestamp required');
  // Date.parse alone normalizes impossible dates.
  const day=v.slice(0,10);if(new Date(day+'T00:00:00Z').toISOString().slice(0,10)!==day)throw TypeError('Invalid date');
  return new Date(v).toISOString();
