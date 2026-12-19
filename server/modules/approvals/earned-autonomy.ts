@@ -80,13 +80,13 @@ export type SupervisionEpoch=Readonly<{
 }>;
 export type SupervisionQualification=Readonly<{
  qualifiedForOwnerReview:boolean;reason:'qualified'|'missing_or_invalid_epoch'|'interrupted'|'insufficient_observed_days'|'insufficient_verified_evidence'|'effect_excluded';
- observedDays:number;correctOutputs:number;epochId:string|null;
+ observedDays:number;correctOutputs:number;epochId:string|null;currentEpochSummary:EvidenceSummary|null;
 }>;
 export function qualifySupervision(
  scope:AutonomyScope,effect:EffectKind,evidence:readonly EvidenceRecord[],epoch:SupervisionEpoch|null,now:Date
 ):SupervisionQualification {
- const result=(reason:SupervisionQualification['reason'],observedDays=0,correctOutputs=0,epochId:string|null=null):SupervisionQualification=>
-  Object.freeze({qualifiedForOwnerReview:reason==='qualified',reason,observedDays,correctOutputs,epochId});
+ const result=(reason:SupervisionQualification['reason'],observedDays=0,correctOutputs=0,epochId:string|null=null,currentEpochSummary:EvidenceSummary|null=null):SupervisionQualification=>
+  Object.freeze({qualifiedForOwnerReview:reason==='qualified',reason,observedDays,correctOutputs,epochId,currentEpochSummary});
  if(effect!=='non_transfer')return result('effect_excluded');
  if(!epoch||!scope||!inScope(epoch.scope,scope)||!id(epoch.id)||!Array.isArray(evidence)||!(now instanceof Date)||!Number.isFinite(now.getTime()))return result('missing_or_invalid_epoch');
  const start=timestamp(epoch.startedAt),through=timestamp(epoch.observedThrough);
@@ -109,7 +109,7 @@ export function qualifySupervision(
  const correctReceiptIds=current.filter(e=>e.verdict==='correct'&&id(e.sourceReceiptId)).map(e=>e.sourceReceiptId);
  if(new Set(correctReceiptIds).size!==correctReceiptIds.length)return result('insufficient_verified_evidence',observedDays,0,epoch.id);
  const summary=summarizeAutonomyEvidence(scope,effect,bounded,new Date(through));
- if(observedDays<MIN_ELAPSED_SPAN_DAYS)return result('insufficient_observed_days',observedDays,summary.correctOutputs,epoch.id);
- if(!summary.evidenceThresholdsMet)return result('insufficient_verified_evidence',observedDays,summary.correctOutputs,epoch.id);
- return result('qualified',observedDays,summary.correctOutputs,epoch.id);
+ if(observedDays<MIN_ELAPSED_SPAN_DAYS)return result('insufficient_observed_days',observedDays,summary.correctOutputs,epoch.id,summary);
+ if(!summary.evidenceThresholdsMet)return result('insufficient_verified_evidence',observedDays,summary.correctOutputs,epoch.id,summary);
+ return result('qualified',observedDays,summary.correctOutputs,epoch.id,summary);
 }
