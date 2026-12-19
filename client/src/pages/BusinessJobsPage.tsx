@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
+import { bookingToPaymentView } from "@/lib/booking-to-payment-view";
 import { linkedRecord } from "@/lib/business-record-links";
 import { BusinessRecordLink } from "@/components/business/BusinessRecordLink";
 import JobCompletionReviewPanel from "@/components/business/JobCompletionReviewPanel";
@@ -143,6 +144,29 @@ function JobFinancialPanel({job,actorId,busy}:{job:Job;actorId:string;busy:boole
     </>}
   </Card>;
 }
+function BookingToPaymentPanel({job,actorId,busy}:{job:Job;actorId:string;busy:boolean}){
+  const query=useQuery({
+    queryKey:["booking-to-payment",job.companyId,actorId,job.clientId,job.id,job.status,job.completedAt],
+    enabled:false,retry:false,gcTime:0,staleTime:60_000,
+    queryFn:async()=>{
+      const body=await read<{data:unknown}>(customerPath(job.clientId)+"/jobs/"+encodeURIComponent(job.id)+"/care-assessment",{companyId:job.companyId,actorId});
+      return bookingToPaymentView(body.data,{companyId:job.companyId,clientId:job.clientId,jobId:job.id,jobStatus:job.status});
+    },
+  });
+  const result=!busy&&!query.isFetching&&query.isSuccess&&!query.isStale?query.data:null;
+  return <Card className="space-y-3 p-4 md:p-6">
+    <h2 className="text-lg font-semibold">Booking to payment</h2>
+    <p className="text-sm text-muted-foreground">Review the recorded job and invoice stage. This assessment does not authorize actions or independently confirm payment settlement.</p>
+    <Button type="button" variant="outline" disabled={busy||query.isFetching} onClick={()=>void query.refetch()}>{query.isFetching?"Checking…":"Check journey status"}</Button>
+    <ErrorNotice error={query.error}/>
+    {query.isSuccess&&!query.isFetching&&!busy&&query.data===null&&<p className="text-sm text-muted-foreground">Journey assessment is not available on this server yet.</p>}
+    {result&&<dl className="grid gap-2 text-sm" aria-live="polite">
+      <div><dt className="text-muted-foreground">Current recorded stage</dt><dd className="font-medium">{result.label}</dd></div>
+      <div><dt className="text-muted-foreground">Suggested next review</dt><dd>{result.next}</dd></div>
+      <div><dt className="text-muted-foreground">Assessed</dt><dd>{localTime(result.assessedAt)}. Refresh before relying on this information.</dd></div>
+    </dl>}
+  </Card>;
+}
 function JobDetails({job,actorId,busy,perform,uncertain,acknowledge}:{job:Job;actorId:string;busy:boolean;perform:(op:Operation)=>void;uncertain:boolean;acknowledge:()=>void}){
   const [start,setStart]=useState("");
   const [end,setEnd]=useState("");
@@ -174,6 +198,7 @@ function JobDetails({job,actorId,busy,perform,uncertain,acknowledge}:{job:Job;ac
       {visits.isSuccess && (job.status==="draft"||job.status==="scheduled") && rows.some(v=>["arrived","in_progress","completed"].includes(v.status)&&v.assignedUserId) && <p role="status" className="text-sm text-muted-foreground">Recorded visit activity exists. Advance the job through its available status actions to reconcile it without changing visit history.</p>}
       {confirm?<div className="space-y-2 rounded border p-3"><p>Confirm: {labels[confirm]} this job. The server validates all visits and required evidence.</p><div className="flex gap-2"><Button disabled={busy||uncertain||!actions.includes(confirm)} onClick={()=>{perform({kind:"job-status",jobId:job.id,body:{status:confirm}});setConfirm(null);}}>Confirm</Button><Button variant="outline" disabled={busy} onClick={()=>setConfirm(null)}>Back</Button></div></div>:<div className="flex flex-wrap gap-2">{actions.map(status=><Button key={status} variant="outline" disabled={busy||uncertain} onClick={()=>setConfirm(status)}>{labels[status]}</Button>)}</div>}
     </Card>
+    <BookingToPaymentPanel key={job.companyId+":"+actorId+":"+job.id+":"+job.status+":"+job.completedAt} job={job} actorId={actorId} busy={busy||uncertain}/>
     <JobCompletionReviewPanel key={job.companyId+":"+actorId+":"+job.id} companyId={job.companyId} jobId={job.id} actorId={actorId} busy={busy||uncertain}/>
     {import.meta.env.VITE_JOB_COST_ASSESSMENTS_ENABLED==="true"&&<JobFinancialPanel job={job} actorId={actorId} busy={busy||uncertain}/>}
     {import.meta.env.VITE_WORKFORCE_COMPETENCY_ENABLED==="true"&&<JobCompetencyPanel companyId={job.companyId} jobId={job.id} actorId={actorId} jobStatus={job.status} busy={busy||uncertain} onRequirementsChanged={()=>{void visits.refetch();}}/>}
@@ -220,7 +245,7 @@ function Workspace({companyId,actorId}:{companyId:string;actorId:string}){
   // Keep verified same-record detail mounted on background refresh so unsaved form inputs survive.
   // The render and mutation gates below still block writes until the refresh settles.
   const job=detail.isSuccess&&detail.isFetchedAfterMount?detail.data:undefined;
-  const refresh=()=>Promise.all([client.invalidateQueries({queryKey:["business-jobs",companyId]}),client.invalidateQueries({queryKey:["business-visits",companyId]}),client.invalidateQueries({queryKey:["business-quotes",companyId]}),client.invalidateQueries({queryKey:["business-job-completion-review",companyId,actorId]}),client.invalidateQueries({queryKey:["business-job-financial",companyId,actorId]})]);
+  const refresh=()=>Promise.all([client.invalidateQueries({queryKey:["business-jobs",companyId]}),client.invalidateQueries({queryKey:["business-visits",companyId]}),client.invalidateQueries({queryKey:["business-quotes",companyId]}),client.invalidateQueries({queryKey:["business-job-completion-review",companyId,actorId]}),client.invalidateQueries({queryKey:["business-job-financial",companyId,actorId]}),client.invalidateQueries({queryKey:["booking-to-payment",companyId,actorId]})]);
   const mutation=useMutation({mutationFn:async(op:Operation)=>{
     verifyScope(scope);
     const request=jobMutationRequest(op);
