@@ -66,7 +66,7 @@ jobs:
           mysql -h127.0.0.1 -P3306 -uroot -proot -e "CREATE DATABASE wp_477; CREATE USER 'wp477'@'%' IDENTIFIED BY 'wp477-test'; GRANT ALL ON wp_477.* TO 'wp477'@'%';"
           php "$WP_CLI" --path="$WP_DIR" config create --dbname=wp_477 --dbuser=wp477 --dbpass=wp477-test --dbhost=127.0.0.1:3306 --skip-check
           php "$WP_CLI" --path="$WP_DIR" config set DISABLE_WP_CRON true --raw
-          php "$WP_CLI" --path="$WP_DIR" core install --url=http://127.0.0.1 --title="Disposable 477" --admin_user=pilot --admin_password='pilot-only-test-pass' --admin_email=pilot@example.test --skip-email
+          php "$WP_CLI" --path="$WP_DIR" core install --url=http://127.0.0.1:8090 --title="Disposable 477" --admin_user=pilot --admin_password='pilot-only-test-pass' --admin_email=pilot@example.test --skip-email
           php "$WP_CLI" --path="$WP_DIR" plugin install "$PILOT_ZIP"
           mkdir -p "$RUNNER_TEMP/477-verification"
           unzip -q "$PILOT_ZIP" -d "$RUNNER_TEMP/477-verification"
@@ -75,6 +75,13 @@ jobs:
           php -l tests/postgres/diagnostic-477/installed-booking-transport.php
           chmod -R a+rX "$WP_DIR"
           chmod a+r "$WP_CLI"
+      - name: Provision the pinned browser outside the measured boundary
+        shell: bash
+        run: |
+          set -euo pipefail
+          npm install --prefix /tmp/477-playwright --no-save --ignore-scripts --no-audit --no-fund playwright@1.56.1
+          PLAYWRIGHT_BROWSERS_PATH=/tmp/477-playwright-browsers /tmp/477-playwright/node_modules/.bin/playwright install --with-deps chromium
+          chmod -R a+rX /tmp/477-playwright /tmp/477-playwright-browsers
       - name: Activate and measure installed WordPress transport under loopback-only egress
         shell: bash
         run: |
@@ -86,6 +93,7 @@ jobs:
           cp "$WP_CLI" "$STAGE/wp-cli.phar"
           mkdir -p "$STAGE/diagnostic-477" "$STAGE/support"
           cp tests/postgres/diagnostic-477/* "$STAGE/diagnostic-477/"
+          cp pinned-scheduling/tests/runtime/oversell-state.php "$STAGE/diagnostic-477/"
           cp tests/postgres/support/front-desk-booking-reply-relay.mjs "$STAGE/support/"
           chmod -R a+rX "$STAGE"
           diff -qr "$WP_DIR/wp-content/plugins/titan-zero-scheduling-enquiries-manager" "$STAGE/wp/wp-content/plugins/titan-zero-scheduling-enquiries-manager"
@@ -101,3 +109,4 @@ jobs:
           sudo -u nobody env WP_CLI="$WP_CLI" WP_DIR="$WP_DIR" "$NODE" "$STAGE/diagnostic-477/installed-booking-transport.mjs"
           TENANT_PG_DISPOSABLE=true TENANT_PG_INTEGRATION_URL=postgres://postgres:ci-only-throwaway-password@127.0.0.1:5432/postgres \
             "$NODE" --experimental-transform-types tests/postgres/diagnostic-477/installed-native-booking.mjs
+          sudo -u nobody env WP_CLI="$WP_CLI" WP_DIR="$WP_DIR" NODE_PATH=/tmp/477-playwright/node_modules PLAYWRIGHT_BROWSERS_PATH=/tmp/477-playwright-browsers "$NODE" "$STAGE/diagnostic-477/installed-public-browser-ready.cjs"
