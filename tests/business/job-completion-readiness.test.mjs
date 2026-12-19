@@ -75,13 +75,13 @@ test("invalid evidence hidden behind an earlier blocker never yields trustworthy
   const s = { id: "10000000-0000-4000-8000-000000000005", companyId: other, visitId: visit.id, signerName: "Private signer" };
   for (const snapshot of [
     { visits: [], signoffs: [s], criteria: [] },
-    { visits: [], signoffs: [], criteria: [{ required: true, completed: "true" }] },
-    { visits: [], signoffs: null, criteria: [] }
+    { visits: [], signoffs: [], criteria: [{ required: true, completed: "true" }] }
   ]) {
     const result = readiness(snapshot);
     assert.equal(result.state, "blocked");
     assert.equal(result.progress, null);
   }
+  assert.throws(() => readiness({ visits: [], signoffs: null, criteria: [] }), /readiness unavailable/);
 });
 
 test("empty valid snapshot reports zero recorded criteria without authorizing completion", () => {
