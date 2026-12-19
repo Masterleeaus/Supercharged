@@ -7,7 +7,7 @@
 import express, { Request, Response, Router } from 'express';
 import Stripe from 'stripe';
 import { authenticateToken, AuthRequest } from '../../../../middleware/auth';
-import { hasActiveMembership } from '../../../../services/membership-service';
+import { hasActiveMembership, ownsBusiness } from '../../../../services/membership-service';
 import { queueFailedWebhook } from '../../../../services/webhook-retry-service';
 import { storage } from '../../../../storage';
 import { recordWebhookReceived } from '../../webhook-helper';
@@ -38,22 +38,10 @@ import {
 import { FRONTEND_URL } from '../../webhook-helper';
 import { logger } from '../../../../utils/logger';
 import { verifyStripeWebhookEvent, StripeWebhookSecretMissingError } from './webhook-verify';
+import { CompanyScopeError, getCompanyScope } from '../../../../middleware/company-scope';
+import { stripeSubscriptionPeriod } from '../../subscription-company';
 
 const router: Router = express.Router();
-
-/**
- * Safely parse a Unix timestamp (in seconds) to a Date object.
- * Returns current date if timestamp is invalid/missing.
- */
-function safeUnixToDate(unixTimestamp: number | undefined | null, fallback?: Date): Date {
-  if (unixTimestamp !== undefined && unixTimestamp !== null && typeof unixTimestamp === 'number' && !isNaN(unixTimestamp) && unixTimestamp >= 0) {
-    const date = new Date(unixTimestamp * 1000);
-    if (!isNaN(date.getTime())) {
-      return date;
-    }
-  }
-  return fallback || new Date();
-}
 
 router.get('/config', async (_req: Request, res: Response) => {
   try {
@@ -311,6 +299,22 @@ router.post('/create-checkout-session', authenticateToken, async (req: AuthReque
         return res.status(400).json({ error: 'Plan ID and billing period required for subscriptions' });
       }
 
+      // A plan pays for one business: the signed-in company, bought by its owner (#707). The entitlement only
+      // counts a subscription bound to the business asking, so a non-owner's payment would buy nothing.
+      let companyId: string;
+      try {
+        companyId = getCompanyScope(req);
+      } catch (scopeError) {
+        if (scopeError instanceof CompanyScopeError) {
+          return res.status(403).json({ error: 'Sign in to a business to buy a plan' });
+        }
+        throw scopeError;
+      }
+      if (!(await ownsBusiness(userId, companyId))) {
+        return res.status(403).json({ error: 'Only the business owner can buy a plan' });
+      }
+      sessionParams.metadata!.companyId = companyId;
+
       const plan = await storage.getPlan(planId);
       if (!plan) {
         return res.status(404).json({ error: 'Plan not found' });
@@ -334,6 +338,7 @@ router.post('/create-checkout-session', authenticateToken, async (req: AuthReque
         metadata: {
           userId,
           planId,
+          companyId,
         },
       };
     } else {
@@ -507,7 +512,7 @@ router.post('/change-plan', authenticateToken, async (req: AuthRequest, res: Res
         name: newPlan.displayName,
         billingPeriod: period,
       },
-      currentPeriodEnd: safeUnixToDate((updatedSubscription as any).current_period_end),
+      currentPeriodEnd: stripeSubscriptionPeriod(updatedSubscription)?.end ?? null,
     });
   } catch (error: any) {
     logger.error('Change plan error', error, 'Stripe');

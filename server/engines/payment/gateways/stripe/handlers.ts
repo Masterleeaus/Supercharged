@@ -7,25 +7,32 @@
 import Stripe from 'stripe';
 import { storage } from '../../../../storage';
 import { NotificationService } from '../../../../services/notification-service';
-import { syncUserWithSubscription, applyPlanCredits } from '../../../../services/membership-service';
+import {
+  applyPlanCredits,
+  bindPlanBusiness,
+  resolvePlanBusiness,
+  syncFrontDeskPlanFromSubscription,
+  syncUserWithSubscription,
+  withPaymentEvent,
+} from '../../../../services/membership-service';
 import { emailService } from '../../../../services/email-service';
 import { generateInvoiceForTransaction } from '../../invoice-service';
 import { PaymentAuditService } from '../../audit';
 import { getStripeCurrency, getStripeClient } from './service';
 import { logger } from '../../../../utils/logger';
+import {
+  stripeInvoicePaymentIntentId,
+  stripeInvoiceSubscriptionId,
+  stripeSubscriptionPeriod,
+} from '../../subscription-company';
 
-/**
- * Safely parse a Unix timestamp (in seconds) to a Date object.
- * Returns current date if timestamp is invalid/missing.
- */
-function safeUnixToDate(unixTimestamp: number | undefined | null, fallback?: Date): Date {
-  if (unixTimestamp !== undefined && unixTimestamp !== null && typeof unixTimestamp === 'number' && !isNaN(unixTimestamp) && unixTimestamp >= 0) {
-    const date = new Date(unixTimestamp * 1000);
-    if (!isNaN(date.getTime())) {
-      return date;
-    }
+/** The plugin's plan level follows the subscription; a failure here is logged and never undoes the payment. */
+async function syncPluginLevel(companyId: string | null | undefined, planId: string | null | undefined, paid: boolean): Promise<void> {
+  try {
+    await syncFrontDeskPlanFromSubscription(companyId, planId, paid);
+  } catch (error) {
+    logger.error('[Stripe] Could not update the Front Desk plan level; an admin can set it by hand', error);
   }
-  return fallback || new Date();
 }
 
 export interface HandlerResult {
@@ -46,7 +53,16 @@ export async function handleCheckoutSessionCompleted(
   }
 
   if (metadata.type === 'subscription') {
-    return handleSubscriptionCheckout(session, metadata);
+    // One copy at a time, and a copy that finds the payment already recorded changes nothing (#707): the
+    // webhook and the payment-result page can both deliver the same session, and Stripe redelivers events.
+    const gatewayId = (session.payment_intent as string) || session.id;
+    return withPaymentEvent(gatewayId, async () => {
+      const existing = await storage.getPaymentTransactionByGatewayId('stripe', gatewayId);
+      if (existing) {
+        return { success: true, action: 'subscription_already_processed', userId: metadata.userId, transactionId: existing.id };
+      }
+      return handleSubscriptionCheckout(session, metadata);
+    });
   } else if (metadata.type === 'credits') {
     return handleCreditsCheckout(session, metadata);
   }
@@ -66,19 +82,22 @@ async function handleSubscriptionCheckout(
   const subscriptionId = session.subscription as string;
   const stripeSubscription = await stripe.subscriptions.retrieve(subscriptionId);
   
-  // Log Stripe subscription data for debugging
-  logger.info(`[Stripe] Subscription retrieved: id=${subscriptionId}, current_period_start=${(stripeSubscription as any).current_period_start}, current_period_end=${(stripeSubscription as any).current_period_end}`);
-  
-  const periodStart = safeUnixToDate((stripeSubscription as any).current_period_start);
-  const periodEnd = safeUnixToDate((stripeSubscription as any).current_period_end);
-  
-  // Validate that end date is after start date
-  if (periodEnd <= periodStart) {
-    logger.warn(`[Stripe] Warning: current_period_end (${periodEnd.toISOString()}) is not after current_period_start (${periodStart.toISOString()}). Using 30-day fallback.`);
-    // Set end date to 30 days from start as fallback
-    periodEnd.setDate(periodEnd.getDate() + 30);
+  // Current Stripe API versions keep the period on the subscription items (#707). Never invent one: without
+  // Stripe's period the paid plan would start or end on a guess.
+  const period = stripeSubscriptionPeriod(stripeSubscription);
+  if (!period) {
+    logger.error(`[Stripe] Subscription ${subscriptionId} has no billing period; checkout not applied`);
+    return { success: false, error: 'Stripe subscription has no billing period' };
   }
-  
+  const periodStart = period.start;
+  const periodEnd = period.end;
+
+  // The business this plan pays for: the company chosen at checkout, only while the buyer still owns it (#707).
+  const companyId = await resolvePlanBusiness(metadata.userId, metadata.companyId);
+  if (!companyId) {
+    logger.warn(`[Stripe] Subscription ${subscriptionId}: buyer does not own the checkout business; saved without a business, so no paid AI until an admin binds it`);
+  }
+
   const subscriptionData = {
     userId: metadata.userId,
     planId: metadata.planId!,
@@ -129,11 +148,16 @@ async function handleSubscriptionCheckout(
     }
   }
 
+  if (userSubId) {
+    await bindPlanBusiness(userSubId, companyId);
+    await syncPluginLevel(companyId, metadata.planId, true);
+  }
+
   const plan = await storage.getPlan(metadata.planId!);
   if (plan) {
     await storage.updateUser(metadata.userId, {
       planType: plan.name,
-      planExpiresAt: safeUnixToDate((stripeSubscription as any).current_period_end),
+      planExpiresAt: periodEnd,
     });
 
     await NotificationService.notifyMembershipUpgraded(metadata.userId, plan.name);
@@ -275,13 +299,28 @@ export async function handleInvoicePaymentSucceeded(
   if ((invoice as any).billing_reason !== 'subscription_cycle') {
     return { success: true, action: 'not_renewal_invoice' };
   }
+  // A redelivered renewal must not record the payment twice (#707).
+  const gatewayId = stripeInvoicePaymentIntentId(invoice) || invoice.id;
+  return withPaymentEvent(gatewayId, async () => {
+    const existing = await storage.getPaymentTransactionByGatewayId('stripe', gatewayId);
+    if (existing) {
+      return { success: true, action: 'renewal_already_processed', userId: existing.userId, transactionId: existing.id };
+    }
+    return applyRenewal(invoice);
+  });
+}
+
+async function applyRenewal(invoice: Stripe.Invoice): Promise<HandlerResult> {
 
   const stripe = await getStripeClient();
   if (!stripe) {
     return { success: false, error: 'Stripe not configured' };
   }
 
-  const subscriptionId = (invoice as any).subscription as string;
+  const subscriptionId = stripeInvoiceSubscriptionId(invoice);
+  if (!subscriptionId) {
+    return { success: true, action: 'not_subscription_invoice' };
+  }
   const stripeSubscription = await stripe.subscriptions.retrieve(subscriptionId);
   const userId = stripeSubscription.metadata.userId;
   
@@ -289,16 +328,23 @@ export async function handleInvoicePaymentSucceeded(
     return { success: false, error: 'No userId in subscription metadata' };
   }
 
+  const period = stripeSubscriptionPeriod(stripeSubscription);
+  if (!period) {
+    return { success: false, error: 'Stripe subscription has no billing period' };
+  }
+
   const userSub = await storage.getUserSubscription(userId);
-  if (userSub) {
+  // Only the user's current Stripe subscription renews their plan; an older one must not (#707).
+  if (userSub && userSub.stripeSubscriptionId === subscriptionId) {
     await storage.updateUserSubscription(userSub.id, {
-      currentPeriodStart: safeUnixToDate((stripeSubscription as any).current_period_start),
-      currentPeriodEnd: safeUnixToDate((stripeSubscription as any).current_period_end),
+      currentPeriodStart: period.start,
+      currentPeriodEnd: period.end,
       status: 'active',
     });
+    await syncPluginLevel(userSub.companyId, userSub.planId, true);
 
     await storage.updateUser(userId, {
-      planExpiresAt: safeUnixToDate((stripeSubscription as any).current_period_end),
+      planExpiresAt: period.end,
     });
 
     const currencyConfig = await getStripeCurrency();
@@ -309,7 +355,7 @@ export async function handleInvoicePaymentSucceeded(
         userId,
         type: 'subscription',
         gateway: 'stripe',
-        gatewayTransactionId: (invoice as any).payment_intent as string || invoice.id,
+        gatewayTransactionId: stripeInvoicePaymentIntentId(invoice) || invoice.id,
         gatewaySubscriptionId: subscriptionId,
         amount: amount.toFixed(2),
         currency: currencyConfig.currency.toUpperCase(),
@@ -361,7 +407,7 @@ export async function handleInvoicePaymentFailed(
     return { success: false, error: 'Stripe not configured' };
   }
 
-  const subscriptionId = (invoice as any).subscription as string;
+  const subscriptionId = stripeInvoiceSubscriptionId(invoice);
   if (!subscriptionId) {
     return { success: true, action: 'not_subscription_invoice' };
   }
@@ -374,10 +420,14 @@ export async function handleInvoicePaymentFailed(
   }
 
   const userSub = await storage.getUserSubscription(userId);
+  if (userSub && userSub.stripeSubscriptionId !== subscriptionId) {
+    return { success: true, action: 'subscription_not_current', userId };
+  }
   if (userSub) {
     await storage.updateUserSubscription(userSub.id, {
       status: 'past_due',
     });
+    await syncPluginLevel(userSub.companyId, userSub.planId, false);
 
     await PaymentAuditService.logPaymentFailed(
       'stripe',
@@ -409,11 +459,16 @@ export async function handleSubscriptionDeleted(
   }
 
   const userSub = await storage.getUserSubscription(userId);
+  // A replaced, older Stripe subscription ending must not cancel the current plan (#707).
+  if (userSub && userSub.stripeSubscriptionId !== subscription.id) {
+    return { success: true, action: 'subscription_not_current', userId };
+  }
   if (userSub) {
     await storage.updateUserSubscription(userSub.id, {
       status: 'cancelled',
       cancelAtPeriodEnd: false,
     });
+    await syncPluginLevel(userSub.companyId, userSub.planId, false);
 
     await syncUserWithSubscription(userId);
 
@@ -442,9 +497,11 @@ export async function handleSubscriptionUpdated(
 
   const userSub = await storage.getUserSubscription(userId);
   if (userSub && userSub.stripeSubscriptionId === subscription.id) {
+    // Without Stripe's period, keep the stored one: falling back to "now" would end the paid plan at once.
+    const period = stripeSubscriptionPeriod(subscription);
     await storage.updateUserSubscription(userSub.id, {
       cancelAtPeriodEnd: subscription.cancel_at_period_end,
-      currentPeriodEnd: safeUnixToDate((subscription as any).current_period_end),
+      ...(period ? { currentPeriodStart: period.start, currentPeriodEnd: period.end } : {}),
     });
 
     return { success: true, action: 'subscription_updated', userId };

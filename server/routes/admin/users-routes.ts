@@ -5,6 +5,7 @@ import { storage } from '../../storage';
 import { AdminRequest, requireAdminPermission } from '../../middleware/admin-auth';
 import { z } from 'zod';
 import { db } from '../../db';
+import { bindPlanBusiness, resolvePlanBusiness } from '../../services/membership-service';
 import { eq } from 'drizzle-orm';
 import { emailService } from '../../services/email-service';
 import { logger } from '../../utils/logger';
@@ -188,6 +189,7 @@ export function registerUsersRoutes(router: Router) {
         const plan = await storage.getPlanByName(updateData.planType);
         if (plan) {
           const existingSubscription = await storage.getUserSubscription(userId);
+          let subscriptionRowId: string | undefined;
           
           if (existingSubscription && existingSubscription.id) {
             await storage.updateUserSubscription(existingSubscription.id, {
@@ -196,14 +198,27 @@ export function registerUsersRoutes(router: Router) {
               currentPeriodStart: new Date(),
               currentPeriodEnd: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000)
             });
+            subscriptionRowId = existingSubscription.id;
           } else {
-            await storage.createUserSubscription({
+            const created = await storage.createUserSubscription({
               userId,
               planId: plan.id,
               status: 'active',
               currentPeriodStart: new Date(),
               currentPeriodEnd: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000)
             });
+            subscriptionRowId = created?.id;
+          }
+
+          // The manual plan switch (the fallback to checkout, #707) pays for the business this user owns. Paid AI
+          // reads only a subscription bound to the business asking, so bind it here; none when the user owns zero
+          // or several businesses, because guessing could hand one business another's plan.
+          if (subscriptionRowId) {
+            const companyId = await resolvePlanBusiness(userId);
+            await bindPlanBusiness(subscriptionRowId, companyId);
+            if (!companyId) {
+              logger.warn(`[Admin] Plan set for user ${userId}, but they don't own exactly one business, so no business gets paid AI from it`);
+            }
           }
           
           const oldPlanType = userBeforeUpdate?.planType?.toLowerCase();
