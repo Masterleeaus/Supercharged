@@ -1,9 +1,300 @@
 {
   "entries": [
-    { "name": "NODE_ENV", "reason": "Set by npm scripts and the hosting runtime, not chosen per deploy in .env." },
-    { "name": "TS_NODE_PROJECT", "reason": "Tooling override for the TypeScript loader used in local scripts; not a runtime setting." },
-    { "name": "TESTING_STRIPE_SECRET_KEY", "reason": "Test-only Stripe key read by the payment gateway in test runs; production uses STRIPE_SECRET_KEY." },
-    { "name": "CHATBOT_HARNESS_DATABASE_URL", "reason": "Local chatbot harness script only; points at a developer database, never a deploy setting." },
-    { "name": "CHATBOT_HARNESS_DB", "reason": "Local chatbot harness script only; selects a developer database, never a deploy setting." }
+    {
+      "name": "BULLMQ_MAX_CONCURRENT_CALLS",
+      "reason": "Optional BullMQ/Redis worker configuration. It requires a separately approved queue deployment and is not a prerequisite in the #473 MVP staging runbook."
+    },
+    {
+      "name": "BULLMQ_RECOVERY_CHECK_INTERVAL_MS",
+      "reason": "Optional BullMQ/Redis worker configuration. It requires a separately approved queue deployment and is not a prerequisite in the #473 MVP staging runbook."
+    },
+    {
+      "name": "BULLMQ_STALE_CALL_MAX_AGE_MS",
+      "reason": "Optional BullMQ/Redis worker configuration. It requires a separately approved queue deployment and is not a prerequisite in the #473 MVP staging runbook."
+    },
+    {
+      "name": "BULLMQ_STALE_CLEANUP_INTERVAL_MS",
+      "reason": "Optional BullMQ/Redis worker configuration. It requires a separately approved queue deployment and is not a prerequisite in the #473 MVP staging runbook."
+    },
+    {
+      "name": "BULLMQ_STUCK_CAMPAIGN_MAX_AGE_MS",
+      "reason": "Optional BullMQ/Redis worker configuration. It requires a separately approved queue deployment and is not a prerequisite in the #473 MVP staging runbook."
+    },
+    {
+      "name": "CHATBOT_HARNESS_DATABASE_URL",
+      "reason": "Local chatbot harness script only; points at a developer database, never a deploy setting."
+    },
+    {
+      "name": "CHATBOT_HARNESS_DB",
+      "reason": "Local chatbot harness script only; selects a developer database, never a deploy setting."
+    },
+    {
+      "name": "CHATBOT_WIDGET_ASSET_BASE_URL",
+      "reason": "Optional chatbot builder, inbox, admin or embed capability (#48/#582/#337); advanced chatbot/PWA surfaces are outside the #473 technical MVP."
+    },
+    {
+      "name": "CUSTOMER_LIFECYCLE_ENABLED",
+      "reason": "Optional customer lifecycle/retention integration (#801), deferred from the technical MVP by #637; no #473 staging case depends on it."
+    },
+    {
+      "name": "DEMO_EMAILS",
+      "reason": "Demo-mode recipient/test configuration only; do not provision it in production or use real customer addresses. It is not required by #473 staging acceptance."
+    },
+    {
+      "name": "DEMO_MODE",
+      "reason": "Demo-mode recipient/test configuration only; do not provision it in production or use real customer addresses. It is not required by #473 staging acceptance."
+    },
+    {
+      "name": "DEV_DOMAIN",
+      "reason": "Development-host validation setting only; it is not a production or #473 staging prerequisite."
+    },
+    {
+      "name": "ELEVENLABS_AGENT_SECRET",
+      "reason": "Voice/telephony or provider-call setting (#475); hosted voice and missed-call automation are post-MVP under #637 and are not required for #473."
+    },
+    {
+      "name": "ELEVENLABS_API_KEY",
+      "reason": "Voice/telephony or provider-call setting (#475); hosted voice and missed-call automation are post-MVP under #637 and are not required for #473."
+    },
+    {
+      "name": "ELEVENLABS_HMAC_SECRET",
+      "reason": "Voice/telephony or provider-call setting (#475); hosted voice and missed-call automation are post-MVP under #637 and are not required for #473."
+    },
+    {
+      "name": "ELEVENLABS_WEBHOOK_SECRET",
+      "reason": "Voice/telephony or provider-call setting (#475); hosted voice and missed-call automation are post-MVP under #637 and are not required for #473."
+    },
+    {
+      "name": "ENABLE_BULLMQ",
+      "reason": "Optional BullMQ/Redis worker configuration. It requires a separately approved queue deployment and is not a prerequisite in the #473 MVP staging runbook."
+    },
+    {
+      "name": "FORM_WEBHOOK_SECRET",
+      "reason": "Voice/telephony or provider-call setting (#475); hosted voice and missed-call automation are post-MVP under #637 and are not required for #473."
+    },
+    {
+      "name": "GOOGLE_CLIENT_ID",
+      "reason": "Optional Google Calendar/Sheets provider credentials (#354/#356); the MVP requires no external calendar/account integration."
+    },
+    {
+      "name": "GOOGLE_CLIENT_SECRET",
+      "reason": "Optional Google Calendar/Sheets provider credentials (#354/#356); the MVP requires no external calendar/account integration."
+    },
+    {
+      "name": "JOB_COST_ASSESSMENTS_ENABLED",
+      "reason": "Optional advanced job-cost assessment feature (#878); the core #629 booking-to-payment flow does not require this assessment mode."
+    },
+    {
+      "name": "LESSON_LEVELS_CSV",
+      "reason": "Optional training/learning content setting (#631); the full Skilled learning module is post-MVP and not part of #473."
+    },
+    {
+      "name": "MERCADOPAGO_ACCESS_TOKEN",
+      "reason": "Optional provider-specific payment or card-checkout setting. Do not configure without the provider's own approval and release evidence (#684/#707/#1115); direct transfer/cash MVP collection does not require it."
+    },
+    {
+      "name": "MERCADOPAGO_PUBLIC_KEY",
+      "reason": "Optional provider-specific payment or card-checkout setting. Do not configure without the provider's own approval and release evidence (#684/#707/#1115); direct transfer/cash MVP collection does not require it."
+    },
+    {
+      "name": "MULTILINE_QUOTES_ENABLED",
+      "reason": "Optional expanded multi-line quote feature (#876/#792); basic quote creation and approval remain the MVP contract."
+    },
+    {
+      "name": "NODE_ENV",
+      "reason": "Set by npm scripts and the hosting runtime, not chosen per deploy in .env."
+    },
+    {
+      "name": "OFFLINE_FIELD_OPERATIONS_ENABLED",
+      "reason": "Optional offline field-workspace feature flag (#788); post-MVP and not required by #473. Enable only through the owning feature release."
+    },
+    {
+      "name": "OPENROUTER_API_KEY",
+      "reason": "Optional advanced RAG/knowledge webhook setting (#335/#48); advanced knowledge ingestion is deferred by #637 and is not required by #473."
+    },
+    {
+      "name": "PAYPAL_CLIENT_ID",
+      "reason": "Optional provider-specific payment or card-checkout setting. Do not configure without the provider's own approval and release evidence (#684/#707/#1115); direct transfer/cash MVP collection does not require it."
+    },
+    {
+      "name": "PAYPAL_CLIENT_SECRET",
+      "reason": "Optional provider-specific payment or card-checkout setting. Do not configure without the provider's own approval and release evidence (#684/#707/#1115); direct transfer/cash MVP collection does not require it."
+    },
+    {
+      "name": "PAYPAL_MODE",
+      "reason": "Optional provider-specific payment or card-checkout setting. Do not configure without the provider's own approval and release evidence (#684/#707/#1115); direct transfer/cash MVP collection does not require it."
+    },
+    {
+      "name": "PAYPAL_WEBHOOK_ID",
+      "reason": "Optional provider-specific payment or card-checkout setting. Do not configure without the provider's own approval and release evidence (#684/#707/#1115); direct transfer/cash MVP collection does not require it."
+    },
+    {
+      "name": "PAYSTACK_PUBLIC_KEY",
+      "reason": "Optional provider-specific payment or card-checkout setting. Do not configure without the provider's own approval and release evidence (#684/#707/#1115); direct transfer/cash MVP collection does not require it."
+    },
+    {
+      "name": "PAYSTACK_SECRET_KEY",
+      "reason": "Optional provider-specific payment or card-checkout setting. Do not configure without the provider's own approval and release evidence (#684/#707/#1115); direct transfer/cash MVP collection does not require it."
+    },
+    {
+      "name": "PAYSTACK_WEBHOOK_SECRET",
+      "reason": "Optional provider-specific payment or card-checkout setting. Do not configure without the provider's own approval and release evidence (#684/#707/#1115); direct transfer/cash MVP collection does not require it."
+    },
+    {
+      "name": "PUBLIC_IP",
+      "reason": "Voice/telephony or provider-call setting (#475); hosted voice and missed-call automation are post-MVP under #637 and are not required for #473."
+    },
+    {
+      "name": "RAZORPAY_KEY_ID",
+      "reason": "Optional provider-specific payment or card-checkout setting. Do not configure without the provider's own approval and release evidence (#684/#707/#1115); direct transfer/cash MVP collection does not require it."
+    },
+    {
+      "name": "RAZORPAY_KEY_SECRET",
+      "reason": "Optional provider-specific payment or card-checkout setting. Do not configure without the provider's own approval and release evidence (#684/#707/#1115); direct transfer/cash MVP collection does not require it."
+    },
+    {
+      "name": "RAZORPAY_WEBHOOK_SECRET",
+      "reason": "Optional provider-specific payment or card-checkout setting. Do not configure without the provider's own approval and release evidence (#684/#707/#1115); direct transfer/cash MVP collection does not require it."
+    },
+    {
+      "name": "REDIS_URL",
+      "reason": "Optional BullMQ/Redis worker configuration. It requires a separately approved queue deployment and is not a prerequisite in the #473 MVP staging runbook."
+    },
+    {
+      "name": "SMTP_ALLOW_SELF_SIGNED",
+      "reason": "Legacy setting is intentionally ignored; SMTP certificate verification remains enforced. This must not be used to weaken TLS."
+    },
+    {
+      "name": "STRIPE_SECRET_KEY",
+      "reason": "Optional provider-specific payment or card-checkout setting. Do not configure without the provider's own approval and release evidence (#684/#707/#1115); direct transfer/cash MVP collection does not require it."
+    },
+    {
+      "name": "STRIPE_WEBHOOK_SECRET",
+      "reason": "Optional provider-specific payment or card-checkout setting. Do not configure without the provider's own approval and release evidence (#684/#707/#1115); direct transfer/cash MVP collection does not require it."
+    },
+    {
+      "name": "SYSTEM_UPDATE_KEEP_BACKUPS",
+      "reason": "Optional in-app system-update tuning; the supported deploy path is the reviewed deploy.sh procedure, and this setting is not part of #473 release acceptance."
+    },
+    {
+      "name": "SYSTEM_UPDATE_NPM_INSTALL_TIMEOUT_MS",
+      "reason": "Optional in-app system-update tuning; the supported deploy path is the reviewed deploy.sh procedure, and this setting is not part of #473 release acceptance."
+    },
+    {
+      "name": "TESTING_STRIPE_SECRET_KEY",
+      "reason": "Test-only Stripe key read by the payment gateway in test runs; production uses STRIPE_SECRET_KEY."
+    },
+    {
+      "name": "TITAN_FIELD_BRIDGE_MODE",
+      "reason": "Optional external field-bridge configuration (#794/#476); field/PWA integration is not required for the core technical MVP and must remain unconfigured until its owning release is approved."
+    },
+    {
+      "name": "TITAN_FIELD_BRIDGE_SECRET",
+      "reason": "Optional external field-bridge configuration (#794/#476); field/PWA integration is not required for the core technical MVP and must remain unconfigured until its owning release is approved."
+    },
+    {
+      "name": "TITAN_FIELD_REPLY_BRIDGE_SECRET",
+      "reason": "Optional external field-bridge configuration (#794/#476); field/PWA integration is not required for the core technical MVP and must remain unconfigured until its owning release is approved."
+    },
+    {
+      "name": "TITAN_FIELD_REPLY_BRIDGE_URL",
+      "reason": "Optional external field-bridge configuration (#794/#476); field/PWA integration is not required for the core technical MVP and must remain unconfigured until its owning release is approved."
+    },
+    {
+      "name": "TITAN_LOCAL_FIELD_ORIGIN",
+      "reason": "Optional external field-bridge origin (#794/#476); field/PWA integration is not required for the core technical MVP and must remain unconfigured until its owning release is approved."
+    },
+    {
+      "name": "TITAN_LOCAL_LINK_ENABLED",
+      "reason": "Optional external field-bridge configuration (#794/#476); field/PWA integration is not required for the core technical MVP and must remain unconfigured until its owning release is approved."
+    },
+    {
+      "name": "TITAN_LOCAL_LINK_SECRET",
+      "reason": "Optional external field-bridge configuration (#794/#476); field/PWA integration is not required for the core technical MVP and must remain unconfigured until its owning release is approved."
+    },
+    {
+      "name": "TS_NODE_PROJECT",
+      "reason": "Tooling override for the TypeScript loader used in local scripts; not a runtime setting."
+    },
+    {
+      "name": "TWILIO_ACCOUNT_SID",
+      "reason": "Voice/telephony or provider-call setting (#475); hosted voice and missed-call automation are post-MVP under #637 and are not required for #473."
+    },
+    {
+      "name": "TWILIO_AUTH_TOKEN",
+      "reason": "Voice/telephony or provider-call setting (#475); hosted voice and missed-call automation are post-MVP under #637 and are not required for #473."
+    },
+    {
+      "name": "TWILIO_MODE",
+      "reason": "Voice/telephony or provider-call setting (#475); hosted voice and missed-call automation are post-MVP under #637 and are not required for #473."
+    },
+    {
+      "name": "USE_ENHANCED_FLOW_COMPILER",
+      "reason": "Optional advanced campaign/flow compiler setting (#772); growth automation is post-MVP under #637."
+    },
+    {
+      "name": "USE_RAG_KNOWLEDGE",
+      "reason": "Optional advanced RAG/knowledge webhook setting (#335/#48); advanced knowledge ingestion is deferred by #637 and is not required by #473."
+    },
+    {
+      "name": "VE_AUDIO_WS_IP",
+      "reason": "Voice/telephony or provider-call setting (#475); hosted voice and missed-call automation are post-MVP under #637 and are not required for #473."
+    },
+    {
+      "name": "VITE_CHATBOT_WIDGET_BASE_URL",
+      "reason": "Optional chatbot builder, inbox, admin or embed capability (#48/#582/#337); advanced chatbot/PWA surfaces are outside the #473 technical MVP."
+    },
+    {
+      "name": "VITE_ENABLE_CHATBOT_ADMIN",
+      "reason": "Optional chatbot builder, inbox, admin or embed capability (#48/#582/#337); advanced chatbot/PWA surfaces are outside the #473 technical MVP."
+    },
+    {
+      "name": "VITE_ENABLE_CHATBOT_BUILDER_CHANNEL",
+      "reason": "Optional chatbot builder, inbox, admin or embed capability (#48/#582/#337); advanced chatbot/PWA surfaces are outside the #473 technical MVP."
+    },
+    {
+      "name": "VITE_ENABLE_CHATBOT_BUILDER_ROUTES",
+      "reason": "Optional chatbot builder, inbox, admin or embed capability (#48/#582/#337); advanced chatbot/PWA surfaces are outside the #473 technical MVP."
+    },
+    {
+      "name": "VITE_ENABLE_CHATBOT_BUILDER_TRAIN",
+      "reason": "Optional chatbot builder, inbox, admin or embed capability (#48/#582/#337); advanced chatbot/PWA surfaces are outside the #473 technical MVP."
+    },
+    {
+      "name": "VITE_ENABLE_CHATBOT_INBOX",
+      "reason": "Optional chatbot builder, inbox, admin or embed capability (#48/#582/#337); advanced chatbot/PWA surfaces are outside the #473 technical MVP."
+    },
+    {
+      "name": "VITE_JOB_COST_ASSESSMENTS_ENABLED",
+      "reason": "Optional advanced job-cost assessment feature (#878); the core #629 booking-to-payment flow does not require this assessment mode."
+    },
+    {
+      "name": "VITE_MULTILINE_QUOTES_ENABLED",
+      "reason": "Optional expanded multi-line quote feature (#876/#792); basic quote creation and approval remain the MVP contract."
+    },
+    {
+      "name": "VITE_OFFLINE_FIELD_OPERATIONS_ENABLED",
+      "reason": "Optional offline field-workspace feature flag (#788); post-MVP and not required by #473. Enable only through the owning feature release."
+    },
+    {
+      "name": "VITE_STRIPE_PUBLIC_KEY",
+      "reason": "Optional provider-specific payment or card-checkout setting. Do not configure without the provider's own approval and release evidence (#684/#707/#1115); direct transfer/cash MVP collection does not require it."
+    },
+    {
+      "name": "VITE_WORKFORCE_COMPETENCY_ENABLED",
+      "reason": "Optional workforce competency/learning feature (#631); full competency is post-MVP and no #473 acceptance case depends on it."
+    },
+    {
+      "name": "WEBHOOK_TOKEN",
+      "reason": "Optional advanced RAG/knowledge webhook setting (#335/#48); advanced knowledge ingestion is deferred by #637 and is not required by #473."
+    },
+    {
+      "name": "WIDGET_ALLOWED_ORIGINS",
+      "reason": "Optional chatbot builder, inbox, admin or embed capability (#48/#582/#337); advanced chatbot/PWA surfaces are outside the #473 technical MVP."
+    },
+    {
+      "name": "WORKFORCE_COMPETENCY_ENABLED",
+      "reason": "Optional workforce competency/learning feature (#631); full competency is post-MVP and no #473 acceptance case depends on it."
+    }
   ]
 }

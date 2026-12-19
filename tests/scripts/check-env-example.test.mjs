@@ -176,6 +176,17 @@ test('the repository allowlist is valid and has no stale entries', () => {
   assert.deepEqual([...allowed.keys()].filter((n) => !result.allowlisted.includes(n)), []);
 });
 
+test('keeps the staging-required indirect booking secret documented', () => {
+  const documented = parseExampleNames(readFileSync(join(ROOT, '.env.example'), 'utf8'));
+  const acceptance = readFileSync(join(ROOT, 'docs/MVP_STAGING_ACCEPTANCE.md'), 'utf8');
+  const secretBox = readFileSync(join(ROOT, 'server/modules/chatbot/secrets/secret-box.ts'), 'utf8');
+  assert.ok(documented.has('JWT_SECRET'));
+  assert.ok(documented.has('CREDENTIAL_ENCRYPTION_KEY'));
+  assert.ok(documented.has('CHATBOT_SECRET_KEY'));
+  assert.match(acceptance, /required CHATBOT_SECRET_KEY/);
+  assert.match(secretBox, /SECRET_KEY_ENV\s*=\s*["']CHATBOT_SECRET_KEY["']/);
+});
+
 test('ignores mentions in comments and strings but scans template interpolations', () => {
   const source = [
     '// process.env.COMMENT_ONLY',

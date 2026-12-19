@@ -10,7 +10,9 @@
  *   import.meta.env.VITE_NAME, import.meta.env['VITE_NAME'] (Vite exposes only VITE_ names)
  *   Static destructured keys directly bound from either env object
  * Comments, plain strings, write-only assignments, aliases, computed keys and whole-object
- * forwarding are not counted. This is syntactic coverage, not runtime or deploy verification.
+ * forwarding are not counted. This is syntactic coverage, not runtime or deploy verification. Injected
+ * environment objects and computed aliases are outside the scan; a focused #1051 test pins the
+ * staging-required CHATBOT_SECRET_KEY contract.
  * Test files (*.test.*, *.spec.*, __tests__) are skipped.
  *
  * A name counts as documented when `.env.example` has a line `NAME=` or a commented `# NAME=`.
