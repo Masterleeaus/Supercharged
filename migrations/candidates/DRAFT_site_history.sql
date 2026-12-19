@@ -16,6 +16,7 @@ CREATE TABLE IF NOT EXISTS public.property_site_observations(
  CHECK((kind='note' AND area IS NULL AND condition IS NULL) OR (kind='condition' AND area IS NOT NULL AND length(area) BETWEEN 1 AND 200 AND condition IS NOT NULL AND NOT pinned))
 );
 CREATE INDEX IF NOT EXISTS property_site_observations_scope_idx ON public.property_site_observations(company_id,property_id,created_at DESC,id);
+CREATE UNIQUE INDEX IF NOT EXISTS property_issues_site_event_parent_uidx ON public.property_issues(company_id,property_id,id);
 CREATE TABLE IF NOT EXISTS public.property_issue_events(
  id uuid PRIMARY KEY, company_id uuid NOT NULL, property_id uuid NOT NULL, issue_id uuid NOT NULL,
  actor_id text NOT NULL, action text NOT NULL CHECK(action IN ('created','reviewed')),
@@ -26,7 +27,7 @@ CREATE TABLE IF NOT EXISTS public.property_issue_events(
  created_at timestamptz NOT NULL DEFAULT now(),
  UNIQUE(company_id,id),
  FOREIGN KEY(company_id,property_id) REFERENCES public.properties(company_id,id) ON DELETE RESTRICT,
- FOREIGN KEY(company_id,issue_id) REFERENCES public.property_issues(company_id,id) ON DELETE RESTRICT
+ FOREIGN KEY(company_id,property_id,issue_id) REFERENCES public.property_issues(company_id,property_id,id) ON DELETE RESTRICT
 );
 CREATE INDEX IF NOT EXISTS property_issue_events_scope_idx ON public.property_issue_events(company_id,property_id,created_at DESC,id);
 DO $scope$ DECLARE t text; BEGIN
