@@ -52,3 +52,13 @@ export async function readEvents(s:Scope,staff:string,id:string){
  return d.events;
 }
 
+
+const staffDirectorySchema=z.array(z.object({id:z.string().uuid(),companyId:z.string().uuid(),name:z.string(),role:z.enum(['owner','admin','member'])})).max(100);
+export async function readStaffDirectory(s:Scope,search:string){
+ authorize(s);
+ const q=new URLSearchParams({search,limit:'100',offset:'0'});
+ const raw=(await (await apiRequest('GET','/api/desk/business/staff?'+q,undefined,{expectedCompanyId:s.companyId,expectedActorId:s.actorId})).json()).data;
+ const rows=staffDirectorySchema.parse(raw);authorize(s);
+ if(rows.some(r=>r.companyId!==s.companyId)||new Set(rows.map(r=>r.id)).size!==rows.length)throw Error('Staff directory scope changed');
+ return rows;
+}

@@ -14,6 +14,7 @@ CREATE TABLE IF NOT EXISTS public.staff_attendance_sessions (
  voided_at timestamptz,
  version integer NOT NULL DEFAULT 1 CHECK(version>0),
  UNIQUE(company_id,id),
+ UNIQUE(company_id,staff_id,id),
  CHECK(clock_out_at IS NULL OR clock_out_at>clock_in_at),
  CHECK(voided_at IS NULL OR voided_at>=clock_in_at)
 );
@@ -32,10 +33,21 @@ CREATE TABLE IF NOT EXISTS public.staff_attendance_events (
  after_state jsonb NOT NULL CHECK(jsonb_typeof(after_state)='object'),
  recorded_at timestamptz NOT NULL,
  PRIMARY KEY(company_id,actor_id,command_id),
- FOREIGN KEY(company_id,session_id) REFERENCES public.staff_attendance_sessions(company_id,id) ON DELETE RESTRICT,
+ FOREIGN KEY(company_id,staff_id,session_id) REFERENCES public.staff_attendance_sessions(company_id,staff_id,id) ON DELETE RESTRICT,
  CHECK((action IN ('correct','void') AND reason IS NOT NULL) OR (action IN ('clock_in','clock_out') AND reason IS NULL)),
- CHECK((action='clock_in' AND before_state IS NULL) OR (action<>'clock_in' AND jsonb_typeof(before_state)='object'))
+ CHECK((after_state->>'companyId') IS NOT DISTINCT FROM company_id::text AND (after_state->>'staffId') IS NOT DISTINCT FROM staff_id AND (after_state->>'id') IS NOT DISTINCT FROM session_id::text),
+ CHECK((action='clock_in' AND before_state IS NULL) OR (action<>'clock_in' AND before_state IS NOT NULL AND jsonb_typeof(before_state)='object'))
 );
+CREATE OR REPLACE FUNCTION public.guard_staff_attendance_overlap() RETURNS trigger LANGUAGE plpgsql SET search_path=pg_catalog AS $fn$
+BEGIN
+ PERFORM pg_advisory_xact_lock(hashtextextended(NEW.company_id::text||':attendance:staff:'||NEW.staff_id,0));
+ IF NEW.voided_at IS NULL AND EXISTS(SELECT 1 FROM public.staff_attendance_sessions s WHERE s.company_id=NEW.company_id AND s.staff_id=NEW.staff_id AND s.id<>NEW.id AND s.voided_at IS NULL AND s.clock_in_at<coalesce(NEW.clock_out_at,'infinity'::timestamptz) AND coalesce(s.clock_out_at,'infinity'::timestamptz)>NEW.clock_in_at) THEN
+  RAISE EXCEPTION 'Attendance sessions overlap' USING ERRCODE='23514';
+ END IF;
+ RETURN NEW;
+END $fn$;
+DROP TRIGGER IF EXISTS staff_attendance_overlap ON public.staff_attendance_sessions;
+CREATE TRIGGER staff_attendance_overlap BEFORE INSERT OR UPDATE ON public.staff_attendance_sessions FOR EACH ROW EXECUTE FUNCTION public.guard_staff_attendance_overlap();
 CREATE INDEX IF NOT EXISTS staff_attendance_event_history ON public.staff_attendance_events(company_id,staff_id,session_id,recorded_at);
 DO $rls$ DECLARE t text; BEGIN
  FOREACH t IN ARRAY ARRAY['staff_attendance_sessions','staff_attendance_events'] LOOP

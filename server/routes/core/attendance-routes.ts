@@ -3,7 +3,7 @@ import type {Pool} from 'pg';
 import {z} from 'zod';
 import type {AuthRequest} from '../../middleware/auth';
 import {getCompanyScope,CompanyScopeError} from '../../middleware/company-scope';
-import {withTenant} from '../../infrastructure/database/tenant-context';
+import {withTenant,type TenantQueryClient} from '../../infrastructure/database/tenant-context';
 import {attendanceIdentity} from '../../modules/business/attendance/identity.mjs';
 import {AttendanceError} from '../../modules/business/attendance/errors.mjs';
 import {clockIn,clockOut} from '../../modules/business/attendance/clock.mjs';
@@ -27,7 +27,7 @@ function checked<T>(schema:z.ZodType<T>,value:unknown):T{
 export function registerAttendanceRoutes(app:Express,deps:{pool:Pool;authenticate:RequestHandler}):void{
  if(process.env.STAFF_ATTENDANCE_ENABLED!=='true')return;
  const prefix='/api/desk/business/attendance';
- const mount=(method:'get'|'post',path:string,manager:boolean,parse:(r:AuthRequest)=>unknown,run:(c:any,i:any,p:any)=>Promise<unknown>)=>{
+ const mount=<T>(method:'get'|'post',path:string,manager:boolean,parse:(r:AuthRequest)=>T,run:(c:TenantQueryClient,i:Awaited<ReturnType<typeof attendanceIdentity>>,p:T)=>Promise<unknown>)=>{
   app[method](prefix+path,deps.authenticate,async(req:AuthRequest,res:Response)=>{
    res.setHeader('Cache-Control','no-store');
    const actor=req.userId;
@@ -52,7 +52,7 @@ export function registerAttendanceRoutes(app:Express,deps:{pool:Pool;authenticat
   });
  };
  const getRange=(r:AuthRequest)=>checked(range,r.query);
- const post=(schema:z.ZodType<any>)=>(r:AuthRequest)=>{checked(empty,r.query);return checked(schema,r.body);};
+ const post=<T>(schema:z.ZodType<T>)=>(r:AuthRequest)=>{checked(empty,r.query);return checked(schema,r.body);};
  mount('get','/self',false,getRange,(c,i,p)=>readAttendance(c,i,p.from,p.to));
  mount('post','/self/clock-in',false,post(command),(c,i,p)=>clockIn(c,i,p.commandId));
  mount('post','/self/clock-out',false,post(change),(c,i,p)=>clockOut(c,i,p.commandId,p.sessionId,p.version));
