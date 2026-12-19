@@ -190,7 +190,7 @@ test('customer_messages.send emails through the wired sender, and stays not impl
   await assert.rejects(() => wired.handler({ clientId: C1, channel: 'email', body: 'Hi', to: 'x@example.test' }, ctx(A)));
 });
 
-test('the registry asks for an approval first, and sends once only after a person approves', async () => {
+function approvalFixture() {
   const approvals = new Map();
   const gate = {
     async gateAction(req) {
@@ -206,6 +206,11 @@ test('the registry asks for an approval first, and sends once only after a perso
       return true;
     },
   };
+  return { approvals, gate };
+}
+
+test('the registry asks for an approval first, and sends once only after a person approves', async () => {
+  const { approvals, gate } = approvalFixture();
   const registry = createToolRegistry({ gate, redact: (v) => v, audit: { record: async () => {} }, idempotencyStore: createIdempotencyStore() });
   const t = fakeTransport();
   registry.register(sendDefinition({ db: fakeDb(CLIENTS), customerEmail: createCustomerEmailSend({ transport: t.transport, gate: fakeGate() }) }));
@@ -223,4 +228,44 @@ test('the registry asks for an approval first, and sends once only after a perso
   assert.notEqual(third.outcome, 'executed');
   assert.equal(t.sent.length, 1, 'one approval sends once');
   assert.match(t.sent[0].idempotencyKey, /^[a-f0-9]{64}$/);
+});
+
+test('the registry retries an ambiguous keyed write by reconciling, not resending', async () => {
+  const { approvals, gate } = approvalFixture();
+  const registry = createToolRegistry({
+    gate, redact: (v) => v, audit: { record: async () => {} },
+    idempotencyStore: createIdempotencyStore(),
+  });
+  const t = fakeTransport(new Error('provider response lost'));
+  registry.register(sendDefinition({ db: fakeDb(CLIENTS), customerEmail: createCustomerEmailSend({ transport: t.transport, gate: fakeGate() }) }));
+  const input = {
+    companyId: A, toolId: 'customer_messages.send',
+    params: { clientId: C1, channel: 'email', body: 'Hi' },
+    actor: { kind: 'agent', agentId: 'quotes', roleId: 'quote-follow-up', autonomy: 'auto' },
+    runId: 'run-ambiguous', callIndex: 0,
+  };
+  const first = await registry.invoke(input);
+  assert.equal(first.outcome, 'awaiting_approval');
+  approvals.get(first.approvalId).status = 'approved';
+  approvals.get(first.approvalId).decidedBy = 'dashboard:owner-1';
+  const result = await registry.invoke({ ...input, approvalId: first.approvalId });
+  assert.equal(result.outcome, 'failed');
+  assert.equal(result.uncertain, true);
+  assert.equal(result.transient, false, 'the run must not retry an uncertain write');
+  assert.ok(t.reads.length > 1, 'the keyed retry loop actually ran');
+  assert.equal(new Set(t.reads.map((x) => x.idempotencyKey)).size, 1);
+  assert.equal(t.sent.length, 1);
+});
+
+test('concurrent same-key deliveries use one synthetic transport claim', async () => {
+  const t = fakeTransport();
+  const send = createCustomerEmailSend({ transport: t.transport, gate: fakeGate() });
+  const db = fakeDb(CLIENTS);
+  const input = { clientId: C1, body: 'x' };
+  const results = await Promise.all([
+    send(A, input, db, 'a', KEY, signal()),
+    send(A, input, db, 'a', KEY, signal()),
+  ]);
+  assert.deepEqual(results[0], results[1]);
+  assert.equal(t.sent.length, 1);
 });
