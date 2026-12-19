@@ -145,21 +145,23 @@ function JobFinancialPanel({job,actorId,busy}:{job:Job;actorId:string;busy:boole
   </Card>;
 }
 function BookingToPaymentPanel({job,actorId,busy}:{job:Job;actorId:string;busy:boolean}){
+  const [requested,setRequested]=useState(false);
+  useEffect(()=>{if(busy)setRequested(false);},[busy]);
   const query=useQuery({
     queryKey:["booking-to-payment",job.companyId,actorId,job.clientId,job.id,job.status,job.completedAt],
-    enabled:false,retry:false,gcTime:0,staleTime:60_000,
+    enabled:false,retry:false,gcTime:0,
     queryFn:async()=>{
       const body=await read<{data:unknown}>(customerPath(job.clientId)+"/jobs/"+encodeURIComponent(job.id)+"/care-assessment",{companyId:job.companyId,actorId});
       return bookingToPaymentView(body.data,{companyId:job.companyId,clientId:job.clientId,jobId:job.id,jobStatus:job.status});
     },
   });
-  const result=!busy&&!query.isFetching&&query.isSuccess&&!query.isStale?query.data:null;
+  const result=requested&&!busy&&!query.isFetching&&query.isSuccess?query.data:null;
   return <Card className="space-y-3 p-4 md:p-6">
     <h2 className="text-lg font-semibold">Booking to payment</h2>
     <p className="text-sm text-muted-foreground">Review the recorded job and invoice stage. This assessment does not authorize actions or independently confirm payment settlement.</p>
-    <Button type="button" variant="outline" disabled={busy||query.isFetching} onClick={()=>void query.refetch()}>{query.isFetching?"Checking…":"Check journey status"}</Button>
+    <Button type="button" variant="outline" disabled={busy||query.isFetching} onClick={()=>{setRequested(true);void query.refetch();}}>{query.isFetching?"Checking…":"Check journey status"}</Button>
     <ErrorNotice error={query.error}/>
-    {query.isSuccess&&!query.isFetching&&!busy&&query.data===null&&<p className="text-sm text-muted-foreground">Journey assessment is not available on this server yet.</p>}
+    {requested&&query.isSuccess&&!query.isFetching&&!busy&&query.data===null&&<p className="text-sm text-muted-foreground">Journey assessment is not available on this server yet.</p>}
     {result&&<dl className="grid gap-2 text-sm" aria-live="polite">
       <div><dt className="text-muted-foreground">Current recorded stage</dt><dd className="font-medium">{result.label}</dd></div>
       <div><dt className="text-muted-foreground">Suggested next review</dt><dd>{result.next}</dd></div>
