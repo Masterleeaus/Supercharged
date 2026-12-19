@@ -9,10 +9,8 @@
  * - An AI request is trusted only after its HMAC, timestamp window and single-use nonce check out,
  *   for an active connection found by site id. Errors before that point are unsigned and say nothing.
  * - Secrets are stored encrypted and shown once, when the connection is created.
- * - Free AI spending cap (Front Desk #542): every model call goes through the meter (free-ai-budget.ts). It reserves
- *   the most the call could cost against the site, company and global monthly caps before the provider is contacted.
- *   The site and company come from the stored connection, never from the request. At a cap the answer is a signed
- *   allowance_exhausted, so the plugin carries on with local answers.
+ * - Legacy FAQ and embedding routes never call a hosted provider. Free remains local-only; paid model dispatch must
+ *   use an explicitly customer-funded path. Monthly insights are deterministic and require a live paid entitlement.
  */
 import {randomUUID} from 'node:crypto';
 import {summarizeMonthlyInsight} from './monthly-insight.ts';
@@ -24,8 +22,7 @@ import {
  lowerHeaders, pairingAssertionBody, pairingCodeHash, safeEqualString, scopesGranted, signedHeaders, verifyRequestSignature,
  type AiStatus, type PlanLevel, type Usage,
 } from './contract.ts';
-import {chatInputBound, embeddingInputBound, type FreeAiMeter, type MeterResult, type RefusalReason} from './free-ai-budget.ts';
-import {answerMessages, FRONT_DESK_EMBEDDING_MODEL, FRONT_DESK_MAX_OUTPUT_TOKENS} from './openai-model.ts';
+import type {FreeAiMeter} from './free-ai-budget.ts';
 
 export type ActiveConnection = {id: string; companyId: string; secretCiphertext: string};
 export type ConnectionSummary = {
@@ -63,21 +60,12 @@ export interface FrontDeskModel {
  embed(text: string): Promise<{embedding: number[]; tokens?: number; modelVersion?: string | null; requestId?: string | null}>;
 }
 
-const DEFAULT_MODEL_INFO: ModelInfo = {provider: 'openai', chatModel: 'gpt-4o-mini', embeddingModel: FRONT_DESK_EMBEDDING_MODEL, maxOutputTokens: FRONT_DESK_MAX_OUTPUT_TOKENS};
-
-/** Signed data sent with allowance_exhausted, so the plugin can tell a cap from a pause. No amounts. */
-const EXHAUSTED_REASON: Partial<Record<RefusalReason, string>> = {
- paused: 'paused', site_cap: 'site_cap', company_cap: 'company_cap', global_cap: 'service_cap', site_requests: 'site_requests',
-};
-
 export type Crypto = {encrypt(plain: string): string; decrypt(stored: string): string};
 export type HttpAnswer = {status: number; headers: Record<string, string>; body: string};
 
 const json = (status: number, value: unknown): HttpAnswer => ({
  status, headers: {'Content-Type': 'application/json', 'Cache-Control': 'no-store'}, body: JSON.stringify(value),
 });
-const MAX_TEXT = 2000;
-const LANG = /^[a-z]{2,3}(?:[-_][A-Za-z0-9]{2,8})?$/;
 
 export function createFrontDeskService({store, plans = null, crypto, model, meter, featureEndpoint, clock = Date.now, allowRequest = () => true, paidAccess, paidGrant, paidDispatch}: {
  store: FrontDeskStore;
@@ -99,6 +87,9 @@ export function createFrontDeskService({store, plans = null, crypto, model, mete
  /** Trusted shared-workforce adapter; absent until real site-scoped execution is mounted. */
  paidDispatch?: PaidDispatch;
 }) {
+ // Retained in the constructor for route compatibility; legacy FAQ/embed have no hosted dispatch.
+ void model;
+ void meter;
  const nowSeconds = () => Math.floor(clock() / 1000);
  // A valid signature authenticates the original connection, not a replacement
  // which may have been paired while a nonce, plan or provider call was pending.
@@ -277,6 +268,24 @@ export function createFrontDeskService({store, plans = null, crypto, model, mete
    await store.touch(connection.id).catch(() => undefined);
    const invalid = await liveBinding(site, bound);
    if (invalid) return invalid;
+   // These legacy routes historically reached Titan-funded OpenAI. Require a live paid
+   // admission before any local processing, then keep FAQ/embed unavailable until they
+   // have a customer-funded provider route. The config kill switch cannot bypass this.
+   if (feature === 'faq.answer' || feature === 'faq.embed_query' || feature === 'insight.monthly') {
+    if (!plans) return answer('service_error', {reason: 'plan_unavailable'});
+    let level: string | null;
+    try { level = await plans.planLevel(bound.companyId); }
+    catch { return answer('service_error', {reason: 'plan_unavailable'}); }
+    const invalidPlanBinding = await liveBinding(site, bound);
+    if (invalidPlanBinding) return invalidPlanBinding;
+    if (level !== 'assistant' && level !== 'agent_team') return answer('service_error', {reason: 'plan_required'});
+    if (!paidAccess) return answer('service_error', {reason: 'plan_unavailable'});
+    try { if ((await paidAccess(bound.companyId)) !== true) return answer('service_error', {reason: 'plan_required'}); }
+    catch { return answer('service_error', {reason: 'plan_unavailable'}); }
+    const invalidAfterSubscription = await liveBinding(site, bound);
+    if (invalidAfterSubscription) return invalidAfterSubscription;
+    if (feature === 'faq.answer' || feature === 'faq.embed_query') return answer('service_error', {reason: 'feature_unavailable'});
+   }
    if (!allowRequest(site)) return answer('allowance_exhausted', {reason: 'rate_limited'});
    // A paid caller's claimed company or cached plan is never authoritative. Check the
    // live stored plan for the authenticated site, independently of the WordPress UI.
@@ -320,81 +329,12 @@ export function createFrontDeskService({store, plans = null, crypto, model, mete
       : answer('ok', {kind:'run', run_id:result.runId, state:result.state, ...(result.summary?{summary:result.summary}:{})}, result.usage);
     } catch { return answer('service_error', {reason: 'service_unavailable'}); }
    }
-   // Bounded aggregate reports are deterministic, even without a model or spend meter.
+   // Bounded aggregate reports are deterministic, but admission above still requires a live paid entitlement.
    if (feature === 'insight.monthly') {
     const summary = summarizeMonthlyInsight(payload);
     return summary === null ? answer('service_error', {reason: 'invalid_payload'}) : answer('ok', {summary}, NO_USAGE);
    }
-   // Never send an unsupported batch request to the Free model provider.
-   if (feature !== 'faq.answer' && feature !== 'faq.embed_query') return answer('service_error', {reason: 'feature_unavailable'});
-   if (!model || !meter) return answer('service_error');
-   const m = model;
-   const fm = meter;
-   const info = m.info ?? DEFAULT_MODEL_INFO;
-
-   /** Runs one metered model call, with bounded retries. Each attempt is reserved before it is sent. */
-   async function metered<T>(name: string, inputBound: number, outputBound: number, call: () => Promise<{value: T; usage: {inputTokens?: number; outputTokens?: number; modelVersion?: string | null; requestId?: string | null}}>): Promise<MeterResult<T>> {
-    let last: MeterResult<T> = {ok: false, reason: 'paused'};
-    for (let attempt = 1; attempt <= fm.config.maxAttempts; attempt++) {
-     last = await fm.run({
-      siteId: site, companyId: bound.companyId, connectionId: bound.id, feature, nonce: requestNonce,
-      attempt, model: name, inputTokensBound: inputBound, outputTokensBound: outputBound,
-     }, call);
-     if (last.ok === true) return last;
-     const failed = last as {ok: false; reason: string; retryable?: boolean};
-     if (failed.reason !== 'call_failed' || failed.retryable !== true) return last;
-    }
-    return last;
-   }
-   const refused = (r: MeterResult<unknown>): HttpAnswer => {
-    if (r.ok === true) return answer('service_error');
-    const reason = EXHAUSTED_REASON[(r as {reason: string}).reason as RefusalReason];
-    return reason ? answer('allowance_exhausted', {reason}) : answer('service_error');
-   };
-
-   try {
-    if (feature === 'faq.answer') {
-     const question = typeof payload.question === 'string' ? payload.question.trim() : '';
-     const lang = typeof payload.lang === 'string' && LANG.test(payload.lang) ? payload.lang : 'en';
-     if (question === '' || question.length > MAX_TEXT) return answer('service_error');
-     const r = await metered(info.chatModel, chatInputBound(answerMessages(question, lang)), info.maxOutputTokens, async () => {
-      const out = await m.answer({question, lang});
-      return {value: out, usage: {inputTokens: out.tokensIn, outputTokens: out.tokensOut, modelVersion: out.modelVersion, requestId: out.requestId}};
-     });
-     if (r.ok !== true) return refused(r);
-     // The meter has already settled the provider receipt. Do not release its
-     // content to a site whose original binding was revoked or replaced.
-     const invalidAfterCall = await liveBinding(site, bound);
-     if (invalidAfterCall) return invalidAfterCall;
-     const text = typeof r.value.text === 'string' ? r.value.text.trim().slice(0, MAX_TEXT) : '';
-     if (text === '') return answer('service_error');
-     return answer('ok', {answer: text}, {...NO_USAGE, tokens_in: safeInt(r.value.tokensIn), tokens_out: safeInt(r.value.tokensOut)});
-    }
-    if (feature === 'faq.embed_query') {
-     const raw = typeof payload.text === 'string' ? payload.text : typeof payload.question === 'string' ? payload.question : '';
-     const text = raw.trim();
-     if (text === '' || text.length > MAX_TEXT) return answer('service_error');
-     const r = await metered(info.embeddingModel, embeddingInputBound(text), 0, async () => {
-      const out = await m.embed(text);
-      return {value: out, usage: {inputTokens: out.tokens, outputTokens: 0, modelVersion: out.modelVersion, requestId: out.requestId}};
-     });
-     if (r.ok !== true) return refused(r);
-     const invalidAfterCall = await liveBinding(site, bound);
-     if (invalidAfterCall) return invalidAfterCall;
-     const out = r.value;
-     if (!Array.isArray(out.embedding) || out.embedding.length === 0 || out.embedding.length > 3072 ||
-      out.embedding.some(n => typeof n !== 'number' || !Number.isFinite(n) || !Number.isFinite(n * 1e6))) return answer('service_error');
-     const embedding = out.embedding.map(n => Math.round(n * 1e6) / 1e6);
-     return answer('ok', {embedding}, {...NO_USAGE, embedding_tokens: safeInt(out.tokens)});
-    }
-   } catch {
-    return answer('service_error');
-   }
-   return answer('service_error');
+   return answer('service_error', {reason: 'feature_unavailable'});
   },
  };
-}
-
-function safeInt(n: unknown): number {
- return typeof n === 'number' && Number.isSafeInteger(n) && n >= 0 ? n : 0;
 }

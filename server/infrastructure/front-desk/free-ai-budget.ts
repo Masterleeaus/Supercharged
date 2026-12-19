@@ -117,9 +117,9 @@ export function readFreeAiConfig(env: Record<string, string | undefined> = proce
   return n;
  };
 
- // Kill switch. Unset means on; anything other than 1/true/0/false turns Free AI off (fail closed).
+ // Kill switch. Unset means off; enabling the legacy meter never grants a route permission to use a provider.
  const enabledRaw = env.TZFD_FREE_AI_ENABLED?.trim() ?? '';
- const enabled = enabledRaw === '' || enabledRaw === '1' || enabledRaw === 'true';
+ const enabled = enabledRaw === '1' || enabledRaw === 'true';
  if (!['', '0', '1', 'true', 'false'].includes(enabledRaw)) warnings.push('TZFD_FREE_AI_ENABLED must be 1 or 0; Free AI is off');
 
  let siteCapMicro = money('TZFD_FREE_AI_SITE_CAP_AUD', DEFAULTS.siteCapAud);

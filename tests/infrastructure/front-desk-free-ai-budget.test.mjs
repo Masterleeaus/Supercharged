@@ -21,9 +21,9 @@ const mini = DEFAULT_PRICE_TABLE.models['gpt-4o-mini'];
 
 // ---------------------------------------------------------------- config, money and periods
 
-test('defaults: on, A$0.30 site, A$1.00 company, A$25.00 global, 1500 requests, no retries', () => {
+test('defaults: off, A$0.30 site, A$1.00 company, A$25.00 global, 1500 requests, no retries', () => {
  const c = readFreeAiConfig({});
- assert.equal(c.enabled, true);
+ assert.equal(c.enabled, false);
  assert.equal(c.siteCapMicro, 300_000);
  assert.equal(c.companyCapMicro, 1_000_000);
  assert.equal(c.globalCapMicro, 25_000_000);
@@ -92,7 +92,7 @@ test('the reservation is an upper bound: input counted as bytes, output as max_t
 
 function meterWith({config = {}, clock = () => Date.now(), isActive} = {}) {
  const store = createMemoryFreeAiBudgetStore({clock, isActive});
- const cfg = {...readFreeAiConfig({}), ...config};
+ const cfg = {...readFreeAiConfig({TZFD_FREE_AI_ENABLED: '1'}), ...config};
  const warnings = [];
  const meter = createFreeAiMeter({store, config: cfg, clock, onWarning: (m) => warnings.push(m)});
  return {store, meter, cfg, warnings};
@@ -230,9 +230,10 @@ test('delayed reconciliation: a reservation left open by a crash is settled at i
 
 test('price and currency changes apply to new calls; each receipt keeps the prices it was reserved at', async () => {
  const store = createMemoryFreeAiBudgetStore();
- const first = createFreeAiMeter({store, config: readFreeAiConfig({})});
+ const first = createFreeAiMeter({store, config: readFreeAiConfig({TZFD_FREE_AI_ENABLED: '1'})});
  await first.run(call(), okUsage(1000, 0));
  const second = createFreeAiMeter({store, config: readFreeAiConfig({
+  TZFD_FREE_AI_ENABLED: '1',
   TZFD_AI_USD_AUD: '2.00',
   TZFD_AI_PRICES_JSON: JSON.stringify({version: 'openai-next', models: {'gpt-4o-mini': {provider: 'openai', inputNanoUsd: 300, outputNanoUsd: 1200}}}),
  })});
@@ -293,22 +294,26 @@ function connStore() {
  };
 }
 
-async function endpoint({config = {}, model} = {}) {
+async function endpoint({config = {}, model, planLevel, paidAccess} = {}) {
  const store = connStore();
  const budget = createMemoryFreeAiBudgetStore({isActive: (id, site, company) => {
   const r = store.rows.get(id);
   return Boolean(r && r.status === 'active' && r.siteId === site && r.companyId === company);
  }});
  const calls = {answer: 0, embed: 0};
+ let meterCalls = 0;
+ const ledgerMeter = createFreeAiMeter({store: budget, config: {...readFreeAiConfig({}), ...config}});
  const service = createFrontDeskService({
   store,
+  plans: planLevel ? {planLevel} : null,
+  paidAccess,
   crypto: {encrypt: (x) => `enc:${x}`, decrypt: (x) => x.slice(4)},
   model: model ?? {
    info: {provider: 'openai', chatModel: 'gpt-4o-mini', embeddingModel: 'text-embedding-3-small', maxOutputTokens: 300},
    answer: async () => { calls.answer += 1; return {text: 'We open at 8.', tokensIn: 300, tokensOut: 20}; },
    embed: async () => { calls.embed += 1; return {embedding: [0.5], tokens: 5}; },
   },
-  meter: createFreeAiMeter({store: budget, config: {...readFreeAiConfig({}), ...config}}),
+  meter: {config: ledgerMeter.config, async run(...args) { meterCalls++; return ledgerMeter.run(...args); }},
   featureEndpoint: 'https://superchargedat.work/api/tzfd/v1/ai',
  });
  const pairSite = async (site, company = COMPANY) => {
@@ -324,74 +329,83 @@ async function endpoint({config = {}, model} = {}) {
   const r = await service.handleAi(body, {'X-TZFD-Contract': contract, 'X-TZFD-Site': site, 'X-TZFD-Timestamp': ts, 'X-TZFD-Nonce': nonce, 'X-TZFD-Signature': phpSign(secret, ts, nonce, body)});
   return {...r, json: r.status === 200 ? JSON.parse(r.body) : null, nonce};
  };
- return {service, store, budget, calls, pairSite, ask};
+ return {service, store, budget, calls, pairSite, ask, meterCalls: () => meterCalls};
 }
 
-test('the renamed plugin contract tzsem-ai/1 is accepted and echoed, signed as the plugin checks', async () => {
- const e = await endpoint();
+test('the renamed plugin contract signs a fail-closed Free response', async () => {
+ const e = await endpoint({config: {enabled: true}});
  const {secret} = await e.pairSite('site-a');
  const r = await e.ask('site-a', secret);
- assert.equal(r.json.status, 'ok');
+ assert.equal(r.json.status, 'service_error');
+ assert.deepEqual(r.json.data, {reason: 'plan_unavailable'});
  assert.equal(r.json.contract, AI_CONTRACT_SEM);
  assert.equal(r.headers['X-TZFD-Contract'], AI_CONTRACT_SEM);
  assert.equal(r.headers['X-TZFD-Signature'], phpSign(secret, r.headers['X-TZFD-Timestamp'], r.nonce, r.body));
  const old = await e.ask('site-a', secret, {contract: AI_CONTRACT, consent: 'tzfd-ai-consent-1'});
  assert.equal(old.json.contract, AI_CONTRACT);
- assert.equal(old.json.status, 'ok');
+ assert.equal(old.json.status, 'service_error');
  // A body contract that differs from the header is refused.
  const mixed = await e.ask('site-a', secret, {contract: 'tzsem-ai/1', extra: {contract: AI_CONTRACT}});
  assert.equal(mixed.json.status, 'contract_unsupported');
+ assert.equal(e.meterCalls(), 0);
+ assert.equal(e.calls.answer + e.calls.embed, 0);
+ assert.equal(e.budget.receipts().length, 0);
 });
 
-test('every Free AI route draws on the same meter, and none reaches the model after the cap', async () => {
- // faq.answer reserves about 600 micro-AUD (prompt bytes + 300 output tokens) and settles at about 84; embeddings far less.
- const e = await endpoint({config: {siteCapMicro: 1_000}});
+test('Free FAQ, embedding and insight are denied before the enabled meter or provider', async () => {
+ const e = await endpoint({
+  config: {enabled: true},
+  planLevel: async () => 'free',
+  paidAccess: async () => false,
+ });
  const {secret} = await e.pairSite('site-b');
- const seen = [];
- for (let i = 0; i < 40; i++) {
-  const feature = i % 2 ? 'faq.embed_query' : 'faq.answer';
-  const r = await e.ask('site-b', secret, {feature, payload: feature === 'faq.answer' ? {question: 'Open Sunday?', lang: 'en'} : {text: 'Open Sunday?'}});
-  seen.push(r.json.status);
+ for (const [feature, payload] of [
+  ['faq.answer', {question: 'Open Sunday?', lang: 'en'}],
+  ['faq.embed_query', {text: 'Open Sunday?'}],
+  ['insight.monthly', {month: '2026-11', base: 12, rows: []}],
+ ]) {
+  const r = await e.ask('site-b', secret, {feature, payload});
+  assert.equal(r.json.status, 'service_error', feature);
+  assert.deepEqual(r.json.data, {reason: 'plan_required'}, feature);
  }
- const okCount = seen.filter((s) => s === 'ok').length;
- assert.ok(okCount >= 2 && okCount < 40, seen.join(','));
- assert.equal(e.calls.answer + e.calls.embed, okCount);
- // Small embeddings still fit after answers stop fitting; use the rest of the cap up.
- for (let i = 0; i < 2000; i++) {
-  const r = await e.ask('site-b', secret, {feature: 'faq.embed_query', payload: {text: 'Open Sunday?'}});
-  if (r.json.status !== 'ok') break;
- }
- const callsAtCap = e.calls.answer + e.calls.embed;
- // At the cap: every feature, including ones without a model contract yet, stays off the model.
- for (const feature of ['faq.answer', 'faq.embed_query', 'faq.suggest_batch', 'insight.monthly', 'assistant.turn', 'agent.run']) {
-  const r = await e.ask('site-b', secret, {feature, payload: {question: 'Open Sunday?', text: 'x'}});
-  assert.notEqual(r.json.status, 'ok', feature);
- }
- assert.equal(e.calls.answer + e.calls.embed, callsAtCap);
- const exhausted = await e.ask('site-b', secret);
- assert.equal(exhausted.json.status, 'allowance_exhausted');
- assert.deepEqual(exhausted.json.data, {reason: 'site_cap'});
- const site = e.budget.rows().find((x) => x.scope === 'site');
- assert.ok(site.spentMicro + site.reservedMicro <= 1_000);
+ assert.equal(e.meterCalls(), 0);
+ assert.equal(e.calls.answer + e.calls.embed, 0);
+ assert.equal(e.budget.receipts().length, 0);
 });
 
-test('the company and site charged come from the stored connection, never from the request', async () => {
- const e = await endpoint();
+test('paid FAQ and embeddings stay unavailable; only entitled deterministic insight is served', async () => {
+ const e = await endpoint({
+  planLevel: async () => 'assistant',
+  paidAccess: async () => true,
+ });
  const {secret} = await e.pairSite('site-c', COMPANY);
- const r = await e.ask('site-c', secret, {extra: {company_uuid: OTHER, tenant: OTHER, company_id: OTHER}});
- assert.equal(r.json.status, 'ok');
- const companies = new Set(e.budget.receipts().map((x) => x.companyId));
- assert.deepEqual([...companies], [COMPANY]);
- assert.equal(e.budget.rows().some((x) => x.companyId === OTHER), false);
+ for (const [feature, payload] of [['faq.answer', {question: 'Open Sunday?'}], ['faq.embed_query', {text: 'hours'}]]) {
+  const r = await e.ask('site-c', secret, {feature, payload});
+  assert.equal(r.json.status, 'service_error');
+  assert.deepEqual(r.json.data, {reason: 'feature_unavailable'});
+ }
+ const insight = await e.ask('site-c', secret, {feature: 'insight.monthly', payload: {month: '2026-11', base: 12, rows: [{section:'Enquiries by source',label:'web',count:5,base:12}]}});
+ assert.equal(insight.json.status, 'ok');
+ assert.equal(insight.json.data.summary, 'Enquiries by source — web: 5 of 12.');
+ assert.equal(e.meterCalls(), 0);
+ assert.equal(e.calls.answer + e.calls.embed, 0);
+ assert.equal(e.budget.receipts().length, 0);
 });
 
-test('kill switch answers a signed allowance_exhausted with reason paused, and the model is not called', async () => {
- const e = await endpoint({config: {enabled: false}});
- const {secret} = await e.pairSite('site-d');
- const r = await e.ask('site-d', secret);
- assert.equal(r.json.status, 'allowance_exhausted');
- assert.deepEqual(r.json.data, {reason: 'paused'});
- assert.equal(e.calls.answer, 0);
+test('unavailable plan and subscription checks fail closed before model or meter use', async () => {
+ const planUnavailable = await endpoint({planLevel: async () => { throw new Error('down'); }, paidAccess: async () => true});
+ const {secret} = await planUnavailable.pairSite('site-d');
+ const r = await planUnavailable.ask('site-d', secret);
+ assert.equal(r.json.status, 'service_error');
+ assert.deepEqual(r.json.data, {reason: 'plan_unavailable'});
+ assert.equal(planUnavailable.meterCalls(), 0);
+ assert.equal(planUnavailable.calls.answer + planUnavailable.calls.embed, 0);
+ const accessUnavailable = await endpoint({planLevel: async () => 'assistant', paidAccess: async () => { throw new Error('down'); }});
+ const connection = await accessUnavailable.pairSite('site-d');
+ const denied = await accessUnavailable.ask('site-d', connection.secret, {feature: 'faq.answer'});
+ assert.deepEqual(denied.json.data, {reason: 'plan_unavailable'});
+ assert.equal(accessUnavailable.meterCalls(), 0);
+ assert.equal(accessUnavailable.calls.answer + accessUnavailable.calls.embed, 0);
 });
 
 test('negative cases: revoked pairing, replayed request, wrong site and cross-tenant body are refused unmetered', async () => {
@@ -409,17 +423,17 @@ test('negative cases: revoked pairing, replayed request, wrong site and cross-te
  assert.equal(e.calls.answer, 0);
 });
 
-test('provider outage: the answer is a signed service_error and the uncertain call is charged at its reservation', async () => {
- const e = await endpoint({model: {
-  info: {provider: 'openai', chatModel: 'gpt-4o-mini', embeddingModel: 'text-embedding-3-small', maxOutputTokens: 300},
+test('legacy FAQ requests never call a failing injected provider on a paid plan', async () => {
+ const e = await endpoint({planLevel: async () => 'assistant', paidAccess: async () => true, model: {
   answer: async () => { throw new ModelCallError('503', 'unknown', true); },
   embed: async () => { throw new ModelCallError('503', 'unknown', true); },
  }});
  const {secret} = await e.pairSite('site-g');
  const r = await e.ask('site-g', secret);
  assert.equal(r.json.status, 'service_error');
- const [rec] = e.budget.receipts();
- assert.equal(rec.status, 'settled_uncertain');
+ assert.deepEqual(r.json.data, {reason: 'feature_unavailable'});
+ assert.equal(e.meterCalls(), 0);
+ assert.equal(e.budget.receipts().length, 0);
 });
 
 // ---------------------------------------------------------------- OpenAI model: usage and what a failure may have cost
