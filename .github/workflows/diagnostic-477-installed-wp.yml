@@ -67,6 +67,9 @@ jobs:
           php "$WP_CLI" --path="$WP_DIR" config create --dbname=wp_477 --dbuser=wp477 --dbpass=wp477-test --dbhost=127.0.0.1:3306 --skip-check
           php "$WP_CLI" --path="$WP_DIR" config set DISABLE_WP_CRON true --raw
           php "$WP_CLI" --path="$WP_DIR" core install --url=http://127.0.0.1:8090 --title="Disposable 477" --admin_user=pilot --admin_password='pilot-only-test-pass' --admin_email=pilot@example.test --skip-email
+          # WordPress CLI may infer the install directory as an asset URL path.
+          php "$WP_CLI" --path="$WP_DIR" option update home http://127.0.0.1:8090
+          php "$WP_CLI" --path="$WP_DIR" option update siteurl http://127.0.0.1:8090
           php "$WP_CLI" --path="$WP_DIR" plugin install "$PILOT_ZIP"
           mkdir -p "$RUNNER_TEMP/477-verification"
           unzip -q "$PILOT_ZIP" -d "$RUNNER_TEMP/477-verification"
