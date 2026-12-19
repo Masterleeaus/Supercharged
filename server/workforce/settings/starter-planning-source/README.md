@@ -1,10 +1,9 @@
-# Native starter planning donor source
+# Native Field Workforce scheduling / capacity source
 
-Pinned source: Masterleeaus/Titan-Zero-Field-Service-Workforce@e74cfa4523de1fc33fa7c7b867cc90accecc2923. 41 original module/contract files and 13 historical test suites, 225,984 original bytes, 54 exact blob matches. No runtime activation.
+Pinned donor Masterleeaus/Titan-Zero-Field-Service-Workforce@e74cfa4523de1fc33fa7c7b867cc90accecc2923. 55 original files, including 21 historical test suites. Exact Git blob identities recorded in SOURCE-MANIFEST.json. Rebooking source and tests deliberately removed from this branch in favor of #1203 (30 originals). No duplicate source package.
 
-- #868 / #801 rebooking: due date candidates, consent/quiet hours, response handoff, recurring proposals, retention analytics and settings. Existing native observed cadence remains canonical; mount only after checking customer consent and verified completion, owner-approved outgoing action and plan.
-- #706 / #721 scheduling and dispatch: intent, conflict, matching, cleaning requirements, state, escalation, observability, offline replay and certification. Native availability, assignment trigger and roster remain authoritative. Source defaults are not eligibility or authority. Unknown availability, invalid scores and missing skills must fail closed in a native adapter.
-- #876 / #720 quote proposal: original reference only; native three-tier pricing and exact money handling prevail. No duplicate quote writer.
-- 10 original rebooking suites (passes 02–11) selected in native harness without changing original paths. Remaining three historical suites (rebooking 01 and 12, scheduling inventory 01) need original historical audits, booking workflow, jobs runtime, recurrence/capacity and other external seams. Preserve them but do not run or count as passing until dependencies are resolved and audited.
-
-Source-only: no network, automatic contact, dispatch, booking, quote, or new policy writer introduced by this transfer. Native role/tenant/approval/consent/entitlement checks remain authoritative. Check rights, Fabric, actual CI and independent review before merge. Cross-PR source reuse #1187 #1198 #1193, no duplicate copies of those modules.
+- Scheduling starter contracts and proposal/state/matching/conflict/approval/observability/replay modules: #706/#489.
+- Core workforce capacity, eligibility, skill/site, assignment hierarchy, escalation and offline restart: #706/#631/#794.
+- Quote/dispatch proposal references: #876/#706. Existing quote/dispatch native writes remain canonical.
+- Historical suites preserved unmodified. Some require legacy application paths, workforce graph, offline Jobs module (#1198/#1193), and recurrence handover dependency. Do not count them as executed. New native tests check exact source hashes and selected availability behavior.
+- No mounted route or worker, scheduling writer, automatic approval, outreach or authority. Donor capacity defaults and scope permissiveness require explicit trusted native input validation before integration. Preserve canonical booking/visit/staff membership and owner controls. Source rights/Fabric and independent exact-head CI required before merge.

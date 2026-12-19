@@ -1,349 +1,342 @@
 {
-  "donorRepository": "Masterleeaus/Titan-Zero-Field-Service-Workforce",
-  "donorCommit": "e74cfa4523de1fc33fa7c7b867cc90accecc2923",
-  "originalFiles": 54,
-  "sourceBytes": 225984,
+  "donor": "Masterleeaus/Titan-Zero-Field-Service-Workforce",
+  "commit": "e74cfa4523de1fc33fa7c7b867cc90accecc2923",
+  "source_count": 55,
+  "source_bytes": 238931,
+  "excluded_rebooking": {
+    "pr": 1203,
+    "count": 30
+  },
   "files": [
     {
-      "donorPath": "packages/workforce/starter-agents/dispatch/dispatch-agent.mjs",
-      "targetPath": "source/titan-workforce/starter-agents/dispatch/dispatch-agent.mjs",
+      "source": "packages/workforce/capacity/WorkloadCapacitySnapshot.schema.json",
+      "destination": "server/workforce/settings/starter-planning-source/source/titan-workforce/capacity/WorkloadCapacitySnapshot.schema.json",
+      "sha": "e19359cf15c10455a9227aaf197503f7d8762c1a",
+      "size": 942
+    },
+    {
+      "source": "packages/workforce/capacity/workload-capacity-runtime.mjs",
+      "destination": "server/workforce/settings/starter-planning-source/source/titan-workforce/capacity/workload-capacity-runtime.mjs",
+      "sha": "1b4d8058d6520e1c49141203107b4bc6b460e05b",
+      "size": 7740
+    },
+    {
+      "source": "packages/workforce/scheduling/WorkforceScheduleRecurrence.schema.json",
+      "destination": "server/workforce/settings/starter-planning-source/source/titan-workforce/scheduling/WorkforceScheduleRecurrence.schema.json",
+      "sha": "aa228c7cf1549ea645b05049e552abb2eee06284",
+      "size": 731
+    },
+    {
+      "source": "packages/workforce/scheduling/assignment-offline-restart-runtime.mjs",
+      "destination": "server/workforce/settings/starter-planning-source/source/titan-workforce/scheduling/assignment-offline-restart-runtime.mjs",
+      "sha": "47792ddc5dffc134d6b4c1ddd60d34e39b6f59c9",
+      "size": 8698
+    },
+    {
+      "source": "packages/workforce/scheduling/cleaning-assignment-requirement-suggestions.mjs",
+      "destination": "server/workforce/settings/starter-planning-source/source/titan-workforce/scheduling/cleaning-assignment-requirement-suggestions.mjs",
+      "sha": "59f5bed8b10ec2338527e38989a6c26722da6455",
+      "size": 10132
+    },
+    {
+      "source": "packages/workforce/scheduling/manager-supervisor-team-assignment-hierarchy.mjs",
+      "destination": "server/workforce/settings/starter-planning-source/source/titan-workforce/scheduling/manager-supervisor-team-assignment-hierarchy.mjs",
+      "sha": "6dbfc80592e3230771bdebf6e97ab04eee0fc641",
+      "size": 9903
+    },
+    {
+      "source": "packages/workforce/scheduling/scheduling-approval-escalation-runtime.mjs",
+      "destination": "server/workforce/settings/starter-planning-source/source/titan-workforce/scheduling/scheduling-approval-escalation-runtime.mjs",
+      "sha": "aa23c581aa1c09480b96573ed873e10e7bfbf0d1",
+      "size": 7113
+    },
+    {
+      "source": "packages/workforce/scheduling/worker-availability-capacity-state.mjs",
+      "destination": "server/workforce/settings/starter-planning-source/source/titan-workforce/scheduling/worker-availability-capacity-state.mjs",
+      "sha": "5ff8d47d09b51d4fd6028d289f1c11c32702b408",
+      "size": 4604
+    },
+    {
+      "source": "packages/workforce/scheduling/worker-skill-role-site-match.mjs",
+      "destination": "server/workforce/settings/starter-planning-source/source/titan-workforce/scheduling/worker-skill-role-site-match.mjs",
+      "sha": "67e084011f7a1ebe17e52400c0ccf8e8f005628f",
+      "size": 7179
+    },
+    {
+      "source": "packages/workforce/scheduling/workforce-schedule-recurrence-runtime.mjs",
+      "destination": "server/workforce/settings/starter-planning-source/source/titan-workforce/scheduling/workforce-schedule-recurrence-runtime.mjs",
+      "sha": "6f546c74f6bf6a01152bc5c5fee54e5dc8914916",
+      "size": 205
+    },
+    {
+      "source": "packages/workforce/scheduling/workforce-scheduling-conflict-evaluator.mjs",
+      "destination": "server/workforce/settings/starter-planning-source/source/titan-workforce/scheduling/workforce-scheduling-conflict-evaluator.mjs",
+      "sha": "4189cd2b63d57367829846417cc34cb496597fb2",
+      "size": 9331
+    },
+    {
+      "source": "packages/workforce/starter-agents/dispatch/dispatch-agent.mjs",
+      "destination": "server/workforce/settings/starter-planning-source/source/titan-workforce/starter-agents/dispatch/dispatch-agent.mjs",
       "sha": "580af12b9751ff3575c2587dc6529bd05cdb68df",
-      "bytes": 1922
+      "size": 1922
     },
     {
-      "donorPath": "packages/workforce/starter-agents/quote/quote-agent.mjs",
-      "targetPath": "source/titan-workforce/starter-agents/quote/quote-agent.mjs",
+      "source": "packages/workforce/starter-agents/quote/quote-agent.mjs",
+      "destination": "server/workforce/settings/starter-planning-source/source/titan-workforce/starter-agents/quote/quote-agent.mjs",
       "sha": "9a83e0848db5ce1d093627c7be671ba27e0e4562",
-      "bytes": 1656
+      "size": 1656
     },
     {
-      "donorPath": "packages/workforce/starter-agents/rebooking/RebookingDetectionBatch.schema.json",
-      "targetPath": "source/titan-workforce/starter-agents/rebooking/RebookingDetectionBatch.schema.json",
-      "sha": "829fa70d52188994d5d1137b5d41c6a0f4180ed0",
-      "bytes": 1563
-    },
-    {
-      "donorPath": "packages/workforce/starter-agents/rebooking/RebookingDueDateCandidate.schema.json",
-      "targetPath": "source/titan-workforce/starter-agents/rebooking/RebookingDueDateCandidate.schema.json",
-      "sha": "becec0220a41c1c18e8d7edc8bf37ca96c686f61",
-      "bytes": 971
-    },
-    {
-      "donorPath": "packages/workforce/starter-agents/rebooking/RebookingGovernedOutreach.schema.json",
-      "targetPath": "source/titan-workforce/starter-agents/rebooking/RebookingGovernedOutreach.schema.json",
-      "sha": "8c1b7e5bb16e8a9e2e3b13869560a62a77900300",
-      "bytes": 1201
-    },
-    {
-      "donorPath": "packages/workforce/starter-agents/rebooking/RebookingOpportunity.schema.json",
-      "targetPath": "source/titan-workforce/starter-agents/rebooking/RebookingOpportunity.schema.json",
-      "sha": "a21f08b951cec48ec11d4e994d6554c2a17b3579",
-      "bytes": 1854
-    },
-    {
-      "donorPath": "packages/workforce/starter-agents/rebooking/RebookingRecommendationScore.schema.json",
-      "targetPath": "source/titan-workforce/starter-agents/rebooking/RebookingRecommendationScore.schema.json",
-      "sha": "9a1f43424e0d262f548efce0f0c12d8eb07089b6",
-      "bytes": 1660
-    },
-    {
-      "donorPath": "packages/workforce/starter-agents/rebooking/RebookingRecurringLifecycle.schema.json",
-      "targetPath": "source/titan-workforce/starter-agents/rebooking/RebookingRecurringLifecycle.schema.json",
-      "sha": "d9ae02300747354eaeaa36a6abeeff1ebc38df68",
-      "bytes": 1376
-    },
-    {
-      "donorPath": "packages/workforce/starter-agents/rebooking/RebookingResponseHandoff.schema.json",
-      "targetPath": "source/titan-workforce/starter-agents/rebooking/RebookingResponseHandoff.schema.json",
-      "sha": "5fb51e869f3a13dfacd89f323078566602c2a3c8",
-      "bytes": 1684
-    },
-    {
-      "donorPath": "packages/workforce/starter-agents/rebooking/RebookingRetentionAnalytics.schema.json",
-      "targetPath": "source/titan-workforce/starter-agents/rebooking/RebookingRetentionAnalytics.schema.json",
-      "sha": "4992263a9a7667bcc014ca4fdf9d55ccc43bc587",
-      "bytes": 627
-    },
-    {
-      "donorPath": "packages/workforce/starter-agents/rebooking/RebookingSettingsPolicy.schema.json",
-      "targetPath": "source/titan-workforce/starter-agents/rebooking/RebookingSettingsPolicy.schema.json",
-      "sha": "bf7dcceac960a83d34ce3b181402e158959eb113",
-      "bytes": 474
-    },
-    {
-      "donorPath": "packages/workforce/starter-agents/rebooking/rebooking-contract.mjs",
-      "targetPath": "source/titan-workforce/starter-agents/rebooking/rebooking-contract.mjs",
-      "sha": "48c74c291cf5322ce88d5c6fb83cfd152bbcdc77",
-      "bytes": 4309
-    },
-    {
-      "donorPath": "packages/workforce/starter-agents/rebooking/rebooking-due-date-candidates.mjs",
-      "targetPath": "source/titan-workforce/starter-agents/rebooking/rebooking-due-date-candidates.mjs",
-      "sha": "80896c57e6e2a3101ca2b3af7b608ddea01299cf",
-      "bytes": 6017
-    },
-    {
-      "donorPath": "packages/workforce/starter-agents/rebooking/rebooking-governed-outreach.mjs",
-      "targetPath": "source/titan-workforce/starter-agents/rebooking/rebooking-governed-outreach.mjs",
-      "sha": "e1037e290aef7cdebef455801c0a98c30bfe7a5f",
-      "bytes": 7714
-    },
-    {
-      "donorPath": "packages/workforce/starter-agents/rebooking/rebooking-opportunity-detector.mjs",
-      "targetPath": "source/titan-workforce/starter-agents/rebooking/rebooking-opportunity-detector.mjs",
-      "sha": "4b7d1fe7011627546518c0c53cb6313c5d3396bb",
-      "bytes": 4157
-    },
-    {
-      "donorPath": "packages/workforce/starter-agents/rebooking/rebooking-recommendation-scoring.mjs",
-      "targetPath": "source/titan-workforce/starter-agents/rebooking/rebooking-recommendation-scoring.mjs",
-      "sha": "c6b820a5a1ce67c464864dd3c7ab0b0594193426",
-      "bytes": 7288
-    },
-    {
-      "donorPath": "packages/workforce/starter-agents/rebooking/rebooking-recurring-lifecycle.mjs",
-      "targetPath": "source/titan-workforce/starter-agents/rebooking/rebooking-recurring-lifecycle.mjs",
-      "sha": "30847eb5462c11ae1051b2c6879e2bee830f991a",
-      "bytes": 10113
-    },
-    {
-      "donorPath": "packages/workforce/starter-agents/rebooking/rebooking-response-handoff.mjs",
-      "targetPath": "source/titan-workforce/starter-agents/rebooking/rebooking-response-handoff.mjs",
-      "sha": "5d3347c52600ef42ac65ebe6f86d8a098db09c1d",
-      "bytes": 8554
-    },
-    {
-      "donorPath": "packages/workforce/starter-agents/rebooking/rebooking-retention-analytics.mjs",
-      "targetPath": "source/titan-workforce/starter-agents/rebooking/rebooking-retention-analytics.mjs",
-      "sha": "9192963660e0021ae3069bd0f2af7d220f2a0dc3",
-      "bytes": 4871
-    },
-    {
-      "donorPath": "packages/workforce/starter-agents/rebooking/rebooking-settings-policy.mjs",
-      "targetPath": "source/titan-workforce/starter-agents/rebooking/rebooking-settings-policy.mjs",
-      "sha": "92eafcea03b2d14b011a3f8267c91672a4a69617",
-      "bytes": 6082
-    },
-    {
-      "donorPath": "packages/workforce/starter-agents/scheduling/contracts/SchedulingAdversarialBatch.schema.json",
-      "targetPath": "source/titan-workforce/starter-agents/scheduling/contracts/SchedulingAdversarialBatch.schema.json",
+      "source": "packages/workforce/starter-agents/scheduling/contracts/SchedulingAdversarialBatch.schema.json",
+      "destination": "server/workforce/settings/starter-planning-source/source/titan-workforce/starter-agents/scheduling/contracts/SchedulingAdversarialBatch.schema.json",
       "sha": "629e51434ed0dfff8869db2d738d22c0726efaec",
-      "bytes": 891
+      "size": 891
     },
     {
-      "donorPath": "packages/workforce/starter-agents/scheduling/contracts/SchedulingApprovalEscalation.schema.json",
-      "targetPath": "source/titan-workforce/starter-agents/scheduling/contracts/SchedulingApprovalEscalation.schema.json",
+      "source": "packages/workforce/starter-agents/scheduling/contracts/SchedulingApprovalEscalation.schema.json",
+      "destination": "server/workforce/settings/starter-planning-source/source/titan-workforce/starter-agents/scheduling/contracts/SchedulingApprovalEscalation.schema.json",
       "sha": "e93778fe0922e2b4a6c99c3a750452b34f61d879",
-      "bytes": 1431
+      "size": 1431
     },
     {
-      "donorPath": "packages/workforce/starter-agents/scheduling/contracts/SchedulingCertification.schema.json",
-      "targetPath": "source/titan-workforce/starter-agents/scheduling/contracts/SchedulingCertification.schema.json",
+      "source": "packages/workforce/starter-agents/scheduling/contracts/SchedulingCertification.schema.json",
+      "destination": "server/workforce/settings/starter-planning-source/source/titan-workforce/starter-agents/scheduling/contracts/SchedulingCertification.schema.json",
       "sha": "874a09eb9dff0d044e4f0786db67a8c8498ed942",
-      "bytes": 1605
+      "size": 1605
     },
     {
-      "donorPath": "packages/workforce/starter-agents/scheduling/contracts/SchedulingCleaningRecommendation.schema.json",
-      "targetPath": "source/titan-workforce/starter-agents/scheduling/contracts/SchedulingCleaningRecommendation.schema.json",
+      "source": "packages/workforce/starter-agents/scheduling/contracts/SchedulingCleaningRecommendation.schema.json",
+      "destination": "server/workforce/settings/starter-planning-source/source/titan-workforce/starter-agents/scheduling/contracts/SchedulingCleaningRecommendation.schema.json",
       "sha": "b554140d97e2700c6593da32c6552138aa9641f9",
-      "bytes": 1395
+      "size": 1395
     },
     {
-      "donorPath": "packages/workforce/starter-agents/scheduling/contracts/SchedulingConflict.schema.json",
-      "targetPath": "source/titan-workforce/starter-agents/scheduling/contracts/SchedulingConflict.schema.json",
+      "source": "packages/workforce/starter-agents/scheduling/contracts/SchedulingConflict.schema.json",
+      "destination": "server/workforce/settings/starter-planning-source/source/titan-workforce/starter-agents/scheduling/contracts/SchedulingConflict.schema.json",
       "sha": "95f9a7e84675ecf57eb69fc52b7fc898364a3d6b",
-      "bytes": 747
+      "size": 747
     },
     {
-      "donorPath": "packages/workforce/starter-agents/scheduling/contracts/SchedulingIntent.schema.json",
-      "targetPath": "source/titan-workforce/starter-agents/scheduling/contracts/SchedulingIntent.schema.json",
+      "source": "packages/workforce/starter-agents/scheduling/contracts/SchedulingIntent.schema.json",
+      "destination": "server/workforce/settings/starter-planning-source/source/titan-workforce/starter-agents/scheduling/contracts/SchedulingIntent.schema.json",
       "sha": "1c4f8532cb5923b9ee119272fe64a782627e2309",
-      "bytes": 932
+      "size": 932
     },
     {
-      "donorPath": "packages/workforce/starter-agents/scheduling/contracts/SchedulingObservability.schema.json",
-      "targetPath": "source/titan-workforce/starter-agents/scheduling/contracts/SchedulingObservability.schema.json",
+      "source": "packages/workforce/starter-agents/scheduling/contracts/SchedulingObservability.schema.json",
+      "destination": "server/workforce/settings/starter-planning-source/source/titan-workforce/starter-agents/scheduling/contracts/SchedulingObservability.schema.json",
       "sha": "59d9b9352dfa1c504eaabc425fde5d44a18d03e3",
-      "bytes": 1411
+      "size": 1411
     },
     {
-      "donorPath": "packages/workforce/starter-agents/scheduling/contracts/SchedulingOfflineReplay.schema.json",
-      "targetPath": "source/titan-workforce/starter-agents/scheduling/contracts/SchedulingOfflineReplay.schema.json",
+      "source": "packages/workforce/starter-agents/scheduling/contracts/SchedulingOfflineReplay.schema.json",
+      "destination": "server/workforce/settings/starter-planning-source/source/titan-workforce/starter-agents/scheduling/contracts/SchedulingOfflineReplay.schema.json",
       "sha": "7541f11a7a52fcbadae351ee975ba57b10dd89ff",
-      "bytes": 1141
+      "size": 1141
     },
     {
-      "donorPath": "packages/workforce/starter-agents/scheduling/contracts/SchedulingOperationalConflict.schema.json",
-      "targetPath": "source/titan-workforce/starter-agents/scheduling/contracts/SchedulingOperationalConflict.schema.json",
+      "source": "packages/workforce/starter-agents/scheduling/contracts/SchedulingOperationalConflict.schema.json",
+      "destination": "server/workforce/settings/starter-planning-source/source/titan-workforce/starter-agents/scheduling/contracts/SchedulingOperationalConflict.schema.json",
       "sha": "7c26b1549d345fa93dcc11107e6ee53d12afd75c",
-      "bytes": 1315
+      "size": 1315
     },
     {
-      "donorPath": "packages/workforce/starter-agents/scheduling/contracts/SchedulingRecommendation.schema.json",
-      "targetPath": "source/titan-workforce/starter-agents/scheduling/contracts/SchedulingRecommendation.schema.json",
+      "source": "packages/workforce/starter-agents/scheduling/contracts/SchedulingRecommendation.schema.json",
+      "destination": "server/workforce/settings/starter-planning-source/source/titan-workforce/starter-agents/scheduling/contracts/SchedulingRecommendation.schema.json",
       "sha": "12c796c578fd8f8c3b6fa52cea62545cc115e406",
-      "bytes": 2990
+      "size": 2990
     },
     {
-      "donorPath": "packages/workforce/starter-agents/scheduling/scheduling-adapter.mjs",
-      "targetPath": "source/titan-workforce/starter-agents/scheduling/scheduling-adapter.mjs",
+      "source": "packages/workforce/starter-agents/scheduling/scheduling-adapter.mjs",
+      "destination": "server/workforce/settings/starter-planning-source/source/titan-workforce/starter-agents/scheduling/scheduling-adapter.mjs",
       "sha": "1e86548ae42bb9edbb7716ea854a17c8ccabb56b",
-      "bytes": 8699
+      "size": 8699
     },
     {
-      "donorPath": "packages/workforce/starter-agents/scheduling/scheduling-adversarial-batch.mjs",
-      "targetPath": "source/titan-workforce/starter-agents/scheduling/scheduling-adversarial-batch.mjs",
+      "source": "packages/workforce/starter-agents/scheduling/scheduling-adversarial-batch.mjs",
+      "destination": "server/workforce/settings/starter-planning-source/source/titan-workforce/starter-agents/scheduling/scheduling-adversarial-batch.mjs",
       "sha": "0e50822c03e44e30799f68c02c3ad3f91bf84b01",
-      "bytes": 6056
+      "size": 6056
     },
     {
-      "donorPath": "packages/workforce/starter-agents/scheduling/scheduling-agent.mjs",
-      "targetPath": "source/titan-workforce/starter-agents/scheduling/scheduling-agent.mjs",
+      "source": "packages/workforce/starter-agents/scheduling/scheduling-agent.mjs",
+      "destination": "server/workforce/settings/starter-planning-source/source/titan-workforce/starter-agents/scheduling/scheduling-agent.mjs",
       "sha": "59553c7a56e9cf305e7a0a73926e4cb976737e5f",
-      "bytes": 1188
+      "size": 1188
     },
     {
-      "donorPath": "packages/workforce/starter-agents/scheduling/scheduling-approval-escalation.mjs",
-      "targetPath": "source/titan-workforce/starter-agents/scheduling/scheduling-approval-escalation.mjs",
+      "source": "packages/workforce/starter-agents/scheduling/scheduling-approval-escalation.mjs",
+      "destination": "server/workforce/settings/starter-planning-source/source/titan-workforce/starter-agents/scheduling/scheduling-approval-escalation.mjs",
       "sha": "239a74a071894237ccd773a929b6478a7d1eaef9",
-      "bytes": 5692
+      "size": 5692
     },
     {
-      "donorPath": "packages/workforce/starter-agents/scheduling/scheduling-certification.mjs",
-      "targetPath": "source/titan-workforce/starter-agents/scheduling/scheduling-certification.mjs",
+      "source": "packages/workforce/starter-agents/scheduling/scheduling-certification.mjs",
+      "destination": "server/workforce/settings/starter-planning-source/source/titan-workforce/starter-agents/scheduling/scheduling-certification.mjs",
       "sha": "7bd611a45c96fd7ea441335dce9309dc25b22657",
-      "bytes": 3528
+      "size": 3528
     },
     {
-      "donorPath": "packages/workforce/starter-agents/scheduling/scheduling-cleaning-requirements.mjs",
-      "targetPath": "source/titan-workforce/starter-agents/scheduling/scheduling-cleaning-requirements.mjs",
+      "source": "packages/workforce/starter-agents/scheduling/scheduling-cleaning-requirements.mjs",
+      "destination": "server/workforce/settings/starter-planning-source/source/titan-workforce/starter-agents/scheduling/scheduling-cleaning-requirements.mjs",
       "sha": "c3909782ec665b47003c535677bad2fad9dc9c7d",
-      "bytes": 7976
+      "size": 7976
     },
     {
-      "donorPath": "packages/workforce/starter-agents/scheduling/scheduling-conflict-detector.mjs",
-      "targetPath": "source/titan-workforce/starter-agents/scheduling/scheduling-conflict-detector.mjs",
+      "source": "packages/workforce/starter-agents/scheduling/scheduling-conflict-detector.mjs",
+      "destination": "server/workforce/settings/starter-planning-source/source/titan-workforce/starter-agents/scheduling/scheduling-conflict-detector.mjs",
       "sha": "47f93e14004a57ff3803ec970c1a334daacf070b",
-      "bytes": 6968
+      "size": 6968
     },
     {
-      "donorPath": "packages/workforce/starter-agents/scheduling/scheduling-matcher.mjs",
-      "targetPath": "source/titan-workforce/starter-agents/scheduling/scheduling-matcher.mjs",
+      "source": "packages/workforce/starter-agents/scheduling/scheduling-matcher.mjs",
+      "destination": "server/workforce/settings/starter-planning-source/source/titan-workforce/starter-agents/scheduling/scheduling-matcher.mjs",
       "sha": "746f5010469d6cb463c194ffd4fe28f06c5fd211",
-      "bytes": 5648
+      "size": 5648
     },
     {
-      "donorPath": "packages/workforce/starter-agents/scheduling/scheduling-observability.mjs",
-      "targetPath": "source/titan-workforce/starter-agents/scheduling/scheduling-observability.mjs",
+      "source": "packages/workforce/starter-agents/scheduling/scheduling-observability.mjs",
+      "destination": "server/workforce/settings/starter-planning-source/source/titan-workforce/starter-agents/scheduling/scheduling-observability.mjs",
       "sha": "512ad0b5281cebc23fa7fb527a940415e2ff9680",
-      "bytes": 7526
+      "size": 7526
     },
     {
-      "donorPath": "packages/workforce/starter-agents/scheduling/scheduling-offline-replay.mjs",
-      "targetPath": "source/titan-workforce/starter-agents/scheduling/scheduling-offline-replay.mjs",
+      "source": "packages/workforce/starter-agents/scheduling/scheduling-offline-replay.mjs",
+      "destination": "server/workforce/settings/starter-planning-source/source/titan-workforce/starter-agents/scheduling/scheduling-offline-replay.mjs",
       "sha": "582bf64226dad78bdf02adfdf2b1f5cde937fac6",
-      "bytes": 4162
+      "size": 4162
     },
     {
-      "donorPath": "packages/workforce/starter-agents/scheduling/scheduling-state-machine.mjs",
-      "targetPath": "source/titan-workforce/starter-agents/scheduling/scheduling-state-machine.mjs",
+      "source": "packages/workforce/starter-agents/scheduling/scheduling-state-machine.mjs",
+      "destination": "server/workforce/settings/starter-planning-source/source/titan-workforce/starter-agents/scheduling/scheduling-state-machine.mjs",
       "sha": "772c198126ebfb5afd9fd91fcd7cc32708e87b91",
-      "bytes": 2906
+      "size": 2906
     },
     {
-      "donorPath": "tests/starter_rebooking_pass01_audit.test.mjs",
-      "targetPath": "source/tests/starter_rebooking_pass01_audit.test.mjs",
-      "sha": "89c1ac688016f32c0adda279791468321c440d1d",
-      "bytes": 2228
+      "source": "tests/starter-workforce/scheduling/pass02-contract-state-adapter.test.mjs",
+      "destination": "server/workforce/settings/starter-planning-source/source/tests/starter-workforce/scheduling/pass02-contract-state-adapter.test.mjs",
+      "sha": "ef4780a4a75517a83cafdc83ae432842fe28840e",
+      "size": 2349
     },
     {
-      "donorPath": "tests/starter_rebooking_pass02_contract.test.mjs",
-      "targetPath": "source/tests/starter_rebooking_pass02_contract.test.mjs",
-      "sha": "faa3ce5c1e78fc56f2550732ae19b311009f1c4b",
-      "bytes": 2048
+      "source": "tests/starter-workforce/scheduling/pass03-matching-conflicts.test.mjs",
+      "destination": "server/workforce/settings/starter-planning-source/source/tests/starter-workforce/scheduling/pass03-matching-conflicts.test.mjs",
+      "sha": "847e304af17504e67b124062b2495a199766be7f",
+      "size": 4793
     },
     {
-      "donorPath": "tests/starter_rebooking_pass03_detector.test.mjs",
-      "targetPath": "source/tests/starter_rebooking_pass03_detector.test.mjs",
-      "sha": "bde8c8bdacd57bf12c456a08f022c5b6183a96df",
-      "bytes": 2732
+      "source": "tests/starter-workforce/scheduling/pass04-proposal-scoring.test.mjs",
+      "destination": "server/workforce/settings/starter-planning-source/source/tests/starter-workforce/scheduling/pass04-proposal-scoring.test.mjs",
+      "sha": "8e7dbd1feb908529949f72d985bf49be13336160",
+      "size": 4327
     },
     {
-      "donorPath": "tests/starter_rebooking_pass04_due_date_candidates.test.mjs",
-      "targetPath": "source/tests/starter_rebooking_pass04_due_date_candidates.test.mjs",
-      "sha": "ff9d782022a92b85a84fdbf877a54eb886dbf756",
-      "bytes": 3752
+      "source": "tests/starter-workforce/scheduling/pass05-operational-conflicts.test.mjs",
+      "destination": "server/workforce/settings/starter-planning-source/source/tests/starter-workforce/scheduling/pass05-operational-conflicts.test.mjs",
+      "sha": "96e16325f7c584ee871c6c6245e9e684823c320f",
+      "size": 3687
     },
     {
-      "donorPath": "tests/starter_rebooking_pass05_recommendation_scoring.test.mjs",
-      "targetPath": "source/tests/starter_rebooking_pass05_recommendation_scoring.test.mjs",
-      "sha": "bc40fca0e789edc023e68f9373efbf3e4ab36383",
-      "bytes": 5118
+      "source": "tests/starter-workforce/scheduling/pass06-cleaning-requirements.test.mjs",
+      "destination": "server/workforce/settings/starter-planning-source/source/tests/starter-workforce/scheduling/pass06-cleaning-requirements.test.mjs",
+      "sha": "1057bfb907a7e2803f8b6dc553237be2e3a387ba",
+      "size": 4082
     },
     {
-      "donorPath": "tests/starter_rebooking_pass06_governed_outreach.test.mjs",
-      "targetPath": "source/tests/starter_rebooking_pass06_governed_outreach.test.mjs",
-      "sha": "d92912ee6e06a3c115082ba7dd0c2125d4f5d9f5",
-      "bytes": 6682
+      "source": "tests/starter-workforce/scheduling/pass07-approval-escalation.test.mjs",
+      "destination": "server/workforce/settings/starter-planning-source/source/tests/starter-workforce/scheduling/pass07-approval-escalation.test.mjs",
+      "sha": "1767087ce0e1c02ea2ef86de36a7b83609634dd2",
+      "size": 3987
     },
     {
-      "donorPath": "tests/starter_rebooking_pass07_response_handoff.test.mjs",
-      "targetPath": "source/tests/starter_rebooking_pass07_response_handoff.test.mjs",
-      "sha": "59ca2ba51d9bf881eaea0d82daed94cfa92a6fc7",
-      "bytes": 7897
+      "source": "tests/starter-workforce/scheduling/pass08-offline-replay.test.mjs",
+      "destination": "server/workforce/settings/starter-planning-source/source/tests/starter-workforce/scheduling/pass08-offline-replay.test.mjs",
+      "sha": "45075c57c2e34ccc32506b44ac9dceeb9c3fa54c",
+      "size": 3081
     },
     {
-      "donorPath": "tests/starter_rebooking_pass08_recurring_lifecycle.test.mjs",
-      "targetPath": "source/tests/starter_rebooking_pass08_recurring_lifecycle.test.mjs",
-      "sha": "ae535a8dd6b5793bcea7d2bc918b35a8ee497574",
-      "bytes": 8553
+      "source": "tests/starter-workforce/scheduling/pass09-adversarial-batch.test.mjs",
+      "destination": "server/workforce/settings/starter-planning-source/source/tests/starter-workforce/scheduling/pass09-adversarial-batch.test.mjs",
+      "sha": "64a93bf8b750b16c052b9f6a532dfc095761e46f",
+      "size": 5478
     },
     {
-      "donorPath": "tests/starter_rebooking_pass09_retention_analytics.test.mjs",
-      "targetPath": "source/tests/starter_rebooking_pass09_retention_analytics.test.mjs",
-      "sha": "5f31de57ceef5cd1a48e3047bfa24ee25eeef8b6",
-      "bytes": 4828
+      "source": "tests/starter-workforce/scheduling/pass10-observability-explainability.test.mjs",
+      "destination": "server/workforce/settings/starter-planning-source/source/tests/starter-workforce/scheduling/pass10-observability-explainability.test.mjs",
+      "sha": "22df08be6cb8398800d3f5850d2d41ee968a079b",
+      "size": 6022
     },
     {
-      "donorPath": "tests/starter_rebooking_pass10_settings_policy.test.mjs",
-      "targetPath": "source/tests/starter_rebooking_pass10_settings_policy.test.mjs",
-      "sha": "e76d4bcb299eb8486859ae2bfa992be927e6dbd1",
-      "bytes": 6236
+      "source": "tests/starter-workforce/scheduling/pass11-integration-hardening.test.mjs",
+      "destination": "server/workforce/settings/starter-planning-source/source/tests/starter-workforce/scheduling/pass11-integration-hardening.test.mjs",
+      "sha": "00ab778d6f6c3ed6aeb7cb387e08889881281eac",
+      "size": 5372
     },
     {
-      "donorPath": "tests/starter_rebooking_pass11_adversarial.test.mjs",
-      "targetPath": "source/tests/starter_rebooking_pass11_adversarial.test.mjs",
-      "sha": "de89f85dac5b499166a5849ac2fa9db7a5d562db",
-      "bytes": 17096
+      "source": "tests/starter-workforce/scheduling/pass12-final-certification.test.mjs",
+      "destination": "server/workforce/settings/starter-planning-source/source/tests/starter-workforce/scheduling/pass12-final-certification.test.mjs",
+      "sha": "8f3cfa0527c166a535571a22ccf5a5883784105e",
+      "size": 5454
     },
     {
-      "donorPath": "tests/starter_rebooking_pass12_end_to_end_certification.test.mjs",
-      "targetPath": "source/tests/starter_rebooking_pass12_end_to_end_certification.test.mjs",
-      "sha": "b3d09b625d19d3ed839171dc5bba75c16bc648fc",
-      "bytes": 7926
-    },
-    {
-      "donorPath": "tests/starter_scheduling_agent_pass01_inventory.test.mjs",
-      "targetPath": "source/tests/starter_scheduling_agent_pass01_inventory.test.mjs",
+      "source": "tests/starter_scheduling_agent_pass01_inventory.test.mjs",
+      "destination": "server/workforce/settings/starter-planning-source/source/tests/starter_scheduling_agent_pass01_inventory.test.mjs",
       "sha": "59373c9e3b2eaf2d262879204fcc84ccf492d2d5",
-      "bytes": 2588
+      "size": 2588
+    },
+    {
+      "source": "tests/workforce_scheduling_capacity_pass02.test.mjs",
+      "destination": "server/workforce/settings/starter-planning-source/source/tests/workforce_scheduling_capacity_pass02.test.mjs",
+      "sha": "7162155b3e270747a04b2f1bbc57efb4bd3cadab",
+      "size": 2551
+    },
+    {
+      "source": "tests/workforce_scheduling_capacity_pass03.test.mjs",
+      "destination": "server/workforce/settings/starter-planning-source/source/tests/workforce_scheduling_capacity_pass03.test.mjs",
+      "sha": "39fcad0dedc3bf2f5f2f39159ecd37039864b5e5",
+      "size": 4315
+    },
+    {
+      "source": "tests/workforce_scheduling_capacity_pass04.test.mjs",
+      "destination": "server/workforce/settings/starter-planning-source/source/tests/workforce_scheduling_capacity_pass04.test.mjs",
+      "sha": "6979cbadf70b2b166c85d93ae5f2a91bb3644d3a",
+      "size": 4806
+    },
+    {
+      "source": "tests/workforce_scheduling_capacity_pass05.test.mjs",
+      "destination": "server/workforce/settings/starter-planning-source/source/tests/workforce_scheduling_capacity_pass05.test.mjs",
+      "sha": "7cdb80e82934cc93e9a6d36974ac2ef866fe6687",
+      "size": 4987
+    },
+    {
+      "source": "tests/workforce_scheduling_capacity_pass06.test.mjs",
+      "destination": "server/workforce/settings/starter-planning-source/source/tests/workforce_scheduling_capacity_pass06.test.mjs",
+      "sha": "0d5bf5c7e4d3b70887d45e3d94ffc604ed62ec86",
+      "size": 5955
+    },
+    {
+      "source": "tests/workforce_scheduling_capacity_pass07.test.mjs",
+      "destination": "server/workforce/settings/starter-planning-source/source/tests/workforce_scheduling_capacity_pass07.test.mjs",
+      "sha": "8591350a7ceb5d0a959cff8cfa1b915d673b05a9",
+      "size": 5196
+    },
+    {
+      "source": "tests/workforce_scheduling_capacity_pass08.test.mjs",
+      "destination": "server/workforce/settings/starter-planning-source/source/tests/workforce_scheduling_capacity_pass08.test.mjs",
+      "sha": "1a0a92481b4f363f13e55ef8b99b8ce98f4a8632",
+      "size": 4240
+    },
+    {
+      "source": "tests/workforce_scheduling_capacity_pass09_adversarial.test.mjs",
+      "destination": "server/workforce/settings/starter-planning-source/source/tests/workforce_scheduling_capacity_pass09_adversarial.test.mjs",
+      "sha": "772565da98bb872dd9a5bde55c16e62c2be7a735",
+      "size": 6850
+    },
+    {
+      "source": "tests/workforce_scheduling_capacity_pass10_certification.test.mjs",
+      "destination": "server/workforce/settings/starter-planning-source/source/tests/workforce_scheduling_capacity_pass10_certification.test.mjs",
+      "sha": "89fda2c4755312bdaffd92eec770957f1cd7b1dc",
+      "size": 4448
     }
-  ],
-  "originalSuitesSelected": [
-    "source/tests/starter_rebooking_pass02_contract.test.mjs",
-    "source/tests/starter_rebooking_pass03_detector.test.mjs",
-    "source/tests/starter_rebooking_pass04_due_date_candidates.test.mjs",
-    "source/tests/starter_rebooking_pass05_recommendation_scoring.test.mjs",
-    "source/tests/starter_rebooking_pass06_governed_outreach.test.mjs",
-    "source/tests/starter_rebooking_pass07_response_handoff.test.mjs",
-    "source/tests/starter_rebooking_pass08_recurring_lifecycle.test.mjs",
-    "source/tests/starter_rebooking_pass09_retention_analytics.test.mjs",
-    "source/tests/starter_rebooking_pass10_settings_policy.test.mjs",
-    "source/tests/starter_rebooking_pass11_adversarial.test.mjs"
-  ],
-  "historicalSuitesDeferred": [
-    "source/tests/starter_rebooking_pass01_audit.test.mjs",
-    "source/tests/starter_rebooking_pass12_end_to_end_certification.test.mjs",
-    "source/tests/starter_scheduling_agent_pass01_inventory.test.mjs"
   ]
 }
