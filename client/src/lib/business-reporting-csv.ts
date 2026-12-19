@@ -3,7 +3,7 @@ type Cell=string|number|null;
 export function csvField(value:Cell):string{
  if(value===null)return "";
  let text=String(value);
- if(typeof value==="string"&&/^[\s\u0000-\u001f]*[=+@-]|^[\t\r\n]/.test(text))text="'"+text;
+ if(typeof value==="string"){let i=0;while(i<text.length&&(text.charCodeAt(i)<32||/\s/.test(text[i])))i++;if("=+@-".includes(text[i]??"\uFFFF")||["\t","\r","\n"].includes(text[0]))text="'"+text;}
  return '"'+text.replace(/"/g,'""')+'"';
 }
 export function reportCsv(headers:readonly string[],rows:readonly (readonly Cell[])[]):string{
