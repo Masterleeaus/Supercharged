@@ -13,6 +13,7 @@ const schema=z.object({
   version:z.string().nullable(),jobStatus:z.string(),planKey:z.string().regex(/^[0-9a-f]{64}$/),
   readiness:z.object({state:z.enum(["ready","blocked","already_completed"]),blocker:z.string().nullable()}),
   summaryState:z.enum(["not_completed","unverified","verified"]),
+  checklist:z.object({required:z.number().int().nonnegative(),completed:z.number().int().nonnegative(),outstanding:z.number().int().nonnegative(),optional:z.number().int().nonnegative()}).refine(c=>c.completed+c.outstanding===c.required,{message:"Invalid checklist counts"}).optional(),
   summary:z.object({status:z.literal("draft"),subject:z.string(),body:z.string()}).nullable(),
   invoice:z.object({status:z.enum(["existing","blocked","approval_required"]),reason:z.string().optional()}),
   notices:z.array(z.object({visitId:z.string().uuid(),evidencePresent:z.boolean(),staffTaskId:z.string().uuid().nullable()})).max(100),
@@ -68,6 +69,7 @@ export default function JobCompletionReviewPanel({companyId,jobId,actorId,busy}:
       <p className="text-sm">Company task: {data.state.replaceAll("_"," ")} · {data.manualOnly?"Manual mode":"Automatic mode selected (check Settings for availability)"}</p>
       {!data.manualOnly&&data.state!=="active"&&<p className="text-sm">Automatic review is not active. <a className="underline" href="/app/settings?tab=smart-tasks">Review or enable the mode in Settings.</a></p>}
       <p className="text-sm">Completion readiness: {data.readiness.state==="blocked"?(labels[data.readiness.blocker??""]??"Review outstanding evidence."):data.readiness.state==="ready"?"Ready for the existing job completion action.":"Already completed."}</p>
+      {data.checklist?<p className="text-sm">Recorded checklist: {data.checklist.required+data.checklist.optional===0?"No checklist items recorded.":`${data.checklist.completed} of ${data.checklist.required} required items satisfied; ${data.checklist.outstanding} outstanding; ${data.checklist.optional} optional.`} Counts are evidence only; completion still uses the existing job rules.</p>:<p className="text-sm">Checklist breakdown unavailable.</p>}
       <p className="text-sm">Invoice: {data.invoice.status==="existing"?"Already recorded":data.invoice.status==="approval_required"?"Eligible for invoice preparation; use the approved invoice workflow.":"Not eligible or requires reconciliation."}</p>
       {data.summary&&<div className="rounded border p-3 text-sm"><h3 className="font-medium">{data.summary.subject} (draft)</h3><p className="whitespace-pre-wrap">{data.summary.body}</p><p className="text-xs text-muted-foreground">Not sent.</p></div>}
       {!data.summary&&<p className="text-sm">Customer summary: {data.summaryState==="unverified"?"Evidence could not be verified.":"Available after verified job completion."}</p>}
