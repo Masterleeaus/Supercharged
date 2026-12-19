@@ -35,6 +35,13 @@ const payment = z.object({
   amountCents: money.min(1), currency: z.string().regex(/^[A-Z]{3}$/),
   method: z.enum(["cash","payid","bank_transfer","card","other"]),
   idempotencyKey: z.string().regex(/^[A-Za-z0-9_-]{1,128}$/),
+  receivedOn: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).refine(value => {
+    const parsed=new Date(value+"T00:00:00.000Z");
+    return Number.isFinite(parsed.getTime())&&parsed.toISOString().slice(0,10)===value;
+  }),
+  reference: z.string().trim().min(1).max(128),
+  evidenceNote: z.string().trim().min(1).max(1000),
+  confirmedReceived: z.literal(true),
 }).strict();
 const directPaymentMethod=z.enum(["cash","payid","bank_transfer"]);
 const paymentMethodParams=z.object({method:directPaymentMethod}).strict();
@@ -220,5 +227,5 @@ export function registerBusinessWorkflowRoutes(app: Express): void {
     (c,co,{method,...settings},actor)=>replaceServicePaymentMethod(c,co,actor,method,settings),null,undefined,undefined,"owner");
   register("post","/quotes/:quoteId/invoice",input(quoteId,z.object({dueAt:date.nullable().optional()}).strict()),(c,co,i)=>createServiceInvoice(c,co,i.quoteId,i.dueAt??null),"business.invoice.create",data=>data.invoice.id,data=>data.created !== false);
   register("patch","/invoices/:invoiceId/status",input(invoiceId,z.object({action:z.enum(["issue","mark_overdue","void"])}).strict()),(c,co,i)=>changeServiceInvoice(c,co,i.invoiceId,i.action),"business.invoice.transition");
-  register("post","/invoices/:invoiceId/payments",input(invoiceId,payment),(c,co,{invoiceId,...p})=>recordServicePayment(c,co,invoiceId,p),"business.payment.record",data=>data.paymentId,data=>data.created !== false);
+  register("post","/invoices/:invoiceId/payments",input(invoiceId,payment),(c,co,{invoiceId,...p},actor)=>recordServicePayment(c,co,invoiceId,p,actor),"business.payment.record",data=>data.paymentId,data=>data.created !== false);
 }
