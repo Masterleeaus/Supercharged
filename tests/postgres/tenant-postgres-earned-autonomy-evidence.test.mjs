@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import pg from 'pg';
 import {readFileSync} from 'node:fs';
 import {createScratchDatabase,enabled,ensureRestrictedRole,readMigration} from './support/tenancy-migration-chain.mjs';
-import {createAutonomyEvidenceReader,createAutonomySupervisionReader} from '../../server/modules/approvals/earned-autonomy-evidence-pg.ts';
+import {createAutonomyEvidenceReader,createAutonomySupervisionReader,createAutonomyReviewSnapshotReader} from '../../server/modules/approvals/earned-autonomy-evidence-pg.ts';
 import {summarizeAutonomyEvidence,qualifySupervision} from '../../server/modules/approvals/earned-autonomy.ts';
 import {withTenant} from '../../server/infrastructure/database/tenant-context.ts';
 const A='11111111-1111-4111-8111-111111111111',B='22222222-2222-4222-8222-222222222222';
@@ -50,6 +50,10 @@ test('draft autonomy evidence: tenant isolation, immutable identity, revision co
   await createEpoch(B,'epoch-b');
   await assert.rejects(createEpoch(A,'epoch-duplicate'),{code:'23505'});
   const supervision=createAutonomySupervisionReader(pool);
+  const snapshotReader=createAutonomyReviewSnapshotReader(pool);
+  const emptySnapshot=await snapshotReader(epochScope);
+  assert.equal(emptySnapshot.epoch.id,'epoch-a');
+  assert.deepEqual(emptySnapshot.evidence,[]);
   const epoch=await supervision(epochScope);
   assert.equal(epoch.id,'epoch-a');
   assert.equal((await supervision({...epochScope,companyId:B})).id,'epoch-b');
@@ -67,12 +71,22 @@ test('draft autonomy evidence: tenant isolation, immutable identity, revision co
    await withTenant(pool,A,c=>c.query("SELECT public.verify_autonomy_output($1,'owner-a','quotes','schedule','low','v1',$2,'v1',0,'correct')",[A,'b'+i]),{appRole:'desk_app'});
   }
   await db.query("UPDATE autonomy_supervision_epochs SET observed_through=clock_timestamp() WHERE company_id=$1 AND epoch_id='epoch-a'",[A]);
-  const qualified=qualifySupervision(epochScope,'non_transfer',await reader(epochScope),await supervision(epochScope),new Date());
+  const snapshot=await snapshotReader(epochScope);
+  assert.equal(snapshot.epoch.id,'epoch-a');
+  assert.equal(snapshot.evidence.length,21);
+  const foreignSnapshot=await snapshotReader({...epochScope,companyId:B});
+  assert.equal(foreignSnapshot.epoch.id,'epoch-b');
+  assert.deepEqual(foreignSnapshot.evidence,[]);
+  const qualified=qualifySupervision(epochScope,'non_transfer',snapshot.evidence,snapshot.epoch,new Date());
   assert.equal(qualified.qualifiedForOwnerReview,true);
   assert.equal(qualified.correctOutputs,20);
   await assert.rejects(withTenant(pool,A,c=>c.query("UPDATE autonomy_supervision_epochs SET status='active' WHERE company_id=$1",[A]),{appRole:'desk_app'}),{code:'42501'});
   await db.query("UPDATE autonomy_supervision_epochs SET status='revoked' WHERE company_id=$1 AND epoch_id='epoch-a'",[A]);
   assert.equal(await supervision(epochScope),null);
+  const revokedSnapshot=await snapshotReader(epochScope);
+  assert.equal(revokedSnapshot.epoch,null);
+  assert.equal(revokedSnapshot.evidence.length,21);
+  assert.equal(qualifySupervision(epochScope,'non_transfer',revokedSnapshot.evidence,revokedSnapshot.epoch,new Date()).qualifiedForOwnerReview,false);
   // A reused logical ID does not carry verification into another policy scope.
   for (const scopeChange of [{domain:'jobs'},{action:'review'},{risk:'medium'},{policyRevision:'v2'}]) {
    const other={...scope,...scopeChange};
