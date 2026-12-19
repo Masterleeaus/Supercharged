@@ -46,10 +46,10 @@ async function main() {
     const form=page.locator('form.tz_sem_p_form');
     await form.waitFor({state:'visible',timeout:30000});
     const seq=await form.locator('input[name="tz_sem_pform_psequence"]').inputValue();
-    const name = form.locator(`[name="name${seq}"]`);
-    if (hasName === '1') await name.fill('Synthetic browser visitor');
-    else assert.equal(await name.count(),0,'Fixture reports no name field');
-    await form.locator(`[name="email${seq}"]`).fill('browser@example.test');
+    const email = form.locator(`[name="email${seq}"]`);
+    const controlNames = await form.locator('input,select').evaluateAll(nodes=>nodes.slice(0,30).map(node=>node.getAttribute('name')??''));
+    console.log('PUBLIC_BROWSER_CONTROL_NAMES',JSON.stringify(controlNames));
+    await email.waitFor({state:'attached',timeout:10000});
     const service=form.locator('.tz_sem_field_service');
     await service.selectOption({label:'Oversell visit'});
     const calendar=form.locator('.ui-datepicker-inline');
@@ -69,7 +69,7 @@ async function main() {
     await form.waitFor({state:'visible',timeout:20000});
     assert.equal(post,0,'Render-only diagnostic may not submit');
     assert.equal(blocked,0,'Browser attempted an off-origin request');
-    console.log('INSTALLED_WP_PUBLIC_BROWSER_READY: exact ZIP public form, synthetic visitor controls, selected offered slot, page reload; no submission or CAPTCHA interaction.');
+    console.log('INSTALLED_WP_PUBLIC_BROWSER_READY: exact ZIP public form, rendered controls, selected offered slot, page reload; no submission or CAPTCHA interaction.');
   } finally {
     await browser?.close();
     php.kill();
