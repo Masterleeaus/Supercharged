@@ -7,7 +7,7 @@ const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const validId=v=>typeof v==='string'&&UUID.test(v);
 export async function createJobFromApprovedQuote(client,companyId,quoteId,title) {
  if(!validId(companyId)||!validId(quoteId)||typeof title!=='string'||!title.trim()||title.trim().length>200) throw new TypeError('Invalid job request');
- const q=(await client.query('SELECT id,client_id,property_id,work_order_id,status,subtotal_cents,tax_cents,total_cents,currency,service_id,service_name,service_version,duration_minutes,multiline_snapshot FROM estimates WHERE company_id=$1 AND id=$2 FOR UPDATE',[companyId,quoteId])).rows[0];
+ const q=(await client.query('SELECT id,client_id,property_id,work_order_id,status,subtotal_cents,tax_cents,total_cents,currency,to_jsonb(estimates)->>\'service_id\' AS service_id,to_jsonb(estimates)->>\'service_name\' AS service_name,to_jsonb(estimates)->\'service_version\' AS service_version,to_jsonb(estimates)->\'duration_minutes\' AS duration_minutes,to_jsonb(estimates)->\'multiline_snapshot\' AS multiline_snapshot FROM estimates WHERE company_id=$1 AND id=$2 FOR UPDATE',[companyId,quoteId])).rows[0];
  if(!q) return null;
  if(q.status!=='approved') throw new Error('Quote must be approved');
  // Use the same bounded integer totals contract as quote approval, including replay.

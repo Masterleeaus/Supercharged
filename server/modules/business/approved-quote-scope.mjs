@@ -3,7 +3,7 @@
 // not mutable catalogue data, commercial totals, private notes or customer addresses.
 const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const whole=(v,min,max)=>Number.isSafeInteger(v)&&v>=min&&v<=max;
-const label=v=>typeof v==='string'&&v.trim().length>0&&v.length<=200&&!/[\u0000-\u001f\u007f]/u.test(v);
+const label=v=>typeof v==='string'&&v.trim().length>0&&v.length<=200&&!Array.from(v).some(c=>c.charCodeAt(0)<32||c.charCodeAt(0)===127);
 const invalid=()=>{throw Error('Approved quote scope requires reconciliation');};
 export function approvedQuoteScope(q){
  if(!q||q.status!=='approved')return invalid();

@@ -59,3 +59,10 @@ test('invalid saved scope blocks new job before any write',async()=>{
  await assert.rejects(createJobFromApprovedQuote(c,A,Q,'Clean'),/scope requires reconciliation/);
  assert.equal(c.calls.length,1);
 });
+
+test('optional snapshot projection also supports older migration fixtures',async()=>{
+ const c=db([[quote({work_order_id:null})],[{id:J}],[{id:Q}]]);
+ await createJobFromApprovedQuote(c,A,Q,'Legacy');
+ for(const col of ['service_id','service_name','service_version','duration_minutes','multiline_snapshot'])assert.ok(c.calls[0].sql.includes("to_jsonb(estimates)->")&&c.calls[0].sql.includes("'"+col+"' AS "+col));
+ assert.equal(c.calls[1].args[6],null);
+});
