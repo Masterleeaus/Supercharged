@@ -3,6 +3,34 @@ import { reactivationDue } from '../marketing/workflows/outreach-rules.ts';
 const uuid = v => typeof v === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v);
 const date = v => v instanceof Date && Number.isFinite(v.getTime());
 
+// Adapted from Field Service Workforce e74cfa4523de1fc33fa7c7b867cc90accecc2923,
+// packages/workforce/starter-agents/rebooking/rebooking-due-date-candidates.mjs:
+// medianHistoryGap, using the native read-only tenant/customer/service snapshot.
+// UTC calendar dates are explicitly advisory; no change to the existing elapsed
+// time threshold, eligibility status, customer contact or approval authority.
+const DAY_MS = 86400000;
+function observedServiceCadence(days, completedAt) {
+  if (!date(completedAt) || !Array.isArray(days) || days.length < 3 || days.length > 12) return null;
+  const timestamps = [];
+  for (const day of days) {
+    if (typeof day !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(day)) return null;
+    const at = new Date(day + 'T00:00:00Z');
+    if (!date(at) || at.toISOString().slice(0, 10) !== day) return null;
+    timestamps.push(at.getTime());
+  }
+  timestamps.sort((a, b) => a - b);
+  if (new Set(timestamps).size !== timestamps.length ||
+      timestamps.at(-1) !== Date.parse(completedAt.toISOString().slice(0, 10) + 'T00:00:00Z')) return null;
+  const gaps = timestamps.slice(1).map((at, i) => (at - timestamps[i]) / DAY_MS).sort((a, b) => a - b);
+  const middle = Math.floor(gaps.length / 2);
+  const intervalDays = gaps.length % 2 ? gaps[middle] : Math.round((gaps[middle - 1] + gaps[middle]) / 2);
+  if (!Number.isInteger(intervalDays) || intervalDays < 1 || intervalDays > 3650) return null;
+  const next = new Date(timestamps.at(-1) + intervalDays * DAY_MS);
+  if (!date(next) || !/^\d{4}-/.test(next.toISOString())) return null;
+  return Object.freeze({ intervalDays, estimatedNextDate: next.toISOString().slice(0, 10),
+    observedDaysCount: timestamps.length, method: 'median_history_gap_utc', advisoryOnly: true });
+}
+
 // One read-only snapshot of canonical CRM, quote, job, service and booking rows.
 // An unbound booking is never treated as a verified customer identity; a matching
 // contact handle only creates a reconciliation hold. No communications authority.
@@ -18,6 +46,13 @@ const SNAPSHOT_SQL = `WITH customer AS (
 )
 SELECT c.company_id AS "companyId", c.id AS "clientId", now() AS "assessedAt",
        l.service_id AS "serviceId", l.job_id AS "jobId", l.completed_at AS "completedAt", s.name AS "serviceName",
+       ARRAY(SELECT DISTINCT (wh.completed_at AT TIME ZONE 'UTC')::date::text
+         FROM public.estimates qh JOIN public.work_orders wh ON wh.company_id=qh.company_id
+           AND wh.id=qh.work_order_id AND wh.client_id=qh.client_id
+         WHERE qh.company_id=c.company_id AND qh.client_id=c.id AND qh.service_id=l.service_id
+           AND qh.status='approved' AND wh.status='completed' AND wh.completed_at IS NOT NULL
+           AND wh.completed_at<=now()
+         ORDER BY 1 DESC LIMIT 12) AS "completedDays",
        EXISTS (SELECT 1 FROM public.estimates q JOIN public.work_orders w
          ON w.company_id=q.company_id AND w.id=q.work_order_id AND w.client_id=q.client_id
          WHERE q.company_id=c.company_id AND q.client_id=c.id AND q.service_id=l.service_id
@@ -57,7 +92,8 @@ export async function readRebookingOpportunities(db, companyId, clientId, inacti
     seen.add(r.serviceId);
     const validCompletion = date(r.completedAt) && r.completedAt <= assessedAt;
     const status = !validCompletion ? 'completion_unverified' : r.activeBooking ? 'existing_booking' : r.openJob ? 'open_job' : r.unboundBooking ? 'booking_identity_review' : !reactivationDue({ lastCompletedJobAt: r.completedAt, now: assessedAt, config: { inactiveDays } }) ? 'not_due' : 'due_for_review';
-    return [{ serviceId: r.serviceId, serviceName: r.serviceName, lastCompletedJobId: r.jobId, lastCompletedAt: validCompletion ? r.completedAt.toISOString() : null, status }];
+    return [{ serviceId: r.serviceId, serviceName: r.serviceName, lastCompletedJobId: r.jobId, lastCompletedAt: validCompletion ? r.completedAt.toISOString() : null, status,
+      observedCadence: validCompletion ? observedServiceCadence(r.completedDays, r.completedAt) : null }];
   });
   return { companyId, clientId, inactiveDays, assessedAt: assessedAt.toISOString(), truncated: rows.length > 100, opportunities, sendAuthorized: false };
 }
