@@ -4,6 +4,7 @@ import {randomBytes, randomUUID} from 'node:crypto';
 import {execFile} from 'node:child_process';
 import {once} from 'node:events';
 import http from 'node:http';
+import {dirname,join} from 'node:path';
 import pg from 'pg';
 import express from 'express';
 import {drizzle} from 'drizzle-orm/node-postgres';
@@ -16,8 +17,9 @@ import {bookingPath,createBookingReplyRelay} from '../support/front-desk-booking
 
 assert.equal(enabled,true,'Disposable native PostgreSQL is required');
 assert.match(process.env.WP_DIR??'',/^\/tmp\/477-wp-pilot\.[A-Za-z0-9]+\/wp$/);
-assert.equal(process.env.WP_CLI,process.env.WP_DIR+'/../wp-cli.phar');
-const fixture=process.env.WP_DIR+'/../diagnostic-477/installed-booking-transport.php';
+const stage=dirname(process.env.WP_DIR);
+assert.equal(process.env.WP_CLI,join(stage,'wp-cli.phar'));
+const fixture=join(stage,'diagnostic-477','installed-booking-transport.php');
 const listen=async s=>{s.listen(0,'127.0.0.1');await once(s,'listening');return 'http://127.0.0.1:'+s.address().port+bookingPath;};
 const close=s=>new Promise(resolve=>{s.close(resolve);s.closeAllConnections();});
 const scope='frontdesk-installed-pilot';
