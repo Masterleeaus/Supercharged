@@ -41,6 +41,7 @@ export interface JobCompletionOutcome {
   readiness: JobCompletionReadiness;
   summary: CompletionSummary | null;
   summaryState: 'not_completed' | 'unverified' | 'verified';
+  checklist: Readonly<{ required: number; completed: number; outstanding: number; optional: number }>;
   invoice: CompletionInvoice;
   notices: CompletionVisitNotice[];
   missingInvoice: MissingCompletionInvoice | null;
