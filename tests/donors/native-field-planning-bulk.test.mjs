@@ -11,7 +11,7 @@ import {spawnSync} from 'node:child_process';
 // Original Field planner files are an isolated source intake, NOT mounted
 // production routes. Preserve their local dependencies and run their original
 // tests using a temporary compiled tree; only the test entrypoint path changes.
-const root=fileURLToPath(new URL('../../server/integrations/field-link/vendor/native-planning/',import.meta.url));
+const root=fileURLToPath(new URL('../../vendor/field-native-planning/',import.meta.url));
 const repo=fileURLToPath(new URL('../../',import.meta.url));
 const manifests=['PROVENANCE-customer-care.json','PROVENANCE-scheduling-sales.json'];
 const testNames=['customer-care','scheduling','sales'];
