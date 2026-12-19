@@ -1,25 +1,8 @@
-> **Historical pack below: superseded.** The archived DirectAdmin upload/SQL steps predate the single-app architecture and are not an approved deployment path. Titan Zero targets `titanzero.pro`; the separate public site is `titanzero.io`. See [deployment architecture](INTERSERVER-DEPLOYMENT.md) and [roadmap #615](https://github.com/Masterleeaus/Titan-Zero/issues/615).
+> **Historical pack below: superseded.** The archived DirectAdmin upload/SQL steps predate the single-app architecture and are not an approved deployment path. For the current `deploy.sh` procedure, use [DEPLOY_PROCEDURE.md](DEPLOY_PROCEDURE.md). Titan Zero targets `titanzero.pro`; the separate public site is `titanzero.io`. See [deployment architecture](INTERSERVER-DEPLOYMENT.md) and [roadmap #615](https://github.com/Masterleeaus/Titan-Zero/issues/615).
 
-## Current manual deploy path
+## Current deploy procedure
 
-Reference for [#702](https://github.com/Masterleeaus/Titan-Zero/issues/702) and the [#473 release gate](https://github.com/Masterleeaus/Titan-Zero/issues/473), based on [deploy.sh](../deploy.sh). This is not a GO, a live host inventory, or proof of staging, recovery, or deployment. Use the [hosting evidence checklist](HOSTING_INVENTORY.md) and [staging acceptance runbook](MVP_STAGING_ACCEPTANCE.md); production requires verified gates and explicit owner approval.
-
-### What the script does
-
-1. Selects the existing checkout and PM2 application. The production defaults are `agentlabs` and port 5000. The script validates the selected PM2 name and requires a numeric port other than 5000 for a non-production name. This check alone does **not** isolate staging.
-2. Requires Node 22.13+ within major 22 and a lockfile. Uses locked installation (`npm ci`) and builds the application and plugin backend before touching the database. It does not fetch or select a revision.
-3. Resolves `DATABASE_URL` from the environment or checkout-local `.env` file, refusing if it is missing. Checks PM2 registration before backup and migration; malformed, ambiguous or duplicate state stops the run.
-4. Creates a private pre-deploy archive, verifies its catalogue and decodes it without a database connection, then publishes a complete backup. An incomplete backup is never a recovery point. This is not off-host protection or a verified restore.
-5. Applies tracked migrations via the migration runner. If a migration fails, it does not restart the app. Earlier migrations may have committed; stop and assess compatibility before retrying.
-6. Rechecks PM2 registration after migration. Restarts the selected app if exactly one exists, or starts it if absent. A failed restart is never treated as absence and never falls back to starting a second process. A successful restart does not prove health or acceptance.
-
-### Same-host staging is still gated
-
-[#473](https://github.com/Masterleeaus/Titan-Zero/issues/473) records the separate process and database decision. Current name and port checks are not enough to prove separate checkouts, backup destinations, main/auth database pools, or first-start/restart environment isolation. [#1087](https://github.com/Masterleeaus/Titan-Zero/pull/1087) tracks that work; proposed safeguards are not treated as active until merged and verified. Do not use the production launcher as a staging fallback. If target identity or isolation is uncertain, **HOLD** and record only redacted evidence.
-
-### Backup and recovery
-
-The script keeps a local pre-deploy backup in its configured backup directory; it does not provision a fresh database, copy archives off host or roll back a release. Use the [backup plan](BACKUP_PLAN.md) and [migration rollback guidance](MIGRATION_ROLLBACK.md). Rehearse restore into a separate isolated database and verify key records and relationships before any live recovery decision. Do not blindly replay against production or redeploy incompatible older code. A production recovery action requires explicit approval and a separately verified target and recovery point.
+The operator guide for the checked-in deployment script is [DEPLOY_PROCEDURE.md](DEPLOY_PROCEDURE.md). This historical pack is retained only as a record; do not follow its manual upload or SQL instructions.
 
 ### Historical pack (do not run)
 
