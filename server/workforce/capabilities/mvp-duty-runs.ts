@@ -180,8 +180,8 @@ function quoteDrafts(list: Rows, now: number, cap: number): DutyOutcome {
       '',
       `I'm following up on the quote we sent you on ${day(time(q.sentAt) as number)} for ${money(q.totalCents as number)}.`,
       expires !== null ? `It's valid until ${day(expires)}.` : null,
-      QUOTE_SITE_VIEWING_NOTE,
       'If you have any questions about it, just reply to this message.',
+      QUOTE_SITE_VIEWING_NOTE,
     ].filter((line): line is string => line !== null).join('\n');
     return { sourceId: q.id as string, clientId: q.clientId as string, channel: 'email' as const, subject: QUOTE_FOLLOW_UP_SUBJECT, body };
   });

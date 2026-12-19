@@ -116,7 +116,7 @@ test('Sales follows up only quiet open quotes, staging drafts without a model, a
  assert.equal(result.drafts[0].clientId,C1);
  assert.match(result.drafts[0].body,/13 Dec 2026 for \$1,234\.56/);
  assert.match(result.drafts[0].body,/valid until 28 Dec 2026/);
- assert.ok(result.drafts[0].body.includes(QUOTE_SITE_VIEWING_NOTE),'every quote follow-up says the quote is subject to a site viewing');
+ assert.ok(result.drafts[0].body.endsWith(QUOTE_SITE_VIEWING_NOTE),'every quote follow-up ends with the site viewing or staff confirmation note');
  assert.equal(result.drafts[0].subject,QUOTE_FOLLOW_UP_SUBJECT);
  assert.equal(result.status,'completed');
  assert.deepEqual(decodeDutyReceipt(result.run.reason),{duty:'quiet-quote-follow-up',items:1,drafts:1,truncated:false});
