@@ -6,6 +6,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { workspaceFeatures } from "../../client/src/lib/workspace-navigation.ts";
 import {
   agentStateLabel,
   buildHierarchy,
@@ -216,7 +217,10 @@ test('native workforce roster and hierarchy are reachable through the authentica
   const userRouter = read('App.tsx').split('function UserRouter()')[1].split('function TeamMemberRouter()')[0];
   assert.match(userRouter, /<Route path="\/app\/workforce\/roster" component=\{WorkforceRoster\}/);
   assert.match(userRouter, /<Route path="\/app\/workforce\/hierarchy" component=\{WorkforceHierarchy\}/);
-  assert.match(read('components/app-sidebar.tsx'), /rosterScope\.valid && !rosterScope\.loading[^\n]*url: "\/app\/workforce\/roster"/);
+  assert.match(read('components/app-sidebar.tsx'), /workspace\.features\.map/);
+  assert.match(read('hooks/useWorkspaceNavigation.ts'), /workspaceActorId\(AuthStorage\.getAuthHeader\(\), active\.id\)/);
+  for (const role of ["owner", "admin"]) assert.ok(workspaceFeatures(role, false).some(feature => feature.href === "/app/workforce/roster"));
+  for (const role of ["member", null]) assert.ok(!workspaceFeatures(role, false).some(feature => feature.href === "/app/workforce/roster"));
   const roster = read('pages/workforce/Roster.tsx');
   const hierarchy = read('pages/workforce/Hierarchy.tsx');
   assert.match(roster, /href="\/app\/workforce\/hierarchy"/);
