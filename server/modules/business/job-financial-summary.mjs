@@ -67,8 +67,11 @@ export async function getJobFinancialSummary(client,co,j){
   if(!cur||a.currency!==cur)costReconciliationRequired=true;
   else{estimated=costMap(a.estimated);actual=costMap(a.actual);}
  }
+ // Donor job-ledger.ts (Field Service Workforce e74cfa4): calculate variance per cost bucket.
+ // Use native validated cost evidence; a missing estimate or actual never implies zero.
+ const varianceByBucket=Object.fromEntries(buckets.map(b=>[b,estimated[b]===null||actual[b]===null?null:actual[b]-estimated[b]]));
  const estimatedTotal=total(estimated),actualTotal=total(actual);
- return {companyId:co,jobId:j,currency:cur,version,estimated,actual,estimatedTotal,actualTotal,
+ return {companyId:co,jobId:j,currency:cur,version,estimated,actual,varianceByBucket,estimatedTotal,actualTotal,
   soldExTax,billedExTax,collectedGross,variance:estimatedTotal===null||actualTotal===null?null:actualTotal-estimatedTotal,
   grossContribution:soldExTax===null||actualTotal===null?null:soldExTax-actualTotal,billingReconciliationRequired,costReconciliationRequired};
 }

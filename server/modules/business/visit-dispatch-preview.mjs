@@ -5,7 +5,9 @@
  * Uses the canonical company staff directory and persisted visit windows.
  * Availability behavior: donor worker-availability-capacity-state.mjs (same revision).
  * Canonical booking hours/leave/confirmed appointments/live staffed holds;
- * no inferred capacity, travel, competency or authority.
+ * Nearby field visit gaps (donor dispatch/routing.ts): property identity and measured
+ * schedule slack only; missing route evidence requires review. No inferred capacity,
+ * travel duration, competency or authority.
  */
 import { workingWindows, coveredByWindows, MAX_RANGE_DAYS } from '../chatbot/bookings/availability.ts';
 import { validateStaffHoursInput, BookingValidationError } from '../chatbot/bookings/validation.ts';
@@ -22,6 +24,18 @@ function hoursCoverage(hours, start, end) {
     if (error instanceof BookingValidationError) return 'unknown';
     throw error;
   }
+}
+
+const travelHorizonMinutes=24*60;
+function travelLeg(direction,value) {
+  if(value===null)return null;
+  if(!value || typeof value!=='object' || Array.isArray(value) ||
+     typeof value.gapMinutes!=='number' || !Number.isFinite(value.gapMinutes) ||
+     value.gapMinutes<0 || value.gapMinutes>travelHorizonMinutes ||
+     !['same_recorded_property','different_recorded_property','property_unknown'].includes(value.siteRelation))
+    throw Error('Invalid travel gap evidence');
+  return {direction,gapMinutes:value.gapMinutes,siteRelation:value.siteRelation,
+    readiness:value.siteRelation==='same_recorded_property'?'same_property_recorded':'travel_evidence_missing'};
 }
 
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -78,6 +92,36 @@ export async function readVisitDispatchPreview(client, companyId, actor, input) 
             AND hold.starts_at<v.scheduled_end+make_interval(mins=>cal.buffer_minutes)
             AND hold.ends_at>v.scheduled_start-make_interval(mins=>cal.buffer_minutes)
         ),
+        'previousVisit',(
+          SELECT jsonb_build_object(
+            'gapMinutes',extract(epoch FROM (v.scheduled_start-neighbour.scheduled_end))/60,
+            'siteRelation',CASE WHEN j.property_id IS NULL OR neighbour_job.property_id IS NULL THEN 'property_unknown'
+              WHEN j.property_id=neighbour_job.property_id THEN 'same_recorded_property' ELSE 'different_recorded_property' END)
+          FROM visits neighbour JOIN work_orders neighbour_job
+            ON neighbour_job.company_id=neighbour.company_id AND neighbour_job.id=neighbour.work_order_id
+          WHERE neighbour.company_id=v.company_id AND neighbour.assigned_user_id=s.id::uuid
+            AND neighbour.id<>v.id AND neighbour.status IN ('scheduled','arrived','in_progress')
+            AND neighbour.scheduled_end<=v.scheduled_start
+            AND neighbour.scheduled_end>=v.scheduled_start-interval '24 hours'
+          ORDER BY neighbour.scheduled_end DESC,
+            CASE WHEN j.property_id IS NOT NULL AND neighbour_job.property_id=j.property_id THEN 1 ELSE 0 END,
+            neighbour.id LIMIT 1
+        ),
+        'nextVisit',(
+          SELECT jsonb_build_object(
+            'gapMinutes',extract(epoch FROM (neighbour.scheduled_start-v.scheduled_end))/60,
+            'siteRelation',CASE WHEN j.property_id IS NULL OR neighbour_job.property_id IS NULL THEN 'property_unknown'
+              WHEN j.property_id=neighbour_job.property_id THEN 'same_recorded_property' ELSE 'different_recorded_property' END)
+          FROM visits neighbour JOIN work_orders neighbour_job
+            ON neighbour_job.company_id=neighbour.company_id AND neighbour_job.id=neighbour.work_order_id
+          WHERE neighbour.company_id=v.company_id AND neighbour.assigned_user_id=s.id::uuid
+            AND neighbour.id<>v.id AND neighbour.status IN ('scheduled','arrived','in_progress')
+            AND neighbour.scheduled_start>=v.scheduled_end
+            AND neighbour.scheduled_start<=v.scheduled_end+interval '24 hours'
+          ORDER BY neighbour.scheduled_start ASC,
+            CASE WHEN j.property_id IS NOT NULL AND neighbour_job.property_id=j.property_id THEN 1 ELSE 0 END,
+            neighbour.id LIMIT 1
+        ),
         'hours',CASE WHEN h.staff_user_id IS NULL THEN NULL
           ELSE jsonb_build_object('timezone',h.timezone,'availability',h.availability) END,
         'onLeave',EXISTS(
@@ -117,6 +161,8 @@ export async function readVisitDispatchPreview(client, companyId, actor, input) 
         !Object.hasOwn(staff,'hours')) throw Error('Invalid dispatch candidate');
     seen.add(staff.id);
     const coverage=hoursCoverage(staff.hours,row.scheduledStart,row.scheduledEnd);
+    const travelGaps=[travelLeg('previous',staff.previousVisit),travelLeg('next',staff.nextVisit)].filter(Boolean);
+    const travelReview=travelGaps.some(leg=>leg.readiness==='travel_evidence_missing');
     const reasons=[];
     if(staff.overlap)reasons.push('overlapping_active_visit');
     if(staff.bookingConflict)reasons.push('confirmed_booking_conflict');
@@ -125,16 +171,18 @@ export async function readVisitDispatchPreview(client, companyId, actor, input) 
     if(coverage==='outside_configured_hours')reasons.push('outside_configured_hours');
     const blocked=reasons.length>0;
     if(coverage==='unknown')reasons.push('working_hours_unknown');
+    if(travelReview)reasons.push('travel_evidence_missing');
     return {id:staff.id,name:staff.name,companyId:staff.companyId,role:staff.role,
       conflict:staff.overlap ? 'overlapping_active_visit' : 'no_visit_overlap_observed',
       hoursCoverage:coverage,timeOffConflict:staff.onLeave,
       bookingConflict:staff.bookingConflict,holdConflict:staff.holdConflict,
-      availability:blocked?'blocked':coverage==='unknown'?'review_required':'within_recorded_hours_no_observed_conflict',
-      reasons};
+      availability:blocked?'blocked':coverage==='unknown'||travelReview?'review_required':'within_recorded_hours_no_observed_conflict',
+      travelGaps,reasons};
   });
   return {companyId:row.companyId,jobId:row.jobId,visitId:row.visitId,
     scheduledStart:row.scheduledStart.toISOString(),scheduledEnd:row.scheduledEnd.toISOString(),
     offset,limit,rows:candidates,checkedScope:'active_visits_staff_hours_time_off_confirmed_bookings_and_live_staffed_holds',
     requestedMinutes:(row.scheduledEnd.getTime()-row.scheduledStart.getTime())/60000,
+    travelHorizonMinutes,travelDurationsVerified:false,
     proposalOnly:true,grantsAuthority:false};
 }

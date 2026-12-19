@@ -7,7 +7,7 @@ const A='11111111-1111-4111-8111-111111111111', B='22222222-2222-4222-8222-22222
 const J='33333333-3333-4333-8333-333333333333', V='44444444-4444-4444-8444-444444444444';
 const U='55555555-5555-4555-8555-555555555555', W='66666666-6666-4666-8666-666666666666';
 const input={jobId:J,visitId:V};
-const staff=(id,overlap,extra={})=>({id,name:'Staff',companyId:A,role:'member',overlap,hours:null,onLeave:false,bookingConflict:false,holdConflict:false,...extra});
+const staff=(id,overlap,extra={})=>({id,name:'Staff',companyId:A,role:'member',overlap,hours:null,onLeave:false,bookingConflict:false,holdConflict:false,previousVisit:null,nextVisit:null,...extra});
 const snapshot=(rows=[staff(U,true),staff(W,false)])=>({companyId:A,jobId:J,visitId:V,scheduledStart:new Date('2027-01-01T00:00:00Z'),scheduledEnd:new Date('2027-01-01T01:00:00Z'),rows});
 function db(rows){return {calls:[],async query(sql,args){this.calls.push({sql,args});return {rows};}};}
 test('one scoped read distinguishes conflict from absence of observed overlap, not availability',async()=>{
@@ -115,5 +115,31 @@ test('confirmed booking and live hold conflicts block independently of known hou
  }
  for(const extra of [{bookingConflict:null},{holdConflict:undefined}]){
    await assert.rejects(readVisitDispatchPreview(db([snapshot([staff(U,false,extra)])]),A,U,input),/Invalid dispatch candidate/);
+ }
+});
+
+test('adjacent field visits expose actual schedule gap, never guessed travel duration',async()=>{
+ const hours={timezone:'Australia/Melbourne',availability:{friday:{enabled:true,start:'10:00',end:'13:00'}}};
+ const previousVisit={gapMinutes:15,siteRelation:'different_recorded_property'};
+ const nextVisit={gapMinutes:0,siteRelation:'property_unknown'};
+ const c=db([snapshot([staff(U,false,{hours,previousVisit,nextVisit})])]);
+ const data=await readVisitDispatchPreview(c,A,U,input);
+ assert.equal(data.travelHorizonMinutes,1440);
+ assert.equal(data.travelDurationsVerified,false);
+ assert.equal(data.rows[0].availability,'review_required');
+ assert.deepEqual(data.rows[0].reasons,['travel_evidence_missing']);
+ assert.deepEqual(data.rows[0].travelGaps,[
+  {direction:'previous',gapMinutes:15,siteRelation:'different_recorded_property',readiness:'travel_evidence_missing'},
+  {direction:'next',gapMinutes:0,siteRelation:'property_unknown',readiness:'travel_evidence_missing'}
+ ]);
+ assert.match(c.calls[0].sql,/neighbour.company_id=v.company_id AND neighbour.assigned_user_id=s.id::uuid/);
+ assert.match(c.calls[0].sql,/neighbour.scheduled_end>=v.scheduled_start-interval '24 hours'/);
+ assert.match(c.calls[0].sql,/neighbour.scheduled_start<=v.scheduled_end\+interval '24 hours'/);
+ assert.match(c.calls[0].sql,/neighbour_job.company_id=neighbour.company_id/);
+ const same=await readVisitDispatchPreview(db([snapshot([staff(U,false,{hours,previousVisit:{gapMinutes:0,siteRelation:'same_recorded_property'}})])]),A,U,input);
+ assert.equal(same.rows[0].availability,'within_recorded_hours_no_observed_conflict');
+ assert.equal(same.rows[0].travelGaps[0].readiness,'same_property_recorded');
+ for(const invalid of [undefined,{gapMinutes:-1,siteRelation:'property_unknown'},{gapMinutes:1441,siteRelation:'property_unknown'},{gapMinutes:0,siteRelation:'invented'}]){
+   await assert.rejects(readVisitDispatchPreview(db([snapshot([staff(U,false,{previousVisit:invalid})])]),A,U,input),/Invalid travel gap evidence/);
  }
 });

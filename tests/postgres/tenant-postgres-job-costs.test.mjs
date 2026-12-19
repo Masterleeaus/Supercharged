@@ -53,6 +53,7 @@ test('canonical job cost assessment, finance read, audit, version race and two-c
   assert.equal(await scope(B,c=>getJobFinancialSummary(c,B,job)),null);
   const first=await save(A,'alice',payload);
   assert.equal(first.code,200);assert.equal(first.body.data.grossContribution,-2000);assert.equal(first.body.data.variance,4000);
+  assert.deepEqual(first.body.data.varianceByBucket,{labour:4000,materials:0,equipment:0,transport:0,overhead:0,other:0});
   const [x,y]=await Promise.all([save(A,'alice',{...payload,expectedVersion:1,actual:costs(7000)}),save(A,'alice',{...payload,expectedVersion:1,actual:costs(9000)})]);
   assert.deepEqual([x.code,y.code].sort(),[200,409]);
   const after=await read();assert.equal(after.version,2);assert.ok([7000,9000].includes(after.actualTotal));

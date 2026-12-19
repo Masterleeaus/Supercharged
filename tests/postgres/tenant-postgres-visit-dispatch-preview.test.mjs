@@ -44,7 +44,10 @@ test('native dispatch preview: real tenant SQL, overlapping visits, adjacency, c
   assert.deepEqual(data.rows.map(r=>[r.id,r.conflict]),[[U,'overlapping_active_visit'],[W,'no_visit_overlap_observed']]);
   assert.equal(data.proposalOnly,true);assert.equal(data.grantsAuthority,false);
   assert.deepEqual(data.rows.map(r=>r.hoursCoverage),['within_configured_hours','within_configured_hours']);
-  assert.deepEqual(data.rows.map(r=>r.availability),['blocked','within_recorded_hours_no_observed_conflict']);
+  assert.deepEqual(data.rows.map(r=>r.availability),['blocked','review_required']);
+  assert.deepEqual(data.rows[1].travelGaps,[{direction:'next',gapMinutes:0,siteRelation:'property_unknown',readiness:'travel_evidence_missing'}]);
+  assert.ok(data.rows[1].reasons.includes('travel_evidence_missing'));
+  assert.equal(data.travelDurationsVerified,false);
   await db.query("INSERT INTO chatbot_booking_staff_time_off(company_id,staff_user_id,starts_at,ends_at,reason) VALUES($1,$2,$3,$4,'private reason')",[A,W,start,end]);
   const leave=await read();
   assert.equal(leave.rows[1].timeOffConflict,true);
@@ -92,6 +95,25 @@ test('native dispatch preview: real tenant SQL, overlapping visits, adjacency, c
   await scope(A,c=>changeJobVisit(c,A,j1,target.id,'cancelled'));
   assert.equal(await read(),null);
   // Real approved booking-to-visit handoff; an exact linked visit does not conflict with itself.
+  // Known same/different site identity: bounded next/previous gaps, no coordinates guessed.
+  const site=(await db.query("INSERT INTO properties(company_id,client_id,address) VALUES($1,$2,'Site One') RETURNING id",[A,client])).rows[0].id;
+  const site2=(await db.query("INSERT INTO properties(company_id,client_id,address) VALUES($1,$2,'Site Two') RETURNING id",[A,client])).rows[0].id;
+  const siteJob=async(property)=>(await db.query("INSERT INTO work_orders(company_id,client_id,property_id,title,status,total_cents,currency) VALUES($1,$2,$3,'Site job','draft',11000,'AUD') RETURNING id",[A,client,property])).rows[0].id;
+  const targetJob=await siteJob(site), sameJob=await siteJob(site), differentJob=await siteJob(site2);
+  const tStart=new Date('2030-01-04T02:00:00Z'),tEnd=new Date('2030-01-04T03:00:00Z');
+  const siteTarget=await scope(A,c=>createJobVisit(c,A,targetJob,tStart,tEnd));
+  const prior=await scope(A,c=>createJobVisit(c,A,sameJob,new Date('2030-01-04T00:00:00Z'),new Date('2030-01-04T01:45:00Z')));
+  const next=await scope(A,c=>createJobVisit(c,A,differentJob,tEnd,new Date('2030-01-04T04:00:00Z')));
+  await scope(A,c=>assignJobVisit(c,A,sameJob,prior.id,W));
+  await scope(A,c=>assignJobVisit(c,A,differentJob,next.id,W));
+  const travel=await read({jobId:targetJob,visitId:siteTarget.id});
+  assert.deepEqual(travel.rows[1].travelGaps,[
+   {direction:'previous',gapMinutes:15,siteRelation:'same_recorded_property',readiness:'same_property_recorded'},
+   {direction:'next',gapMinutes:0,siteRelation:'different_recorded_property',readiness:'travel_evidence_missing'}
+  ]);
+  assert.doesNotMatch(JSON.stringify(travel),/Site One|Site Two/);
+  await scope(A,c=>changeJobVisit(c,A,differentJob,next.id,'cancelled'));
+  assert.equal((await read({jobId:targetJob,visitId:siteTarget.id})).rows[1].travelGaps.length,1);
   const service=(await db.query("INSERT INTO business_services(company_id,name,pricing_mode,rate_cents,currency,duration_minutes) VALUES($1,'Cleaning','hourly',10000,'AUD',60) RETURNING id",[A])).rows[0].id;
   const from=new Date('2030-01-02T00:00:00Z'),to=new Date('2030-01-02T01:00:00Z');
   const booking=(await db.query("INSERT INTO chatbot_appointments(company_id,calendar_id,customer_name,starts_at,ends_at,staff_user_id,price_cents,currency,service_id,service_version) VALUES($1,$2,'Private linked customer',$3,$4,$5,10000,'AUD',$6,1) RETURNING id",[A,calendar,from,to,U,service])).rows[0].id;
