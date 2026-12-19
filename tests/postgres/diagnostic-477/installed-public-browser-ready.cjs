@@ -42,6 +42,12 @@ async function main() {
       return route.continue();
     });
     const page=await context.newPage();
+    const scriptFailures=[];
+    page.on('response', response=>{
+      if(response.request().resourceType()==='script' && response.status()>=400)scriptFailures.push([new URL(response.url()).pathname,response.status()]);
+    });
+    const jsErrors=[];
+    page.on('pageerror', error=>jsErrors.push(error.name));
     await page.goto(url,{waitUntil:'domcontentloaded'});
     const form=page.locator('form.tz_sem_p_form');
     await form.waitFor({state:'visible',timeout:30000});
@@ -49,7 +55,12 @@ async function main() {
     const email = form.locator(`[name="email${seq}"]`);
     const controlNames = await form.locator('input,select').evaluateAll(nodes=>nodes.slice(0,30).map(node=>node.getAttribute('name')??''));
     console.log('PUBLIC_BROWSER_CONTROL_NAMES',JSON.stringify(controlNames));
-    await email.waitFor({state:'attached',timeout:10000});
+    try { await email.waitFor({state:'attached',timeout:10000}); }
+    catch(error){
+      const scripts=await page.locator('script[src]').evaluateAll(nodes=>nodes.slice(0,40).map(node=>new URL(node.src).pathname));
+      console.error('PUBLIC_BROWSER_SCRIPT_DIAGNOSTIC',JSON.stringify({scripts,scriptFailures,jsErrors,blocked}));
+      throw error;
+    }
     const service=form.locator('.tz_sem_field_service');
     await service.selectOption({label:'Oversell visit'});
     const calendar=form.locator('.ui-datepicker-inline');
