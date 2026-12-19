@@ -3,8 +3,8 @@ import assert from 'node:assert/strict';
 import pg from 'pg';
 import {readFileSync} from 'node:fs';
 import {createScratchDatabase,enabled,ensureRestrictedRole,readMigration} from './support/tenancy-migration-chain.mjs';
-import {createAutonomyEvidenceReader} from '../../server/modules/approvals/earned-autonomy-evidence-pg.ts';
-import {summarizeAutonomyEvidence} from '../../server/modules/approvals/earned-autonomy.ts';
+import {createAutonomyEvidenceReader,createAutonomySupervisionReader} from '../../server/modules/approvals/earned-autonomy-evidence-pg.ts';
+import {summarizeAutonomyEvidence,qualifySupervision} from '../../server/modules/approvals/earned-autonomy.ts';
 import {withTenant} from '../../server/infrastructure/database/tenant-context.ts';
 const A='11111111-1111-4111-8111-111111111111',B='22222222-2222-4222-8222-222222222222';
 test('draft autonomy evidence: tenant isolation, immutable identity, revision correction and owner verification', {skip:enabled?false:'requires disposable PostgreSQL'},async()=>{
@@ -42,6 +42,30 @@ test('draft autonomy evidence: tenant isolation, immutable identity, revision co
   for(let i=0;i<20;i++)await verify(A,'owner-a','o'+i,'v1',0,'correct');
   const advisory=summarizeAutonomyEvidence(scope,'non_transfer',await reader(scope),new Date());
   assert.equal(advisory.evidenceThresholdsMet,true);assert.equal(advisory.supervisionIntervalRequired,true);assert.equal(advisory.grantReady,false);
+  // Bound epochs and receipts are tenant scoped; the historical unbound records
+  // remain advisory only. No writer privileges are granted to desk_app.
+  const epochScope={...scope,action:'schedule'};
+  const createEpoch=(co,id)=>db.query("INSERT INTO autonomy_supervision_epochs VALUES($1,'quotes','schedule','low','v1',$2,'active',now()-interval '31 days',now())",[co,id]);
+  await createEpoch(A,'epoch-a');
+  await createEpoch(B,'epoch-b');
+  await assert.rejects(createEpoch(A,'epoch-duplicate'),{code:'23505'});
+  const supervision=createAutonomySupervisionReader(pool);
+  const epoch=await supervision(epochScope);
+  assert.equal(epoch.id,'epoch-a');
+  assert.equal((await supervision({...epochScope,companyId:B})).id,'epoch-b');
+  const bound=(co,id,ep,receipt,producer='agent-a')=>db.query("INSERT INTO autonomy_output_evidence(company_id,domain,action,risk,policy_revision,output_id,output_version,observed_at,final,supervised,supervision_epoch_id,producer_id,source_receipt_id) VALUES($1,'quotes','schedule','low','v1',$2,'v1',(SELECT started_at FROM autonomy_supervision_epochs WHERE company_id=$1 AND epoch_id=$3),true,true,$3,$4,$5)",[co,id,ep,receipt,producer]);
+  for(let i=0;i<20;i++)await bound(A,'b'+i,'epoch-a','receipt-'+i);
+  await assert.rejects(bound(A,'duplicate','epoch-a','receipt-0'),{code:'23505'});
+  await assert.rejects(bound(A,'foreign','epoch-b','other'),{code:'23502'});
+  await bound(A,'self','epoch-a','self','owner-a');
+  await assert.rejects(withTenant(pool,A,c=>c.query("SELECT public.verify_autonomy_output($1,'owner-a','quotes','schedule','low','v1','self','v1',0,'correct')",[A]),{appRole:'desk_app'}),{code:'42501'});
+  const boundRows=await reader(epochScope);
+  assert.equal(boundRows.length,21);
+  assert.equal(boundRows[0].supervisionEpochId,'epoch-a');
+  assert.equal(qualifySupervision(epochScope,'non_transfer',boundRows,epoch,new Date()).qualifiedForOwnerReview,false);
+  await assert.rejects(withTenant(pool,A,c=>c.query("UPDATE autonomy_supervision_epochs SET status='active' WHERE company_id=$1",[A]),{appRole:'desk_app'}),{code:'42501'});
+  await db.query("UPDATE autonomy_supervision_epochs SET status='revoked' WHERE company_id=$1 AND epoch_id='epoch-a'",[A]);
+  assert.equal(await supervision(epochScope),null);
   // A reused logical ID does not carry verification into another policy scope.
   for (const scopeChange of [{domain:'jobs'},{action:'review'},{risk:'medium'},{policyRevision:'v2'}]) {
    const other={...scope,...scopeChange};
