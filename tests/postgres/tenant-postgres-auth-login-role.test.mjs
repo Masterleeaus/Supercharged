@@ -31,7 +31,7 @@ test('auth_login sees only scoped credential rows and cannot read business-role 
     await admin.query('CREATE TABLE public.company_invitations (id serial PRIMARY KEY)');
     await admin.query('GRANT USAGE ON SCHEMA public TO desk_app');
     await admin.query('GRANT SELECT, INSERT, UPDATE, DELETE ON public.otp_verifications, public.refresh_tokens, public.user_two_step, public.user_two_step_backup_codes, public.two_step_challenges, public.company_invitations TO desk_app');
-    await admin.query('GRANT SELECT, UPDATE ON public.users TO desk_app');
+    await admin.query('GRANT SELECT (id, email, role), UPDATE (role, updated_at) ON public.users TO desk_app');
     await admin.query('GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO desk_app');
     await admin.query('ALTER TABLE public.otp_verifications ENABLE ROW LEVEL SECURITY');
     await admin.query('ALTER TABLE public.refresh_tokens ENABLE ROW LEVEL SECURITY');
