@@ -4,6 +4,8 @@
 -- URL to AUTH_DATABASE_URL. Legacy layout only: grants cover the columns that
 -- server/auth/credential-store.ts uses on main today. Two-step and invitation tables are added
 -- when their store code lands. Moving to the auth schema is a later step (AUTH_SCHEMA_HANDOFF.md).
+-- Rollback revokes this database's access but leaves the empty NOLOGIN role because PostgreSQL roles
+-- are cluster-wide and may be referenced by other databases.
 DO $guard$
 BEGIN
  IF current_user IN ('desk_app','auth_login')
