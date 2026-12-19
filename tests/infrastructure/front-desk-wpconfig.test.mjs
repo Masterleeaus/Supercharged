@@ -16,10 +16,11 @@ test('the create-connection answer gives the wp-config names the plugin reads', 
 test('pairing instructions name the plugin filter and put exact-host setup before the pairing code', () => {
   // Contract: TZSEM_AI_Pairing::FEATURE_HOSTS_FILTER in the standalone plugin.
   const ui = readFileSync(new URL('../../client/src/components/settings/FrontDeskConnections.tsx', import.meta.url), 'utf8');
-  const guide = readFileSync(new URL('../../docs/CENTRAL_LOGIN_AND_FRONT_DESK.md', import.meta.url), 'utf8');
+  const guide = readFileSync(new URL('../../docs/FRONT_DESK_CONNECTION.md', import.meta.url), 'utf8');
   assert.match(ui, /Before entering the pairing code[^"\n]+tzsem_ai_feature_hosts/);
   assert(ui.indexOf('settings.frontDesk.featureHostBeforePairing') < ui.indexOf('settings.frontDesk.step2'));
   assert.doesNotMatch(ui, /tzfd_ai_feature_hosts/);
   assert.match(guide, /add the exact host with the `tzsem_ai_feature_hosts` filter before pairing/);
+  assert(guide.indexOf('add the exact host with the `tzsem_ai_feature_hosts` filter before pairing') < guide.indexOf('enters the pairing code'));
   assert.doesNotMatch(guide, /tzfd_ai_feature_hosts/);
 });

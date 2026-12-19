@@ -1,5 +1,7 @@
 # Desk: complete package (working copy, not deployed)
 
+> **Historical source/evidence only.** This file records a prior implementation or package; it does not authorize deployment or revive the previous product. Current product scope is [here](https://github.com/Masterleeaus/Titan-Zero/blob/main/docs/FINAL_PRODUCT_ARCHITECTURE.md); use START_HERE and #473 for current release work.
+
 Built 3 Nov 2026 from merged4 (working copy) with the approved patches applied in order.
 Nothing has been run against a database. No migrations are applied. No packages are installed.
 

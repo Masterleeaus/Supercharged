@@ -1,3 +1,7 @@
+> **Current scope:** [Titan Zero cleaning-business architecture](https://github.com/Masterleeaus/Titan-Zero/blob/main/docs/FINAL_PRODUCT_ARCHITECTURE.md) and [MVP scope](https://github.com/Masterleeaus/Titan-Zero/blob/main/docs/MVP_SCOPE.md) govern all new work. One native application, tenant and runtime; cleaning vertical only. Independent Free local plugin, approved draft-only trials, paid Assistant/Team and Booking to Payment. Historical names, donor capabilities and old proposals below are reference material, not separate products, deployment targets or authority to expand scope. Preserve technical evidence and compatibility contracts.
+
+**Historical planning reference.** Do not implement a separate identity, Control/Central, client, or deployment from this document. Native Titan Zero identity and tenant contracts are authoritative.
+
 # Native login plan (issue #471)
 
 Date: 14 December 2026. Status: plan for the owner to review. No login code is changed by this document.

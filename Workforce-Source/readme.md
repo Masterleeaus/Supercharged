@@ -1,5 +1,9 @@
 # Workforce source
 
+> **Current architecture (19 December 2026):** [Cleaning-only Titan Zero](https://github.com/Masterleeaus/Titan-Zero/blob/main/docs/FINAL_PRODUCT_ARCHITECTURE.md) and [roadmap #615](https://github.com/Masterleeaus/Titan-Zero/issues/615) govern. One native company/data/runtime; independent Free Scheduling and technical MVP first, opt-in draft trials and approved cleaning Service DNA, paid Booking to Payment, staged cleaning packs and five-plugin suite; public API and advanced P3 last. No old app, industry, entitlement or deployment direction below authorizes current work.
+
+Use [workforce architecture](https://github.com/Masterleeaus/Titan-Zero/blob/main/docs/AI_WORKFORCE_ARCHITECTURE.md). L1 reactive workers/specialists, L2 suggestive managers, L3 automated supervisors, L4 predictive orchestrators; reporting rank does not grant autonomy or permissions. One runtime, scoped launch roles; no wholesale 146-agent activation. #1113 flagship, #1120 draft trials, #710/#1089 budgets, #931/#966/#920 assurance and owner grants. Preserve original donor bytes and inventory; adapt through native TypeScript and canonical commands.
+
 This folder holds the sorted source material for the app's AI: the Assistant (#474) and the Agent Teams (#489).
 
 - `BLUEPRINT.md`: how this material is used to finish the Assistant and the three MVP teams, and what to build first.

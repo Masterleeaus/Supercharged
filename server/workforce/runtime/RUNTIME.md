@@ -1,3 +1,7 @@
+> **Current scope:** [Titan Zero cleaning-business architecture](https://github.com/Masterleeaus/Titan-Zero/blob/main/docs/FINAL_PRODUCT_ARCHITECTURE.md) and [MVP scope](https://github.com/Masterleeaus/Titan-Zero/blob/main/docs/MVP_SCOPE.md) govern all new work. One native application, tenant and runtime; cleaning vertical only. Independent Free local plugin, approved draft-only trials, paid Assistant/Team and Booking to Payment. Historical names, donor capabilities and old proposals below are reference material, not separate products, deployment targets or authority to expand scope. Preserve technical evidence and compatibility contracts.
+
+**Current runtime contract:** L1 reactive Assistant; Team L2 suggestive, L3 automated and L4 predictive, each restricted by tenant, role, workflow and owner-approved autonomy. Both managed and BYOK hosted AI require monthly company caps plus request/field limits; no automatic provider/funding fallback. Earned autonomy requires 20 distinct verified correct outcomes and 30 supervised days plus explicit grant; outgoing money always requires exact transaction owner approval.
+
 # Workforce runtime
 
 One tool registry for every agent, team handoffs and delegation with hard limits, and a run lifecycle with

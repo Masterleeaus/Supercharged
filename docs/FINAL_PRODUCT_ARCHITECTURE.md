@@ -1,8 +1,8 @@
 # Titan Zero — final product architecture
 
-**Owner-directed product direction | 18 December 2026** · [Roadmap #615](https://github.com/Masterleeaus/Titan-Zero/issues/615)
+**Owner-directed product direction | 19 December 2026** · [Roadmap #615](https://github.com/Masterleeaus/Titan-Zero/issues/615)
 
-Titan Zero is one conversational service-business operating platform: **from the first enquiry to the final payment.** The public site is https://titanzero.io; the application is https://titanzero.pro. Cleaning and related mobile/recurring services are the first market (residential, commercial, pool, car detailing, pressure washing). Other industries use configurable profiles, not separate apps.
+Titan Zero is one **cleaning-business operating system**, from the first enquiry to the final payment. The public site is https://titanzero.io; the application is https://titanzero.pro. Product scope is regular domestic, deep, bond/end-of-lease and commercial cleaning. Non-cleaning verticals remain donor material only. One native tenant identity, PostgreSQL record authority, typed workflow/event contracts, shared intelligence/runtime and Business, Field and Customer experiences.
 
 
 ## WordPress acquisition suite — 19 December 2026

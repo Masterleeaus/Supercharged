@@ -1,9 +1,10 @@
 # Smart Tasks (#613)
 
-Smart Tasks are the third way Supercharged's AI works, beside the Assistant you ask and the five Agent Teams
+> **Current architecture (19 December 2026):** [Cleaning-only Titan Zero](https://github.com/Masterleeaus/Titan-Zero/blob/main/docs/FINAL_PRODUCT_ARCHITECTURE.md) and [roadmap #615](https://github.com/Masterleeaus/Titan-Zero/issues/615) govern. One native company/data/runtime; independent Free Scheduling and technical MVP first, opt-in draft trials and approved cleaning Service DNA, paid Booking to Payment, staged cleaning packs and five-plugin suite; public API and advanced P3 last. No old app, industry, entitlement or deployment direction below authorizes current work.
+
+Smart Tasks are the third way Titan Zero's intelligence works, beside the Assistant you ask and the three launch Agent Teams
 (#489). A Smart Task is a small rule a business owner turns on: "when this happens, check these things, then do
-these steps". Most steps are plain actions. A step calls AI only when it needs judgement, such as sorting an
-enquiry or writing a summary.
+these steps". Most steps are plain actions. Free never calls hosted AI. Paid managed/BYOK steps can use approved bounded model assistance only when necessary and admitted under #710/#1089; #1120 trial drafts have separate permission.
 
 The code is in `server/workforce/smart-tasks/`. It is a core with ports: nothing here talks to the database, the
 AI model or a queue directly, and nothing is mounted on a route yet.

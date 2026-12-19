@@ -1,6 +1,8 @@
 # The AI workforce: give any plugin or app an Assistant or the Agent Teams
 
-Supercharged has one AI workforce per company, shared by every plugin and app that company connects (#489). It has three parts.
+> **Current scope (19 December 2026):** [Cleaning-only product architecture](https://github.com/Masterleeaus/Titan-Zero/blob/main/docs/FINAL_PRODUCT_ARCHITECTURE.md) and [#615](https://github.com/Masterleeaus/Titan-Zero/issues/615) govern. Independent Free Scheduling and technical MVP first; draft trials/cleaning Service DNA, paid Booking to Payment, then cleaning packs and staged plugins; external API and advanced P3 last. Technical evidence and historical names below do not authorize superseded products.
+
+Titan Zero has one AI workforce per company, shared by every plugin and app that company connects (#489). It has three parts. Launch only Sales, Operations and Finance Administration for cleaning; role catalogue supports L1 reactive, L2 suggestive, L3 automated, L4 predictive without automatic authority.
 
 - **Five Agent Teams**: Sales, Customer Service, Growth, Operations and Finance Administration. Each team has one team lead who receives the team's work and passes it to the right specialist. A company has each team at most once, however many plugins it connects.
 - **Nine capability packs**: Workspace & Customers, Scheduling & Enquiries, Quotes & Pricing, Invoices & Payments, Jobs & Operations, Marketing & Promotions, Social Media, Teams & Payroll, and Finance. A pack is a set of skills. It names which catalogue roles do that kind of work, which team each role sits on, and the routine checks (duties) they run. A pack is not a team of its own.

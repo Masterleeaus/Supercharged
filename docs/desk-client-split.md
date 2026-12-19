@@ -1,3 +1,7 @@
+> **Current scope:** [Titan Zero cleaning-business architecture](https://github.com/Masterleeaus/Titan-Zero/blob/main/docs/FINAL_PRODUCT_ARCHITECTURE.md) and [MVP scope](https://github.com/Masterleeaus/Titan-Zero/blob/main/docs/MVP_SCOPE.md) govern all new work. One native application, tenant and runtime; cleaning vertical only. Independent Free local plugin, approved draft-only trials, paid Assistant/Team and Booking to Payment. Historical names, donor capabilities and old proposals below are reference material, not separate products, deployment targets or authority to expand scope. Preserve technical evidence and compatibility contracts.
+
+**Historical planning reference.** Do not implement a separate identity, Control/Central, client, or deployment from this document. Native Titan Zero identity and tenant contracts are authoritative.
+
 # SUPERSEDED — historical Desk client split
 
 > **Do not use this document to plan separate customer-facing apps or domains.** The 14 December 2026 owner decision is one Supercharged application at https://titanzero.pro, with https://titanzero.io as the public website. Synced/Desk mode distinctions are feature or tenant configuration inside Supercharged, not separate apps, logins, backend authorities or domains. Sorted, Scheduled and Skilled are donor repositories whose required capabilities become Supercharged modules. Central/Logto are retired.
