@@ -40,6 +40,13 @@ CREATE TABLE IF NOT EXISTS public.staff_attendance_events (
 );
 CREATE OR REPLACE FUNCTION public.guard_staff_attendance_overlap() RETURNS trigger LANGUAGE plpgsql SET search_path=pg_catalog AS $fn$
 BEGIN
+ IF NEW.clock_in_at>clock_timestamp() OR NEW.clock_out_at>clock_timestamp() OR NEW.voided_at>clock_timestamp() THEN
+  RAISE EXCEPTION 'Future attendance evidence' USING ERRCODE='23514';
+ END IF;
+ IF TG_OP='INSERT' AND NEW.version<>1 THEN RAISE EXCEPTION 'Invalid initial attendance revision' USING ERRCODE='23514'; END IF;
+ IF TG_OP='UPDATE' AND (OLD.voided_at IS NOT NULL OR (NEW.id,NEW.company_id,NEW.staff_id,NEW.version) IS DISTINCT FROM (OLD.id,OLD.company_id,OLD.staff_id,OLD.version+1)) THEN
+  RAISE EXCEPTION 'Attendance revision or identity changed' USING ERRCODE='23514';
+ END IF;
  PERFORM pg_advisory_xact_lock(hashtextextended(NEW.company_id::text||':attendance:staff:'||NEW.staff_id,0));
  IF NEW.voided_at IS NULL AND EXISTS(SELECT 1 FROM public.staff_attendance_sessions s WHERE s.company_id=NEW.company_id AND s.staff_id=NEW.staff_id AND s.id<>NEW.id AND s.voided_at IS NULL AND s.clock_in_at<coalesce(NEW.clock_out_at,'infinity'::timestamptz) AND coalesce(s.clock_out_at,'infinity'::timestamptz)>NEW.clock_in_at) THEN
   RAISE EXCEPTION 'Attendance sessions overlap' USING ERRCODE='23514';
@@ -49,6 +56,48 @@ END $fn$;
 DROP TRIGGER IF EXISTS staff_attendance_overlap ON public.staff_attendance_sessions;
 CREATE TRIGGER staff_attendance_overlap BEFORE INSERT OR UPDATE ON public.staff_attendance_sessions FOR EACH ROW EXECUTE FUNCTION public.guard_staff_attendance_overlap();
 CREATE INDEX IF NOT EXISTS staff_attendance_event_history ON public.staff_attendance_events(company_id,staff_id,session_id,recorded_at);
+CREATE UNIQUE INDEX IF NOT EXISTS staff_attendance_event_revision ON public.staff_attendance_events(company_id,staff_id,session_id,((after_state->>'version')::integer));
+-- Each session revision must have an event matching its persisted facts in the same transaction.
+-- Deferral allows the native writer to create the session before its receipt.
+CREATE OR REPLACE FUNCTION public.require_staff_attendance_event() RETURNS trigger LANGUAGE plpgsql SET search_path=pg_catalog AS $fn$
+BEGIN
+ IF NOT EXISTS(SELECT 1 FROM public.staff_attendance_events e WHERE e.company_id=NEW.company_id AND e.staff_id=NEW.staff_id AND e.session_id=NEW.id
+ AND (e.after_state->>'version')::integer=NEW.version
+ AND (e.after_state->>'clockInAt')::timestamptz=date_trunc('milliseconds',NEW.clock_in_at)
+ AND (e.after_state->>'clockOutAt')::timestamptz IS NOT DISTINCT FROM date_trunc('milliseconds',NEW.clock_out_at)
+ AND (e.after_state->>'voidedAt')::timestamptz IS NOT DISTINCT FROM date_trunc('milliseconds',NEW.voided_at))
+ THEN RAISE EXCEPTION 'Attendance revision requires matching evidence receipt' USING ERRCODE='23514'; END IF;
+ RETURN NULL;
+END $fn$;
+DROP TRIGGER IF EXISTS staff_attendance_requires_event ON public.staff_attendance_sessions;
+CREATE CONSTRAINT TRIGGER staff_attendance_requires_event AFTER INSERT OR UPDATE ON public.staff_attendance_sessions
+ DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION public.require_staff_attendance_event();
+-- Only the current persisted revision may receive an event, and the actor/target must be current scoped members.
+CREATE OR REPLACE FUNCTION public.guard_staff_attendance_event() RETURNS trigger LANGUAGE plpgsql SET search_path=pg_catalog AS $fn$
+DECLARE s public.staff_attendance_sessions%ROWTYPE; actor_role text;
+BEGIN
+ actor_role:=public.business_actor_role(NEW.company_id,NEW.actor_id);
+ IF coalesce(actor_role,'') NOT IN ('owner','admin','member') OR
+  (NEW.action IN ('correct','void') AND actor_role NOT IN ('owner','admin')) OR
+  (NEW.action IN ('clock_in','clock_out') AND NEW.actor_id<>NEW.staff_id) OR
+  coalesce(public.business_actor_role(NEW.company_id,NEW.staff_id),'') NOT IN ('owner','admin','member')
+ THEN RAISE EXCEPTION 'Attendance event actor denied' USING ERRCODE='42501'; END IF;
+ SELECT * INTO s FROM public.staff_attendance_sessions WHERE company_id=NEW.company_id AND staff_id=NEW.staff_id AND id=NEW.session_id;
+ IF NOT FOUND OR (NEW.after_state->>'version')::integer IS DISTINCT FROM s.version OR
+ (NEW.after_state->>'clockInAt')::timestamptz IS DISTINCT FROM date_trunc('milliseconds',s.clock_in_at) OR
+ (NEW.after_state->>'clockOutAt')::timestamptz IS DISTINCT FROM date_trunc('milliseconds',s.clock_out_at) OR
+ (NEW.after_state->>'voidedAt')::timestamptz IS DISTINCT FROM date_trunc('milliseconds',s.voided_at)
+ THEN RAISE EXCEPTION 'Attendance receipt does not match persisted revision' USING ERRCODE='23514'; END IF;
+ IF (NEW.action='clock_in' AND (s.version<>1 OR s.clock_out_at IS NOT NULL OR s.voided_at IS NOT NULL)) OR
+ (NEW.action<>'clock_in' AND NOT EXISTS(SELECT 1 FROM public.staff_attendance_events e WHERE e.company_id=NEW.company_id AND e.staff_id=NEW.staff_id AND e.session_id=NEW.session_id AND (e.after_state->>'version')::integer=s.version-1 AND e.after_state=NEW.before_state)) OR
+ (NEW.action='clock_out' AND (s.clock_out_at IS NULL OR s.voided_at IS NOT NULL OR NEW.before_state->>'clockOutAt' IS NOT NULL OR NEW.before_state->>'voidedAt' IS NOT NULL OR NEW.before_state->>'clockInAt' IS DISTINCT FROM NEW.after_state->>'clockInAt')) OR
+ (NEW.action='correct' AND (s.clock_out_at IS NULL OR s.voided_at IS NOT NULL OR NEW.before_state->>'clockOutAt' IS NULL OR NEW.before_state->>'voidedAt' IS NOT NULL)) OR
+ (NEW.action='void' AND (s.voided_at IS NULL OR NEW.before_state->>'voidedAt' IS NOT NULL OR NEW.before_state->>'clockInAt' IS DISTINCT FROM NEW.after_state->>'clockInAt' OR NEW.before_state->>'clockOutAt' IS DISTINCT FROM NEW.after_state->>'clockOutAt'))
+ THEN RAISE EXCEPTION 'Attendance receipt chain mismatch' USING ERRCODE='23514'; END IF;
+ RETURN NEW;
+END $fn$;
+DROP TRIGGER IF EXISTS staff_attendance_event_guard ON public.staff_attendance_events;
+CREATE TRIGGER staff_attendance_event_guard BEFORE INSERT ON public.staff_attendance_events FOR EACH ROW EXECUTE FUNCTION public.guard_staff_attendance_event();
 DO $rls$ DECLARE t text; BEGIN
  FOREACH t IN ARRAY ARRAY['staff_attendance_sessions','staff_attendance_events'] LOOP
   EXECUTE format('ALTER TABLE public.%I ENABLE ROW LEVEL SECURITY',t);

@@ -56,7 +56,10 @@ test('candidate attendance migration, actual concurrent clocks, corrections, exp
   await manager((c,i)=>voidClock(c,i,randomUUID(),id,3,'duplicate evidence'));
   assert.equal((await manager((c,i)=>attendanceExport(c,i,from,to,true))).totalElapsedSeconds,0);
   assert.equal((await manager((c,i)=>readAttendanceEvents(c,i,id))).events.length,4);
-  await db.query(readMigration('candidates/DRAFT_staff_attendance','down'));
-  assert.equal((await db.query("SELECT to_regclass('public.staff_attendance_sessions') AS t")).rows[0].t,null);
+  // Restricted direct session mutations cannot commit without an exact event.
+  await assert.rejects(scope(A,c=>c.query("INSERT INTO public.staff_attendance_sessions(company_id,staff_id,clock_in_at,clock_out_at) VALUES($1,'staff',$2,$3)",[A,start,end])),{code:'23514'});
+  await assert.rejects(scope(A,c=>c.query("UPDATE public.staff_attendance_sessions SET voided_at=NULL,version=version+1 WHERE id=$1",[id])),{code:'23514'});
+  await assert.rejects(db.query(readMigration('candidates/DRAFT_staff_attendance','down')),/destructive rollback prohibited/);
+  await db.query('ROLLBACK');
  }finally{await pool.end();await db.end();await scratch.drop();}
 });
