@@ -1,10 +1,10 @@
 const LEGACY_COMPANY_KEYS=new Set(['tenant_id','tenantId','tenant_company_id','tenantCompanyId','workspace_tenant_id']);
 const REAL_SYNC_MODES=new Set(['realtime','polling']);
-function company(v){if(typeof v!=='string'||!v.trim())throw new Error('company_id is required');return v.trim()}
-function rejectLegacy(value,path='settings'){if(!value||typeof value!=='object')return;if(Array.isArray(value)){value.forEach((v,i)=>rejectLegacy(v,`${path}[${i}]`));return}for(const [k,v] of Object.entries(value)){if(LEGACY_COMPANY_KEYS.has(k))throw new Error(`legacy company alias not allowed at ${path}.${k}`);rejectLegacy(v,`${path}.${k}`)}}
+function company(v){if(typeof v!=='string'||!v.trim())throw new Error('company_id is required');return v.trim();}
+function rejectLegacy(value,path='settings'){if(!value||typeof value!=='object')return;if(Array.isArray(value)){value.forEach((v,i)=>rejectLegacy(v,`${path}[${i}]`));return;}for(const [k,v] of Object.entries(value)){if(LEGACY_COMPANY_KEYS.has(k))throw new Error(`legacy company alias not allowed at ${path}.${k}`);rejectLegacy(v,`${path}.${k}`);}}
 const bool=(v,f)=>typeof v==='boolean'?v:f;
 const integer=(v,f,min=0,max=100000)=>Number.isInteger(Number(v))?Math.max(min,Math.min(max,Number(v))):f;
-function modes(v){const src=Array.isArray(v)?v:['realtime','polling'];const out=[];for(const m of src){const x=String(m||'').trim();if(REAL_SYNC_MODES.has(x)&&!out.includes(x))out.push(x)}return out.length?out:['realtime','polling']}
+function modes(v){const src=Array.isArray(v)?v:['realtime','polling'];const out=[];for(const m of src){const x=String(m||'').trim();if(REAL_SYNC_MODES.has(x)&&!out.includes(x))out.push(x);}return out.length?out:['realtime','polling'];}
 
 export const OFFLINE_SYNCHRONISATION_SETTINGS_DEFAULTS=Object.freeze({
   offline_first:true,

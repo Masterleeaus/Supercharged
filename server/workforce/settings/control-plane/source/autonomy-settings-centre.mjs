@@ -11,8 +11,8 @@ function level(value,fallback='suggest'){
   const v=String(value??fallback).trim().toLowerCase().replaceAll('-','_');
   if(!AUTONOMY_LEVELS.includes(v)) throw new Error(`autonomy-level-invalid:${v}`); return v;
 }
-function levelMax(l){return AUTONOMY_BANDS[l][1]}
-function levelForScore(v){const n=Math.max(0,Math.min(100,Math.floor(Number(v)||0)));return AUTONOMY_LEVELS.find(l=>n>=AUTONOMY_BANDS[l][0]&&n<=AUTONOMY_BANDS[l][1])??'suggest'}
+function levelMax(l){return AUTONOMY_BANDS[l][1];}
+function levelForScore(v){const n=Math.max(0,Math.min(100,Math.floor(Number(v)||0)));return AUTONOMY_LEVELS.find(l=>n>=AUTONOMY_BANDS[l][0]&&n<=AUTONOMY_BANDS[l][1])??'suggest';}
 function cleanOverrides(raw){
   if(raw==null) return Object.freeze({}); if(typeof raw!=='object'||Array.isArray(raw)) throw new Error('capability-overrides-invalid');
   const out={}; for(const [k,v] of Object.entries(raw)){const key=String(k).trim(); if(!key) continue; out[key]=level(v);} return Object.freeze(out);

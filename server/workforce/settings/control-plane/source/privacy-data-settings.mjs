@@ -1,7 +1,7 @@
 const LEGACY_COMPANY_KEYS=new Set(['tenant_id','tenantId','tenant_company_id','tenantCompanyId']);
-function assertCompany(v){if(typeof v!=='string'||!v.trim())throw new Error('company_id is required');return v.trim()}
-function rejectLegacyAliases(value,path='settings'){if(!value||typeof value!=='object')return;if(Array.isArray(value)){value.forEach((v,i)=>rejectLegacyAliases(v,`${path}[${i}]`));return}for(const [k,v] of Object.entries(value)){if(LEGACY_COMPANY_KEYS.has(k))throw new Error(`legacy company alias not allowed at ${path}.${k}`);rejectLegacyAliases(v,`${path}.${k}`)}}
-function bool(v,f){return typeof v==='boolean'?v:f}
+function assertCompany(v){if(typeof v!=='string'||!v.trim())throw new Error('company_id is required');return v.trim();}
+function rejectLegacyAliases(value,path='settings'){if(!value||typeof value!=='object')return;if(Array.isArray(value)){value.forEach((v,i)=>rejectLegacyAliases(v,`${path}[${i}]`));return;}for(const [k,v] of Object.entries(value)){if(LEGACY_COMPANY_KEYS.has(k))throw new Error(`legacy company alias not allowed at ${path}.${k}`);rejectLegacyAliases(v,`${path}.${k}`);}}
+function bool(v,f){return typeof v==='boolean'?v:f;}
 
 export const PRIVACY_DATA_SETTINGS_DEFAULTS=Object.freeze({
   prefer_local_processing:true,
