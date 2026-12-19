@@ -15,6 +15,12 @@ function database(rows) {
     assert.match(sql, /bl\.company_id=b\.company_id AND bl\.booking_id=b\.id/);
     assert.match(sql, /bl\.client_id=c\.id/);
     assert.match(sql, /LIMIT 101/);
+    assert.match(sql, /qh\.company_id=c\.company_id AND qh\.client_id=c\.id AND qh\.service_id=l\.service_id/);
+    assert.match(sql, /wh\.company_id=qh\.company_id/);
+    assert.match(sql, /wh\.client_id=qh\.client_id/);
+    assert.match(sql, /wh\.status='completed'/);
+    assert.match(sql, /wh\.completed_at<=now\(\)/);
+    assert.match(sql, /ORDER BY 1 DESC LIMIT 12/);
     assert.doesNotMatch(sql, /\b(?:INSERT|UPDATE|DELETE)\b/i);
     return { rows };
   } };
@@ -59,4 +65,37 @@ test('bounded output indicates truncation and never implies complete coverage', 
   assert.equal(out.opportunities.length,100);
   assert.equal(out.truncated,true);
   assert.equal(out.sendAuthorized,false);
+});
+
+test('donor median-gap cadence is a bounded advisory projection from canonical UTC history', async () => {
+  const completedDays = ['2026-11-16','2026-11-02','2026-10-05','2026-09-21'];
+  const result = await read([{...row,completedDays}], 31);
+  assert.equal(result.opportunities[0].status, 'not_due');
+  assert.equal(result.sendAuthorized, false);
+  assert.deepEqual(result.opportunities[0].observedCadence, {
+    intervalDays:14, estimatedNextDate:'2026-11-30', observedDaysCount:4,
+    method:'median_history_gap_utc', advisoryOnly:true
+  });
+  const even = await read([{...row,completedDays:['2026-11-16','2026-11-05','2026-10-29']}]);
+  assert.equal(even.opportunities[0].observedCadence.intervalDays,9);
+});
+test('missing, malformed, duplicate, future, stale or overlarge history cannot imply cadence', async () => {
+  for (const completedDays of [undefined,[],['2026-11-16','2026-11-02'],
+    ['2026-11-16','2026-11-02','2026-02-30'],
+    ['2026-11-16','2026-11-16','2026-11-02'],
+    ['2026-11-17','2026-11-16','2026-11-02'],
+    ['2026-11-15','2026-11-02','2026-10-19'],
+    Array(13).fill('2026-11-16')]) {
+    const out = await read([{...row,completedDays}]);
+    assert.equal(out.opportunities[0].observedCadence,null);
+    assert.equal(out.sendAuthorized,false);
+  }
+});
+test('cadence does not override an existing booking or missing completion evidence', async () => {
+  const completedDays = ['2026-11-16','2026-11-02','2026-10-19'];
+  const booked = await read([{...row,completedDays,activeBooking:true}]);
+  assert.equal(booked.opportunities[0].status,'existing_booking');
+  assert.equal(booked.sendAuthorized,false);
+  const invalid = await read([{...row,completedDays,completedAt:null}]);
+  assert.equal(invalid.opportunities[0].observedCadence,null);
 });

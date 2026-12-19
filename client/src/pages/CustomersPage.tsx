@@ -80,7 +80,7 @@ type RebookingStatus = keyof typeof rebookingLabels;
 type RebookingAssessment = {
   companyId: string; clientId: string; inactiveDays: number; assessedAt: string;
   truncated: boolean; sendAuthorized: false;
-  opportunities: Array<{ serviceId: string; serviceName: string; lastCompletedJobId: string; lastCompletedAt: string | null; status: RebookingStatus }>;
+  opportunities: Array<{ serviceId: string; serviceName: string; lastCompletedJobId: string; lastCompletedAt: string | null; status: RebookingStatus; observedCadence?: { intervalDays: number; estimatedNextDate: string; observedDaysCount: number; method: "median_history_gap_utc"; advisoryOnly: true } | null }>;
 };
 function RebookingProposal({companyId,clientId,actorId,inactiveDays,item}: {
   companyId:string;clientId:string;actorId:string;inactiveDays:number;item:RebookingAssessment["opportunities"][number];
@@ -142,6 +142,7 @@ function RebookingSection({ companyId, clientId, actorId }: { companyId: string;
         <p className="font-medium break-words">{item.serviceName}</p>
         <p className="text-sm">Last completed: {item.lastCompletedAt ? new Date(item.lastCompletedAt).toLocaleDateString() : "Unknown"}</p>
         <p className="text-sm">{rebookingLabels[item.status] ?? "Needs review"}</p>
+        {item.observedCadence?.advisoryOnly === true && item.observedCadence.method === "median_history_gap_utc" && <p className="text-xs text-muted-foreground">Observed cadence: approximately every {item.observedCadence.intervalDays} days, from {item.observedCadence.observedDaysCount} distinct completion dates. Estimated next date: {item.observedCadence.estimatedNextDate} (UTC). Advisory only; does not change the approval criteria.</p>}
         {item.status === "due_for_review" && <RebookingProposal key={`${actorId}:${item.serviceId}:${item.lastCompletedJobId}:${days}:${assessment.data.assessedAt}`} companyId={companyId} clientId={clientId} actorId={actorId} inactiveDays={days} item={item} />}
       </article>)}
       {assessment.data.truncated && <p role="status" className="text-sm">Showing the first 100 services; more may exist.</p>}
