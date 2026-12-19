@@ -1,5 +1,5 @@
 /**
- * Approved model price and spend caps from trusted server configuration (issue 710).
+ * Approved model price and spend caps from trusted server configuration (issues 710, 1089).
  *
  * The priced model budget (model-budget.mjs) needs an owner-approved price table and caps for the one
  * configured model. This reads them from the server environment, strictly: every value must be present,
@@ -12,8 +12,14 @@
  *   WORKFORCE_MODEL_OUTPUT_MICROS_PER_MILLION  price of one million output tokens, in millionths of a dollar
  *   WORKFORCE_MODEL_MAX_RUN_TOKENS             most tokens one run may use
  *   WORKFORCE_MODEL_MAX_RUN_MICROS             most one run may spend, in millionths of a dollar
- *   WORKFORCE_MODEL_MAX_COMPANY_DAY_TOKENS     most tokens one business may use in a day
- *   WORKFORCE_MODEL_MAX_COMPANY_DAY_MICROS     most one business may spend in a day, in millionths of a dollar
+ *   WORKFORCE_MODEL_ASSISTANT_MONTH_TOKENS     most tokens one business's Assistant may use in a UTC calendar month
+ *   WORKFORCE_MODEL_ASSISTANT_MONTH_MICROS     most one business's Assistant may spend in a UTC calendar month
+ *   WORKFORCE_MODEL_TEAMS_MONTH_TOKENS         most tokens one business's Agent Teams may use in a UTC calendar month
+ *   WORKFORCE_MODEL_TEAMS_MONTH_MICROS         most one business's Agent Teams may spend in a UTC calendar month
+ *
+ * Legacy-only compatibility settings above are not the commercial contract. Commercial pricing uses
+ * the four common price/run settings; monthly caps are read from the shared company ledger policy.
+ * No fixed monthly amounts are approved here. Never infer funding or a company budget from these values.
  *
  * This only reads configuration. It grants no entitlement, mounts nothing and makes no model call.
  */
@@ -27,8 +33,10 @@ const KEYS = {
   outputMicrosPerMillion: 'WORKFORCE_MODEL_OUTPUT_MICROS_PER_MILLION',
   maxRunTokens: 'WORKFORCE_MODEL_MAX_RUN_TOKENS',
   maxRunMicros: 'WORKFORCE_MODEL_MAX_RUN_MICROS',
-  maxCompanyDayTokens: 'WORKFORCE_MODEL_MAX_COMPANY_DAY_TOKENS',
-  maxCompanyDayMicros: 'WORKFORCE_MODEL_MAX_COMPANY_DAY_MICROS',
+  assistantMonthTokens: 'WORKFORCE_MODEL_ASSISTANT_MONTH_TOKENS',
+  assistantMonthMicros: 'WORKFORCE_MODEL_ASSISTANT_MONTH_MICROS',
+  teamsMonthTokens: 'WORKFORCE_MODEL_TEAMS_MONTH_TOKENS',
+  teamsMonthMicros: 'WORKFORCE_MODEL_TEAMS_MONTH_MICROS',
 } as const;
 
 export const MODEL_POLICY_ENV_KEYS: readonly string[] = Object.freeze(Object.values(KEYS));
@@ -37,7 +45,7 @@ export type ModelPolicyProblem =
   | 'model_disabled'
   | 'model_missing'
   | { setting: string; problem: 'missing' | 'not_a_whole_number' | 'out_of_range' }
-  | { setting: 'caps'; problem: 'run_cap_above_day_cap' };
+  | { setting: 'caps'; problem: 'run_cap_above_month_cap' };
 
 export type ModelPolicyResult =
   | { ok: true; policy: ApprovedModelPolicy }
@@ -54,21 +62,42 @@ function wholeNumber(raw: string | undefined): number | 'missing' | 'not_a_whole
 }
 
 /** Reads the approved policy, or says which setting stopped it. Never throws. */
-export function readModelPolicy(env: Record<string, string | undefined>): ModelPolicyResult {
+export function readModelPolicy(env: Record<string, string | undefined>, mode: 'legacy' | 'commercial' = 'legacy'): ModelPolicyResult {
   if (!env || env.WORKFORCE_MODEL_ENABLED !== 'true') return { ok: false, problem: 'model_disabled' };
   const model = env.WORKFORCE_OPENAI_MODEL?.trim();
   if (!model || !/^[A-Za-z0-9._:-]{1,128}$/.test(model)) return { ok: false, problem: 'model_missing' };
   const values: Partial<Record<keyof typeof KEYS, number>> = {};
   for (const [field, setting] of Object.entries(KEYS) as [keyof typeof KEYS, string][]) {
+    if (mode === 'commercial' && (field.startsWith('assistantMonth') || field.startsWith('teamsMonth'))) continue;
     const value = wholeNumber(env[setting]);
     if (typeof value !== 'number') return { ok: false, problem: { setting, problem: value } };
     values[field] = value;
   }
-  const policy: ApprovedModelPolicy = { model, ...(values as Record<keyof typeof KEYS, number>) };
-  // A run cap above the day cap is a configuration mistake: the day cap would silently become the run cap.
-  if (policy.maxRunTokens > policy.maxCompanyDayTokens || policy.maxRunMicros > policy.maxCompanyDayMicros) {
-    return { ok: false, problem: { setting: 'caps', problem: 'run_cap_above_day_cap' } };
+  const v = values as Record<keyof typeof KEYS, number>;
+  if (mode === 'commercial') {
+    // No legacy allowance may be consumed by a commercial draft. Keep the existing
+    // approved price/run shape, with empty pools; the tenant commercial provider
+    // resolves the actual owner cap, funding, and managed ceiling at reservation.
+    return { ok: true, policy: Object.freeze({ model, inputMicrosPerMillion: v.inputMicrosPerMillion,
+      outputMicrosPerMillion: v.outputMicrosPerMillion, maxRunTokens: v.maxRunTokens,
+      maxRunMicros: v.maxRunMicros, caps: Object.freeze({}) }) };
   }
+  // A run cap above a monthly cap is a configuration mistake: the monthly cap would silently become the run cap.
+  if (v.maxRunTokens > Math.min(v.assistantMonthTokens, v.teamsMonthTokens) ||
+      v.maxRunMicros > Math.min(v.assistantMonthMicros, v.teamsMonthMicros)) {
+    return { ok: false, problem: { setting: 'caps', problem: 'run_cap_above_month_cap' } };
+  }
+  const policy: ApprovedModelPolicy = {
+    model,
+    inputMicrosPerMillion: v.inputMicrosPerMillion,
+    outputMicrosPerMillion: v.outputMicrosPerMillion,
+    maxRunTokens: v.maxRunTokens,
+    maxRunMicros: v.maxRunMicros,
+    caps: Object.freeze({
+      assistant: Object.freeze({ period: 'month' as const, maxTokens: v.assistantMonthTokens, maxMicros: v.assistantMonthMicros }),
+      team: Object.freeze({ period: 'month' as const, maxTokens: v.teamsMonthTokens, maxMicros: v.teamsMonthMicros }),
+    }),
+  };
   return { ok: true, policy: Object.freeze(policy) };
 }
 
@@ -76,7 +105,7 @@ export function readModelPolicy(env: Record<string, string | undefined>): ModelP
 export function describeModelPolicyProblem(problem: ModelPolicyProblem): string {
   if (problem === 'model_disabled') return 'AI model is switched off (WORKFORCE_MODEL_ENABLED is not true)';
   if (problem === 'model_missing') return 'AI model name is missing or invalid (WORKFORCE_OPENAI_MODEL)';
-  if (problem.setting === 'caps') return 'AI spend caps are inconsistent: a run cap is above the daily cap';
+  if (problem.setting === 'caps') return 'AI spend caps are inconsistent: a run cap is above a monthly cap';
   const what = problem.problem === 'missing' ? 'is missing' : problem.problem === 'out_of_range' ? 'is too large' : 'must be a positive whole number';
   return `AI setting ${problem.setting} ${what}`;
 }

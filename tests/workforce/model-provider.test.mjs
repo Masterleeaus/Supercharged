@@ -170,3 +170,25 @@ test('outage breaker: refused dispatch is not an outage and an injected transpor
  for(let i=0;i<5;i++)await s.provider.complete(input);
  assert.equal(s.events.filter(e=>e[0]==='fetch').length,5);
 });
+
+test('trusted domain policy clamps output, refuses oversized input and cannot be bypassed on retry',async()=>{
+ const s=setup();const limits={revision:'v1',maxInputTokens:400,maxOutputTokens:8,maxTotalTokens:408};
+ const resolveTokenPolicy=async id=>{assert.deepEqual(id,{companyId:A,runId:input.runId,callId:CALL});return limits;};
+ const p=createOpenAIModelProvider({...env,WORKFORCE_MODEL_DOMAIN_POLICY_REQUIRED:'true'},{...s.deps,resolveTokenPolicy});
+ assert.ok(p);assert.equal((await p.complete(input)).ok,true);
+ assert.equal(JSON.parse(s.events.find(x=>x[0]==='fetch')[2].body).max_completion_tokens,8);
+ assert.equal((await p.complete({...input,prompt:'x'.repeat(500)})).ok,false);
+ assert.equal(s.events.filter(x=>x[0]==='fetch').length,1);
+ assert.equal(createOpenAIModelProvider({...env,WORKFORCE_MODEL_DOMAIN_POLICY_REQUIRED:'true'},s.deps),null);
+ const retry=setup({fetcher:async()=>new Response(null,{status:429})});
+ const rp=createOpenAIModelProvider(env,{...retry.deps,resolveTokenPolicy});
+ assert.deepEqual(await rp.complete(input),{ok:false,reason:'budget_exhausted'});
+ assert.equal(retry.events.filter(x=>x[0]==='fetch').length,1);
+});
+test('changed or revoked field exception after reservation refuses transport',async()=>{
+ const s=setup();let calls=0;
+ const p=createOpenAIModelProvider(env,{...s.deps,resolveTokenPolicy:async()=>++calls===1?{revision:'v1:receipt',maxInputTokens:400,maxOutputTokens:8,maxTotalTokens:408}:null});
+ assert.deepEqual(await p.complete(input),{ok:false,reason:'unavailable'});
+ assert.equal(s.events.some(e=>e[0]==='fetch'),false);
+ assert.equal(s.events.at(-1)[1].outcome,'unavailable');
+});

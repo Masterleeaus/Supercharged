@@ -10,9 +10,10 @@ const B = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
 const C = 'cccccccc-cccc-4ccc-8ccc-cccccccccccc';
 const D = 'dddddddd-dddd-4ddd-8ddd-dddddddddddd';
 const migration = '0057_workforce_model_budget';
+const allowances = '0076_workforce_model_budget_pool';
 const policy = {
   model: 'approved', inputMicrosPerMillion: 1000000, outputMicrosPerMillion: 2000000,
-  maxRunTokens: 100, maxRunMicros: 60, maxCompanyDayTokens: 100, maxCompanyDayMicros: 60,
+  maxRunTokens: 100, maxRunMicros: 60, pool: 'assistant', period: 'day', maxPeriodTokens: 100, maxPeriodMicros: 60,
 };
 const request = { companyId: A, runId: 'run-1', callId: C, attempt: 1, model: 'approved', maxInputTokens: 30, maxOutputTokens: 10 };
 
@@ -29,6 +30,9 @@ test('registered model budget serializes tenant reservations and preserves recei
     await admin.query(readMigration(migration));
     await admin.query(readMigration(migration, 'down'));
     await admin.query(readMigration(migration));
+    await admin.query(readMigration(allowances));
+    await admin.query(readMigration(allowances, 'down'));
+    await admin.query(readMigration(allowances));
 
     const transaction = co => fn => withTenant(pool, co, fn, { appRole: 'desk_app' });
     const port = co => createModelBudgetPort(co, transaction(co), policy);
@@ -77,7 +81,9 @@ test('registered model budget serializes tenant reservations and preserves recei
 
     // Full migration runner may repeat with populated ledger. Preserve every receipt.
     await admin.query(readMigration(migration));
+    await admin.query(readMigration(allowances));
     assert.deepEqual((await admin.query('SELECT company_id, sum(accounted_micros)::text AS micros FROM public.workforce_model_budget GROUP BY company_id ORDER BY company_id')).rows, totals.rows);
+    assert.deepEqual((await admin.query('SELECT DISTINCT pool FROM public.workforce_model_budget')).rows, [{ pool: 'assistant' }]);
     await assert.rejects(admin.query(readMigration(migration, 'down')), { code: '55000' });
     await admin.query('ROLLBACK');
     await admin.query('ALTER TABLE public.workforce_model_budget OWNER TO desk_app');
@@ -85,6 +91,10 @@ test('registered model budget serializes tenant reservations and preserves recei
     try {
       assert.equal((await admin.query('SELECT count(*)::int AS n FROM public.workforce_model_budget')).rows[0].n, 0);
       await assert.rejects(admin.query(readMigration(migration, 'down')), { code: '42501' });
+      await admin.query('ROLLBACK');
+      await assert.rejects(admin.query(readMigration(allowances)), { code: '42501' });
+      await admin.query('ROLLBACK');
+      await assert.rejects(admin.query(readMigration(allowances, 'down')), { code: '42501' });
     } finally {
       await admin.query('ROLLBACK');
       await admin.query('RESET ROLE');

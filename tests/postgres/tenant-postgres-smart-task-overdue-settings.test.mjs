@@ -104,11 +104,15 @@ test('owner settings activate and pause atomically with canonical calendar and l
   await admin.query(readMigration('0010c_chatbot'));
   await admin.query(readMigration('0052_chatbot_booking_tables'));
   await admin.query(readMigration('0057_workforce_model_budget'));
+  await admin.query(readMigration('0076_workforce_model_budget_pool'));
+  await admin.query("CREATE TABLE plans(id varchar PRIMARY KEY,name text NOT NULL,monthly_price numeric NOT NULL,yearly_price numeric,is_active boolean NOT NULL DEFAULT true);CREATE TABLE user_subscriptions(id varchar PRIMARY KEY DEFAULT gen_random_uuid()::text,user_id varchar NOT NULL,plan_id varchar NOT NULL,status text NOT NULL,current_period_end timestamp NOT NULL,company_id uuid);");
+  await admin.query("INSERT INTO plans VALUES('paid','paid',99,990,true),('free','free',0,0,true)");
+  await admin.query("INSERT INTO user_subscriptions(user_id,plan_id,status,current_period_end,company_id) VALUES('b-owner','free','active',now()+interval '1 day',$1)",[B]);
   const env={SMART_TASK_OVERDUE_ENABLED:'true',SMART_TASK_OVERDUE_COMPANY_IDS:B};
   const modelEnv={WORKFORCE_MODEL_ENABLED:'true',WORKFORCE_OPENAI_MODEL:'approved',WORKFORCE_OPENAI_API_KEY:'synthetic-only',
    WORKFORCE_MODEL_INPUT_MICROS_PER_MILLION:'1000000',WORKFORCE_MODEL_OUTPUT_MICROS_PER_MILLION:'1000000',
    WORKFORCE_MODEL_MAX_RUN_TOKENS:'2048',WORKFORCE_MODEL_MAX_RUN_MICROS:'2048',
-   WORKFORCE_MODEL_MAX_COMPANY_DAY_TOKENS:'10000',WORKFORCE_MODEL_MAX_COMPANY_DAY_MICROS:'10000',
+   WORKFORCE_MODEL_ASSISTANT_MONTH_TOKENS:'10000',WORKFORCE_MODEL_ASSISTANT_MONTH_MICROS:'10000',WORKFORCE_MODEL_TEAMS_MONTH_TOKENS:'10000',WORKFORCE_MODEL_TEAMS_MONTH_MICROS:'10000',
    SMART_TASK_SETUP_ENABLED:'true',SMART_TASK_SETUP_MAX_COMPANY_DAY_TOKENS:'3000',SMART_TASK_SETUP_MAX_COMPANY_DAY_MICROS:'3000'};
   let modelCalls=0,modelMode='success';
   const modelFetch=async(url,options)=>{
@@ -233,6 +237,12 @@ test('owner settings activate and pause atomically with canonical calendar and l
   assert.equal((await measure('smart-mounted-overdue-foreign','foreign-owner')).status,403);
   assert.equal((await measure('smart-mounted-overdue-private','owner-b')).data.kind,'unsupported');
   assert.equal(modelCalls,0);
+  // A free owner can still use deterministic preview, but ambiguous input cannot trigger paid inference.
+  const priorFreeLedger=await ledger();
+  assert.equal((await request('owner-b','POST',{text:'please create an internal review task when more than five overdue invoices remain'},'/preview')).data.kind,'unsupported');
+  assert.equal(modelCalls,0);
+  assert.deepEqual(await ledger(),priorFreeLedger);
+  await admin.query("UPDATE user_subscriptions SET plan_id='paid' WHERE user_id='b-owner' AND company_id=$1",[B]);
   const inferred=await measure('smart-mounted-overdue-model','owner-b');
   assert.equal(inferred.status,200);assert.equal(inferred.data.kind,'custom');assert.equal(inferred.data.source,'model');assert.equal(inferred.data.minimumCount,6);assert.equal(inferred.data.requiresConfirmation,true);
   assert.equal(modelCalls,1);

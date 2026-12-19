@@ -1,6 +1,7 @@
 // #710: text-only model transport. Runtime must supply server-derived tenant scope,
 // scoped context/redaction and a durable budget port. This module never executes tools.
 import { ProviderCircuitBreaker } from './provider-circuit.ts';
+import { conservativeInputTokens, validRequestTokenPolicy, type TokenPolicyResolver, type RequestTokenPolicy } from './domain-token-policy.ts';
 export const MODEL_PROVIDER_VERSION = 'workforce-model-v1' as const;
 const ENDPOINT = 'https://api.openai.com/v1/chat/completions';
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -47,6 +48,8 @@ export interface ModelProvider {
 }
 export interface ModelDeps {
   budget: ModelBudgetPort;
+  /** Trusted persisted run/call identity resolver; never accepts a client-supplied field or cap. */
+  resolveTokenPolicy?: TokenPolicyResolver;
   /** Trusted runtime rechecks authority after the durable reservation and immediately before transport. */
   beforeDispatch?: (companyId: string, runId: string, callId: string) => Promise<boolean>;
   redact(companyId: string, text: string): Promise<string> | string;
@@ -73,6 +76,7 @@ export function createOpenAIModelProvider(env: Record<string, string | undefined
   const reasoningEffort = readReasoningEffort(env);
   if (reasoningEffort === null) return null;
   if (!key || !model || !/^[A-Za-z0-9._:-]{1,128}$/.test(model) || !Number.isInteger(timeoutMs) || timeoutMs < 100 || timeoutMs > 30000 || typeof deps?.budget?.reserve !== 'function' || typeof deps?.redact !== 'function') return null;
+  if (env.WORKFORCE_MODEL_DOMAIN_POLICY_REQUIRED === 'true' && typeof deps.resolveTokenPolicy !== 'function') return null;
   const transport = deps.fetch ?? fetch;
   const circuit = deps.circuit !== undefined ? deps.circuit : deps.fetch ? null : SHARED_CIRCUIT;
   const sleep = deps.sleep ?? (ms => new Promise<void>(resolve => setTimeout(resolve, ms)));
@@ -80,7 +84,18 @@ export function createOpenAIModelProvider(env: Record<string, string | undefined
     version: MODEL_PROVIDER_VERSION, model,
     async complete(request: ModelRequest): Promise<ModelResult> {
       if (!request || typeof request.companyId !== 'string' || !UUID.test(request.companyId) || typeof request.callId !== 'string' || !UUID.test(request.callId) || typeof request.runId !== 'string' || !/^[A-Za-z0-9._:-]{1,128}$/.test(request.runId) || typeof request.system !== 'string' || typeof request.prompt !== 'string' || !request.prompt.trim() || !count(request.maxOutputTokens) || request.maxOutputTokens < 1 || request.maxOutputTokens > MAX_OUTPUT_TOKENS) return fail('invalid_input');
-      const companyId = request.companyId.toLowerCase(), runId = request.runId, callId = request.callId.toLowerCase(), maxOutputTokens = request.maxOutputTokens;
+      const companyId = request.companyId.toLowerCase(), runId = request.runId, callId = request.callId.toLowerCase();
+      let maxOutputTokens = request.maxOutputTokens;
+      const identity = Object.freeze({companyId,runId,callId});
+      let limits: RequestTokenPolicy | null = null;
+      if (deps.resolveTokenPolicy) {
+        try {
+          const resolved = await deps.resolveTokenPolicy(identity);
+          if (!validRequestTokenPolicy(resolved)) return fail('invalid_input');
+          limits = Object.freeze({...resolved});
+          maxOutputTokens = Math.min(maxOutputTokens,limits.maxOutputTokens);
+        } catch { return fail('unavailable'); }
+      }
       let system: string, prompt: string;
       try { system = await deps.redact(companyId, request.system); prompt = await deps.redact(companyId, request.prompt); }
       catch { return fail('redaction_failed'); }
@@ -89,7 +104,8 @@ export function createOpenAIModelProvider(env: Record<string, string | undefined
       if (bytes > MAX_INPUT_BYTES) return fail('invalid_input');
       // Conservative byte-based allowance plus message overhead, not a provider tokenizer.
       // Actual usage beyond this reservation is settled and fails closed.
-      const maxInputTokens = bytes + 256;
+      const maxInputTokens = conservativeInputTokens(system,prompt);
+      if (limits && maxInputTokens > limits.maxInputTokens) return fail('invalid_input');
       const circuitKey = circuitId(companyId);
       let releaseProbe: (() => void) | undefined;
       if (circuit) {
@@ -104,6 +120,8 @@ export function createOpenAIModelProvider(env: Record<string, string | undefined
       }
       try {
       for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
+        // Charge worst-case input/output per attempt; no retry may bypass the logical call ceiling.
+        if (limits && attempt*(maxInputTokens+maxOutputTokens)>limits.maxTotalTokens) return fail('budget_exhausted');
         let reservation: Awaited<ReturnType<ModelBudgetPort['reserve']>>;
         try { reservation = await deps.budget.reserve({ companyId, runId, callId, model, attempt, maxInputTokens, maxOutputTokens }); }
         catch { return fail('budget_unavailable'); }
@@ -112,6 +130,18 @@ export function createOpenAIModelProvider(env: Record<string, string | undefined
         // The reservation committed asynchronously. A stop, membership or paid-plan change
         // during that commit must not permit a subsequent external request. Conservatively
         // retain the reservation on refusal; never manufacture provider-reported usage.
+        if (deps.resolveTokenPolicy) {
+          let same = false;
+          try {
+            const live = await deps.resolveTokenPolicy(identity);
+            same = validRequestTokenPolicy(live) && !!limits && live.revision===limits.revision && live.maxInputTokens===limits.maxInputTokens && live.maxOutputTokens===limits.maxOutputTokens && live.maxTotalTokens===limits.maxTotalTokens;
+          } catch { /* fail closed */ }
+          if (!same) {
+            try { await reservation.settle({outcome:'unavailable',usage:null}); }
+            catch { return fail('budget_unavailable'); }
+            return fail('unavailable');
+          }
+        }
         if (deps.beforeDispatch) {
           let permitted = false;
           try { permitted = (await deps.beforeDispatch(companyId,runId,callId)) === true; } catch { /* fail closed */ }
