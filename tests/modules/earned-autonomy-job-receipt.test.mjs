@@ -7,7 +7,7 @@ const scope={companyId:co,domain:'jobs',action:'jobs.completion_review',risk:'lo
 const row={company_id:co,effect:'visit_completed_review',record_id:id,staff_task_id:'33333333-3333-4333-8333-333333333333',
  actor_user_id:'human-requester',run_key:'a'.repeat(64),created_at:new Date('2026-12-19T00:00:00Z')};
 const ref='visit_completed_review:'+id;
-const db={query:async(sql,args)=>{assert.deepEqual(args,[co,'visit_completed_review',id]);assert.match(sql,/smart_task_record_effect_receipts/);return {rows:[row]};}};
+const db={query:async(sql,args)=>{assert.deepEqual(args,[co,'visit_completed_review',id]);assert.match(sql,/smart_task_record_effect_receipts/);assert.match(sql,/smart_task_run_claims/);assert.match(sql,/c\.phase='completed'/);return {rows:[row]};}};
 test('native Job Completion effect requires separate supervised agent binding and independent verification',async()=>{
  const resolve=createJobReviewReceiptResolver(async(client,s,receiptId,runKey)=>{
   assert.equal(client,db);assert.equal(s,scope);

@@ -1,5 +1,6 @@
 import { Router, type RequestHandler, type Response } from 'express';
 import type { AutonomyDashboardReader } from './earned-autonomy-dashboard.ts';
+import type { AutonomyVerificationService } from './earned-autonomy-verification.ts';
 import { requireRole, type AuthRequest } from '../../middleware/auth';
 import { ApprovalService, parseRuleInput, type ApprovalStatus } from './approval-service';
 import { applyApprovalDecision, type AppliedDecision, type TransactionRunner } from './apply-atomic';
@@ -18,6 +19,7 @@ export interface ApprovalRouteDecisionDeps {
    */
   teamApprovals?: TeamApprovalRouteDeps;
   autonomyDashboard?: AutonomyDashboardReader;
+  autonomyVerification?: AutonomyVerificationService;
 }
 
 /** Result of deciding a team request. Mirrors workforce/capabilities/team-approval-decisions.ts. */
@@ -58,6 +60,7 @@ export const APPROVAL_ROUTES: readonly ApprovalRouteDef[] = [
   { method: 'GET', path: '/' },
   { method: 'GET', path: '/team-limit' },
   { method: 'GET', path: '/autonomy-progress' },
+  { method: 'POST', path: '/autonomy-verify' },
   { method: 'PUT', path: '/team-limit' },
   { method: 'GET', path: '/rules' },
   { method: 'POST', path: '/rules' },
@@ -193,6 +196,18 @@ export function createApprovalRouter(service: ApprovalService, decisionDeps: App
     const result=await decisionDeps.autonomyDashboard.read(companyId,req.userId);
     if(result.kind==='forbidden'){res.status(403).json({error:'Company owner required'});return;}
     res.json(result.view);
+  }));
+
+  // Explicitly unavailable until a canonical source resolver and reviewed database
+  // write boundary are supplied. No default route dependency grants verification.
+  router.post('/autonomy-verify', scoped(async (req,res,companyId)=>{
+    res.set('Cache-Control','no-store');
+    if(!req.userId){res.status(401).json({error:'Authentication required'});return;}
+    if(!decisionDeps.autonomyVerification){res.status(503).json({error:'Trust verification unavailable'});return;}
+    const result=await decisionDeps.autonomyVerification.verify(companyId,req.userId,req.body);
+    if(result.kind==='recorded'){res.json(result);return;}
+    const status=result.kind==='invalid'?400:result.kind==='forbidden'?403:409;
+    res.status(status).json({code:result.kind});
   }));
 
   router.get('/team-limit', scoped(async (req, res, companyId) => {

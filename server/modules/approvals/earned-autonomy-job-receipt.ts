@@ -1,5 +1,5 @@
 /** #722/#920: read the actual canonical Job Completion internal staff-task effect.
- * A created review task is NOT proof that a job was correctly completed or an
+ * A completed canonical durable run and created review task are NOT proof that a job was correctly completed or an
  * invoice sent. A separate trusted workforce binding must establish supervised
  * producer identity and policy compliance; an independent verifier must decide
  * correctness later. Never infer those properties from actor_user_id.
@@ -22,6 +22,8 @@ export function createJobReviewReceiptResolver(bind:JobReviewRuntimeResolver){
   const effect=match[1].toLowerCase(),recordId=match[2].toLowerCase();
   const rows=(await db.query<EffectRow>(`SELECT r.company_id,r.effect,r.record_id,r.staff_task_id,r.actor_user_id,r.run_key,r.created_at
    FROM public.smart_task_record_effect_receipts r JOIN public.staff_tasks t ON t.company_id=r.company_id AND t.id=r.staff_task_id
+   JOIN public.smart_task_run_claims c ON c.company_id=r.company_id AND c.run_key=r.run_key
+    AND c.task_id='job-completion' AND c.phase='completed'
    WHERE r.company_id=$1::uuid AND r.effect=$2 AND r.record_id=$3::uuid AND t.kind='staff'
    AND ((r.effect='visit_completed_review' AND t.title='Completed visit to review' AND EXISTS
      (SELECT 1 FROM public.visits v WHERE v.company_id=r.company_id AND v.id=r.record_id AND v.status='completed'))

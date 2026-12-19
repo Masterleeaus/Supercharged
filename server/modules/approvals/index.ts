@@ -7,6 +7,7 @@ import { withTenant, type TenantPool, type TenantQueryClient } from '../../infra
 import { ApprovalService, type ApprovalDb, type RedactFn, type TenantRunner } from './approval-service';
 import { APPROVAL_ROUTES, createApprovalRouter, type TeamApprovalRouteDeps } from './approval-routes';
 import { createAutonomyDashboardReader, type AutonomyDashboardReader } from './earned-autonomy-dashboard.ts';
+import type { AutonomyVerificationService } from './earned-autonomy-verification.ts';
 import type { ApprovalMessageTx, MessageStatusWrite, TransactionRunner, ApprovalDecisionWrite } from './apply-atomic';
 
 export { ApprovalService, parseRuleInput, defaultRedact } from './approval-service';
@@ -108,6 +109,8 @@ export interface ApprovalModuleOptions {
   /** Agent Team request decisions and the owner-only amount. Defaults to poolTeamApprovals. */
   teamApprovals?: TeamApprovalRouteDeps;
   autonomyDashboard?: AutonomyDashboardReader;
+  /** No production default. Requires an authenticated canonical source resolver. */
+  autonomyVerification?: AutonomyVerificationService;
   service?: ApprovalService;
   /** Defaults to authenticateToken from server/middleware/auth.ts. */
   authenticate?: RequestHandler;
@@ -155,7 +158,7 @@ export function registerApprovalModule(
     const {pool}=await import('../../db');
     return createAutonomyDashboardReader(pool as unknown as TenantPool).read(companyId,actorId);
   }};
-  app.use(basePath, authenticate, requireCompanyScope(), createApprovalRouter(service, { transactionsFor, teamApprovals, autonomyDashboard }));
+  app.use(basePath, authenticate, requireCompanyScope(), createApprovalRouter(service, { transactionsFor, teamApprovals, autonomyDashboard, autonomyVerification:options.autonomyVerification }));
 
   return {
     registered: true,
