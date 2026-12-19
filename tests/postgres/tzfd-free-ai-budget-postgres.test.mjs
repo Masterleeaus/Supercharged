@@ -26,7 +26,9 @@ async function fixture() {
     );
     return id;
   };
-  const meter = (config = {}) => createFreeAiMeter({store, config: {...readFreeAiConfig({}), ...config}});
+  // The legacy meter now defaults off so a missing env value cannot enable hosted
+  // AI. These tests exercise the meter itself, so opt in explicitly here.
+  const meter = (config = {}) => createFreeAiMeter({store, config: {...readFreeAiConfig({TZFD_FREE_AI_ENABLED: '1'}), ...config}});
   return {pool, store, connect, meter, close: () => pool.end()};
 }
 
