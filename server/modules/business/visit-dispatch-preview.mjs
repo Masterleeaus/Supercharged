@@ -4,7 +4,8 @@
  * workforce-scheduling-conflict-evaluator.mjs, e74cfa4523de1fc33fa7c7b867cc90accecc2923.
  * Uses the canonical company staff directory and persisted visit windows.
  * Availability behavior: donor worker-availability-capacity-state.mjs (same revision).
- * Canonical booking hours/leave; no inferred capacity, travel, competency or authority.
+ * Canonical booking hours/leave/confirmed appointments/live staffed holds;
+ * no inferred capacity, travel, competency or authority.
  */
 import { workingWindows, coveredByWindows, MAX_RANGE_DAYS } from '../chatbot/bookings/availability.ts';
 import { validateStaffHoursInput, BookingValidationError } from '../chatbot/bookings/validation.ts';
@@ -51,6 +52,32 @@ export async function readVisitDispatchPreview(client, companyId, actor, input) 
             AND other.id<>v.id AND other.status IN ('scheduled','arrived','in_progress')
             AND other.scheduled_start<v.scheduled_end AND other.scheduled_end>v.scheduled_start
         ),
+        'bookingConflict',EXISTS(
+          SELECT 1 FROM chatbot_appointments b
+          WHERE b.company_id=v.company_id AND b.staff_user_id=s.id
+            AND b.status='confirmed'
+            AND COALESCE(b.blocked_range,tstzrange(b.starts_at,b.ends_at,'[)'))
+                && tstzrange(v.scheduled_start,v.scheduled_end,'[)')
+            AND NOT EXISTS (
+              SELECT 1 FROM estimates q
+              JOIN visits linked ON linked.company_id=q.company_id
+                AND linked.id=q.booking_visit_id AND linked.work_order_id=q.work_order_id
+              WHERE q.company_id=b.company_id AND q.booking_id=b.id AND q.status='approved'
+                AND linked.assigned_user_id=s.id::uuid
+                AND linked.scheduled_start=b.starts_at AND linked.scheduled_end=b.ends_at
+                AND linked.status IN ('scheduled','arrived','in_progress')
+                AND (linked.id=v.id OR
+                     (linked.scheduled_start<v.scheduled_end AND linked.scheduled_end>v.scheduled_start))
+            )
+        ),
+        'holdConflict',EXISTS(
+          SELECT 1 FROM chatbot_booking_holds hold
+          JOIN chatbot_booking_calendars cal ON cal.company_id=hold.company_id AND cal.id=hold.calendar_id
+          WHERE hold.company_id=v.company_id AND hold.staff_user_id=s.id
+            AND hold.released_at IS NULL AND hold.expires_at>statement_timestamp()
+            AND hold.starts_at<v.scheduled_end+make_interval(mins=>cal.buffer_minutes)
+            AND hold.ends_at>v.scheduled_start-make_interval(mins=>cal.buffer_minutes)
+        ),
         'hours',CASE WHEN h.staff_user_id IS NULL THEN NULL
           ELSE jsonb_build_object('timezone',h.timezone,'availability',h.availability) END,
         'onLeave',EXISTS(
@@ -86,11 +113,14 @@ export async function readVisitDispatchPreview(client, companyId, actor, input) 
         typeof staff.name !== 'string' ||
         !['owner','admin','member'].includes(staff.role) ||
         typeof staff.overlap !== 'boolean' || typeof staff.onLeave !== 'boolean' ||
+        typeof staff.bookingConflict !== 'boolean' || typeof staff.holdConflict !== 'boolean' ||
         !Object.hasOwn(staff,'hours')) throw Error('Invalid dispatch candidate');
     seen.add(staff.id);
     const coverage=hoursCoverage(staff.hours,row.scheduledStart,row.scheduledEnd);
     const reasons=[];
     if(staff.overlap)reasons.push('overlapping_active_visit');
+    if(staff.bookingConflict)reasons.push('confirmed_booking_conflict');
+    if(staff.holdConflict)reasons.push('active_booking_hold_conflict');
     if(staff.onLeave)reasons.push('recorded_time_off');
     if(coverage==='outside_configured_hours')reasons.push('outside_configured_hours');
     const blocked=reasons.length>0;
@@ -98,12 +128,13 @@ export async function readVisitDispatchPreview(client, companyId, actor, input) 
     return {id:staff.id,name:staff.name,companyId:staff.companyId,role:staff.role,
       conflict:staff.overlap ? 'overlapping_active_visit' : 'no_visit_overlap_observed',
       hoursCoverage:coverage,timeOffConflict:staff.onLeave,
-      availability:blocked?'blocked':coverage==='unknown'?'review_required':'within_recorded_hours_no_visit_or_leave_conflict',
+      bookingConflict:staff.bookingConflict,holdConflict:staff.holdConflict,
+      availability:blocked?'blocked':coverage==='unknown'?'review_required':'within_recorded_hours_no_observed_conflict',
       reasons};
   });
   return {companyId:row.companyId,jobId:row.jobId,visitId:row.visitId,
     scheduledStart:row.scheduledStart.toISOString(),scheduledEnd:row.scheduledEnd.toISOString(),
-    offset,limit,rows:candidates,checkedScope:'active_visits_staff_hours_and_time_off',
+    offset,limit,rows:candidates,checkedScope:'active_visits_staff_hours_time_off_confirmed_bookings_and_live_staffed_holds',
     requestedMinutes:(row.scheduledEnd.getTime()-row.scheduledStart.getTime())/60000,
     proposalOnly:true,grantsAuthority:false};
 }

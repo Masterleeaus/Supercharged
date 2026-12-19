@@ -4,6 +4,7 @@ import pg from 'pg';
 import {withTenant} from '../../server/infrastructure/database/tenant-context.ts';
 import {createScratchDatabase,enabled,ensureRestrictedRole,readMigration} from './support/tenancy-migration-chain.mjs';
 import {createJobVisit,assignJobVisit,changeJobVisit} from '../../server/modules/business/job-visit-store.mjs';
+import {bindBookingCustomer,createQuoteForBooking,createJobWithBookingVisit} from '../../server/modules/business/booking-quote-store.mjs';
 import {readVisitDispatchPreview} from '../../server/modules/business/visit-dispatch-preview.mjs';
 const A='11111111-1111-4111-8111-111111111111',B='22222222-2222-4222-8222-222222222222';
 const U='33333333-3333-4333-8333-333333333333',W='44444444-4444-4444-8444-444444444444',X='55555555-5555-4555-8555-555555555555';
@@ -18,7 +19,7 @@ test('native dispatch preview: real tenant SQL, overlapping visits, adjacency, c
   await db.query(readMigration('0010c_chatbot'));
   await db.query(readMigration('0014_workforce_tool_tables'));
   await db.query("INSERT INTO companies(id,name) VALUES($1,'A'),($2,'B')",[A,B]);
-  for(const m of ['0044_clients_properties','0047_quote_job_foundation','0049_job_visits','0050_business_api_authority','0052_chatbot_booking_tables','0056_chatbot_booking_staff_hours']) await db.query(readMigration(m));
+  for(const m of ['0044_clients_properties','0046_business_services','0047_quote_job_foundation','0049_job_visits','0050_business_api_authority','0051_quote_price_snapshots','0052_chatbot_booking_tables','0053_chatbot_booking_service_link','0054_booking_quote_link','0056_chatbot_booking_staff_hours','0072_booking_quote_reissue']) await db.query(readMigration(m));
   await db.query("INSERT INTO users(id,name) VALUES('a-owner','Owner A'),('b-owner','Owner B'),($1,'Alex'),($2,'Wren'),($3,'Outside')",[U,W,X]);
   await db.query("INSERT INTO user_company_memberships VALUES('a-owner',$1,'owner'),('b-owner',$2,'owner'),($3,$1,'member'),($4,$1,'member'),($5,$2,'member')",[A,B,U,W,X]);
   const scope=(co,fn)=>withTenant(pool,co,fn,{appRole:'desk_app'});
@@ -43,7 +44,7 @@ test('native dispatch preview: real tenant SQL, overlapping visits, adjacency, c
   assert.deepEqual(data.rows.map(r=>[r.id,r.conflict]),[[U,'overlapping_active_visit'],[W,'no_visit_overlap_observed']]);
   assert.equal(data.proposalOnly,true);assert.equal(data.grantsAuthority,false);
   assert.deepEqual(data.rows.map(r=>r.hoursCoverage),['within_configured_hours','within_configured_hours']);
-  assert.deepEqual(data.rows.map(r=>r.availability),['blocked','within_recorded_hours_no_visit_or_leave_conflict']);
+  assert.deepEqual(data.rows.map(r=>r.availability),['blocked','within_recorded_hours_no_observed_conflict']);
   await db.query("INSERT INTO chatbot_booking_staff_time_off(company_id,staff_user_id,starts_at,ends_at,reason) VALUES($1,$2,$3,$4,'private reason')",[A,W,start,end]);
   const leave=await read();
   assert.equal(leave.rows[1].timeOffConflict,true);
@@ -60,6 +61,28 @@ test('native dispatch preview: real tenant SQL, overlapping visits, adjacency, c
   assert.deepEqual((await read({...input,limit:1,offset:1})).rows.map(r=>r.id),[W]);
   assert.deepEqual((await db.query('SELECT * FROM visits ORDER BY id')).rows,before);
   assert.equal((await db.query('SELECT count(*)::int AS n FROM audit_logs')).rows[0].n,0);
+  // Existing canonical booking tables, not a synthetic reservation store.
+  const calendar=(await db.query("INSERT INTO chatbot_booking_calendars(company_id,name,timezone,buffer_minutes) VALUES($1,'Dispatch','Australia/Melbourne',15) RETURNING id",[A])).rows[0].id;
+  const foreignCal=(await db.query("INSERT INTO chatbot_booking_calendars(company_id,name,timezone) VALUES($1,'Foreign','UTC') RETURNING id",[B])).rows[0].id;
+  const appointment=async(co,cal,worker,from,to,status='confirmed')=>(await db.query("INSERT INTO chatbot_appointments(company_id,calendar_id,customer_name,starts_at,ends_at,staff_user_id,status) VALUES($1,$2,'Private customer',$3,$4,$5,$6) RETURNING id",[co,cal,from,to,worker,status])).rows[0].id;
+  // Waitlist, calendar-only and foreign records cannot become worker-specific conflicts.
+  await appointment(A,calendar,W,start,end,'waitlisted');
+  await appointment(B,foreignCal,X,start,end);
+  const unstaffed=await appointment(A,calendar,null,start,end);
+  assert.equal((await read()).rows[1].bookingConflict,false);
+  await db.query("DELETE FROM chatbot_appointments WHERE id=$1",[unstaffed]);
+  const reserved=await appointment(A,calendar,W,end,later);
+  assert.equal((await read()).rows[1].bookingConflict,true,'persisted buffer overlaps adjacent slot');
+  assert.ok((await read()).rows[1].reasons.includes('confirmed_booking_conflict'));
+  assert.doesNotMatch(JSON.stringify(await read()),/Private customer/);
+  await db.query("UPDATE chatbot_appointments SET status='cancelled',cancelled_at=now(),cancelled_by='owner',version=version+1 WHERE id=$1",[reserved]);
+  assert.equal((await read()).rows[1].bookingConflict,false);
+  const hold=(await db.query("INSERT INTO chatbot_booking_holds(company_id,calendar_id,staff_user_id,starts_at,ends_at,expires_at) VALUES($1,$2,$3,$4,$5,now()+interval '10 minutes') RETURNING id",[A,calendar,W,end,later])).rows[0].id;
+  assert.equal((await read()).rows[1].holdConflict,true);
+  await db.query("UPDATE chatbot_booking_holds SET released_at=now() WHERE id=$1",[hold]);
+  assert.equal((await read()).rows[1].holdConflict,false);
+  await db.query("INSERT INTO chatbot_booking_holds(company_id,calendar_id,staff_user_id,starts_at,ends_at,created_at,expires_at) VALUES($1,$2,$3,$4,$5,now()-interval '20 minutes',now()-interval '10 minutes')",[A,calendar,W,start,end]);
+  assert.equal((await read()).rows[1].holdConflict,false);
   // Preview is advisory; actual assignment still refuses a conflicting worker.
   await assert.rejects(scope(A,c=>assignJobVisit(c,A,j1,target.id,U)),/overlapping visit/);
   await scope(A,c=>changeJobVisit(c,A,j2,occupied.id,'cancelled'));
@@ -68,5 +91,24 @@ test('native dispatch preview: real tenant SQL, overlapping visits, adjacency, c
   assert.equal((await read()).rows[0].conflict,'no_visit_overlap_observed');
   await scope(A,c=>changeJobVisit(c,A,j1,target.id,'cancelled'));
   assert.equal(await read(),null);
+  // Real approved booking-to-visit handoff; an exact linked visit does not conflict with itself.
+  const service=(await db.query("INSERT INTO business_services(company_id,name,pricing_mode,rate_cents,currency,duration_minutes) VALUES($1,'Cleaning','hourly',10000,'AUD',60) RETURNING id",[A])).rows[0].id;
+  const from=new Date('2030-01-02T00:00:00Z'),to=new Date('2030-01-02T01:00:00Z');
+  const booking=(await db.query("INSERT INTO chatbot_appointments(company_id,calendar_id,customer_name,starts_at,ends_at,staff_user_id,price_cents,currency,service_id,service_version) VALUES($1,$2,'Private linked customer',$3,$4,$5,10000,'AUD',$6,1) RETURNING id",[A,calendar,from,to,U,service])).rows[0].id;
+  await scope(A,c=>bindBookingCustomer(c,A,booking,{clientId:client,verified:true},'a-owner'));
+  const quote=(await scope(A,c=>createQuoteForBooking(c,A,booking,{clientId:client,serviceId:service,taxRateBps:0}))).quote.id;
+  await db.query("UPDATE estimates SET status='sent',sent_at=now() WHERE id=$1",[quote]);
+  await db.query("UPDATE estimates SET status='approved' WHERE id=$1",[quote]);
+  const linked=await scope(A,c=>createJobWithBookingVisit(c,A,quote,'Linked'));
+  const own=await read({jobId:linked.id,visitId:linked.visitId});
+  assert.equal(own.rows[0].bookingConflict,false);
+  assert.equal(own.rows[0].conflict,'no_visit_overlap_observed');
+  const otherJob=await job();
+  const other=await scope(A,c=>createJobVisit(c,A,otherJob,from,to));
+  const duplicate=await read({jobId:otherJob,visitId:other.id});
+  assert.equal(duplicate.rows[0].conflict,'overlapping_active_visit');
+  assert.equal(duplicate.rows[0].bookingConflict,false,'matching active linked visit already explains overlap');
+  const bufferOnly=await scope(A,c=>createJobVisit(c,A,otherJob,to,new Date('2030-01-02T02:00:00Z')));
+  assert.equal((await read({jobId:otherJob,visitId:bufferOnly.id})).rows[0].bookingConflict,true,'linked visit must not hide buffer-only conflict');
  }finally{await pool.end();await db.end();await scratch.drop();}
 });

@@ -7,14 +7,14 @@ const A='11111111-1111-4111-8111-111111111111', B='22222222-2222-4222-8222-22222
 const J='33333333-3333-4333-8333-333333333333', V='44444444-4444-4444-8444-444444444444';
 const U='55555555-5555-4555-8555-555555555555', W='66666666-6666-4666-8666-666666666666';
 const input={jobId:J,visitId:V};
-const staff=(id,overlap,extra={})=>({id,name:'Staff',companyId:A,role:'member',overlap,hours:null,onLeave:false,...extra});
+const staff=(id,overlap,extra={})=>({id,name:'Staff',companyId:A,role:'member',overlap,hours:null,onLeave:false,bookingConflict:false,holdConflict:false,...extra});
 const snapshot=(rows=[staff(U,true),staff(W,false)])=>({companyId:A,jobId:J,visitId:V,scheduledStart:new Date('2027-01-01T00:00:00Z'),scheduledEnd:new Date('2027-01-01T01:00:00Z'),rows});
 function db(rows){return {calls:[],async query(sql,args){this.calls.push({sql,args});return {rows};}};}
 test('one scoped read distinguishes conflict from absence of observed overlap, not availability',async()=>{
  const c=db([snapshot()]), result=await readVisitDispatchPreview(c,A,U,input);
  assert.deepEqual(result.rows.map(r=>r.conflict),['overlapping_active_visit','no_visit_overlap_observed']);
  assert.equal(result.proposalOnly,true);assert.equal(result.grantsAuthority,false);
- assert.equal(result.checkedScope,'active_visits_staff_hours_and_time_off');
+ assert.equal(result.checkedScope,'active_visits_staff_hours_time_off_confirmed_bookings_and_live_staffed_holds');
  assert.equal(result.requestedMinutes,60);
  assert.deepEqual(result.rows.map(r=>r.availability),['blocked','review_required']);assert.equal(c.calls.length,1);
  assert.deepEqual(c.calls[0].args,[A,U,J,V,'',100,0]);
@@ -71,7 +71,7 @@ test('configured local hours and leave use canonical timezone math; no nominal f
  const outside={timezone:'Australia/Melbourne',availability:{friday:{enabled:true,start:'13:00',end:'17:00'}}};
  const invalid={timezone:'Not/AZone',availability:{}};
  for(const [extra,coverage,state,reasons] of [
-  [{hours},'within_configured_hours','within_recorded_hours_no_visit_or_leave_conflict',[]],
+  [{hours},'within_configured_hours','within_recorded_hours_no_observed_conflict',[]],
   [{hours,onLeave:true},'within_configured_hours','blocked',['recorded_time_off']],
   [{hours:outside},'outside_configured_hours','blocked',['outside_configured_hours']],
   [{hours:invalid},'unknown','review_required',['working_hours_unknown']],
@@ -88,4 +88,32 @@ test('configured local hours and leave use canonical timezone math; no nominal f
  }
  const long={...snapshot([staff(U,false,{hours})]),scheduledEnd:new Date('2027-03-01T00:00:00Z')};
  assert.equal((await readVisitDispatchPreview(db([long]),A,U,input)).rows[0].hoursCoverage,'unknown');
+});
+
+test('confirmed booking and live hold conflicts block independently of known hours',async()=>{
+ for(const [extra,expected] of [
+   [{bookingConflict:true},['confirmed_booking_conflict','working_hours_unknown']],
+   [{holdConflict:true},['active_booking_hold_conflict','working_hours_unknown']],
+   [{bookingConflict:true,holdConflict:true},['confirmed_booking_conflict','active_booking_hold_conflict','working_hours_unknown']]
+ ]){
+   const c=db([snapshot([staff(U,false,extra)])]), result=await readVisitDispatchPreview(c,A,U,input);
+   assert.equal(result.rows[0].availability,'blocked');
+   assert.deepEqual(result.rows[0].reasons,expected);
+   assert.equal(result.rows[0].bookingConflict,extra.bookingConflict===true);
+   assert.equal(result.rows[0].holdConflict,extra.holdConflict===true);
+   assert.match(c.calls[0].sql,/b.company_id=v.company_id AND b.staff_user_id=s.id/);
+   assert.match(c.calls[0].sql,/b.status='confirmed'/);
+   assert.match(c.calls[0].sql,/b.blocked_range/);
+   assert.match(c.calls[0].sql,/q.company_id=b.company_id AND q.booking_id=b.id AND q.status='approved'/);
+   assert.match(c.calls[0].sql,/linked.assigned_user_id=s.id::uuid/);
+   assert.match(c.calls[0].sql,/linked.scheduled_start=b.starts_at AND linked.scheduled_end=b.ends_at/);
+   assert.match(c.calls[0].sql,/linked.id=v.id OR/);
+   assert.match(c.calls[0].sql,/hold.company_id=v.company_id AND hold.staff_user_id=s.id/);
+   assert.match(c.calls[0].sql,/hold.released_at IS NULL AND hold.expires_at>statement_timestamp\(\)/);
+   assert.match(c.calls[0].sql,/cal.company_id=hold.company_id/);
+   assert.equal(result.grantsAuthority,false);
+ }
+ for(const extra of [{bookingConflict:null},{holdConflict:undefined}]){
+   await assert.rejects(readVisitDispatchPreview(db([snapshot([staff(U,false,extra)])]),A,U,input),/Invalid dispatch candidate/);
+ }
 });
