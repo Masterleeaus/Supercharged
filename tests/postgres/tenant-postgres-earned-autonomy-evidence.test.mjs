@@ -9,6 +9,9 @@ import {createAutonomyLifecycle} from '../../server/modules/approvals/earned-aut
 import {createAutonomyLifecycleTransaction} from '../../server/modules/approvals/earned-autonomy-lifecycle-pg.ts';
 import {createReviewedGrantService,assessReviewedGrant} from '../../server/modules/approvals/earned-autonomy-grants.ts';
 import {createReviewedGrantTransaction} from '../../server/modules/approvals/earned-autonomy-grants-pg.ts';
+import {createAutonomyDashboardReader} from '../../server/modules/approvals/earned-autonomy-dashboard.ts';
+import {createAutonomyVerification} from '../../server/modules/approvals/earned-autonomy-verification.ts';
+import {createAutonomyVerificationTransaction} from '../../server/modules/approvals/earned-autonomy-verification-pg.ts';
 import {autonomySnapshotDigest} from '../../server/modules/approvals/earned-autonomy-review.ts';
 import {withTenant} from '../../server/infrastructure/database/tenant-context.ts';
 const A='11111111-1111-4111-8111-111111111111',B='22222222-2222-4222-8222-222222222222';
@@ -126,7 +129,16 @@ test('draft autonomy evidence: tenant isolation, immutable identity, revision co
   assert.equal(before.evidence.length,21);
   assert.equal(before.evidence.every(e=>e.verdict==='unconfirmed'),true);
   const verifyLife=(id,version,rev,verdict)=>withTenant(pool,A,c=>c.query("SELECT public.verify_autonomy_output($1,'owner-a','quotes','lifecycle','low','v1',$2,$3,$4,$5)",[A,id,version,rev,verdict]),{appRole:'desk_app'});
-  for(const row of before.evidence.filter(e=>e.outputId!=='corrected'))await verifyLife(row.outputId,row.outputVersion,0,'correct');
+  const verification=createAutonomyVerification(createAutonomyVerificationTransaction(pool,(client,s,e)=>sources.outcome(client,s,e.outputId)));
+  const verificationBody=(row,verdict='correct',expectedRevision=0)=>({domain:lifecycleScope.domain,action:lifecycleScope.action,risk:lifecycleScope.risk,
+    policyRevision:lifecycleScope.policyRevision,outputId:row.outputId,outputVersion:row.outputVersion,expectedRevision,verdict});
+  const initialRow=before.evidence.find(e=>e.outputId==='o0');
+  assert.equal((await verification.verify(A,'member-a',verificationBody(initialRow))).kind,'forbidden');
+  assert.equal((await verification.verify(B,'owner-b',verificationBody(initialRow))).kind,'conflict');
+  for(const row of before.evidence.filter(e=>e.outputId!=='corrected'))
+   assert.deepEqual(await verification.verify(A,'owner-a',verificationBody(row)),{kind:'recorded',revision:1});
+  assert.equal((await verification.verify(A,'owner-a',verificationBody(initialRow))).kind,'conflict');
+  assert.equal((await verification.verify(A,'owner-a',verificationBody(before.evidence.find(e=>e.outputId==='corrected')))).kind,'source_unverified');
   const corrected=before.evidence.find(e=>e.outputId==='corrected');
   await assert.rejects(verifyLife(corrected.outputId,corrected.outputVersion,0,'correct'),{code:'42501'});
   // A grant cannot be recorded from mere elapsed wall-clock time.
@@ -155,6 +167,12 @@ test('draft autonomy evidence: tenant isolation, immutable identity, revision co
   const first=qualifiedLife.evidence.find(e=>e.outputId==='o0');
   await verifyLife(first.outputId,first.outputVersion,1,'revoked');
   const regressed=await snapshotReader(lifecycleScope);
+  const dashboard=createAutonomyDashboardReader(pool);
+  assert.equal((await dashboard.read(A,'admin-a')).kind,'forbidden');
+  const dashboardA=await dashboard.read(A,'owner-a'),dashboardB=await dashboard.read(B,'owner-b');
+  assert.equal(dashboardA.kind,'ok');assert.equal(dashboardA.view.state,'available');assert.equal(dashboardA.view.authorityGranted,false);
+  assert.ok(dashboardA.view.rows.some(r=>r.action==='lifecycle'&&r.status==='unclassified'&&r.historicalOutputs===21));
+  assert.equal(dashboardB.kind,'ok');assert.equal(dashboardB.view.rows.some(r=>r.action==='lifecycle'),false);
   assert.equal(regressed.epoch,null);
   assert.equal((await readGrant(A)).rows[0].status,'revoked');
   assert.equal((await readGrant(A)).rows[0].revocation_reason,'epoch_interrupted');
