@@ -26,6 +26,7 @@ import { z } from 'zod';
 import { requireCompanyId } from '../../../services/ai-runtime/company.ts';
 import type { CompanyId } from '../../../services/ai-runtime/types.ts';
 import type { SqlExecutor } from '../../runtime/pg-store.ts';
+import type { CustomerEmailSend } from '../customer-email.ts';
 import type {
   RiskTier,
   ToolCategory,
@@ -88,7 +89,15 @@ export class Group01UnavailableError extends Error {
 export interface Group01Options {
   /** Executor for reads, and for writes outside a journal transaction. Absent: those calls throw before any SQL. */
   db?: SqlExecutor;
+  /**
+   * Receipt-backed email delivery for customer_messages.send (tools/customer-email.ts). Absent: send returns not_implemented
+   * and nothing is sent. SMS is never sent here.
+   */
+  customerEmail?: CustomerEmailSend;
 }
+
+/** Bounded timeout; safety relies on durable keyed receipt reconciliation, not timeout length. */
+export const GROUP01_CUSTOMER_EMAIL_TIMEOUT_MS = 60_000;
 
 // ---- Input schemas (strict: unknown keys, companyId included, are rejected) ---------------------------------------
 
@@ -163,7 +172,7 @@ const jobNoteCreateInput = z
     path: ['workOrderId'],
   });
 
-const messageInput = z.object({ clientId: uuid, channel, body: shortText(1000) }).strict();
+const messageInput = z.object({ clientId: uuid, channel, body: shortText(1000), subject: shortText(120).optional() }).strict();
 const surveySendInput = z.object({ clientId: uuid, visitId: uuid.optional() }).strict();
 const photoRequestInput = z
   .object({ visitId: uuid, category: photoCategory.optional(), message: shortText(1000).optional() })
@@ -630,13 +639,14 @@ const SPECS: readonly Group01Spec[] = [
     access: 'write',
     risk: 'low',
     input: messageInput,
-    fields: { clientId: field('string', true), channel: field('string', true), body: field('string', true) },
+    fields: { clientId: field('string', true), channel: field('string', true), body: field('string', true), subject: field('string') },
     run: async (args) => ({
       status: 'draft',
       sent: false,
       clientId: args.clientId,
       channel: args.channel,
       body: args.body,
+      ...(args.subject !== undefined ? { subject: args.subject } : {}),
     }),
   }),
 
@@ -647,7 +657,7 @@ const SPECS: readonly Group01Spec[] = [
     risk: 'critical',
     category: 'customer_send',
     input: messageInput,
-    fields: { clientId: field('string', true), channel: field('string', true), body: field('string', true) },
+    fields: { clientId: field('string', true), channel: field('string', true), body: field('string', true), subject: field('string') },
     run: async () =>
       notImplemented('No outbound messaging provider is wired in this build. Nothing was sent.'),
   }),
@@ -710,18 +720,28 @@ export const GROUP01_INPUT_SCHEMAS: Readonly<Record<Group01ToolId, z.ZodTypeAny>
 
 /** Registry definitions for the 18 group 01 tool ids. */
 export function createGroup01ToolDefinitions(options: Group01Options = {}): ToolDefinition[] {
-  return SPECS.map((spec) => ({
-    id: spec.id,
-    risk: spec.risk,
-    access: spec.access,
-    ...(spec.category !== undefined ? { category: spec.category } : {}),
-    schema: spec.fields,
-    timeoutMs: spec.access === 'read' ? GROUP01_READ_TIMEOUT_MS : GROUP01_WRITE_TIMEOUT_MS,
-    handler: async (params: Record<string, unknown>, context: ToolHandlerContext) => {
-      const companyId = requireCompanyId(context.companyId);
-      const args = parseInput(spec.input, params);
-      const db = spec.access === 'read' ? options.db : (context.db ?? options.db);
-      return spec.run(args, companyId, db);
-    },
-  }));
+  const customerEmail = options.customerEmail;
+  return SPECS.map((spec) => {
+    const emails = spec.id === 'customer_messages.send' && customerEmail !== undefined;
+    return {
+      id: spec.id,
+      risk: spec.risk,
+      access: spec.access,
+      ...(spec.category !== undefined ? { category: spec.category } : {}),
+      schema: spec.fields,
+      timeoutMs: spec.access === 'read' ? GROUP01_READ_TIMEOUT_MS : emails ? GROUP01_CUSTOMER_EMAIL_TIMEOUT_MS : GROUP01_WRITE_TIMEOUT_MS,
+      handler: async (params: Record<string, unknown>, context: ToolHandlerContext) => {
+        const companyId = requireCompanyId(context.companyId);
+        const args = parseInput(spec.input, params);
+        const db = spec.access === 'read' ? options.db : (context.db ?? options.db);
+        if (emails) {
+          const message = args as z.output<typeof messageInput>;
+          if (message.channel !== 'email') return notImplemented('Only email is wired for customer messages. Nothing was sent.');
+          return customerEmail(companyId, { clientId: message.clientId, body: message.body, subject: message.subject }, db,
+            context.humanActorId ?? 'agent-team', context.idempotencyKey, context.signal);
+        }
+        return spec.run(args, companyId, db);
+      },
+    };
+  });
 }

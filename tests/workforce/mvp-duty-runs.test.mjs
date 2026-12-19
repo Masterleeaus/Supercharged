@@ -6,7 +6,7 @@ import {createControlState,seedControls,pauseAgent,stopRun,stopAllAgentWork,resu
 import {role as quoteFollowUp} from '../../server/workforce/catalogue/roles/quote-follow-up.ts';
 import {role as scheduleBrief} from '../../server/workforce/catalogue/roles/field-daily-schedule-brief.ts';
 import {role as paymentReminder} from '../../server/workforce/catalogue/roles/payment-reminder.ts';
-import {dutyAgent,dutyReads,dutyTools,dutyOutcome,decodeDutyReceipt,encodeDutyReceipt,MAX_DUTY_DRAFTS} from '../../server/workforce/capabilities/mvp-duty-runs.ts';
+import {dutyAgent,dutyReads,dutyTools,dutyOutcome,decodeDutyReceipt,encodeDutyReceipt,MAX_DUTY_DRAFTS,QUOTE_SITE_VIEWING_NOTE,REMINDER_CONFIRMATION_NOTE,QUOTE_FOLLOW_UP_SUBJECT,INVOICE_REMINDER_SUBJECT} from '../../server/workforce/capabilities/mvp-duty-runs.ts';
 
 const A='11111111-1111-4111-8111-111111111111', B='22222222-2222-4222-8222-222222222222';
 const C1='33333333-3333-4333-8333-333333333333', C2='44444444-4444-4444-8444-444444444444';
@@ -116,6 +116,8 @@ test('Sales follows up only quiet open quotes, staging drafts without a model, a
  assert.equal(result.drafts[0].clientId,C1);
  assert.match(result.drafts[0].body,/13 Dec 2026 for \$1,234\.56/);
  assert.match(result.drafts[0].body,/valid until 28 Dec 2026/);
+ assert.ok(result.drafts[0].body.endsWith(QUOTE_SITE_VIEWING_NOTE),'every quote follow-up ends with the site viewing or staff confirmation note');
+ assert.equal(result.drafts[0].subject,QUOTE_FOLLOW_UP_SUBJECT);
  assert.equal(result.status,'completed');
  assert.deepEqual(decodeDutyReceipt(result.run.reason),{duty:'quiet-quote-follow-up',items:1,drafts:1,truncated:false});
  assert.doesNotMatch(result.run.reason,/q-quiet|1234/);
@@ -142,11 +144,14 @@ test('Finance Administration waits for an owner or admin approval before staging
  const draft=waiting.pending.draft;
  assert.equal(draft.sourceId,'inv-late');assert.equal(draft.clientId,C2);
  assert.match(draft.body,/invoice INV-7 was due on 8 Dec 2026 and \$200\.00 is still outstanding/);
+ assert.equal(draft.subject,INVOICE_REMINDER_SUBJECT);
+ assert.ok(draft.body.endsWith(REMINDER_CONFIRMATION_NOTE),'every reminder says it is subject to staff confirmation');
  assert.equal(f.calls.invoices,1);
  const request=f.approvals.get(waiting.pending.approvalId);
  assert.equal(request.action,'customer_messages.draft');
  assert.equal(request.teamId,'finance-admin');
  assert.equal(request.params.body,draft.body,'the approver sees the reminder text');
+ assert.equal(request.params.subject,draft.subject,'and its subject');
  let audit=await f.store.listAudit(A,waiting.run.id);
  assert.ok(!audit.some(e=>e.data?.outcome==='staged'),'nothing is staged before the approval');
 
