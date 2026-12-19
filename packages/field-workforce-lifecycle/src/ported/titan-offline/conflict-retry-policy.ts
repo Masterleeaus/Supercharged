@@ -24,7 +24,7 @@ function delayFor(retryCount:number,baseDelayMs:number,maxDelayMs:number){
 }
 export function createOfflineConflictRetryPolicy({clock=()=>Date.now(),base_delay_ms=1000,max_delay_ms=60000,max_retries=5}:RetryConfiguration={}){
   return Object.freeze({
-    evaluate(rawRecord:OfflineRetryRecord,options:OfflineRetryOptions={}){
+    evaluate<T extends OfflineRetryRecord>(rawRecord:T,options:OfflineRetryOptions={}){
       rejectLegacy(rawRecord,'retry.record'); rejectLegacy(options,'retry.options');
       const record=clone(rawRecord); const company_id=text(record.company_id,'company_id');
       const requested=String(options.company_id??'').trim(); if(requested&&requested!==company_id)throw new Error('cross-company:retry-policy');
