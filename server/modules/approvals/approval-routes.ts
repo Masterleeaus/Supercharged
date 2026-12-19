@@ -1,4 +1,5 @@
 import { Router, type RequestHandler, type Response } from 'express';
+import type { AutonomyDashboardReader } from './earned-autonomy-dashboard.ts';
 import { requireRole, type AuthRequest } from '../../middleware/auth';
 import { ApprovalService, parseRuleInput, type ApprovalStatus } from './approval-service';
 import { applyApprovalDecision, type AppliedDecision, type TransactionRunner } from './apply-atomic';
@@ -16,6 +17,7 @@ export interface ApprovalRouteDecisionDeps {
    * Who may decide comes from the live company membership checked in PostgreSQL, not from the global user role.
    */
   teamApprovals?: TeamApprovalRouteDeps;
+  autonomyDashboard?: AutonomyDashboardReader;
 }
 
 /** Result of deciding a team request. Mirrors workforce/capabilities/team-approval-decisions.ts. */
@@ -55,6 +57,7 @@ export interface ApprovalRouteDef {
 export const APPROVAL_ROUTES: readonly ApprovalRouteDef[] = [
   { method: 'GET', path: '/' },
   { method: 'GET', path: '/team-limit' },
+  { method: 'GET', path: '/autonomy-progress' },
   { method: 'PUT', path: '/team-limit' },
   { method: 'GET', path: '/rules' },
   { method: 'POST', path: '/rules' },
@@ -181,6 +184,17 @@ export function createApprovalRouter(service: ApprovalService, decisionDeps: App
 
   // Agent Team approval amount (issue 489). Registered before '/:id' so the path is not read as an approval id.
   // No global role check: the company membership is checked in PostgreSQL (owner or admin may read; owner sets).
+  // Read-only owner review; no authority or grant mutation on this route.
+  router.get('/autonomy-progress', scoped(async (req, res, companyId) => {
+    res.set('Cache-Control','no-store');
+    res.vary('Authorization');
+    if (!req.userId) { res.status(401).json({error:'Authentication required'}); return; }
+    if (!decisionDeps.autonomyDashboard) { res.status(503).json({error:'Trust review unavailable'}); return; }
+    const result=await decisionDeps.autonomyDashboard.read(companyId,req.userId);
+    if(result.kind==='forbidden'){res.status(403).json({error:'Company owner required'});return;}
+    res.json(result.view);
+  }));
+
   router.get('/team-limit', scoped(async (req, res, companyId) => {
     const team = decisionDeps.teamApprovals;
     if (!team) {

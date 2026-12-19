@@ -6,6 +6,7 @@ import { requireCompanyScope } from '../../middleware/company-scope';
 import { withTenant, type TenantPool, type TenantQueryClient } from '../../infrastructure/database/tenant-context';
 import { ApprovalService, type ApprovalDb, type RedactFn, type TenantRunner } from './approval-service';
 import { APPROVAL_ROUTES, createApprovalRouter, type TeamApprovalRouteDeps } from './approval-routes';
+import { createAutonomyDashboardReader, type AutonomyDashboardReader } from './earned-autonomy-dashboard.ts';
 import type { ApprovalMessageTx, MessageStatusWrite, TransactionRunner, ApprovalDecisionWrite } from './apply-atomic';
 
 export { ApprovalService, parseRuleInput, defaultRedact } from './approval-service';
@@ -106,6 +107,7 @@ export interface ApprovalModuleOptions {
   transactionsFor?: (companyId: string) => TransactionRunner;
   /** Agent Team request decisions and the owner-only amount. Defaults to poolTeamApprovals. */
   teamApprovals?: TeamApprovalRouteDeps;
+  autonomyDashboard?: AutonomyDashboardReader;
   service?: ApprovalService;
   /** Defaults to authenticateToken from server/middleware/auth.ts. */
   authenticate?: RequestHandler;
@@ -149,7 +151,11 @@ export function registerApprovalModule(
 
   const teamApprovals = options.teamApprovals ?? poolTeamApprovals;
 
-  app.use(basePath, authenticate, requireCompanyScope(), createApprovalRouter(service, { transactionsFor, teamApprovals }));
+  const autonomyDashboard=options.autonomyDashboard??{async read(companyId:string,actorId:string){
+    const {pool}=await import('../../db');
+    return createAutonomyDashboardReader(pool as unknown as TenantPool).read(companyId,actorId);
+  }};
+  app.use(basePath, authenticate, requireCompanyScope(), createApprovalRouter(service, { transactionsFor, teamApprovals, autonomyDashboard }));
 
   return {
     registered: true,
