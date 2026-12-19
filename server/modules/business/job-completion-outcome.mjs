@@ -1,5 +1,6 @@
 // #722: one native, tenant-pinned completion review; no invoice or customer-send authority.
 import {createHash} from 'node:crypto';
+import {readCompletionCriteriaSummary} from './completion-criteria.mjs';
 import {readJobCompletionEvidence} from './job-visit-store.mjs';
 import {inspectServiceInvoicePreparation} from './service-invoice-store.mjs';
 import {inspectVisitCompletionNotice} from './visit-completion-notice.mjs';
@@ -32,6 +33,7 @@ export async function readJobCompletionOutcome(db,companyId,jobId){
  const prepared=quoteId?await inspectServiceInvoicePreparation(db,companyId,quoteId):null;
  const evidence=await readJobCompletionEvidence(db,companyId,jobId);
  if(!evidence)return null;
+ const checklist=await readCompletionCriteriaSummary(db,companyId,jobId);
  const invoices=(await db.query('SELECT id FROM public.service_invoices WHERE company_id=$1 AND work_order_id=$2 ORDER BY id LIMIT 2',[companyId,jobId])).rows;
  if(invoices.length>2||invoices.some(i=>!validId(i.id)))throw Error('Invalid completion invoice snapshot');
  let invoice;
@@ -53,7 +55,7 @@ export async function readJobCompletionOutcome(db,companyId,jobId){
  const planKey=createHash('sha256').update(JSON.stringify([jobId,evidence.jobStatus,evidence.readiness,evidence.summaryState,evidence.summary,invoice,
   notices.map(({visitId,completedAt,evidencePresent})=>[visitId,completedAt,evidencePresent]),missing?.effectKey??null])).digest('hex');
  const {completedVisitIds,...safeEvidence}=evidence;
- return {...safeEvidence,invoice,notices,missingInvoice,graceMinutes:MISSING_INVOICE_GRACE_MINUTES,planKey};
+ return {...safeEvidence,checklist,invoice,notices,missingInvoice,graceMinutes:MISSING_INVOICE_GRACE_MINUTES,planKey};
 }
 async function recordEffect(db,companyId,actorId,runKey,effect,recordId,description){
  // Receipt and canonical staff task share the caller's transaction. No writes
