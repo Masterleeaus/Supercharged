@@ -4,11 +4,11 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card } from "@/components/ui/card";
 import { jobRow,materialRow,type Scope,type JobRow } from "@/lib/procurement-contract";
-import { useProcurementPage,useProcurementWrite } from "@/lib/use-procurement";
+import { useProcurementPage,type ProcurementWrite } from "@/lib/use-procurement";
 import { field,optional } from "@/lib/procurement-api";
 import { PageControls,SaveNotice,readable } from "./PageControls";
-function BuyList({scope,job}:{scope:Scope;job:JobRow}){
- const path="/jobs/"+job.id+"/materials",page=useProcurementPage(scope,path,materialRow),write=useProcurementWrite(scope);
+function BuyList({scope,job,write}:{scope:Scope;job:JobRow;write:ProcurementWrite}){
+ const path="/jobs/"+job.id+"/materials",page=useProcurementPage(scope,path,materialRow);
  const closed=job.status==="completed"||job.status==="cancelled";
  // A response from a different job must never be displayed or mutated.
  const valid=page.ready&&page.rows.every(row=>row.jobId===job.id);
@@ -41,7 +41,7 @@ function BuyList({scope,job}:{scope:Scope;job:JobRow}){
   </Card>)}
  </div>;
 }
-export function JobMaterialsPanel({scope}:{scope:Scope}){
+export function JobMaterialsPanel({scope,write}:{scope:Scope;write:ProcurementWrite}){
  const jobs=useProcurementPage(scope,"/jobs",jobRow),[selected,setSelected]=useState("");
  const job=jobs.rows.find(row=>row.id===selected);
  return <section className="space-y-4">
@@ -50,6 +50,6 @@ export function JobMaterialsPanel({scope}:{scope:Scope}){
   <Label>Choose job<select className="block w-full rounded border bg-background p-2" disabled={!jobs.ready} value={job?.id??""} onChange={e=>setSelected(e.target.value)}>
    <option value="">Select a job</option>{jobs.rows.map(j=><option key={j.id} value={j.id}>{j.title} · {readable(j.status)}</option>)}
   </select></Label>
-  {job&&<BuyList key={job.id} scope={scope} job={job}/>}
+  {job&&<BuyList key={job.id} scope={scope} job={job} write={write}/>}
  </section>;
 }

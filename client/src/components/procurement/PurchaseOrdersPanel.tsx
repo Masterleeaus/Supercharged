@@ -4,11 +4,11 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card } from "@/components/ui/card";
 import { orderRow,type Scope } from "@/lib/procurement-contract";
-import { useProcurementPage,useProcurementWrite } from "@/lib/use-procurement";
+import { useProcurementPage,type ProcurementWrite } from "@/lib/use-procurement";
 import { field,optional } from "@/lib/procurement-api";
 import { PageControls,SaveNotice,readable } from "./PageControls";
-export function PurchaseOrdersPanel({scope}:{scope:Scope}){
- const page=useProcurementPage(scope,"/purchase-orders",orderRow),write=useProcurementWrite(scope);
+export function PurchaseOrdersPanel({scope,write}:{scope:Scope;write:ProcurementWrite}){
+ const page=useProcurementPage(scope,"/purchase-orders",orderRow);
  async function add(e:FormEvent<HTMLFormElement>){
   e.preventDefault();if(!page.ready||write.blocked)return;const form=e.currentTarget,d=new FormData(form),id=crypto.randomUUID();
   if(await write.run("POST","/purchase-orders",{id,supplierName:field(d,"supplier"),notes:optional(d,"notes")},id))form.reset();

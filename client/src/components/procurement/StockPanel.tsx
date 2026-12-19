@@ -4,11 +4,11 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card } from "@/components/ui/card";
 import { stockRow,type Scope } from "@/lib/procurement-contract";
-import { useProcurementPage,useProcurementWrite } from "@/lib/use-procurement";
+import { useProcurementPage,type ProcurementWrite } from "@/lib/use-procurement";
 import { field,optional } from "@/lib/procurement-api";
 import { PageControls,SaveNotice,readable } from "./PageControls";
-export function StockPanel({scope}:{scope:Scope}){
- const page=useProcurementPage(scope,"/inventory",stockRow),write=useProcurementWrite(scope);
+export function StockPanel({scope,write}:{scope:Scope;write:ProcurementWrite}){
+ const page=useProcurementPage(scope,"/inventory",stockRow);
  async function create(e:FormEvent<HTMLFormElement>){
   e.preventDefault();if(!page.ready||write.blocked)return;const form=e.currentTarget,d=new FormData(form),id=crypto.randomUUID();
   if(await write.run("POST","/inventory",{id,name:field(d,"name"),sku:optional(d,"sku"),unitLabel:field(d,"unit"),storeSection:optional(d,"section"),quantity:field(d,"quantity"),reorderLevel:field(d,"threshold")},id))form.reset();

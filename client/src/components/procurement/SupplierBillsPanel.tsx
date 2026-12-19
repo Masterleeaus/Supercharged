@@ -4,11 +4,11 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card } from "@/components/ui/card";
 import { billRow,orderRow,type Scope } from "@/lib/procurement-contract";
-import { useProcurementPage,useProcurementWrite } from "@/lib/use-procurement";
+import { useProcurementPage,type ProcurementWrite } from "@/lib/use-procurement";
 import { field,optional } from "@/lib/procurement-api";
 import { PageControls,SaveNotice,readable } from "./PageControls";
-export function SupplierBillsPanel({scope}:{scope:Scope}){
- const page=useProcurementPage(scope,"/supplier-bills",billRow),orders=useProcurementPage(scope,"/purchase-orders",orderRow),write=useProcurementWrite(scope);
+export function SupplierBillsPanel({scope,write}:{scope:Scope;write:ProcurementWrite}){
+ const page=useProcurementPage(scope,"/supplier-bills",billRow),orders=useProcurementPage(scope,"/purchase-orders",orderRow);
  async function add(e:FormEvent<HTMLFormElement>){
   e.preventDefault();if(!page.ready||write.blocked)return;const form=e.currentTarget,d=new FormData(form),id=crypto.randomUUID(),amount=field(d,"amount"),purchaseOrderId=optional(d,"order");
   if(!/^\d+$/.test(amount)||purchaseOrderId&&!orders.rows.some(row=>row.id===purchaseOrderId&&row.status!=="cancelled"))return;
