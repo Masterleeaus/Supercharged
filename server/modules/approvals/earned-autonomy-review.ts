@@ -10,7 +10,7 @@ export interface AutonomyReviewDeps {
   currentOwner(companyId:string,actorId:string):Promise<boolean>;
   candidates(companyId:string):Promise<readonly ReviewCandidate[]>;
   evidence(scope:AutonomyScope):Promise<readonly EvidenceRecord[]>;
-  supervision?(scope:AutonomyScope):Promise<SupervisionEpoch|null>;
+  snapshot?(scope:AutonomyScope):Promise<Readonly<{evidence:readonly EvidenceRecord[];epoch:SupervisionEpoch|null}>>;
   now?:()=>Date;
 }
 export async function listEarnedAutonomyReviews(deps:AutonomyReviewDeps,companyId:string,actorId:string) {
@@ -35,14 +35,16 @@ export async function listEarnedAutonomyReviews(deps:AutonomyReviewDeps,companyI
   const reviews=[];
   for(const [key,candidate] of byScope){
     if(blocked.has(key))continue;
-    const evidence=await deps.evidence(candidate.scope);
+    // Legacy evidence-only readers cannot establish supervision qualification.
+    const snapshot=deps.snapshot?await deps.snapshot(candidate.scope):{evidence:await deps.evidence(candidate.scope),epoch:null};
+    const {evidence,epoch}=snapshot;
     const evidenceSummary=summarizeAutonomyEvidence(candidate.scope,candidate.effect,evidence,now);
     if(!evidenceSummary.evidenceThresholdsMet)continue;
     const ordered=[...evidence].sort((a,b)=>a.outputId.localeCompare(b.outputId));
     const evidenceDigest=hashAction('autonomy.evidence',ordered);
-    const epoch=deps.supervision?await deps.supervision(candidate.scope):null;
     const qualification=qualifySupervision(candidate.scope,candidate.effect,evidence,epoch,now);
-    reviews.push(Object.freeze({qualification,id:key,scope:Object.freeze({...candidate.scope}),evidenceDigest,evidenceSummary,
+    const snapshotDigest=hashAction('autonomy.review.snapshot.v1',{scope:candidate.scope,effect:candidate.effect,epoch,evidence:ordered});
+    reviews.push(Object.freeze({qualification,snapshotDigest,id:key,scope:Object.freeze({...candidate.scope}),evidenceDigest,evidenceSummary,
       evaluatedAt:now.toISOString(),status:'advisory_evidence_review' as const,
       supervisionIntervalRequired:true as const,grantReady:false as const}));
   }
