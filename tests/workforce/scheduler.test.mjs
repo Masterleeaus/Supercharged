@@ -318,3 +318,100 @@ test('a job scheduled from inside running work waits for the next tick', async (
   await s.tick();
   assert.equal(childRuns, 1);
 });
+
+test('scheduled occurrence identity survives retry, worker reassignment and scheduler reconstruction', async () => {
+  const c = clock(1000);
+  const first = createScheduler({ now: c.now, retry: RETRY });
+  const seen = [];
+  first.schedule(job({ kind: 'recurring', intervalMs: 100, work: ctx => {
+    seen.push(ctx);
+    if (ctx.attempt === 1 && ctx.slotAt === 1000) throw new Error('retry');
+  } }));
+  await first.tick();
+  c.t = 1010;
+  await first.tick();
+  c.t = 1100;
+  await first.tick();
+  assert.deepEqual(seen.map(ctx => [ctx.slotAt, ctx.attempt]), [[1000,1],[1000,2],[1100,1]]);
+  assert.match(seen[0].occurrenceKey, /^[0-9a-f]{64}$/);
+  assert.equal(seen[0].occurrenceKey, seen[1].occurrenceKey);
+  assert.notEqual(seen[1].occurrenceKey, seen[2].occurrenceKey);
+
+  const reconstructed = createScheduler({ now: c.now, retry: RETRY });
+  const replayed = [];
+  for (const spec of [job({agentId:'replacement'}), job({companyId:'co-b'}), job({id:'different'})]) {
+    reconstructed.schedule({...spec, work: ctx => replayed.push(ctx)});
+  }
+  await reconstructed.tick();
+  assert.equal(replayed[0].occurrenceKey, seen[0].occurrenceKey);
+  assert.notEqual(replayed[1].occurrenceKey, seen[0].occurrenceKey);
+  assert.notEqual(replayed[2].occurrenceKey, seen[0].occurrenceKey);
+});
+
+test('late initial dispatch and delayed retry are dead-lettered without calling the worker', async () => {
+  const c = clock(0);
+  const s = createScheduler({ now: c.now, retry: RETRY });
+  let calls = 0;
+  s.schedule(job({id:'retry',runAt:0,deadlineAt:15,work:()=>{calls++;throw new Error('retry');}}));
+  s.schedule(job({id:'initial',runAt:11,deadlineAt:15,work:()=>calls++}));
+  await s.tick();
+  assert.equal(calls,1);
+  c.t=16;
+  await s.tick();
+  assert.equal(calls,1);
+  assert.deepEqual(s.list('co-a'),[]);
+  assert.deepEqual(s.deadLetters('co-a').map(x=>[x.jobId,x.error]),[
+    ['retry','job deadline elapsed before dispatch'],['initial','job deadline elapsed before dispatch'],
+  ]);
+});
+
+test('work is still allowed at the exact deadline', async () => {
+  const c=clock(1000);
+  const s=createScheduler({now:c.now,retry:RETRY});
+  let calls=0;
+  s.schedule(job({deadlineAt:1000,work:()=>calls++}));
+  await s.tick();
+  assert.equal(calls,1);
+  assert.equal(s.deadLetters('co-a').length,0);
+});
+
+test('recurrence calculation that crosses the deadline cannot dispatch a worker', async () => {
+  const c = clock(1000);
+  const s = createScheduler({now:c.now,retry:RETRY});
+  let calls=0;
+  s.schedule(job({kind:'recurring',deadlineAt:1005,nextSlotAt:slot=>{
+    c.t=1006;
+    return slot+100;
+  },work:()=>calls++}));
+  await s.tick();
+  assert.equal(calls,0);
+  assert.equal(s.deadLetters('co-a')[0].error,'job deadline elapsed before dispatch');
+  assert.deepEqual(s.list('co-a'),[]);
+});
+
+test('absolute recurring deadline admits the boundary and stops scheduling beyond it', async () => {
+  const c=clock(1000);
+  const s=createScheduler({now:c.now,retry:RETRY});
+  const slots=[];
+  s.schedule(job({kind:'recurring',intervalMs:100,deadlineAt:1100,work:ctx=>slots.push(ctx.slotAt)}));
+  await s.tick();
+  assert.equal(s.list('co-a')[0].runAt,1100);
+  c.t=1100;
+  await s.tick();
+  c.t=1200;
+  await s.tick();
+  assert.deepEqual(slots,[1000,1100]);
+  assert.deepEqual(s.list('co-a'),[]);
+  assert.deepEqual(s.deadLetters('co-a'),[]);
+});
+
+test('nonfinite dispatch clock refuses work without a retry', async () => {
+  const c=clock(1000);
+  const s=createScheduler({now:c.now,retry:RETRY});
+  let calls=0;
+  s.schedule(job({kind:'recurring',nextSlotAt:slot=>{c.t=NaN;return slot+100;},work:()=>calls++}));
+  await s.tick();
+  assert.equal(calls,0);
+  assert.equal(s.deadLetters('co-a')[0].error,'invalid dispatch clock');
+  assert.deepEqual(s.list('co-a'),[]);
+});

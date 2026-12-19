@@ -15,6 +15,7 @@
  */
 
 import { nextRetryDelayMs } from './budgets.ts';
+import { idempotencyKey } from './idempotency.ts';
 
 export type JobKind = 'once' | 'recurring';
 export type WorkKind = 'scheduled' | 'predictive' | 'delayed' | 'retryable';
@@ -23,6 +24,10 @@ export interface JobContext {
   companyId: string;
   jobId: string;
   agentId: string;
+  /** Original scheduled occurrence, unchanged by retries. */
+  slotAt: number;
+  /** Tenant/job/slot identity for durable claim ports; not itself a persisted claim. */
+  occurrenceKey: string;
   /** 1-based attempt number within the current run of this job. */
   attempt: number;
 }
@@ -39,7 +44,7 @@ export interface JobSpec {
   /** Calendar recurrence, calculated from the original scheduled slot (not a retry time). */
   nextSlotAt?: (slotAt: number) => number | null;
   workKind: WorkKind;
-  /** Optional: no retry may start after this epoch-milliseconds instant. Defaults to no deadline. */
+  /** Absolute cutoff for the whole job, including recurring jobs; no dispatch after it. Defaults to no deadline. */
   deadlineAt?: number;
   work: (ctx: JobContext) => unknown;
 }
@@ -213,14 +218,33 @@ export function createScheduler(options: SchedulerOptions): Scheduler {
     let failed = false;
     let error = '';
     let nextSlot = job.slotAt;
+    let stopRetry = false;
     try {
+      // A delayed tick may occur long after the next retry was scheduled.
+      if (!isFiniteNumber(startedAt)) {
+        stopRetry = true;
+        throw new Error('invalid dispatch clock');
+      }
+      if (startedAt > job.deadlineAt) {
+        stopRetry = true;
+        throw new Error('job deadline elapsed before dispatch');
+      }
       // Validate the next occurrence before doing work. An invalid calendar cannot dispatch effects.
       if (job.kind === 'recurring') {
         const candidate = job.nextSlotAt ? job.nextSlotAt(job.slotAt) : job.slotAt + (job.intervalMs as number);
         if (!isFiniteNumber(candidate) || candidate <= job.slotAt) throw new Error('invalid recurring slot');
         nextSlot = candidate;
       }
-      await job.work({ companyId: job.companyId, jobId: job.id, agentId: job.agentId, attempt });
+      const occurrenceKey = idempotencyKey({ companyId: job.companyId, runId: job.id,
+        callIndex: 0, tool: 'workforce.scheduler.occurrence.v1', params: { slotAt: job.slotAt } });
+      // Calendar resolution may consume time. Check immediately before the effect.
+      const dispatchAt = now();
+      if (!isFiniteNumber(dispatchAt) || dispatchAt > job.deadlineAt) {
+        stopRetry = true;
+        throw new Error(isFiniteNumber(dispatchAt) ? 'job deadline elapsed before dispatch' : 'invalid dispatch clock');
+      }
+      await job.work({ companyId: job.companyId, jobId: job.id, agentId: job.agentId,
+        slotAt: job.slotAt, occurrenceKey, attempt });
     } catch (err) {
       failed = true;
       error = errorText(err);
@@ -239,7 +263,7 @@ export function createScheduler(options: SchedulerOptions): Scheduler {
         ok: true,
       });
       job.failures = 0;
-      if (job.kind === 'once') {
+      if (job.kind === 'once' || nextSlot > job.deadlineAt) {
         remove(job);
       } else {
         job.slotAt = nextSlot;
@@ -260,7 +284,7 @@ export function createScheduler(options: SchedulerOptions): Scheduler {
       error,
     });
     job.failures += 1;
-    const delay = nextRetryDelayMs(job.failures, {
+    const delay = stopRetry || !isFiniteNumber(finishedAt) ? null : nextRetryDelayMs(job.failures, {
       baseMs: retry.baseMs,
       maxMs: retry.maxMs,
       maxAttempts: retry.maxAttempts,
