@@ -56,13 +56,20 @@ test('draft autonomy evidence: tenant isolation, immutable identity, revision co
   const bound=(co,id,ep,receipt,producer='agent-a')=>db.query("INSERT INTO autonomy_output_evidence(company_id,domain,action,risk,policy_revision,output_id,output_version,observed_at,final,supervised,supervision_epoch_id,producer_id,source_receipt_id) VALUES($1,'quotes','schedule','low','v1',$2,'v1',(SELECT started_at FROM autonomy_supervision_epochs WHERE company_id=$1 AND epoch_id=$3),true,true,$3,$4,$5)",[co,id,ep,receipt,producer]);
   for(let i=0;i<20;i++)await bound(A,'b'+i,'epoch-a','receipt-'+i);
   await assert.rejects(bound(A,'duplicate','epoch-a','receipt-0'),{code:'23505'});
-  await assert.rejects(bound(A,'foreign','epoch-b','other'),{code:'23502'});
+  await assert.rejects(db.query("INSERT INTO autonomy_output_evidence(company_id,domain,action,risk,policy_revision,output_id,output_version,observed_at,final,supervised,supervision_epoch_id,producer_id,source_receipt_id) VALUES($1,'quotes','schedule','low','v1','foreign','v1',now(),true,true,'epoch-b','agent-a','other')",[A]),{code:'23503'});
   await bound(A,'self','epoch-a','self','owner-a');
   await assert.rejects(withTenant(pool,A,c=>c.query("SELECT public.verify_autonomy_output($1,'owner-a','quotes','schedule','low','v1','self','v1',0,'correct')",[A]),{appRole:'desk_app'}),{code:'42501'});
   const boundRows=await reader(epochScope);
   assert.equal(boundRows.length,21);
   assert.equal(boundRows[0].supervisionEpochId,'epoch-a');
   assert.equal(qualifySupervision(epochScope,'non_transfer',boundRows,epoch,new Date()).qualifiedForOwnerReview,false);
+  for(let i=0;i<20;i++){
+   await withTenant(pool,A,c=>c.query("SELECT public.verify_autonomy_output($1,'owner-a','quotes','schedule','low','v1',$2,'v1',0,'correct')",[A,'b'+i]),{appRole:'desk_app'});
+  }
+  await db.query("UPDATE autonomy_supervision_epochs SET observed_through=clock_timestamp() WHERE company_id=$1 AND epoch_id='epoch-a'",[A]);
+  const qualified=qualifySupervision(epochScope,'non_transfer',await reader(epochScope),await supervision(epochScope),new Date());
+  assert.equal(qualified.qualifiedForOwnerReview,true);
+  assert.equal(qualified.correctOutputs,20);
   await assert.rejects(withTenant(pool,A,c=>c.query("UPDATE autonomy_supervision_epochs SET status='active' WHERE company_id=$1",[A]),{appRole:'desk_app'}),{code:'42501'});
   await db.query("UPDATE autonomy_supervision_epochs SET status='revoked' WHERE company_id=$1 AND epoch_id='epoch-a'",[A]);
   assert.equal(await supervision(epochScope),null);
@@ -84,7 +91,7 @@ test('draft autonomy evidence: tenant isolation, immutable identity, revision co
   assert.equal(race.filter(x=>x.status==='fulfilled').length,1);
   const result=summarizeAutonomyEvidence(scope,'non_transfer',await reader(scope),new Date());
   assert.equal(result.correctOutputs,19);assert.equal(result.reason,'unresolved_evidence');
-  assert.equal((await db.query('SELECT count(*)::int AS count FROM autonomy_output_verifications WHERE company_id=$1',[A])).rows[0].count,21);
+  assert.equal((await db.query("SELECT count(*)::int AS count FROM autonomy_output_verifications WHERE company_id=$1 AND action='draft'",[A])).rows[0].count,21);
   await assert.rejects(withTenant(pool,A,c=>c.query("UPDATE autonomy_output_verifications SET verdict='correct' WHERE company_id=$1",[A]),{appRole:'desk_app'}),{code:'42501'});
  }finally{await pool.end();await db.end();await scratch.drop();}
 });
