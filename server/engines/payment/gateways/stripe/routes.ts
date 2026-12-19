@@ -7,7 +7,7 @@
 import express, { Request, Response, Router } from 'express';
 import Stripe from 'stripe';
 import { authenticateToken, AuthRequest } from '../../../../middleware/auth';
-import { hasActiveMembership } from '../../../../services/membership-service';
+import { hasActiveMembership, ownsBusiness } from '../../../../services/membership-service';
 import { queueFailedWebhook } from '../../../../services/webhook-retry-service';
 import { storage } from '../../../../storage';
 import { recordWebhookReceived } from '../../webhook-helper';
@@ -40,7 +40,6 @@ import { logger } from '../../../../utils/logger';
 import { verifyStripeWebhookEvent, StripeWebhookSecretMissingError } from './webhook-verify';
 import { CompanyScopeError, getCompanyScope } from '../../../../middleware/company-scope';
 import { stripeSubscriptionPeriod } from '../../subscription-company';
-import { ownsBusiness } from '../../../../services/membership-service';
 
 const router: Router = express.Router();
 
