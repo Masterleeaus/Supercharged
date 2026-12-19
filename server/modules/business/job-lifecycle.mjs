@@ -1,6 +1,7 @@
 // Original target implementation guided by Sorted #644 and the canonical
 // Supercharged work_orders, visits and job_signoffs schema. These pure rules
 // require authorized, complete database snapshots inside a locked transaction.
+import {allRequiredCriteriaMet} from './completion-criteria.mjs';
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const id = value => typeof value === 'string' && UUID.test(value);
 const jobs = new Set(['draft', 'scheduled', 'in_progress', 'completed', 'cancelled']);
@@ -69,10 +70,7 @@ export function assertJobCompletion(companyId, job, rows, signoffs, criteria) {
     if (!s || s.companyId !== companyId || !visitIds.has(s.visitId) || !id(s.id) || !hasNote(s.signerName)) throw Error('Invalid signoff snapshot');
   }
   if (completed.some(row => !hasNote(row.techNotes) && !signoffs.some(s => s.visitId === row.id))) throw Error('Completion evidence required');
-  for (const c of criteria) {
-    if (!c || typeof c.required !== 'boolean' || typeof c.completed !== 'boolean') throw Error('Invalid completion criterion');
-    if (c.required && !c.completed) throw Error('Required completion criteria outstanding');
-  }
+  if (!allRequiredCriteriaMet(criteria)) throw Error('Required completion criteria outstanding');
 }
 
 export function planJobTransition(companyId, job, next, now, snapshot) {
