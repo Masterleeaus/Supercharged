@@ -86,7 +86,9 @@ test('native manual completion review: actual durable runner, semantic receipts,
   await scope(A,x=>changeJobVisit(x,A,job,v.id,'arrived'));
   await scope(A,x=>changeJobVisit(x,A,job,v.id,'in_progress'));
   await scope(A,x=>changeWorkOrder(x,A,job,'in_progress'));
+  await db.query("INSERT INTO visit_checklist_items(company_id,visit_id,section,item_key,label,disposition) VALUES($1,$2,'Cleaning','required','Kitchen','ok'),($1,$2,'Cleaning','optional','Optional extra','optional')",[A,v.id]);
   const stale=await read();
+  assert.deepEqual(stale.checklist,{required:1,completed:1,outstanding:0,optional:1});
   // Seed historical time on the legal in-progress -> completed transition, not by editing a closed visit.
   await db.query("UPDATE visits SET status='completed',arrived_at=now()-interval '4 hours',completed_at=now()-interval '3 hours',tech_notes='Verified work' WHERE id=$1",[v.id]);
   await assert.rejects(change(stale),/conflict/);
