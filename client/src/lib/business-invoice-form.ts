@@ -178,8 +178,15 @@ export function verifiedInvoiceReceipts(value: unknown, invoice: Invoice): Invoi
 export type InvoicePaymentInstruction = {method:DirectPaymentMethod;version:number;currency:string;recipientName:string;
   payidValue:string|null;bankBsb:string|null;bankAccountNumber:string|null;paymentTerms:string};
 export type VerifiedInvoicePaymentInstructions = {companyId:string;invoiceId:string;
-  evidence:"not_issued"|"not_payable"|"paid"|"configured"|"not_configured";methods:InvoicePaymentInstruction[]};
-const safeText = (value:unknown,max:number) => typeof value === "string" && value.length <= max && !/[\u0000-\u001f\u007f]/.test(value);
+  evidence:"not_issued"|"not_payable"|"paid"|"configured"|"not_configured";methods:readonly InvoicePaymentInstruction[]};
+const hasControlCharacters = (value:string) => {
+  for (let i=0;i<value.length;i++) {
+    const code=value.charCodeAt(i);
+    if (code<32||code===127) return true;
+  }
+  return false;
+};
+const safeText = (value:unknown,max:number) => typeof value === "string" && value.length <= max && !hasControlCharacters(value);
 export function verifiedInvoicePaymentInstructions(value:unknown,invoice:Invoice):VerifiedInvoicePaymentInstructions {
   invoiceBalance(invoice);
   const fail=():never=>{throw new Error("Payment instructions could not be verified for this invoice. Refresh before exporting.");};
@@ -236,7 +243,7 @@ export function verifiedServicePaymentMethods(value:unknown,companyId:string):Se
       bankAccountNumber:method.bankAccountNumber??null,paymentTerms:method.paymentTerms!,verifiedBy:method.verifiedBy!,verifiedAt:method.verifiedAt!};
   });
 }
-export function invoiceExport(i: Invoice, customer: {id:string;companyId:string;name:string}, now = new Date(), receipts: InvoiceReceipt[] | null = null, instructions:InvoicePaymentInstruction[] = []) {
+export function invoiceExport(i: Invoice, customer: {id:string;companyId:string;name:string}, now = new Date(), receipts: InvoiceReceipt[] | null = null, instructions:readonly InvoicePaymentInstruction[] = []) {
   if (customer.companyId !== i.companyId || customer.id !== i.clientId || typeof customer.name !== "string" || !customer.name.trim())
     throw new Error("Verify the invoice customer before exporting.");
   const balance=invoiceBalance(i);

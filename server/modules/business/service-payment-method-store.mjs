@@ -7,10 +7,17 @@ const settingsColumns=`v.id,v.company_id AS "companyId",v.method,v.version,v.ena
  v.recipient_name AS "recipientName",v.payid_value AS "payidValue",v.bank_bsb AS "bankBsb",
  v.bank_account_number AS "bankAccountNumber",v.payment_terms AS "paymentTerms",
  v.verified_by AS "verifiedBy",v.verified_at AS "verifiedAt"`;
+function hasControlCharacters(value){
+ for(let i=0;i<value.length;i++){
+  const code=value.charCodeAt(i);
+  if(code<32||code===127)return true;
+ }
+ return false;
+}
 function clean(value,name,max){
  if(typeof value!=='string')throw TypeError(`Invalid ${name}`);
  const result=value.trim();
- if(result.length>max||/[\u0000-\u001f\u007f]/.test(result))throw TypeError(`Invalid ${name}`);
+ if(result.length>max||hasControlCharacters(result))throw TypeError(`Invalid ${name}`);
  return result;
 }
 function optional(value,name,max){
