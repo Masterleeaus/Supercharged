@@ -4,8 +4,8 @@ import { Router, Response } from 'express';
 import { storage } from '../../storage';
 import { AdminRequest, requireAdminPermission } from '../../middleware/admin-auth';
 import { z } from 'zod';
-import { db, pool } from '../../db';
-import { bindSubscriptionCompany, resolveSubscriptionCompany } from '../../engines/payment/subscription-company';
+import { db } from '../../db';
+import { bindPlanBusiness, resolvePlanBusiness } from '../../services/membership-service';
 import { eq } from 'drizzle-orm';
 import { emailService } from '../../services/email-service';
 import { logger } from '../../utils/logger';
@@ -214,8 +214,8 @@ export function registerUsersRoutes(router: Router) {
           // reads only a subscription bound to the business asking, so bind it here; none when the user owns zero
           // or several businesses, because guessing could hand one business another's plan.
           if (subscriptionRowId) {
-            const companyId = await resolveSubscriptionCompany(pool, userId);
-            await bindSubscriptionCompany(pool, subscriptionRowId, companyId);
+            const companyId = await resolvePlanBusiness(userId);
+            await bindPlanBusiness(subscriptionRowId, companyId);
             if (!companyId) {
               logger.warn(`[Admin] Plan set for user ${userId}, but they don't own exactly one business, so no business gets paid AI from it`);
             }

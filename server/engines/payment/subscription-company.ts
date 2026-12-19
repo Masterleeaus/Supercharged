@@ -17,16 +17,6 @@ export interface CompanyQuery {
   query(text: string, values: readonly unknown[]): Promise<{ rows: Array<Record<string, unknown>> }>;
 }
 
-/** Adapt the callback client from withTenant() to the owner-check queries below. */
-export function companyQuery(client: { query<R = unknown>(text: string, values?: unknown[]): Promise<{ rows: R[] }> }): CompanyQuery {
-  return {
-    async query(text, values) {
-      const result = await client.query<Record<string, unknown>>(text, [...values]);
-      return { rows: result.rows };
-    },
-  };
-}
-
 const COMPANY_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export function isCompanyUuid(value: unknown): value is string {
@@ -39,7 +29,13 @@ const OWNED_COMPANIES_SQL = `SELECT m.company_id::text AS company_id
  WHERE m.user_id = $1 AND m.role = 'owner'
  ORDER BY m.company_id`;
 
-/** Every business the user owns right now. Empty on any error. */
+/**
+ * Every business the user owns right now. Empty on any error.
+ * Takes the owner pool (through membership-service), not a withTenant() client: the restricted tenant role has no
+ * grant on users or user_company_memberships on a migrated database (0031 grants company tables only), so inside
+ * a tenant transaction this read fails and every owner would be refused. The paid-plan entitlement reads the same
+ * tables through the owner pool. The company being checked is still the one from the signed-in token.
+ */
 export async function ownedCompanyIds(db: CompanyQuery, userId: string): Promise<string[]> {
   if (typeof userId !== 'string' || !userId) return [];
   try {

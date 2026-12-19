@@ -7,30 +7,29 @@
 import Stripe from 'stripe';
 import { storage } from '../../../../storage';
 import { NotificationService } from '../../../../services/notification-service';
-import { syncUserWithSubscription, applyPlanCredits } from '../../../../services/membership-service';
+import {
+  applyPlanCredits,
+  bindPlanBusiness,
+  resolvePlanBusiness,
+  syncFrontDeskPlanFromSubscription,
+  syncUserWithSubscription,
+  withPaymentEvent,
+} from '../../../../services/membership-service';
 import { emailService } from '../../../../services/email-service';
 import { generateInvoiceForTransaction } from '../../invoice-service';
 import { PaymentAuditService } from '../../audit';
 import { getStripeCurrency, getStripeClient } from './service';
 import { logger } from '../../../../utils/logger';
-import { pool } from '../../../../db';
-import { withTenant } from '../../../../infrastructure/database/tenant-context';
 import {
-  bindSubscriptionCompany,
-  companyQuery,
-  isCompanyUuid,
-  resolveSubscriptionCompany,
   stripeInvoicePaymentIntentId,
   stripeInvoiceSubscriptionId,
   stripeSubscriptionPeriod,
-  syncFrontDeskPlanLevel,
-  withPaymentEventLock,
 } from '../../subscription-company';
 
 /** The plugin's plan level follows the subscription; a failure here is logged and never undoes the payment. */
 async function syncPluginLevel(companyId: string | null | undefined, planId: string | null | undefined, paid: boolean): Promise<void> {
   try {
-    await syncFrontDeskPlanLevel(pool, companyId, planId, paid);
+    await syncFrontDeskPlanFromSubscription(companyId, planId, paid);
   } catch (error) {
     logger.error('[Stripe] Could not update the Front Desk plan level; an admin can set it by hand', error);
   }
@@ -57,7 +56,7 @@ export async function handleCheckoutSessionCompleted(
     // One copy at a time, and a copy that finds the payment already recorded changes nothing (#707): the
     // webhook and the payment-result page can both deliver the same session, and Stripe redelivers events.
     const gatewayId = (session.payment_intent as string) || session.id;
-    return withPaymentEventLock(pool, gatewayId, async () => {
+    return withPaymentEvent(gatewayId, async () => {
       const existing = await storage.getPaymentTransactionByGatewayId('stripe', gatewayId);
       if (existing) {
         return { success: true, action: 'subscription_already_processed', userId: metadata.userId, transactionId: existing.id };
@@ -94,11 +93,7 @@ async function handleSubscriptionCheckout(
   const periodEnd = period.end;
 
   // The business this plan pays for: the company chosen at checkout, only while the buyer still owns it (#707).
-  const companyId = isCompanyUuid(metadata.companyId)
-    ? await withTenant(pool, metadata.companyId, client =>
-        resolveSubscriptionCompany(companyQuery(client), metadata.userId, metadata.companyId),
-      )
-    : await resolveSubscriptionCompany(pool, metadata.userId, metadata.companyId);
+  const companyId = await resolvePlanBusiness(metadata.userId, metadata.companyId);
   if (!companyId) {
     logger.warn(`[Stripe] Subscription ${subscriptionId}: buyer does not own the checkout business; saved without a business, so no paid AI until an admin binds it`);
   }
@@ -154,7 +149,7 @@ async function handleSubscriptionCheckout(
   }
 
   if (userSubId) {
-    await bindSubscriptionCompany(pool, userSubId, companyId);
+    await bindPlanBusiness(userSubId, companyId);
     await syncPluginLevel(companyId, metadata.planId, true);
   }
 
@@ -306,7 +301,7 @@ export async function handleInvoicePaymentSucceeded(
   }
   // A redelivered renewal must not record the payment twice (#707).
   const gatewayId = stripeInvoicePaymentIntentId(invoice) || invoice.id;
-  return withPaymentEventLock(pool, gatewayId, async () => {
+  return withPaymentEvent(gatewayId, async () => {
     const existing = await storage.getPaymentTransactionByGatewayId('stripe', gatewayId);
     if (existing) {
       return { success: true, action: 'renewal_already_processed', userId: existing.userId, transactionId: existing.id };

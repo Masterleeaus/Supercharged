@@ -38,10 +38,9 @@ import {
 import { FRONTEND_URL } from '../../webhook-helper';
 import { logger } from '../../../../utils/logger';
 import { verifyStripeWebhookEvent, StripeWebhookSecretMissingError } from './webhook-verify';
-import { pool } from '../../../../db';
-import { withTenant } from '../../../../infrastructure/database/tenant-context';
 import { CompanyScopeError, getCompanyScope } from '../../../../middleware/company-scope';
-import { companyQuery, ownsCompany, stripeSubscriptionPeriod } from '../../subscription-company';
+import { stripeSubscriptionPeriod } from '../../subscription-company';
+import { ownsBusiness } from '../../../../services/membership-service';
 
 const router: Router = express.Router();
 
@@ -312,7 +311,7 @@ router.post('/create-checkout-session', authenticateToken, async (req: AuthReque
         }
         throw scopeError;
       }
-      if (!(await withTenant(pool, companyId, client => ownsCompany(companyQuery(client), userId, companyId)))) {
+      if (!(await ownsBusiness(userId, companyId))) {
         return res.status(403).json({ error: 'Only the business owner can buy a plan' });
       }
       sessionParams.metadata!.companyId = companyId;
