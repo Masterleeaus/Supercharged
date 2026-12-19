@@ -1,0 +1,5 @@
+# Workforce context module family
+
+Owner-directed source transfer from Masterleeaus/Titan-Zero-Field-Service-Workforce, pinned e74cfa4523de1fc33fa7c7b867cc90accecc2923. All eleven dependency-closed original TypeScript modules are present; original tests are brought into the native Node suite separately. Adaptations: local .ts imports, reject wildcard-like grants, refuse unversioned freshness for write. These are context projections, not a new store, permission or authority engine. The source inventory refers to historical donor record owners and is not a canonical Titan Zero registry.
+
+Native integration boundary: server/intelligence/context-cache.ts and the actual Assistant/Team/Smart Task readers remain authoritative. Do not mount from request-supplied grants, actor identity, revisions or authority. No permission from context, no effect replay, no alternative persistent cache. Mount only after trusted source/role/revision mapping, parity, rights/source passport and Fabric review. Original source path and blob in each file. No production activation or claim of full #736 acceptance.
