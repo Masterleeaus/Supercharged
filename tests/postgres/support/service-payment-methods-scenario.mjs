@@ -5,7 +5,7 @@ import pg from 'pg';
 import {createScratchDatabase,enabled,ensureRestrictedRole,readMigration} from './tenancy-migration-chain.mjs';
 
 assert.ok(enabled,'Disposable PostgreSQL opt-in required');
-const A='11111111-1111-4111-8111-111111111111',B='22222222-2222-4222-8222-222222222222';
+const A='11111111-1111-4111-8111-111111111111',B='22222222-2222-4222-8222-222222222222',FIELD='33333333-3333-4333-8333-333333333333';
 const scratch=await createScratchDatabase(),db=new pg.Client({connectionString:scratch.url});
 let server,pool,authPool;
 try{
@@ -17,14 +17,20 @@ try{
   '0046_business_services','0047_quote_job_foundation','0048_service_invoices','0049_job_visits','0050_business_api_authority','0051_quote_price_snapshots','0078_service_payment_methods'])
   await db.query(readMigration(migration));
  await db.query("INSERT INTO companies(id,name) VALUES($1,'Alpha'),($2,'Beta')",[A,B]);
- await db.query("INSERT INTO users(id) VALUES('a-owner'),('a-admin'),('a-member'),('b-owner')");
- await db.query("INSERT INTO user_company_memberships(user_id,company_id,role) VALUES('a-owner',$1,'owner'),('a-admin',$1,'admin'),('a-member',$1,'member'),('b-owner',$2,'owner')",[A,B]);
+ await db.query("INSERT INTO users(id) VALUES('a-owner'),('a-admin'),('a-member'),('b-owner'),($1)",[FIELD]);
+ await db.query("INSERT INTO user_company_memberships(user_id,company_id,role) VALUES('a-owner',$1,'owner'),('a-admin',$1,'admin'),('a-member',$1,'member'),('b-owner',$2,'owner'),($3,$1,'member')",[A,B,FIELD]);
  const customer=(await db.query("INSERT INTO clients(company_id,name) VALUES($1,'Customer A') RETURNING id",[A])).rows[0].id;
  const job=(await db.query("INSERT INTO work_orders(company_id,client_id,title,status,total_cents,currency) VALUES($1,$2,'Completed job','draft',16500,'AUD') RETURNING id",[A,customer])).rows[0].id;
  const quote=(await db.query("INSERT INTO estimates(company_id,client_id,currency,subtotal_cents,tax_cents,total_cents) VALUES($1,$2,'AUD',15000,1500,16500) RETURNING id",[A,customer])).rows[0].id;
  await db.query("UPDATE estimates SET status='sent' WHERE id=$1",[quote]);
  await db.query("UPDATE estimates SET status='approved' WHERE id=$1",[quote]);
  await db.query("UPDATE estimates SET work_order_id=$2 WHERE id=$1",[quote,job]);
+ await db.query("UPDATE work_orders SET status='scheduled' WHERE id=$1",[job]);
+ await db.query("UPDATE work_orders SET status='in_progress' WHERE id=$1",[job]);
+ const visit=(await db.query("INSERT INTO visits(company_id,work_order_id,assigned_user_id,scheduled_start,scheduled_end) VALUES($1,$2,$3,now(),now()+interval '1 hour') RETURNING id",[A,job,FIELD])).rows[0].id;
+ await db.query("UPDATE visits SET status='arrived',arrived_at=now() WHERE id=$1",[visit]);
+ await db.query("UPDATE visits SET status='in_progress' WHERE id=$1",[visit]);
+ await db.query("UPDATE visits SET status='completed',completed_at=now(),tech_notes='Synthetic completion evidence' WHERE id=$1",[visit]);
  await db.query("UPDATE work_orders SET status='completed',completed_at=now() WHERE id=$1",[job]);
  process.env.DATABASE_URL=scratch.url;delete process.env.AUTH_DATABASE_URL;delete process.env.AUTH_SECRETS_ISOLATED;
  process.env.NODE_ENV='test';process.env.JWT_SECRET='disposable-payment-methods-test-secret';process.env.DESK_APP_DB_ROLE='desk_app';
