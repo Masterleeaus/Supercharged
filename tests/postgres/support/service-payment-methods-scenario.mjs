@@ -23,7 +23,8 @@ try{
  const job=(await db.query("INSERT INTO work_orders(company_id,client_id,title,status,total_cents,currency) VALUES($1,$2,'Completed job','draft',16500,'AUD') RETURNING id",[A,customer])).rows[0].id;
  const quote=(await db.query("INSERT INTO estimates(company_id,client_id,currency,subtotal_cents,tax_cents,total_cents) VALUES($1,$2,'AUD',15000,1500,16500) RETURNING id",[A,customer])).rows[0].id;
  await db.query("UPDATE estimates SET status='sent' WHERE id=$1",[quote]);
- await db.query("UPDATE estimates SET status='approved',work_order_id=$2 WHERE id=$1",[quote,job]);
+ await db.query("UPDATE estimates SET status='approved' WHERE id=$1",[quote]);
+ await db.query("UPDATE estimates SET work_order_id=$2 WHERE id=$1",[quote,job]);
  await db.query("UPDATE work_orders SET status='completed',completed_at=now() WHERE id=$1",[job]);
  process.env.DATABASE_URL=scratch.url;delete process.env.AUTH_DATABASE_URL;delete process.env.AUTH_SECRETS_ISOLATED;
  process.env.NODE_ENV='test';process.env.JWT_SECRET='disposable-payment-methods-test-secret';process.env.DESK_APP_DB_ROLE='desk_app';
