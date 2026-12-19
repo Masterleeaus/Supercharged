@@ -7,20 +7,25 @@ const A='11111111-1111-4111-8111-111111111111', B='22222222-2222-4222-8222-22222
 const J='33333333-3333-4333-8333-333333333333', V='44444444-4444-4444-8444-444444444444';
 const U='55555555-5555-4555-8555-555555555555', W='66666666-6666-4666-8666-666666666666';
 const input={jobId:J,visitId:V};
-const staff=(id,overlap)=>({id,name:'Staff',companyId:A,role:'member',overlap});
+const staff=(id,overlap,extra={})=>({id,name:'Staff',companyId:A,role:'member',overlap,hours:null,onLeave:false,...extra});
 const snapshot=(rows=[staff(U,true),staff(W,false)])=>({companyId:A,jobId:J,visitId:V,scheduledStart:new Date('2027-01-01T00:00:00Z'),scheduledEnd:new Date('2027-01-01T01:00:00Z'),rows});
 function db(rows){return {calls:[],async query(sql,args){this.calls.push({sql,args});return {rows};}};}
 test('one scoped read distinguishes conflict from absence of observed overlap, not availability',async()=>{
  const c=db([snapshot()]), result=await readVisitDispatchPreview(c,A,U,input);
  assert.deepEqual(result.rows.map(r=>r.conflict),['overlapping_active_visit','no_visit_overlap_observed']);
  assert.equal(result.proposalOnly,true);assert.equal(result.grantsAuthority,false);
- assert.equal(result.checkedScope,'overlapping_active_visits_only');assert.equal(c.calls.length,1);
+ assert.equal(result.checkedScope,'active_visits_staff_hours_and_time_off');
+ assert.equal(result.requestedMinutes,60);
+ assert.deepEqual(result.rows.map(r=>r.availability),['blocked','review_required']);assert.equal(c.calls.length,1);
  assert.deepEqual(c.calls[0].args,[A,U,J,V,'',100,0]);
  assert.match(c.calls[0].sql,/other.company_id=v.company_id/);
  assert.match(c.calls[0].sql,/other.id<>v.id/);
  assert.match(c.calls[0].sql,/other.status IN \('scheduled','arrived','in_progress'\)/);
  assert.match(c.calls[0].sql,/other.scheduled_start<v.scheduled_end AND other.scheduled_end>v.scheduled_start/);
  assert.match(c.calls[0].sql,/business_list_staff/);
+ assert.match(c.calls[0].sql,/absence.company_id=v.company_id AND absence.staff_user_id=s.id/);
+ assert.match(c.calls[0].sql,/absence.starts_at<v.scheduled_end AND absence.ends_at>v.scheduled_start/);
+ assert.match(c.calls[0].sql,/h.company_id=v.company_id AND h.staff_user_id=s.id/);
  assert.doesNotMatch(c.calls[0].sql,/\b(?:INSERT|UPDATE|DELETE)\b/i);
  assert.doesNotMatch(JSON.stringify(result),/otherVisit|travelMinutes|capacityMinutes/);
 });
@@ -59,4 +64,28 @@ test('native route registers authenticated preview in the server',()=>{
  assert.match(route,/authenticateToken as RequestHandler,handler as RequestHandler/);
  assert.match(route,/businessHandler\(/);assert.match(route,/withTenant\(pool,companyId,work\)/);
  assert.match(root,/registerVisitDispatchRoutes\(app\)/);
+});
+
+test('configured local hours and leave use canonical timezone math; no nominal fallback',async()=>{
+ const hours={timezone:'Australia/Melbourne',availability:{friday:{enabled:true,start:'10:00',end:'13:00'}}};
+ const outside={timezone:'Australia/Melbourne',availability:{friday:{enabled:true,start:'13:00',end:'17:00'}}};
+ const invalid={timezone:'Not/AZone',availability:{}};
+ for(const [extra,coverage,state,reasons] of [
+  [{hours},'within_configured_hours','within_recorded_hours_no_visit_or_leave_conflict',[]],
+  [{hours,onLeave:true},'within_configured_hours','blocked',['recorded_time_off']],
+  [{hours:outside},'outside_configured_hours','blocked',['outside_configured_hours']],
+  [{hours:invalid},'unknown','review_required',['working_hours_unknown']],
+  [{hours:null,onLeave:true},'unknown','blocked',['recorded_time_off','working_hours_unknown']],
+  [{hours:{timezone:'Australia/Melbourne',availability:{}}},'outside_configured_hours','blocked',['outside_configured_hours']]
+ ]){
+  const data=await readVisitDispatchPreview(db([snapshot([staff(U,false,extra)])]),A,U,input);
+  assert.equal(data.rows[0].hoursCoverage,coverage);
+  assert.equal(data.rows[0].availability,state);
+  assert.deepEqual(data.rows[0].reasons,reasons);
+  assert.equal(data.rows[0].timeOffConflict,extra.onLeave===true);
+  assert.equal(data.grantsAuthority,false);
+  assert.equal(Object.hasOwn(data.rows[0],'hours'),false);
+ }
+ const long={...snapshot([staff(U,false,{hours})]),scheduledEnd:new Date('2027-03-01T00:00:00Z')};
+ assert.equal((await readVisitDispatchPreview(db([long]),A,U,input)).rows[0].hoursCoverage,'unknown');
 });

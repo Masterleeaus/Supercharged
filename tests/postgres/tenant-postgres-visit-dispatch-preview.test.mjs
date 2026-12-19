@@ -15,9 +15,10 @@ test('native dispatch preview: real tenant SQL, overlapping visits, adjacency, c
   await db.query("CREATE TABLE users(id varchar PRIMARY KEY,name text NOT NULL DEFAULT '',is_active boolean NOT NULL DEFAULT true,is_deleted boolean NOT NULL DEFAULT false)");
   await db.query('CREATE TABLE user_company_memberships(user_id varchar NOT NULL REFERENCES users(id),company_id uuid NOT NULL,role text NOT NULL,PRIMARY KEY(user_id,company_id))');
   await db.query("CREATE TABLE audit_logs(id varchar PRIMARY KEY DEFAULT gen_random_uuid()::text,company_id uuid NOT NULL,user_id varchar REFERENCES users(id),action text NOT NULL,resource_type text,resource_id varchar,metadata jsonb,severity text)");
+  await db.query(readMigration('0010c_chatbot'));
   await db.query(readMigration('0014_workforce_tool_tables'));
   await db.query("INSERT INTO companies(id,name) VALUES($1,'A'),($2,'B')",[A,B]);
-  for(const m of ['0044_clients_properties','0047_quote_job_foundation','0049_job_visits','0050_business_api_authority']) await db.query(readMigration(m));
+  for(const m of ['0044_clients_properties','0047_quote_job_foundation','0049_job_visits','0050_business_api_authority','0052_chatbot_booking_tables','0056_chatbot_booking_staff_hours']) await db.query(readMigration(m));
   await db.query("INSERT INTO users(id,name) VALUES('a-owner','Owner A'),('b-owner','Owner B'),($1,'Alex'),($2,'Wren'),($3,'Outside')",[U,W,X]);
   await db.query("INSERT INTO user_company_memberships VALUES('a-owner',$1,'owner'),('b-owner',$2,'owner'),($3,$1,'member'),($4,$1,'member'),($5,$2,'member')",[A,B,U,W,X]);
   const scope=(co,fn)=>withTenant(pool,co,fn,{appRole:'desk_app'});
@@ -32,10 +33,27 @@ test('native dispatch preview: real tenant SQL, overlapping visits, adjacency, c
   await scope(A,c=>assignJobVisit(c,A,j3,adjacent.id,W));
   const input={jobId:j1,visitId:target.id};
   const read=(options=input)=>scope(A,c=>readVisitDispatchPreview(c,A,'a-owner',options));
+  // Jan 1 2030 is Tuesday; Melbourne 11:00–12:00 for the target.
+  const hours=JSON.stringify({tuesday:{enabled:true,start:'10:00',end:'13:00'}});
+  await db.query("INSERT INTO chatbot_booking_staff_hours(company_id,staff_user_id,timezone,availability) VALUES($1,$2,'Australia/Melbourne',$3::jsonb),($1,$4,'Australia/Melbourne',$3::jsonb)",[A,U,hours,W]);
+  // Foreign hours for a different worker must not change this company's preview.
+  await db.query("INSERT INTO chatbot_booking_staff_hours(company_id,staff_user_id,timezone,availability) VALUES($1,$2,'UTC','{}'::jsonb)",[B,X]);
   const before=(await db.query('SELECT * FROM visits ORDER BY id')).rows;
   const data=await read();
   assert.deepEqual(data.rows.map(r=>[r.id,r.conflict]),[[U,'overlapping_active_visit'],[W,'no_visit_overlap_observed']]);
   assert.equal(data.proposalOnly,true);assert.equal(data.grantsAuthority,false);
+  assert.deepEqual(data.rows.map(r=>r.hoursCoverage),['within_configured_hours','within_configured_hours']);
+  assert.deepEqual(data.rows.map(r=>r.availability),['blocked','within_recorded_hours_no_visit_or_leave_conflict']);
+  await db.query("INSERT INTO chatbot_booking_staff_time_off(company_id,staff_user_id,starts_at,ends_at,reason) VALUES($1,$2,$3,$4,'private reason')",[A,W,start,end]);
+  const leave=await read();
+  assert.equal(leave.rows[1].timeOffConflict,true);
+  assert.equal(leave.rows[1].availability,'blocked');
+  assert.doesNotMatch(JSON.stringify(leave),/private reason/);
+  await db.query("DELETE FROM chatbot_booking_staff_time_off WHERE company_id=$1 AND staff_user_id=$2",[A,W]);
+  await db.query("UPDATE chatbot_booking_staff_hours SET availability='{}'::jsonb WHERE company_id=$1 AND staff_user_id=$2",[A,W]);
+  assert.equal((await read()).rows[1].hoursCoverage,'outside_configured_hours');
+  await db.query("DELETE FROM chatbot_booking_staff_hours WHERE company_id=$1 AND staff_user_id=$2",[A,W]);
+  assert.equal((await read()).rows[1].availability,'review_required');
   assert.deepEqual(await scope(B,c=>readVisitDispatchPreview(c,B,'b-owner',input)),null);
   await assert.rejects(scope(A,c=>readVisitDispatchPreview(c,A,U,input)),{code:'42501'});
   assert.deepEqual((await read({...input,search:'Wren',limit:1})).rows.map(r=>r.id),[W]);
