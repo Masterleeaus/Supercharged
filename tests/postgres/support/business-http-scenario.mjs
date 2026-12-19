@@ -106,7 +106,8 @@ try{
  assert.equal(starter.requiresConfirmation,true);
  assert.equal(starter.taxRegistration,null);
  assert.equal(starter.externalConsent,null);
- assert.equal(starter.services.length,2);
+ assert.deepEqual(starter.services.map(service=>service.name),['Regular clean','Deep clean','End-of-lease / bond clean','Commercial clean']);
+ assert.deepEqual(starter.services.map(service=>service.durationMinutes),[120,180,480,240]);
  assert.ok(starter.services.every(service=>service.rateCents===null&&service.pricingMode===null));
  assert.deepEqual(await call('GET',starterPath,owner),starter);
  assert.deepEqual(await call('GET',starterPath,other),starter);
