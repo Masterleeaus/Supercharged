@@ -4,7 +4,7 @@ import pg from 'pg';
 import {readFileSync} from 'node:fs';
 import {createScratchDatabase,enabled,ensureRestrictedRole,readMigration} from './support/tenancy-migration-chain.mjs';
 import {createAutonomyEvidenceReader} from '../../server/modules/approvals/earned-autonomy-evidence-pg.ts';
-import {evaluateAutonomyEligibility} from '../../server/modules/approvals/earned-autonomy.ts';
+import {summarizeAutonomyEvidence} from '../../server/modules/approvals/earned-autonomy.ts';
 import {withTenant} from '../../server/infrastructure/database/tenant-context.ts';
 const A='11111111-1111-4111-8111-111111111111',B='22222222-2222-4222-8222-222222222222';
 test('draft autonomy evidence: tenant isolation, immutable identity, revision correction and owner verification', {skip:enabled?false:'requires disposable PostgreSQL'},async()=>{
@@ -40,7 +40,8 @@ test('draft autonomy evidence: tenant isolation, immutable identity, revision co
   await assert.rejects(verify(A,'owner-b','o0','v1',0,'correct'),{code:'42501'});
   await assert.rejects(verify(A,'owner-a','o0','v2',0,'correct'),{code:'40001'});
   for(let i=0;i<20;i++)await verify(A,'owner-a','o'+i,'v1',0,'correct');
-  assert.equal(evaluateAutonomyEligibility(scope,'non_transfer',await reader(scope),new Date()).eligibleForOwnerReview,true);
+  const advisory=summarizeAutonomyEvidence(scope,'non_transfer',await reader(scope),new Date());
+  assert.equal(advisory.evidenceThresholdsMet,true);assert.equal(advisory.supervisionIntervalRequired,true);assert.equal(advisory.grantReady,false);
   // A reused logical ID does not carry verification into another policy scope.
   for (const scopeChange of [{domain:'jobs'},{action:'review'},{risk:'medium'},{policyRevision:'v2'}]) {
    const other={...scope,...scopeChange};
@@ -52,12 +53,12 @@ test('draft autonomy evidence: tenant isolation, immutable identity, revision co
    assert.equal(records[0].verdict,'unconfirmed');
    assert.equal(records[0].verifier,null);
    assert.equal(records[0].verifiedAt,null);
-   assert.equal(evaluateAutonomyEligibility(other,'non_transfer',records,new Date()).correctOutputs,0);
+   assert.equal(summarizeAutonomyEvidence(other,'non_transfer',records,new Date()).correctOutputs,0);
   }
-  assert.equal(evaluateAutonomyEligibility(scope,'non_transfer',await reader(scope),new Date()).correctOutputs,20);
+  assert.equal(summarizeAutonomyEvidence(scope,'non_transfer',await reader(scope),new Date()).correctOutputs,20);
   const race=await Promise.allSettled([verify(A,'owner-a','o0','v1',1,'revoked'),verify(A,'admin-a','o0','v1',1,'revoked')]);
   assert.equal(race.filter(x=>x.status==='fulfilled').length,1);
-  const result=evaluateAutonomyEligibility(scope,'non_transfer',await reader(scope),new Date());
+  const result=summarizeAutonomyEvidence(scope,'non_transfer',await reader(scope),new Date());
   assert.equal(result.correctOutputs,19);assert.equal(result.reason,'unresolved_evidence');
   assert.equal((await db.query('SELECT count(*)::int AS count FROM autonomy_output_verifications WHERE company_id=$1',[A])).rows[0].count,21);
   await assert.rejects(withTenant(pool,A,c=>c.query("UPDATE autonomy_output_verifications SET verdict='correct' WHERE company_id=$1",[A]),{appRole:'desk_app'}),{code:'42501'});

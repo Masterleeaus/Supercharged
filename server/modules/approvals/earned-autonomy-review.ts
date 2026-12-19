@@ -3,7 +3,7 @@
  * must return the latest verified record per logical output, within the exact scope.
  * Never pass client-provided evidence or action effects to this service.
  */
-import { evaluateAutonomyEligibility, type AutonomyScope, type EvidenceRecord, type EffectKind } from './earned-autonomy.ts';
+import { summarizeAutonomyEvidence, type AutonomyScope, type EvidenceRecord, type EffectKind } from './earned-autonomy.ts';
 import { hashAction } from './approval-signing.ts';
 export interface ReviewCandidate { scope:AutonomyScope; effect:EffectKind }
 export interface AutonomyReviewDeps {
@@ -26,7 +26,7 @@ export async function listEarnedAutonomyReviews(deps:AutonomyReviewDeps,companyI
     const {companyId:scopeCompanyId,domain,action,risk,policyRevision}=candidate.scope;
     // Canonical identity is the five policy fields, not incidental metadata on the row.
     const scope:AutonomyScope={companyId:scopeCompanyId,domain,action,risk,policyRevision};
-    if(evaluateAutonomyEligibility(scope,'non_transfer',[],now).reason==='invalid_evidence')continue;
+    if(summarizeAutonomyEvidence(scope,'non_transfer',[],now).reason==='invalid_evidence')continue;
     const key=hashAction('autonomy.scope',scope);
     if(candidate.effect!=='non_transfer')blocked.add(key);
     else if(!byScope.has(key))byScope.set(key,{scope,effect:candidate.effect});
@@ -35,12 +35,13 @@ export async function listEarnedAutonomyReviews(deps:AutonomyReviewDeps,companyI
   for(const [key,candidate] of byScope){
     if(blocked.has(key))continue;
     const evidence=await deps.evidence(candidate.scope);
-    const eligibility=evaluateAutonomyEligibility(candidate.scope,candidate.effect,evidence,now);
-    if(!eligibility.eligibleForOwnerReview)continue;
+    const evidenceSummary=summarizeAutonomyEvidence(candidate.scope,candidate.effect,evidence,now);
+    if(!evidenceSummary.evidenceThresholdsMet)continue;
     const ordered=[...evidence].sort((a,b)=>a.outputId.localeCompare(b.outputId));
     const evidenceDigest=hashAction('autonomy.evidence',ordered);
-    reviews.push(Object.freeze({id:key,scope:Object.freeze({...candidate.scope}),evidenceDigest,eligibility,
-      evaluatedAt:now.toISOString(),status:'eligible_for_owner_review' as const}));
+    reviews.push(Object.freeze({id:key,scope:Object.freeze({...candidate.scope}),evidenceDigest,evidenceSummary,
+      evaluatedAt:now.toISOString(),status:'advisory_evidence_review' as const,
+      supervisionIntervalRequired:true as const,grantReady:false as const}));
   }
   // Recheck live owner after reading, before presenting sensitive scope evidence.
   if(await deps.currentOwner(companyId,actorId)!==true)return [];

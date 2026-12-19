@@ -5,9 +5,11 @@ const scope={companyId:'a',domain:'quotes',action:'draft',risk:'low',policyRevis
 const time='2026-11-19T00:00:00Z';
 const evidence=Array.from({length:20},(_,i)=>({scope,outputId:'o'+i,outputVersion:'v1',observedAt:time,verifiedAt:time,verdict:'correct',verifier:'owner',final:true,supervised:true}));
 function deps(overrides={}) {return {currentOwner:async()=>true,candidates:async()=>[{scope,effect:'non_transfer'},{scope,effect:'non_transfer'},{scope:{...scope,companyId:'b'},effect:'non_transfer'},{scope:{...scope,domain:'finance'},effect:'outgoing_transfer'}],evidence:async()=>evidence,now:()=>new Date('2026-12-19T00:00:00Z'),...overrides};}
-test('one owner review per exact eligible scope, no transfer or foreign company',async()=>{
+test('one advisory evidence review per exact scope, no grant readiness, transfer or foreign company',async()=>{
  const rows=await listEarnedAutonomyReviews(deps(),'a','owner');
- assert.equal(rows.length,1);assert.equal(rows[0].status,'eligible_for_owner_review');assert.equal(rows[0].eligibility.correctOutputs,20);assert.match(rows[0].evidenceDigest,/^[0-9a-f]{64}$/);assert.equal(Object.hasOwn(rows[0],'granted'),false);
+ assert.equal(rows.length,1);assert.equal(rows[0].status,'advisory_evidence_review');assert.equal(rows[0].evidenceSummary.correctOutputs,20);
+ assert.equal(rows[0].evidenceSummary.evidenceThresholdsMet,true);assert.equal(rows[0].supervisionIntervalRequired,true);assert.equal(rows[0].grantReady,false);
+ assert.match(rows[0].evidenceDigest,/^[0-9a-f]{64}$/);assert.equal(Object.hasOwn(rows[0],'granted'),false);
 });
 test('no evidence query for non-owner; revoked owner receives no review',async()=>{
  assert.deepEqual(await listEarnedAutonomyReviews(deps({currentOwner:async()=>false,evidence:async()=>{throw Error('must not read');}}),'a','admin'),[]);
