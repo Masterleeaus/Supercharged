@@ -75,3 +75,24 @@ test("invalid IDs and due date are rejected before query",async()=>{
  await assert.rejects(createServiceInvoice(client,company,quoteId,new Date(NaN)),/Invalid due date/);
  assert.equal(calls.length,0);
 });
+
+
+test("preview and creation reject malformed canonical financial evidence identically without writes",async()=>{
+ for(const patch of [{subtotal_cents:-1},{subtotal_cents:999},{subtotal_cents:1000.5},{tax_cents:NaN},{subtotal_cents:"1000"},{subtotal_cents:2147483647,tax_cents:1,total_cents:2147483648},{currency:"aud"}]){
+  const q={...quote,...patch};
+  const j={...job,total_cents:q.total_cents,currency:q.currency};
+  const p=fixture({q,j}),c=fixture({q,j});
+  await assert.rejects(inspectServiceInvoicePreparation(p.client,company,quoteId),/Invalid invoice preparation amounts/);
+  await assert.rejects(createServiceInvoice(c.client,company,quoteId),/Invalid invoice preparation amounts/);
+  assert.deepEqual(c.calls,p.calls);
+  assert.ok(c.calls.every(call=>call.sql.startsWith("SELECT")));
+ }
+});
+test("preview and creation reject a mismatched quote identity before any insert",async()=>{
+ const q={...quote,id:invoiceId};
+ const p=fixture({q}),c=fixture({q});
+ await assert.rejects(inspectServiceInvoicePreparation(p.client,company,quoteId),/Invalid record identity/);
+ await assert.rejects(createServiceInvoice(c.client,company,quoteId),/Invalid record identity/);
+ assert.deepEqual(c.calls,p.calls);
+ assert.ok(c.calls.every(call=>call.sql.startsWith("SELECT")));
+});
