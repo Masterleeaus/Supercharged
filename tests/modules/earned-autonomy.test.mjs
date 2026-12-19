@@ -51,7 +51,7 @@ test('noncanonical calendar timestamps cannot inflate observed days or verified 
 });
 
 const epoch={scope,id:'epoch-1',status:'active',startedAt:start,observedThrough:day30.toISOString()};
-const bound=n=>records(n).map(e=>({...e,supervisionEpochId:epoch.id,producerId:'agent-a',verifierId:'owner-a',sourceReceiptId:'receipt-'+e.outputId}));
+const bound=n=>records(n).map(e=>({...e,supervisionEpochId:epoch.id,sourceValidated:true,producerId:'agent-a',verifierId:'owner-a',sourceReceiptId:'receipt-'+e.outputId}));
 test('supervision qualification requires 20 independently evidenced outcomes and 30 observed days',()=>{
  assert.equal(qualifySupervision(scope,'non_transfer',bound(19),epoch,day30).qualifiedForOwnerReview,false);
  assert.equal(qualifySupervision(scope,'non_transfer',bound(20),{...epoch,observedThrough:day29.toISOString()},day30).reason,'insufficient_observed_days');
@@ -84,4 +84,9 @@ test('current epoch summary separates legacy history from qualified evidence',()
  assert.equal(qualified.currentEpochSummary.correctOutputs,20);
  assert.equal(qualified.qualifiedForOwnerReview,true);
  assert.equal(qualified.currentEpochSummary.grantReady,false);
+});
+
+test('verified role cannot turn unvalidated source evidence into earned credit',()=>{
+ const a=bound(20);
+ assert.equal(qualifySupervision(scope,'non_transfer',[...a.slice(0,19),{...a[19],sourceValidated:false}],epoch,day30).qualifiedForOwnerReview,false);
 });

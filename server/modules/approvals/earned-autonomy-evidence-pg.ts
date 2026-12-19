@@ -1,7 +1,7 @@
 /** Draft read adapter for the proposed evidence migration. No direct writes or grant authority. */
 import {withTenant,type TenantPool} from '../../infrastructure/database/tenant-context.ts';
 import type {AutonomyScope,EvidenceRecord,SupervisionEpoch} from './earned-autonomy.ts';
-const QUERY=`SELECT o.output_id,o.output_version,o.observed_at,o.final,o.supervised,o.supervision_epoch_id,o.producer_id,o.source_receipt_id,v.verdict,v.verifier_role,v.verifier_id,v.verified_at
+const QUERY=`SELECT o.output_id,o.output_version,o.observed_at,o.final,o.supervised,o.supervision_epoch_id,o.producer_id,o.source_receipt_id,o.source_validated,v.verdict,v.verifier_role,v.verifier_id,v.verified_at
  FROM public.autonomy_output_evidence o
  LEFT JOIN LATERAL (
   SELECT verdict,verifier_role,verifier_id,verified_at FROM public.autonomy_output_verifications v
@@ -12,7 +12,7 @@ const QUERY=`SELECT o.output_id,o.output_version,o.observed_at,o.final,o.supervi
  WHERE o.company_id=$1::uuid AND o.domain=$2 AND o.action=$3 AND o.risk=$4 AND o.policy_revision=$5
  ORDER BY o.output_id LIMIT 10001`;
 type EvidenceRow={output_id:string;output_version:string;observed_at:Date|string;final:boolean;supervised:boolean;
- supervision_epoch_id:string|null;producer_id:string|null;source_receipt_id:string|null;verifier_id:string|null;
+ supervision_epoch_id:string|null;producer_id:string|null;source_receipt_id:string|null;source_validated:boolean;verifier_id:string|null;
  verdict:EvidenceRecord['verdict']|null;verifier_role:'owner'|'admin'|null;verified_at:Date|string|null};
 const iso=(v:Date|string)=>new Date(v).toISOString();
 function mapEvidenceRows(scope:AutonomyScope,rows:readonly EvidenceRow[]):readonly EvidenceRecord[]{
@@ -21,7 +21,7 @@ function mapEvidenceRows(scope:AutonomyScope,rows:readonly EvidenceRow[]):readon
    return rows.map(row=>({scope:{...scope},outputId:row.output_id,outputVersion:row.output_version,observedAt:iso(row.observed_at),
     verifiedAt:row.verified_at===null?null:iso(row.verified_at),verdict:row.verdict??'unconfirmed',
     verifier:row.verifier_role==='owner'?'owner':row.verifier_role==='admin'?'authorized_staff':null,
-    final:row.final,supervised:row.supervised,
+    final:row.final,supervised:row.supervised,sourceValidated:row.source_validated,
     ...(row.supervision_epoch_id===null?{}:{supervisionEpochId:row.supervision_epoch_id}),
     ...(row.producer_id===null?{}:{producerId:row.producer_id}),
     ...(row.source_receipt_id===null?{}:{sourceReceiptId:row.source_receipt_id}),

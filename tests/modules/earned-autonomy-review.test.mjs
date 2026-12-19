@@ -44,7 +44,7 @@ test('review reads and presents only canonical policy scope fields',async()=>{
 
 test('owner review consumes a durable epoch but remains non-authorizing even when qualified',async()=>{
  const epoch={scope,id:'epoch-1',status:'active',startedAt:time,observedThrough:'2026-12-19T00:00:00Z'};
- const bound=evidence.map(e=>({...e,supervisionEpochId:epoch.id,producerId:'agent',verifierId:'owner',sourceReceiptId:'receipt-'+e.outputId}));
+ const bound=evidence.map(e=>({...e,supervisionEpochId:epoch.id,sourceValidated:true,producerId:'agent',verifierId:'owner',sourceReceiptId:'receipt-'+e.outputId}));
  const [row]=await listEarnedAutonomyReviews(deps({snapshot:async()=>({evidence:bound,epoch})}),'a','owner');
  assert.equal(row.qualification.qualifiedForOwnerReview,true);
  assert.equal(row.grantReady,false);

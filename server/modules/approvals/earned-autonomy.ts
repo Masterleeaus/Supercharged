@@ -15,7 +15,7 @@ export type EvidenceRecord=Readonly<{
  verdict:'correct'|'incorrect'|'unconfirmed'|'disputed'|'revoked';
  verifier:'owner'|'authorized_staff'|'authoritative_evidence'|'model'|null;
  final:boolean;supervised:boolean;
- supervisionEpochId?:string;producerId?:string;verifierId?:string;sourceReceiptId?:string;
+ supervisionEpochId?:string;producerId?:string;verifierId?:string;sourceReceiptId?:string;sourceValidated?:boolean;
 }>;
 export type EffectKind='non_transfer'|'outgoing_transfer'|'unknown';
 export type EvidenceSummary=Readonly<{
@@ -101,7 +101,7 @@ export function qualifySupervision(
   // A correct outcome requires a distinct authoritative receipt and a verifier
   // other than its producer. Draft/failed/disputed outcomes stay in the tally.
   if(e.verdict!=='correct')return e;
-  if(!id(e.producerId)||!id(e.verifierId)||e.producerId===e.verifierId||!id(e.sourceReceiptId)||receipts.has(e.sourceReceiptId))return {...e,verdict:'unconfirmed' as const};
+  if(e.sourceValidated!==true||!id(e.producerId)||!id(e.verifierId)||e.producerId===e.verifierId||!id(e.sourceReceiptId)||receipts.has(e.sourceReceiptId))return {...e,verdict:'unconfirmed' as const};
   receipts.add(e.sourceReceiptId);
   return e;
  });
