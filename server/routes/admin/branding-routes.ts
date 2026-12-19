@@ -6,7 +6,7 @@ import multer from 'multer';
 import path from 'path';
 import fs from 'fs';
 import { logger } from '../../utils/logger.ts';
-import { PRODUCT_NAME } from '../../../shared/brand.ts';
+import { normalizePlatformAppName, PLATFORM_UI_NAME } from '../../../shared/brand.ts';
 
 const uploadsDir = path.join(process.cwd(), 'client', 'public', 'uploads');
 if (!fs.existsSync(uploadsDir)) {
@@ -47,13 +47,13 @@ export function registerBrandingRoutes(router: Router) {
         'theme_website_accent', 'theme_website_foreground',
         'branding_updated_at'
       ];
-      const branding: Record<string, unknown> = { app_name: PRODUCT_NAME, app_tagline: '' };
+      const branding: Record<string, unknown> = { app_name: PLATFORM_UI_NAME, app_tagline: '' };
       
       for (const key of brandingKeys) {
         const setting = await storage.getGlobalSetting(key);
         if (setting) {
           if (key === 'app_name' && (typeof setting.value !== 'string' || !setting.value.trim())) continue;
-          branding[key] = setting.value;
+          branding[key] = key === 'app_name' ? normalizePlatformAppName(setting.value) : setting.value;
         }
       }
       

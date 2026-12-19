@@ -8,14 +8,27 @@ import { test } from 'node:test';
 
 const read = (path) => readFileSync(new URL(`../../${path}`, import.meta.url), 'utf8');
 
-test('shared/brand.ts exports the canonical product name', () => {
+test('shared/brand.ts separates the primary UI name from integration naming', () => {
+  assert.match(read('shared/brand.ts'), /export const PLATFORM_UI_NAME = 'Titan Zero' as const;/);
   assert.match(read('shared/brand.ts'), /export const PRODUCT_NAME = 'Supercharged' as const;/);
 });
 
-test('server fallbacks import PRODUCT_NAME instead of repeating the literal', () => {
+test('primary branding routes use the Titan Zero UI fallback and preserve custom names', () => {
   for (const file of [
     'server/routes/public-routes.ts',
     'server/routes/admin/branding-routes.ts',
+  ]) {
+    const source = read(file);
+    assert.match(source, /import \{[^}]*PLATFORM_UI_NAME[^}]*\} from '[./]*shared\/brand\.ts';/, `${file} must import PLATFORM_UI_NAME`);
+    assert.match(source, /import \{[^}]*normalizePlatformAppName[^}]*\} from '[./]*shared\/brand\.ts';/, `${file} must normalize platform branding`);
+    assert.match(source, /app_name: PLATFORM_UI_NAME/);
+    assert.match(source, /normalizePlatformAppName\(setting\.value\)/);
+    assert.doesNotMatch(source, /'Titan Zero'/, `${file} must not duplicate the UI label`);
+  }
+});
+
+test('notification and email fallbacks keep PRODUCT_NAME', () => {
+  for (const file of [
     'server/services/email-service.ts',
     'server/services/notification-service.ts',
     'server/services/elevenlabs.ts',

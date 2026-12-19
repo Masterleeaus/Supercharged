@@ -22,7 +22,7 @@ import { runAllSeedsForInstaller } from '../seed-all';
 import { applyEmbedCors } from '../middleware/embed-cors';
 import { logger } from '../utils/logger';
 import { checkInstallAllowed, INSTALL_SETUP_TOKEN_HEADER } from './installer-guard';
-import { PRODUCT_NAME } from '../../shared/brand.ts';
+import { normalizePlatformAppName, PLATFORM_UI_NAME, PRODUCT_NAME } from '../../shared/brand.ts';
 import { createPublicSystemRoutes } from './public-system-routes';
 import { createPublicMarketingRoutes } from './public-marketing-routes';
 
@@ -108,7 +108,7 @@ export function createPublicRoutes(ctx: RouteContext): Router {
         success: true,
         installed,
         branding: {
-          app_name: brandingSettings.app_name || PRODUCT_NAME,
+          app_name: normalizePlatformAppName(brandingSettings.app_name),
           app_tagline: brandingSettings.app_tagline || '',
           logo_url: brandingSettings.logo_url || null,
           logo_url_light: brandingSettings.logo_url_light || null,
@@ -126,7 +126,7 @@ export function createPublicRoutes(ctx: RouteContext): Router {
       res.json({
         success: false,
         installed: false,
-        branding: { app_name: PRODUCT_NAME, app_tagline: '', logo_url: null, favicon_url: null },
+        branding: { app_name: PLATFORM_UI_NAME, app_tagline: '', logo_url: null, favicon_url: null },
         seo: null,
         version
       });
@@ -325,7 +325,7 @@ export function createPublicRoutes(ctx: RouteContext): Router {
     try {
       const brandingKeys = ['app_name', 'app_tagline', 'logo_url', 'logo_url_light', 'logo_url_dark', 'favicon_url', 'branding_updated_at', 'admin_email', 'app_location', 'social_twitter_url', 'social_linkedin_url', 'social_github_url', 'theme_primary', 'theme_primary_foreground', 'theme_accent', 'theme_background', 'theme_sidebar', 'theme_website_accent', 'theme_website_foreground'];
       const branding: Record<string, any> = {
-        app_name: PRODUCT_NAME,
+        app_name: PLATFORM_UI_NAME,
         app_tagline: '',
         logo_url: null,
         logo_url_light: null,
@@ -351,7 +351,7 @@ export function createPublicRoutes(ctx: RouteContext): Router {
         if (setting) {
           // A blank stored name must not override the product identity.
           if (key === 'app_name' && (typeof setting.value !== 'string' || !setting.value.trim())) continue;
-          branding[key] = setting.value;
+          branding[key] = key === 'app_name' ? normalizePlatformAppName(setting.value) : setting.value;
         }
       }
 
@@ -360,7 +360,7 @@ export function createPublicRoutes(ctx: RouteContext): Router {
     } catch (error) {
       logger.error('Error fetching branding:', error);
       res.json({
-        app_name: PRODUCT_NAME,
+        app_name: PLATFORM_UI_NAME,
         app_tagline: '',
         logo_url: null,
         favicon_url: null,

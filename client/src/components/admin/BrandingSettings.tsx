@@ -625,7 +625,7 @@ export default function BrandingSettings() {
               <Input
                 value={formData.app_name}
                 onChange={(e) => setFormData({ ...formData, app_name: e.target.value })}
-                placeholder="Supercharged"
+                placeholder="Titan Zero"
                 data-testid="input-app-name"
               />
             </div>

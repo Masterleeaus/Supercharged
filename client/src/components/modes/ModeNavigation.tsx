@@ -19,7 +19,7 @@ function ModeLink({ mode, label, href }: { mode: ProductMode; label: string; hre
   </Link>;
 }
 export function ModeNavigation() {
-  return <nav aria-label="Supercharged modes" className="space-y-1">
+  return <nav aria-label="Titan Zero modes" className="space-y-1">
     {MODE_DESTINATIONS.map((destination) =>
       <ModeLink key={destination.id} mode={destination.id} label={destination.label} href={destination.href} />)}
   </nav>;

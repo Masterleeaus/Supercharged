@@ -172,7 +172,7 @@ function ScopedFrontDeskConnections({scope}:{scope:Scope}) {
         <div>
           <h3 className="text-lg font-semibold">{t("settings.frontDesk.title", "Titan Zero Front Desk")}</h3>
           <p className="text-sm text-muted-foreground">
-            {t("settings.frontDesk.description", "Connect a WordPress site running the Front Desk plugin so it can use Supercharged for its AI answers.")}
+            {t("settings.frontDesk.description", "Connect a WordPress site running the Front Desk plugin so it can use Titan Zero for its AI answers.")}
           </p>
         </div>
         <form
