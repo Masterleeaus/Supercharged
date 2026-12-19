@@ -24,7 +24,10 @@ test('onboarding and cleaning source preserves all 44 original blobs and contrac
 });
 
 function run(args,cwd,timeout=90000){
- const result=spawnSync(process.execPath,args,{cwd,encoding:'utf8',timeout,maxBuffer:4*1024*1024});
+ const env={...process.env};
+ delete env.NODE_TEST_CONTEXT; // Nested node:test otherwise skips every child suite.
+ const argv=args[0]==='--test'?['--test','--test-reporter=tap',...args.slice(1)]:args;
+ const result=spawnSync(process.execPath,argv,{cwd,env,encoding:'utf8',timeout,maxBuffer:4*1024*1024});
  assert.equal(result.status,0,result.error?.message||result.stdout+'\n'+result.stderr);
  return result.stdout;
 }
@@ -46,13 +49,15 @@ test('cleaning vertical strict compile and eight applicable unmodified upstream 
    return output;
   });
   const log=run(['--test',...paths],tmp,80000);
-  assert.match(log,/# fail 0/);
+  assert.match(log,/# tests [1-9]\d*/);
+ assert.match(log,/# fail 0/);
   console.log(log.split('\n').filter(line=>/^# (tests|pass|fail|skipped) /.test(line)).join('\n'));
  }finally{rmSync(tmp,{recursive:true,force:true});}
 });
 
 test('original commissioning intent and verified commissioning lifecycle tests run unchanged',{timeout:60000},()=>{
  const log=run(['--test',join(root,'packages/onboarding/runtime/commissioning-intent.test.mjs'),join(root,'packages/tools/business-commissioning-lifecycle.test.mjs')],root,50000);
+ assert.match(log,/# tests [1-9]\d*/);
  assert.match(log,/# fail 0/);
  console.log(log.split('\n').filter(line=>/^# (tests|pass|fail|skipped) /.test(line)).join('\n'));
 });
