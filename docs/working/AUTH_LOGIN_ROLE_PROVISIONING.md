@@ -30,7 +30,7 @@ Do this before the first query on these tables, and do it on every connection th
 Run as the owner role on the target database. Do not paste the password into a shell command or into
 this repository.
 
-1. Apply migration 0074 with the normal safe runner (`scripts/run-safe-migration.mjs`) after 0071.
+1. Apply migration 0074 with the normal safe runner (`scripts/run-safe-migration.mjs`); it runs after 0071 through 0073.
 2. Export the password from your secret manager into the environment, for example
    `export AUTH_LOGIN_PASSWORD=...` in the session. Do not write it to a file in the repo.
 3. Create the login user and set its password from the environment (psql 15 or newer):
@@ -55,9 +55,10 @@ Rotate the login password by repeating step 3 with a new value. Remove access by
 
 ## Rollback
 
-`0074_auth_login_restricted_role.down.sql` drops the policies and grants, then the role. It fails
-if any login user is still a member, so revoke those memberships first. It does not change the 0071
-`desk_app` restrictions.
+`0074_auth_login_restricted_role.down.sql` drops the policies and grants but leaves the empty
+cluster-wide `auth_login` capability role in place, since another database may depend on it. It
+fails if any login user is still a member, so revoke those memberships first. It does not change
+the 0071 `desk_app` restrictions.
 
 ## Not in this change
 
